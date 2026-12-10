@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type assignment struct {
@@ -39,7 +40,11 @@ func (db *DB) insertRows(table string, columnNames []string, tuples [][]any) (in
 	var lastRowid int64
 	for _, tuple := range tuples {
 		values := make([]any, len(columns))
+		provided := make([]bool, len(columns))
 		if len(columnNames) == 0 {
+			for i := range provided {
+				provided[i] = true
+			}
 			if len(tuple) != len(columns) {
 				return 0, fmt.Errorf("sqlite: table %s has %d columns, got %d values", table, len(columns), len(tuple))
 			}
@@ -54,6 +59,15 @@ func (db *DB) insertRows(table string, columnNames []string, tuples [][]any) (in
 					return 0, fmt.Errorf("%w: column %s", ErrNoSuchTable, name)
 				}
 				values[index] = tuple[i]
+				provided[index] = true
+			}
+		}
+		for index, column := range columns {
+			if provided[index] || column.DefaultSQL == "" {
+				continue
+			}
+			if value, ok := defaultValueFromSQL(column.DefaultSQL); ok {
+				values[index] = value
 			}
 		}
 		var rowid int64
@@ -368,6 +382,55 @@ func (db *DB) deleteRowIDs(table string, ids []int64, depth int) error {
 }
 
 // sameKeyValue compares two stored values, normalizing numeric types.
+func defaultValueFromSQL(expression string) (any, bool) {
+	expression = strings.TrimSpace(expression)
+	for len(expression) >= 2 && expression[0] == '(' && expression[len(expression)-1] == ')' {
+		expression = strings.TrimSpace(expression[1 : len(expression)-1])
+	}
+	switch strings.ToUpper(expression) {
+	case "NULL":
+		return nil, true
+	case "TRUE":
+		return int64(1), true
+	case "FALSE":
+		return int64(0), true
+	case "CURRENT_TIMESTAMP":
+		return time.Now().UTC().Format("2006-01-02 15:04:05"), true
+	case "CURRENT_DATE":
+		return time.Now().UTC().Format("2006-01-02"), true
+	case "CURRENT_TIME":
+		return time.Now().UTC().Format("15:04:05"), true
+	}
+	if len(expression) >= 2 && expression[0] == '\'' && expression[len(expression)-1] == '\'' {
+		return strings.ReplaceAll(expression[1:len(expression)-1], "''", "'"), true
+	}
+	if number, err := strconv.ParseInt(expression, 10, 64); err == nil {
+		return number, true
+	}
+	if number, err := strconv.ParseFloat(expression, 64); err == nil {
+		return number, true
+	}
+	return nil, false
+}
+
+func formatDefaultSQL(value any) string {
+	switch typed := value.(type) {
+	case nil:
+		return ""
+	case string:
+		return "'" + strings.ReplaceAll(typed, "'", "''") + "'"
+	case bool:
+		if typed {
+			return "1"
+		}
+		return "0"
+	case time.Time:
+		return "'" + typed.UTC().Format("2006-01-02 15:04:05") + "'"
+	default:
+		return fmt.Sprint(typed)
+	}
+}
+
 func sameKeyValue(a, b any) bool {
 	if a == nil || b == nil {
 		return a == nil && b == nil

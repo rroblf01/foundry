@@ -316,6 +316,7 @@ func parseColumns(createSQL string) ([]Column, error) {
 		if strings.Contains(upper, "PRIMARY KEY") {
 			column.PrimaryKey = true
 		}
+		column.NotNull, column.DefaultSQL = columnOptions(rest)
 		column.References = parseReferenceSQL(rest)
 		if index := strings.Index(strings.ToUpper(column.DeclType),
 			" PRIMARY"); index >= 0 {
@@ -432,6 +433,136 @@ func columnDeclType(definition string) string {
 		}
 	}
 	return strings.TrimSpace(definition)
+}
+
+// columnOptions extracts NOT NULL, UNIQUE and DEFAULT from a column
+// definition. It only inspects top-level constraint text.
+func columnOptions(definition string) (notNull bool, defaultSQL string) {
+	depth := 0
+	single, double, bracket, backtick := false, false, false, false
+	for i := 0; i < len(definition); i++ {
+		c := definition[i]
+		switch {
+		case single:
+			if c == '\'' {
+				single = false
+			}
+			continue
+		case double:
+			if c == '"' {
+				double = false
+			}
+			continue
+		case bracket:
+			if c == ']' {
+				bracket = false
+			}
+			continue
+		case backtick:
+			if c == '`' {
+				backtick = false
+			}
+			continue
+		case c == '\'':
+			single = true
+			continue
+		case c == '"':
+			double = true
+			continue
+		case c == '[':
+			bracket = true
+			continue
+		case c == '`':
+			backtick = true
+			continue
+		case c == '(':
+			depth++
+			continue
+		case c == ')':
+			if depth > 0 {
+				depth--
+			}
+			continue
+		}
+		if depth != 0 || i > 0 && isIdentifierByte(definition[i-1]) {
+			continue
+		}
+		if hasWordAt(definition, i, "NOT") {
+			next := i + len("NOT")
+			for next < len(definition) && !isIdentifierByte(definition[next]) {
+				next++
+			}
+			if hasWordAt(definition, next, "NULL") {
+				notNull = true
+			}
+		}
+		if hasWordAt(definition, i, "DEFAULT") {
+			start := i + len("DEFAULT")
+			end := defaultEnd(definition, start)
+			defaultSQL = strings.TrimSpace(definition[start:end])
+		}
+	}
+	return notNull, defaultSQL
+}
+
+func defaultEnd(definition string, start int) int {
+	depth := 0
+	single, double, bracket, backtick := false, false, false, false
+	for i := start; i < len(definition); i++ {
+		c := definition[i]
+		switch {
+		case single:
+			if c == '\'' {
+				single = false
+			}
+			continue
+		case double:
+			if c == '"' {
+				double = false
+			}
+			continue
+		case bracket:
+			if c == ']' {
+				bracket = false
+			}
+			continue
+		case backtick:
+			if c == '`' {
+				backtick = false
+			}
+			continue
+		case c == '\'':
+			single = true
+			continue
+		case c == '"':
+			double = true
+			continue
+		case c == '[':
+			bracket = true
+			continue
+		case c == '`':
+			backtick = true
+			continue
+		case c == '(':
+			depth++
+			continue
+		case c == ')':
+			if depth > 0 {
+				depth--
+			}
+			continue
+		}
+		if depth != 0 || i == start || isIdentifierByte(definition[i-1]) {
+			continue
+		}
+		for _, keyword := range []string{"PRIMARY", "NOT", "UNIQUE", "REFERENCES",
+			"COLLATE", "CHECK", "GENERATED", "CONSTRAINT", "AS"} {
+			if hasWordAt(definition, i, keyword) {
+				return i
+			}
+		}
+	}
+	return len(definition)
 }
 
 func isIdentifierByte(c byte) bool {

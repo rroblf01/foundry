@@ -537,6 +537,7 @@ func (p *sqlParser) createTable() (any, error) {
 			column.PrimaryKey = true
 		}
 		column.References = referenceFromTokens(constraintTokens)
+		column.NotNull, column.DefaultSQL = columnOptions(tokensText(constraintTokens))
 		statement.columns = append(statement.columns, column)
 	}
 	if err := p.expectPunct(")"); err != nil {
@@ -1021,6 +1022,30 @@ func (p *sqlParser) primary() (sqlExpr, error) {
 		return columnExpr{name: name}, nil
 	}
 	return nil, fmt.Errorf("%w: unexpected token %q", ErrInvalidFormat, tok.text)
+}
+
+func tokensText(tokens []token) string {
+	var builder strings.Builder
+	for i, tok := range tokens {
+		if i > 0 {
+			builder.WriteByte(' ')
+		}
+		switch tok.kind {
+		case tokString:
+			builder.WriteByte('\'')
+			builder.WriteString(strings.ReplaceAll(tok.text, "'", "''"))
+			builder.WriteByte('\'')
+		case tokBlob:
+			builder.WriteString("x'")
+			for _, b := range tok.blob {
+				builder.WriteString(fmt.Sprintf("%02x", b))
+			}
+			builder.WriteByte('\'')
+		default:
+			builder.WriteString(tok.text)
+		}
+	}
+	return builder.String()
 }
 
 func referenceFromTokens(tokens []token) *Reference {

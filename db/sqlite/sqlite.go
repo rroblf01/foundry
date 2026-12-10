@@ -41,6 +41,12 @@ type Column struct {
 	// PrimaryKey reports whether the column declares PRIMARY KEY.
 	PrimaryKey bool
 
+	// NotNull reports whether the column declares NOT NULL.
+	NotNull bool
+
+	// DefaultSQL is the original DEFAULT expression, if any.
+	DefaultSQL string
+
 	// References is set for foreign keys.
 	References *Reference
 }

@@ -39,6 +39,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] System checks for settings, models, fields and admin registrations
 - [x] Static file finders and `collectstatic` with first-finder collision handling
 - [x] JSON `dumpdata`/`loaddata` with filters, relations, M2M and transactions
+- [x] `AlterPrimaryKey` migrations and SQLite NULL/DEFAULT preservation on rewrites
 - [x] Authentication: user/group/permission models, PBKDF2 hashers, login/logout, createsuperuser and LoginRequired
 - [x] Password validators and signed, expiring password reset links/views
 - [x] Admin: dashboard, changelist, forms, editable inlines, history, actions and permissions

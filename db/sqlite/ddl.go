@@ -81,6 +81,12 @@ func sanitizedCreateTable(name string, columns []Column, primaryKey []string) st
 		if column.PrimaryKey {
 			part += " PRIMARY KEY"
 		}
+		if column.NotNull {
+			part += " NOT NULL"
+		}
+		if column.DefaultSQL != "" {
+			part += " DEFAULT " + column.DefaultSQL
+		}
 		if column.References != nil {
 			part += " REFERENCES " + quoteIdent(column.References.Table)
 			if column.References.Column != "" {

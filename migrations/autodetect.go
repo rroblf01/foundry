@@ -88,6 +88,12 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 	for _, model := range altered {
 		old := stateByName[model.Name]
 		operations = append(operations, fieldDiff(old, model)...)
+		if !reflect.DeepEqual(primaryColumnsFromState(old), primaryColumnsFromSchema(model)) {
+			operations = append(operations, AlterPrimaryKey{
+				Model:      model.Name,
+				PrimaryKey: primaryColumnsFromSchema(model),
+			})
+		}
 		if !sameUniqueTogether(old.UniqueTogether, model.UniqueTogether) {
 			operations = append(operations, AlterUniqueTogether{
 				Model:          model.Name,
@@ -110,6 +116,33 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 	return operations
 }
 
+func primaryColumnsFromSchema(model orm.SchemaModel) []string {
+	if len(model.PrimaryKey) > 0 {
+		return append([]string(nil), model.PrimaryKey...)
+	}
+	for _, field := range model.Fields {
+		if field.PrimaryKey {
+			return []string{field.Column}
+		}
+	}
+	return nil
+}
+
+func primaryColumnsFromState(model *ModelState) []string {
+	if model == nil {
+		return nil
+	}
+	if len(model.PrimaryKey) > 0 {
+		return append([]string(nil), model.PrimaryKey...)
+	}
+	for _, field := range model.Fields {
+		if field.PrimaryKey {
+			return []string{field.Column}
+		}
+	}
+	return nil
+}
+
 func fieldsFromSchema(model orm.SchemaModel) []FieldDef {
 	fields := make([]FieldDef, 0, len(model.Fields))
 	for _, field := range model.Fields {
@@ -119,7 +152,7 @@ func fieldsFromSchema(model orm.SchemaModel) []FieldDef {
 }
 
 func changed(old *ModelState, current orm.SchemaModel) bool {
-	if !reflect.DeepEqual(old.PrimaryKey, current.PrimaryKey) {
+	if !reflect.DeepEqual(primaryColumnsFromState(old), primaryColumnsFromSchema(current)) {
 		return true
 	}
 	if !sameUniqueTogether(old.UniqueTogether, current.UniqueTogether) {
@@ -178,7 +211,6 @@ func sameField(a, b FieldDef) bool {
 		a.Auto == b.Auto &&
 		a.HasDefault == b.HasDefault &&
 		reflect.DeepEqual(a.Default, b.Default) &&
-		a.PrimaryKey == b.PrimaryKey &&
 		a.TargetTable == b.TargetTable &&
 		a.TargetColumn == b.TargetColumn &&
 		a.OnDelete == b.OnDelete

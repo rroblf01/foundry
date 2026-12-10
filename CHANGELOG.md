@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add the `AlterPrimaryKey` migration operation for PostgreSQL and SQLite,
+  including autodetection and code generation.
+- Preserve SQLite `NOT NULL`, `UNIQUE` and `DEFAULT` clauses when rewriting
+  tables, and apply stored column defaults to omitted `INSERT` columns.
 - Add JSON `dumpdata`/`loaddata`: model labels, primary keys, foreign keys,
   many-to-many values, app/model filters, dependency ordering and transactional
   restoration. Add runtime `orm.CreateAny`/`Ops.NewModel` support.

@@ -97,6 +97,9 @@ func operationLiteral(operation Operation) (string, error) {
 	case AlterUniqueTogether:
 		return fmt.Sprintf("migrations.AlterUniqueTogether{Model: %q, UniqueTogether: %s}",
 			op.Model, groupsLiteral(op.UniqueTogether)), nil
+	case AlterPrimaryKey:
+		return fmt.Sprintf("migrations.AlterPrimaryKey{Model: %q, PrimaryKey: %s}",
+			op.Model, stringList(op.PrimaryKey)), nil
 	case RenameModel:
 		return fmt.Sprintf("migrations.RenameModel{From: %q, To: %q, NewTable: %q}", op.From, op.To, op.NewTable), nil
 	case RenameField:

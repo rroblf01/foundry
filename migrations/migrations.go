@@ -266,6 +266,49 @@ func (op AlterUniqueTogether) apply(state *State) error {
 	return nil
 }
 
+// AlterPrimaryKey replaces a model's primary key. PrimaryKey contains column
+// names, matching CreateModel.PrimaryKey.
+type AlterPrimaryKey struct {
+	Model      string
+	PrimaryKey []string
+}
+
+func (op AlterPrimaryKey) Describe() string {
+	return "AlterPrimaryKey " + op.Model
+}
+
+func (op AlterPrimaryKey) apply(state *State) error {
+	model, err := modelByName(state, op.Model)
+	if err != nil {
+		return err
+	}
+	if len(op.PrimaryKey) == 0 {
+		return fmt.Errorf("migrations: AlterPrimaryKey %s has no columns", op.Model)
+	}
+	seen := make(map[string]bool)
+	for _, column := range op.PrimaryKey {
+		found := false
+		for _, field := range model.Fields {
+			if field.Column == column {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return fmt.Errorf("migrations: AlterPrimaryKey %s references unknown column %q", op.Model, column)
+		}
+		if seen[column] {
+			return fmt.Errorf("migrations: AlterPrimaryKey %s repeats column %q", op.Model, column)
+		}
+		seen[column] = true
+	}
+	model.PrimaryKey = append([]string(nil), op.PrimaryKey...)
+	for i := range model.Fields {
+		model.Fields[i].PrimaryKey = len(op.PrimaryKey) == 1 && model.Fields[i].Column == op.PrimaryKey[0]
+	}
+	return nil
+}
+
 // AlterField replaces a column definition.
 type AlterField struct {
 	Model string

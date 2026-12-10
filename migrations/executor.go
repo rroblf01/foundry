@@ -75,6 +75,7 @@ type sqliteAlterer interface {
 	RenameTable(ctx context.Context, table, to string) error
 	AlterColumnType(ctx context.Context, table, column, declType string) error
 	AlterColumnReference(ctx context.Context, table, column, targetTable, targetColumn, onDelete string) error
+	AlterPrimaryKey(ctx context.Context, table string, columns []string) error
 }
 
 func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *State) error {
@@ -131,6 +132,25 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 			return alterSQLiteUniqueTogether(ctx, tx, model, op.UniqueTogether)
 		}
 		return alterPostgresUniqueTogether(ctx, tx, model, op.UniqueTogether)
+
+	case AlterPrimaryKey:
+		model, err := modelByName(state, op.Model)
+		if err != nil {
+			return err
+		}
+		if len(op.PrimaryKey) == 0 {
+			return fmt.Errorf("migrations: AlterPrimaryKey %s has no columns", op.Model)
+		}
+		if alterer != nil {
+			return alterer.AlterPrimaryKey(ctx, model.Table, op.PrimaryKey)
+		}
+		quote := tx.Dialect().QuoteIdent
+		if err := execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT IF EXISTS %s",
+			quote(model.Table), quote(model.Table+"_pkey"))); err != nil {
+			return err
+		}
+		return execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s ADD PRIMARY KEY (%s)",
+			quote(model.Table), quotedList(tx, op.PrimaryKey)))
 
 	case CreateIndex:
 		return applyCreateIndex(ctx, tx, isSQLite, op.Table, IndexDef{

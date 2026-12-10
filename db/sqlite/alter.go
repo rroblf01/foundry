@@ -94,6 +94,14 @@ func (tx *Tx) AlterColumnType(ctx context.Context, table, column, declType strin
 	return tx.db.alterColumnType(table, column, declType)
 }
 
+// AlterPrimaryKey replaces the primary key of a table.
+func (tx *Tx) AlterPrimaryKey(ctx context.Context, table string, columns []string) error {
+	if tx.done {
+		return fmt.Errorf("sqlite: transaction already finished")
+	}
+	return tx.db.alterPrimaryKey(table, columns)
+}
+
 // AlterColumnReference changes or removes the foreign key of a column.
 func (tx *Tx) AlterColumnReference(ctx context.Context, table, column, targetTable, targetColumn, onDelete string) error {
 	if tx.done {
@@ -110,7 +118,11 @@ func (db *DB) addColumn(table, name, declType string, defaultValue any) error {
 	if findColumn(columns, name) >= 0 {
 		return fmt.Errorf("%w: column %s.%s already exists", ErrConstraint, table, name)
 	}
-	columns = append(columns, Column{Name: name, DeclType: declType})
+	column := Column{Name: name, DeclType: declType}
+	if defaultValue != nil {
+		column.DefaultSQL = formatDefaultSQL(defaultValue)
+	}
+	columns = append(columns, column)
 	rows, err := db.loadRawRows(table)
 	if err != nil {
 		return err
@@ -237,6 +249,36 @@ func (db *DB) alterColumnType(table, column, declType string) error {
 	}
 	columns[index].DeclType = declType
 	return db.setTableSQL(table, sanitizedCreateTable(table, columns, db.primaryKeyColumns(table)))
+}
+
+func (db *DB) alterPrimaryKey(table string, names []string) error {
+	columns, err := db.Columns(table)
+	if err != nil {
+		return err
+	}
+	if len(names) == 0 {
+		return fmt.Errorf("%w: primary key needs columns", ErrInvalidFormat)
+	}
+	seen := make(map[string]bool)
+	for _, name := range names {
+		index := findColumn(columns, name)
+		if index < 0 {
+			return fmt.Errorf("%w: column %s.%s does not exist", ErrNoSuchTable, table, name)
+		}
+		key := strings.ToLower(columns[index].Name)
+		if seen[key] {
+			return fmt.Errorf("%w: duplicate primary key column %s", ErrConstraint, name)
+		}
+		seen[key] = true
+	}
+	for i := range columns {
+		columns[i].PrimaryKey = len(names) == 1 && strings.EqualFold(columns[i].Name, names[0])
+	}
+	tableKey := []string(nil)
+	if len(names) > 1 {
+		tableKey = append([]string(nil), names...)
+	}
+	return db.setTableSQL(table, sanitizedCreateTable(table, columns, tableKey))
 }
 
 func (db *DB) alterColumnReference(table, column, targetTable, targetColumn, onDelete string) error {
