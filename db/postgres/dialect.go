@@ -19,4 +19,11 @@ func (dialect) QuoteIdent(name string) string {
 
 func (dialect) SupportsReturning() bool { return true }
 
+func (dialect) LikeOperator(insensitive bool) string {
+	if insensitive {
+		return "ILIKE"
+	}
+	return "LIKE"
+}
+
 var _ db.Dialect = dialect{}

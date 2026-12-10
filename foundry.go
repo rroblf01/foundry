@@ -10,6 +10,7 @@ import (
 	"github.com/rroblf01/foundry/conf"
 	"github.com/rroblf01/foundry/errs"
 	"github.com/rroblf01/foundry/internal/cli"
+	"github.com/rroblf01/foundry/orm"
 )
 
 // Public aliases. They let application code use a single import path while the
@@ -36,6 +37,25 @@ type (
 
 	// ValidationError collects validation failures, optionally by field.
 	ValidationError = errs.ValidationError
+
+	// Model is embedded in every Foundry model and provides the automatic
+	// primary key plus the Save, Delete and RefreshFromDB helpers.
+	Model = orm.Model
+
+	// Meta customises a model's table, ordering and labels.
+	Meta = orm.Meta
+
+	// QuerySet is a lazy query over a model.
+	QuerySet[T any] = orm.QuerySet[T]
+
+	// QExpr is a composable filter tree.
+	QExpr = orm.QExpr
+
+	// FRef references a column by name.
+	FRef = orm.FRef
+
+	// FExpr is an arithmetic expression over an FRef.
+	FExpr = orm.FExpr
 )
 
 // Database engines and connection defaults.
@@ -98,6 +118,47 @@ func ImproperlyConfigured(format string, args ...any) error {
 // an init function in the application's apps.go file.
 func RegisterApp(c AppConfig) {
 	apps.MustRegister(c)
+}
+
+// Register compiles the metadata of a model and adds it to the global
+// registry. Call it from an init function.
+func Register[T any]() {
+	orm.Register[T]()
+}
+
+// TryRegister is Register without the panic.
+func TryRegister[T any]() error {
+	return orm.TryRegister[T]()
+}
+
+// Objects returns the base queryset of a model.
+func Objects[T any]() *QuerySet[T] {
+	return orm.Objects[T]()
+}
+
+// Create inserts a model and fills in the generated primary key.
+func Create[T any](ctx context.Context, model *T) error {
+	return orm.Create(ctx, model)
+}
+
+// Save inserts or updates a model.
+func Save[T any](ctx context.Context, model *T) error {
+	return orm.Save(ctx, model)
+}
+
+// Delete removes a model row by primary key.
+func Delete[T any](ctx context.Context, model *T) error {
+	return orm.Delete(ctx, model)
+}
+
+// Q builds a composable filter tree.
+func Q(pairs ...any) *QExpr {
+	return orm.Q(pairs...)
+}
+
+// F references a column by name inside update expressions.
+func F(name string) *FRef {
+	return orm.F(name)
 }
 
 // Configure validates the settings and installs them as the active

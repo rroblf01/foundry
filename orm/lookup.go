@@ -1,0 +1,392 @@
+package orm
+
+import (
+	"encoding/json"
+	"fmt"
+	"reflect"
+	"strings"
+	"time"
+
+	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/internal/query"
+)
+
+// F references another column, for example in an update expression:
+//
+//	foundry.Objects[Post]().Update(ctx, "views", foundry.F("views").Add(1))
+type FRef struct {
+	Name string
+}
+
+// F references a column by Go field name or column name.
+func F(name string) *FRef {
+	return &FRef{Name: name}
+}
+
+// FExpr is an arithmetic expression built from an F reference.
+type FExpr struct {
+	Column string
+	Op     string
+	Right  any
+}
+
+// Add returns column + value.
+func (f *FRef) Add(value any) *FExpr { return &FExpr{Column: f.Name, Op: "+", Right: value} }
+
+// Sub returns column - value.
+func (f *FRef) Sub(value any) *FExpr { return &FExpr{Column: f.Name, Op: "-", Right: value} }
+
+// Mul returns column * value.
+func (f *FRef) Mul(value any) *FExpr { return &FExpr{Column: f.Name, Op: "*", Right: value} }
+
+func (e *FExpr) build(meta *ModelMeta) (query.Expr, error) {
+	column, err := meta.Column(e.Column)
+	if err != nil {
+		return nil, err
+	}
+	right, err := valueExpr(meta, e.Right)
+	if err != nil {
+		return nil, err
+	}
+	return query.Bin{Op: e.Op, Left: column, Right: right}, nil
+}
+
+// QExpr is a composable filter tree, the counterpart of Django's Q objects:
+//
+//	foundry.Q("published", true).Or(foundry.Q("author_id", 1))
+type QExpr struct {
+	pairs     []any
+	children  []*QExpr
+	connector string
+	negated   bool
+}
+
+// Q builds a filter from lookup pairs, exactly like Filter.
+func Q(pairs ...any) *QExpr {
+	return &QExpr{pairs: pairs, connector: "AND"}
+}
+
+// And groups this Q with others using AND.
+func (q *QExpr) And(others ...*QExpr) *QExpr {
+	return &QExpr{children: append([]*QExpr{q}, others...), connector: "AND"}
+}
+
+// Or groups this Q with others using OR.
+func (q *QExpr) Or(others ...*QExpr) *QExpr {
+	return &QExpr{children: append([]*QExpr{q}, others...), connector: "OR"}
+}
+
+// Not negates this Q.
+func (q *QExpr) Not() *QExpr {
+	clone := *q
+	clone.negated = !q.negated
+	return &clone
+}
+
+func (q *QExpr) build(meta *ModelMeta) (query.Expr, error) {
+	exprs, err := meta.pairsToExpr(q.pairs)
+	if err != nil {
+		return nil, err
+	}
+	for _, child := range q.children {
+		childExpr, err := child.build(meta)
+		if err != nil {
+			return nil, err
+		}
+		if childExpr != nil {
+			exprs = append(exprs, childExpr)
+		}
+	}
+	var result query.Expr
+	switch len(exprs) {
+	case 0:
+		return nil, nil
+	case 1:
+		result = exprs[0]
+	default:
+		if q.connector == "OR" {
+			result = query.Or{Exprs: exprs}
+		} else {
+			result = query.And{Exprs: exprs}
+		}
+	}
+	if q.negated {
+		result = query.Not{Expr: result}
+	}
+	return result, nil
+}
+
+// pairsToExpr converts alternating lookup/value arguments into AND-ed
+// expressions.
+func (m *ModelMeta) pairsToExpr(pairs []any) ([]query.Expr, error) {
+	if len(pairs)%2 != 0 {
+		return nil, errs.ImproperlyConfigured(
+			"foundry: filter arguments must be lookup/value pairs, got %d values", len(pairs))
+	}
+	exprs := make([]query.Expr, 0, len(pairs)/2)
+	for i := 0; i < len(pairs); i += 2 {
+		lookup, ok := pairs[i].(string)
+		if !ok {
+			return nil, errs.ImproperlyConfigured(
+				"foundry: filter lookup %d must be a string, got %T", i/2, pairs[i])
+		}
+		expr, err := m.buildCondition(lookup, pairs[i+1])
+		if err != nil {
+			return nil, err
+		}
+		exprs = append(exprs, expr)
+	}
+	return exprs, nil
+}
+
+func (m *ModelMeta) buildCondition(lookup string, value any) (query.Expr, error) {
+	parts := strings.Split(lookup, "__")
+	if len(parts) == 0 || parts[0] == "" {
+		return nil, errs.ImproperlyConfigured("foundry: empty lookup")
+	}
+	field := m.FieldFor(parts[0])
+	if field == nil {
+		return nil, errs.ImproperlyConfigured("foundry: %s has no field %q", m.GoType.Name(), parts[0])
+	}
+	if len(parts) > 2 {
+		return nil, errs.ImproperlyConfigured("foundry: nested lookup %q is not supported yet", lookup)
+	}
+	operator := ""
+	if len(parts) == 2 {
+		operator = parts[1]
+	}
+	column := query.Column{Name: field.Column}
+
+	switch operator {
+	case "", "exact":
+		if value == nil {
+			return query.IsNull{Expr: column}, nil
+		}
+		right, err := m.lookupValue(field, value)
+		if err != nil {
+			return nil, err
+		}
+		return query.Cmp{Op: "=", Left: column, Right: right}, nil
+
+	case "iexact":
+		pattern, err := likeValue(value)
+		if err != nil {
+			return nil, err
+		}
+		return query.Like{Expr: column, Pattern: query.Value{V: pattern}, Insensitive: true}, nil
+
+	case "contains", "icontains", "startswith", "istartswith", "endswith", "iendswith":
+		pattern, err := likeValue(value)
+		if err != nil {
+			return nil, err
+		}
+		pattern = escapeLike(pattern)
+		switch operator {
+		case "contains", "icontains":
+			pattern = "%" + pattern + "%"
+		case "startswith", "istartswith":
+			pattern += "%"
+		default:
+			pattern = "%" + pattern
+		}
+		return query.Like{
+			Expr:        column,
+			Pattern:     query.Value{V: pattern},
+			Insensitive: strings.HasPrefix(operator, "i"),
+			Escape:      `\`,
+		}, nil
+
+	case "in":
+		values, err := sliceValues(value)
+		if err != nil {
+			return nil, err
+		}
+		exprs := make([]query.Expr, 0, len(values))
+		for _, item := range values {
+			right, err := m.lookupValue(field, item)
+			if err != nil {
+				return nil, err
+			}
+			exprs = append(exprs, right)
+		}
+		return query.In{Expr: column, Values: exprs}, nil
+
+	case "gt", "gte", "lt", "lte":
+		right, err := m.lookupValue(field, value)
+		if err != nil {
+			return nil, err
+		}
+		operatorSQL := map[string]string{"gt": ">", "gte": ">=", "lt": "<", "lte": "<="}[operator]
+		return query.Cmp{Op: operatorSQL, Left: column, Right: right}, nil
+
+	case "range":
+		values, err := sliceValues(value)
+		if err != nil {
+			return nil, err
+		}
+		if len(values) != 2 {
+			return nil, errs.ImproperlyConfigured("foundry: range lookup needs two values, got %d", len(values))
+		}
+		low, err := m.lookupValue(field, values[0])
+		if err != nil {
+			return nil, err
+		}
+		high, err := m.lookupValue(field, values[1])
+		if err != nil {
+			return nil, err
+		}
+		return query.Between{Expr: column, Low: low, High: high}, nil
+
+	case "isnull":
+		flag, ok := value.(bool)
+		if !ok {
+			return nil, errs.ImproperlyConfigured("foundry: isnull expects a bool, got %T", value)
+		}
+		return query.IsNull{Expr: column, Not: !flag}, nil
+
+	case "regex", "iregex":
+		right, err := m.lookupValue(field, value)
+		if err != nil {
+			return nil, err
+		}
+		operatorSQL := "~"
+		if operator == "iregex" {
+			operatorSQL = "~*"
+		}
+		return query.Cmp{Op: operatorSQL, Left: column, Right: right}, nil
+
+	case "year", "month", "day":
+		right, err := m.lookupValue(field, value)
+		if err != nil {
+			return nil, err
+		}
+		return query.Cmp{
+			Op:    "=",
+			Left:  query.Extract{Part: strings.ToUpper(operator), Expr: column},
+			Right: right,
+		}, nil
+
+	case "week_day":
+		right, err := m.lookupValue(field, value)
+		if err != nil {
+			return nil, err
+		}
+		// Django counts Sunday as 1 while PostgreSQL's DOW counts it as 0.
+		return query.Cmp{
+			Op: "=",
+			Left: query.Bin{
+				Op:    "+",
+				Left:  query.Extract{Part: "DOW", Expr: column},
+				Right: query.Value{V: 1},
+			},
+			Right: right,
+		}, nil
+
+	case "date", "time":
+		right, err := m.lookupValue(field, value)
+		if err != nil {
+			return nil, err
+		}
+		return query.Cmp{
+			Op:    "=",
+			Left:  query.Cast{Expr: column, Type: operator},
+			Right: right,
+		}, nil
+	}
+	return nil, errs.ImproperlyConfigured("foundry: unsupported lookup %q", operator)
+}
+
+// lookupValue turns a filter value into an IR expression, honouring F
+// references and field-specific formatting.
+func valueExpr(meta *ModelMeta, value any) (query.Expr, error) {
+	switch typed := value.(type) {
+	case FRef:
+		return meta.Column(typed.Name)
+	case *FRef:
+		return meta.Column(typed.Name)
+	case *FExpr:
+		return typed.build(meta)
+	}
+	return query.Value{V: value}, nil
+}
+
+func (m *ModelMeta) lookupValue(field *Field, value any) (query.Expr, error) {
+	switch typed := value.(type) {
+	case FRef:
+		column, err := m.Column(typed.Name)
+		if err != nil {
+			return nil, err
+		}
+		return column, nil
+	case *FRef:
+		column, err := m.Column(typed.Name)
+		if err != nil {
+			return nil, err
+		}
+		return column, nil
+	case *FExpr:
+		return typed.build(m)
+	}
+	normalized, err := normalizeValue(field, value)
+	if err != nil {
+		return nil, err
+	}
+	return query.Value{V: normalized}, nil
+}
+
+func normalizeValue(field *Field, value any) (any, error) {
+	if value == nil {
+		return nil, nil
+	}
+	switch field.Type {
+	case DateField:
+		if t, ok := value.(time.Time); ok {
+			return t.Format("2006-01-02"), nil
+		}
+	case TimeField:
+		if t, ok := value.(time.Time); ok {
+			return t.Format("15:04:05.999999999"), nil
+		}
+	case JSONField:
+		switch value.(type) {
+		case string, []byte:
+			return value, nil
+		}
+		encoded, err := json.Marshal(value)
+		if err != nil {
+			return nil, fmt.Errorf("foundry: marshal JSON lookup value: %w", err)
+		}
+		return encoded, nil
+	}
+	return value, nil
+}
+
+func likeValue(value any) (string, error) {
+	switch typed := value.(type) {
+	case string:
+		return typed, nil
+	case fmt.Stringer:
+		return typed.String(), nil
+	}
+	return "", errs.ImproperlyConfigured("foundry: string lookup expects a string, got %T", value)
+}
+
+func escapeLike(value string) string {
+	replacer := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+	return replacer.Replace(value)
+}
+
+func sliceValues(value any) ([]any, error) {
+	if value == nil {
+		return nil, nil
+	}
+	rv := reflect.ValueOf(value)
+	if rv.Kind() != reflect.Slice && rv.Kind() != reflect.Array {
+		return nil, errs.ImproperlyConfigured("foundry: this lookup expects a slice, got %T", value)
+	}
+	values := make([]any, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		values[i] = rv.Index(i).Interface()
+	}
+	return values, nil
+}

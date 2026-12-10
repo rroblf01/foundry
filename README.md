@@ -22,7 +22,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Core: settings, app registry, management commands
 - [x] PostgreSQL driver (wire protocol, SCRAM, pool, transactions)
 - [x] Query IR and SQL compiler
-- [ ] ORM: models, fields, querysets, lookups
+- [x] ORM: models, fields, querysets, lookups
 - [ ] SQLite engine
 - [ ] Migrations
 - [ ] Templates

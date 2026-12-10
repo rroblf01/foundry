@@ -480,6 +480,14 @@ func (c *compiler) expr(b *strings.Builder, expr Expr) error {
 		}
 		return nil
 	case In:
+		if len(e.Values) == 0 {
+			if e.Not {
+				b.WriteString("(1 = 1)")
+			} else {
+				b.WriteString("(1 = 0)")
+			}
+			return nil
+		}
 		b.WriteString("(")
 		if err := c.expr(b, e.Expr); err != nil {
 			return err
@@ -516,6 +524,45 @@ func (c *compiler) expr(b *strings.Builder, expr Expr) error {
 		if err := c.expr(b, e.High); err != nil {
 			return err
 		}
+		b.WriteString(")")
+		return nil
+	case Like:
+		b.WriteString("(")
+		if err := c.expr(b, e.Expr); err != nil {
+			return err
+		}
+		if e.Not {
+			b.WriteString(" NOT")
+		}
+		b.WriteString(" ")
+		b.WriteString(c.dialect.LikeOperator(e.Insensitive))
+		b.WriteString(" ")
+		if err := c.expr(b, e.Pattern); err != nil {
+			return err
+		}
+		if e.Escape != "" {
+			b.WriteString(" ESCAPE '")
+			b.WriteString(strings.ReplaceAll(e.Escape, "'", "''"))
+			b.WriteString("'")
+		}
+		b.WriteString(")")
+		return nil
+	case Extract:
+		b.WriteString("EXTRACT(")
+		b.WriteString(e.Part)
+		b.WriteString(" FROM ")
+		if err := c.expr(b, e.Expr); err != nil {
+			return err
+		}
+		b.WriteString(")")
+		return nil
+	case Cast:
+		b.WriteString("CAST(")
+		if err := c.expr(b, e.Expr); err != nil {
+			return err
+		}
+		b.WriteString(" AS ")
+		b.WriteString(e.Type)
 		b.WriteString(")")
 		return nil
 	default:

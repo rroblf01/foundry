@@ -94,6 +94,10 @@ type Dialect interface {
 	// SupportsReturning reports whether INSERT/UPDATE/DELETE support the
 	// RETURNING clause.
 	SupportsReturning() bool
+
+	// LikeOperator returns the LIKE operator for case-sensitive or
+	// case-insensitive matches ("LIKE" or "ILIKE").
+	LikeOperator(insensitive bool) string
 }
 
 // Error is a database error reported by the server. The Code field carries the

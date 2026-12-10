@@ -258,6 +258,27 @@ type Between struct {
 	Not  bool
 }
 
+// Like matches a string pattern.
+type Like struct {
+	Expr        Expr
+	Pattern     Expr
+	Not         bool
+	Insensitive bool
+	Escape      string
+}
+
+// Extract reads a date part such as YEAR or MONTH from an expression.
+type Extract struct {
+	Part string
+	Expr Expr
+}
+
+// Cast converts an expression to another SQL type.
+type Cast struct {
+	Expr Expr
+	Type string
+}
+
 func (Column) exprNode()  {}
 func (Value) exprNode()   {}
 func (Raw) exprNode()     {}
@@ -271,3 +292,6 @@ func (Cmp) exprNode()     {}
 func (IsNull) exprNode()  {}
 func (In) exprNode()      {}
 func (Between) exprNode() {}
+func (Like) exprNode()    {}
+func (Extract) exprNode() {}
+func (Cast) exprNode()    {}

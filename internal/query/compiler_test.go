@@ -15,7 +15,8 @@ func (questionDialect) Placeholder(int) string { return "?" }
 func (questionDialect) QuoteIdent(name string) string {
 	return `"` + strings.ReplaceAll(name, `"`, `""`) + `"`
 }
-func (questionDialect) SupportsReturning() bool { return true }
+func (questionDialect) SupportsReturning() bool  { return true }
+func (questionDialect) LikeOperator(bool) string { return "LIKE" }
 
 func int64Ptr(v int64) *int64 { return &v }
 
@@ -227,6 +228,7 @@ func TestCompileNoReturningDialect(t *testing.T) {
 
 type noReturningDialect struct{ questionDialect }
 
-func (noReturningDialect) SupportsReturning() bool { return false }
+func (noReturningDialect) SupportsReturning() bool  { return false }
+func (noReturningDialect) LikeOperator(bool) string { return "LIKE" }
 
 var _ db.Dialect = questionDialect{}

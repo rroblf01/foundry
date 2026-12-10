@@ -1,0 +1,415 @@
+package orm
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"reflect"
+	"time"
+	"unicode/utf8"
+	"unsafe"
+
+	"github.com/rroblf01/foundry/db"
+	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/internal/query"
+)
+
+// Model is embedded in every Foundry model. It provides the automatic
+// primary key and the instance helpers Save, Delete and RefreshFromDB.
+//
+//	post := Post{Title: "Hello"}
+//	if err := foundry.Create(ctx, &post); err != nil { ... }
+//	post.Title = "Hello again"
+//	if err := post.Save(ctx); err != nil { ... }
+type Model struct {
+	// ID is the automatically managed primary key.
+	ID int64
+
+	meta *ModelMeta
+}
+
+// Save inserts the object when it has no primary key and updates it otherwise.
+// The object must have been created by foundry.Create, foundry.Save or loaded
+// from the database, because Foundry needs the model metadata to reach the
+// surrounding struct.
+func (m *Model) Save(ctx context.Context) error {
+	value, err := m.owner()
+	if err != nil {
+		return err
+	}
+	return m.meta.saveValue(ctx, value.Elem(), "")
+}
+
+// Delete removes the row and clears the primary key.
+func (m *Model) Delete(ctx context.Context) error {
+	value, err := m.owner()
+	if err != nil {
+		return err
+	}
+	return m.meta.deleteValue(ctx, value.Elem(), "")
+}
+
+// RefreshFromDB reloads every field from the database.
+func (m *Model) RefreshFromDB(ctx context.Context) error {
+	value, err := m.owner()
+	if err != nil {
+		return err
+	}
+	return m.meta.refreshValue(ctx, value.Elem(), "")
+}
+
+// owner recovers the pointer to the surrounding model struct. The offset of the
+// embedded Model is computed and validated at registration time; this is the
+// only unsafe pointer arithmetic in Foundry.
+func (m *Model) owner() (reflect.Value, error) {
+	if m.meta == nil {
+		return reflect.Value{}, errs.ImproperlyConfigured(
+			"foundry: this object is not attached to Foundry; use foundry.Create or foundry.Save")
+	}
+	ptr := unsafe.Add(unsafe.Pointer(m), -uintptr(m.meta.modelOffset))
+	return reflect.NewAt(m.meta.GoType, ptr), nil
+}
+
+// Save inserts or updates a model. It is the free-function form and works with
+// freshly constructed values, unlike the Model method.
+func Save[T any](ctx context.Context, model *T) error {
+	meta, err := metaFor[T]()
+	if err != nil {
+		return err
+	}
+	return meta.saveValue(ctx, reflect.ValueOf(model).Elem(), "")
+}
+
+// Create always inserts a new row and fills in the generated primary key.
+func Create[T any](ctx context.Context, model *T) error {
+	meta, err := metaFor[T]()
+	if err != nil {
+		return err
+	}
+	return meta.insertValue(ctx, reflect.ValueOf(model).Elem(), "")
+}
+
+// Delete removes a model row by primary key.
+func Delete[T any](ctx context.Context, model *T) error {
+	meta, err := metaFor[T]()
+	if err != nil {
+		return err
+	}
+	return meta.deleteValue(ctx, reflect.ValueOf(model).Elem(), "")
+}
+
+func (m *ModelMeta) saveValue(ctx context.Context, value reflect.Value, alias string) error {
+	if m.pkValue(value) == 0 {
+		return m.insertValue(ctx, value, alias)
+	}
+	return m.updateValue(ctx, value, alias)
+}
+
+func (m *ModelMeta) pkValue(value reflect.Value) int64 {
+	return value.FieldByIndex(m.PK.Index).Int()
+}
+
+func (m *ModelMeta) setPK(value reflect.Value, id int64) {
+	value.FieldByIndex(m.PK.Index).SetInt(id)
+}
+
+// attach stores the metadata in the embedded Model so that post.Save works.
+func (m *ModelMeta) attach(value reflect.Value) {
+	embedded := value.FieldByIndex(m.modelIndex)
+	if !embedded.IsValid() || !embedded.CanAddr() {
+		return
+	}
+	if model, ok := embedded.Addr().Interface().(*Model); ok {
+		model.meta = m
+	}
+}
+
+func (m *ModelMeta) insertValue(ctx context.Context, value reflect.Value, alias string) error {
+	if err := m.prepareInsert(value); err != nil {
+		return err
+	}
+	columns, values, err := m.columnValues(value, false)
+	if err != nil {
+		return err
+	}
+	connection, err := database(ctx, alias)
+	if err != nil {
+		return err
+	}
+	statement := &query.Insert{
+		Table:     query.Table{Name: m.Table},
+		Columns:   columns,
+		Rows:      [][]query.Expr{values},
+		Returning: []string{m.PK.Column},
+	}
+	sql, args, err := query.Compile(connection.Dialect(), statement)
+	if err != nil {
+		return err
+	}
+	rows, err := connection.Query(ctx, sql, args...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	if !rows.Next() {
+		return fmt.Errorf("foundry: insert into %s returned no primary key", m.Table)
+	}
+	var id int64
+	if err := rows.Scan(&id); err != nil {
+		return err
+	}
+	m.setPK(value, id)
+	m.attach(value)
+	return nil
+}
+
+func (m *ModelMeta) updateValue(ctx context.Context, value reflect.Value, alias string) error {
+	if err := m.prepareUpdate(value); err != nil {
+		return err
+	}
+	columns, values, err := m.columnValues(value, true)
+	if err != nil {
+		return err
+	}
+	id := m.pkValue(value)
+	sets := make([]query.Assignment, 0, len(columns))
+	for i, column := range columns {
+		sets = append(sets, query.Assignment{Column: column, Value: values[i]})
+	}
+	connection, err := database(ctx, alias)
+	if err != nil {
+		return err
+	}
+	statement := &query.Update{
+		Table: query.Table{Name: m.Table},
+		Sets:  sets,
+		Where: query.Cmp{
+			Op:    "=",
+			Left:  query.Column{Name: m.PK.Column},
+			Right: query.Value{V: id},
+		},
+	}
+	sql, args, err := query.Compile(connection.Dialect(), statement)
+	if err != nil {
+		return err
+	}
+	result, err := connection.Exec(ctx, sql, args...)
+	if err != nil {
+		return err
+	}
+	if result.RowsAffected == 0 {
+		return fmt.Errorf("%w: %s with id %d", errs.ErrDoesNotExist, m.GoType.Name(), id)
+	}
+	m.attach(value)
+	return nil
+}
+
+func (m *ModelMeta) deleteValue(ctx context.Context, value reflect.Value, alias string) error {
+	id := m.pkValue(value)
+	if id == 0 {
+		return fmt.Errorf("%w: %s has no primary key", errs.ErrDoesNotExist, m.GoType.Name())
+	}
+	connection, err := database(ctx, alias)
+	if err != nil {
+		return err
+	}
+	statement := &query.Delete{
+		Table: query.Table{Name: m.Table},
+		Where: query.Cmp{
+			Op:    "=",
+			Left:  query.Column{Name: m.PK.Column},
+			Right: query.Value{V: id},
+		},
+	}
+	sql, args, err := query.Compile(connection.Dialect(), statement)
+	if err != nil {
+		return err
+	}
+	result, err := connection.Exec(ctx, sql, args...)
+	if err != nil {
+		return err
+	}
+	if result.RowsAffected == 0 {
+		return fmt.Errorf("%w: %s with id %d", errs.ErrDoesNotExist, m.GoType.Name(), id)
+	}
+	m.setPK(value, 0)
+	return nil
+}
+
+func (m *ModelMeta) refreshValue(ctx context.Context, value reflect.Value, alias string) error {
+	id := m.pkValue(value)
+	if id == 0 {
+		return fmt.Errorf("%w: %s has no primary key", errs.ErrDoesNotExist, m.GoType.Name())
+	}
+	fresh := reflect.New(m.GoType).Elem()
+	if err := m.fetchByPK(ctx, id, fresh, alias); err != nil {
+		return err
+	}
+	value.Set(fresh)
+	return nil
+}
+
+func (m *ModelMeta) fetchByPK(ctx context.Context, id int64, destination reflect.Value, alias string) error {
+	columns := make([]query.SelectColumn, 0, len(m.Fields))
+	for _, field := range m.Fields {
+		columns = append(columns, query.SelectColumn{Expr: query.Column{Name: field.Column}})
+	}
+	limit := int64(1)
+	statement := &query.Select{
+		Columns: columns,
+		From:    query.Table{Name: m.Table},
+		Where: query.Cmp{
+			Op:    "=",
+			Left:  query.Column{Name: m.PK.Column},
+			Right: query.Value{V: id},
+		},
+		Limit: &limit,
+	}
+	connection, err := database(ctx, alias)
+	if err != nil {
+		return err
+	}
+	sql, args, err := query.Compile(connection.Dialect(), statement)
+	if err != nil {
+		return err
+	}
+	rows, err := connection.Query(ctx, sql, args...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	if !rows.Next() {
+		return fmt.Errorf("%w: %s with id %d", errs.ErrDoesNotExist, m.GoType.Name(), id)
+	}
+	if err := m.scanRow(rows, destination); err != nil {
+		return err
+	}
+	return nil
+}
+
+// prepareInsert fills timestamps and defaults, then validates the values.
+func (m *ModelMeta) prepareInsert(value reflect.Value) error {
+	now := time.Now()
+	for _, field := range m.Fields {
+		if field.PrimaryKey {
+			continue
+		}
+		target := value.FieldByIndex(field.Index)
+		switch {
+		case field.AutoNowAdd || field.AutoNow || field.DefaultNow:
+			if err := db.AssignOne(target.Addr().Interface(), now); err != nil {
+				return err
+			}
+		case field.HasDefault && target.IsZero():
+			if err := db.AssignOne(target.Addr().Interface(), field.Default); err != nil {
+				return err
+			}
+		}
+	}
+	return m.validate(value)
+}
+
+// prepareUpdate refreshes auto_now fields and validates the values.
+func (m *ModelMeta) prepareUpdate(value reflect.Value) error {
+	now := time.Now()
+	for _, field := range m.Fields {
+		if field.AutoNow || field.DefaultNow {
+			target := value.FieldByIndex(field.Index)
+			if err := db.AssignOne(target.Addr().Interface(), now); err != nil {
+				return err
+			}
+		}
+	}
+	return m.validate(value)
+}
+
+func (m *ModelMeta) validate(value reflect.Value) error {
+	var validation *errs.ValidationError
+	for _, field := range m.Fields {
+		if field.PrimaryKey {
+			continue
+		}
+		target := value.FieldByIndex(field.Index)
+		if !field.Null && target.Kind() == reflect.Pointer && target.IsNil() {
+			if validation == nil {
+				validation = &errs.ValidationError{}
+			}
+			validation.Add(field.GoName, "this field cannot be null")
+			continue
+		}
+		if field.MaxLength > 0 && target.Kind() == reflect.String {
+			if n := utf8.RuneCountInString(target.String()); n > field.MaxLength {
+				if validation == nil {
+					validation = &errs.ValidationError{}
+				}
+				validation.Add(field.GoName,
+					"ensure this value has at most %d characters (it has %d)", field.MaxLength, n)
+			}
+		}
+	}
+	if validation != nil {
+		return validation
+	}
+	return nil
+}
+
+// columnValues returns the columns and values to persist. When skipPrimaryKey
+// is true the primary key is omitted, which is what UPDATE needs.
+func (m *ModelMeta) columnValues(value reflect.Value, skipPrimaryKey bool) ([]string, []query.Expr, error) {
+	columns := make([]string, 0, len(m.Fields))
+	values := make([]query.Expr, 0, len(m.Fields))
+	for _, field := range m.Fields {
+		if field.PrimaryKey {
+			continue
+		}
+		raw, err := m.fieldValue(value, field)
+		if err != nil {
+			return nil, nil, err
+		}
+		columns = append(columns, field.Column)
+		values = append(values, query.Value{V: raw})
+	}
+	return columns, values, nil
+}
+
+func (m *ModelMeta) fieldValue(value reflect.Value, field *Field) (any, error) {
+	target := value.FieldByIndex(field.Index)
+	if target.Kind() == reflect.Pointer {
+		if target.IsNil() {
+			return nil, nil
+		}
+		target = target.Elem()
+	}
+	switch field.Type {
+	case DateField:
+		if t, ok := target.Interface().(time.Time); ok {
+			return t.Format("2006-01-02"), nil
+		}
+	case TimeField:
+		if t, ok := target.Interface().(time.Time); ok {
+			return t.Format("15:04:05.999999999"), nil
+		}
+	case JSONField:
+		switch target.Kind() {
+		case reflect.String:
+			return target.String(), nil
+		case reflect.Slice:
+			if target.Type().Elem().Kind() == reflect.Uint8 {
+				return target.Bytes(), nil
+			}
+			if target.IsNil() {
+				return nil, nil
+			}
+		case reflect.Map:
+			if target.IsNil() {
+				return nil, nil
+			}
+		}
+		encoded, err := json.Marshal(target.Interface())
+		if err != nil {
+			return nil, fmt.Errorf("foundry: marshal %s.%s: %w", m.GoType.Name(), field.GoName, err)
+		}
+		return encoded, nil
+	}
+	return target.Interface(), nil
+}

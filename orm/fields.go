@@ -1,0 +1,311 @@
+package orm
+
+import (
+	"fmt"
+	"reflect"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+
+	"github.com/rroblf01/foundry/errs"
+)
+
+// Field type names accepted in foundry struct tags.
+const (
+	AutoField                 = "AutoField"
+	BigAutoField              = "BigAutoField"
+	CharField                 = "CharField"
+	TextField                 = "TextField"
+	SlugField                 = "SlugField"
+	EmailField                = "EmailField"
+	URLField                  = "URLField"
+	IntegerField              = "IntegerField"
+	BigIntegerField           = "BigIntegerField"
+	SmallIntegerField         = "SmallIntegerField"
+	PositiveIntegerField      = "PositiveIntegerField"
+	PositiveBigIntegerField   = "PositiveBigIntegerField"
+	PositiveSmallIntegerField = "PositiveSmallIntegerField"
+	DecimalField              = "DecimalField"
+	FloatField                = "FloatField"
+	BooleanField              = "BooleanField"
+	DateField                 = "DateField"
+	DateTimeField             = "DateTimeField"
+	TimeField                 = "TimeField"
+	UUIDField                 = "UUIDField"
+	JSONField                 = "JSONField"
+	BinaryField               = "BinaryField"
+)
+
+// fieldOptions is the parsed content of a foundry struct tag.
+type fieldOptions struct {
+	typ           string
+	maxLength     int
+	maxDigits     int
+	decimalPlaces int
+	null          bool
+	blank         bool
+	unique        bool
+	primaryKey    bool
+	autoNowAdd    bool
+	autoNow       bool
+	hasDefault    bool
+	defaultValue  string
+	defaultNow    bool
+	column        string
+	indexDB       bool
+}
+
+func parseTag(tag string) (fieldOptions, error) {
+	var opts fieldOptions
+	parts := strings.Split(tag, ",")
+	opts.typ = strings.TrimSpace(parts[0])
+	if opts.typ == "" {
+		return opts, errs.ImproperlyConfigured("empty field type in tag %q", tag)
+	}
+	for _, part := range parts[1:] {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		key, value, hasValue := strings.Cut(part, "=")
+		key = strings.TrimSpace(key)
+		value = strings.TrimSpace(value)
+		switch key {
+		case "max_length":
+			n, err := strconv.Atoi(value)
+			if err != nil || n < 1 {
+				return opts, errs.ImproperlyConfigured("invalid max_length %q", value)
+			}
+			opts.maxLength = n
+		case "max_digits":
+			n, err := strconv.Atoi(value)
+			if err != nil || n < 1 {
+				return opts, errs.ImproperlyConfigured("invalid max_digits %q", value)
+			}
+			opts.maxDigits = n
+		case "decimal_places":
+			n, err := strconv.Atoi(value)
+			if err != nil || n < 0 {
+				return opts, errs.ImproperlyConfigured("invalid decimal_places %q", value)
+			}
+			opts.decimalPlaces = n
+		case "null":
+			opts.null = true
+		case "blank":
+			opts.blank = true
+		case "unique":
+			opts.unique = true
+		case "primary_key":
+			opts.primaryKey = true
+		case "auto_now_add":
+			opts.autoNowAdd = true
+		case "auto_now":
+			opts.autoNow = true
+		case "default":
+			if !hasValue {
+				return opts, errs.ImproperlyConfigured("default needs a value")
+			}
+			opts.hasDefault = true
+			opts.defaultValue = value
+			if value == "now" {
+				opts.defaultNow = true
+			}
+		case "column", "db_column":
+			if !hasValue || value == "" {
+				return opts, errs.ImproperlyConfigured("%s needs a value", key)
+			}
+			opts.column = value
+		case "index":
+			opts.indexDB = true
+		default:
+			return opts, errs.ImproperlyConfigured("unknown tag option %q", key)
+		}
+	}
+	return opts, nil
+}
+
+// sqlTypeFor maps a field type and its options to a PostgreSQL column type.
+func sqlTypeFor(opts fieldOptions) (string, error) {
+	maxLen := func(def int) int {
+		if opts.maxLength > 0 {
+			return opts.maxLength
+		}
+		return def
+	}
+	switch opts.typ {
+	case AutoField:
+		return "serial", nil
+	case BigAutoField:
+		return "bigserial", nil
+	case CharField:
+		if opts.maxLength < 1 {
+			return "", errs.ImproperlyConfigured("CharField requires max_length")
+		}
+		return fmt.Sprintf("varchar(%d)", opts.maxLength), nil
+	case SlugField:
+		return fmt.Sprintf("varchar(%d)", maxLen(50)), nil
+	case EmailField:
+		return fmt.Sprintf("varchar(%d)", maxLen(254)), nil
+	case URLField:
+		return fmt.Sprintf("varchar(%d)", maxLen(200)), nil
+	case TextField:
+		return "text", nil
+	case IntegerField, PositiveIntegerField:
+		return "integer", nil
+	case BigIntegerField, PositiveBigIntegerField:
+		return "bigint", nil
+	case SmallIntegerField, PositiveSmallIntegerField:
+		return "smallint", nil
+	case DecimalField:
+		if opts.maxDigits < 1 {
+			return "", errs.ImproperlyConfigured("DecimalField requires max_digits")
+		}
+		if opts.decimalPlaces > opts.maxDigits {
+			return "", errs.ImproperlyConfigured("DecimalField decimal_places cannot exceed max_digits")
+		}
+		return fmt.Sprintf("numeric(%d,%d)", opts.maxDigits, opts.decimalPlaces), nil
+	case FloatField:
+		return "double precision", nil
+	case BooleanField:
+		return "boolean", nil
+	case DateField:
+		return "date", nil
+	case DateTimeField:
+		return "timestamp with time zone", nil
+	case TimeField:
+		return "time", nil
+	case UUIDField:
+		return "uuid", nil
+	case JSONField:
+		return "jsonb", nil
+	case BinaryField:
+		return "bytea", nil
+	default:
+		return "", errs.ImproperlyConfigured("unsupported field type %q", opts.typ)
+	}
+}
+
+// validateGoType checks that a Go field can hold the declared field type.
+func validateGoType(opts fieldOptions, t reflect.Type) error {
+	base := t
+	if base.Kind() == reflect.Pointer {
+		base = base.Elem()
+	}
+	switch opts.typ {
+	case CharField, TextField, SlugField, EmailField, URLField, UUIDField:
+		if base.Kind() != reflect.String {
+			return fmt.Errorf("%s needs a string field, got %s", opts.typ, t)
+		}
+	case IntegerField, BigIntegerField, SmallIntegerField,
+		PositiveIntegerField, PositiveBigIntegerField, PositiveSmallIntegerField:
+		switch base.Kind() {
+		case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+			reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		default:
+			return fmt.Errorf("%s needs an integer field, got %s", opts.typ, t)
+		}
+	case DecimalField:
+		switch base.Kind() {
+		case reflect.String, reflect.Float32, reflect.Float64:
+		default:
+			return fmt.Errorf("DecimalField needs a string or float field, got %s", t)
+		}
+	case FloatField:
+		if base.Kind() != reflect.Float32 && base.Kind() != reflect.Float64 {
+			return fmt.Errorf("FloatField needs a float field, got %s", t)
+		}
+	case BooleanField:
+		if base.Kind() != reflect.Bool {
+			return fmt.Errorf("BooleanField needs a bool field, got %s", t)
+		}
+	case DateField, DateTimeField, TimeField:
+		if base != reflect.TypeOf(time.Time{}) {
+			return fmt.Errorf("%s needs a time.Time field, got %s", opts.typ, t)
+		}
+	case BinaryField:
+		if base.Kind() != reflect.Slice || base.Elem().Kind() != reflect.Uint8 {
+			return fmt.Errorf("BinaryField needs a []byte field, got %s", t)
+		}
+	case JSONField:
+		switch base.Kind() {
+		case reflect.Func, reflect.Chan, reflect.UnsafePointer:
+			return fmt.Errorf("JSONField cannot store %s", t)
+		}
+	}
+	return nil
+}
+
+// defaultValue converts the textual default into a value of the field type.
+func defaultValue(opts fieldOptions, t reflect.Type) (any, error) {
+	if !opts.hasDefault || opts.defaultNow {
+		return nil, nil
+	}
+	base := t
+	if base.Kind() == reflect.Pointer {
+		base = base.Elem()
+	}
+	raw := opts.defaultValue
+	switch opts.typ {
+	case BooleanField:
+		v, err := strconv.ParseBool(raw)
+		if err != nil {
+			return nil, errs.ImproperlyConfigured("invalid boolean default %q", raw)
+		}
+		return reflect.ValueOf(v).Convert(base).Interface(), nil
+	case IntegerField, BigIntegerField, SmallIntegerField,
+		PositiveIntegerField, PositiveBigIntegerField, PositiveSmallIntegerField:
+		v, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil {
+			return nil, errs.ImproperlyConfigured("invalid integer default %q", raw)
+		}
+		return reflect.ValueOf(v).Convert(base).Interface(), nil
+	case FloatField, DecimalField:
+		if opts.typ == DecimalField && base.Kind() == reflect.String {
+			return raw, nil
+		}
+		v, err := strconv.ParseFloat(raw, 64)
+		if err != nil {
+			return nil, errs.ImproperlyConfigured("invalid float default %q", raw)
+		}
+		return reflect.ValueOf(v).Convert(base).Interface(), nil
+	case DateField, DateTimeField, TimeField:
+		layout := "2006-01-02 15:04:05"
+		if opts.typ == DateField {
+			layout = "2006-01-02"
+		}
+		v, err := time.Parse(layout, raw)
+		if err != nil {
+			return nil, errs.ImproperlyConfigured("invalid time default %q", raw)
+		}
+		return v, nil
+	case BinaryField:
+		return []byte(raw), nil
+	default:
+		return reflect.ValueOf(raw).Convert(base).Interface(), nil
+	}
+}
+
+// snakeCase converts Go exported names to column identifiers.
+func snakeCase(name string) string {
+	runes := []rune(name)
+	var b strings.Builder
+	for i, r := range runes {
+		if unicode.IsUpper(r) {
+			if i > 0 {
+				prev := runes[i-1]
+				var next rune
+				if i+1 < len(runes) {
+					next = runes[i+1]
+				}
+				if unicode.IsLower(prev) || unicode.IsDigit(prev) || (unicode.IsUpper(prev) && unicode.IsLower(next)) {
+					b.WriteByte('_')
+				}
+			}
+			b.WriteRune(unicode.ToLower(r))
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}

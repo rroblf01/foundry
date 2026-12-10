@@ -1,8 +1,10 @@
 package postgres
 
 import (
+	"encoding"
 	"encoding/binary"
 	"fmt"
+	"reflect"
 	"strconv"
 	"strings"
 	"time"
@@ -314,6 +316,38 @@ func encodeText(v any) ([]byte, error) {
 		return []byte(strconv.FormatFloat(float64(x), 'g', -1, 32)), nil
 	case float64:
 		return []byte(strconv.FormatFloat(x, 'g', -1, 64)), nil
+	}
+
+	if marshaler, ok := v.(encoding.TextMarshaler); ok {
+		text, err := marshaler.MarshalText()
+		if err != nil {
+			return nil, fmt.Errorf("postgres: marshal query parameter: %w", err)
+		}
+		return text, nil
+	}
+
+	// Named types (type Status string, custom ids, ...) are handled by kind.
+	rv := reflect.ValueOf(v)
+	switch rv.Kind() {
+	case reflect.String:
+		return []byte(rv.String()), nil
+	case reflect.Bool:
+		if rv.Bool() {
+			return []byte("t"), nil
+		}
+		return []byte("f"), nil
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return []byte(strconv.FormatInt(rv.Int(), 10)), nil
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return []byte(strconv.FormatUint(rv.Uint(), 10)), nil
+	case reflect.Float32:
+		return []byte(strconv.FormatFloat(rv.Float(), 'g', -1, 32)), nil
+	case reflect.Float64:
+		return []byte(strconv.FormatFloat(rv.Float(), 'g', -1, 64)), nil
+	case reflect.Slice:
+		if rv.Type().Elem().Kind() == reflect.Uint8 {
+			return rv.Bytes(), nil
+		}
 	}
 	return nil, fmt.Errorf("postgres: cannot encode %T as a query parameter", v)
 }
