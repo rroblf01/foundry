@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add password change views and URLs with current-password verification,
+  configured validators, redirect to a success page and rotation of the
+  current session auth hash while invalidating other sessions.
 - Add `testcase` helpers for Django-style tests: temporary SQLite databases or
   isolated PostgreSQL schemas, automatic schema creation from registered
   models, fixture loading, schema/migration options and a transaction

@@ -8,6 +8,8 @@ import "github.com/rroblf01/foundry/web"
 //	foundry.Include("accounts/", auth.URLs())
 func URLs() *web.Router {
 	return web.Patterns(
+		web.Path("password_change/", LoginRequired(PasswordChangeView), "password_change"),
+		web.Path("password_change/done/", LoginRequired(PasswordChangeDoneView), "password_change_done"),
 		web.Path("password_reset/", PasswordResetView, "password_reset"),
 		web.Path("password_reset/done/", PasswordResetDoneView, "password_reset_done"),
 		web.Path("reset/<uid>/<token>/", PasswordResetConfirmView, "password_reset_confirm"),
