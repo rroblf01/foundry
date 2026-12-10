@@ -1,0 +1,364 @@
+package forms
+
+import (
+	"fmt"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+
+	"github.com/rroblf01/foundry/files"
+)
+
+// FormSet manages multiple copies of a form, including Django's management
+// form fields (TOTAL_FORMS, INITIAL_FORMS, MIN_NUM_FORMS and MAX_NUM_FORMS).
+type FormSet struct {
+	Prefix string
+
+	factory    func() *Form
+	beforeBind func()
+	forms      []*Form
+	deleted    []bool
+	data       url.Values
+	files      map[int]map[string][]*files.UploadedFile
+
+	total     int
+	initial   int
+	minNum    int
+	maxNum    int
+	canDelete bool
+	bound     bool
+	errors    []string
+}
+
+// NewFormSet creates count forms with the given prefix. factory must return a
+// fresh form with unprefixed field names.
+func NewFormSet(prefix string, factory func() *Form, count int) *FormSet {
+	if count < 0 {
+		count = 0
+	}
+	formset := &FormSet{
+		Prefix:  prefix,
+		factory: factory,
+		total:   count,
+		initial: count,
+		maxNum:  1000,
+	}
+	formset.forms = make([]*Form, count)
+	formset.deleted = make([]bool, count)
+	for i := 0; i < count; i++ {
+		formset.forms[i] = formset.newForm(i)
+	}
+	return formset
+}
+
+func (fs *FormSet) newForm(index int) *Form {
+	var form *Form
+	if fs.factory != nil {
+		form = fs.factory()
+	}
+	if form == nil {
+		form = New()
+	}
+	form.SetPrefix(fs.formPrefix(index))
+	return form
+}
+
+func (fs *FormSet) formPrefix(index int) string {
+	if fs.Prefix == "" {
+		return strconv.Itoa(index)
+	}
+	return fs.Prefix + "-" + strconv.Itoa(index)
+}
+
+// SetCanDelete enables the DELETE checkbox on each form.
+func (fs *FormSet) SetCanDelete(enabled bool) { fs.canDelete = enabled }
+
+// CanDelete reports whether deletion is enabled.
+func (fs *FormSet) CanDelete() bool { return fs.canDelete }
+
+// SetLimits sets MIN_NUM_FORMS and MAX_NUM_FORMS.
+func (fs *FormSet) SetLimits(min, max int) {
+	if min < 0 {
+		min = 0
+	}
+	if max < 0 {
+		max = 0
+	}
+	fs.minNum, fs.maxNum = min, max
+}
+
+// Forms returns every form, including deleted ones.
+func (fs *FormSet) Forms() []*Form { return fs.forms }
+
+// Deleted reports whether form index is marked for deletion.
+func (fs *FormSet) Deleted(index int) bool {
+	return index >= 0 && index < len(fs.deleted) && fs.deleted[index]
+}
+
+// InitialForms returns INITIAL_FORMS.
+func (fs *FormSet) InitialForms() int { return fs.initial }
+
+// TotalForms returns TOTAL_FORMS.
+func (fs *FormSet) TotalForms() int { return len(fs.forms) }
+
+// ManagementErrors returns errors in the management form.
+func (fs *FormSet) ManagementErrors() []string { return fs.errors }
+
+// ErrorMessages returns management errors followed by every form error.
+func (fs *FormSet) ErrorMessages() []string {
+	out := append([]string(nil), fs.errors...)
+	for _, form := range fs.forms {
+		for _, messages := range form.Errors() {
+			out = append(out, messages...)
+		}
+	}
+	return out
+}
+
+// AddForm appends a blank form and increments TOTAL_FORMS.
+func (fs *FormSet) AddForm() *Form {
+	form := fs.newForm(len(fs.forms))
+	fs.forms = append(fs.forms, form)
+	fs.deleted = append(fs.deleted, false)
+	return form
+}
+
+// Bind attaches submitted values, expanding the prefixed management fields.
+func (fs *FormSet) Bind(values url.Values) *FormSet {
+	if fs.beforeBind != nil {
+		fs.beforeBind()
+	}
+	fs.data = values
+	fs.files = nil
+	fs.bind()
+	return fs
+}
+
+// BindFiles attaches uploaded files after Bind.
+func (fs *FormSet) BindFiles(uploaded map[int]map[string][]*files.UploadedFile) *FormSet {
+	fs.files = uploaded
+	fs.bound = true
+	for index, form := range fs.forms {
+		if files, ok := uploaded[index]; ok {
+			form.BindFiles(files)
+		}
+	}
+	return fs
+}
+
+// BindRequest parses urlencoded or multipart formset data.
+func (fs *FormSet) BindRequest(r *http.Request) error {
+	contentType := strings.ToLower(r.Header.Get("Content-Type"))
+	if strings.HasPrefix(contentType, "multipart/form-data") {
+		if err := r.ParseMultipartForm(32 << 20); err != nil {
+			return err
+		}
+		fs.Bind(r.MultipartForm.Value)
+		uploaded := make(map[int]map[string][]*files.UploadedFile)
+		for key, headers := range r.MultipartForm.File {
+			index, field, ok := fs.parseFileKey(key)
+			if !ok {
+				continue
+			}
+			if uploaded[index] == nil {
+				uploaded[index] = make(map[string][]*files.UploadedFile)
+			}
+			for _, header := range headers {
+				file, err := files.FromMultipart(header)
+				if err != nil {
+					return err
+				}
+				uploaded[index][field] = append(uploaded[index][field], file)
+			}
+		}
+		fs.BindFiles(uploaded)
+		return nil
+	}
+	if err := r.ParseForm(); err != nil {
+		return err
+	}
+	fs.Bind(r.PostForm)
+	return nil
+}
+
+func (fs *FormSet) parseFileKey(key string) (int, string, bool) {
+	prefix := fs.Prefix
+	if prefix == "" {
+		parts := strings.SplitN(key, "-", 2)
+		if len(parts) != 2 {
+			return 0, "", false
+		}
+		index, err := strconv.Atoi(parts[0])
+		if err != nil || index < 0 {
+			return 0, "", false
+		}
+		return index, parts[1], true
+	}
+	rest, ok := strings.CutPrefix(key, prefix+"-")
+	if !ok {
+		return 0, "", false
+	}
+	parts := strings.SplitN(rest, "-", 2)
+	if len(parts) != 2 {
+		return 0, "", false
+	}
+	index, err := strconv.Atoi(parts[0])
+	if err != nil || index < 0 {
+		return 0, "", false
+	}
+	return index, parts[1], true
+}
+
+func (fs *FormSet) bind() {
+	fs.bound = true
+	fs.errors = nil
+	total, ok := fs.management("TOTAL_FORMS")
+	if !ok {
+		fs.errors = append(fs.errors, "ManagementForm data is missing or has been tampered with.")
+		total = len(fs.forms)
+	}
+	if total < 0 {
+		fs.errors = append(fs.errors, "TOTAL_FORMS cannot be negative.")
+		total = 0
+	}
+	if max, ok := fs.management("MAX_NUM_FORMS"); ok {
+		fs.maxNum = max
+	}
+	if min, ok := fs.management("MIN_NUM_FORMS"); ok {
+		fs.minNum = min
+	}
+	if fs.maxNum >= 0 && total > fs.maxNum {
+		fs.errors = append(fs.errors, "Please submit at most "+strconv.Itoa(fs.maxNum)+" forms.")
+		total = fs.maxNum
+	}
+	if min, ok := fs.management("INITIAL_FORMS"); ok {
+		fs.initial = min
+	}
+	if total < fs.minNum {
+		fs.errors = append(fs.errors, "Please submit at least "+strconv.Itoa(fs.minNum)+" forms.")
+	}
+
+	forms := make([]*Form, total)
+	deleted := make([]bool, total)
+	for i := 0; i < total; i++ {
+		form := fs.newForm(i)
+		values := make(url.Values)
+		for _, field := range form.Fields() {
+			key := fs.indexedKey(i, field.Name)
+			if raw, ok := fs.data[key]; ok {
+				values.Set(field.Name, first(raw))
+			}
+		}
+		if raw, ok := fs.data[fs.indexedKey(i, "DELETE")]; ok {
+			deleted[i] = strings.TrimSpace(first(raw)) != ""
+		}
+		form.Bind(values)
+		if fs.files != nil {
+			if uploaded, ok := fs.files[i]; ok {
+				form.BindFiles(uploaded)
+			}
+		}
+		forms[i] = form
+	}
+	fs.forms = forms
+	fs.deleted = deleted
+	fs.total = total
+}
+
+func (fs *FormSet) management(name string) (int, bool) {
+	if fs.data == nil {
+		return 0, false
+	}
+	key := name
+	if fs.Prefix != "" {
+		key = fs.Prefix + "-" + name
+	}
+	raw, ok := fs.data[key]
+	if !ok || len(raw) == 0 {
+		return 0, false
+	}
+	value, err := strconv.Atoi(strings.TrimSpace(raw[0]))
+	if err != nil {
+		return 0, false
+	}
+	return value, true
+}
+
+func (fs *FormSet) indexedKey(index int, name string) string {
+	prefix := fs.formPrefix(index)
+	if prefix == "" {
+		return name
+	}
+	return prefix + "-" + name
+}
+
+func first(values []string) string {
+	if len(values) == 0 {
+		return ""
+	}
+	return values[0]
+}
+
+// IsValid validates the management form and every non-deleted form.
+func (fs *FormSet) IsValid() bool {
+	if len(fs.errors) > 0 {
+		return false
+	}
+	for index, form := range fs.forms {
+		if fs.Deleted(index) {
+			continue
+		}
+		if !form.IsValid() {
+			return false
+		}
+	}
+	return true
+}
+
+// Enctype returns multipart/form-data when any form has a file field.
+func (fs *FormSet) Enctype() string {
+	for _, form := range fs.forms {
+		if form.Enctype() == "multipart/form-data" {
+			return "multipart/form-data"
+		}
+	}
+	return "application/x-www-form-urlencoded"
+}
+
+// ManagementForm renders the hidden management fields.
+func (fs *FormSet) ManagementForm() string {
+	name := func(field string) string {
+		if fs.Prefix == "" {
+			return field
+		}
+		return fs.Prefix + "-" + field
+	}
+	return fmt.Sprintf(`<input type="hidden" name="%s" value="%d">
+<input type="hidden" name="%s" value="%d">
+<input type="hidden" name="%s" value="%d">
+<input type="hidden" name="%s" value="%d">`,
+		name("TOTAL_FORMS"), len(fs.forms),
+		name("INITIAL_FORMS"), fs.initial,
+		name("MIN_NUM_FORMS"), fs.minNum,
+		name("MAX_NUM_FORMS"), fs.maxNum,
+	)
+}
+
+// AsDiv renders the management form and every form.
+func (fs *FormSet) AsDiv() string {
+	var builder strings.Builder
+	builder.WriteString(`<div class="formset">`)
+	builder.WriteString(fs.ManagementForm())
+	for index, form := range fs.forms {
+		builder.WriteString(`<fieldset class="formset-form">`)
+		builder.WriteString(form.AsDiv())
+		if fs.canDelete {
+			fmt.Fprintf(&builder, `<label><input type="checkbox" name="%s" value="on"> Delete</label>`,
+				fs.indexedKey(index, "DELETE"))
+		}
+		builder.WriteString(`</fieldset>`)
+	}
+	builder.WriteString(`</div>`)
+	return builder.String()
+}

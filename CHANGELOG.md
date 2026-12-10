@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add `FileField` and `ImageField` model fields, the `files` package with
+  filesystem and in-memory storage, uploaded-file handling and image
+  validation.
+- Add multipart form binding, file widgets/enctype, and ModelForm file saving.
+- Add formsets with management-form validation, add/delete support, prefixes
+  and multipart/file binding; admin forms now accept multipart uploads.
 - Add the `email` package: RFC 5322 encoding with multipart text/HTML,
   console, SMTP (STARTTLS/implicit TLS/PLAIN auth) and in-memory backends, and
   templated sending through Foundry's template engine.

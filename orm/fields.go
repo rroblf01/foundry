@@ -35,6 +35,8 @@ const (
 	UUIDField                 = "UUIDField"
 	JSONField                 = "JSONField"
 	BinaryField               = "BinaryField"
+	FileField                 = "FileField"
+	ImageField                = "ImageField"
 	ForeignKey                = "ForeignKey"
 	OneToOne                  = "OneToOne"
 	ManyToMany                = "ManyToMany"
@@ -196,6 +198,8 @@ func sqlTypeFor(opts fieldOptions) (string, error) {
 		return "jsonb", nil
 	case BinaryField:
 		return "bytea", nil
+	case FileField, ImageField:
+		return fmt.Sprintf("varchar(%d)", maxLen(100)), nil
 	case ForeignKey, OneToOne:
 		return "bigint", nil
 	default:
@@ -212,7 +216,7 @@ func validateGoType(opts fieldOptions, t reflect.Type) error {
 	switch opts.typ {
 	case ForeignKey, OneToOne, ManyToMany:
 		return nil
-	case CharField, TextField, SlugField, EmailField, URLField, UUIDField:
+	case CharField, TextField, SlugField, EmailField, URLField, UUIDField, FileField, ImageField:
 		if base.Kind() != reflect.String {
 			return fmt.Errorf("%s needs a string field, got %s", opts.typ, t)
 		}

@@ -245,11 +245,10 @@ func addView(w http.ResponseWriter, r *web.Request) {
 		return
 	}
 	if r.Method == http.MethodPost {
-		if err := r.ParseForm(); err != nil {
+		if err := form.BindRequest(r.Request); err != nil {
 			web.BadRequest(w, r, "Could not read the form.")
 			return
 		}
-		form.Bind(r.PostForm)
 		if form.IsValid() {
 			if _, err := form.SaveNew(r.Context()); err != nil {
 				web.ServerError(w, r, err)
@@ -286,12 +285,14 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 		web.ServerError(w, r, err)
 		return
 	}
+	if values, err := admin.rowValues(r.Context(), id); err == nil {
+		form.SetInitial(values)
+	}
 	if r.Method == http.MethodPost {
-		if err := r.ParseForm(); err != nil {
+		if err := form.BindRequest(r.Request); err != nil {
 			web.BadRequest(w, r, "Could not read the form.")
 			return
 		}
-		form.Bind(r.PostForm)
 		if form.IsValid() {
 			if err := form.SaveExisting(r.Context(), object); err != nil {
 				web.ServerError(w, r, err)
@@ -299,10 +300,6 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 			}
 			http.Redirect(w, r.Request, listPath(admin), http.StatusFound)
 			return
-		}
-	} else {
-		if values, err := admin.rowValues(r.Context(), id); err == nil {
-			form.SetInitial(values)
 		}
 	}
 	renderForm(w, r, admin, user, form, "Change "+admin.VerboseName, &id)
@@ -355,8 +352,8 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 	if objectID != nil {
 		action = fmt.Sprintf("/admin/%s/%s/%d/change/", admin.AppLabel, strings.ToLower(admin.Name), *objectID)
 	}
-	fmt.Fprintf(&builder, `<form method="post" action="%s">%s%s<button class="button" type="submit">Save</button> <a class="button secondary" href="%s">Cancel</a></form>`,
-		html.EscapeString(action), csrfField(r), form.AsDiv(), html.EscapeString(listPath(admin)))
+	fmt.Fprintf(&builder, `<form method="post" action="%s" enctype="%s">%s%s<button class="button" type="submit">Save</button> <a class="button secondary" href="%s">Cancel</a></form>`,
+		html.EscapeString(action), html.EscapeString(form.Enctype()), csrfField(r), form.AsDiv(), html.EscapeString(listPath(admin)))
 	if objectID != nil {
 		for _, inline := range admin.Options.Inlines {
 			rows, err := inline.list(r.Context(), *objectID)

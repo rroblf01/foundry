@@ -5,6 +5,7 @@ package admin
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"net/url"
 	"sort"
 	"strconv"
@@ -84,6 +85,8 @@ func InlineFor[T any](parentField string, fields ...string) Inline {
 
 type adminForm interface {
 	Bind(values url.Values)
+	BindRequest(request *http.Request) error
+	Enctype() string
 	IsValid() bool
 	Errors() map[string][]string
 	Fields() []*forms.Field
@@ -98,7 +101,11 @@ type modelForm[T any] struct {
 }
 
 func (m *modelForm[T]) Bind(values url.Values) { m.inner.Bind(values) }
-func (m *modelForm[T]) IsValid() bool          { return m.inner.IsValid() }
+func (m *modelForm[T]) BindRequest(request *http.Request) error {
+	return m.inner.BindRequest(request)
+}
+func (m *modelForm[T]) Enctype() string { return m.inner.Enctype() }
+func (m *modelForm[T]) IsValid() bool   { return m.inner.IsValid() }
 func (m *modelForm[T]) Errors() map[string][]string {
 	return m.inner.Errors()
 }

@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/rroblf01/foundry/files"
 )
 
 // Field types.
@@ -25,6 +27,8 @@ const (
 	TypeDate     = "date"
 	TypeDateTime = "datetime"
 	TypeChoice   = "choice"
+	TypeFile     = "file"
+	TypeImage    = "image"
 )
 
 // Choice is one option of a select field.
@@ -44,6 +48,7 @@ type Field struct {
 	MinLength int
 	Choices   []Choice
 	Initial   any
+	Accept    string
 }
 
 // Option customises a field.
@@ -114,12 +119,20 @@ func DateTime(name string, opts ...Option) *Field {
 	return newField(TypeDateTime, name, opts...)
 }
 
+// File is a file upload input.
+func File(name string, opts ...Option) *Field { return newField(TypeFile, name, opts...) }
+
+// Image is an image upload input.
+func Image(name string, opts ...Option) *Field {
+	return newField(TypeImage, name, opts...)
+}
+
 // ChoiceField is a select.
 func ChoiceField(name string, opts ...Option) *Field {
 	return newField(TypeChoice, name, opts...)
 }
 
-func (f *Field) clean(raw []string) (any, string) {
+func (f *Field) clean(raw []string, uploads ...*files.UploadedFile) (any, string) {
 	value := ""
 	if len(raw) > 0 {
 		value = raw[0]
@@ -127,6 +140,25 @@ func (f *Field) clean(raw []string) (any, string) {
 	trimmed := strings.TrimSpace(value)
 
 	switch f.Type {
+	case TypeFile, TypeImage:
+		var uploaded *files.UploadedFile
+		if len(uploads) > 0 {
+			uploaded = uploads[0]
+		}
+		if uploaded == nil || uploaded.Size == 0 {
+			if f.Initial != nil && fmt.Sprint(f.Initial) != "" {
+				return f.Initial, ""
+			}
+			if f.Required {
+				return nil, "This field is required."
+			}
+			return nil, ""
+		}
+		file := uploaded
+		if f.Type == TypeImage && !files.IsImage(file.Bytes()) {
+			return nil, "Upload a valid image. The file you uploaded was either not an image or a corrupted image."
+		}
+		return file, ""
 	case TypeChar, TypeText, TypePassword, TypeChoice:
 		if f.Required && trimmed == "" {
 			return nil, "This field is required."
@@ -239,8 +271,10 @@ func emailPattern(value string) bool {
 type Form struct {
 	fields    []*Field
 	values    url.Values
+	uploaded  map[string][]*files.UploadedFile
 	cleaned   map[string]any
 	errors    map[string][]string
+	prefix    string
 	bound     bool
 	validated bool
 }
@@ -248,10 +282,11 @@ type Form struct {
 // New creates a form.
 func New(fields ...*Field) *Form {
 	return &Form{
-		fields:  fields,
-		values:  make(url.Values),
-		cleaned: make(map[string]any),
-		errors:  make(map[string][]string),
+		fields:   fields,
+		values:   make(url.Values),
+		uploaded: make(map[string][]*files.UploadedFile),
+		cleaned:  make(map[string]any),
+		errors:   make(map[string][]string),
 	}
 }
 
@@ -261,13 +296,66 @@ func (f *Form) Fields() []*Field { return f.fields }
 // Bind attaches submitted values.
 func (f *Form) Bind(values url.Values) *Form {
 	f.values = values
+	f.uploaded = make(map[string][]*files.UploadedFile)
 	f.bound = true
 	f.validated = false
 	return f
 }
 
-// BindRequest parses and binds the request form.
+// BindFiles attaches uploaded files to the form.
+func (f *Form) BindFiles(uploaded map[string][]*files.UploadedFile) *Form {
+	f.uploaded = uploaded
+	if f.uploaded == nil {
+		f.uploaded = make(map[string][]*files.UploadedFile)
+	}
+	f.bound = true
+	f.validated = false
+	return f
+}
+
+// SetPrefix sets the HTML name/id prefix used by AsDiv, as formsets do.
+func (f *Form) SetPrefix(prefix string) *Form {
+	f.prefix = prefix
+	return f
+}
+
+// Prefix returns the HTML prefix.
+func (f *Form) Prefix() string { return f.prefix }
+
+// Enctype returns multipart/form-data when the form has file fields.
+func (f *Form) Enctype() string {
+	for _, field := range f.fields {
+		if field.Type == TypeFile || field.Type == TypeImage {
+			return "multipart/form-data"
+		}
+	}
+	return "application/x-www-form-urlencoded"
+}
+
+// Files returns the uploaded files keyed by field name.
+func (f *Form) Files() map[string][]*files.UploadedFile { return f.uploaded }
+
+// BindRequest parses and binds a urlencoded or multipart request.
 func (f *Form) BindRequest(r *http.Request) error {
+	contentType := strings.ToLower(r.Header.Get("Content-Type"))
+	if strings.HasPrefix(contentType, "multipart/form-data") {
+		if err := r.ParseMultipartForm(32 << 20); err != nil {
+			return err
+		}
+		f.Bind(r.MultipartForm.Value)
+		uploaded := make(map[string][]*files.UploadedFile)
+		for name, headers := range r.MultipartForm.File {
+			for _, header := range headers {
+				file, err := files.FromMultipart(header)
+				if err != nil {
+					return err
+				}
+				uploaded[name] = append(uploaded[name], file)
+			}
+		}
+		f.BindFiles(uploaded)
+		return nil
+	}
 	if err := r.ParseForm(); err != nil {
 		return err
 	}
@@ -289,7 +377,7 @@ func (f *Form) validate() {
 	f.cleaned = make(map[string]any)
 	f.errors = make(map[string][]string)
 	for _, field := range f.fields {
-		value, message := field.clean(f.values[field.Name])
+		value, message := field.clean(f.values[field.Name], f.uploaded[field.Name]...)
 		if message != "" {
 			f.errors[field.Name] = append(f.errors[field.Name], message)
 			continue
@@ -367,9 +455,10 @@ func (f *Form) AsDiv() string {
 	var builder strings.Builder
 	for _, field := range f.fields {
 		builder.WriteString(`<div class="form-row">`)
-		id := "id_" + field.Name
+		name := f.htmlName(field.Name)
+		id := f.htmlID(field.Name)
 		fmt.Fprintf(&builder, `<label for="%s">%s</label>`, html.EscapeString(id), html.EscapeString(field.Label))
-		builder.WriteString(renderWidget(field, f.Value(field.Name)))
+		builder.WriteString(renderWidget(field, f.Value(field.Name), name, id))
 		if field.Help != "" {
 			fmt.Fprintf(&builder, `<p class="help">%s</p>`, html.EscapeString(field.Help))
 		}
@@ -387,21 +476,44 @@ func (f *Form) AsDiv() string {
 // String implements fmt.Stringer.
 func (f *Form) String() string { return f.AsDiv() }
 
-func renderWidget(field *Field, value string) string {
-	id := "id_" + field.Name
+func (f *Form) htmlName(name string) string {
+	if f.prefix == "" {
+		return name
+	}
+	return f.prefix + "-" + name
+}
+
+func (f *Form) htmlID(name string) string {
+	if f.prefix == "" {
+		return "id_" + name
+	}
+	return "id_" + f.prefix + "-" + name
+}
+
+func renderWidget(field *Field, value, name, id string) string {
 	escaped := html.EscapeString(value)
 	switch field.Type {
+	case TypeFile, TypeImage:
+		accept := ""
+		if field.Type == TypeImage {
+			accept = ` accept="image/*"`
+		} else if field.Accept != "" {
+			accept = ` accept="` + html.EscapeString(field.Accept) + `"`
+		}
+		return fmt.Sprintf(`<input type="file" id="%s" name="%s"%s>`, id, name, accept)
+	}
+	switch field.Type {
 	case TypeText:
-		return fmt.Sprintf(`<textarea id="%s" name="%s" rows="10" cols="40">%s</textarea>`, id, field.Name, escaped)
+		return fmt.Sprintf(`<textarea id="%s" name="%s" rows="10" cols="40">%s</textarea>`, id, name, escaped)
 	case TypeBoolean:
 		checked := ""
 		if value == "on" || value == "true" || value == "1" || value == "yes" {
 			checked = " checked"
 		}
-		return fmt.Sprintf(`<input type="checkbox" id="%s" name="%s"%s>`, id, field.Name, checked)
+		return fmt.Sprintf(`<input type="checkbox" id="%s" name="%s"%s>`, id, name, checked)
 	case TypeChoice:
 		var builder strings.Builder
-		fmt.Fprintf(&builder, `<select id="%s" name="%s">`, id, field.Name)
+		fmt.Fprintf(&builder, `<select id="%s" name="%s">`, id, name)
 		for _, choice := range field.Choices {
 			selected := ""
 			if choice.Value == value {
@@ -413,7 +525,7 @@ func renderWidget(field *Field, value string) string {
 		builder.WriteString(`</select>`)
 		return builder.String()
 	case TypePassword:
-		return fmt.Sprintf(`<input type="password" id="%s" name="%s">`, id, field.Name)
+		return fmt.Sprintf(`<input type="password" id="%s" name="%s">`, id, name)
 	}
 	inputType := "text"
 	switch field.Type {
@@ -437,5 +549,5 @@ func renderWidget(field *Field, value string) string {
 		maxLength = fmt.Sprintf(` maxlength="%d"`, field.MaxLength)
 	}
 	return fmt.Sprintf(`<input type="%s" id="%s" name="%s" value="%s"%s%s>`,
-		inputType, id, field.Name, escaped, maxLength, step)
+		inputType, id, name, escaped, maxLength, step)
 }
