@@ -20,6 +20,8 @@ var (
 
 type txContextKey struct{}
 
+type databaseContextKey struct{}
+
 // conn is the slice of db.DB that the ORM needs: queries plus a dialect.
 // Transactions are wrapped in txConn so they satisfy the same interface.
 type conn interface {
@@ -52,12 +54,28 @@ func contextWithTx(ctx context.Context, tx conn) context.Context {
 	return context.WithValue(ctx, txContextKey{}, tx)
 }
 
+// WithDatabase binds a database handle to ctx. ORM calls using the derived
+// context run against that handle unless a transaction is also attached. It
+// allows tests and multi-tenant code to use several connections without
+// changing the process-wide default.
+func WithDatabase(ctx context.Context, handle db.DB) context.Context {
+	return context.WithValue(ctx, databaseContextKey{}, handle)
+}
+
+func databaseFromContext(ctx context.Context) (conn, bool) {
+	handle, ok := ctx.Value(databaseContextKey{}).(conn)
+	return handle, ok
+}
+
 // database resolves the connection pool for a database alias, opening it on
 // first use. Queries running inside Atomic are routed to the transaction held
 // in the context. Tests can inject a pool by setting dbOverride.
 func database(ctx context.Context, alias string) (conn, error) {
 	if tx, ok := txFromContext(ctx); ok {
 		return tx, nil
+	}
+	if handle, ok := databaseFromContext(ctx); ok {
+		return handle, nil
 	}
 	if dbOverride != nil {
 		return dbOverride, nil

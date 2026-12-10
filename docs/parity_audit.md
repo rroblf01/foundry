@@ -148,13 +148,14 @@ functions/window/date operations.
 
 Implemented: password hashing, CSRF, session cookies, permission checks,
 safe redirects, system checks, test client, security middleware (HSTS,
-SSL redirect, nosniff, frame options, referrer policy and CSP) and
-gettext-style i18n catalogs with locale negotiation middleware.
+SSL redirect, nosniff, frame options, referrer policy and CSP),
+gettext-style i18n catalogs with locale negotiation middleware and
+Django-style test environments (`testcase`) with isolated SQLite/PostgreSQL
+schemas, automatic model schema, fixture loading and transaction rollback.
 
 Missing/divergent: timezone-aware formatting beyond the current UTC path,
-Django-style `TestCase`/fixtures, request/response middleware parity, and
-broader locale formatting/plural rules beyond the current catalog/plural
-subset.
+request/response middleware parity, and broader locale formatting/plural
+rules beyond the current catalog/plural subset.
 
 ## Recently closed gaps
 

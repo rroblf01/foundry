@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add `testcase` helpers for Django-style tests: temporary SQLite databases or
+  isolated PostgreSQL schemas, automatic schema creation from registered
+  models, fixture loading, schema/migration options and a transaction
+  rollback helper. Add `orm.WithDatabase` to bind a connection to a context.
 - Store a password-derived auth hash in sessions and invalidate existing
   sessions when the password changes or is reset; add
   `DBStore.DeleteUserSessions` with SQLite/PostgreSQL coverage.
