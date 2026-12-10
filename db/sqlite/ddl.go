@@ -112,6 +112,19 @@ func (db *DB) dropTable(name string, ifExists bool) error {
 	if err != nil {
 		return err
 	}
+	indexes, err := db.indexesFor(name)
+	if err != nil {
+		return err
+	}
+	for _, index := range indexes {
+		indexPages, err := db.collectIndexPages(index.Root)
+		if err != nil {
+			return err
+		}
+		for page := range indexPages {
+			pages[page] = true
+		}
+	}
 	if err := db.rebuildTable(1, kept); err != nil {
 		return err
 	}

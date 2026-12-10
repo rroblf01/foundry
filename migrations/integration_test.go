@@ -34,7 +34,11 @@ type migPair struct {
 }
 
 func (migPair) Meta() orm.Meta {
-	return orm.Meta{TableName: "mig_pairs", UniqueTogether: [][]string{{"Category", "Kind"}}}
+	return orm.Meta{
+		TableName:      "mig_pairs",
+		UniqueTogether: [][]string{{"Category", "Kind"}},
+		Indexes:        []orm.Index{{Name: "mig_pairs_code_idx", Fields: []string{"Code"}}},
+	}
 }
 
 func init() {
@@ -285,6 +289,7 @@ func TestMigrationUniqueTogetherSQLite(t *testing.T) {
 			Table:          schema.Table,
 			Fields:         fieldsFromSchema(schema),
 			UniqueTogether: schema.UniqueTogether,
+			Indexes:        indexDefs(schema.Indexes),
 		}},
 	}
 	_, _ = connection.Exec(ctx, `DROP TABLE IF EXISTS mig_pairs`)
@@ -314,5 +319,18 @@ func TestMigrationUniqueTogetherSQLite(t *testing.T) {
 	}
 	if err := orm.Create(ctx, &migPair{Code: "c", Category: "x", Kind: "z"}); err != nil {
 		t.Fatalf("valid row: %v", err)
+	}
+
+	var indexRoot int64
+	if err := connection.ScanRoot(1, func(_ int64, values []any) error {
+		if len(values) >= 4 && values[0] == "index" && values[1] == "mig_pairs_code_idx" {
+			indexRoot, _ = values[3].(int64)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if indexRoot < 2 {
+		t.Fatalf("index was not registered in sqlite_master (root=%d)", indexRoot)
 	}
 }

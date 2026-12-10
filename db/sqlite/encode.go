@@ -204,7 +204,7 @@ func (b *pageBuilder) finish(rightMost uint32) []byte {
 	for i, offset := range b.offsets {
 		put16(b.data[b.base+b.headerSize+2*i:], uint16(offset))
 	}
-	if b.pageType == pageInteriorTable {
+	if b.pageType == pageInteriorTable || b.pageType == pageInteriorIndex {
 		put32(b.data[b.base+8:], rightMost)
 	}
 	return b.data
@@ -394,6 +394,16 @@ func (db *DB) rebuildTable(root uint32, rows []tableRow) error {
 		}
 		if err := db.freePage(page); err != nil {
 			return err
+		}
+	}
+	if root != 1 {
+		for _, table := range db.tables {
+			if table.RootPage == root {
+				if err := db.rebuildTableIndexes(table.Name, rows); err != nil {
+					return err
+				}
+				break
+			}
 		}
 	}
 	return nil

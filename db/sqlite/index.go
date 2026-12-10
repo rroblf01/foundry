@@ -1,0 +1,636 @@
+package sqlite
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"sort"
+	"strconv"
+	"strings"
+)
+
+// indexInfo describes an index stored in sqlite_master.
+type indexInfo struct {
+	Name    string
+	Table   string
+	Root    uint32
+	Columns []string
+	Unique  bool
+}
+
+// CreateIndex builds a real SQLite index B-tree over existing rows.
+func (db *DB) CreateIndex(ctx context.Context, table, name string, columns []string, unique bool) error {
+	return db.writeTransaction(func() error {
+		return db.createIndex(table, name, columns, unique)
+	})
+}
+
+// DropIndex removes an index and frees its pages.
+func (db *DB) DropIndex(ctx context.Context, name string) error {
+	return db.writeTransaction(func() error { return db.dropIndex(name) })
+}
+
+// Transaction-bound variants used by migrations.
+func (tx *Tx) CreateIndex(ctx context.Context, table, name string, columns []string, unique bool) error {
+	if tx.done {
+		return fmt.Errorf("sqlite: transaction already finished")
+	}
+	return tx.db.createIndex(table, name, columns, unique)
+}
+
+func (tx *Tx) DropIndex(ctx context.Context, name string) error {
+	if tx.done {
+		return fmt.Errorf("sqlite: transaction already finished")
+	}
+	return tx.db.dropIndex(name)
+}
+
+func (db *DB) createIndex(table, name string, columns []string, unique bool) error {
+	if _, exists := db.Table(table); !exists {
+		return fmt.Errorf("%w: %s", ErrNoSuchTable, table)
+	}
+	if len(columns) == 0 {
+		return fmt.Errorf("%w: index %s has no columns", ErrInvalidFormat, name)
+	}
+	tableColumns, err := db.Columns(table)
+	if err != nil {
+		return err
+	}
+	for _, column := range columns {
+		if findColumn(tableColumns, column) < 0 {
+			return fmt.Errorf("%w: %s has no column %s", ErrNoSuchTable, table, column)
+		}
+	}
+	schema, err := db.schemaRows()
+	if err != nil {
+		return err
+	}
+	for _, row := range schema {
+		if len(row.values) < 2 {
+			continue
+		}
+		if existing, _ := row.values[1].(string); existing == name {
+			return fmt.Errorf("%w: %s already exists", ErrTableExists, name)
+		}
+	}
+	rows, err := db.loadRawRows(table)
+	if err != nil {
+		return err
+	}
+	root, err := db.allocatePage()
+	if err != nil {
+		return err
+	}
+	info := indexInfo{Name: name, Table: table, Root: root, Columns: columns, Unique: unique}
+	if err := db.buildIndex(info, rows, nil); err != nil {
+		return err
+	}
+	sql := indexSQL(name, table, columns, unique)
+	var maxRowid int64
+	for _, row := range schema {
+		if row.rowid > maxRowid {
+			maxRowid = row.rowid
+		}
+	}
+	schema = append(schema, tableRow{
+		rowid: maxRowid + 1,
+		values: []any{
+			"index",
+			name,
+			table,
+			int64(root),
+			sql,
+		},
+	})
+	if err := db.rebuildTable(1, schema); err != nil {
+		return err
+	}
+	db.hdr.schemaCookie++
+	return nil
+}
+
+func indexSQL(name, table string, columns []string, unique bool) string {
+	quoted := make([]string, len(columns))
+	for i, column := range columns {
+		quoted[i] = quoteIdent(column)
+	}
+	prefix := "CREATE INDEX "
+	if unique {
+		prefix = "CREATE UNIQUE INDEX "
+	}
+	return prefix + quoteIdent(name) + " ON " + quoteIdent(table) + " (" + strings.Join(quoted, ", ") + ")"
+}
+
+func (db *DB) dropIndex(name string) error {
+	schema, err := db.schemaRows()
+	if err != nil {
+		return err
+	}
+	var index indexInfo
+	found := false
+	kept := make([]tableRow, 0, len(schema))
+	for _, row := range schema {
+		if len(row.values) < 5 {
+			kept = append(kept, row)
+			continue
+		}
+		entryType, _ := row.values[0].(string)
+		indexName, _ := row.values[1].(string)
+		if entryType == "index" && indexName == name {
+			table, _ := row.values[2].(string)
+			root, _ := row.values[3].(int64)
+			sql, _ := row.values[4].(string)
+			columns, unique := parseIndexSQL(sql)
+			index = indexInfo{Name: name, Table: table, Root: uint32(root), Columns: columns, Unique: unique}
+			found = true
+			continue
+		}
+		kept = append(kept, row)
+	}
+	if !found {
+		return fmt.Errorf("%w: index %s", ErrNoSuchTable, name)
+	}
+	pages, err := db.collectIndexPages(index.Root)
+	if err != nil {
+		return err
+	}
+	if err := db.rebuildTable(1, kept); err != nil {
+		return err
+	}
+	for page := range pages {
+		if err := db.freePage(page); err != nil {
+			return err
+		}
+	}
+	db.hdr.schemaCookie++
+	return nil
+}
+
+func (db *DB) indexesFor(table string) ([]indexInfo, error) {
+	rows, err := db.schemaRows()
+	if err != nil {
+		return nil, err
+	}
+	var out []indexInfo
+	for _, row := range rows {
+		if len(row.values) < 5 {
+			continue
+		}
+		entryType, _ := row.values[0].(string)
+		if entryType != "index" {
+			continue
+		}
+		tblName, _ := row.values[2].(string)
+		if tblName != table {
+			continue
+		}
+		sql, _ := row.values[4].(string)
+		if sql == "" {
+			continue // autoindexes from external DDL are not maintained
+		}
+		name, _ := row.values[1].(string)
+		root, _ := row.values[3].(int64)
+		columns, unique := parseIndexSQL(sql)
+		out = append(out, indexInfo{Name: name, Table: table, Root: uint32(root), Columns: columns, Unique: unique})
+	}
+	return out, nil
+}
+
+func parseIndexSQL(sql string) ([]string, bool) {
+	unique := strings.Contains(strings.ToUpper(sql), "UNIQUE")
+	open := strings.IndexByte(sql, '(')
+	closeIndex := strings.LastIndexByte(sql, ')')
+	if open < 0 || closeIndex <= open {
+		return nil, unique
+	}
+	var columns []string
+	for _, part := range strings.Split(sql[open+1:closeIndex], ",") {
+		part = strings.TrimSpace(part)
+		for _, keyword := range []string{" ASC", " DESC", " COLLATE"} {
+			if index := strings.Index(strings.ToUpper(part), keyword); index > 0 {
+				part = strings.TrimSpace(part[:index])
+			}
+		}
+		part = strings.Trim(part, " \"`[]")
+		if part != "" {
+			columns = append(columns, part)
+		}
+	}
+	return columns, unique
+}
+
+type indexEntry struct {
+	key     []any
+	payload []byte
+}
+
+type indexNode struct {
+	page    uint32
+	maxKey  []any
+	payload []byte
+}
+
+func (db *DB) buildIndex(info indexInfo, rows []tableRow, oldPages map[uint32]bool) error {
+	columns, err := db.Columns(info.Table)
+	if err != nil {
+		return err
+	}
+	ipk := findIntPrimaryKey(columns)
+	positions := make([]int, len(info.Columns))
+	for i, name := range info.Columns {
+		positions[i] = findColumn(columns, name)
+		if positions[i] < 0 {
+			return fmt.Errorf("%w: %s has no column %s", ErrNoSuchTable, info.Table, name)
+		}
+	}
+	entries := make([]indexEntry, 0, len(rows))
+	seen := make(map[string]struct{}, len(rows))
+	for _, row := range rows {
+		values := effectiveValues(row.values, ipk, row.rowid)
+		key := make([]any, 0, len(positions)+1)
+		uniqueKey := make([]string, 0, len(positions))
+		hasNull := false
+		for _, position := range positions {
+			var value any
+			if position < len(values) {
+				value = values[position]
+			}
+			if value == nil {
+				hasNull = true
+			}
+			key = append(key, value)
+			uniqueKey = append(uniqueKey, fmt.Sprintf("%T:%v", value, value))
+		}
+		if info.Unique && !hasNull {
+			signature := strings.Join(uniqueKey, "|")
+			if _, duplicate := seen[signature]; duplicate {
+				return fmt.Errorf("%w: duplicate key for unique index %s", ErrConstraint, info.Name)
+			}
+			seen[signature] = struct{}{}
+		}
+		key = append(key, row.rowid)
+		payload, err := encodeRecord(key)
+		if err != nil {
+			return err
+		}
+		entries = append(entries, indexEntry{key: key, payload: payload})
+	}
+	sort.Slice(entries, func(i, j int) bool {
+		return compareIndexKeys(entries[i].key, entries[j].key) < 0
+	})
+
+	var level []indexNode
+	if len(entries) == 0 {
+		page, err := db.allocatePage()
+		if err != nil {
+			return err
+		}
+		builder := newPageBuilder(db.p.h.PageSize, db.p.h.Reserved, 0, pageLeafIndex)
+		if err := db.writePage(page, builder.finish(0)); err != nil {
+			return err
+		}
+		level = []indexNode{{page: page}}
+	} else {
+		for i := 0; i < len(entries); {
+			page, err := db.allocatePage()
+			if err != nil {
+				return err
+			}
+			builder := newPageBuilder(db.p.h.PageSize, db.p.h.Reserved, 0, pageLeafIndex)
+			start := i
+			for i < len(entries) {
+				size := db.indexCellSize(0, len(entries[i].payload))
+				if !builder.fits(size) {
+					break
+				}
+				cell, err := db.buildIndexCell(0, entries[i].payload)
+				if err != nil {
+					return err
+				}
+				if !builder.addCell(cell) {
+					return fmt.Errorf("sqlite: could not fit index cell")
+				}
+				i++
+			}
+			if i == start {
+				return fmt.Errorf("sqlite: index entry is too large")
+			}
+			if err := db.writePage(page, builder.finish(0)); err != nil {
+				return err
+			}
+			last := entries[i-1]
+			level = append(level, indexNode{page: page, maxKey: last.key, payload: last.payload})
+		}
+	}
+
+	for len(level) > 1 {
+		var next []indexNode
+		for i := 0; i < len(level); {
+			page, err := db.allocatePage()
+			if err != nil {
+				return err
+			}
+			builder := newPageBuilder(db.p.h.PageSize, db.p.h.Reserved, 0, pageInteriorIndex)
+			rightMost := level[i]
+			j := i + 1
+			for j < len(level) {
+				size := db.indexCellSize(4, len(rightMost.payload))
+				if !builder.fits(size) {
+					break
+				}
+				cell, err := db.buildIndexCell(rightMost.page, rightMost.payload)
+				if err != nil {
+					return err
+				}
+				builder.addCell(cell)
+				rightMost = level[j]
+				j++
+			}
+			if err := db.writePage(page, builder.finish(rightMost.page)); err != nil {
+				return err
+			}
+			next = append(next, indexNode{page: page, maxKey: rightMost.maxKey, payload: rightMost.payload})
+			i = j
+		}
+		level = next
+	}
+
+	final := level[0]
+	if final.page != info.Root {
+		if err := db.installRoot(info.Root, final.page); err != nil {
+			return err
+		}
+		if err := db.freePage(final.page); err != nil {
+			return err
+		}
+	}
+	for page := range oldPages {
+		if page == info.Root || page == final.page {
+			continue
+		}
+		if err := db.freePage(page); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// rebuildTableIndexes refreshes every index of a table after a table rewrite.
+func (db *DB) rebuildTableIndexes(table string, rows []tableRow) error {
+	indexes, err := db.indexesFor(table)
+	if err != nil {
+		return err
+	}
+	for _, index := range indexes {
+		oldPages, err := db.collectIndexPages(index.Root)
+		if err != nil {
+			return err
+		}
+		if err := db.buildIndex(index, rows, oldPages); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (db *DB) indexLocalPayloadSize(payloadLength int) int {
+	usable := db.p.usableSize()
+	maxLocal := ((usable-12)*64)/255 - 23
+	if payloadLength <= maxLocal {
+		return payloadLength
+	}
+	minLocal := ((usable-12)*32)/255 - 23
+	k := minLocal + (payloadLength-minLocal)%(usable-4)
+	if k <= maxLocal {
+		return k
+	}
+	return minLocal
+}
+
+func (db *DB) indexCellSize(prefix, payloadLength int) int {
+	local := db.indexLocalPayloadSize(payloadLength)
+	size := prefix + len(appendVarint(uint64(payloadLength))) + local
+	if local < payloadLength {
+		size += 4
+	}
+	return size
+}
+
+func (db *DB) buildIndexCell(child uint32, payload []byte) ([]byte, error) {
+	local := db.indexLocalPayloadSize(len(payload))
+	cell := make([]byte, 0, len(payload)+16)
+	if child != 0 {
+		cell = append(cell, byte(child>>24), byte(child>>16), byte(child>>8), byte(child))
+	}
+	cell = append(cell, appendVarint(uint64(len(payload)))...)
+	cell = append(cell, payload[:local]...)
+	if local == len(payload) {
+		return cell, nil
+	}
+	remaining := payload[local:]
+	chunk := db.p.usableSize() - 4
+	count := (len(remaining) + chunk - 1) / chunk
+	pages := make([]uint32, 0, count)
+	for i := 0; i < count; i++ {
+		page, err := db.allocatePage()
+		if err != nil {
+			return nil, err
+		}
+		pages = append(pages, page)
+	}
+	for i, pageNumber := range pages {
+		page := make([]byte, db.p.h.PageSize)
+		if i+1 < len(pages) {
+			put32(page[0:4], pages[i+1])
+		}
+		start := i * chunk
+		end := start + chunk
+		if end > len(remaining) {
+			end = len(remaining)
+		}
+		copy(page[4:], remaining[start:end])
+		if err := db.writePage(pageNumber, page); err != nil {
+			return nil, err
+		}
+	}
+	var first [4]byte
+	put32(first[:], pages[0])
+	return append(cell, first[:]...), nil
+}
+
+func (db *DB) collectIndexPages(root uint32) (map[uint32]bool, error) {
+	pages := make(map[uint32]bool)
+	var walk func(uint32) error
+	walk = func(number uint32) error {
+		if pages[number] {
+			return nil
+		}
+		pages[number] = true
+		page, err := db.p.page(number)
+		if err != nil {
+			return err
+		}
+		pageType := page[0]
+		cells := int(be16(page[3:5]))
+		switch pageType {
+		case pageLeafIndex:
+			for i := 0; i < cells; i++ {
+				offset := int(be16(page[8+2*i:]))
+				payloadLength, n := readVarint(page[offset:])
+				if n == 0 {
+					return fmt.Errorf("%w: truncated index cell", ErrCorrupt)
+				}
+				local := db.indexLocalPayloadSize(int(payloadLength))
+				if local < int(payloadLength) {
+					overflowOffset := offset + n + local
+					if overflowOffset+4 > len(page) {
+						return fmt.Errorf("%w: truncated index overflow pointer", ErrCorrupt)
+					}
+					if err := db.collectOverflow(be32(page[overflowOffset:]), pages); err != nil {
+						return err
+					}
+				}
+			}
+		case pageInteriorIndex:
+			for i := 0; i < cells; i++ {
+				offset := int(be16(page[12+2*i:]))
+				if err := walk(be32(page[offset:])); err != nil {
+					return err
+				}
+				payloadLength, n := readVarint(page[offset+4:])
+				if n == 0 {
+					return fmt.Errorf("%w: truncated index cell", ErrCorrupt)
+				}
+				local := db.indexLocalPayloadSize(int(payloadLength))
+				if local < int(payloadLength) {
+					overflowOffset := offset + 4 + n + local
+					if overflowOffset+4 > len(page) {
+						return fmt.Errorf("%w: truncated index overflow pointer", ErrCorrupt)
+					}
+					if err := db.collectOverflow(be32(page[overflowOffset:]), pages); err != nil {
+						return err
+					}
+				}
+			}
+			if err := walk(be32(page[8:12])); err != nil {
+				return err
+			}
+		default:
+			return fmt.Errorf("%w: unexpected index page type 0x%02x", ErrCorrupt, pageType)
+		}
+		return nil
+	}
+	if err := walk(root); err != nil {
+		return nil, err
+	}
+	return pages, nil
+}
+
+func (db *DB) collectOverflow(first uint32, pages map[uint32]bool) error {
+	overflow := first
+	guard := 0
+	for overflow != 0 {
+		guard++
+		if guard > int(db.p.pageCount())+1 {
+			return fmt.Errorf("%w: overflow chain loops", ErrCorrupt)
+		}
+		if pages[overflow] {
+			return nil
+		}
+		pages[overflow] = true
+		page, err := db.p.page(overflow)
+		if err != nil {
+			return err
+		}
+		overflow = be32(page[0:4])
+	}
+	return nil
+}
+
+func compareIndexKeys(left, right []any) int {
+	for i := 0; i < len(left) && i < len(right); i++ {
+		if cmp := compareIndexValue(left[i], right[i]); cmp != 0 {
+			return cmp
+		}
+	}
+	switch {
+	case len(left) < len(right):
+		return -1
+	case len(left) > len(right):
+		return 1
+	}
+	return 0
+}
+
+func compareIndexValue(left, right any) int {
+	leftRank, rightRank := storageRank(left), storageRank(right)
+	if leftRank != rightRank {
+		if leftRank < rightRank {
+			return -1
+		}
+		return 1
+	}
+	switch leftRank {
+	case 0:
+		return 0
+	case 1:
+		l, _ := indexNumber(left)
+		r, _ := indexNumber(right)
+		switch {
+		case l < r:
+			return -1
+		case l > r:
+			return 1
+		}
+		return 0
+	case 2:
+		return strings.Compare(fmt.Sprint(left), fmt.Sprint(right))
+	case 3:
+		return bytes.Compare(indexBytes(left), indexBytes(right))
+	}
+	return 0
+}
+
+func storageRank(value any) int {
+	switch value.(type) {
+	case nil:
+		return 0
+	case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, float32, float64, bool:
+		return 1
+	case string:
+		return 2
+	case []byte:
+		return 3
+	}
+	return 2
+}
+
+func indexNumber(value any) (float64, bool) {
+	switch typed := value.(type) {
+	case int:
+		return float64(typed), true
+	case int64:
+		return float64(typed), true
+	case float64:
+		return typed, true
+	case bool:
+		if typed {
+			return 1, true
+		}
+		return 0, true
+	}
+	if parsed, err := strconv.ParseFloat(fmt.Sprint(value), 64); err == nil {
+		return parsed, true
+	}
+	return 0, false
+}
+
+func indexBytes(value any) []byte {
+	switch typed := value.(type) {
+	case []byte:
+		return typed
+	case string:
+		return []byte(typed)
+	}
+	return []byte(fmt.Sprint(value))
+}
