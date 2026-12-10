@@ -33,6 +33,26 @@ func Apply(ctx context.Context, connection db.DB, all []*Migration) ([]string, e
 			}
 			continue
 		}
+		if len(migration.Replaces) > 0 {
+			replacedApplied := true
+			for _, replaced := range migration.Replaces {
+				if !applied[replaced] {
+					replacedApplied = false
+					break
+				}
+			}
+			if replacedApplied {
+				if err := state.Apply(migration.Operations); err != nil {
+					return nil, fmt.Errorf("%s: %w", key, err)
+				}
+				if err := record(ctx, connection, migration.App, migration.Name); err != nil {
+					return nil, err
+				}
+				applied[key] = true
+				newlyApplied = append(newlyApplied, key)
+				continue
+			}
+		}
 		if err := applyMigration(ctx, connection, migration, state); err != nil {
 			return nil, err
 		}

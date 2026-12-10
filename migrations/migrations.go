@@ -738,6 +738,7 @@ type Migration struct {
 	Name         string
 	Dependencies []Dependency
 	Operations   []Operation
+	Replaces     []string
 }
 
 var (
@@ -750,6 +751,16 @@ func migrationKey(app, name string) string { return app + "." + name }
 // Register adds a migration to the global registry. Generated migration files
 // call it from an init function.
 func Register(app, name string, operations []Operation, dependencies ...Dependency) {
+	registerMigration(app, name, operations, nil, dependencies...)
+}
+
+// RegisterReplacing registers a squashed migration that replaces the given
+// migration keys (app.name). Replaced migrations are hidden from All/ForApp.
+func RegisterReplacing(app, name string, replaces []string, operations []Operation, dependencies ...Dependency) {
+	registerMigration(app, name, operations, append([]string(nil), replaces...), dependencies...)
+}
+
+func registerMigration(app, name string, operations []Operation, replaces []string, dependencies ...Dependency) {
 	key := migrationKey(app, name)
 	registryMu.Lock()
 	defer registryMu.Unlock()
@@ -761,17 +772,27 @@ func Register(app, name string, operations []Operation, dependencies ...Dependen
 		Name:         name,
 		Dependencies: dependencies,
 		Operations:   operations,
+		Replaces:     replaces,
 	}
 }
 
 // All returns every registered migration sorted by app and name.
 func All() []*Migration {
 	registryMu.RLock()
-	defer registryMu.RUnlock()
-	out := make([]*Migration, 0, len(registry))
+	replaced := make(map[string]bool)
 	for _, migration := range registry {
+		for _, key := range migration.Replaces {
+			replaced[key] = true
+		}
+	}
+	out := make([]*Migration, 0, len(registry))
+	for key, migration := range registry {
+		if replaced[key] {
+			continue
+		}
 		out = append(out, migration)
 	}
+	registryMu.RUnlock()
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].App != out[j].App {
 			return out[i].App < out[j].App

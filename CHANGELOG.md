@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `makemigrations --empty`, `--merge` and `--squash`, generated dependency
+  lists and `RegisterReplacing` so squashed migrations hide replaced ones and
+  are skipped/recorded when their replacements were already applied.
 - Add `AlterOrderWithRespectTo`, creating `_order`, its unique
   `(parent, _order)` constraint and migration state, with PostgreSQL/SQLite
   execution.

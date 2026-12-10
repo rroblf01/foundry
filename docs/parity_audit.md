@@ -57,10 +57,11 @@ Implemented: `CreateModel`, `DeleteModel`, `AddField`, `RemoveField`,
 autodetection, code generation, recorder, `makemigrations`, `migrate`,
 `showmigrations`, `sqlmigrate`, PostgreSQL/SQLite execution.
 
-Missing/divergent: `makemigrations --merge/--empty`; migration squashing;
-per-migration atomic controls; full dependency graph/conflict detection;
-`AlterField` does not update every possible database constraint/default on
-SQLite; `RunPython` is code-only (not generated into migration files).
+Missing/divergent: per-migration atomic controls; full dependency graph/
+conflict detection; `AlterField` does not update every possible database
+constraint/default on SQLite; `RunPython` is code-only (not generated into
+migration files); squash replacement handling is basic for partially applied
+schemas.
 
 ## Admin
 
@@ -168,6 +169,8 @@ timezone-aware formatting beyond the current UTC path, Django-style
   `AlterModelOptions`, `AlterOrderWithRespectTo` and
   `SeparateDatabaseAndState` are implemented with state replay and
   PostgreSQL/SQLite execution.
+- `makemigrations --empty`, `--merge` and `--squash` are implemented;
+  squashed migrations use `RegisterReplacing` and hide replaced migrations.
 - `ModelChoiceField`/`ModelMultipleChoiceField` are implemented, including
   queryset binding, model-label rendering, required/invalid validation and
   multiple values.

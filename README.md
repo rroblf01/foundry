@@ -40,7 +40,8 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Static file finders and `collectstatic` with first-finder collision handling
 - [x] JSON `dumpdata`/`loaddata` with filters, natural keys, relations, M2M, sequence resets and transactions
 - [x] `AlterPrimaryKey` migrations and SQLite NULL/DEFAULT/UNIQUE preservation on rewrites
-- [x] `RunPython`, constraints, index/model and order migration operations
+- [x] `RunPython`, constraints, index/model/order migration operations
+- [x] `makemigrations --empty/--merge/--squash` and squashed replacement
 - [x] `ModelChoiceField`, `ModelMultipleChoiceField` and ModelForm relations/M2M
 - [x] Initial M2M selections preserved in edit forms and admin
 - [x] Nested inline formsets with initial rows, editing and parent/child/grandchild saving

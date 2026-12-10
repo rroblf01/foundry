@@ -39,36 +39,80 @@ func init() {
 }
 
 func runMakeMigrations(ctx context.Context, env *cli.Env, args []string) error {
-	targets, err := resolveApps(args)
+	options, err := parseMakeMigrations(args)
 	if err != nil {
 		return err
 	}
-	if len(targets) == 0 {
+	selected, err := resolveApps(options.apps)
+	if err != nil {
+		return err
+	}
+	if len(selected) == 0 {
 		return fmt.Errorf("no applications installed")
 	}
 	current := orm.Schema()
 	created := 0
-	for _, app := range targets {
+	for _, app := range selected {
 		if app.Path == "" {
 			return fmt.Errorf("app %q has no Path in its AppConfig; set it to generate migrations", app.Name)
 		}
-		var models []orm.SchemaModel
-		for _, model := range current {
-			if model.AppLabel == app.Label {
-				models = append(models, model)
+		var operations []Operation
+		var dependencies []Dependency
+		mode := "changes"
+		switch {
+		case options.empty:
+			mode = "empty"
+		case options.merge:
+			leaves := LeafMigrations(app.Label)
+			if len(leaves) <= 1 {
+				fmt.Fprintf(env.Out, "No conflicts detected in %s\n", app.Label)
+				continue
+			}
+			for _, leaf := range leaves {
+				dependencies = append(dependencies, Dependency{App: app.Label, Name: leaf.Name})
+			}
+			mode = "merge"
+		case options.squash:
+			operations = SquashOperations(app.Label)
+			if len(operations) == 0 {
+				fmt.Fprintf(env.Out, "No migrations to squash in %s\n", app.Label)
+				continue
+			}
+			mode = "squash"
+		default:
+			var models []orm.SchemaModel
+			for _, model := range current {
+				if model.AppLabel == app.Label {
+					models = append(models, model)
+				}
+			}
+			state, err := StateFrom(ForApp(app.Label))
+			if err != nil {
+				return err
+			}
+			operations = Detect(models, state)
+			if len(operations) == 0 {
+				fmt.Fprintf(env.Out, "No changes detected in %s\n", app.Label)
+				continue
 			}
 		}
-		state, err := StateFrom(ForApp(app.Label))
-		if err != nil {
-			return err
+		name := NextNameWithSuffix(app.Label, options.name)
+		if mode == "merge" && options.name == "" {
+			name = NextNameWithSuffix(app.Label, "merge")
 		}
-		operations := Detect(models, state)
-		if len(operations) == 0 {
-			fmt.Fprintf(env.Out, "No changes detected in %s\n", app.Label)
-			continue
+		if mode == "squash" && options.name == "" {
+			name = NextNameWithSuffix(app.Label, "squashed")
 		}
-		name := NextName(app.Label)
-		source, err := Generate(app.Label, name, operations)
+		var source []byte
+		if mode == "squash" {
+			var replaces []string
+			for _, migration := range ForApp(app.Label) {
+				replaces = append(replaces, migrationKey(migration.App, migration.Name))
+			}
+			source, err = GenerateSquashed(app.Label, name, replaces, operations)
+		} else {
+			source, err = GenerateWithDependencies(app.Label, name, operations, dependencies)
+		}
 		if err != nil {
 			return err
 		}
@@ -83,6 +127,51 @@ func runMakeMigrations(ctx context.Context, env *cli.Env, args []string) error {
 		fmt.Fprintln(env.Out, "No changes detected.")
 	}
 	return nil
+}
+
+type makeMigrationsOptions struct {
+	apps   []string
+	empty  bool
+	merge  bool
+	squash bool
+	name   string
+}
+
+func parseMakeMigrations(args []string) (makeMigrationsOptions, error) {
+	var options makeMigrationsOptions
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		switch {
+		case arg == "--empty":
+			options.empty = true
+		case arg == "--merge":
+			options.merge = true
+		case arg == "--squash":
+			options.squash = true
+		case arg == "--name" || arg == "-n":
+			if i+1 >= len(args) {
+				return options, fmt.Errorf("%s needs a value", arg)
+			}
+			i++
+			options.name = args[i]
+		case strings.HasPrefix(arg, "--name="):
+			options.name = strings.TrimPrefix(arg, "--name=")
+		case strings.HasPrefix(arg, "-"):
+			return options, fmt.Errorf("unknown makemigrations argument %q", arg)
+		default:
+			options.apps = append(options.apps, arg)
+		}
+	}
+	modes := 0
+	for _, enabled := range []bool{options.empty, options.merge, options.squash} {
+		if enabled {
+			modes++
+		}
+	}
+	if modes > 1 {
+		return options, fmt.Errorf("--empty, --merge and --squash are mutually exclusive")
+	}
+	return options, nil
 }
 
 func runMigrate(ctx context.Context, env *cli.Env, _ []string) error {
