@@ -27,10 +27,11 @@ type SchemaField struct {
 
 // SchemaModel is a serialisable description of a registered model.
 type SchemaModel struct {
-	Name     string
-	Table    string
-	AppLabel string
-	Fields   []SchemaField
+	Name           string
+	Table          string
+	AppLabel       string
+	Fields         []SchemaField
+	UniqueTogether [][]string
 }
 
 // Schema returns a snapshot of every registered model. Migration autodetection
@@ -46,9 +47,10 @@ func Schema() []SchemaModel {
 	out := make([]SchemaModel, 0, len(metas))
 	for _, meta := range metas {
 		model := SchemaModel{
-			Name:     meta.GoType.Name(),
-			Table:    meta.Table,
-			AppLabel: meta.AppLabel,
+			Name:           meta.GoType.Name(),
+			Table:          meta.Table,
+			AppLabel:       meta.AppLabel,
+			UniqueTogether: append([][]string(nil), meta.UniqueTogether...),
 		}
 		for _, field := range meta.Fields {
 			model.Fields = append(model.Fields, SchemaField{
@@ -84,9 +86,10 @@ func SchemaFor[T any]() (SchemaModel, error) {
 
 func schemaFromMeta(meta *ModelMeta) SchemaModel {
 	model := SchemaModel{
-		Name:     meta.GoType.Name(),
-		Table:    meta.Table,
-		AppLabel: meta.AppLabel,
+		Name:           meta.GoType.Name(),
+		Table:          meta.Table,
+		AppLabel:       meta.AppLabel,
+		UniqueTogether: append([][]string(nil), meta.UniqueTogether...),
 	}
 	for _, field := range meta.Fields {
 		model.Fields = append(model.Fields, SchemaField{

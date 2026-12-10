@@ -74,8 +74,12 @@ func operationLiteral(operation Operation) (string, error) {
 		for _, field := range op.Fields {
 			fields = append(fields, fieldLiteral(field))
 		}
-		return fmt.Sprintf("migrations.CreateModel{Name: %q, Table: %q, Fields: []migrations.FieldDef{%s}}",
-			op.Name, op.Table, strings.Join(fields, ", ")), nil
+		body := fmt.Sprintf("migrations.CreateModel{Name: %q, Table: %q, Fields: []migrations.FieldDef{%s}",
+			op.Name, op.Table, strings.Join(fields, ", "))
+		if len(op.UniqueTogether) > 0 {
+			body += ", UniqueTogether: " + groupsLiteral(op.UniqueTogether)
+		}
+		return body + "}", nil
 	case DeleteModel:
 		return fmt.Sprintf("migrations.DeleteModel{Name: %q}", op.Name), nil
 	case AddField:
@@ -146,4 +150,16 @@ func valueLiteral(value any) string {
 	default:
 		return fmt.Sprintf("%#v", value)
 	}
+}
+
+func groupsLiteral(groups [][]string) string {
+	parts := make([]string, len(groups))
+	for i, group := range groups {
+		names := make([]string, len(group))
+		for j, name := range group {
+			names[j] = strconv.Quote(name)
+		}
+		parts[i] = "{" + strings.Join(names, ", ") + "}"
+	}
+	return "[][]string{" + strings.Join(parts, ", ") + "}"
 }

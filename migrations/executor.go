@@ -93,7 +93,11 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 				Default:    defaultExpr(field),
 			})
 		}
-		return execStatement(ctx, tx, &query.CreateTable{Name: op.Table, Columns: columns})
+		return execStatement(ctx, tx, &query.CreateTable{
+			Name:    op.Table,
+			Columns: columns,
+			Uniques: uniqueColumns(op.Fields, op.UniqueTogether),
+		})
 
 	case DeleteModel:
 		model, err := modelByName(state, op.Name)
@@ -335,7 +339,11 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 					Default:    defaultExpr(field),
 				})
 			}
-			sql, _, err := query.Compile(connection.Dialect(), &query.CreateTable{Name: op.Table, Columns: columns})
+			sql, _, err := query.Compile(connection.Dialect(), &query.CreateTable{
+				Name:    op.Table,
+				Columns: columns,
+				Uniques: uniqueColumns(op.Fields, op.UniqueTogether),
+			})
 			if err != nil {
 				return nil, err
 			}
@@ -354,4 +362,28 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 		}
 	}
 	return out, nil
+}
+
+func uniqueColumns(fields []FieldDef, groups [][]string) [][]string {
+	columns := make(map[string]string, len(fields))
+	for _, field := range fields {
+		columns[field.Name] = field.Column
+	}
+	out := make([][]string, 0, len(groups))
+	for _, group := range groups {
+		columnGroup := make([]string, 0, len(group))
+		valid := true
+		for _, name := range group {
+			column, ok := columns[name]
+			if !ok {
+				valid = false
+				break
+			}
+			columnGroup = append(columnGroup, column)
+		}
+		if valid && len(columnGroup) > 0 {
+			out = append(out, columnGroup)
+		}
+	}
+	return out
 }

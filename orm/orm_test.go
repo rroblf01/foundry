@@ -103,13 +103,14 @@ func (r *fakeRows) clone() *fakeRows {
 }
 
 type fakeDB struct {
-	rows     *fakeRows
-	result   db.Result
-	err      error
-	queries  []string
-	queried  [][]any
-	execs    []string
-	execArgs [][]any
+	rows        *fakeRows
+	result      db.Result
+	err         error
+	emptyExists bool
+	queries     []string
+	queried     [][]any
+	execs       []string
+	execArgs    [][]any
 }
 
 func (f *fakeDB) Query(_ context.Context, sql string, args ...any) (db.Rows, error) {
@@ -117,6 +118,9 @@ func (f *fakeDB) Query(_ context.Context, sql string, args ...any) (db.Rows, err
 	f.queried = append(f.queried, args)
 	if f.err != nil {
 		return nil, f.err
+	}
+	if f.emptyExists && strings.HasPrefix(sql, "SELECT $1") {
+		return &fakeRows{}, nil
 	}
 	if f.rows == nil {
 		return &fakeRows{}, nil
@@ -602,7 +606,7 @@ func TestValues(t *testing.T) {
 
 func TestCreate(t *testing.T) {
 	allocated := &fakeRows{columns: []string{"id"}, data: [][]any{{int64(99)}}}
-	fake := &fakeDB{rows: allocated}
+	fake := &fakeDB{rows: allocated, emptyExists: true}
 	useFake(t, fake)
 
 	author := testAuthor{Name: "carol"}
@@ -618,11 +622,11 @@ func TestCreate(t *testing.T) {
 	if author.Created.IsZero() || author.Updated.IsZero() {
 		t.Error("auto timestamps were not applied")
 	}
-	sql := fake.queries[0]
+	sql := fake.queries[len(fake.queries)-1]
 	if !strings.HasPrefix(sql, `INSERT INTO "test_authors"`) || !strings.Contains(sql, `RETURNING "id"`) {
 		t.Errorf("sql = %q", sql)
 	}
-	args := fake.queried[0]
+	args := fake.queried[len(fake.queried)-1]
 	if args[0] != "carol" {
 		t.Errorf("name arg = %v", args[0])
 	}
@@ -681,7 +685,7 @@ func TestDelete(t *testing.T) {
 }
 
 func TestModelSaveFromHydratedRow(t *testing.T) {
-	fake := &fakeDB{rows: authorRows(), result: db.Result{RowsAffected: 1}}
+	fake := &fakeDB{rows: authorRows(), result: db.Result{RowsAffected: 1}, emptyExists: true}
 	useFake(t, fake)
 
 	author, err := Objects[testAuthor]().Get(context.Background(), "id", 1)
@@ -710,7 +714,7 @@ func TestModelSaveWithoutMetadata(t *testing.T) {
 
 func TestFreeSaveInsertsAndUpdates(t *testing.T) {
 	allocated := &fakeRows{columns: []string{"id"}, data: [][]any{{int64(5)}}}
-	fake := &fakeDB{rows: allocated, result: db.Result{RowsAffected: 1}}
+	fake := &fakeDB{rows: allocated, result: db.Result{RowsAffected: 1}, emptyExists: true}
 	useFake(t, fake)
 
 	author := testAuthor{Name: "dave"}
@@ -730,7 +734,7 @@ func TestFreeSaveInsertsAndUpdates(t *testing.T) {
 }
 
 func TestSaveMissingRow(t *testing.T) {
-	fake := &fakeDB{result: db.Result{RowsAffected: 0}}
+	fake := &fakeDB{result: db.Result{RowsAffected: 0}, emptyExists: true}
 	useFake(t, fake)
 	author := testAuthor{Name: "ghost"}
 	author.ID = 123

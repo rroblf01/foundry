@@ -29,6 +29,10 @@ type Meta struct {
 
 	// AppLabel overrides the label derived from the package path.
 	AppLabel string
+
+	// UniqueTogether lists groups of field names that must be unique
+	// together, like Django's Meta.unique_together.
+	UniqueTogether [][]string
 }
 
 // Field is the metadata of one database column.
@@ -72,14 +76,15 @@ type Field struct {
 
 // ModelMeta is the compiled description of a model struct.
 type ModelMeta struct {
-	GoType      reflect.Type
-	Table       string
-	AppLabel    string
-	VerboseName string
-	Fields      []*Field
-	M2M         []*Field
-	PK          *Field
-	Ordering    []string
+	GoType         reflect.Type
+	Table          string
+	AppLabel       string
+	VerboseName    string
+	Fields         []*Field
+	M2M            []*Field
+	PK             *Field
+	Ordering       []string
+	UniqueTogether [][]string
 
 	modelIndex  []int
 	modelOffset uintptr
@@ -201,13 +206,14 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 
 	options := modelOptions(t)
 	meta := &ModelMeta{
-		GoType:      t,
-		VerboseName: options.VerboseName,
-		Ordering:    options.Ordering,
-		modelIndex:  append([]int(nil), modelField.Index...),
-		modelOffset: modelField.Offset,
-		byGoName:    make(map[string]*Field),
-		byColumn:    make(map[string]*Field),
+		GoType:         t,
+		VerboseName:    options.VerboseName,
+		Ordering:       options.Ordering,
+		UniqueTogether: append([][]string(nil), options.UniqueTogether...),
+		modelIndex:     append([]int(nil), modelField.Index...),
+		modelOffset:    modelField.Offset,
+		byGoName:       make(map[string]*Field),
+		byColumn:       make(map[string]*Field),
 	}
 
 	label := options.AppLabel
@@ -385,6 +391,18 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 		if meta.FieldFor(trimmed) == nil {
 			return nil, errs.ImproperlyConfigured(
 				"foundry: %s has no field %q in Meta.Ordering", t.Name(), trimmed)
+		}
+	}
+	for _, group := range meta.UniqueTogether {
+		if len(group) == 0 {
+			return nil, errs.ImproperlyConfigured(
+				"foundry: %s has an empty Meta.UniqueTogether group", t.Name())
+		}
+		for _, name := range group {
+			if meta.FieldFor(name) == nil {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: %s has no field %q in Meta.UniqueTogether", t.Name(), name)
+			}
 		}
 	}
 	return meta, nil

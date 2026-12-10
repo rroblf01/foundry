@@ -73,8 +73,9 @@ type Ops struct {
 }
 
 var (
-	opsMu    sync.RWMutex
-	opsIndex = make(map[string]*Ops)
+	opsMu     sync.RWMutex
+	opsIndex  = make(map[string]*Ops)
+	opsByType = make(map[reflect.Type]*Ops)
 )
 
 func opsKey(app, name string) string { return app + "." + name }
@@ -95,6 +96,7 @@ func registerOps[T any]() {
 	}
 	opsMu.Lock()
 	opsIndex[key] = ops
+	opsByType[t] = ops
 	opsMu.Unlock()
 }
 
@@ -194,4 +196,10 @@ func wrapQuery[T any](qs *QuerySet[T]) *QueryOps {
 		return model, nil
 	}
 	return out
+}
+
+func opsForType(t reflect.Type) *Ops {
+	opsMu.RLock()
+	defer opsMu.RUnlock()
+	return opsByType[t]
 }

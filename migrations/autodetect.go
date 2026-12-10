@@ -67,9 +67,10 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 
 	for _, model := range added {
 		operations = append(operations, CreateModel{
-			Name:   model.Name,
-			Table:  model.Table,
-			Fields: fieldsFromSchema(model),
+			Name:           model.Name,
+			Table:          model.Table,
+			Fields:         fieldsFromSchema(model),
+			UniqueTogether: append([][]string(nil), model.UniqueTogether...),
 		})
 	}
 	for _, model := range renamed {

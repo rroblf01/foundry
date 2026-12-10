@@ -2,6 +2,7 @@ package migrations
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -10,6 +11,7 @@ import (
 	"github.com/rroblf01/foundry/db"
 	"github.com/rroblf01/foundry/db/postgres"
 	"github.com/rroblf01/foundry/db/sqlite"
+	"github.com/rroblf01/foundry/errs"
 	"github.com/rroblf01/foundry/orm"
 )
 
@@ -24,8 +26,20 @@ func (migUser) Meta() orm.Meta {
 	return orm.Meta{TableName: "mig_users", Ordering: []string{"id"}}
 }
 
+type migPair struct {
+	orm.Model
+	Code     string `foundry:"CharField,max_length=50,unique"`
+	Category string `foundry:"CharField,max_length=50"`
+	Kind     string `foundry:"CharField,max_length=50"`
+}
+
+func (migPair) Meta() orm.Meta {
+	return orm.Meta{TableName: "mig_pairs", UniqueTogether: [][]string{{"Category", "Kind"}}}
+}
+
 func init() {
 	_ = orm.TryRegister[migUser]()
+	_ = orm.TryRegister[migPair]()
 }
 
 func schemaUser(t *testing.T) orm.SchemaModel {
@@ -247,3 +261,58 @@ func tableExists(t *testing.T, connection db.DB, table string) bool {
 }
 
 func ptr[T any](value T) *T { return &value }
+
+func TestMigrationUniqueTogetherSQLite(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "unique_migration.db")
+	connection, err := sqlite.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	restore := orm.SetDatabase(connection)
+	defer restore()
+	ctx := context.Background()
+
+	schema, err := orm.SchemaFor[migPair]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	migration := &Migration{
+		App:  "mig_pair_test",
+		Name: "0001_initial",
+		Operations: []Operation{CreateModel{
+			Name:           schema.Name,
+			Table:          schema.Table,
+			Fields:         fieldsFromSchema(schema),
+			UniqueTogether: schema.UniqueTogether,
+		}},
+	}
+	_, _ = connection.Exec(ctx, `DROP TABLE IF EXISTS mig_pairs`)
+	if err := ensureRecorder(ctx, connection); err != nil {
+		t.Fatal(err)
+	}
+	_, _ = connection.Exec(ctx, "DELETE FROM foundry_migrations WHERE app = "+connection.Dialect().Placeholder(1), migration.App)
+	t.Cleanup(func() {
+		_, _ = connection.Exec(context.Background(), `DROP TABLE IF EXISTS mig_pairs`)
+	})
+
+	if _, err := Apply(ctx, connection, []*Migration{migration}); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+
+	first := migPair{Code: "a", Category: "x", Kind: "y"}
+	if err := orm.Create(ctx, &first); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	duplicatePair := migPair{Code: "b", Category: "x", Kind: "y"}
+	if err := orm.Create(ctx, &duplicatePair); !errors.Is(err, errs.ErrIntegrity) {
+		t.Fatalf("duplicate pair error = %v", err)
+	}
+	duplicateCode := migPair{Code: "a", Category: "other", Kind: "other"}
+	if err := orm.Create(ctx, &duplicateCode); !errors.Is(err, errs.ErrIntegrity) {
+		t.Fatalf("duplicate code error = %v", err)
+	}
+	if err := orm.Create(ctx, &migPair{Code: "c", Category: "x", Kind: "z"}); err != nil {
+		t.Fatalf("valid row: %v", err)
+	}
+}

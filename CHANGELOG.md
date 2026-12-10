@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Enforce `unique` fields and `Meta.UniqueTogether` in the ORM on both backends.
+- Carry `unique_together` through migration state, code generation and DDL.
+- Detect duplicate unique values inside bulk inserts.
+
 ## v0.1.0 — 2026-12-10
 
 First public release. Foundry is a Django-inspired web framework for Go with no

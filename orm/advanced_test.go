@@ -89,7 +89,7 @@ func TestBulkCreate(t *testing.T) {
 		columns: []string{"id"},
 		data:    [][]any{{int64(10)}, {int64(11)}},
 	}
-	fake := &fakeDB{rows: allocated}
+	fake := &fakeDB{rows: allocated, emptyExists: true}
 	useFake(t, fake)
 
 	models := []testAuthor{{Name: "first"}, {Name: "second"}}
@@ -99,15 +99,15 @@ func TestBulkCreate(t *testing.T) {
 	if models[0].ID != 10 || models[1].ID != 11 {
 		t.Fatalf("ids = %d, %d", models[0].ID, models[1].ID)
 	}
-	sql := fake.queries[0]
+	sql := fake.queries[len(fake.queries)-1]
 	if !strings.Contains(sql, `VALUES ($1, $2, $3, $4, $5, $6), ($7, $8, $9, $10, $11, $12)`) {
 		t.Errorf("sql = %q", sql)
 	}
 	if !strings.Contains(sql, `RETURNING "id"`) {
 		t.Errorf("sql = %q", sql)
 	}
-	if len(fake.queried[0]) != 12 {
-		t.Errorf("args = %d", len(fake.queried[0]))
+	if len(fake.queried[len(fake.queried)-1]) != 12 {
+		t.Errorf("args = %d", len(fake.queried[len(fake.queried)-1]))
 	}
 	if !models[0].Active {
 		t.Error("defaults were not applied to bulk rows")

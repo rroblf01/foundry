@@ -34,9 +34,10 @@ type FieldDef struct {
 // ModelState is the in-memory schema of one model while migrations are
 // replayed.
 type ModelState struct {
-	Name   string
-	Table  string
-	Fields []FieldDef
+	Name           string
+	Table          string
+	Fields         []FieldDef
+	UniqueTogether [][]string
 }
 
 // State is the schema reconstructed from a set of migrations.
@@ -67,9 +68,10 @@ type Operation interface {
 
 // CreateModel creates a table.
 type CreateModel struct {
-	Name   string
-	Table  string
-	Fields []FieldDef
+	Name           string
+	Table          string
+	Fields         []FieldDef
+	UniqueTogether [][]string
 }
 
 func (op CreateModel) Describe() string { return "CreateModel " + op.Name }
@@ -79,7 +81,16 @@ func (op CreateModel) apply(state *State) error {
 		return fmt.Errorf("migrations: model %s already exists", op.Name)
 	}
 	fields := append([]FieldDef(nil), op.Fields...)
-	state.Models[op.Name] = &ModelState{Name: op.Name, Table: op.Table, Fields: fields}
+	groups := make([][]string, len(op.UniqueTogether))
+	for i, group := range op.UniqueTogether {
+		groups[i] = append([]string(nil), group...)
+	}
+	state.Models[op.Name] = &ModelState{
+		Name:           op.Name,
+		Table:          op.Table,
+		Fields:         fields,
+		UniqueTogether: groups,
+	}
 	return nil
 }
 

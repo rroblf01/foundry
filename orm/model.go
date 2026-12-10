@@ -147,6 +147,9 @@ func (m *ModelMeta) insertValue(ctx context.Context, value reflect.Value, alias 
 	if err := m.prepareInsert(value); err != nil {
 		return err
 	}
+	if err := m.checkUnique(ctx, value, 0); err != nil {
+		return err
+	}
 	columns, values, err := m.columnValues(value, false)
 	if err != nil {
 		return err
@@ -172,6 +175,9 @@ func (m *ModelMeta) insertValue(ctx context.Context, value reflect.Value, alias 
 
 func (m *ModelMeta) updateValue(ctx context.Context, value reflect.Value, alias string) error {
 	if err := m.prepareUpdate(value); err != nil {
+		return err
+	}
+	if err := m.checkUnique(ctx, value, m.pkValue(value)); err != nil {
 		return err
 	}
 	columns, values, err := m.columnValues(value, true)

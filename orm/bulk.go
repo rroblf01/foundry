@@ -27,11 +27,18 @@ func (qs *QuerySet[T]) BulkCreate(ctx context.Context, models []T) error {
 		return err
 	}
 
+	tracker := qs.meta.newUniqueTracker()
 	var columns []string
 	rows := make([][]query.Expr, 0, len(models))
 	for i := range models {
 		value := reflect.ValueOf(&models[i]).Elem()
 		if err := qs.meta.prepareInsert(value); err != nil {
+			return fmt.Errorf("foundry: bulk create row %d: %w", i, err)
+		}
+		if err := qs.meta.checkUnique(ctx, value, 0); err != nil {
+			return fmt.Errorf("foundry: bulk create row %d: %w", i, err)
+		}
+		if err := tracker.add(value); err != nil {
 			return fmt.Errorf("foundry: bulk create row %d: %w", i, err)
 		}
 		rowColumns, rowValues, err := qs.meta.columnValues(value, false)

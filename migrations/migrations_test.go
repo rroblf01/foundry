@@ -192,3 +192,39 @@ func TestNextName(t *testing.T) {
 		t.Fatalf("third name = %q", got)
 	}
 }
+
+func TestGenerateUniqueTogether(t *testing.T) {
+	models := []orm.SchemaModel{{
+		Name:     "Pair",
+		Table:    "pairs",
+		AppLabel: "misc",
+		Fields: []orm.SchemaField{
+			{Name: "ID", Column: "id", Type: "BigAutoField", SQLType: "bigserial", PrimaryKey: true, Auto: true},
+			{Name: "Left", Column: "left", Type: "CharField", SQLType: "text"},
+			{Name: "Right", Column: "right", Type: "CharField", SQLType: "text"},
+		},
+		UniqueTogether: [][]string{{"Left", "Right"}},
+	}}
+	operations := Detect(models, NewState())
+	if len(operations) != 1 {
+		t.Fatalf("operations = %v", operations)
+	}
+	create, ok := operations[0].(CreateModel)
+	if !ok || len(create.UniqueTogether) != 1 {
+		t.Fatalf("operation = %#v", operations[0])
+	}
+	state := NewState()
+	if err := state.Apply(operations); err != nil {
+		t.Fatal(err)
+	}
+	if len(state.Models["Pair"].UniqueTogether) != 1 {
+		t.Fatalf("state = %#v", state.Models["Pair"])
+	}
+	source, err := Generate("misc", "0001_initial", operations)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(source), "UniqueTogether: [][]string{{\"Left\", \"Right\"}}") {
+		t.Errorf("generated source missing UniqueTogether:\n%s", source)
+	}
+}
