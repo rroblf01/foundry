@@ -65,11 +65,12 @@ func (q *QueryOps) Create(ctx context.Context, values map[string]any) (any, erro
 
 // Ops describes a registered model for reflective tools.
 type Ops struct {
-	Name     string
-	Table    string
-	AppLabel string
-	Schema   SchemaModel
-	NewQuery func() *QueryOps
+	Name       string
+	Table      string
+	AppLabel   string
+	Schema     SchemaModel
+	NaturalKey []string
+	NewQuery   func() *QueryOps
 
 	// NewModel returns a pointer to a fresh model value.
 	NewModel func() any
@@ -91,12 +92,13 @@ func registerOps[T any]() {
 	}
 	key := opsKey(meta.AppLabel, meta.GoType.Name())
 	ops := &Ops{
-		Name:     meta.GoType.Name(),
-		Table:    meta.Table,
-		AppLabel: meta.AppLabel,
-		Schema:   schemaFromMeta(meta),
-		NewQuery: func() *QueryOps { return wrapQuery(Objects[T]()) },
-		NewModel: func() any { return new(T) },
+		Name:       meta.GoType.Name(),
+		Table:      meta.Table,
+		AppLabel:   meta.AppLabel,
+		Schema:     schemaFromMeta(meta),
+		NaturalKey: append([]string(nil), meta.NaturalKey...),
+		NewQuery:   func() *QueryOps { return wrapQuery(Objects[T]()) },
+		NewModel:   func() any { return new(T) },
 	}
 	opsMu.Lock()
 	opsIndex[key] = ops

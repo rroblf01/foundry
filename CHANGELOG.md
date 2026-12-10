@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add natural keys to fixtures: `Meta.NaturalKey`, `--natural-foreign`,
+  `--natural-primary`, and natural-key resolution in `loaddata`.
+- Reset PostgreSQL sequences after fixture loading explicit primary keys.
+- `loaddata` now updates existing primary keys instead of failing on reload.
 - Record bulk admin actions in `LogEntry`: one entry per affected object with
   actor, action, selected IDs and transactional rollback if logging fails.
   Custom actions can set `LogAction` and `LogMessage`.

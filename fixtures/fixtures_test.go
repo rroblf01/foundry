@@ -3,10 +3,13 @@ package fixtures
 import (
 	"context"
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/rroblf01/foundry/db/postgres"
 	"github.com/rroblf01/foundry/db/sqlite"
 	"github.com/rroblf01/foundry/orm"
 )
@@ -16,14 +19,18 @@ type fxAuthor struct {
 	Name string `foundry:"CharField,max_length=100"`
 }
 
-func (fxAuthor) Meta() orm.Meta { return orm.Meta{TableName: "fx_authors"} }
+func (fxAuthor) Meta() orm.Meta {
+	return orm.Meta{TableName: "fx_authors", NaturalKey: []string{"Name"}}
+}
 
 type fxTag struct {
 	orm.Model
 	Name string `foundry:"CharField,max_length=100"`
 }
 
-func (fxTag) Meta() orm.Meta { return orm.Meta{TableName: "fx_tags"} }
+func (fxTag) Meta() orm.Meta {
+	return orm.Meta{TableName: "fx_tags", NaturalKey: []string{"Name"}}
+}
 
 type fxPost struct {
 	orm.Model
@@ -32,7 +39,9 @@ type fxPost struct {
 	Tags   orm.M2M[fxTag]   `foundry:"ManyToMany"`
 }
 
-func (fxPost) Meta() orm.Meta { return orm.Meta{TableName: "fx_posts"} }
+func (fxPost) Meta() orm.Meta {
+	return orm.Meta{TableName: "fx_posts", NaturalKey: []string{"Title"}}
+}
 
 func init() {
 	_ = orm.TryRegister[fxAuthor]()
@@ -133,6 +142,12 @@ func TestDumpAndLoad(t *testing.T) {
 	if loadedTags[0].Name != "go" && loadedTags[1].Name != "go" {
 		t.Fatalf("tags = %+v", loadedTags)
 	}
+	if err := Load(ctx, data); err != nil {
+		t.Fatalf("second load: %v", err)
+	}
+	if count, err := orm.Objects[fxAuthor]().Count(ctx); err != nil || count != 1 {
+		t.Fatalf("authors after reload = %d, %v", count, err)
+	}
 }
 
 func TestDumpFilters(t *testing.T) {
@@ -178,5 +193,88 @@ func TestLoadUnknownModel(t *testing.T) {
 	openFixtureDB(t)
 	if err := Load(context.Background(), []byte(`[{"model":"nope.Missing","pk":1,"fields":{}}]`)); err == nil {
 		t.Fatal("unknown model loaded")
+	}
+}
+
+func TestNaturalKeys(t *testing.T) {
+	openFixtureDB(t)
+	ctx := context.Background()
+	author, post, tags := seedFixtures(t, ctx)
+	data, err := Dump(ctx, DumpOptions{Indent: 2, NaturalForeign: true, NaturalPrimary: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	for _, want := range []string{`"pk": null`, `"Author": [`, `"Tags": [`, `"go"`, `"django"`} {
+		if !strings.Contains(text, want) {
+			t.Errorf("natural fixture missing %q: %s", want, text)
+		}
+	}
+	var records []Record
+	if err := json.Unmarshal(data, &records); err != nil {
+		t.Fatal(err)
+	}
+	if len(records) != 4 {
+		t.Fatalf("records = %d", len(records))
+	}
+
+	openFixtureDB(t)
+	if err := Load(ctx, data); err != nil {
+		t.Fatal(err)
+	}
+	loadedAuthor, err := orm.Objects[fxAuthor]().Filter("Name", author.Name).First(ctx)
+	if err != nil || loadedAuthor.ID == 0 {
+		t.Fatalf("author = %+v, %v", loadedAuthor, err)
+	}
+	loadedPost, err := orm.Objects[fxPost]().Filter("Title", post.Title).First(ctx)
+	if err != nil || loadedPost.Author.ID != loadedAuthor.ID {
+		t.Fatalf("post = %+v, %v", loadedPost, err)
+	}
+	loadedTags, err := loadedPost.Tags.All(ctx)
+	if err != nil || len(loadedTags) != len(tags) {
+		t.Fatalf("tags = %+v, %v", loadedTags, err)
+	}
+	// Loading again updates the natural-primary objects instead of failing.
+	if err := Load(ctx, data); err != nil {
+		t.Fatalf("second natural load: %v", err)
+	}
+	if count, err := orm.Objects[fxAuthor]().Count(ctx); err != nil || count != 1 {
+		t.Fatalf("authors after reload = %d, %v", count, err)
+	}
+}
+
+func TestLoadResetsPostgresSequences(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("set TEST_DATABASE_URL to run PostgreSQL fixture tests")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	pool, err := postgres.OpenDSN(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { pool.Close() })
+	restore := orm.SetDatabase(pool)
+	t.Cleanup(restore)
+	if _, err := pool.Exec(ctx, `DROP TABLE IF EXISTS fx_authors`); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), `DROP TABLE IF EXISTS fx_authors`)
+	})
+	if _, err := pool.Exec(ctx, `CREATE TABLE fx_authors (id BIGSERIAL PRIMARY KEY, name TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	fixture := `[{"model":"fixtures.fxAuthor","pk":10,"fields":{"Name":"Loaded"}}]`
+	if err := Load(ctx, []byte(fixture)); err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	next := &fxAuthor{Name: "Next"}
+	if err := orm.Create(ctx, next); err != nil {
+		t.Fatalf("create after load: %v", err)
+	}
+	if next.ID <= 10 {
+		t.Fatalf("sequence was not reset: next ID = %d", next.ID)
 	}
 }

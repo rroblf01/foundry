@@ -14,7 +14,7 @@ import (
 func init() {
 	Register(Command{
 		Name:    "dumpdata",
-		Usage:   "dumpdata [app[.Model] ...] [--indent=N] [--output=FILE]",
+		Usage:   "dumpdata [app[.Model] ...] [--indent=N] [--output=FILE] [--natural-foreign] [--natural-primary]",
 		Summary: "Dump model data as JSON fixtures.",
 		Run:     runDumpData,
 	})
@@ -42,6 +42,10 @@ func runDumpData(ctx context.Context, env *Env, args []string) error {
 			if output == "" {
 				return fmt.Errorf("--output needs a file")
 			}
+		case arg == "--natural-foreign":
+			options.NaturalForeign = true
+		case arg == "--natural-primary":
+			options.NaturalPrimary = true
 		case strings.HasPrefix(arg, "--format="):
 			if format := strings.TrimPrefix(arg, "--format="); format != "json" {
 				return fmt.Errorf("dumpdata only supports json, got %q", format)

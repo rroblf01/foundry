@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/rroblf01/foundry/errs"
 	"github.com/rroblf01/foundry/orm"
 )
 
@@ -34,10 +35,21 @@ type DumpOptions struct {
 	Filters []string
 	// Indent is passed to json.MarshalIndent when greater than zero.
 	Indent int
+
+	// NaturalForeign serializes foreign keys and M2M targets as natural keys
+	// when the target model declares Meta.NaturalKey.
+	NaturalForeign bool
+
+	// NaturalPrimary omits primary keys for models with Meta.NaturalKey.
+	NaturalPrimary bool
 }
 
 // Dump serializes the registered models selected by options.
 func Dump(ctx context.Context, options DumpOptions) ([]byte, error) {
+	state := &dumpState{ctx: ctx, options: options, opsByTable: make(map[string]*orm.Ops)}
+	for _, ops := range orm.Operations() {
+		state.opsByTable[ops.Schema.Table] = ops
+	}
 	var records []dumpRecord
 	for _, ops := range orm.Operations() {
 		if !selected(ops, options.Filters) {
@@ -52,7 +64,7 @@ func Dump(ctx context.Context, options DumpOptions) ([]byte, error) {
 			if value.Kind() == reflect.Pointer {
 				value = value.Elem()
 			}
-			record, err := dumpObject(ctx, ops, value)
+			record, err := state.dumpObject(ops, value)
 			if err != nil {
 				return nil, err
 			}
@@ -82,7 +94,13 @@ func Dump(ctx context.Context, options DumpOptions) ([]byte, error) {
 	return append(data, '\n'), nil
 }
 
-func dumpObject(ctx context.Context, ops *orm.Ops, value reflect.Value) (dumpRecord, error) {
+type dumpState struct {
+	ctx        context.Context
+	options    DumpOptions
+	opsByTable map[string]*orm.Ops
+}
+
+func (s *dumpState) dumpObject(ops *orm.Ops, value reflect.Value) (dumpRecord, error) {
 	record := dumpRecord{
 		Model:  modelLabel(ops),
 		Fields: make(map[string]any),
@@ -94,9 +112,22 @@ func dumpObject(ctx context.Context, ops *orm.Ops, value reflect.Value) (dumpRec
 			continue
 		}
 		if isPrimaryKey(pkFields, field.Name) {
+			if s.options.NaturalPrimary && containsString(ops.NaturalKey, field.Name) {
+				record.Fields[field.Name] = target.Interface()
+			}
 			continue
 		}
 		if field.Type == "ForeignKey" || field.Type == "OneToOne" {
+			if s.options.NaturalForeign {
+				natural, ok, err := s.naturalReference(field, target)
+				if err != nil {
+					return record, err
+				}
+				if ok {
+					record.Fields[field.Name] = natural
+					continue
+				}
+			}
 			record.Fields[field.Name] = relationKey(target)
 			continue
 		}
@@ -106,20 +137,98 @@ func dumpObject(ctx context.Context, ops *orm.Ops, value reflect.Value) (dumpRec
 		}
 		record.Fields[field.Name] = target.Interface()
 	}
-	pk := primaryKeyValue(value, pkFields)
-	if len(pk) == 1 {
-		record.PK = pk[0]
+	if s.options.NaturalPrimary && len(ops.NaturalKey) > 0 {
+		record.PK = nil
 	} else {
-		record.PK = pk
+		pk := primaryKeyValue(value, pkFields)
+		if len(pk) == 1 {
+			record.PK = pk[0]
+		} else {
+			record.PK = pk
+		}
 	}
 	for _, field := range m2mFields(value.Type()) {
-		ids, err := m2mIDs(ctx, value, field)
+		ids, err := s.m2mValues(value, field)
 		if err != nil {
 			return record, fmt.Errorf("fixtures: dump %s.%s: %w", ops.Name, field.Name, err)
 		}
 		record.Fields[field.Name] = ids
 	}
 	return record, nil
+}
+
+func (s *dumpState) naturalReference(field orm.SchemaField, value reflect.Value) (any, bool, error) {
+	targetOps, ok := s.opsByTable[field.TargetTable]
+	if !ok || len(targetOps.NaturalKey) == 0 {
+		return nil, false, nil
+	}
+	pkFields := primaryKeyFields(targetOps.Schema)
+	if len(pkFields) != 1 {
+		return nil, false, nil
+	}
+	key := relationKey(value)
+	if key == nil || key == int64(0) || key == "" {
+		return nil, false, nil
+	}
+	object, err := targetOps.NewQuery().Filter(pkFields[0].Name, key).First(s.ctx)
+	if err != nil {
+		return nil, false, fmt.Errorf("fixtures: resolve %s natural key: %w", targetOps.Name, err)
+	}
+	return naturalValues(targetOps, reflect.ValueOf(object).Elem()), true, nil
+}
+
+func (s *dumpState) m2mValues(owner reflect.Value, field reflect.StructField) (any, error) {
+	targetField := owner.FieldByName(field.Name)
+	if !targetField.IsValid() || !targetField.CanAddr() {
+		return []any{}, nil
+	}
+	method := targetField.Addr().MethodByName("All")
+	if !method.IsValid() {
+		return []any{}, nil
+	}
+	result := method.Call([]reflect.Value{reflect.ValueOf(s.ctx)})
+	if len(result) != 2 {
+		return []any{}, nil
+	}
+	if !result[1].IsNil() {
+		return nil, result[1].Interface().(error)
+	}
+	if result[0].Kind() != reflect.Slice {
+		return []any{}, nil
+	}
+	targetOps := opsForType(result[0].Type().Elem())
+	if targetOps == nil {
+		return nil, fmt.Errorf("fixtures: no metadata for %s", result[0].Type().Elem())
+	}
+	pkFields := primaryKeyFields(targetOps.Schema)
+	if s.options.NaturalForeign && len(targetOps.NaturalKey) > 0 {
+		out := make([][]any, 0, result[0].Len())
+		for i := 0; i < result[0].Len(); i++ {
+			out = append(out, naturalValues(targetOps, result[0].Index(i)))
+		}
+		return out, nil
+	}
+	var ids []any
+	for i := 0; i < result[0].Len(); i++ {
+		pk := primaryKeyValue(result[0].Index(i), pkFields)
+		if len(pk) == 1 {
+			ids = append(ids, pk[0])
+		} else {
+			ids = append(ids, pk)
+		}
+	}
+	return ids, nil
+}
+
+func naturalValues(ops *orm.Ops, value reflect.Value) []any {
+	out := make([]any, 0, len(ops.NaturalKey))
+	for _, name := range ops.NaturalKey {
+		target := value.FieldByName(name)
+		if target.IsValid() {
+			out = append(out, target.Interface())
+		}
+	}
+	return out
 }
 
 func selected(ops *orm.Ops, filters []string) bool {
@@ -161,6 +270,15 @@ func primaryKeyFields(schema orm.SchemaModel) []orm.SchemaField {
 		}
 	}
 	return nil
+}
+
+func containsString(values []string, target string) bool {
+	for _, value := range values {
+		if value == target {
+			return true
+		}
+	}
+	return false
 }
 
 func isPrimaryKey(fields []orm.SchemaField, name string) bool {
@@ -270,7 +388,7 @@ func Load(ctx context.Context, data []byte) error {
 		}
 	}
 	ordered := orderRecords(records)
-	return orm.Atomic(ctx, func(ctx context.Context) error {
+	err := orm.Atomic(ctx, func(ctx context.Context) error {
 		type m2mWork struct {
 			owner reflect.Value
 			field reflect.StructField
@@ -279,10 +397,41 @@ func Load(ctx context.Context, data []byte) error {
 		var m2m []m2mWork
 		for _, record := range ordered {
 			ops, _ := findOps(record.Model)
-			model := ops.NewModel()
+			naturalPrimary := isNullPK(record.PK) && len(ops.NaturalKey) > 0
+			var model any
+			var existing bool
+			if naturalPrimary {
+				values, err := naturalValuesFromRecord(ops, record.Fields)
+				if err != nil {
+					return fmt.Errorf("fixtures: %s natural key: %w", record.Model, err)
+				}
+				found, err := resolveNatural(ctx, ops, values)
+				if err != nil {
+					return fmt.Errorf("fixtures: %s natural key: %w", record.Model, err)
+				}
+				if found != nil {
+					model = found
+					existing = true
+				} else {
+					model = ops.NewModel()
+				}
+			} else {
+				model = ops.NewModel()
+			}
 			value := reflect.ValueOf(model).Elem()
-			if err := loadPrimaryKey(ops.Schema, value, record.PK); err != nil {
-				return fmt.Errorf("fixtures: %s pk: %w", record.Model, err)
+			if !naturalPrimary {
+				if err := loadPrimaryKey(ops.Schema, value, record.PK); err != nil {
+					return fmt.Errorf("fixtures: %s pk: %w", record.Model, err)
+				}
+				found, err := findByPK(ctx, ops, value)
+				if err != nil {
+					return fmt.Errorf("fixtures: %s pk lookup: %w", record.Model, err)
+				}
+				if found != nil {
+					model = found
+					value = reflect.ValueOf(model).Elem()
+					existing = true
+				}
 			}
 			for _, field := range ops.Schema.Fields {
 				raw, exists := record.Fields[field.Name]
@@ -297,7 +446,7 @@ func Load(ctx context.Context, data []byte) error {
 					continue
 				}
 				if field.Type == "ForeignKey" || field.Type == "OneToOne" {
-					if err := assignRelation(target, raw); err != nil {
+					if err := assignRelation(ctx, target, raw, field); err != nil {
 						return fmt.Errorf("fixtures: %s.%s: %w", record.Model, field.Name, err)
 					}
 					continue
@@ -306,7 +455,11 @@ func Load(ctx context.Context, data []byte) error {
 					return fmt.Errorf("fixtures: %s.%s: %w", record.Model, field.Name, err)
 				}
 			}
-			if err := orm.CreateAny(ctx, model); err != nil {
+			if existing {
+				if err := orm.SaveAny(ctx, model); err != nil {
+					return fmt.Errorf("fixtures: update %s: %w", record.Model, err)
+				}
+			} else if err := orm.CreateAny(ctx, model); err != nil {
 				return fmt.Errorf("fixtures: create %s: %w", record.Model, err)
 			}
 			for _, field := range m2mFields(value.Type()) {
@@ -328,6 +481,160 @@ func Load(ctx context.Context, data []byte) error {
 		}
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+	return resetPostgresSequences(ctx)
+}
+
+func isNullPK(raw json.RawMessage) bool {
+	trimmed := strings.TrimSpace(string(raw))
+	return trimmed == "" || trimmed == "null"
+}
+
+func naturalValuesFromRecord(ops *orm.Ops, fields map[string]json.RawMessage) ([]any, error) {
+	values := make([]any, 0, len(ops.NaturalKey))
+	for _, name := range ops.NaturalKey {
+		raw, ok := fields[name]
+		if !ok {
+			return nil, fmt.Errorf("missing natural key field %q", name)
+		}
+		var value any
+		if err := json.Unmarshal(raw, &value); err != nil {
+			return nil, err
+		}
+		values = append(values, normalizeID(value))
+	}
+	return values, nil
+}
+
+func resolveNatural(ctx context.Context, ops *orm.Ops, values []any) (any, error) {
+	if len(values) != len(ops.NaturalKey) {
+		return nil, fmt.Errorf("natural key length mismatch for %s", ops.Name)
+	}
+	query := ops.NewQuery()
+	for i, name := range ops.NaturalKey {
+		query = query.Filter(name, values[i])
+	}
+	object, err := query.First(ctx)
+	if err != nil {
+		if errors.Is(err, errs.ErrDoesNotExist) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return object, nil
+}
+
+func assignRelation(ctx context.Context, target reflect.Value, raw json.RawMessage, field orm.SchemaField) error {
+	var key any
+	if err := json.Unmarshal(raw, &key); err != nil {
+		return err
+	}
+	if key == nil {
+		return nil
+	}
+	if values, ok := key.([]any); ok {
+		targetOps := opsForTable(field.TargetTable)
+		if targetOps == nil || len(targetOps.NaturalKey) == 0 {
+			return fmt.Errorf("natural foreign key without a target natural key")
+		}
+		object, err := resolveNatural(ctx, targetOps, values)
+		if err != nil {
+			return err
+		}
+		if object == nil {
+			return fmt.Errorf("natural key %v does not exist", values)
+		}
+		return setRelationKey(target, modelPK(object))
+	}
+	key = normalizeID(key)
+	return setRelationKey(target, key)
+}
+
+func setRelationKey(target reflect.Value, key any) error {
+	if id := target.FieldByName("ID"); id.IsValid() && id.CanSet() {
+		if numeric, ok := key.(int64); ok {
+			id.SetInt(numeric)
+			return nil
+		}
+	}
+	if stored := target.FieldByName("Key"); stored.IsValid() && stored.CanSet() {
+		stored.Set(reflect.ValueOf(key))
+	}
+	return nil
+}
+
+func findByPK(ctx context.Context, ops *orm.Ops, value reflect.Value) (any, error) {
+	fields := primaryKeyFields(ops.Schema)
+	if len(fields) == 0 {
+		return nil, nil
+	}
+	query := ops.NewQuery()
+	allZero := true
+	for _, field := range fields {
+		target := value.FieldByName(field.Name)
+		if !target.IsValid() {
+			return nil, nil
+		}
+		raw := target.Interface()
+		if !isZeroValue(raw) {
+			allZero = false
+		}
+		query = query.Filter(field.Name, raw)
+	}
+	if allZero {
+		return nil, nil
+	}
+	object, err := query.First(ctx)
+	if err != nil {
+		if errors.Is(err, errs.ErrDoesNotExist) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return object, nil
+}
+
+func isZeroValue(value any) bool {
+	if value == nil {
+		return true
+	}
+	rv := reflect.ValueOf(value)
+	switch rv.Kind() {
+	case reflect.String:
+		return rv.String() == ""
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return rv.Int() == 0
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return rv.Uint() == 0
+	}
+	return false
+}
+
+func modelPK(object any) any {
+	value := reflect.ValueOf(object)
+	if value.Kind() == reflect.Pointer {
+		value = value.Elem()
+	}
+	ops := opsForType(value.Type())
+	if ops == nil {
+		return nil
+	}
+	pk := primaryKeyValue(value, primaryKeyFields(ops.Schema))
+	if len(pk) == 1 {
+		return pk[0]
+	}
+	return pk
+}
+
+func opsForTable(table string) *orm.Ops {
+	for _, ops := range orm.Operations() {
+		if ops.Schema.Table == table {
+			return ops
+		}
+	}
+	return nil
 }
 
 func loadPrimaryKey(schema orm.SchemaModel, value reflect.Value, raw json.RawMessage) error {
@@ -349,29 +656,6 @@ func loadPrimaryKey(schema orm.SchemaModel, value reflect.Value, raw json.RawMes
 		if err := json.Unmarshal(values[i], value.FieldByName(field.Name).Addr().Interface()); err != nil {
 			return err
 		}
-	}
-	return nil
-}
-
-func assignRelation(target reflect.Value, raw json.RawMessage) error {
-	var key any
-	if err := json.Unmarshal(raw, &key); err != nil {
-		return err
-	}
-	if key == nil {
-		return nil
-	}
-	if number, ok := key.(float64); ok {
-		key = int64(number)
-	}
-	if id := target.FieldByName("ID"); id.IsValid() && id.CanSet() {
-		if numeric, ok := key.(int64); ok {
-			id.SetInt(numeric)
-			return nil
-		}
-	}
-	if stored := target.FieldByName("Key"); stored.IsValid() && stored.CanSet() {
-		stored.Set(reflect.ValueOf(key))
 	}
 	return nil
 }
@@ -400,10 +684,22 @@ func addM2M(ctx context.Context, owner reflect.Value, field reflect.StructField,
 	}
 	pkName := pkFields[0].Name
 	for _, id := range ids {
-		id = normalizeID(id)
-		target, err := ops.NewQuery().Filter(pkName, id).First(ctx)
-		if err != nil {
-			return fmt.Errorf("fixtures: resolve %s %v: %w", targetType, id, err)
+		var target any
+		var err error
+		if natural, ok := id.([]any); ok && len(ops.NaturalKey) > 0 {
+			target, err = resolveNatural(ctx, ops, natural)
+			if err != nil {
+				return err
+			}
+			if target == nil {
+				return fmt.Errorf("fixtures: natural key %v does not exist", natural)
+			}
+		} else {
+			id = normalizeID(id)
+			target, err = ops.NewQuery().Filter(pkName, id).First(ctx)
+			if err != nil {
+				return fmt.Errorf("fixtures: resolve %s %v: %w", targetType, id, err)
+			}
 		}
 		result := method.Call([]reflect.Value{reflect.ValueOf(ctx), reflect.ValueOf(target)})
 		if len(result) == 1 && !result[0].IsNil() {
@@ -491,4 +787,66 @@ func findOps(label string) (*orm.Ops, bool) {
 		}
 	}
 	return nil, false
+}
+
+func resetPostgresSequences(ctx context.Context) error {
+	if orm.InAtomic(ctx) {
+		return nil
+	}
+	connection, err := orm.Connection(ctx, "")
+	if err != nil {
+		return nil
+	}
+	if !strings.EqualFold(connection.Dialect().Name(), "postgres") {
+		return nil
+	}
+	for _, ops := range orm.Operations() {
+		pkFields := primaryKeyFields(ops.Schema)
+		if len(pkFields) != 1 || !pkFields[0].Auto {
+			continue
+		}
+		table := ops.Schema.Table
+		column := pkFields[0].Column
+		var existing *string
+		rows, err := connection.Query(ctx, `SELECT to_regclass($1)::text`, table)
+		if err != nil {
+			return fmt.Errorf("fixtures: reset sequence for %s: %w", ops.Name, err)
+		}
+		if rows.Next() {
+			if err := rows.Scan(&existing); err != nil {
+				rows.Close()
+				return err
+			}
+		}
+		rows.Close()
+		if existing == nil {
+			continue
+		}
+		var sequence *string
+		rows, err = connection.Query(ctx, `SELECT pg_get_serial_sequence($1, $2)`, table, column)
+		if err != nil {
+			return fmt.Errorf("fixtures: sequence lookup for %s: %w", ops.Name, err)
+		}
+		if rows.Next() {
+			if err := rows.Scan(&sequence); err != nil {
+				rows.Close()
+				return err
+			}
+		}
+		rows.Close()
+		if sequence == nil {
+			continue
+		}
+		quotedTable := connection.Dialect().QuoteIdent(table)
+		quotedColumn := connection.Dialect().QuoteIdent(column)
+		statement := fmt.Sprintf(
+			`SELECT setval($1, COALESCE(MAX(%s), 1), MAX(%s) IS NOT NULL) FROM %s`,
+			quotedColumn, quotedColumn, quotedTable)
+		rows, err = connection.Query(ctx, statement, *sequence)
+		if err != nil {
+			return fmt.Errorf("fixtures: reset sequence for %s: %w", ops.Name, err)
+		}
+		rows.Close()
+	}
+	return nil
 }

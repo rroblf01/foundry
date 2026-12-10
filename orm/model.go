@@ -99,6 +99,16 @@ func CreateAny(ctx context.Context, model any) error {
 	return meta.insertValue(ctx, value, "")
 }
 
+// SaveAny is Save for a model known only at runtime. It inserts when the
+// primary key is zero and updates otherwise.
+func SaveAny(ctx context.Context, model any) error {
+	value, meta, err := valueAndMeta(model)
+	if err != nil {
+		return err
+	}
+	return meta.saveValue(ctx, value, "")
+}
+
 func valueAndMeta(model any) (reflect.Value, *ModelMeta, error) {
 	pointer := reflect.ValueOf(model)
 	if pointer.Kind() != reflect.Pointer || pointer.IsNil() {

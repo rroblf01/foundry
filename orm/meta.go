@@ -41,6 +41,10 @@ type Meta struct {
 	// empty, a field tagged primary_key is used, falling back to the
 	// automatic embedded Model.ID.
 	PrimaryKey []string
+
+	// NaturalKey lists scalar Go fields that uniquely identify a row for
+	// fixtures and external references.
+	NaturalKey []string
 }
 
 // Index is a database index declaration.
@@ -106,6 +110,7 @@ type ModelMeta struct {
 	Ordering       []string
 	UniqueTogether [][]string
 	Indexes        []Index
+	NaturalKey     []string
 
 	modelIndex  []int
 	modelOffset uintptr
@@ -489,6 +494,18 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 				Fields: []string{field.Column},
 			})
 		}
+	}
+	for _, name := range options.NaturalKey {
+		field := meta.FieldFor(name)
+		if field == nil {
+			return nil, errs.ImproperlyConfigured(
+				"foundry: %s has no field %q in Meta.NaturalKey", t.Name(), name)
+		}
+		if field.Relation != "" {
+			return nil, errs.ImproperlyConfigured(
+				"foundry: %s field %q cannot be a relation in Meta.NaturalKey", t.Name(), name)
+		}
+		meta.NaturalKey = append(meta.NaturalKey, field.GoName)
 	}
 	for _, group := range meta.UniqueTogether {
 		if len(group) == 0 {
