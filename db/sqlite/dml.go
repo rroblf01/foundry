@@ -35,6 +35,7 @@ func (db *DB) insertRows(table string, columnNames []string, tuples [][]any) (in
 			maxRowid = row.rowid
 		}
 	}
+	firstNew := len(rows)
 	var lastRowid int64
 	for _, tuple := range tuples {
 		values := make([]any, len(columns))
@@ -66,9 +67,6 @@ func (db *DB) insertRows(table string, columnNames []string, tuples [][]any) (in
 		} else {
 			rowid = maxRowid + 1
 		}
-		if err := db.validateReferences(table, columns, values, nil); err != nil {
-			return 0, err
-		}
 		if used[rowid] {
 			return 0, fmt.Errorf("%w: duplicate rowid %d in %s", ErrConstraint, rowid, table)
 		}
@@ -78,6 +76,12 @@ func (db *DB) insertRows(table string, columnNames []string, tuples [][]any) (in
 		}
 		lastRowid = rowid
 		rows = append(rows, tableRow{rowid: rowid, values: values})
+	}
+	pending := map[string][]tableRow{table: rows}
+	for _, row := range rows[firstNew:] {
+		if err := db.validateReferencesWithRows(table, columns, row.values, nil, pending); err != nil {
+			return 0, err
+		}
 	}
 	root, err := db.tableRoot(table)
 	if err != nil {
@@ -167,6 +171,7 @@ func (db *DB) deleteRows(table string, where func(rowid int64, values []any) (bo
 		return 0, err
 	}
 	kept := make([]tableRow, 0, len(rows))
+	var deleted []tableRow
 	var affected int64
 	for _, row := range rows {
 		effective := effectiveValues(row.values, ipk, row.rowid)
@@ -176,6 +181,7 @@ func (db *DB) deleteRows(table string, where func(rowid int64, values []any) (bo
 		}
 		if ok {
 			affected++
+			deleted = append(deleted, row)
 			continue
 		}
 		kept = append(kept, row)
@@ -183,9 +189,24 @@ func (db *DB) deleteRows(table string, where func(rowid int64, values []any) (bo
 	if affected == 0 {
 		return 0, nil
 	}
-	deleted := deletedRowIDs(rows, kept)
-	if err := db.applyDeleteReferences(table, deleted, 0); err != nil {
+	if err := db.applyDeleteReferences(table, columns, deleted, 0); err != nil {
 		return 0, err
+	}
+	// Cascades may have changed this same table (self references); recompute
+	// the surviving rows before writing.
+	rows, err = db.loadRawRows(table)
+	if err != nil {
+		return 0, err
+	}
+	removed := make(map[int64]struct{}, len(deleted))
+	for _, row := range deleted {
+		removed[row.rowid] = struct{}{}
+	}
+	kept = kept[:0]
+	for _, row := range rows {
+		if _, gone := removed[row.rowid]; !gone {
+			kept = append(kept, row)
+		}
 	}
 	root, err := db.tableRoot(table)
 	if err != nil {
@@ -197,38 +218,21 @@ func (db *DB) deleteRows(table string, where func(rowid int64, values []any) (bo
 	return affected, nil
 }
 
-func deletedRowIDs(before, after []tableRow) []int64 {
-	kept := make(map[int64]struct{}, len(after))
-	for _, row := range after {
-		kept[row.rowid] = struct{}{}
-	}
-	out := make([]int64, 0, len(before)-len(after))
-	for _, row := range before {
-		if _, ok := kept[row.rowid]; !ok {
-			out = append(out, row.rowid)
-		}
-	}
-	return out
-}
-
 // applyDeleteReferences enforces ON DELETE actions for tables referencing
-// parent. Cross-table cycles are bounded by a recursion limit; self references
-// are expanded by the caller's deletion set.
-func (db *DB) applyDeleteReferences(parent string, deleted []int64, depth int) error {
+// parent. Cross-table cycles are bounded by a recursion limit.
+func (db *DB) applyDeleteReferences(parent string, parentColumns []Column, deleted []tableRow, depth int) error {
 	if len(deleted) == 0 {
 		return nil
 	}
 	if depth > 32 {
 		return fmt.Errorf("%w: foreign key cascade is too deep", ErrConstraint)
 	}
-	ids := make(map[int64]struct{}, len(deleted))
-	for _, id := range deleted {
-		ids[id] = struct{}{}
+	parentIPK := findIntPrimaryKey(parentColumns)
+	deletedRowIDs := make(map[int64]struct{}, len(deleted))
+	for _, row := range deleted {
+		deletedRowIDs[row.rowid] = struct{}{}
 	}
 	for _, table := range db.tables {
-		if table.Name == parent {
-			continue
-		}
 		columns, err := db.Columns(table.Name)
 		if err != nil {
 			return err
@@ -241,6 +245,21 @@ func (db *DB) applyDeleteReferences(parent string, deleted []int64, depth int) e
 			if position < 0 {
 				continue
 			}
+			target := column.References.Column
+			if target == "" && len(parentColumns) > 0 {
+				target = parentColumns[0].Name
+			}
+			targetPosition := findColumn(parentColumns, target)
+			if targetPosition < 0 {
+				continue
+			}
+			keys := make([]any, 0, len(deleted))
+			for _, row := range deleted {
+				values := effectiveValues(row.values, parentIPK, row.rowid)
+				if targetPosition < len(values) {
+					keys = append(keys, values[targetPosition])
+				}
+			}
 			rows, err := db.loadRawRows(table.Name)
 			if err != nil {
 				return err
@@ -250,12 +269,18 @@ func (db *DB) applyDeleteReferences(parent string, deleted []int64, depth int) e
 				if position >= len(row.values) {
 					continue
 				}
-				value, ok := indexID(row.values[position])
-				if !ok {
+				if _, already := deletedRowIDs[row.rowid]; already && table.Name == parent {
 					continue
 				}
-				if _, hit := ids[value]; hit {
-					matched = append(matched, row)
+				value := row.values[position]
+				if value == nil {
+					continue
+				}
+				for _, key := range keys {
+					if sameKeyValue(value, key) {
+						matched = append(matched, row)
+						break
+					}
 				}
 			}
 			if len(matched) == 0 {
@@ -302,15 +327,19 @@ func (db *DB) deleteRowIDs(table string, ids []int64, depth int) error {
 	for _, id := range ids {
 		target[id] = struct{}{}
 	}
+	columns, err := db.Columns(table)
+	if err != nil {
+		return err
+	}
 	rows, err := db.loadRawRows(table)
 	if err != nil {
 		return err
 	}
-	var deleted []int64
+	var deleted []tableRow
 	kept := make([]tableRow, 0, len(rows))
 	for _, row := range rows {
 		if _, hit := target[row.rowid]; hit {
-			deleted = append(deleted, row.rowid)
+			deleted = append(deleted, row)
 			continue
 		}
 		kept = append(kept, row)
@@ -318,14 +347,42 @@ func (db *DB) deleteRowIDs(table string, ids []int64, depth int) error {
 	if len(deleted) == 0 {
 		return nil
 	}
-	if err := db.applyDeleteReferences(table, deleted, depth); err != nil {
+	if err := db.applyDeleteReferences(table, columns, deleted, depth); err != nil {
 		return err
+	}
+	rows, err = db.loadRawRows(table)
+	if err != nil {
+		return err
+	}
+	kept = kept[:0]
+	for _, row := range rows {
+		if _, gone := target[row.rowid]; !gone {
+			kept = append(kept, row)
+		}
 	}
 	root, err := db.tableRoot(table)
 	if err != nil {
 		return err
 	}
 	return db.rebuildTable(root, kept)
+}
+
+// sameKeyValue compares two stored values, normalizing numeric types.
+func sameKeyValue(a, b any) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	if left, ok := normalizeNumber(a); ok {
+		if right, ok := normalizeNumber(b); ok {
+			return left == right
+		}
+	}
+	switch left := a.(type) {
+	case []byte:
+		right, ok := b.([]byte)
+		return ok && string(left) == string(right)
+	}
+	return a == b
 }
 
 func indexID(value any) (int64, bool) {
@@ -339,6 +396,36 @@ func indexID(value any) (int64, bool) {
 	case string:
 		parsed, err := strconv.ParseInt(typed, 10, 64)
 		return parsed, err == nil
+	}
+	return 0, false
+}
+
+func normalizeNumber(value any) (int64, bool) {
+	switch typed := value.(type) {
+	case int:
+		return int64(typed), true
+	case int8:
+		return int64(typed), true
+	case int16:
+		return int64(typed), true
+	case int32:
+		return int64(typed), true
+	case int64:
+		return typed, true
+	case uint:
+		return int64(typed), true
+	case uint8:
+		return int64(typed), true
+	case uint16:
+		return int64(typed), true
+	case uint32:
+		return int64(typed), true
+	case uint64:
+		return int64(typed), true
+	case float64:
+		if typed == float64(int64(typed)) {
+			return int64(typed), true
+		}
 	}
 	return 0, false
 }
@@ -357,6 +444,10 @@ func effectiveValues(values []any, ipk int, rowid int64) []any {
 // existing parent row. Only the columns in "only" are checked when it is not
 // nil.
 func (db *DB) validateReferences(table string, columns []Column, values []any, only map[int]bool) error {
+	return db.validateReferencesWithRows(table, columns, values, only, nil)
+}
+
+func (db *DB) validateReferencesWithRows(table string, columns []Column, values []any, only map[int]bool, pending map[string][]tableRow) error {
 	for index, column := range columns {
 		if only != nil && !only[index] {
 			continue
@@ -367,10 +458,7 @@ func (db *DB) validateReferences(table string, columns []Column, values []any, o
 		if index >= len(values) || values[index] == nil {
 			continue
 		}
-		id, ok := indexID(values[index])
-		if !ok {
-			return fmt.Errorf("%w: %s.%s is not an integer foreign key", ErrConstraint, table, column.Name)
-		}
+		key := values[index]
 		parent, ok := db.Table(column.References.Table)
 		if !ok {
 			return fmt.Errorf("%w: foreign key target %s does not exist", ErrConstraint, column.References.Table)
@@ -388,6 +476,11 @@ func (db *DB) validateReferences(table string, columns []Column, values []any, o
 			return fmt.Errorf("%w: foreign key target %s.%s does not exist", ErrConstraint, parent.Name, target)
 		}
 		parentRows, err := db.loadRawRows(parent.Name)
+		if pending != nil {
+			if rows, ok := pending[parent.Name]; ok {
+				parentRows, err = rows, nil
+			}
+		}
 		if err != nil {
 			return err
 		}
@@ -401,14 +494,14 @@ func (db *DB) validateReferences(table string, columns []Column, values []any, o
 			if raw == nil && position == parentIPK {
 				raw = row.rowid
 			}
-			if value, ok := indexID(raw); ok && value == id {
+			if sameKeyValue(raw, key) {
 				found = true
 				break
 			}
 		}
 		if !found {
-			return fmt.Errorf("%w: %s.%s references missing %s row %d",
-				ErrConstraint, table, column.Name, parent.Name, id)
+			return fmt.Errorf("%w: %s.%s references missing %s row %v",
+				ErrConstraint, table, column.Name, parent.Name, key)
 		}
 	}
 	return nil

@@ -35,7 +35,7 @@ func (qs *QuerySet[T]) BulkCreate(ctx context.Context, models []T) error {
 		if err := qs.meta.prepareInsert(value); err != nil {
 			return fmt.Errorf("foundry: bulk create row %d: %w", i, err)
 		}
-		if err := qs.meta.checkUnique(ctx, value, 0); err != nil {
+		if err := qs.meta.checkUnique(ctx, value, nil); err != nil {
 			return fmt.Errorf("foundry: bulk create row %d: %w", i, err)
 		}
 		if err := tracker.add(value); err != nil {
@@ -54,12 +54,15 @@ func (qs *QuerySet[T]) BulkCreate(ctx context.Context, models []T) error {
 	}
 
 	statement := &query.Insert{
-		Table:     query.Table{Name: qs.meta.Table},
-		Columns:   columns,
-		Rows:      rows,
-		Returning: []string{qs.meta.PK.Column},
+		Table:   query.Table{Name: qs.meta.Table},
+		Columns: columns,
+		Rows:    rows,
 	}
-	if !connection.Dialect().SupportsReturning() {
+	auto := qs.meta.autoPK()
+	if auto != nil {
+		statement.Returning = []string{auto.Column}
+	}
+	if !connection.Dialect().SupportsReturning() || auto == nil {
 		clone := *statement
 		clone.Returning = nil
 		sql, args, err := query.Compile(connection.Dialect(), &clone)
@@ -70,12 +73,18 @@ func (qs *QuerySet[T]) BulkCreate(ctx context.Context, models []T) error {
 		if err != nil {
 			return err
 		}
-		last := outcome.LastInsertID
-		first := last - int64(len(models)) + 1
-		for i := range models {
-			value := reflect.ValueOf(&models[i]).Elem()
-			qs.meta.setPK(value, first+int64(i))
-			qs.meta.attach(value)
+		if auto != nil {
+			last := outcome.LastInsertID
+			first := last - int64(len(models)) + 1
+			for i := range models {
+				value := reflect.ValueOf(&models[i]).Elem()
+				_ = qs.meta.setPKInt64(value, first+int64(i))
+				qs.meta.attach(value)
+			}
+		} else {
+			for i := range models {
+				qs.meta.attach(reflect.ValueOf(&models[i]).Elem())
+			}
 		}
 		return nil
 	}
@@ -99,7 +108,9 @@ func (qs *QuerySet[T]) BulkCreate(ctx context.Context, models []T) error {
 			return err
 		}
 		value := reflect.ValueOf(&models[index]).Elem()
-		qs.meta.setPK(value, id)
+		if err := qs.meta.setPKInt64(value, id); err != nil {
+			return err
+		}
 		qs.meta.attach(value)
 		index++
 	}

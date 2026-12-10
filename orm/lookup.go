@@ -402,12 +402,20 @@ func sliceValues(value any) ([]any, error) {
 // at any depth.
 func (m *ModelMeta) foreignKeyCondition(field *Field, rest []string, value any) (query.Expr, error) {
 	column := query.Column{Name: field.Column}
+	targetMeta, err := metaForType(field.Target)
+	if err != nil {
+		return nil, err
+	}
 	if len(rest) == 0 {
 		id, err := relationID(value)
 		if err != nil {
 			return nil, err
 		}
-		if id == 0 {
+		id, err = targetMeta.coerceRelationKey(id)
+		if err != nil {
+			return nil, err
+		}
+		if keyIsZero(id) {
 			return query.IsNull{Expr: column}, nil
 		}
 		return query.Cmp{Op: "=", Left: column, Right: query.Value{V: id}}, nil
@@ -418,9 +426,17 @@ func (m *ModelMeta) foreignKeyCondition(field *Field, rest []string, value any) 
 		if err != nil {
 			return nil, err
 		}
+		id, err = targetMeta.coerceRelationKey(id)
+		if err != nil {
+			return nil, err
+		}
 		return query.Cmp{Op: "=", Left: column, Right: query.Value{V: id}}, nil
 	case "id", "pk":
 		id, err := relationID(value)
+		if err != nil {
+			return nil, err
+		}
+		id, err = targetMeta.coerceRelationKey(id)
 		if err != nil {
 			return nil, err
 		}
@@ -443,7 +459,7 @@ func (m *ModelMeta) foreignKeyCondition(field *Field, rest []string, value any) 
 	return query.InSubquery{
 		Expr: column,
 		Query: &query.Select{
-			Columns: []query.SelectColumn{{Expr: query.Column{Table: target.Table, Name: target.PK.Column}}},
+			Columns: []query.SelectColumn{{Expr: query.Column{Table: target.Table, Name: target.PK[0].Column}}},
 			From:    query.Table{Name: target.Table},
 			Where:   qualify(inner, target.Table),
 		},
@@ -462,9 +478,13 @@ func (m *ModelMeta) manyToManyCondition(field *Field, rest []string, value any) 
 		if err != nil {
 			return nil, err
 		}
+		id, err = target.coerceRelationKey(id)
+		if err != nil {
+			return nil, err
+		}
 		inner = query.Cmp{
 			Op:    "=",
-			Left:  query.Column{Table: "t", Name: target.PK.Column},
+			Left:  query.Column{Table: "t", Name: target.PK[0].Column},
 			Right: query.Value{V: id},
 		}
 	} else {
@@ -475,7 +495,7 @@ func (m *ModelMeta) manyToManyCondition(field *Field, rest []string, value any) 
 		inner = qualify(inner, target.Table)
 	}
 	return query.InSubquery{
-		Expr: query.Column{Name: m.PK.Column},
+		Expr: query.Column{Name: m.PK[0].Column},
 		Query: &query.Select{
 			Columns: []query.SelectColumn{{Expr: query.Column{Table: "j", Name: field.OwnerColumn}}},
 			From:    query.Table{Name: field.Through, Alias: "j"},
@@ -485,7 +505,7 @@ func (m *ModelMeta) manyToManyCondition(field *Field, rest []string, value any) 
 				On: query.Cmp{
 					Op:    "=",
 					Left:  query.Column{Table: "j", Name: field.TargetColumn},
-					Right: query.Column{Table: target.Table, Name: target.PK.Column},
+					Right: query.Column{Table: target.Table, Name: target.PK[0].Column},
 				},
 			}},
 			Where: inner,
@@ -494,34 +514,42 @@ func (m *ModelMeta) manyToManyCondition(field *Field, rest []string, value any) 
 }
 
 // relationID extracts the primary key from an id value or a model pointer.
-func relationID(value any) (int64, error) {
-	switch typed := value.(type) {
-	case nil:
-		return 0, nil
-	case int64:
-		return typed, nil
-	case int:
-		return int64(typed), nil
-	case int32:
-		return int64(typed), nil
-	case uint64:
-		return int64(typed), nil
-	case uint:
-		return int64(typed), nil
+func relationID(value any) (any, error) {
+	if value == nil {
+		return nil, nil
 	}
 	rv := reflect.ValueOf(value)
 	if rv.Kind() == reflect.Pointer {
 		if rv.IsNil() {
-			return 0, nil
+			return nil, nil
+		}
+		if _, ok := lookupMeta(rv.Type().Elem()); ok {
+			meta, err := metaForType(rv.Type().Elem())
+			if err != nil {
+				return nil, err
+			}
+			keys := meta.pkValues(rv.Elem())
+			if len(keys) != 1 {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: relation filters do not support composite primary keys")
+			}
+			return keys[0], nil
 		}
 		rv = rv.Elem()
 	}
 	if rv.Kind() == reflect.Struct {
-		id := rv.FieldByName("ID")
-		if id.IsValid() {
+		if key := rv.FieldByName("Key"); key.IsValid() && key.Kind() == reflect.Interface && !key.IsNil() {
+			return key.Interface(), nil
+		}
+		if id := rv.FieldByName("ID"); id.IsValid() && id.Kind() == reflect.Int64 && id.Int() != 0 {
 			return id.Int(), nil
 		}
 	}
-	return 0, errs.ImproperlyConfigured(
+	switch v := value.(type) {
+	case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64,
+		float32, float64, string:
+		return v, nil
+	}
+	return nil, errs.ImproperlyConfigured(
 		"foundry: relation filter expects an id or a model pointer, got %T", value)
 }

@@ -42,6 +42,25 @@ func (migPair) Meta() orm.Meta {
 	}
 }
 
+type migCustomPK struct {
+	orm.Model
+	Slug string `foundry:"SlugField,primary_key,max_length=50"`
+	Name string `foundry:"CharField,max_length=100"`
+}
+
+func (migCustomPK) Meta() orm.Meta { return orm.Meta{TableName: "mig_custom_pks"} }
+
+type migCompositePK struct {
+	orm.Model
+	Tenant string `foundry:"CharField,max_length=20"`
+	Code   string `foundry:"CharField,max_length=20"`
+	Name   string `foundry:"CharField,max_length=100"`
+}
+
+func (migCompositePK) Meta() orm.Meta {
+	return orm.Meta{TableName: "mig_composite_pks", PrimaryKey: []string{"Tenant", "Code"}}
+}
+
 type migParent struct {
 	orm.Model
 	Name string `foundry:"CharField,max_length=100"`
@@ -60,6 +79,8 @@ func (migChild) Meta() orm.Meta { return orm.Meta{TableName: "mig_children"} }
 func init() {
 	_ = orm.TryRegister[migUser]()
 	_ = orm.TryRegister[migPair]()
+	_ = orm.TryRegister[migCustomPK]()
+	_ = orm.TryRegister[migCompositePK]()
 	_ = orm.TryRegister[migParent]()
 	_ = orm.TryRegister[migChild]()
 }
@@ -436,4 +457,161 @@ func TestMigrationForeignKeySQLite(t *testing.T) {
 	if err != nil || count != 0 {
 		t.Fatalf("children after cascade = %d, %v", count, err)
 	}
+}
+
+func runCustomPrimaryKeyScenario(t *testing.T, connection db.DB) {
+	t.Helper()
+	ctx := context.Background()
+	app := "mig_pk_test"
+	restore := orm.SetDatabase(connection)
+	t.Cleanup(restore)
+
+	custom, err := orm.SchemaFor[migCustomPK]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	composite, err := orm.SchemaFor[migCompositePK]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, model := range []orm.SchemaModel{custom, composite} {
+		hasDefaultID := false
+		for _, field := range model.Fields {
+			if field.Column == "id" {
+				hasDefaultID = true
+			}
+		}
+		if hasDefaultID {
+			t.Errorf("%s still exposes the automatic id column", model.Name)
+		}
+	}
+
+	for _, table := range []string{composite.Table, custom.Table} {
+		if _, err := connection.Exec(ctx, "DROP TABLE IF EXISTS "+connection.Dialect().QuoteIdent(table)); err != nil {
+			t.Fatalf("drop: %v", err)
+		}
+	}
+	t.Cleanup(func() {
+		for _, table := range []string{composite.Table, custom.Table} {
+			_, _ = connection.Exec(context.Background(), "DROP TABLE IF EXISTS "+connection.Dialect().QuoteIdent(table))
+		}
+	})
+	if err := ensureRecorder(ctx, connection); err != nil {
+		t.Fatal(err)
+	}
+	_, _ = connection.Exec(ctx, "DELETE FROM foundry_migrations WHERE app = "+connection.Dialect().Placeholder(1), app)
+
+	migration := &Migration{
+		App:  app,
+		Name: "0001_initial",
+		Operations: []Operation{
+			CreateModel{
+				Name:       custom.Name,
+				Table:      custom.Table,
+				Fields:     fieldsFromSchema(custom),
+				PrimaryKey: custom.PrimaryKey,
+			},
+			CreateModel{
+				Name:       composite.Name,
+				Table:      composite.Table,
+				Fields:     fieldsFromSchema(composite),
+				PrimaryKey: composite.PrimaryKey,
+			},
+		},
+	}
+	if _, err := Apply(ctx, connection, []*Migration{migration}); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+
+	extra := &Migration{
+		App:  app,
+		Name: "0002_extra",
+		Operations: []Operation{AddField{
+			Model: composite.Name,
+			Field: FieldDef{Name: "Extra", Column: "extra", Type: "CharField", SQLType: "varchar(10)", Null: true},
+		}},
+	}
+	if _, err := Apply(ctx, connection, []*Migration{migration, extra}); err != nil {
+		t.Fatalf("add field: %v", err)
+	}
+
+	if file, ok := connection.(*sqlite.DB); ok {
+		var customSQL, compositeSQL string
+		if err := file.ScanRoot(1, func(_ int64, values []any) error {
+			if len(values) >= 5 {
+				switch values[1] {
+				case "mig_custom_pks":
+					customSQL, _ = values[4].(string)
+				case "mig_composite_pks":
+					compositeSQL, _ = values[4].(string)
+				}
+			}
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(customSQL, "PRIMARY KEY") || !strings.Contains(compositeSQL, "PRIMARY KEY") {
+			t.Fatalf("missing primary keys: %q / %q", customSQL, compositeSQL)
+		}
+		if !strings.Contains(compositeSQL, `"tenant", "code"`) {
+			t.Errorf("composite primary key not preserved: %s", compositeSQL)
+		}
+	}
+
+	customItem := migCustomPK{Slug: "alpha", Name: "first"}
+	if err := orm.Create(ctx, &customItem); err != nil {
+		t.Fatalf("create custom: %v", err)
+	}
+	customItem.Name = "second"
+	if err := orm.Save(ctx, &customItem); err != nil {
+		t.Fatalf("save custom: %v", err)
+	}
+	loaded, err := orm.Objects[migCustomPK]().Get(ctx, "Slug", "alpha")
+	if err != nil || loaded.Name != "second" {
+		t.Fatalf("custom get = %+v, %v", loaded, err)
+	}
+
+	compositeItem := migCompositePK{Tenant: "acme", Code: "a1", Name: "first"}
+	if err := orm.Create(ctx, &compositeItem); err != nil {
+		t.Fatalf("create composite: %v", err)
+	}
+	compositeItem.Name = "second"
+	if err := orm.Save(ctx, &compositeItem); err != nil {
+		t.Fatalf("save composite: %v", err)
+	}
+	duplicate := migCompositePK{Tenant: "acme", Code: "a1", Name: "duplicate"}
+	if err := orm.Create(ctx, &duplicate); !errors.Is(err, errs.ErrIntegrity) {
+		t.Fatalf("duplicate composite error = %v", err)
+	}
+	if err := orm.Delete(ctx, &compositeItem); err != nil {
+		t.Fatalf("delete composite: %v", err)
+	}
+	count, err := orm.Objects[migCompositePK]().Count(ctx)
+	if err != nil || count != 0 {
+		t.Fatalf("composite count = %d, %v", count, err)
+	}
+}
+
+func TestMigrationCustomPrimaryKeysSQLite(t *testing.T) {
+	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "pk_migration.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { connection.Close() })
+	runCustomPrimaryKeyScenario(t, connection)
+}
+
+func TestMigrationCustomPrimaryKeysPostgres(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("set TEST_DATABASE_URL to run PostgreSQL migration tests")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	pool, err := postgres.OpenDSN(ctx, dsn)
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	t.Cleanup(func() { pool.Close() })
+	runCustomPrimaryKeyScenario(t, pool)
 }

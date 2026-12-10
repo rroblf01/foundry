@@ -37,6 +37,7 @@ type SchemaModel struct {
 	Table          string
 	AppLabel       string
 	Fields         []SchemaField
+	PrimaryKey     []string
 	UniqueTogether [][]string
 	Indexes        []SchemaIndex
 }
@@ -67,8 +68,11 @@ func Schema() []SchemaModel {
 			UniqueTogether: append([][]string(nil), meta.UniqueTogether...),
 			Indexes:        schemaIndexes(meta.Indexes),
 		}
+		if len(meta.PK) > 1 {
+			model.PrimaryKey = meta.pkColumns()
+		}
 		for _, field := range meta.Fields {
-			model.Fields = append(model.Fields, schemaFieldFrom(field))
+			model.Fields = append(model.Fields, schemaFieldFromWithPK(field, len(meta.PK) > 1))
 		}
 		out = append(out, model)
 	}
@@ -92,19 +96,26 @@ func schemaFromMeta(meta *ModelMeta) SchemaModel {
 		UniqueTogether: append([][]string(nil), meta.UniqueTogether...),
 		Indexes:        schemaIndexes(meta.Indexes),
 	}
+	if len(meta.PK) > 1 {
+		model.PrimaryKey = meta.pkColumns()
+	}
 	for _, field := range meta.Fields {
-		model.Fields = append(model.Fields, schemaFieldFrom(field))
+		model.Fields = append(model.Fields, schemaFieldFromWithPK(field, len(meta.PK) > 1))
 	}
 	return model
 }
 
 func schemaFieldFrom(field *Field) SchemaField {
+	return schemaFieldFromWithPK(field, false)
+}
+
+func schemaFieldFromWithPK(field *Field, composite bool) SchemaField {
 	out := SchemaField{
 		Name:       field.GoName,
 		Column:     field.Column,
 		Type:       field.Type,
 		SQLType:    field.SQLType,
-		PrimaryKey: field.PrimaryKey,
+		PrimaryKey: field.PrimaryKey && !composite,
 		Auto:       field.Auto,
 		Null:       field.Null,
 		Blank:      field.Blank,
@@ -119,7 +130,10 @@ func schemaFieldFrom(field *Field) SchemaField {
 		out.OnDelete = field.OnDelete
 		if target, ok := lookupMeta(field.Target); ok {
 			out.TargetTable = target.Table
-			out.TargetColumn = target.PK.Column
+			if len(target.PK) == 1 {
+				out.TargetColumn = target.PK[0].Column
+				out.SQLType = target.PK[0].SQLType
+			}
 		} else {
 			out.TargetTable = apps.DefaultLabel(field.Target.PkgPath()) + "_" + snakeCase(field.Target.Name())
 			out.TargetColumn = "id"

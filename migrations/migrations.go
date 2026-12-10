@@ -40,6 +40,7 @@ type ModelState struct {
 	Name           string
 	Table          string
 	Fields         []FieldDef
+	PrimaryKey     []string
 	UniqueTogether [][]string
 	Indexes        []IndexDef
 }
@@ -82,6 +83,7 @@ type CreateModel struct {
 	Name           string
 	Table          string
 	Fields         []FieldDef
+	PrimaryKey     []string
 	UniqueTogether [][]string
 	Indexes        []IndexDef
 }
@@ -101,6 +103,7 @@ func (op CreateModel) apply(state *State) error {
 		Name:           op.Name,
 		Table:          op.Table,
 		Fields:         fields,
+		PrimaryKey:     append([]string(nil), op.PrimaryKey...),
 		UniqueTogether: groups,
 		Indexes:        append([]IndexDef(nil), op.Indexes...),
 	}
@@ -203,13 +206,25 @@ func (op RemoveField) apply(state *State) error {
 	if err != nil {
 		return err
 	}
+	removedColumn := ""
 	filtered := model.Fields[:0]
 	for _, field := range model.Fields {
 		if field.Name != op.Field {
 			filtered = append(filtered, field)
+			continue
 		}
+		removedColumn = field.Column
 	}
 	model.Fields = filtered
+	if removedColumn != "" {
+		kept := model.PrimaryKey[:0]
+		for _, column := range model.PrimaryKey {
+			if column != removedColumn {
+				kept = append(kept, column)
+			}
+		}
+		model.PrimaryKey = kept
+	}
 	return nil
 }
 
@@ -277,9 +292,15 @@ func (op RenameField) apply(state *State) error {
 	}
 	for i := range model.Fields {
 		if model.Fields[i].Name == op.From {
+			oldColumn := model.Fields[i].Column
 			model.Fields[i].Name = op.To
 			if op.NewColumn != "" {
 				model.Fields[i].Column = op.NewColumn
+			}
+			for j, column := range model.PrimaryKey {
+				if column == oldColumn {
+					model.PrimaryKey[j] = model.Fields[i].Column
+				}
 			}
 			return nil
 		}

@@ -43,7 +43,15 @@ func (m *ModelMeta) scanDestinations(value reflect.Value, fields []*Field) ([]an
 			return nil, nil, fmt.Errorf("foundry: %s.%s is not addressable", m.GoType.Name(), field.GoName)
 		}
 		if field.Relation == ForeignKey || field.Relation == OneToOne {
-			destinations = append(destinations, target.FieldByName("ID").Addr().Interface())
+			targetMeta, err := metaForType(field.Target)
+			if err != nil {
+				return nil, nil, err
+			}
+			if len(targetMeta.PK) == 1 && isIntegerKind(targetMeta.PK[0].GoType.Kind()) {
+				destinations = append(destinations, target.FieldByName("ID").Addr().Interface())
+			} else {
+				destinations = append(destinations, target.FieldByName("Key").Addr().Interface())
+			}
 			continue
 		}
 		if field.Type == JSONField && jsonNeedsDecode(target.Type()) {

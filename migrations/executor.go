@@ -102,9 +102,10 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 			columns = append(columns, def)
 		}
 		if err := execStatement(ctx, tx, &query.CreateTable{
-			Name:    op.Table,
-			Columns: columns,
-			Uniques: uniqueColumns(op.Fields, op.UniqueTogether),
+			Name:       op.Table,
+			Columns:    columns,
+			PrimaryKey: append([]string(nil), op.PrimaryKey...),
+			Uniques:    uniqueColumns(op.Fields, op.UniqueTogether),
 		}); err != nil {
 			return err
 		}
@@ -372,9 +373,10 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 				columns = append(columns, def)
 			}
 			sql, _, err := query.Compile(connection.Dialect(), &query.CreateTable{
-				Name:    op.Table,
-				Columns: columns,
-				Uniques: uniqueColumns(op.Fields, op.UniqueTogether),
+				Name:       op.Table,
+				Columns:    columns,
+				PrimaryKey: append([]string(nil), op.PrimaryKey...),
+				Uniques:    uniqueColumns(op.Fields, op.UniqueTogether),
 			})
 			if err != nil {
 				return nil, err

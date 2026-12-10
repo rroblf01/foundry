@@ -93,12 +93,16 @@ func (qs *QuerySet[T]) InBulk(ctx context.Context, ids []int64) (map[int64]*T, e
 	if len(ids) == 0 {
 		return out, nil
 	}
-	items, err := qs.Filter("ID__in", ids).All(ctx)
+	filter := "ID__in"
+	if len(qs.meta.PK) == 1 {
+		filter = qs.meta.PK[0].GoName + "__in"
+	}
+	items, err := qs.Filter(filter, ids).All(ctx)
 	if err != nil {
 		return nil, err
 	}
 	for i := range items {
-		out[qs.meta.pkValue(reflect.ValueOf(&items[i]).Elem())] = &items[i]
+		out[qs.meta.pkValueInt64(reflect.ValueOf(&items[i]).Elem())] = &items[i]
 	}
 	return out, nil
 }
@@ -153,11 +157,11 @@ func (qs *QuerySet[T]) BulkUpdate(ctx context.Context, models []T, fields ...str
 	return Atomic(ctx, func(ctx context.Context) error {
 		for i := range models {
 			value := reflect.ValueOf(&models[i]).Elem()
-			id := qs.meta.pkValue(value)
-			if id == 0 {
+			keys := qs.meta.pkValues(value)
+			if pkIsZeroTuple(keys) {
 				return fmt.Errorf("%w: %s has no primary key", errs.ErrDoesNotExist, qs.meta.GoType.Name())
 			}
-			if err := qs.meta.checkUnique(ctx, value, id); err != nil {
+			if err := qs.meta.checkUnique(ctx, value, keys); err != nil {
 				return err
 			}
 			pairs := make([]any, 0, len(names)*2)
@@ -171,7 +175,10 @@ func (qs *QuerySet[T]) BulkUpdate(ctx context.Context, models []T, fields ...str
 			}
 			base := Objects[T]()
 			base.alias = qs.alias
-			if _, err := base.Filter("ID", id).Update(ctx, pairs...); err != nil {
+			for i, field := range qs.meta.PK {
+				base = base.Filter(field.GoName, keys[i])
+			}
+			if _, err := base.Update(ctx, pairs...); err != nil {
 				return err
 			}
 		}

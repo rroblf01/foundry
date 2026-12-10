@@ -211,7 +211,7 @@ func TestRegisterMeta(t *testing.T) {
 	if meta.AppLabel != "orm" {
 		t.Errorf("app label = %q", meta.AppLabel)
 	}
-	if meta.PK.Column != "id" || !meta.PK.Auto {
+	if meta.PK[0].Column != "id" || !meta.PK[0].Auto {
 		t.Errorf("primary key = %+v", meta.PK)
 	}
 	if len(meta.Fields) != 7 {

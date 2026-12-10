@@ -16,11 +16,15 @@ import (
 //		Author FK[User] `foundry:"ForeignKey,on_delete=CASCADE,related_name=posts"`
 //	}
 //
-// Saving the owner persists Author.ID. Use SelectRelated to load Author.Value,
-// or call Author.Get.
+// Saving the owner persists Author.ID (or Author.Key for a non-integer primary
+// key). Use SelectRelated to load Author.Value, or call Author.Get.
 type FK[T any] struct {
-	// ID is the primary key of the referenced row.
+	// ID is the primary key of the referenced row when it is an integer.
 	ID int64
+
+	// Key holds the primary key of the referenced row for non-integer primary
+	// keys such as strings or UUIDs.
+	Key any
 
 	// Value holds the referenced object once it has been loaded.
 	Value *T
@@ -31,15 +35,20 @@ func (f *FK[T]) Get(ctx context.Context) (*T, error) {
 	if f.Value != nil {
 		return f.Value, nil
 	}
-	if f.ID == 0 {
+	key := f.key()
+	if key == nil {
 		return nil, fmt.Errorf("%w: foreign key is not set", errs.ErrDoesNotExist)
 	}
 	meta, err := metaFor[T]()
 	if err != nil {
 		return nil, err
 	}
+	if len(meta.PK) != 1 {
+		return nil, errs.ImproperlyConfigured(
+			"foundry: foreign keys cannot target the composite primary key of %s", meta.GoType.Name())
+	}
 	value := new(T)
-	if err := meta.fetchByPK(ctx, f.ID, reflect.ValueOf(value).Elem(), ""); err != nil {
+	if err := meta.fetchByPKValues(ctx, []any{key}, reflect.ValueOf(value).Elem(), ""); err != nil {
 		return nil, err
 	}
 	f.Value = value
@@ -50,6 +59,7 @@ func (f *FK[T]) Get(ctx context.Context) (*T, error) {
 func (f *FK[T]) Set(item *T) error {
 	if item == nil {
 		f.ID = 0
+		f.Key = nil
 		f.Value = nil
 		return nil
 	}
@@ -57,12 +67,52 @@ func (f *FK[T]) Set(item *T) error {
 	if err != nil {
 		return err
 	}
-	f.ID = meta.pkValue(reflect.ValueOf(item).Elem())
+	if len(meta.PK) != 1 {
+		return errs.ImproperlyConfigured(
+			"foundry: foreign keys cannot target the composite primary key of %s", meta.GoType.Name())
+	}
+	keys := meta.pkValues(reflect.ValueOf(item).Elem())
+	if len(keys) != 1 || zeroKey(keys[0]) {
+		return errs.ImproperlyConfigured("foundry: save the related object before setting the foreign key")
+	}
+	f.setKey(keys[0])
 	f.Value = item
 	return nil
 }
 
 // IsSet reports whether the foreign key has a value, either loaded or by ID.
 func (f *FK[T]) IsSet() bool {
-	return f.ID != 0
+	return f.key() != nil
+}
+
+// fkFieldKey reads the key stored in a reflect.Value of an FK field.
+func fkFieldKey(fk reflect.Value) any {
+	if key := fk.FieldByName("Key"); key.IsValid() && !key.IsNil() {
+		return key.Interface()
+	}
+	id := fk.FieldByName("ID").Int()
+	if id != 0 {
+		return id
+	}
+	return nil
+}
+
+func (f *FK[T]) key() any {
+	if f.Key != nil && !zeroKey(f.Key) {
+		return f.Key
+	}
+	if f.ID != 0 {
+		return f.ID
+	}
+	return nil
+}
+
+func (f *FK[T]) setKey(key any) {
+	if id, ok := keyInt64(key); ok {
+		f.ID = id
+		f.Key = nil
+		return
+	}
+	f.ID = 0
+	f.Key = key
 }

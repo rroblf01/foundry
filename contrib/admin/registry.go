@@ -219,11 +219,12 @@ func Register[T any](options Options) error {
 		}
 		return &modelForm[T]{inner: inner}, nil
 	}
+	pkName := primaryKeyName(schema)
 	admin.get = func(ctx context.Context, id int64) (any, error) {
-		return orm.Objects[T]().Get(ctx, "ID", id)
+		return orm.Objects[T]().Get(ctx, pkName, id)
 	}
 	admin.deleteIDs = func(ctx context.Context, ids []int64) error {
-		_, err := orm.Objects[T]().Filter("ID__in", ids).Delete(ctx)
+		_, err := orm.Objects[T]().Filter(pkName+"__in", ids).Delete(ctx)
 		return err
 	}
 	admin.rowValues = func(ctx context.Context, id int64) (map[string]any, error) {
@@ -231,7 +232,7 @@ func Register[T any](options Options) error {
 		for _, field := range schema.Fields {
 			names = append(names, field.Name)
 		}
-		records, err := orm.Objects[T]().Filter("ID", id).Values(ctx, names...)
+		records, err := orm.Objects[T]().Filter(pkName, id).Values(ctx, names...)
 		if err != nil {
 			return nil, err
 		}
@@ -367,3 +368,20 @@ func (a *ModelAdmin) Field(name string) (orm.SchemaField, bool) {
 
 // Reset clears the registry. It is meant for tests.
 func Reset() { registry = map[string]*ModelAdmin{} }
+
+// primaryKeyName returns the Go field name of a model's single primary key.
+func primaryKeyName(schema orm.SchemaModel) string {
+	for _, field := range schema.Fields {
+		if field.PrimaryKey {
+			return field.Name
+		}
+	}
+	if len(schema.PrimaryKey) == 1 {
+		for _, field := range schema.Fields {
+			if field.Column == schema.PrimaryKey[0] {
+				return field.Name
+			}
+		}
+	}
+	return "ID"
+}

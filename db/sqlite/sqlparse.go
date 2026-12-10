@@ -256,6 +256,7 @@ type setItem struct {
 type createTableStmt struct {
 	name        string
 	columns     []Column
+	primaryKey  []string
 	ifNotExists bool
 }
 
@@ -440,6 +441,29 @@ func (p *sqlParser) createTable() (any, error) {
 			break
 		}
 		tok := p.current()
+		if tok.kind == tokIdent && strings.EqualFold(tok.text, "PRIMARY") {
+			p.advance()
+			if err := p.expectKeyword("KEY"); err != nil {
+				return nil, err
+			}
+			if err := p.expectPunct("("); err != nil {
+				return nil, err
+			}
+			for {
+				name, err := p.identifier()
+				if err != nil {
+					return nil, err
+				}
+				statement.primaryKey = append(statement.primaryKey, name)
+				if !p.acceptPunct(",") {
+					break
+				}
+			}
+			if err := p.expectPunct(")"); err != nil {
+				return nil, err
+			}
+			continue
+		}
 		if tok.kind == tokIdent && constraintKeywords[strings.ToUpper(tok.text)] {
 			p.skipUntilColumnEnd()
 			continue

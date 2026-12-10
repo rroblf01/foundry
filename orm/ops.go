@@ -170,7 +170,10 @@ func wrapQuery[T any](qs *QuerySet[T]) *QueryOps {
 		return item, nil
 	}
 	out.GetFunc = func(ctx context.Context, id int64) (any, error) {
-		return qs.Get(ctx, "ID", id)
+		if len(qs.meta.PK) != 1 {
+			return nil, fmt.Errorf("orm: %s has a composite primary key", qs.meta.GoType.Name())
+		}
+		return qs.Get(ctx, qs.meta.PK[0].GoName, id)
 	}
 	out.CountFunc = func(ctx context.Context) (int64, error) {
 		return qs.Count(ctx)

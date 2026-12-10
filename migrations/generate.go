@@ -76,6 +76,9 @@ func operationLiteral(operation Operation) (string, error) {
 		}
 		body := fmt.Sprintf("migrations.CreateModel{Name: %q, Table: %q, Fields: []migrations.FieldDef{%s}",
 			op.Name, op.Table, strings.Join(fields, ", "))
+		if len(op.PrimaryKey) > 0 {
+			body += ", PrimaryKey: " + stringList(op.PrimaryKey)
+		}
 		if len(op.UniqueTogether) > 0 {
 			body += ", UniqueTogether: " + groupsLiteral(op.UniqueTogether)
 		}

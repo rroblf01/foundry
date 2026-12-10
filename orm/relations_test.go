@@ -252,7 +252,7 @@ func hydrate(t *testing.T, model any, id int64) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	value.FieldByIndex(meta.PK.Index).SetInt(id)
+	value.FieldByIndex(meta.PK[0].Index).SetInt(id)
 	meta.attach(value)
 }
 

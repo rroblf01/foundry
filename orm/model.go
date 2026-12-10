@@ -100,18 +100,10 @@ func Delete[T any](ctx context.Context, model *T) error {
 }
 
 func (m *ModelMeta) saveValue(ctx context.Context, value reflect.Value, alias string) error {
-	if m.pkValue(value) == 0 {
+	if m.pkIsZeroValue(value) {
 		return m.insertValue(ctx, value, alias)
 	}
 	return m.updateValue(ctx, value, alias)
-}
-
-func (m *ModelMeta) pkValue(value reflect.Value) int64 {
-	return value.FieldByIndex(m.PK.Index).Int()
-}
-
-func (m *ModelMeta) setPK(value reflect.Value, id int64) {
-	value.FieldByIndex(m.PK.Index).SetInt(id)
 }
 
 // attach stores the metadata in the embedded Model so that post.Save works.
@@ -122,7 +114,7 @@ func (m *ModelMeta) attach(value reflect.Value) {
 			model.meta = m
 		}
 	}
-	ownerID := m.pkValue(value)
+	ownerID := m.pkValueInt64(value)
 	for _, field := range m.M2M {
 		target := value.FieldByIndex(field.Index)
 		if !target.IsValid() || !target.CanAddr() {
@@ -148,7 +140,7 @@ func (m *ModelMeta) insertValue(ctx context.Context, value reflect.Value, alias 
 	if err := m.prepareInsert(value); err != nil {
 		return err
 	}
-	if err := m.checkUnique(ctx, value, 0); err != nil {
+	if err := m.checkUnique(ctx, value, nil); err != nil {
 		return err
 	}
 	if err := sendSignal(&signals.PreSave, value, nil); err != nil {
@@ -163,16 +155,28 @@ func (m *ModelMeta) insertValue(ctx context.Context, value reflect.Value, alias 
 		return err
 	}
 	statement := &query.Insert{
-		Table:     query.Table{Name: m.Table},
-		Columns:   columns,
-		Rows:      [][]query.Expr{values},
-		Returning: []string{m.PK.Column},
+		Table:   query.Table{Name: m.Table},
+		Columns: columns,
+		Rows:    [][]query.Expr{values},
 	}
-	id, err := insertAndReturnID(ctx, connection, statement)
-	if err != nil {
-		return fmt.Errorf("foundry: insert into %s: %w", m.Table, err)
+	if auto := m.autoPK(); auto != nil {
+		statement.Returning = []string{auto.Column}
+		id, err := insertAndReturnID(ctx, connection, statement)
+		if err != nil {
+			return fmt.Errorf("foundry: insert into %s: %w", m.Table, err)
+		}
+		if err := m.setPKInt64(value, id); err != nil {
+			return err
+		}
+	} else {
+		sql, args, err := query.Compile(connection.Dialect(), statement)
+		if err != nil {
+			return err
+		}
+		if _, err := connection.Exec(ctx, sql, args...); err != nil {
+			return fmt.Errorf("foundry: insert into %s: %w", m.Table, err)
+		}
 	}
-	m.setPK(value, id)
 	m.attach(value)
 	return sendSignal(&signals.PostSave, value, map[string]any{"created": true})
 }
@@ -181,7 +185,8 @@ func (m *ModelMeta) updateValue(ctx context.Context, value reflect.Value, alias 
 	if err := m.prepareUpdate(value); err != nil {
 		return err
 	}
-	if err := m.checkUnique(ctx, value, m.pkValue(value)); err != nil {
+	keys := m.pkValues(value)
+	if err := m.checkUnique(ctx, value, keys); err != nil {
 		return err
 	}
 	if err := sendSignal(&signals.PreSave, value, nil); err != nil {
@@ -191,7 +196,10 @@ func (m *ModelMeta) updateValue(ctx context.Context, value reflect.Value, alias 
 	if err != nil {
 		return err
 	}
-	id := m.pkValue(value)
+	where, err := m.pkWhere(keys)
+	if err != nil {
+		return err
+	}
 	sets := make([]query.Assignment, 0, len(columns))
 	for i, column := range columns {
 		sets = append(sets, query.Assignment{Column: column, Value: values[i]})
@@ -203,11 +211,7 @@ func (m *ModelMeta) updateValue(ctx context.Context, value reflect.Value, alias 
 	statement := &query.Update{
 		Table: query.Table{Name: m.Table},
 		Sets:  sets,
-		Where: query.Cmp{
-			Op:    "=",
-			Left:  query.Column{Name: m.PK.Column},
-			Right: query.Value{V: id},
-		},
+		Where: where,
 	}
 	sql, args, err := query.Compile(connection.Dialect(), statement)
 	if err != nil {
@@ -218,15 +222,15 @@ func (m *ModelMeta) updateValue(ctx context.Context, value reflect.Value, alias 
 		return err
 	}
 	if result.RowsAffected == 0 {
-		return fmt.Errorf("%w: %s with id %d", errs.ErrDoesNotExist, m.GoType.Name(), id)
+		return fmt.Errorf("%w: %s with %s", errs.ErrDoesNotExist, m.GoType.Name(), m.pkDescription(keys))
 	}
 	m.attach(value)
 	return sendSignal(&signals.PostSave, value, map[string]any{"created": false})
 }
 
 func (m *ModelMeta) deleteValue(ctx context.Context, value reflect.Value, alias string) error {
-	id := m.pkValue(value)
-	if id == 0 {
+	keys := m.pkValues(value)
+	if pkIsZeroTuple(keys) {
 		return fmt.Errorf("%w: %s has no primary key", errs.ErrDoesNotExist, m.GoType.Name())
 	}
 	if err := sendSignal(&signals.PreDelete, value, nil); err != nil {
@@ -236,13 +240,13 @@ func (m *ModelMeta) deleteValue(ctx context.Context, value reflect.Value, alias 
 	if err != nil {
 		return err
 	}
+	where, err := m.pkWhere(keys)
+	if err != nil {
+		return err
+	}
 	statement := &query.Delete{
 		Table: query.Table{Name: m.Table},
-		Where: query.Cmp{
-			Op:    "=",
-			Left:  query.Column{Name: m.PK.Column},
-			Right: query.Value{V: id},
-		},
+		Where: where,
 	}
 	sql, args, err := query.Compile(connection.Dialect(), statement)
 	if err != nil {
@@ -253,9 +257,11 @@ func (m *ModelMeta) deleteValue(ctx context.Context, value reflect.Value, alias 
 		return err
 	}
 	if result.RowsAffected == 0 {
-		return fmt.Errorf("%w: %s with id %d", errs.ErrDoesNotExist, m.GoType.Name(), id)
+		return fmt.Errorf("%w: %s with %s", errs.ErrDoesNotExist, m.GoType.Name(), m.pkDescription(keys))
 	}
-	m.setPK(value, 0)
+	if err := m.setPKValues(value, make([]any, len(m.PK))); err != nil {
+		return err
+	}
 	return sendSignal(&signals.PostDelete, value, nil)
 }
 
@@ -276,33 +282,38 @@ func firstSignalsError(errs []error) error {
 }
 
 func (m *ModelMeta) refreshValue(ctx context.Context, value reflect.Value, alias string) error {
-	id := m.pkValue(value)
-	if id == 0 {
+	keys := m.pkValues(value)
+	if pkIsZeroTuple(keys) {
 		return fmt.Errorf("%w: %s has no primary key", errs.ErrDoesNotExist, m.GoType.Name())
 	}
 	fresh := reflect.New(m.GoType).Elem()
-	if err := m.fetchByPK(ctx, id, fresh, alias); err != nil {
+	if err := m.fetchByPKValues(ctx, keys, fresh, alias); err != nil {
 		return err
 	}
 	value.Set(fresh)
 	return nil
 }
 
+// fetchByPK loads a row from a single integer primary key.
 func (m *ModelMeta) fetchByPK(ctx context.Context, id int64, destination reflect.Value, alias string) error {
+	return m.fetchByPKValues(ctx, []any{id}, destination, alias)
+}
+
+func (m *ModelMeta) fetchByPKValues(ctx context.Context, keys []any, destination reflect.Value, alias string) error {
 	columns := make([]query.SelectColumn, 0, len(m.Fields))
 	for _, field := range m.Fields {
 		columns = append(columns, query.SelectColumn{Expr: query.Column{Name: field.Column}})
+	}
+	where, err := m.pkWhere(keys)
+	if err != nil {
+		return err
 	}
 	limit := int64(1)
 	statement := &query.Select{
 		Columns: columns,
 		From:    query.Table{Name: m.Table},
-		Where: query.Cmp{
-			Op:    "=",
-			Left:  query.Column{Name: m.PK.Column},
-			Right: query.Value{V: id},
-		},
-		Limit: &limit,
+		Where:   where,
+		Limit:   &limit,
 	}
 	connection, err := database(ctx, alias)
 	if err != nil {
@@ -314,7 +325,7 @@ func (m *ModelMeta) fetchByPK(ctx context.Context, id int64, destination reflect
 	}
 	defer rows.Close()
 	if !rows.Next() {
-		return fmt.Errorf("%w: %s with id %d", errs.ErrDoesNotExist, m.GoType.Name(), id)
+		return fmt.Errorf("%w: %s with %s", errs.ErrDoesNotExist, m.GoType.Name(), m.pkDescription(keys))
 	}
 	if err := m.scanRow(rows, destination); err != nil {
 		return err
@@ -366,7 +377,7 @@ func (m *ModelMeta) validate(value reflect.Value) error {
 		}
 		target := value.FieldByIndex(field.Index)
 		if field.Relation == ForeignKey || field.Relation == OneToOne {
-			if !field.Null && target.FieldByName("ID").Int() == 0 {
+			if !field.Null && keyIsZero(fkFieldKey(target)) {
 				if validation == nil {
 					validation = &errs.ValidationError{}
 				}
@@ -397,13 +408,13 @@ func (m *ModelMeta) validate(value reflect.Value) error {
 	return nil
 }
 
-// columnValues returns the columns and values to persist. When skipPrimaryKey
-// is true the primary key is omitted, which is what UPDATE needs.
-func (m *ModelMeta) columnValues(value reflect.Value, skipPrimaryKey bool) ([]string, []query.Expr, error) {
+// columnValues returns the columns and values to persist. Updates always omit
+// the primary key; inserts omit it only when the database generates it.
+func (m *ModelMeta) columnValues(value reflect.Value, forUpdate bool) ([]string, []query.Expr, error) {
 	columns := make([]string, 0, len(m.Fields))
 	values := make([]query.Expr, 0, len(m.Fields))
 	for _, field := range m.Fields {
-		if field.PrimaryKey {
+		if field.PrimaryKey && (forUpdate || field.Auto) {
 			continue
 		}
 		raw, err := m.fieldValue(value, field)
@@ -419,11 +430,11 @@ func (m *ModelMeta) columnValues(value reflect.Value, skipPrimaryKey bool) ([]st
 func (m *ModelMeta) fieldValue(value reflect.Value, field *Field) (any, error) {
 	target := value.FieldByIndex(field.Index)
 	if field.Relation == ForeignKey || field.Relation == OneToOne {
-		id := target.FieldByName("ID").Int()
-		if id == 0 {
+		key := fkFieldKey(target)
+		if keyIsZero(key) {
 			return nil, nil
 		}
-		return id, nil
+		return key, nil
 	}
 	if target.Kind() == reflect.Pointer {
 		if target.IsNil() {

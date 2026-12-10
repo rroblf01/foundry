@@ -52,7 +52,7 @@ func (qs *QuerySet[T]) relationPlans() ([]relationPlan, []query.Join, []query.Se
 			Table: query.Table{Name: target.Table, Alias: alias},
 			On: query.Cmp{
 				Op:    "=",
-				Left:  query.Column{Table: alias, Name: target.PK.Column},
+				Left:  query.Column{Table: alias, Name: target.PK[0].Column},
 				Right: query.Column{Table: qs.meta.Table, Name: field.Column},
 			},
 		})
@@ -89,7 +89,7 @@ func (m *ModelMeta) scanJoined(rows db.Rows, value reflect.Value, fields []*Fiel
 	m.attach(value)
 	for _, plan := range plans {
 		plan.meta.attach(plan.value)
-		if plan.value.FieldByIndex(plan.meta.PK.Index).Int() == 0 {
+		if plan.meta.pkIsZeroValue(plan.value) {
 			continue // LEFT JOIN with no matching row
 		}
 		value.FieldByIndex(plan.field.Index).FieldByName("Value").Set(plan.value.Addr())
@@ -126,14 +126,16 @@ func (qs *QuerySet[T]) prefetchForeignKey(ctx context.Context, items []T, field 
 	if err != nil {
 		return err
 	}
-	seen := make(map[int64]struct{})
+	seen := make(map[any]struct{})
 	var ids []any
 	for i := range items {
 		item := reflect.ValueOf(&items[i]).Elem()
-		id := item.FieldByIndex(field.Index).FieldByName("ID").Int()
-		if id == 0 {
+		fk := item.FieldByIndex(field.Index)
+		id := fkFieldKey(fk)
+		if keyIsZero(id) {
 			continue
 		}
+		id = normalizeKey(id)
 		if _, ok := seen[id]; ok {
 			continue
 		}
@@ -155,7 +157,7 @@ func (qs *QuerySet[T]) prefetchForeignKey(ctx context.Context, items []T, field 
 		Columns: columns,
 		From:    query.Table{Name: target.Table},
 		Where: query.In{
-			Expr:   query.Column{Name: target.PK.Column},
+			Expr:   query.Column{Name: target.PK[0].Column},
 			Values: exprsFrom(ids),
 		},
 	}
@@ -165,13 +167,13 @@ func (qs *QuerySet[T]) prefetchForeignKey(ctx context.Context, items []T, field 
 	}
 	defer rows.Close()
 
-	byID := make(map[int64]reflect.Value, len(ids))
+	byID := make(map[any]reflect.Value, len(ids))
 	for rows.Next() {
 		item := reflect.New(target.GoType)
 		if err := target.scanRow(rows, item.Elem()); err != nil {
 			return err
 		}
-		byID[item.Elem().FieldByIndex(target.PK.Index).Int()] = item
+		byID[target.pkComparable(item.Elem())] = item
 	}
 	if err := rows.Err(); err != nil {
 		return err
@@ -179,7 +181,7 @@ func (qs *QuerySet[T]) prefetchForeignKey(ctx context.Context, items []T, field 
 	for i := range items {
 		item := reflect.ValueOf(&items[i]).Elem()
 		fk := item.FieldByIndex(field.Index)
-		id := fk.FieldByName("ID").Int()
+		id := normalizeKey(fkFieldKey(fk))
 		if targetValue, ok := byID[id]; ok {
 			fk.FieldByName("Value").Set(targetValue)
 		}
@@ -194,7 +196,10 @@ func (qs *QuerySet[T]) prefetchManyToMany(ctx context.Context, items []T, field 
 	}
 	for i := range items {
 		item := reflect.ValueOf(&items[i]).Elem()
-		ownerID := item.FieldByIndex(qs.meta.PK.Index).Int()
+		if err := qs.meta.requireSingleIntPK("many-to-many prefetching"); err != nil {
+			return err
+		}
+		ownerID := qs.meta.pkValueInt64(item)
 		loaded, err := m2mLoad(ctx, field, ownerID, target)
 		if err != nil {
 			return err

@@ -293,3 +293,39 @@ func TestIndexDetectionAndCodegen(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCompositePrimaryKeyDetectionAndCodegen(t *testing.T) {
+	model := orm.SchemaModel{
+		Name:       "Membership",
+		Table:      "memberships",
+		AppLabel:   "misc",
+		PrimaryKey: []string{"tenant", "member"},
+		Fields: []orm.SchemaField{
+			{Name: "Tenant", Column: "tenant", Type: "CharField", SQLType: "varchar(20)"},
+			{Name: "Member", Column: "member", Type: "CharField", SQLType: "varchar(20)"},
+			{Name: "Role", Column: "role", Type: "CharField", SQLType: "varchar(20)"},
+		},
+	}
+	state := NewState()
+	operations := Detect([]orm.SchemaModel{model}, state)
+	if len(operations) != 1 {
+		t.Fatalf("operations = %v", operations)
+	}
+	create, ok := operations[0].(CreateModel)
+	if !ok || len(create.PrimaryKey) != 2 || create.PrimaryKey[0] != "tenant" {
+		t.Fatalf("create = %#v", operations[0])
+	}
+	if err := state.Apply(operations); err != nil {
+		t.Fatal(err)
+	}
+	if got := Detect([]orm.SchemaModel{model}, state); len(got) != 0 {
+		t.Fatalf("no changes expected, got %v", got)
+	}
+	source, err := Generate("misc", "0001_initial", operations)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(source), `PrimaryKey: []string{"tenant", "member"}`) {
+		t.Errorf("generated source missing composite primary key:\n%s", source)
+	}
+}

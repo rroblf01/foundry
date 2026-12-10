@@ -20,6 +20,9 @@ func (m *ModelMeta) uniqueConstraints() []uniqueConstraint {
 			constraints = append(constraints, uniqueConstraint{fields: []*Field{field}})
 		}
 	}
+	if len(m.PK) > 1 || (len(m.PK) == 1 && !m.PK[0].Auto) {
+		constraints = append(constraints, uniqueConstraint{fields: append([]*Field(nil), m.PK...)})
+	}
 	for _, group := range m.UniqueTogether {
 		fields := make([]*Field, 0, len(group))
 		valid := true
@@ -42,7 +45,7 @@ func (m *ModelMeta) uniqueConstraints() []uniqueConstraint {
 // does not enforce constraints from the DDL produced by the engine, so this
 // check is the authoritative guard on both backends; PostgreSQL additionally
 // keeps the database constraint.
-func (m *ModelMeta) checkUnique(ctx context.Context, value reflect.Value, excludeID int64) error {
+func (m *ModelMeta) checkUnique(ctx context.Context, value reflect.Value, excludePK []any) error {
 	constraints := m.uniqueConstraints()
 	if len(constraints) == 0 {
 		return nil
@@ -63,8 +66,10 @@ func (m *ModelMeta) checkUnique(ctx context.Context, value reflect.Value, exclud
 		for _, part := range parts {
 			query = query.Filter(part.name, part.value)
 		}
-		if excludeID != 0 {
-			query = query.Exclude("ID", excludeID)
+		if len(excludePK) > 0 && !pkIsZeroTuple(excludePK) {
+			for i, field := range m.PK {
+				query = query.Exclude(field.GoName, excludePK[i])
+			}
 		}
 		exists, err := query.Exists(ctx)
 		if err != nil {

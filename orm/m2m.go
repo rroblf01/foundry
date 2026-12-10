@@ -81,7 +81,10 @@ func (m *M2M[T]) Add(ctx context.Context, related ...*T) error {
 		if item == nil {
 			return errs.ImproperlyConfigured("foundry: cannot add a nil relation")
 		}
-		targetID := targetMeta.pkValue(reflect.ValueOf(item).Elem())
+		if err := targetMeta.requireSingleIntPK("many-to-many relations"); err != nil {
+			return err
+		}
+		targetID := targetMeta.pkValueInt64(reflect.ValueOf(item).Elem())
 		if targetID == 0 {
 			return errs.ImproperlyConfigured("foundry: save the related object before adding it")
 		}
@@ -122,7 +125,10 @@ func (m *M2M[T]) Remove(ctx context.Context, related ...*T) error {
 		if item == nil {
 			continue
 		}
-		targetID := targetMeta.pkValue(reflect.ValueOf(item).Elem())
+		if err := targetMeta.requireSingleIntPK("many-to-many relations"); err != nil {
+			return err
+		}
+		targetID := targetMeta.pkValueInt64(reflect.ValueOf(item).Elem())
 		statement := &query.Delete{
 			Table: query.Table{Name: m.field.Through},
 			Where: query.And{Exprs: []query.Expr{
@@ -195,7 +201,7 @@ func m2mLoad(ctx context.Context, field *Field, ownerID int64, targetMeta *Model
 			On: query.Cmp{
 				Op:    "=",
 				Left:  query.Column{Table: "j", Name: field.TargetColumn},
-				Right: query.Column{Table: "t", Name: targetMeta.PK.Column},
+				Right: query.Column{Table: "t", Name: targetMeta.PK[0].Column},
 			},
 		}},
 		Where: query.Cmp{

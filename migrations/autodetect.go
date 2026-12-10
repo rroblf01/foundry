@@ -73,6 +73,7 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 			Name:           model.Name,
 			Table:          model.Table,
 			Fields:         fieldsFromSchema(model),
+			PrimaryKey:     append([]string(nil), model.PrimaryKey...),
 			UniqueTogether: append([][]string(nil), model.UniqueTogether...),
 			Indexes:        indexDefs(model.Indexes),
 		})
@@ -111,6 +112,9 @@ func fieldsFromSchema(model orm.SchemaModel) []FieldDef {
 }
 
 func changed(old *ModelState, current orm.SchemaModel) bool {
+	if !reflect.DeepEqual(old.PrimaryKey, current.PrimaryKey) {
+		return true
+	}
 	return len(fieldDiff(old, current)) > 0
 }
 

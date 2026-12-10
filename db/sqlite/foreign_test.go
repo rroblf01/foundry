@@ -120,3 +120,32 @@ func TestForeignKeyInsertAndUpdateValidation(t *testing.T) {
 		t.Fatalf("valid update not applied: %+v, %v", rows, err)
 	}
 }
+
+func TestSelfReferentialCascade(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "self_foreign.db")
+	db, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx := context.Background()
+	if _, err := db.Exec(ctx, `CREATE TABLE nodes (id INTEGER PRIMARY KEY, parent_id INTEGER REFERENCES nodes (id) ON DELETE CASCADE)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO nodes (id, parent_id) VALUES (?, ?), (?, ?), (?, ?)`,
+		1, nil, 2, 1, 3, 2); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `DELETE FROM nodes WHERE id = ?`, 1); err != nil {
+		t.Fatalf("self cascade: %v", err)
+	}
+	if count, err := tableCount(db, "nodes"); err != nil || count != 0 {
+		t.Fatalf("nodes after self cascade = %d, %v", count, err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if output := querySQL(t, path, `PRAGMA integrity_check`); output != "ok" {
+		t.Fatalf("integrity = %q", output)
+	}
+}

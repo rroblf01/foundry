@@ -21,7 +21,7 @@ func quoteIdent(name string) string {
 }
 
 // createTable adds a table to the schema and allocates its empty root page.
-func (db *DB) createTable(name string, columns []Column, ifNotExists bool) error {
+func (db *DB) createTable(name string, columns []Column, primaryKey []string, ifNotExists bool) error {
 	if _, exists := db.Table(name); exists {
 		if ifNotExists {
 			return nil
@@ -50,7 +50,7 @@ func (db *DB) createTable(name string, columns []Column, ifNotExists bool) error
 			maxRowid = row.rowid
 		}
 	}
-	sql := sanitizedCreateTable(name, columns)
+	sql := sanitizedCreateTable(name, columns, primaryKey)
 	schema = append(schema, tableRow{
 		rowid: maxRowid + 1,
 		values: []any{
@@ -71,8 +71,8 @@ func (db *DB) createTable(name string, columns []Column, ifNotExists bool) error
 	return nil
 }
 
-func sanitizedCreateTable(name string, columns []Column) string {
-	parts := make([]string, 0, len(columns))
+func sanitizedCreateTable(name string, columns []Column, primaryKey []string) string {
+	parts := make([]string, 0, len(columns)+1)
 	for _, column := range columns {
 		part := quoteIdent(column.Name)
 		if declType := strings.TrimSpace(column.DeclType); declType != "" {
@@ -93,6 +93,13 @@ func sanitizedCreateTable(name string, columns []Column) string {
 			part += " ON DELETE " + action
 		}
 		parts = append(parts, part)
+	}
+	if len(primaryKey) > 0 {
+		quoted := make([]string, len(primaryKey))
+		for i, column := range primaryKey {
+			quoted[i] = quoteIdent(column)
+		}
+		parts = append(parts, "PRIMARY KEY ("+strings.Join(quoted, ", ")+")")
 	}
 	return fmt.Sprintf("CREATE TABLE %s (%s)", quoteIdent(name), strings.Join(parts, ", "))
 }
@@ -146,6 +153,24 @@ func (db *DB) dropTable(name string, ifExists bool) error {
 	}
 	db.hdr.schemaCookie++
 	return db.reloadSchema()
+}
+
+// primaryKeyColumns returns the table-level PRIMARY KEY clause of a table, if
+// it declares one outside the column definitions.
+func (db *DB) primaryKeyColumns(table string) []string {
+	entry, ok := db.Table(table)
+	if !ok {
+		return nil
+	}
+	parsed, err := parseSQL(entry.SQL)
+	if err != nil {
+		return nil
+	}
+	statement, ok := parsed.(*createTableStmt)
+	if !ok {
+		return nil
+	}
+	return append([]string(nil), statement.primaryKey...)
 }
 
 func (db *DB) schemaRows() ([]tableRow, error) {

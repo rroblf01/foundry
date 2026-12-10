@@ -15,7 +15,7 @@ func (db *DB) execute(query string, args []any) (foundrydb.Result, error) {
 	}
 	switch statement := parsed.(type) {
 	case *createTableStmt:
-		if err := db.createTable(statement.name, statement.columns, statement.ifNotExists); err != nil {
+		if err := db.createTable(statement.name, statement.columns, statement.primaryKey, statement.ifNotExists); err != nil {
 			return foundrydb.Result{}, err
 		}
 		return foundrydb.Result{}, nil

@@ -165,7 +165,20 @@ func (qs *QuerySet[T]) Only(names ...string) *QuerySet[T] {
 		}
 	}
 	if !hasPK {
-		fields = append([]*Field{next.meta.PK}, fields...)
+		missing := make([]*Field, 0, len(next.meta.PK))
+		for _, pkField := range next.meta.PK {
+			present := false
+			for _, field := range fields {
+				if field == pkField {
+					present = true
+					break
+				}
+			}
+			if !present {
+				missing = append(missing, pkField)
+			}
+		}
+		fields = append(append([]*Field(nil), missing...), fields...)
 	}
 	next.only = fields
 	return next
@@ -242,7 +255,7 @@ func (qs *QuerySet[T]) First(ctx context.Context) (*T, error) {
 	one := int64(1)
 	next.limit = &one
 	if !next.orderingSet && len(next.meta.Ordering) == 0 {
-		next.ordering = []query.Order{{Expr: query.Column{Name: next.meta.PK.Column}}}
+		next.ordering = next.meta.defaultPKOrder()
 		next.orderingSet = true
 	}
 	items, err := next.All(ctx)
@@ -277,7 +290,10 @@ func (qs *QuerySet[T]) reversed() *QuerySet[T] {
 		next.orderingSet = true
 		return next
 	}
-	next.ordering = []query.Order{{Expr: query.Column{Name: next.meta.PK.Column}, Desc: true}}
+	next.ordering = next.meta.defaultPKOrder()
+	for i := range next.ordering {
+		next.ordering[i].Desc = true
+	}
 	next.orderingSet = true
 	return next
 }
@@ -315,7 +331,7 @@ func (qs *QuerySet[T]) Count(ctx context.Context) (int64, error) {
 	if qs.distinct {
 		count = query.Func{
 			Name:     "COUNT",
-			Args:     []query.Expr{query.Column{Name: qs.meta.PK.Column}},
+			Args:     []query.Expr{query.Column{Name: qs.meta.PK[0].Column}},
 			Distinct: true,
 		}
 	}

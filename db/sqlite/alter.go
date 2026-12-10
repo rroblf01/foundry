@@ -117,7 +117,7 @@ func (db *DB) addColumn(table, name, declType string, defaultValue any) error {
 	if err := db.rebuildTable(root, rows); err != nil {
 		return err
 	}
-	return db.setTableSQL(table, sanitizedCreateTable(table, columns))
+	return db.setTableSQL(table, sanitizedCreateTable(table, columns, db.primaryKeyColumns(table)))
 }
 
 func (db *DB) dropColumn(table, name string) error {
@@ -146,7 +146,14 @@ func (db *DB) dropColumn(table, name string) error {
 	if err := db.rebuildTable(root, rows); err != nil {
 		return err
 	}
-	return db.setTableSQL(table, sanitizedCreateTable(table, columns))
+	primaryKey := db.primaryKeyColumns(table)
+	kept := primaryKey[:0]
+	for _, candidate := range primaryKey {
+		if !strings.EqualFold(candidate, name) {
+			kept = append(kept, candidate)
+		}
+	}
+	return db.setTableSQL(table, sanitizedCreateTable(table, columns, kept))
 }
 
 func (db *DB) renameColumn(table, from, to string) error {
@@ -162,7 +169,13 @@ func (db *DB) renameColumn(table, from, to string) error {
 		return fmt.Errorf("%w: column %s.%s already exists", ErrConstraint, table, to)
 	}
 	columns[index].Name = to
-	return db.setTableSQL(table, sanitizedCreateTable(table, columns))
+	primaryKey := db.primaryKeyColumns(table)
+	for i, candidate := range primaryKey {
+		if strings.EqualFold(candidate, from) {
+			primaryKey[i] = to
+		}
+	}
+	return db.setTableSQL(table, sanitizedCreateTable(table, columns, primaryKey))
 }
 
 func (db *DB) renameTable(table, to string) error {
@@ -190,7 +203,7 @@ func (db *DB) renameTable(table, to string) error {
 		}
 		if name == table {
 			values[1] = to
-			values[4] = sanitizedCreateTable(to, columns)
+			values[4] = sanitizedCreateTable(to, columns, db.primaryKeyColumns(table))
 			found = true
 		}
 		rows[i].values = values
@@ -215,7 +228,7 @@ func (db *DB) alterColumnType(table, column, declType string) error {
 		return fmt.Errorf("%w: column %s.%s does not exist", ErrNoSuchTable, table, column)
 	}
 	columns[index].DeclType = declType
-	return db.setTableSQL(table, sanitizedCreateTable(table, columns))
+	return db.setTableSQL(table, sanitizedCreateTable(table, columns, db.primaryKeyColumns(table)))
 }
 
 func (db *DB) setTableSQL(table, sql string) error {

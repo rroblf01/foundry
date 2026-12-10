@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Add custom single-column primary keys (`primary_key` tag) and composite
+  primary keys (`Meta.PrimaryKey`), with tuple identity for save/update/delete,
+  refresh, unique enforcement, migration state, code generation and `PRIMARY
+  KEY (...)` DDL on PostgreSQL and SQLite.
+- Allow foreign keys to reference non-integer primary keys through `FK.Key`,
+  resolving the referenced column type from the target model when generating
+  migrations.
+- Validate and cascade SQLite foreign keys by value rather than rowid, so string
+  keys and self-referential rows work; preserve table-level primary keys across
+  SQLite `ALTER TABLE` rewrites.
 - Enforce `unique` fields and `Meta.UniqueTogether` in the ORM on both backends.
 - Carry `unique_together` through migration state, code generation and DDL.
 - Detect duplicate unique values inside bulk inserts.

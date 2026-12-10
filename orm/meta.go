@@ -36,6 +36,11 @@ type Meta struct {
 
 	// Indexes declares database indexes. Field names refer to Go fields.
 	Indexes []Index
+
+	// PrimaryKey declares a composite primary key from Go field names. When
+	// empty, a field tagged primary_key is used, falling back to the
+	// automatic embedded Model.ID.
+	PrimaryKey []string
 }
 
 // Index is a database index declaration.
@@ -97,7 +102,7 @@ type ModelMeta struct {
 	VerboseName    string
 	Fields         []*Field
 	M2M            []*Field
-	PK             *Field
+	PK             []*Field
 	Ordering       []string
 	UniqueTogether [][]string
 	Indexes        []Index
@@ -242,7 +247,7 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 		meta.Table = label + "_" + snakeCase(t.Name())
 	}
 
-	pk := &Field{
+	defaultPK := &Field{
 		GoName:     "ID",
 		Column:     "id",
 		Type:       BigAutoField,
@@ -252,8 +257,7 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 		PrimaryKey: true,
 		Auto:       true,
 	}
-	meta.Fields = append(meta.Fields, pk)
-	meta.PK = pk
+	var taggedPK *Field
 
 	for i := 0; i < t.NumField(); i++ {
 		if i == modelFieldIndex {
@@ -276,12 +280,11 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 		if err != nil {
 			return nil, fmt.Errorf("foundry: %s.%s: %w", t.Name(), structField.Name, err)
 		}
-		if opts.primaryKey {
-			return nil, errs.ImproperlyConfigured(
-				"foundry: %s.%s declares a custom primary key, which is not supported yet; the embedded Model.ID is the primary key",
-				t.Name(), structField.Name)
-		}
 		if opts.typ == ForeignKey || opts.typ == OneToOne {
+			if opts.primaryKey {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: %s.%s cannot be both a relation and a primary key", t.Name(), structField.Name)
+			}
 			target, ok := foreignKeyTarget(structField.Type)
 			if !ok {
 				return nil, errs.ImproperlyConfigured(
@@ -327,6 +330,10 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 			continue
 		}
 		if opts.typ == ManyToMany {
+			if opts.primaryKey {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: %s.%s cannot be both a relation and a primary key", t.Name(), structField.Name)
+			}
 			target, ok := manyToManyTarget(structField.Type)
 			if !ok {
 				return nil, errs.ImproperlyConfigured(
@@ -367,6 +374,10 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 		if err != nil {
 			return nil, fmt.Errorf("foundry: %s.%s: %w", t.Name(), structField.Name, err)
 		}
+		if opts.primaryKey && (opts.null || structField.Type.Kind() == reflect.Pointer) {
+			return nil, errs.ImproperlyConfigured(
+				"foundry: primary key %s.%s cannot be null", t.Name(), structField.Name)
+		}
 		field := &Field{
 			GoName:     structField.Name,
 			Column:     opts.column,
@@ -374,6 +385,8 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 			SQLType:    sqlType,
 			Index:      []int{i},
 			GoType:     structField.Type,
+			PrimaryKey: opts.primaryKey,
+			Auto:       opts.primaryKey && (opts.typ == AutoField || opts.typ == BigAutoField),
 			Null:       opts.null || structField.Type.Kind() == reflect.Pointer,
 			Unique:     opts.unique,
 			Blank:      opts.blank,
@@ -396,12 +409,48 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 			return nil, errs.ImproperlyConfigured(
 				"foundry: %s declares duplicate field %q", t.Name(), field.GoName)
 		}
+		if opts.primaryKey {
+			if taggedPK != nil {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: %s declares more than one primary_key field", t.Name())
+			}
+			taggedPK = field
+		}
 		meta.Fields = append(meta.Fields, field)
 		meta.byGoName[field.GoName] = field
 		meta.byColumn[field.Column] = field
 	}
-	meta.byGoName[pk.GoName] = pk
-	meta.byColumn[pk.Column] = pk
+	switch {
+	case len(options.PrimaryKey) > 0 && taggedPK != nil:
+		return nil, errs.ImproperlyConfigured(
+			"foundry: %s cannot combine Meta.PrimaryKey with a primary_key tag", t.Name())
+	case len(options.PrimaryKey) > 0:
+		for _, name := range options.PrimaryKey {
+			field := meta.FieldFor(name)
+			if field == nil {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: %s has no field %q in Meta.PrimaryKey", t.Name(), name)
+			}
+			if field.Relation != "" {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: Meta.PrimaryKey cannot use relation %q", name)
+			}
+			if field.PrimaryKey {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: %s field %q is already a primary key", t.Name(), name)
+			}
+			field.PrimaryKey = true
+			field.Auto = false
+			meta.PK = append(meta.PK, field)
+		}
+	case taggedPK != nil:
+		meta.PK = []*Field{taggedPK}
+	default:
+		meta.Fields = append([]*Field{defaultPK}, meta.Fields...)
+		meta.byGoName[defaultPK.GoName] = defaultPK
+		meta.byColumn[defaultPK.Column] = defaultPK
+		meta.PK = []*Field{defaultPK}
+	}
 	for _, name := range meta.Ordering {
 		trimmed := strings.TrimPrefix(name, "-")
 		if meta.FieldFor(trimmed) == nil {
@@ -504,15 +553,15 @@ func (m *ModelMeta) OrderTerms(names []string) ([]query.Order, error) {
 }
 
 func foreignKeyTarget(t reflect.Type) (reflect.Type, bool) {
-	if t.Kind() != reflect.Struct || t.NumField() < 2 {
+	if t.Kind() != reflect.Struct {
 		return nil, false
 	}
-	id := t.Field(0)
-	value := t.Field(1)
-	if id.Name != "ID" || id.Type.Kind() != reflect.Int64 {
+	id, ok := t.FieldByName("ID")
+	if !ok || id.Type.Kind() != reflect.Int64 {
 		return nil, false
 	}
-	if value.Name != "Value" || value.Type.Kind() != reflect.Pointer {
+	value, ok := t.FieldByName("Value")
+	if !ok || value.Type.Kind() != reflect.Pointer {
 		return nil, false
 	}
 	return value.Type.Elem(), true
