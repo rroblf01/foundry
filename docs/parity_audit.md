@@ -70,12 +70,12 @@ delete forms, `fields`/`exclude`/`readonly_fields`, fieldsets with per-field
 classes/descriptions and read-only values, changelist `list_editable` with
 row-level validation/logging, `list_select_related` labels loaded in one
 query per relation, `date_hierarchy` year/month/day navigation with
-localized month names and validation, permissions, actions,
-read-only/editable inlines, object history, bulk-action history, `LogEntry`,
-multipart/file upload forms and a default `delete_selected` action.
+localized month names and validation, raw-id relationship inputs, permissions,
+actions, read-only/editable inlines, object history, bulk-action history,
+`LogEntry`, multipart/file upload forms and a default `delete_selected` action.
 
-Missing/divergent: custom admin forms and form fields,
-autocomplete/raw-id fields, inline permission/custom inlines,
+Missing/divergent: custom admin forms and form fields, autocomplete fields,
+inline permission/custom inlines,
 history diff display, recent-actions dashboard, admin CSS/JS and localization,
 custom `AdminSite` behavior, bulk-action confirmation pages.
 

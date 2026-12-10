@@ -5,6 +5,7 @@ package admin
 import (
 	"context"
 	"fmt"
+	"html"
 	"net/http"
 	"net/url"
 	"sort"
@@ -46,6 +47,9 @@ type Options struct {
 	// DateHierarchy names a DateField/DateTimeField used for year/month/day
 	// navigation in the changelist.
 	DateHierarchy string
+	// RawIdFields lists foreign keys rendered as plain numeric inputs instead
+	// of select boxes.
+	RawIdFields []string
 }
 
 // Fieldset is a named group of fields on the admin add/change form.
@@ -145,6 +149,7 @@ type adminForm interface {
 	AsDiv() string
 	FieldDiv(name string) (string, bool)
 	FieldDivWith(name, classes string) (string, bool)
+	SetFieldWidget(name string, widget func(values []string, name, id string) string) bool
 	SetInitial(map[string]any)
 	SetInitialModel(ctx context.Context, model any) error
 	SaveNew(ctx context.Context) (any, error)
@@ -171,6 +176,9 @@ func (m *modelForm[T]) FieldDiv(name string) (string, bool) {
 }
 func (m *modelForm[T]) FieldDivWith(name, classes string) (string, bool) {
 	return m.inner.FieldDivWith(name, classes)
+}
+func (m *modelForm[T]) SetFieldWidget(name string, widget func(values []string, name, id string) string) bool {
+	return m.inner.SetFieldWidget(name, widget)
 }
 func (m *modelForm[T]) SetInitial(values map[string]any) {
 	m.inner.SetInitial(values)
@@ -276,6 +284,15 @@ func Register[T any](options Options) error {
 	}
 	if err := validate(options.ListSelectRelated, "ListSelectRelated"); err != nil {
 		return err
+	}
+	for _, name := range options.RawIdFields {
+		field, ok := fields[name]
+		if !ok {
+			return fmt.Errorf("admin: RawIdFields references unknown field %q on %s", name, schema.Name)
+		}
+		if field.TargetTable == "" {
+			return fmt.Errorf("admin: RawIdFields field %q on %s is not a relation", name, schema.Name)
+		}
 	}
 	if options.DateHierarchy != "" {
 		field, ok := fields[options.DateHierarchy]
@@ -416,10 +433,14 @@ func Register[T any](options Options) error {
 		exclude:     excluded,
 	}
 	admin.newModel = func() any { return new(T) }
+	rawIDs := append([]string(nil), options.RawIdFields...)
 	admin.newForm = func() (adminForm, error) {
 		inner, err := forms.NewModelForm[T](formFields...)
 		if err != nil {
 			return nil, err
+		}
+		for _, name := range rawIDs {
+			inner.SetFieldWidget(name, rawIDWidget)
 		}
 		return &modelForm[T]{inner: inner}, nil
 	}
@@ -669,4 +690,12 @@ func primaryKeyName(schema orm.SchemaModel) string {
 		}
 	}
 	return "ID"
+}
+
+func rawIDWidget(values []string, name, id string) string {
+	value := ""
+	if len(values) > 0 {
+		value = values[0]
+	}
+	return `<input type="text" id="` + html.EscapeString(id) + `" name="` + html.EscapeString(name) + `" value="` + html.EscapeString(value) + `">`
 }

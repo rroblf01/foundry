@@ -61,6 +61,10 @@ type Field struct {
 
 	// LabelFunc renders model choices. It defaults to fmt.Sprint.
 	LabelFunc func(any) string
+
+	// Widget overrides the default HTML input. It receives the submitted or
+	// initial values and the HTML name/id.
+	Widget func(values []string, name, id string) string
 }
 
 // Option customises a field.
@@ -472,6 +476,17 @@ func (f *Form) SetPrefix(prefix string) *Form {
 // Prefix returns the HTML prefix.
 func (f *Form) Prefix() string { return f.prefix }
 
+// SetFieldWidget replaces the widget of one field. It is used by admin to
+// render raw-id inputs without changing validation.
+func (f *Form) SetFieldWidget(name string, widget func(values []string, name, id string) string) bool {
+	field := f.field(name)
+	if field == nil {
+		return false
+	}
+	field.Widget = widget
+	return true
+}
+
 // Enctype returns multipart/form-data when the form has file fields.
 func (f *Form) Enctype() string {
 	for _, field := range f.fields {
@@ -696,6 +711,9 @@ func (f *Form) htmlID(name string) string {
 }
 
 func renderWidget(field *Field, values []string, name, id string, ctx context.Context) string {
+	if field.Widget != nil {
+		return field.Widget(values, name, id)
+	}
 	value := ""
 	if len(values) > 0 {
 		value = values[0]

@@ -58,6 +58,18 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 						registered.Name, name)})
 			}
 		}
+		for _, name := range registered.Options.RawIdFields {
+			field, ok := relations[name]
+			if !ok {
+				out = append(out, checks.Check{ID: "admin.E128", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s references unknown field %q in RawIdFields.",
+						registered.Name, name)})
+			} else if field.TargetTable == "" {
+				out = append(out, checks.Check{ID: "admin.E129", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s lists non-relation field %q in RawIdFields.",
+						registered.Name, name)})
+			}
+		}
 		if name := registered.Options.DateHierarchy; name != "" {
 			field, ok := relations[name]
 			if !ok {

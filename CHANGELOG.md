@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add admin `RawIdFields`: foreign keys render as numeric text inputs while
+  keeping model-choice validation, and forms expose custom field widgets.
 - Add pluggable authentication backends: registered factories, ordered
   `AuthenticationBackends` configuration or `SetBackends`, request-aware
   credentials, customizable `GetUser` restoration, session storage of the
