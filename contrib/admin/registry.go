@@ -43,6 +43,9 @@ type Options struct {
 	// the related object's label instead of the raw key. Related rows are
 	// loaded in one query per relation, not per row.
 	ListSelectRelated []string
+	// DateHierarchy names a DateField/DateTimeField used for year/month/day
+	// navigation in the changelist.
+	DateHierarchy string
 }
 
 // Fieldset is a named group of fields on the admin add/change form.
@@ -191,12 +194,16 @@ func (m *modelForm[T]) SaveExisting(ctx context.Context, model any) error {
 }
 
 type listQuery struct {
-	Search  string
-	Filters map[string]string
-	Order   string
-	Offset  int
-	Limit   int
-	Columns []string
+	Search    string
+	Filters   map[string]string
+	Order     string
+	Offset    int
+	Limit     int
+	Columns   []string
+	DateField string
+	Year      int
+	Month     int
+	Day       int
 }
 
 // ModelAdmin is one registered model.
@@ -211,13 +218,14 @@ type ModelAdmin struct {
 	fieldOrder []string
 	exclude    map[string]bool
 
-	listRows    func(ctx context.Context, query listQuery) ([]map[string]any, int64, error)
-	get         func(ctx context.Context, id int64) (any, error)
-	rowValues   func(ctx context.Context, id int64) (map[string]any, error)
-	newModel    func() any
-	newForm     func() (adminForm, error)
-	newListForm func() (adminForm, error)
-	deleteIDs   func(ctx context.Context, ids []int64) error
+	listRows      func(ctx context.Context, query listQuery) ([]map[string]any, int64, error)
+	get           func(ctx context.Context, id int64) (any, error)
+	rowValues     func(ctx context.Context, id int64) (map[string]any, error)
+	newModel      func() any
+	newForm       func() (adminForm, error)
+	newListForm   func() (adminForm, error)
+	dateHierarchy func(ctx context.Context, query listQuery) (*DateHierarchy, error)
+	deleteIDs     func(ctx context.Context, ids []int64) error
 }
 
 var registry = map[string]*ModelAdmin{}
@@ -268,6 +276,15 @@ func Register[T any](options Options) error {
 	}
 	if err := validate(options.ListSelectRelated, "ListSelectRelated"); err != nil {
 		return err
+	}
+	if options.DateHierarchy != "" {
+		field, ok := fields[options.DateHierarchy]
+		if !ok {
+			return fmt.Errorf("admin: DateHierarchy references unknown field %q on %s", options.DateHierarchy, schema.Name)
+		}
+		if field.Type != "DateField" && field.Type != "DateTimeField" {
+			return fmt.Errorf("admin: DateHierarchy field %q on %s is not a date", options.DateHierarchy, schema.Name)
+		}
 	}
 	for _, name := range options.ListSelectRelated {
 		field := fields[name]
@@ -439,7 +456,7 @@ func Register[T any](options Options) error {
 		}
 		return row, nil
 	}
-	admin.listRows = func(ctx context.Context, query listQuery) ([]map[string]any, int64, error) {
+	baseQuery := func(ctx context.Context, query listQuery) (*orm.QuerySet[T], error) {
 		base := orm.Objects[T]()
 		term := strings.TrimSpace(query.Search)
 		if term != "" && len(options.SearchFields) > 0 {
@@ -457,9 +474,70 @@ func Register[T any](options Options) error {
 		for name, raw := range query.Filters {
 			value, err := filterValue(fields[name], raw)
 			if err != nil {
-				return nil, 0, err
+				return nil, err
 			}
 			base = base.Filter(name, value)
+		}
+		if query.DateField != "" {
+			if query.Year > 0 {
+				base = base.Filter(query.DateField+"__year", query.Year)
+			}
+			if query.Year > 0 && query.Month > 0 {
+				base = base.Filter(query.DateField+"__month", query.Month)
+			}
+			if query.Year > 0 && query.Month > 0 && query.Day > 0 {
+				base = base.Filter(query.DateField+"__day", query.Day)
+			}
+		}
+		return base, nil
+	}
+	admin.dateHierarchy = func(ctx context.Context, query listQuery) (*DateHierarchy, error) {
+		if options.DateHierarchy == "" {
+			return nil, nil
+		}
+		valuesQuery := query
+		valuesQuery.DateField = ""
+		base, err := baseQuery(ctx, valuesQuery)
+		if err != nil {
+			return nil, err
+		}
+		records, err := base.Values(ctx, options.DateHierarchy)
+		if err != nil {
+			return nil, err
+		}
+		hierarchy := &DateHierarchy{
+			Field: options.DateHierarchy,
+			Year:  query.Year, Month: query.Month, Day: query.Day,
+		}
+		years := make(map[int]bool)
+		months := make(map[int]bool)
+		days := make(map[int]bool)
+		for _, record := range records {
+			stamp, ok := hierarchyDate(record[fields[options.DateHierarchy].Column])
+			if !ok {
+				continue
+			}
+			years[stamp.Year()] = true
+			if query.Year > 0 && stamp.Year() == query.Year {
+				months[int(stamp.Month())] = true
+				if query.Month > 0 && int(stamp.Month()) == query.Month {
+					days[stamp.Day()] = true
+				}
+			}
+		}
+		hierarchy.Years = sortedKeys(years)
+		if query.Year > 0 {
+			hierarchy.Months = sortedKeys(months)
+		}
+		if query.Year > 0 && query.Month > 0 {
+			hierarchy.Days = sortedKeys(days)
+		}
+		return hierarchy, nil
+	}
+	admin.listRows = func(ctx context.Context, query listQuery) ([]map[string]any, int64, error) {
+		base, err := baseQuery(ctx, query)
+		if err != nil {
+			return nil, 0, err
 		}
 		total, err := base.Count(ctx)
 		if err != nil {

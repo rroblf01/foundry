@@ -186,15 +186,30 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 			filters[name] = value
 		}
 	}
+	year, month, day, err := parseHierarchyValues(query, admin.Options.DateHierarchy)
+	if err != nil {
+		web.BadRequest(w, r, err.Error())
+		return
+	}
 	limit := admin.Options.ListPerPage
-	rows, total, err := admin.listRows(r.Context(), listQuery{
-		Search:  query.Get("q"),
-		Filters: filters,
-		Order:   order,
-		Offset:  (pageNumber - 1) * limit,
-		Limit:   limit,
-		Columns: display,
-	})
+	listQuery := listQuery{
+		Search:    query.Get("q"),
+		Filters:   filters,
+		Order:     order,
+		Offset:    (pageNumber - 1) * limit,
+		Limit:     limit,
+		Columns:   display,
+		DateField: admin.Options.DateHierarchy,
+		Year:      year,
+		Month:     month,
+		Day:       day,
+	}
+	rows, total, err := admin.listRows(r.Context(), listQuery)
+	if err != nil {
+		web.ServerError(w, r, err)
+		return
+	}
+	hierarchy, err := admin.dateHierarchy(r.Context(), listQuery)
 	if err != nil {
 		web.ServerError(w, r, err)
 		return
@@ -225,6 +240,7 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 		}
 		builder.WriteString(`</ul>`)
 	}
+	builder.WriteString(renderDateHierarchy(r, hierarchy))
 	builder.WriteString(`<form method="get" class="actions">`)
 	fmt.Fprintf(&builder, `<input type="text" name="q" value="%s" placeholder="Search">`, html.EscapeString(query.Get("q")))
 	for _, name := range admin.Options.ListFilter {

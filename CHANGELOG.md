@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add admin `DateHierarchy`: year/month/day changelist navigation with
+  localized month names, search/filter/order preservation and validation of
+  malformed or impossible dates.
+- Fix SQLite schema B-trees that span multiple pages: child pages now use the
+  standard layout and the root keeps the 100-byte database header, preventing
+  lost or duplicated rows after `sqlite_master` grows past one page.
 - Add admin `ListSelectRelated`: foreign-key changelist columns display the
   related object's natural key or name label, loaded with one batched query per
   relation. Validate relation-only, non-nested fields at registration and via

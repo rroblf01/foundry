@@ -58,6 +58,18 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 						registered.Name, name)})
 			}
 		}
+		if name := registered.Options.DateHierarchy; name != "" {
+			field, ok := relations[name]
+			if !ok {
+				out = append(out, checks.Check{ID: "admin.E126", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s references unknown field %q in DateHierarchy.",
+						registered.Name, name)})
+			} else if field.Type != "DateField" && field.Type != "DateTimeField" {
+				out = append(out, checks.Check{ID: "admin.E127", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s lists non-date field %q in DateHierarchy.",
+						registered.Name, name)})
+			}
+		}
 		displayNames := make(map[string]bool, len(registered.Options.ListDisplay))
 		for _, name := range registered.Options.ListDisplay {
 			displayNames[name] = true
