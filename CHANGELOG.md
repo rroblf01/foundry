@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add JSON `dumpdata`/`loaddata`: model labels, primary keys, foreign keys,
+  many-to-many values, app/model filters, dependency ordering and transactional
+  restoration. Add runtime `orm.CreateAny`/`Ops.NewModel` support.
 - Add `contrib/staticfiles` with filesystem and app-directory finders,
   `STATICFILES_DIRS`/`StaticRoot` collection, clear/dry-run/ignore options,
   first-finder collision handling and the `collectstatic` command.

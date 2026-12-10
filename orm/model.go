@@ -90,6 +90,31 @@ func Create[T any](ctx context.Context, model *T) error {
 	return meta.insertValue(ctx, reflect.ValueOf(model).Elem(), "")
 }
 
+// CreateAny is Create for a model known only at runtime, as used by fixtures.
+func CreateAny(ctx context.Context, model any) error {
+	value, meta, err := valueAndMeta(model)
+	if err != nil {
+		return err
+	}
+	return meta.insertValue(ctx, value, "")
+}
+
+func valueAndMeta(model any) (reflect.Value, *ModelMeta, error) {
+	pointer := reflect.ValueOf(model)
+	if pointer.Kind() != reflect.Pointer || pointer.IsNil() {
+		return reflect.Value{}, nil, errs.ImproperlyConfigured("foundry: expected a non-nil model pointer, got %T", model)
+	}
+	value := pointer.Elem()
+	if value.Kind() != reflect.Struct {
+		return reflect.Value{}, nil, errs.ImproperlyConfigured("foundry: expected a model struct, got %T", model)
+	}
+	meta, err := metaForType(value.Type())
+	if err != nil {
+		return reflect.Value{}, nil, err
+	}
+	return value, meta, nil
+}
+
 // Delete removes a model row by primary key.
 func Delete[T any](ctx context.Context, model *T) error {
 	meta, err := metaFor[T]()
@@ -414,8 +439,13 @@ func (m *ModelMeta) columnValues(value reflect.Value, forUpdate bool) ([]string,
 	columns := make([]string, 0, len(m.Fields))
 	values := make([]query.Expr, 0, len(m.Fields))
 	for _, field := range m.Fields {
-		if field.PrimaryKey && (forUpdate || field.Auto) {
-			continue
+		if field.PrimaryKey {
+			if forUpdate {
+				continue
+			}
+			if field.Auto && value.FieldByIndex(field.Index).IsZero() {
+				continue
+			}
 		}
 		raw, err := m.fieldValue(value, field)
 		if err != nil {

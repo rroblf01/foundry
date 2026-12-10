@@ -70,6 +70,9 @@ type Ops struct {
 	AppLabel string
 	Schema   SchemaModel
 	NewQuery func() *QueryOps
+
+	// NewModel returns a pointer to a fresh model value.
+	NewModel func() any
 }
 
 var (
@@ -93,6 +96,7 @@ func registerOps[T any]() {
 		AppLabel: meta.AppLabel,
 		Schema:   schemaFromMeta(meta),
 		NewQuery: func() *QueryOps { return wrapQuery(Objects[T]()) },
+		NewModel: func() any { return new(T) },
 	}
 	opsMu.Lock()
 	opsIndex[key] = ops
