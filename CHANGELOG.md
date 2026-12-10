@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Integrate `ModelChoiceField` with ModelForm ForeignKey/OneToOne fields,
+  assign selected relations on save, include many-to-many fields and add
+  `SaveM2M` with replace semantics.
 - Add `ModelChoiceField` and `ModelMultipleChoiceField` with ORM queryset
   binding, required/invalid validation, model objects in cleaned data,
   rendering and custom choice labels.

@@ -37,9 +37,19 @@ type SchemaModel struct {
 	Table          string
 	AppLabel       string
 	Fields         []SchemaField
+	ManyToMany     []SchemaM2M
 	PrimaryKey     []string
 	UniqueTogether [][]string
 	Indexes        []SchemaIndex
+}
+
+// SchemaM2M describes a many-to-many relation.
+type SchemaM2M struct {
+	Name         string
+	TargetTable  string
+	Through      string
+	OwnerColumn  string
+	TargetColumn string
 }
 
 // SchemaIndex is a serialisable index declaration (columns, not Go names).
@@ -74,6 +84,7 @@ func Schema() []SchemaModel {
 		for _, field := range meta.Fields {
 			model.Fields = append(model.Fields, schemaFieldFromWithPK(field, len(meta.PK) > 1))
 		}
+		model.ManyToMany = schemaM2M(meta)
 		out = append(out, model)
 	}
 	return out
@@ -102,7 +113,30 @@ func schemaFromMeta(meta *ModelMeta) SchemaModel {
 	for _, field := range meta.Fields {
 		model.Fields = append(model.Fields, schemaFieldFromWithPK(field, len(meta.PK) > 1))
 	}
+	model.ManyToMany = schemaM2M(meta)
 	return model
+}
+
+func schemaM2M(meta *ModelMeta) []SchemaM2M {
+	out := make([]SchemaM2M, 0, len(meta.M2M))
+	for _, field := range meta.M2M {
+		target := ""
+		if field.Target != nil {
+			if targetMeta, ok := lookupMeta(field.Target); ok {
+				target = targetMeta.Table
+			} else {
+				target = apps.DefaultLabel(field.Target.PkgPath()) + "_" + snakeCase(field.Target.Name())
+			}
+		}
+		out = append(out, SchemaM2M{
+			Name:         field.GoName,
+			TargetTable:  target,
+			Through:      field.Through,
+			OwnerColumn:  field.OwnerColumn,
+			TargetColumn: field.TargetColumn,
+		})
+	}
+	return out
 }
 
 func schemaFieldFrom(field *Field) SchemaField {

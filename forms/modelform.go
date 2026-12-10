@@ -17,6 +17,9 @@ type ModelForm[T any] struct {
 	*Form
 	schema orm.SchemaModel
 
+	relationTargets map[string]*orm.Ops
+	m2mFields       map[string]bool
+
 	// Storage receives uploaded files. When nil, files.DefaultStorage is
 	// used.
 	Storage files.Storage
@@ -36,7 +39,13 @@ func NewModelForm[T any](include ...string) (*ModelForm[T], error) {
 	for _, name := range include {
 		allowed[name] = true
 	}
+	byTable := make(map[string]*orm.Ops)
+	for _, ops := range orm.Operations() {
+		byTable[ops.Schema.Table] = ops
+	}
 	var fields []*Field
+	relations := make(map[string]*orm.Ops)
+	m2m := make(map[string]bool)
 	for _, schemaField := range schema.Fields {
 		if schemaField.PrimaryKey || schemaField.Auto || schemaField.AutoNowAdd || schemaField.AutoNow {
 			continue
@@ -44,13 +53,42 @@ func NewModelForm[T any](include ...string) (*ModelForm[T], error) {
 		if len(allowed) > 0 && !allowed[schemaField.Name] {
 			continue
 		}
-		field := formFieldFor(schemaField)
+		required := !schemaField.Null && !schemaField.Blank && !schemaField.HasDefault
+		options := []Option{Label(schemaField.Name)}
+		var field *Field
+		switch schemaField.Type {
+		case "ForeignKey", "OneToOne":
+			target := byTable[schemaField.TargetTable]
+			if target == nil {
+				return nil, errs.ImproperlyConfigured("forms: no model for relation %s.%s", schema.Name, schemaField.Name)
+			}
+			field = ModelChoiceField(schemaField.Name, target, options...)
+			field.Required = required
+			relations[schemaField.Name] = target
+		default:
+			field = formFieldFor(schemaField)
+		}
 		if field == nil {
 			continue
 		}
 		fields = append(fields, field)
 	}
-	return &ModelForm[T]{Form: New(fields...), schema: schema}, nil
+	for _, relation := range schema.ManyToMany {
+		if len(allowed) > 0 && !allowed[relation.Name] {
+			continue
+		}
+		target := byTable[relation.TargetTable]
+		if target == nil {
+			return nil, errs.ImproperlyConfigured("forms: no model for many-to-many %s.%s", schema.Name, relation.Name)
+		}
+		field := ModelMultipleChoiceField(relation.Name, target, Label(relation.Name))
+		fields = append(fields, field)
+		m2m[relation.Name] = true
+	}
+	return &ModelForm[T]{
+		Form: New(fields...), schema: schema,
+		relationTargets: relations, m2mFields: m2m,
+	}, nil
 }
 
 func formFieldFor(schema orm.SchemaField) *Field {
@@ -117,7 +155,17 @@ func (f *ModelForm[T]) Save(ctx context.Context, model *T) error {
 	}
 	value := reflect.ValueOf(model).Elem()
 	for name, cleaned := range f.CleanedData() {
-		if cleaned == nil {
+		if f.m2mFields[name] || cleaned == nil {
+			continue
+		}
+		if targetOps := f.relationTargets[name]; targetOps != nil {
+			relation := value.FieldByName(name)
+			if !relation.IsValid() {
+				continue
+			}
+			if err := assignRelationObject(relation, cleaned, targetOps); err != nil {
+				return fmt.Errorf("forms: assign relation %s: %w", name, err)
+			}
 			continue
 		}
 		if fileFields[name] {
@@ -142,5 +190,97 @@ func (f *ModelForm[T]) Save(ctx context.Context, model *T) error {
 			return fmt.Errorf("forms: assign %s: %w", name, err)
 		}
 	}
-	return orm.Save(ctx, model)
+	if err := orm.Save(ctx, model); err != nil {
+		return err
+	}
+	return f.SaveM2M(ctx, model)
+}
+
+// SaveM2M replaces the selected many-to-many values on model. Save calls it
+// automatically after saving the object.
+func (f *ModelForm[T]) SaveM2M(ctx context.Context, model *T) error {
+	if model == nil {
+		return errs.ImproperlyConfigured("forms: SaveM2M needs a model instance")
+	}
+	value := reflect.ValueOf(model).Elem()
+	cleaned := f.CleanedData()
+	for name := range f.m2mFields {
+		target := value.FieldByName(name)
+		if !target.IsValid() || !target.CanAddr() {
+			continue
+		}
+		clear := target.Addr().MethodByName("Clear")
+		if clear.IsValid() {
+			result := clear.Call([]reflect.Value{reflect.ValueOf(ctx)})
+			if len(result) == 1 && !result[0].IsNil() {
+				return result[0].Interface().(error)
+			}
+		}
+		selected, _ := cleaned[name].([]any)
+		if len(selected) == 0 {
+			continue
+		}
+		add := target.Addr().MethodByName("Add")
+		if !add.IsValid() {
+			continue
+		}
+		args := []reflect.Value{reflect.ValueOf(ctx)}
+		for _, item := range selected {
+			args = append(args, reflect.ValueOf(item))
+		}
+		result := add.Call(args)
+		if len(result) == 1 && !result[0].IsNil() {
+			return result[0].Interface().(error)
+		}
+	}
+	return nil
+}
+
+func assignRelationObject(target reflect.Value, object any, ops *orm.Ops) error {
+	pkFields := make([]orm.SchemaField, 0, 1)
+	for _, field := range ops.Schema.Fields {
+		if field.PrimaryKey {
+			pkFields = append(pkFields, field)
+		}
+	}
+	if len(ops.Schema.PrimaryKey) > 0 {
+		pkFields = pkFields[:0]
+		for _, column := range ops.Schema.PrimaryKey {
+			for _, field := range ops.Schema.Fields {
+				if field.Column == column {
+					pkFields = append(pkFields, field)
+					break
+				}
+			}
+		}
+	}
+	if len(pkFields) != 1 {
+		return errs.ImproperlyConfigured("forms: relations require a single primary key")
+	}
+	value := reflect.ValueOf(object)
+	if value.Kind() == reflect.Pointer {
+		if value.IsNil() {
+			return nil
+		}
+		value = value.Elem()
+	}
+	pk := value.FieldByName(pkFields[0].Name)
+	if !pk.IsValid() {
+		return errs.ImproperlyConfigured("forms: relation object has no primary key")
+	}
+	key := pk.Interface()
+	if id := target.FieldByName("ID"); id.IsValid() && id.CanSet() {
+		if numeric, ok := key.(int64); ok {
+			id.SetInt(numeric)
+			return nil
+		}
+		if numeric, ok := key.(int); ok {
+			id.SetInt(int64(numeric))
+			return nil
+		}
+	}
+	if stored := target.FieldByName("Key"); stored.IsValid() && stored.CanSet() {
+		stored.Set(reflect.ValueOf(key))
+	}
+	return nil
 }

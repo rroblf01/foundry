@@ -95,12 +95,13 @@ Implemented: declarative fields, validation, rendering, `ModelForm`,
 formsets/model formsets, management form, add/delete, multipart uploads,
 `FileField`/`ImageField`, file storage, admin multipart binding and enctype,
 plus `ModelChoiceField` and `ModelMultipleChoiceField` with queryset binding,
-validation, rendering and custom labels.
+validation, rendering and custom labels; ModelForm FK/OneToOne integration
+and M2M `save_m2m`.
 
-Missing/divergent: ModelForm integration for relation fields, inline/nested
-formsets, widgets/attrs/media, `has_changed`, localized validation, `save_m2m`,
-file validation by extension/size, image dimensions, custom `upload_to` per
-field, form field `disabled`/`initial` semantics beyond the current subset.
+Missing/divergent: inline/nested formsets, widgets/attrs/media, `has_changed`,
+localized validation, file validation by extension/size, image dimensions,
+custom `upload_to` per field, form field `disabled`/`initial` semantics beyond
+the current subset.
 
 ## Email
 
@@ -171,3 +172,6 @@ timezone-aware formatting beyond the current UTC path, Django-style
 - `ModelChoiceField`/`ModelMultipleChoiceField` are implemented, including
   queryset binding, model-label rendering, required/invalid validation and
   multiple values.
+- ModelForm now maps ForeignKey/OneToOne to ModelChoiceField, assigns the
+  selected relation, includes ManyToMany fields and saves them through
+  `SaveM2M`.
