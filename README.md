@@ -24,6 +24,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Query IR and SQL compiler
 - [x] ORM: models, fields, querysets, lookups
 - [x] Transactions with savepoints, aggregates, bulk create and raw SQL
+- [x] Foreign keys, one-to-one, many-to-many, SelectRelated/PrefetchRelated and annotations
 - [ ] SQLite engine
 - [ ] Migrations
 - [ ] Templates

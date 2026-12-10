@@ -24,6 +24,10 @@ type QuerySet[T any] struct {
 	only        []*Field
 	alias       string
 	err         error
+
+	selectRelated []string
+	prefetchNames []string
+	groupBy       []*Field
 }
 
 // Objects returns the base queryset for a model.
@@ -39,6 +43,9 @@ func (qs *QuerySet[T]) Clone() *QuerySet[T] {
 	next.conditions = append([]query.Expr(nil), qs.conditions...)
 	next.ordering = append([]query.Order(nil), qs.ordering...)
 	next.only = append([]*Field(nil), qs.only...)
+	next.selectRelated = append([]string(nil), qs.selectRelated...)
+	next.prefetchNames = append([]string(nil), qs.prefetchNames...)
+	next.groupBy = append([]*Field(nil), qs.groupBy...)
 	return &next
 }
 
@@ -55,7 +62,9 @@ func (qs *QuerySet[T]) Filter(pairs ...any) *QuerySet[T] {
 		next.err = err
 		return next
 	}
-	next.conditions = append(next.conditions, exprs...)
+	for _, expr := range exprs {
+		next.conditions = append(next.conditions, qualify(expr, next.meta.Table))
+	}
 	return next
 }
 
@@ -70,7 +79,7 @@ func (qs *QuerySet[T]) Exclude(pairs ...any) *QuerySet[T] {
 		next.err = err
 		return next
 	}
-	next.conditions = append(next.conditions, query.Not{Expr: andAll(exprs)})
+	next.conditions = append(next.conditions, qualify(query.Not{Expr: andAll(exprs)}, next.meta.Table))
 	return next
 }
 
@@ -86,7 +95,7 @@ func (qs *QuerySet[T]) FilterQ(q *QExpr) *QuerySet[T] {
 		return next
 	}
 	if expr != nil {
-		next.conditions = append(next.conditions, expr)
+		next.conditions = append(next.conditions, qualify(expr, next.meta.Table))
 	}
 	return next
 }
@@ -162,6 +171,20 @@ func (qs *QuerySet[T]) Only(names ...string) *QuerySet[T] {
 	return next
 }
 
+// SelectRelated eager-loads foreign keys with a LEFT JOIN.
+func (qs *QuerySet[T]) SelectRelated(names ...string) *QuerySet[T] {
+	next := qs.Clone()
+	next.selectRelated = append(next.selectRelated, names...)
+	return next
+}
+
+// PrefetchRelated loads the given relations in additional queries.
+func (qs *QuerySet[T]) PrefetchRelated(names ...string) *QuerySet[T] {
+	next := qs.Clone()
+	next.prefetchNames = append(next.prefetchNames, names...)
+	return next
+}
+
 // All runs the query and returns every matching row.
 func (qs *QuerySet[T]) All(ctx context.Context) ([]T, error) {
 	if qs.err != nil {
@@ -175,7 +198,13 @@ func (qs *QuerySet[T]) All(ctx context.Context) ([]T, error) {
 	if len(qs.only) > 0 {
 		fields = qs.only
 	}
+	plans, joins, relatedColumns, err := qs.relationPlans()
+	if err != nil {
+		return nil, err
+	}
 	statement := qs.selectStatement(fields)
+	statement.Joins = joins
+	statement.Columns = append(statement.Columns, relatedColumns...)
 	sql, args, err := query.Compile(connection.Dialect(), statement)
 	if err != nil {
 		return nil, err
@@ -190,13 +219,23 @@ func (qs *QuerySet[T]) All(ctx context.Context) ([]T, error) {
 	for rows.Next() {
 		item := new(T)
 		value := reflect.ValueOf(item).Elem()
-		if err := qs.meta.scanFields(rows, value, fields); err != nil {
+		if len(plans) == 0 {
+			err = qs.meta.scanFields(rows, value, fields)
+		} else {
+			err = qs.meta.scanJoined(rows, value, fields, plans)
+		}
+		if err != nil {
 			return nil, err
 		}
 		items = append(items, *item)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
+	}
+	if len(qs.prefetchNames) > 0 {
+		if err := qs.prefetch(ctx, items); err != nil {
+			return nil, err
+		}
 	}
 	return items, nil
 }
@@ -483,9 +522,10 @@ func (qs *QuerySet[T]) selectStatement(fields []*Field) *query.Select {
 	}
 	for _, field := range fields {
 		statement.Columns = append(statement.Columns, query.SelectColumn{
-			Expr: query.Column{Name: field.Column},
+			Expr: query.Column{Table: qs.meta.Table, Name: field.Column},
 		})
 	}
+	statement.OrderBy = qualifyOrder(statement.OrderBy, qs.meta.Table)
 	return statement
 }
 

@@ -59,7 +59,10 @@ func (qs *QuerySet[T]) Aggregate(ctx context.Context, aggregates ...Agg) (map[st
 		if err != nil {
 			return nil, err
 		}
-		columns = append(columns, query.SelectColumn{Expr: expr, Alias: alias})
+		columns = append(columns, query.SelectColumn{
+			Expr:  qualify(expr, qs.meta.Table),
+			Alias: alias,
+		})
 		aliases = append(aliases, alias)
 	}
 

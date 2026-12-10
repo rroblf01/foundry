@@ -40,12 +40,12 @@ func TestAggregateSQLAndValues(t *testing.T) {
 
 	sql := fake.queries[0]
 	for _, want := range []string{
-		`SUM("age") AS "sum_age"`,
-		`AVG("age") AS "avg_age"`,
-		`MIN("age") AS "min_age"`,
-		`MAX("age") AS "max_age"`,
+		`SUM("test_authors"."age") AS "sum_age"`,
+		`AVG("test_authors"."age") AS "avg_age"`,
+		`MIN("test_authors"."age") AS "min_age"`,
+		`MAX("test_authors"."age") AS "max_age"`,
 		`COUNT(*) AS "count"`,
-		`WHERE ("active" = $1)`,
+		`WHERE ("test_authors"."active" = $1)`,
 	} {
 		if !strings.Contains(sql, want) {
 			t.Errorf("sql missing %q:\n%s", want, sql)

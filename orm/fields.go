@@ -35,6 +35,9 @@ const (
 	UUIDField                 = "UUIDField"
 	JSONField                 = "JSONField"
 	BinaryField               = "BinaryField"
+	ForeignKey                = "ForeignKey"
+	OneToOne                  = "OneToOne"
+	ManyToMany                = "ManyToMany"
 )
 
 // fieldOptions is the parsed content of a foundry struct tag.
@@ -54,6 +57,8 @@ type fieldOptions struct {
 	defaultNow    bool
 	column        string
 	indexDB       bool
+	onDelete      string
+	relatedName   string
 }
 
 func parseTag(tag string) (fieldOptions, error) {
@@ -118,6 +123,16 @@ func parseTag(tag string) (fieldOptions, error) {
 			opts.column = value
 		case "index":
 			opts.indexDB = true
+		case "on_delete":
+			if !hasValue || value == "" {
+				return opts, errs.ImproperlyConfigured("on_delete needs a value")
+			}
+			opts.onDelete = value
+		case "related_name":
+			if !hasValue || value == "" {
+				return opts, errs.ImproperlyConfigured("related_name needs a value")
+			}
+			opts.relatedName = value
 		default:
 			return opts, errs.ImproperlyConfigured("unknown tag option %q", key)
 		}
@@ -181,6 +196,8 @@ func sqlTypeFor(opts fieldOptions) (string, error) {
 		return "jsonb", nil
 	case BinaryField:
 		return "bytea", nil
+	case ForeignKey, OneToOne:
+		return "bigint", nil
 	default:
 		return "", errs.ImproperlyConfigured("unsupported field type %q", opts.typ)
 	}
@@ -193,6 +210,8 @@ func validateGoType(opts fieldOptions, t reflect.Type) error {
 		base = base.Elem()
 	}
 	switch opts.typ {
+	case ForeignKey, OneToOne, ManyToMany:
+		return nil
 	case CharField, TextField, SlugField, EmailField, URLField, UUIDField:
 		if base.Kind() != reflect.String {
 			return fmt.Errorf("%s needs a string field, got %s", opts.typ, t)

@@ -116,12 +116,31 @@ func (m *ModelMeta) setPK(value reflect.Value, id int64) {
 // attach stores the metadata in the embedded Model so that post.Save works.
 func (m *ModelMeta) attach(value reflect.Value) {
 	embedded := value.FieldByIndex(m.modelIndex)
-	if !embedded.IsValid() || !embedded.CanAddr() {
+	if embedded.IsValid() && embedded.CanAddr() {
+		if model, ok := embedded.Addr().Interface().(*Model); ok {
+			model.meta = m
+		}
+	}
+	ownerID := m.pkValue(value)
+	for _, field := range m.M2M {
+		target := value.FieldByIndex(field.Index)
+		if !target.IsValid() || !target.CanAddr() {
+			continue
+		}
+		setUnexported(target.FieldByName("ownerID"), ownerID)
+		setUnexported(target.FieldByName("meta"), m)
+		setUnexported(target.FieldByName("field"), field)
+	}
+}
+
+// setUnexported writes to an unexported field of a Foundry-owned type. It is
+// only used for the internal state of M2M and never touches user structs.
+func setUnexported(field reflect.Value, value any) {
+	if !field.IsValid() || !field.CanAddr() {
 		return
 	}
-	if model, ok := embedded.Addr().Interface().(*Model); ok {
-		model.meta = m
-	}
+	reflect.NewAt(field.Type(), unsafe.Pointer(field.UnsafeAddr())).
+		Elem().Set(reflect.ValueOf(value))
 }
 
 func (m *ModelMeta) insertValue(ctx context.Context, value reflect.Value, alias string) error {
@@ -330,6 +349,15 @@ func (m *ModelMeta) validate(value reflect.Value) error {
 			continue
 		}
 		target := value.FieldByIndex(field.Index)
+		if field.Relation == ForeignKey || field.Relation == OneToOne {
+			if !field.Null && target.FieldByName("ID").Int() == 0 {
+				if validation == nil {
+					validation = &errs.ValidationError{}
+				}
+				validation.Add(field.GoName, "this field cannot be null")
+			}
+			continue
+		}
 		if !field.Null && target.Kind() == reflect.Pointer && target.IsNil() {
 			if validation == nil {
 				validation = &errs.ValidationError{}
@@ -374,6 +402,13 @@ func (m *ModelMeta) columnValues(value reflect.Value, skipPrimaryKey bool) ([]st
 
 func (m *ModelMeta) fieldValue(value reflect.Value, field *Field) (any, error) {
 	target := value.FieldByIndex(field.Index)
+	if field.Relation == ForeignKey || field.Relation == OneToOne {
+		id := target.FieldByName("ID").Int()
+		if id == 0 {
+			return nil, nil
+		}
+		return id, nil
+	}
 	if target.Kind() == reflect.Pointer {
 		if target.IsNil() {
 			return nil, nil

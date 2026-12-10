@@ -51,6 +51,23 @@ type Field struct {
 	AutoNow    bool
 	MaxLength  int
 	IndexDB    bool
+
+	// Relation is empty for scalar columns, or ForeignKey, OneToOne or
+	// ManyToMany.
+	Relation string
+
+	// Target is the related model type.
+	Target reflect.Type
+
+	// OnDelete and RelatedName come from the relation tag.
+	OnDelete    string
+	RelatedName string
+
+	// Through, OwnerColumn and TargetColumn describe a many-to-many join
+	// table.
+	Through      string
+	OwnerColumn  string
+	TargetColumn string
 }
 
 // ModelMeta is the compiled description of a model struct.
@@ -60,6 +77,7 @@ type ModelMeta struct {
 	AppLabel    string
 	VerboseName string
 	Fields      []*Field
+	M2M         []*Field
 	PK          *Field
 	Ordering    []string
 
@@ -90,7 +108,10 @@ func Register[T any]() {
 
 // TryRegister is Register without the panic.
 func TryRegister[T any]() error {
-	t := reflect.TypeOf((*T)(nil)).Elem()
+	return registerType(reflect.TypeOf((*T)(nil)).Elem())
+}
+
+func registerType(t reflect.Type) error {
 	if _, ok := lookupMeta(t); ok {
 		return nil
 	}
@@ -102,6 +123,22 @@ func TryRegister[T any]() error {
 	registry[t] = meta
 	registryMu.Unlock()
 	return nil
+}
+
+// metaForType returns the metadata of a model type known only at runtime,
+// registering it on first use. It powers relations.
+func metaForType(t reflect.Type) (*ModelMeta, error) {
+	if meta, ok := lookupMeta(t); ok {
+		return meta, nil
+	}
+	if err := registerType(t); err != nil {
+		return nil, err
+	}
+	meta, ok := lookupMeta(t)
+	if !ok {
+		return nil, errs.ImproperlyConfigured("foundry: model %s could not be registered", t)
+	}
+	return meta, nil
 }
 
 func lookupMeta(t reflect.Type) (*ModelMeta, bool) {
@@ -218,6 +255,81 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 				"foundry: %s.%s declares a custom primary key, which is not supported yet; the embedded Model.ID is the primary key",
 				t.Name(), structField.Name)
 		}
+		if opts.typ == ForeignKey || opts.typ == OneToOne {
+			target, ok := foreignKeyTarget(structField.Type)
+			if !ok {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: %s.%s must have type foundry.FK[T]", t.Name(), structField.Name)
+			}
+			if opts.onDelete == "" {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: %s.%s requires on_delete", t.Name(), structField.Name)
+			}
+			if !validOnDelete(opts.onDelete) {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: %s.%s has invalid on_delete %q", t.Name(), structField.Name, opts.onDelete)
+			}
+			field := &Field{
+				GoName:      structField.Name,
+				Column:      opts.column,
+				Type:        opts.typ,
+				SQLType:     "bigint",
+				Index:       []int{i},
+				GoType:      structField.Type,
+				Null:        opts.null,
+				Unique:      opts.unique || opts.typ == OneToOne,
+				Relation:    opts.typ,
+				Target:      target,
+				OnDelete:    opts.onDelete,
+				RelatedName: opts.relatedName,
+				IndexDB:     opts.indexDB,
+			}
+			if field.Column == "" {
+				field.Column = snakeCase(structField.Name) + "_id"
+			}
+			if _, exists := meta.byColumn[field.Column]; exists {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: %s.%s uses duplicate column %q", t.Name(), structField.Name, field.Column)
+			}
+			if _, exists := meta.byGoName[field.GoName]; exists {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: %s declares duplicate field %q", t.Name(), field.GoName)
+			}
+			meta.Fields = append(meta.Fields, field)
+			meta.byGoName[field.GoName] = field
+			meta.byColumn[field.Column] = field
+			continue
+		}
+		if opts.typ == ManyToMany {
+			target, ok := manyToManyTarget(structField.Type)
+			if !ok {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: %s.%s must have type foundry.M2M[T]", t.Name(), structField.Name)
+			}
+			field := &Field{
+				GoName:      structField.Name,
+				Column:      opts.column,
+				Type:        ManyToMany,
+				Index:       []int{i},
+				GoType:      structField.Type,
+				Relation:    ManyToMany,
+				Target:      target,
+				RelatedName: opts.relatedName,
+			}
+			if field.Column == "" {
+				field.Column = snakeCase(structField.Name)
+			}
+			if _, exists := meta.byGoName[field.GoName]; exists {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: %s declares duplicate field %q", t.Name(), field.GoName)
+			}
+			field.Through = meta.Table + "_" + field.Column
+			field.OwnerColumn = snakeCase(t.Name()) + "_id"
+			field.TargetColumn = snakeCase(target.Name()) + "_id"
+			meta.M2M = append(meta.M2M, field)
+			meta.byGoName[field.GoName] = field
+			continue
+		}
 		if err := validateGoType(opts, structField.Type); err != nil {
 			return nil, fmt.Errorf("foundry: %s.%s: %w", t.Name(), structField.Name, err)
 		}
@@ -319,4 +431,38 @@ func (m *ModelMeta) OrderTerms(names []string) ([]query.Order, error) {
 		terms = append(terms, query.Order{Expr: query.Column{Name: field.Column}, Desc: desc})
 	}
 	return terms, nil
+}
+
+func foreignKeyTarget(t reflect.Type) (reflect.Type, bool) {
+	if t.Kind() != reflect.Struct || t.NumField() < 2 {
+		return nil, false
+	}
+	id := t.Field(0)
+	value := t.Field(1)
+	if id.Name != "ID" || id.Type.Kind() != reflect.Int64 {
+		return nil, false
+	}
+	if value.Name != "Value" || value.Type.Kind() != reflect.Pointer {
+		return nil, false
+	}
+	return value.Type.Elem(), true
+}
+
+func manyToManyTarget(t reflect.Type) (reflect.Type, bool) {
+	if t.Kind() != reflect.Struct || t.NumField() < 1 {
+		return nil, false
+	}
+	first := t.Field(0)
+	if first.Name != "_" {
+		return nil, false
+	}
+	return first.Type, true
+}
+
+func validOnDelete(value string) bool {
+	switch value {
+	case "CASCADE", "PROTECT", "RESTRICT", "SET_NULL", "SET_DEFAULT", "DO_NOTHING", "NO ACTION":
+		return true
+	}
+	return false
 }

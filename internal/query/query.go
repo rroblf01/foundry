@@ -279,19 +279,27 @@ type Cast struct {
 	Type string
 }
 
-func (Column) exprNode()  {}
-func (Value) exprNode()   {}
-func (Raw) exprNode()     {}
-func (Star) exprNode()    {}
-func (Func) exprNode()    {}
-func (Bin) exprNode()     {}
-func (Not) exprNode()     {}
-func (And) exprNode()     {}
-func (Or) exprNode()      {}
-func (Cmp) exprNode()     {}
-func (IsNull) exprNode()  {}
-func (In) exprNode()      {}
-func (Between) exprNode() {}
-func (Like) exprNode()    {}
-func (Extract) exprNode() {}
-func (Cast) exprNode()    {}
+// InSubquery tests membership using a subquery.
+type InSubquery struct {
+	Expr  Expr
+	Query *Select
+	Not   bool
+}
+
+func (Column) exprNode()     {}
+func (Value) exprNode()      {}
+func (Raw) exprNode()        {}
+func (Star) exprNode()       {}
+func (Func) exprNode()       {}
+func (Bin) exprNode()        {}
+func (Not) exprNode()        {}
+func (And) exprNode()        {}
+func (Or) exprNode()         {}
+func (Cmp) exprNode()        {}
+func (IsNull) exprNode()     {}
+func (In) exprNode()         {}
+func (Between) exprNode()    {}
+func (Like) exprNode()       {}
+func (Extract) exprNode()    {}
+func (Cast) exprNode()       {}
+func (InSubquery) exprNode() {}

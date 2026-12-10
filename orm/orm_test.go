@@ -422,7 +422,7 @@ func TestAllScansRows(t *testing.T) {
 	if !strings.Contains(sql, `FROM "test_authors"`) || !strings.Contains(sql, `"name" = $1`) {
 		t.Errorf("sql = %q", sql)
 	}
-	if !strings.Contains(sql, `ORDER BY "created" DESC`) {
+	if !strings.Contains(sql, `ORDER BY "test_authors"."created" DESC`) {
 		t.Errorf("default ordering missing: %q", sql)
 	}
 }
@@ -463,8 +463,8 @@ func TestQueryChainSQL(t *testing.T) {
 	}
 	sql := fake.queries[0]
 	for _, want := range []string{
-		`WHERE (("age" >= $1) AND ("active" = $2) AND (NOT ("name" ILIKE $3 ESCAPE '\')))`,
-		`ORDER BY "name" DESC`,
+		`WHERE (("test_authors"."age" >= $1) AND ("test_authors"."active" = $2) AND (NOT ("test_authors"."name" ILIKE $3 ESCAPE '\')))`,
+		`ORDER BY "test_authors"."name" DESC`,
 		"LIMIT 10",
 		"OFFSET 5",
 	} {
@@ -487,7 +487,7 @@ func TestQAndOr(t *testing.T) {
 		t.Fatalf("All: %v", err)
 	}
 	sql := fake.queries[0]
-	if !strings.Contains(sql, `(("name" = $1) OR ("name" = $2))`) {
+	if !strings.Contains(sql, `(("test_authors"."name" = $1) OR ("test_authors"."name" = $2))`) {
 		t.Errorf("sql = %q", sql)
 	}
 
@@ -496,7 +496,7 @@ func TestQAndOr(t *testing.T) {
 	if _, err := Objects[testAuthor]().FilterQ(Q("active", true).Not()).All(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(fake2.queries[0], `(NOT ("active" = $1))`) {
+	if !strings.Contains(fake2.queries[0], `(NOT ("test_authors"."active" = $1))`) {
 		t.Errorf("sql = %q", fake2.queries[0])
 	}
 }
@@ -530,10 +530,10 @@ func TestFirstAndLast(t *testing.T) {
 	}
 	// testAuthor has a default ordering of -created, so First respects it and
 	// Last reverses it.
-	if !strings.Contains(fake.queries[0], `ORDER BY "created" DESC`) {
+	if !strings.Contains(fake.queries[0], `ORDER BY "test_authors"."created" DESC`) {
 		t.Errorf("First sql = %q", fake.queries[0])
 	}
-	if !strings.Contains(fake.queries[1], `ORDER BY "created" ASC`) {
+	if !strings.Contains(fake.queries[1], `ORDER BY "test_authors"."created" ASC`) {
 		t.Errorf("Last sql = %q", fake.queries[1])
 	}
 }
@@ -548,13 +548,13 @@ func TestFirstAndLastWithoutOrdering(t *testing.T) {
 	if _, err := Objects[testDoc]().First(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(fake.queries[0], `ORDER BY "id" ASC`) {
+	if !strings.Contains(fake.queries[0], `ORDER BY "orm_test_doc"."id" ASC`) {
 		t.Errorf("First sql = %q", fake.queries[0])
 	}
 	if _, err := Objects[testDoc]().Last(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(fake.queries[1], `ORDER BY "id" DESC`) {
+	if !strings.Contains(fake.queries[1], `ORDER BY "orm_test_doc"."id" DESC`) {
 		t.Errorf("Last sql = %q", fake.queries[1])
 	}
 }
@@ -663,7 +663,7 @@ func TestUpdateWithF(t *testing.T) {
 	if !strings.Contains(sql, `SET "age" = ("age" + $1), "name" = $2`) {
 		t.Errorf("sql = %q", sql)
 	}
-	if !strings.Contains(sql, `WHERE ("active" = $3)`) {
+	if !strings.Contains(sql, `WHERE ("test_authors"."active" = $3)`) {
 		t.Errorf("sql = %q", sql)
 	}
 }
@@ -753,7 +753,7 @@ func TestOnly(t *testing.T) {
 		t.Fatalf("author = %+v", authors[0])
 	}
 	sql := fake.queries[0]
-	if !strings.Contains(sql, `SELECT "id", "name" FROM`) {
+	if !strings.Contains(sql, `SELECT "test_authors"."id", "test_authors"."name" FROM`) {
 		t.Errorf("sql = %q", sql)
 	}
 }

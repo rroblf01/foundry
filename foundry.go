@@ -60,6 +60,12 @@ type (
 
 	// Agg is an aggregate expression such as SUM(age).
 	Agg = orm.Agg
+
+	// FK is a foreign key to another model.
+	FK[T any] = orm.FK[T]
+
+	// M2M is a many-to-many relation managed through a join table.
+	M2M[T any] = orm.M2M[T]
 )
 
 // Database engines and connection defaults.

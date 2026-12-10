@@ -565,6 +565,21 @@ func (c *compiler) expr(b *strings.Builder, expr Expr) error {
 		b.WriteString(e.Type)
 		b.WriteString(")")
 		return nil
+	case InSubquery:
+		b.WriteString("(")
+		if err := c.expr(b, e.Expr); err != nil {
+			return err
+		}
+		if e.Not {
+			b.WriteString(" NOT IN (")
+		} else {
+			b.WriteString(" IN (")
+		}
+		if err := c.selectStmt(b, e.Query); err != nil {
+			return err
+		}
+		b.WriteString("))")
+		return nil
 	default:
 		return fmt.Errorf("query: unsupported expression %T", expr)
 	}
