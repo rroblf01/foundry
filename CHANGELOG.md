@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add `sessions.NewCacheStore` for cache-backed sessions with JSON payloads,
+  prefixes and configurable max age, plus cache middleware (`CacheMiddleware`,
+  `PageCache`) that caches successful GET/HEAD responses while skipping
+  cookies, private/no-store/no-cache and `Vary: Cookie` responses.
 - Add password change views and URLs with current-password verification,
   configured validators, redirect to a success page and rotation of the
   current session auth hash while invalidating other sessions.

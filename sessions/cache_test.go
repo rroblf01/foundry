@@ -1,0 +1,120 @@
+package sessions
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"testing"
+	"time"
+
+	"github.com/rroblf01/foundry/cache"
+)
+
+func TestCacheStoreRoundTrip(t *testing.T) {
+	ctx := context.Background()
+	store := NewCacheStore(cache.NewLocMemCache(""))
+	values := map[string]any{"name": "alice", "count": float64(3), "active": true, "list": []any{"a", "b"}}
+	if err := store.Save(ctx, "key", values); err != nil {
+		t.Fatal(err)
+	}
+	loaded, found, err := store.Load(ctx, "key")
+	if err != nil || !found {
+		t.Fatalf("load = %v, %v, %v", loaded, found, err)
+	}
+	if loaded["name"] != "alice" || loaded["count"] != float64(3) || loaded["active"] != true {
+		t.Fatalf("loaded = %v", loaded)
+	}
+	list, ok := loaded["list"].([]any)
+	if !ok || len(list) != 2 || list[1] != "b" {
+		t.Fatalf("list = %v", loaded["list"])
+	}
+	if err := store.Delete(ctx, "key"); err != nil {
+		t.Fatal(err)
+	}
+	if _, found, err := store.Load(ctx, "key"); err != nil || found {
+		t.Fatalf("after delete = %v, %v", found, err)
+	}
+}
+
+func TestCacheStoreCorruptAndExpired(t *testing.T) {
+	ctx := context.Background()
+	backend := cache.NewLocMemCache("")
+	store := NewCacheStore(backend)
+	if err := backend.Set(ctx, store.sessionKey("bad"), "not json", -1); err != nil {
+		t.Fatal(err)
+	}
+	if values, found, err := store.Load(ctx, "bad"); err != nil || found || len(values) != 0 {
+		t.Fatalf("corrupt = %v, %v, %v", values, found, err)
+	}
+	if backend.Has(ctx, store.sessionKey("bad")) {
+		t.Fatal("corrupt entry was not removed")
+	}
+
+	store.MaxAge = 5 * time.Millisecond
+	if err := store.Save(ctx, "short", map[string]any{"a": "b"}); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(20 * time.Millisecond)
+	if _, found, err := store.Load(ctx, "short"); err != nil || found {
+		t.Fatalf("expired = %v, %v", found, err)
+	}
+}
+
+func TestCacheStorePrefixes(t *testing.T) {
+	ctx := context.Background()
+	backend := cache.NewLocMemCache("")
+	first := NewCacheStore(backend)
+	second := NewCacheStore(backend)
+	second.Prefix = "other"
+	if err := first.Save(ctx, "same", map[string]any{"value": "first"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, found, err := second.Load(ctx, "same"); err != nil || found {
+		t.Fatalf("second prefix saw first store: %v, %v", found, err)
+	}
+	if err := second.Save(ctx, "same", map[string]any{"value": "second"}); err != nil {
+		t.Fatal(err)
+	}
+	firstValues, _, _ := first.Load(ctx, "same")
+	secondValues, _, _ := second.Load(ctx, "same")
+	if firstValues["value"] != "first" || secondValues["value"] != "second" {
+		t.Fatalf("values = %v / %v", firstValues, secondValues)
+	}
+}
+
+func TestCacheStoreManager(t *testing.T) {
+	store := NewCacheStore(cache.NewLocMemCache(""))
+	manager := NewManager(store)
+	handler := manager.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		session := FromContext(r)
+		switch r.URL.Path {
+		case "/set":
+			session.Set("user", "alice")
+			w.Write([]byte("set"))
+		case "/get":
+			value, ok := session.Get("user")
+			if !ok {
+				w.Write([]byte("none"))
+				return
+			}
+			fmt.Fprintf(w, "user:%v", value)
+		case "/delete":
+			session.Delete("user")
+			w.Write([]byte("deleted"))
+		}
+	}))
+	first := serve(handler, http.MethodGet, "/set")
+	cookie := sessionCookie(first)
+	if cookie == nil {
+		t.Fatal("no session cookie")
+	}
+	if second := serve(handler, http.MethodGet, "/get", cookie); second.Body.String() != "user:alice" {
+		t.Fatalf("get = %q", second.Body.String())
+	}
+	if deleted := serve(handler, http.MethodGet, "/delete", cookie); deleted.Body.String() != "deleted" {
+		t.Fatalf("delete = %q", deleted.Body.String())
+	}
+	if after := serve(handler, http.MethodGet, "/get", cookie); after.Body.String() != "none" {
+		t.Fatalf("after delete = %q", after.Body.String())
+	}
+}
