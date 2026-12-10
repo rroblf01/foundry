@@ -1,0 +1,141 @@
+package migrations
+
+import (
+	"reflect"
+	"sort"
+
+	"github.com/rroblf01/foundry/orm"
+)
+
+// FieldFromSchema converts an ORM schema field into a migration field.
+func FieldFromSchema(field orm.SchemaField) FieldDef {
+	return FieldDef{
+		Name:       field.Name,
+		Column:     field.Column,
+		Type:       field.Type,
+		SQLType:    field.SQLType,
+		PrimaryKey: field.PrimaryKey,
+		Auto:       field.Auto,
+		Null:       field.Null,
+		Unique:     field.Unique,
+		HasDefault: field.HasDefault,
+		Default:    field.Default,
+		AutoNowAdd: field.AutoNowAdd,
+		AutoNow:    field.AutoNow,
+		MaxLength:  field.MaxLength,
+	}
+}
+
+// Detect compares the current models with the state reconstructed from
+// migration files and returns the operations needed to catch up.
+func Detect(current []orm.SchemaModel, state *State) []Operation {
+	var operations []Operation
+
+	currentByName := make(map[string]orm.SchemaModel, len(current))
+	for _, model := range current {
+		currentByName[model.Name] = model
+	}
+	stateByName := make(map[string]*ModelState, len(state.Models))
+	for _, model := range state.Models {
+		stateByName[model.Name] = model
+	}
+
+	var added, removed, renamed, altered []orm.SchemaModel
+	for name, model := range currentByName {
+		old, ok := stateByName[name]
+		if !ok {
+			added = append(added, model)
+			continue
+		}
+		if old.Table != model.Table {
+			renamed = append(renamed, model)
+		}
+		if changed(old, model) {
+			altered = append(altered, model)
+		}
+	}
+	for name, model := range stateByName {
+		if _, ok := currentByName[name]; !ok {
+			removed = append(removed, orm.SchemaModel{Name: model.Name, Table: model.Table})
+		}
+	}
+
+	sort.Slice(added, func(i, j int) bool { return added[i].Name < added[j].Name })
+	sort.Slice(removed, func(i, j int) bool { return removed[i].Name < removed[j].Name })
+	sort.Slice(renamed, func(i, j int) bool { return renamed[i].Name < renamed[j].Name })
+	sort.Slice(altered, func(i, j int) bool { return altered[i].Name < altered[j].Name })
+
+	for _, model := range added {
+		operations = append(operations, CreateModel{
+			Name:   model.Name,
+			Table:  model.Table,
+			Fields: fieldsFromSchema(model),
+		})
+	}
+	for _, model := range renamed {
+		operations = append(operations, RenameModel{
+			From:     model.Name,
+			To:       model.Name,
+			NewTable: model.Table,
+		})
+	}
+	for _, model := range altered {
+		operations = append(operations, fieldDiff(stateByName[model.Name], model)...)
+	}
+	for _, model := range removed {
+		operations = append(operations, DeleteModel{Name: model.Name})
+	}
+	return operations
+}
+
+func fieldsFromSchema(model orm.SchemaModel) []FieldDef {
+	fields := make([]FieldDef, 0, len(model.Fields))
+	for _, field := range model.Fields {
+		fields = append(fields, FieldFromSchema(field))
+	}
+	return fields
+}
+
+func changed(old *ModelState, current orm.SchemaModel) bool {
+	return len(fieldDiff(old, current)) > 0
+}
+
+func fieldDiff(old *ModelState, current orm.SchemaModel) []Operation {
+	var operations []Operation
+	currentByName := make(map[string]orm.SchemaField, len(current.Fields))
+	for _, field := range current.Fields {
+		currentByName[field.Name] = field
+	}
+	oldByName := make(map[string]FieldDef, len(old.Fields))
+	for _, field := range old.Fields {
+		oldByName[field.Name] = field
+	}
+
+	for _, field := range current.Fields {
+		def := FieldFromSchema(field)
+		previous, ok := oldByName[field.Name]
+		if !ok {
+			operations = append(operations, AddField{Model: current.Name, Field: def})
+			continue
+		}
+		if !sameField(previous, def) {
+			operations = append(operations, AlterField{Model: current.Name, Field: def})
+		}
+	}
+	for _, field := range old.Fields {
+		if _, ok := currentByName[field.Name]; !ok {
+			operations = append(operations, RemoveField{Model: current.Name, Field: field.Name})
+		}
+	}
+	return operations
+}
+
+func sameField(a, b FieldDef) bool {
+	return a.Column == b.Column &&
+		a.SQLType == b.SQLType &&
+		a.Null == b.Null &&
+		a.Unique == b.Unique &&
+		a.HasDefault == b.HasDefault &&
+		reflect.DeepEqual(a.Default, b.Default) &&
+		a.PrimaryKey == b.PrimaryKey
+}

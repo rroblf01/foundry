@@ -1,0 +1,249 @@
+package migrations
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/rroblf01/foundry/db"
+	"github.com/rroblf01/foundry/db/postgres"
+	"github.com/rroblf01/foundry/db/sqlite"
+	"github.com/rroblf01/foundry/orm"
+)
+
+type migUser struct {
+	orm.Model
+	Name   string `foundry:"CharField,max_length=100"`
+	Age    *int   `foundry:"IntegerField,null"`
+	Active bool   `foundry:"BooleanField,default=true"`
+}
+
+func (migUser) Meta() orm.Meta {
+	return orm.Meta{TableName: "mig_users", Ordering: []string{"id"}}
+}
+
+func init() {
+	_ = orm.TryRegister[migUser]()
+}
+
+func schemaUser(t *testing.T) orm.SchemaModel {
+	t.Helper()
+	for _, model := range orm.Schema() {
+		if model.Name == "migUser" {
+			return model
+		}
+	}
+	t.Fatal("migUser is not registered")
+	return orm.SchemaModel{}
+}
+
+func migrationSet(t *testing.T) []*Migration {
+	t.Helper()
+	model := schemaUser(t)
+	return []*Migration{
+		{
+			App:  "mig_test",
+			Name: "0001_initial",
+			Operations: []Operation{CreateModel{
+				Name:   model.Name,
+				Table:  model.Table,
+				Fields: fieldsFromSchema(model),
+			}},
+		},
+		{
+			App:  "mig_test",
+			Name: "0002_nickname",
+			Operations: []Operation{AddField{
+				Model: model.Name,
+				Field: FieldDef{Name: "Nickname", Column: "nickname", Type: "CharField", SQLType: "varchar(50)", Null: true},
+			}},
+		},
+		{
+			App:  "mig_test",
+			Name: "0003_rename_nickname",
+			Operations: []Operation{RenameField{
+				Model: model.Name, From: "Nickname", To: "Alias", NewColumn: "alias",
+			}},
+		},
+		{
+			App:  "mig_test",
+			Name: "0004_rename_model",
+			Operations: []Operation{RenameModel{
+				From: model.Name, To: "migUserRenamed", NewTable: "mig_users_renamed",
+			}},
+		},
+	}
+}
+
+func runMigrationScenario(t *testing.T, connection db.DB) {
+	t.Helper()
+	ctx := context.Background()
+	app := "mig_test"
+	model := schemaUser(t)
+	all := migrationSet(t)
+
+	cleanup := func() {
+		_, _ = connection.Exec(ctx, `DROP TABLE IF EXISTS mig_users`)
+		_, _ = connection.Exec(ctx, `DROP TABLE IF EXISTS mig_users_renamed`)
+		if err := ensureRecorder(ctx, connection); err == nil {
+			_, _ = connection.Exec(ctx,
+				"DELETE FROM foundry_migrations WHERE app = "+connection.Dialect().Placeholder(1), app)
+		}
+	}
+	cleanup()
+	t.Cleanup(cleanup)
+
+	applied, err := Apply(ctx, connection, all[:1])
+	if err != nil {
+		t.Fatalf("Apply initial: %v", err)
+	}
+	if len(applied) != 1 || applied[0] != app+".0001_initial" {
+		t.Fatalf("applied = %v", applied)
+	}
+
+	// The migrated table works through the ORM.
+	restore := orm.SetDatabase(connection)
+	user := migUser{Name: "alice", Age: ptr(30)}
+	err = orm.Create(ctx, &user)
+	if err == nil {
+		var count int64
+		count, err = orm.Objects[migUser]().Count(ctx)
+		if err == nil && count != 1 {
+			t.Errorf("count = %d", count)
+		}
+	}
+	restore()
+	if err != nil {
+		t.Fatalf("ORM after migration: %v", err)
+	}
+
+	// Applying again is a no-op.
+	if again, err := Apply(ctx, connection, all[:1]); err != nil || len(again) != 0 {
+		t.Fatalf("second apply = %v, %v", again, err)
+	}
+
+	// The autodetector agrees with the replayed state.
+	state, err := StateFrom(all[:1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ops := Detect([]orm.SchemaModel{model}, state); len(ops) != 0 {
+		t.Fatalf("unexpected detected changes: %v", ops)
+	}
+
+	// Later migrations run on top of the recorded ones.
+	if _, err := Apply(ctx, connection, all[:2]); err != nil {
+		t.Fatalf("Apply add field: %v", err)
+	}
+	if !columnExists(t, connection, model.Table, "nickname") {
+		t.Fatal("nickname column was not added")
+	}
+	if _, err := Apply(ctx, connection, all[:3]); err != nil {
+		t.Fatalf("Apply rename field: %v", err)
+	}
+	if !columnExists(t, connection, model.Table, "alias") {
+		t.Fatal("alias column was not created")
+	}
+	if _, err := Apply(ctx, connection, all[:4]); err != nil {
+		t.Fatalf("Apply rename model: %v", err)
+	}
+	if !tableExists(t, connection, "mig_users_renamed") {
+		t.Fatal("renamed table does not exist")
+	}
+
+	// A failing migration must not be recorded.
+	failing := &Migration{App: app, Name: "0005_broken", Operations: []Operation{RunSQL{SQL: "THIS IS NOT SQL"}}}
+	if _, err := Apply(ctx, connection, append(append([]*Migration{}, all...), failing)); err == nil {
+		t.Fatal("broken migration succeeded")
+	}
+	done, err := Applied(ctx, connection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, migration := range all {
+		if !done[app+"."+migration.Name] {
+			t.Errorf("migration %s was not recorded", migration.Name)
+		}
+	}
+	if done[app+".0005_broken"] {
+		t.Error("broken migration was recorded")
+	}
+
+	// Preview does not execute.
+	preview, err := Preview(connection, all[0])
+	if err != nil || len(preview) == 0 {
+		t.Fatalf("preview = %v, %v", preview, err)
+	}
+}
+
+func TestMigrationsPostgres(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("set TEST_DATABASE_URL to run PostgreSQL migration tests")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	pool, err := postgres.OpenDSN(ctx, dsn)
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	t.Cleanup(func() { pool.Close() })
+	runMigrationScenario(t, pool)
+}
+
+func TestMigrationsSQLite(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "migrations.db")
+	connection, err := sqlite.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { connection.Close() })
+	runMigrationScenario(t, connection)
+}
+
+func columnExists(t *testing.T, connection db.DB, table, column string) bool {
+	t.Helper()
+	if file, ok := connection.(*sqlite.DB); ok {
+		columns, err := file.Columns(table)
+		if err != nil {
+			return false
+		}
+		for _, candidate := range columns {
+			if candidate.Name == column {
+				return true
+			}
+		}
+		return false
+	}
+	rows, err := connection.Query(context.Background(),
+		"SELECT * FROM "+connection.Dialect().QuoteIdent(table)+" LIMIT 0")
+	if err != nil {
+		t.Fatalf("column lookup: %v", err)
+	}
+	defer rows.Close()
+	for _, candidate := range rows.Columns() {
+		if candidate == column {
+			return true
+		}
+	}
+	return false
+}
+
+func tableExists(t *testing.T, connection db.DB, table string) bool {
+	t.Helper()
+	if file, ok := connection.(*sqlite.DB); ok {
+		_, exists := file.Table(table)
+		return exists
+	}
+	rows, err := connection.Query(context.Background(),
+		"SELECT count(*) FROM "+connection.Dialect().QuoteIdent(table))
+	if err != nil {
+		return false
+	}
+	rows.Close()
+	return true
+}
+
+func ptr[T any](value T) *T { return &value }

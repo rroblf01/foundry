@@ -1,0 +1,301 @@
+// Package migrations implements Foundry's database migrations: an operation
+// IR, a recorder, an executor, autodetection and Go code generation.
+package migrations
+
+import (
+	"fmt"
+	"sort"
+	"sync"
+)
+
+// Dependency points at another migration that must run first.
+type Dependency struct {
+	App  string
+	Name string
+}
+
+// FieldDef describes one column inside a migration operation.
+type FieldDef struct {
+	Name       string
+	Column     string
+	Type       string
+	SQLType    string
+	PrimaryKey bool
+	Auto       bool
+	Null       bool
+	Unique     bool
+	HasDefault bool
+	Default    any
+	AutoNowAdd bool
+	AutoNow    bool
+	MaxLength  int
+}
+
+// ModelState is the in-memory schema of one model while migrations are
+// replayed.
+type ModelState struct {
+	Name   string
+	Table  string
+	Fields []FieldDef
+}
+
+// State is the schema reconstructed from a set of migrations.
+type State struct {
+	Models map[string]*ModelState
+}
+
+// NewState returns an empty schema state.
+func NewState() *State {
+	return &State{Models: make(map[string]*ModelState)}
+}
+
+// Apply replays operations into the state.
+func (s *State) Apply(operations []Operation) error {
+	for _, operation := range operations {
+		if err := operation.apply(s); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Operation is one schema change.
+type Operation interface {
+	apply(*State) error
+	Describe() string
+}
+
+// CreateModel creates a table.
+type CreateModel struct {
+	Name   string
+	Table  string
+	Fields []FieldDef
+}
+
+func (op CreateModel) Describe() string { return "CreateModel " + op.Name }
+
+func (op CreateModel) apply(state *State) error {
+	if _, exists := state.Models[op.Name]; exists {
+		return fmt.Errorf("migrations: model %s already exists", op.Name)
+	}
+	fields := append([]FieldDef(nil), op.Fields...)
+	state.Models[op.Name] = &ModelState{Name: op.Name, Table: op.Table, Fields: fields}
+	return nil
+}
+
+// DeleteModel drops a table.
+type DeleteModel struct {
+	Name string
+}
+
+func (op DeleteModel) Describe() string { return "DeleteModel " + op.Name }
+
+func (op DeleteModel) apply(state *State) error {
+	if _, exists := state.Models[op.Name]; !exists {
+		return fmt.Errorf("migrations: model %s does not exist", op.Name)
+	}
+	delete(state.Models, op.Name)
+	return nil
+}
+
+// AddField adds a column.
+type AddField struct {
+	Model string
+	Field FieldDef
+}
+
+func (op AddField) Describe() string { return "AddField " + op.Model + "." + op.Field.Name }
+
+func (op AddField) apply(state *State) error {
+	model, err := modelByName(state, op.Model)
+	if err != nil {
+		return err
+	}
+	model.Fields = append(model.Fields, op.Field)
+	return nil
+}
+
+// RemoveField removes a column.
+type RemoveField struct {
+	Model string
+	Field string
+}
+
+func (op RemoveField) Describe() string { return "RemoveField " + op.Model + "." + op.Field }
+
+func (op RemoveField) apply(state *State) error {
+	model, err := modelByName(state, op.Model)
+	if err != nil {
+		return err
+	}
+	filtered := model.Fields[:0]
+	for _, field := range model.Fields {
+		if field.Name != op.Field {
+			filtered = append(filtered, field)
+		}
+	}
+	model.Fields = filtered
+	return nil
+}
+
+// AlterField replaces a column definition.
+type AlterField struct {
+	Model string
+	Field FieldDef
+}
+
+func (op AlterField) Describe() string { return "AlterField " + op.Model + "." + op.Field.Name }
+
+func (op AlterField) apply(state *State) error {
+	model, err := modelByName(state, op.Model)
+	if err != nil {
+		return err
+	}
+	for i := range model.Fields {
+		if model.Fields[i].Name == op.Field.Name {
+			model.Fields[i] = op.Field
+			return nil
+		}
+	}
+	return fmt.Errorf("migrations: field %s.%s does not exist", op.Model, op.Field.Name)
+}
+
+// RenameModel renames a model and, optionally, its table.
+type RenameModel struct {
+	From     string
+	To       string
+	NewTable string
+}
+
+func (op RenameModel) Describe() string { return "RenameModel " + op.From + " -> " + op.To }
+
+func (op RenameModel) apply(state *State) error {
+	model, err := modelByName(state, op.From)
+	if err != nil {
+		return err
+	}
+	delete(state.Models, op.From)
+	model.Name = op.To
+	if op.NewTable != "" {
+		model.Table = op.NewTable
+	}
+	state.Models[op.To] = model
+	return nil
+}
+
+// RenameField renames a column.
+type RenameField struct {
+	Model     string
+	From      string
+	To        string
+	NewColumn string
+}
+
+func (op RenameField) Describe() string {
+	return "RenameField " + op.Model + "." + op.From + " -> " + op.To
+}
+
+func (op RenameField) apply(state *State) error {
+	model, err := modelByName(state, op.Model)
+	if err != nil {
+		return err
+	}
+	for i := range model.Fields {
+		if model.Fields[i].Name == op.From {
+			model.Fields[i].Name = op.To
+			if op.NewColumn != "" {
+				model.Fields[i].Column = op.NewColumn
+			}
+			return nil
+		}
+	}
+	return fmt.Errorf("migrations: field %s.%s does not exist", op.Model, op.From)
+}
+
+// RunSQL executes literal SQL. The SQL is trusted, generated by the developer.
+type RunSQL struct {
+	SQL string
+}
+
+func (op RunSQL) Describe() string { return "RunSQL" }
+
+func (op RunSQL) apply(*State) error { return nil }
+
+func modelByName(state *State, name string) (*ModelState, error) {
+	if model, ok := state.Models[name]; ok {
+		return model, nil
+	}
+	return nil, fmt.Errorf("migrations: model %s does not exist", name)
+}
+
+// Migration is one versioned set of operations.
+type Migration struct {
+	App          string
+	Name         string
+	Dependencies []Dependency
+	Operations   []Operation
+}
+
+var (
+	registryMu sync.RWMutex
+	registry   = make(map[string]*Migration)
+)
+
+func migrationKey(app, name string) string { return app + "." + name }
+
+// Register adds a migration to the global registry. Generated migration files
+// call it from an init function.
+func Register(app, name string, operations []Operation, dependencies ...Dependency) {
+	key := migrationKey(app, name)
+	registryMu.Lock()
+	defer registryMu.Unlock()
+	if _, exists := registry[key]; exists {
+		panic("migrations: duplicate migration " + key)
+	}
+	registry[key] = &Migration{
+		App:          app,
+		Name:         name,
+		Dependencies: dependencies,
+		Operations:   operations,
+	}
+}
+
+// All returns every registered migration sorted by app and name.
+func All() []*Migration {
+	registryMu.RLock()
+	defer registryMu.RUnlock()
+	out := make([]*Migration, 0, len(registry))
+	for _, migration := range registry {
+		out = append(out, migration)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].App != out[j].App {
+			return out[i].App < out[j].App
+		}
+		return out[i].Name < out[j].Name
+	})
+	return out
+}
+
+// ForApp returns the migrations of one application.
+func ForApp(app string) []*Migration {
+	all := All()
+	out := make([]*Migration, 0, len(all))
+	for _, migration := range all {
+		if migration.App == app {
+			out = append(out, migration)
+		}
+	}
+	return out
+}
+
+// StateFrom replays migrations into a schema state.
+func StateFrom(migrations []*Migration) (*State, error) {
+	state := NewState()
+	for _, migration := range migrations {
+		if err := state.Apply(migration.Operations); err != nil {
+			return nil, fmt.Errorf("%s.%s: %w", migration.App, migration.Name, err)
+		}
+	}
+	return state, nil
+}

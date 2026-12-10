@@ -86,6 +86,9 @@ type Tx struct {
 	done bool
 }
 
+// Dialect implements db.Tx.
+func (tx *Tx) Dialect() foundrydb.Dialect { return dialect{} }
+
 // Exec implements db.Tx.
 func (tx *Tx) Exec(ctx context.Context, query string, args ...any) (foundrydb.Result, error) {
 	if tx.done {

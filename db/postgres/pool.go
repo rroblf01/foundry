@@ -212,6 +212,8 @@ type tx struct {
 	done bool
 }
 
+func (t *tx) Dialect() db.Dialect { return dialect{} }
+
 func (t *tx) Query(ctx context.Context, query string, args ...any) (db.Rows, error) {
 	if t.done {
 		return nil, errors.New("postgres: transaction already finished")

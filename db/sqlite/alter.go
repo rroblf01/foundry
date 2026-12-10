@@ -1,0 +1,253 @@
+package sqlite
+
+import (
+	"context"
+	"fmt"
+	"strings"
+)
+
+// Alter operations used by the migration engine. Plain SQLite cannot express
+// most schema changes, so the engine rewrites the affected table instead.
+
+func (db *DB) writeTransaction(fn func() error) error {
+	db.writeMu.Lock()
+	defer db.writeMu.Unlock()
+	if err := db.checkOpen(); err != nil {
+		return err
+	}
+	if db.journal == nil {
+		if err := db.beginWrite(); err != nil {
+			return err
+		}
+		if err := fn(); err != nil {
+			_ = db.rollbackWrite()
+			return err
+		}
+		return db.commitWrite()
+	}
+	return fn()
+}
+
+// AddColumn appends a column to a table, filling existing rows with the
+// default value.
+func (db *DB) AddColumn(ctx context.Context, table, name, declType string, defaultValue any) error {
+	return db.writeTransaction(func() error {
+		return db.addColumn(table, name, declType, defaultValue)
+	})
+}
+
+// DropColumn removes a column and its values.
+func (db *DB) DropColumn(ctx context.Context, table, name string) error {
+	return db.writeTransaction(func() error { return db.dropColumn(table, name) })
+}
+
+// RenameColumn renames a column.
+func (db *DB) RenameColumn(ctx context.Context, table, from, to string) error {
+	return db.writeTransaction(func() error { return db.renameColumn(table, from, to) })
+}
+
+// RenameTable renames a table without moving its pages.
+func (db *DB) RenameTable(ctx context.Context, table, to string) error {
+	return db.writeTransaction(func() error { return db.renameTable(table, to) })
+}
+
+// AlterColumnType rewrites the declared type of a column. SQLite stores types
+// per value, so existing data does not need to change.
+func (db *DB) AlterColumnType(ctx context.Context, table, column, declType string) error {
+	return db.writeTransaction(func() error { return db.alterColumnType(table, column, declType) })
+}
+
+// Transaction-bound variants.
+
+func (tx *Tx) AddColumn(ctx context.Context, table, name, declType string, defaultValue any) error {
+	if tx.done {
+		return fmt.Errorf("sqlite: transaction already finished")
+	}
+	return tx.db.addColumn(table, name, declType, defaultValue)
+}
+
+func (tx *Tx) DropColumn(ctx context.Context, table, name string) error {
+	if tx.done {
+		return fmt.Errorf("sqlite: transaction already finished")
+	}
+	return tx.db.dropColumn(table, name)
+}
+
+func (tx *Tx) RenameColumn(ctx context.Context, table, from, to string) error {
+	if tx.done {
+		return fmt.Errorf("sqlite: transaction already finished")
+	}
+	return tx.db.renameColumn(table, from, to)
+}
+
+func (tx *Tx) RenameTable(ctx context.Context, table, to string) error {
+	if tx.done {
+		return fmt.Errorf("sqlite: transaction already finished")
+	}
+	return tx.db.renameTable(table, to)
+}
+
+func (tx *Tx) AlterColumnType(ctx context.Context, table, column, declType string) error {
+	if tx.done {
+		return fmt.Errorf("sqlite: transaction already finished")
+	}
+	return tx.db.alterColumnType(table, column, declType)
+}
+
+func (db *DB) addColumn(table, name, declType string, defaultValue any) error {
+	columns, err := db.Columns(table)
+	if err != nil {
+		return err
+	}
+	if findColumn(columns, name) >= 0 {
+		return fmt.Errorf("%w: column %s.%s already exists", ErrConstraint, table, name)
+	}
+	columns = append(columns, Column{Name: name, DeclType: declType})
+	rows, err := db.loadRawRows(table)
+	if err != nil {
+		return err
+	}
+	for i := range rows {
+		rows[i].values = append(rows[i].values, defaultValue)
+	}
+	root, err := db.tableRoot(table)
+	if err != nil {
+		return err
+	}
+	if err := db.rebuildTable(root, rows); err != nil {
+		return err
+	}
+	return db.setTableSQL(table, sanitizedCreateTable(table, columns))
+}
+
+func (db *DB) dropColumn(table, name string) error {
+	columns, err := db.Columns(table)
+	if err != nil {
+		return err
+	}
+	index := findColumn(columns, name)
+	if index < 0 {
+		return fmt.Errorf("%w: column %s.%s does not exist", ErrNoSuchTable, table, name)
+	}
+	columns = append(columns[:index], columns[index+1:]...)
+	rows, err := db.loadRawRows(table)
+	if err != nil {
+		return err
+	}
+	for i := range rows {
+		if index < len(rows[i].values) {
+			rows[i].values = append(rows[i].values[:index], rows[i].values[index+1:]...)
+		}
+	}
+	root, err := db.tableRoot(table)
+	if err != nil {
+		return err
+	}
+	if err := db.rebuildTable(root, rows); err != nil {
+		return err
+	}
+	return db.setTableSQL(table, sanitizedCreateTable(table, columns))
+}
+
+func (db *DB) renameColumn(table, from, to string) error {
+	columns, err := db.Columns(table)
+	if err != nil {
+		return err
+	}
+	index := findColumn(columns, from)
+	if index < 0 {
+		return fmt.Errorf("%w: column %s.%s does not exist", ErrNoSuchTable, table, from)
+	}
+	if findColumn(columns, to) >= 0 {
+		return fmt.Errorf("%w: column %s.%s already exists", ErrConstraint, table, to)
+	}
+	columns[index].Name = to
+	return db.setTableSQL(table, sanitizedCreateTable(table, columns))
+}
+
+func (db *DB) renameTable(table, to string) error {
+	if _, exists := db.Table(to); exists {
+		return fmt.Errorf("%w: %s", ErrTableExists, to)
+	}
+	columns, err := db.Columns(table)
+	if err != nil {
+		return err
+	}
+	rows, err := db.schemaRows()
+	if err != nil {
+		return err
+	}
+	found := false
+	for i := range rows {
+		values := rows[i].values
+		if len(values) < 5 {
+			continue
+		}
+		name, _ := values[1].(string)
+		tblName, _ := values[2].(string)
+		if tblName == table {
+			values[2] = to
+		}
+		if name == table {
+			values[1] = to
+			values[4] = sanitizedCreateTable(to, columns)
+			found = true
+		}
+		rows[i].values = values
+	}
+	if !found {
+		return fmt.Errorf("%w: %s", ErrNoSuchTable, table)
+	}
+	if err := db.rebuildTable(1, rows); err != nil {
+		return err
+	}
+	db.hdr.schemaCookie++
+	return db.reloadSchema()
+}
+
+func (db *DB) alterColumnType(table, column, declType string) error {
+	columns, err := db.Columns(table)
+	if err != nil {
+		return err
+	}
+	index := findColumn(columns, column)
+	if index < 0 {
+		return fmt.Errorf("%w: column %s.%s does not exist", ErrNoSuchTable, table, column)
+	}
+	columns[index].DeclType = declType
+	return db.setTableSQL(table, sanitizedCreateTable(table, columns))
+}
+
+func (db *DB) setTableSQL(table, sql string) error {
+	rows, err := db.schemaRows()
+	if err != nil {
+		return err
+	}
+	for i := range rows {
+		values := rows[i].values
+		if len(values) < 5 {
+			continue
+		}
+		name, _ := values[1].(string)
+		entryType, _ := values[0].(string)
+		if name == table && entryType == "table" {
+			values[4] = sql
+			rows[i].values = values
+			if err := db.rebuildTable(1, rows); err != nil {
+				return err
+			}
+			db.hdr.schemaCookie++
+			return db.reloadSchema()
+		}
+	}
+	return fmt.Errorf("%w: %s", ErrNoSuchTable, table)
+}
+
+func findColumn(columns []Column, name string) int {
+	for i, column := range columns {
+		if strings.EqualFold(column.Name, name) {
+			return i
+		}
+	}
+	return -1
+}

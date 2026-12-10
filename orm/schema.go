@@ -1,0 +1,93 @@
+package orm
+
+import (
+	"context"
+
+	"github.com/rroblf01/foundry/db"
+	"github.com/rroblf01/foundry/errs"
+)
+
+// SchemaField is a serialisable description of one model column.
+type SchemaField struct {
+	Name       string
+	Column     string
+	Type       string
+	SQLType    string
+	PrimaryKey bool
+	Auto       bool
+	Null       bool
+	Unique     bool
+	HasDefault bool
+	Default    any
+	AutoNowAdd bool
+	AutoNow    bool
+	MaxLength  int
+}
+
+// SchemaModel is a serialisable description of a registered model.
+type SchemaModel struct {
+	Name     string
+	Table    string
+	AppLabel string
+	Fields   []SchemaField
+}
+
+// Schema returns a snapshot of every registered model. Migration autodetection
+// compares this snapshot with the state reconstructed from migration files.
+func Schema() []SchemaModel {
+	registryMu.RLock()
+	metas := make([]*ModelMeta, 0, len(registry))
+	for _, meta := range registry {
+		metas = append(metas, meta)
+	}
+	registryMu.RUnlock()
+
+	out := make([]SchemaModel, 0, len(metas))
+	for _, meta := range metas {
+		model := SchemaModel{
+			Name:     meta.GoType.Name(),
+			Table:    meta.Table,
+			AppLabel: meta.AppLabel,
+		}
+		for _, field := range meta.Fields {
+			model.Fields = append(model.Fields, SchemaField{
+				Name:       field.GoName,
+				Column:     field.Column,
+				Type:       field.Type,
+				SQLType:    field.SQLType,
+				PrimaryKey: field.PrimaryKey,
+				Auto:       field.Auto,
+				Null:       field.Null,
+				Unique:     field.Unique,
+				HasDefault: field.HasDefault,
+				Default:    field.Default,
+				AutoNowAdd: field.AutoNowAdd,
+				AutoNow:    field.AutoNow,
+				MaxLength:  field.MaxLength,
+			})
+		}
+		out = append(out, model)
+	}
+	return out
+}
+
+// SetDatabase installs a database handle for every ORM call and returns a
+// function that restores the previous one. It is meant for tests, migrations
+// and embedding Foundry into an existing process.
+func SetDatabase(handle db.DB) func() {
+	previous := dbOverride
+	dbOverride = handle
+	return func() { dbOverride = previous }
+}
+
+// Connection returns the pool for a database alias, opening it on first use.
+func Connection(ctx context.Context, alias string) (db.DB, error) {
+	handle, err := database(ctx, alias)
+	if err != nil {
+		return nil, err
+	}
+	if pool, ok := handle.(db.DB); ok {
+		return pool, nil
+	}
+	return nil, errs.ImproperlyConfigured("foundry: the active connection is a transaction, not a pool")
+}

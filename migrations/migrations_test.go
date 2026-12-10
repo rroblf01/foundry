@@ -1,0 +1,194 @@
+package migrations
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/rroblf01/foundry/orm"
+)
+
+func sampleModels() []orm.SchemaModel {
+	return []orm.SchemaModel{{
+		Name:     "Post",
+		Table:    "blog_posts",
+		AppLabel: "blog",
+		Fields: []orm.SchemaField{
+			{Name: "ID", Column: "id", Type: "BigAutoField", SQLType: "bigserial", PrimaryKey: true, Auto: true},
+			{Name: "Title", Column: "title", Type: "CharField", SQLType: "varchar(200)", MaxLength: 200},
+			{Name: "Published", Column: "published", Type: "BooleanField", SQLType: "boolean", HasDefault: true, Default: true},
+		},
+	}}
+}
+
+func TestDetectAndState(t *testing.T) {
+	state := NewState()
+	current := sampleModels()
+
+	operations := Detect(current, state)
+	if len(operations) != 1 {
+		t.Fatalf("operations = %v", operations)
+	}
+	if _, ok := operations[0].(CreateModel); !ok {
+		t.Fatalf("operation = %T", operations[0])
+	}
+	if err := state.Apply(operations); err != nil {
+		t.Fatal(err)
+	}
+	if got := Detect(current, state); len(got) != 0 {
+		t.Fatalf("no changes expected, got %v", got)
+	}
+
+	// Add a field.
+	current[0].Fields = append(current[0].Fields, orm.SchemaField{
+		Name: "Slug", Column: "slug", Type: "SlugField", SQLType: "varchar(50)", Null: true,
+	})
+	operations = Detect(current, state)
+	if len(operations) != 1 {
+		t.Fatalf("add operations = %v", operations)
+	}
+	if _, ok := operations[0].(AddField); !ok {
+		t.Fatalf("operation = %T", operations[0])
+	}
+	if err := state.Apply(operations); err != nil {
+		t.Fatal(err)
+	}
+
+	// Change the type and nullability.
+	current[0].Fields[1].SQLType = "text"
+	current[0].Fields[1].Null = true
+	operations = Detect(current, state)
+	if len(operations) != 1 {
+		t.Fatalf("alter operations = %v", operations)
+	}
+	if _, ok := operations[0].(AlterField); !ok {
+		t.Fatalf("operation = %T", operations[0])
+	}
+	if err := state.Apply(operations); err != nil {
+		t.Fatal(err)
+	}
+
+	// Remove the added field.
+	current[0].Fields = current[0].Fields[:len(current[0].Fields)-1]
+	operations = Detect(current, state)
+	if len(operations) != 1 {
+		t.Fatalf("remove operations = %v", operations)
+	}
+	if _, ok := operations[0].(RemoveField); !ok {
+		t.Fatalf("operation = %T", operations[0])
+	}
+	if err := state.Apply(operations); err != nil {
+		t.Fatal(err)
+	}
+
+	// Rename the table.
+	current[0].Table = "blog_articles"
+	operations = Detect(current, state)
+	if len(operations) != 1 {
+		t.Fatalf("rename operations = %v", operations)
+	}
+	if rename, ok := operations[0].(RenameModel); !ok || rename.NewTable != "blog_articles" {
+		t.Fatalf("operation = %#v", operations[0])
+	}
+	if err := state.Apply(operations); err != nil {
+		t.Fatal(err)
+	}
+
+	// Remove the model.
+	operations = Detect(nil, state)
+	if len(operations) != 1 {
+		t.Fatalf("delete operations = %v", operations)
+	}
+	if _, ok := operations[0].(DeleteModel); !ok {
+		t.Fatalf("operation = %T", operations[0])
+	}
+}
+
+func TestStateOperations(t *testing.T) {
+	state := NewState()
+	op := CreateModel{Name: "User", Table: "users", Fields: []FieldDef{
+		{Name: "ID", Column: "id", SQLType: "bigserial", PrimaryKey: true},
+		{Name: "Name", Column: "name", SQLType: "text"},
+	}}
+	if err := state.Apply([]Operation{op}); err != nil {
+		t.Fatal(err)
+	}
+	if err := state.Apply([]Operation{AddField{Model: "User", Field: FieldDef{Name: "Age", Column: "age", SQLType: "integer", Null: true}}}); err != nil {
+		t.Fatal(err)
+	}
+	if len(state.Models["User"].Fields) != 3 {
+		t.Fatalf("fields = %v", state.Models["User"].Fields)
+	}
+	if err := state.Apply([]Operation{RenameField{Model: "User", From: "Age", To: "Years", NewColumn: "years"}}); err != nil {
+		t.Fatal(err)
+	}
+	if state.Models["User"].Fields[2].Column != "years" {
+		t.Fatalf("fields = %v", state.Models["User"].Fields)
+	}
+	if err := state.Apply([]Operation{RenameModel{From: "User", To: "Account", NewTable: "accounts"}}); err != nil {
+		t.Fatal(err)
+	}
+	if state.Models["Account"].Table != "accounts" {
+		t.Fatalf("models = %v", state.Models)
+	}
+	if err := state.Apply([]Operation{RemoveField{Model: "Account", Field: "Years"}}); err != nil {
+		t.Fatal(err)
+	}
+	if len(state.Models["Account"].Fields) != 2 {
+		t.Fatalf("fields = %v", state.Models["Account"].Fields)
+	}
+	if err := state.Apply([]Operation{DeleteModel{Name: "Account"}}); err != nil {
+		t.Fatal(err)
+	}
+	if len(state.Models) != 0 {
+		t.Fatalf("models = %v", state.Models)
+	}
+}
+
+func TestGenerate(t *testing.T) {
+	operations := Detect(sampleModels(), NewState())
+	source, err := Generate("blog", "0001_initial", operations)
+	if err != nil {
+		t.Fatalf("Generate: %v", err)
+	}
+	text := string(source)
+	for _, want := range []string{
+		"package migrations",
+		`migrations.Register("blog", "0001_initial"`,
+		"migrations.CreateModel{",
+		`Name: "Post", Table: "blog_posts"`,
+		"Default: true",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("generated source missing %q:\n%s", want, text)
+		}
+	}
+
+	dir := t.TempDir()
+	path, err := WriteFile(dir, "0001_initial.go", source)
+	if err != nil {
+		t.Fatalf("WriteFile: %v", err)
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Errorf("migration file was not written: %v", err)
+	}
+	if filepath.Base(path) != "0001_initial.go" {
+		t.Errorf("path = %s", path)
+	}
+}
+
+func TestNextName(t *testing.T) {
+	app := "migrations_next_name_test"
+	if got := NextName(app); got != "0001_initial" {
+		t.Fatalf("first name = %q", got)
+	}
+	Register(app, "0001_initial", nil)
+	if got := NextName(app); got != "0002_auto" {
+		t.Fatalf("second name = %q", got)
+	}
+	Register(app, "0002_auto", nil)
+	if got := NextName(app); got != "0003_auto" {
+		t.Fatalf("third name = %q", got)
+	}
+}

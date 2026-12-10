@@ -60,6 +60,9 @@ type Tx interface {
 
 	// Rollback discards the transaction's changes.
 	Rollback(ctx context.Context) error
+
+	// Dialect reports the SQL dialect used inside the transaction.
+	Dialect() Dialect
 }
 
 // DB is a database handle: a connection pool plus a dialect.
