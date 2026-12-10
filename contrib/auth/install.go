@@ -1,0 +1,69 @@
+package auth
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/rroblf01/foundry/db"
+)
+
+// Install creates the auth tables when they do not exist. Projects normally do
+// this through migrations; the function keeps auth usable in tests and small
+// embedded deployments.
+func Install(ctx context.Context, connection db.DB) error {
+	sqlite := strings.EqualFold(connection.Dialect().Name(), "sqlite")
+	id := "BIGSERIAL PRIMARY KEY"
+	boolType := "BOOLEAN"
+	timestamp := "TIMESTAMPTZ"
+	intType := "BIGINT"
+	if sqlite {
+		id = "INTEGER PRIMARY KEY"
+		boolType = "INTEGER"
+		timestamp = "TEXT"
+		intType = "INTEGER"
+	}
+	statements := []string{
+		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS auth_user (
+			id %s,
+			username TEXT NOT NULL,
+			password TEXT NOT NULL,
+			email TEXT NOT NULL,
+			first_name TEXT NOT NULL,
+			last_name TEXT NOT NULL,
+			is_staff %s NOT NULL,
+			is_active %s NOT NULL,
+			is_superuser %s NOT NULL,
+			date_joined %s NOT NULL,
+			last_login %s
+		)`, id, boolType, boolType, boolType, timestamp, timestamp),
+		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS auth_group (
+			id %s,
+			name TEXT NOT NULL
+		)`, id),
+		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS auth_permission (
+			id %s,
+			app_label TEXT NOT NULL,
+			codename TEXT NOT NULL,
+			name TEXT NOT NULL
+		)`, id),
+		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS auth_user_groups (
+			user_id %s NOT NULL,
+			group_id %s NOT NULL
+		)`, intType, intType),
+		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS auth_group_permissions (
+			group_id %s NOT NULL,
+			permission_id %s NOT NULL
+		)`, intType, intType),
+		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS auth_user_user_permissions (
+			user_id %s NOT NULL,
+			permission_id %s NOT NULL
+		)`, intType, intType),
+	}
+	for _, statement := range statements {
+		if _, err := connection.Exec(ctx, statement); err != nil {
+			return fmt.Errorf("auth: install: %w", err)
+		}
+	}
+	return nil
+}

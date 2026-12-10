@@ -1,0 +1,137 @@
+package auth
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/url"
+	"strconv"
+
+	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/sessions"
+	"github.com/rroblf01/foundry/web"
+)
+
+// SessionKey is the session entry holding the authenticated user id.
+const SessionKey = "_auth_user_id"
+
+// LoginURL is where LoginRequired sends anonymous users.
+var LoginURL = "/accounts/login/"
+
+type userContextKey struct{}
+
+// Login stores the user id in the session.
+func Login(w http.ResponseWriter, r *web.Request, user *User) error {
+	session := sessions.FromContext(r.Request)
+	if session == nil {
+		return errors.New("auth: session middleware is required for login")
+	}
+	session.Set(SessionKey, UserIDString(user.ID))
+	return nil
+}
+
+// Logout removes the authenticated user from the session.
+func Logout(w http.ResponseWriter, r *web.Request) {
+	if session := sessions.FromContext(r.Request); session != nil {
+		session.Delete(SessionKey)
+	}
+}
+
+func loadUser(r *http.Request) *User {
+	session := sessions.FromContext(r)
+	if session == nil {
+		return nil
+	}
+	raw, ok := session.Get(SessionKey)
+	if !ok {
+		return nil
+	}
+	id, err := strconv.ParseInt(toString(raw), 10, 64)
+	if err != nil || id <= 0 {
+		return nil
+	}
+	user, err := orm.Objects[User]().Filter("ID", id).First(r.Context())
+	if err != nil {
+		return nil
+	}
+	if !user.IsActive {
+		return nil
+	}
+	return user
+}
+
+func toString(value any) string {
+	switch typed := value.(type) {
+	case string:
+		return typed
+	case int64:
+		return strconv.FormatInt(typed, 10)
+	case float64:
+		return strconv.FormatInt(int64(typed), 10)
+	}
+	return ""
+}
+
+// Middleware loads the authenticated user and attaches it to the request.
+func Middleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		user := loadUser(r)
+		ctx := context.WithValue(r.Context(), userContextKey{}, user)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+// CurrentUser returns the authenticated user, if any.
+func CurrentUser(r *web.Request) (*User, bool) {
+	if r == nil || r.Request == nil {
+		return nil, false
+	}
+	if user, ok := r.Context().Value(userContextKey{}).(*User); ok {
+		return user, user != nil
+	}
+	user := loadUser(r.Request)
+	return user, user != nil
+}
+
+// LoginRequired wraps a view so that anonymous users are redirected to the
+// login page with a next parameter.
+func LoginRequired(next web.Handler) web.Handler {
+	return func(w http.ResponseWriter, r *web.Request) {
+		if _, ok := CurrentUser(r); ok {
+			next(w, r)
+			return
+		}
+		target := r.URL.RequestURI()
+		http.Redirect(w, r.Request, LoginURL+"?next="+url.QueryEscape(target), http.StatusFound)
+	}
+}
+
+// PermissionRequired wraps a view so that users without the permission get a
+// 403 (and anonymous users are redirected to login).
+func PermissionRequired(codename string, next web.Handler) web.Handler {
+	return func(w http.ResponseWriter, r *web.Request) {
+		user, ok := CurrentUser(r)
+		if !ok {
+			target := r.URL.RequestURI()
+			http.Redirect(w, r.Request, LoginURL+"?next="+url.QueryEscape(target), http.StatusFound)
+			return
+		}
+		allowed, err := user.HasPerm(r.Context(), codename)
+		if err != nil {
+			web.ServerError(w, r, err)
+			return
+		}
+		if !allowed {
+			web.PermissionDenied(w, r)
+			return
+		}
+		next(w, r)
+	}
+}
+
+// HasPermission is a convenience wrapper around User.HasPerm that treats
+// lookup errors as a denial.
+func HasPermission(user *User, ctx context.Context, codename string) bool {
+	allowed, err := user.HasPerm(ctx, codename)
+	return err == nil && allowed
+}

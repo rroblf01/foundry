@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/rroblf01/foundry/conf"
+	"github.com/rroblf01/foundry/contrib/auth"
 	"github.com/rroblf01/foundry/csrf"
 	"github.com/rroblf01/foundry/messages"
 	"github.com/rroblf01/foundry/sessions"
@@ -39,6 +40,14 @@ func (Messages) Process(next http.Handler) http.Handler {
 	return messages.Middleware(next)
 }
 
+// Authentication attaches the logged-in user to the request.
+type Authentication struct{}
+
+// Process implements conf.Middleware.
+func (Authentication) Process(next http.Handler) http.Handler {
+	return auth.Middleware(next)
+}
+
 // Security adds conservative security headers.
 type Security struct{}
 
@@ -57,4 +66,5 @@ var (
 	_ conf.Middleware = Session{}
 	_ conf.Middleware = Messages{}
 	_ conf.Middleware = Security{}
+	_ conf.Middleware = Authentication{}
 )
