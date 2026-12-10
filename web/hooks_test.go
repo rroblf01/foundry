@@ -1,0 +1,112 @@
+package web
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func TestHooksRequestShortCircuitAndResponse(t *testing.T) {
+	handlerCalled := false
+	hooks := Hooks{
+		Request: func(r *http.Request) *HookResponse {
+			r.Header.Set("X-Seen", "request")
+			response := NewHookResponse()
+			response.Header().Set("X-Short", "yes")
+			response.WriteHeader(http.StatusAccepted)
+			response.Write([]byte("short"))
+			return response
+		},
+		Response: func(r *http.Request, response *HookResponse) {
+			response.Header().Set("X-Response", r.Header.Get("X-Seen"))
+			response.Body.WriteString("+hook")
+		},
+	}
+	recorder := httptest.NewRecorder()
+	hooks.Process(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		handlerCalled = true
+	})).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
+	if handlerCalled {
+		t.Fatal("handler ran after a short-circuit")
+	}
+	if recorder.Code != http.StatusAccepted || recorder.Body.String() != "short+hook" {
+		t.Fatalf("response = %d %q", recorder.Code, recorder.Body.String())
+	}
+	if recorder.Header().Get("X-Short") != "yes" || recorder.Header().Get("X-Response") != "request" {
+		t.Fatalf("headers = %v", recorder.Header())
+	}
+}
+
+func TestHooksResponseCanModify(t *testing.T) {
+	hooks := Hooks{Response: func(_ *http.Request, response *HookResponse) {
+		if response.Status != http.StatusCreated {
+			t.Errorf("hook saw status %d", response.Status)
+		}
+		if response.Body.String() != "created" {
+			t.Errorf("hook saw body %q", response.Body.String())
+		}
+		response.Status = http.StatusTeapot
+		response.Header().Set("X-Modified", "yes")
+		response.Body.WriteString("-modified")
+	}}
+	recorder := httptest.NewRecorder()
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Original", "yes")
+		w.WriteHeader(http.StatusCreated)
+		w.Write([]byte("created"))
+	})
+	hooks.Process(handler).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
+	if recorder.Code != http.StatusTeapot || recorder.Body.String() != "created-modified" {
+		t.Fatalf("response = %d %q", recorder.Code, recorder.Body.String())
+	}
+	if recorder.Header().Get("X-Original") != "yes" || recorder.Header().Get("X-Modified") != "yes" {
+		t.Fatalf("headers = %v", recorder.Header())
+	}
+}
+
+func TestHooksException(t *testing.T) {
+	hooks := Hooks{Exception: func(_ *http.Request, value any) *HookResponse {
+		response := NewHookResponse()
+		response.WriteHeader(http.StatusInternalServerError)
+		fmt.Fprintf(response, "handled: %v", value)
+		return response
+	}}
+	recorder := httptest.NewRecorder()
+	handler := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		panic("boom")
+	})
+	hooks.Process(handler).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
+	if recorder.Code != http.StatusInternalServerError || !strings.Contains(recorder.Body.String(), "handled: boom") {
+		t.Fatalf("response = %d %q", recorder.Code, recorder.Body.String())
+	}
+}
+
+func TestHooksExceptionUnhandledPanics(t *testing.T) {
+	for _, hooks := range []Hooks{
+		{},
+		{Exception: func(*http.Request, any) *HookResponse { return nil }},
+	} {
+		func() {
+			defer func() {
+				if recovered := recover(); recovered != "boom" {
+					t.Errorf("panic = %v", recovered)
+				}
+			}()
+			hooks.Process(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+				panic("boom")
+			})).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
+		}()
+	}
+}
+
+func TestHooksPassThroughAndDefaultStatus(t *testing.T) {
+	recorder := httptest.NewRecorder()
+	Hooks{}.Process(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Write([]byte("ok"))
+	})).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
+	if recorder.Code != http.StatusOK || recorder.Body.String() != "ok" {
+		t.Fatalf("response = %d %q", recorder.Code, recorder.Body.String())
+	}
+}

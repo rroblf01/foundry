@@ -37,6 +37,12 @@ type (
 	// MiddlewareFunc adapts a function to the Middleware interface.
 	MiddlewareFunc = conf.MiddlewareFunc
 
+	// Hooks adapts Django-style request/response/exception hooks.
+	Hooks = web.Hooks
+
+	// HookResponse is a buffered response for Hooks.
+	HookResponse = web.HookResponse
+
 	// AppConfig describes an installed application.
 	AppConfig = apps.Config
 
@@ -132,6 +138,9 @@ var (
 )
 
 // NewValidationError returns a *ValidationError with one non-field message.
+// NewHookResponse returns an empty buffered hook response.
+func NewHookResponse() *HookResponse { return web.NewHookResponse() }
+
 func NewValidationError(format string, args ...any) *ValidationError {
 	return errs.NewValidationError(format, args...)
 }

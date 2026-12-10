@@ -158,13 +158,14 @@ Implemented: password hashing, CSRF, session cookies, permission checks,
 safe redirects, system checks, test client, security middleware (HSTS,
 SSL redirect, nosniff, frame options, referrer policy and CSP),
 gettext-style i18n catalogs with locale negotiation middleware, localized
-date/time/number formatting and timezone utilities, and Django-style test
+date/time/number formatting, timezone utilities, Django-style test
 environments (`testcase`) with isolated SQLite/PostgreSQL schemas, automatic
-model schema, fixture loading and transaction rollback.
+model schema, fixture loading and transaction rollback, and Django-style
+request/response/exception middleware hooks.
 
-Missing/divergent: request/response middleware parity, locale-specific plural
-formulas beyond the current catalog/plural subset, and broader locale data
-beyond the built-in en/es/fr/de formats.
+Missing/divergent: `process_view`/template-response hooks, streaming-aware
+middleware, locale-specific plural formulas beyond the current catalog/plural
+subset, and broader locale data beyond the built-in en/es/fr/de formats.
 
 ## Recently closed gaps
 

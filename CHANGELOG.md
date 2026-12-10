@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `web.Hooks` (aliased as `foundry.Hooks`) with Django-style request,
+  response and exception hooks. Responses are buffered so status, headers and
+  body can be modified; short-circuits and handled panics are supported.
 - Add admin `AutocompleteFields` for FK and M2M relations with a JSON search
   endpoint, related-admin `SearchFields` validation, hidden inputs for normal
   form validation and selected-label rendering. Unbound forms no longer
