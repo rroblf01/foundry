@@ -18,7 +18,7 @@ type pager struct {
 }
 
 func openPager(path string) (*pager, error) {
-	file, err := os.Open(path)
+	file, err := os.OpenFile(path, os.O_RDWR, 0o600)
 	if err != nil {
 		return nil, err
 	}
@@ -83,6 +83,55 @@ func (p *pager) page(number uint32) ([]byte, error) {
 	}
 	p.mu.Unlock()
 	return buffer, nil
+}
+
+// writePage replaces a page and updates the in-memory cache.
+func (p *pager) writePage(number uint32, data []byte) error {
+	if number == 0 {
+		return fmt.Errorf("%w: page 0 does not exist", ErrCorrupt)
+	}
+	if len(data) != p.h.PageSize {
+		return fmt.Errorf("%w: page %d has %d bytes, want %d", ErrCorrupt, number, len(data), p.h.PageSize)
+	}
+	offset := int64(number-1) * int64(p.h.PageSize)
+	if _, err := p.file.WriteAt(data, offset); err != nil {
+		return err
+	}
+	if end := offset + int64(len(data)); end > p.size {
+		p.size = end
+	}
+	p.mu.Lock()
+	p.cache[number] = append([]byte(nil), data...)
+	p.mu.Unlock()
+	return nil
+}
+
+// appendPage adds a page at the end of the file and returns its number.
+func (p *pager) appendPage(data []byte) (uint32, error) {
+	number := p.pageCount() + 1
+	if err := p.writePage(number, data); err != nil {
+		return 0, err
+	}
+	return number, nil
+}
+
+func (p *pager) sync() error {
+	return p.file.Sync()
+}
+
+func (p *pager) truncate(pages uint32) error {
+	if pages == 0 {
+		pages = 1
+	}
+	size := int64(pages) * int64(p.h.PageSize)
+	if err := p.file.Truncate(size); err != nil {
+		return err
+	}
+	p.size = size
+	p.mu.Lock()
+	p.cache = make(map[uint32][]byte)
+	p.mu.Unlock()
+	return nil
 }
 
 func (p *pager) close() error {

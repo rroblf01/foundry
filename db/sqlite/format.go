@@ -96,6 +96,18 @@ func parseHeader(b []byte) (header, error) {
 	return h, nil
 }
 
+func put16(b []byte, value uint16) {
+	if len(b) >= 2 {
+		binary.BigEndian.PutUint16(b, value)
+	}
+}
+
+func put32(b []byte, value uint32) {
+	if len(b) >= 4 {
+		binary.BigEndian.PutUint32(b, value)
+	}
+}
+
 func be16(b []byte) uint16 {
 	if len(b) < 2 {
 		return 0

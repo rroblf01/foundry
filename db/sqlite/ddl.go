@@ -1,0 +1,174 @@
+package sqlite
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+)
+
+// ErrNoSuchTable reports an operation on a table that does not exist.
+var ErrNoSuchTable = errors.New("sqlite: no such table")
+
+// ErrTableExists reports CREATE TABLE for an existing table without IF NOT
+// EXISTS.
+var ErrTableExists = errors.New("sqlite: table already exists")
+
+// ErrNotSupported reports a statement the engine does not implement yet.
+var ErrNotSupported = errors.New("sqlite: statement not supported yet")
+
+func quoteIdent(name string) string {
+	return `"` + strings.ReplaceAll(name, `"`, `""`) + `"`
+}
+
+// createTable adds a table to the schema and allocates its empty root page.
+func (db *DB) createTable(name string, columns []Column, ifNotExists bool) error {
+	if _, exists := db.Table(name); exists {
+		if ifNotExists {
+			return nil
+		}
+		return fmt.Errorf("%w: %s", ErrTableExists, name)
+	}
+	if len(columns) == 0 {
+		return fmt.Errorf("%w: table %s has no columns", ErrInvalidFormat, name)
+	}
+	root, err := db.allocatePage()
+	if err != nil {
+		return err
+	}
+	builder := newPageBuilder(db.p.h.PageSize, db.p.h.Reserved, 0, pageLeafTable)
+	if err := db.writePage(root, builder.finish(0)); err != nil {
+		return err
+	}
+
+	schema, err := db.schemaRows()
+	if err != nil {
+		return err
+	}
+	var maxRowid int64
+	for _, row := range schema {
+		if row.rowid > maxRowid {
+			maxRowid = row.rowid
+		}
+	}
+	sql := sanitizedCreateTable(name, columns)
+	schema = append(schema, tableRow{
+		rowid: maxRowid + 1,
+		values: []any{
+			"table",
+			name,
+			name,
+			int64(root),
+			sql,
+		},
+	})
+	if err := db.rebuildTable(1, schema); err != nil {
+		return err
+	}
+	db.hdr.schemaCookie++
+	if err := db.reloadSchema(); err != nil {
+		return err
+	}
+	return nil
+}
+
+func sanitizedCreateTable(name string, columns []Column) string {
+	parts := make([]string, 0, len(columns))
+	for _, column := range columns {
+		part := quoteIdent(column.Name)
+		if declType := strings.TrimSpace(column.DeclType); declType != "" {
+			part += " " + declType
+		}
+		if column.PrimaryKey {
+			part += " PRIMARY KEY"
+		}
+		parts = append(parts, part)
+	}
+	return fmt.Sprintf("CREATE TABLE %s (%s)", quoteIdent(name), strings.Join(parts, ", "))
+}
+
+func (db *DB) dropTable(name string, ifExists bool) error {
+	table, exists := db.Table(name)
+	if !exists {
+		if ifExists {
+			return nil
+		}
+		return fmt.Errorf("%w: %s", ErrNoSuchTable, name)
+	}
+	schema, err := db.schemaRows()
+	if err != nil {
+		return err
+	}
+	kept := make([]tableRow, 0, len(schema))
+	for _, row := range schema {
+		if len(row.values) >= 3 {
+			tblName, _ := row.values[2].(string)
+			if tblName == name {
+				continue
+			}
+		}
+		kept = append(kept, row)
+	}
+	pages, err := db.collectTablePages(table.RootPage)
+	if err != nil {
+		return err
+	}
+	if err := db.rebuildTable(1, kept); err != nil {
+		return err
+	}
+	for page := range pages {
+		if err := db.freePage(page); err != nil {
+			return err
+		}
+	}
+	db.hdr.schemaCookie++
+	return db.reloadSchema()
+}
+
+func (db *DB) schemaRows() ([]tableRow, error) {
+	var rows []tableRow
+	err := db.ScanRoot(1, func(rowid int64, values []any) error {
+		rows = append(rows, tableRow{rowid: rowid, values: append([]any(nil), values...)})
+		return nil
+	})
+	return rows, err
+}
+
+func (db *DB) reloadSchema() error {
+	db.mu.Lock()
+	db.tables = nil
+	db.columns = make(map[string][]Column)
+	db.mu.Unlock()
+	return db.loadSchema()
+}
+
+// tableRoot finds the root page of a table.
+func (db *DB) tableRoot(name string) (uint32, error) {
+	table, ok := db.Table(name)
+	if !ok {
+		return 0, fmt.Errorf("%w: %s", ErrNoSuchTable, name)
+	}
+	return table.RootPage, nil
+}
+
+// loadRawRows reads a table without substituting INTEGER PRIMARY KEY values.
+func (db *DB) loadRawRows(name string) ([]tableRow, error) {
+	root, err := db.tableRoot(name)
+	if err != nil {
+		return nil, err
+	}
+	var rows []tableRow
+	err = db.ScanRoot(root, func(rowid int64, values []any) error {
+		rows = append(rows, tableRow{rowid: rowid, values: append([]any(nil), values...)})
+		return nil
+	})
+	return rows, err
+}
+
+func findIntPrimaryKey(columns []Column) int {
+	for i, column := range columns {
+		if column.PrimaryKey && strings.Contains(strings.ToUpper(column.DeclType), "INT") {
+			return i
+		}
+	}
+	return -1
+}

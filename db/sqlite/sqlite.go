@@ -39,14 +39,36 @@ type Column struct {
 // it can inspect the schema and scan every table without SQLite itself.
 type DB struct {
 	p       *pager
+	path    string
 	tables  []Table
 	columns map[string][]Column
 	mu      sync.Mutex
+	writeMu sync.Mutex
 	closed  bool
+
+	hdr     headerState
+	journal *journal
 }
 
-// Open opens a SQLite database file for reading.
+// Open opens a SQLite database file for reading and writing, creating an
+// empty database when the file does not exist.
 func Open(path string) (*DB, error) {
+	info, statErr := os.Stat(path)
+	switch {
+	case os.IsNotExist(statErr):
+		if err := createEmptyDatabase(path); err != nil {
+			return nil, err
+		}
+	case statErr != nil:
+		return nil, statErr
+	case info.Size() == 0:
+		if err := createEmptyDatabase(path); err != nil {
+			return nil, err
+		}
+	}
+	if err := recoverHotJournal(path); err != nil {
+		return nil, err
+	}
 	p, err := openPager(path)
 	if err != nil {
 		return nil, err
@@ -59,6 +81,7 @@ func Open(path string) (*DB, error) {
 	}
 	db := &DB{
 		p:       p,
+		path:    path,
 		columns: make(map[string][]Column),
 	}
 	if err := db.loadSchema(); err != nil {
@@ -68,12 +91,16 @@ func Open(path string) (*DB, error) {
 	return db, nil
 }
 
-// Close releases the file handle. It is safe to call more than once.
+// Close releases the file handle. An open transaction is rolled back. It is
+// safe to call more than once.
 func (db *DB) Close() error {
 	db.mu.Lock()
 	defer db.mu.Unlock()
 	if db.closed {
 		return nil
+	}
+	if db.journal != nil {
+		_ = db.rollbackWrite()
 	}
 	db.closed = true
 	return db.p.close()
@@ -139,7 +166,23 @@ func (db *DB) ScanTable(name string, fn func(rowid int64, values []any) error) e
 	if strings.Contains(strings.ToUpper(table.SQL), "WITHOUT ROWID") {
 		return fmt.Errorf("%w: %s", ErrWithoutRowID, name)
 	}
-	return db.walkPage(table.RootPage, fn)
+	// SQLite stores NULL in the record for INTEGER PRIMARY KEY columns and
+	// derives the value from the rowid. Reflect that to callers.
+	ipk := -1
+	if columns, err := db.Columns(name); err == nil {
+		for i, column := range columns {
+			if column.PrimaryKey && strings.Contains(strings.ToUpper(column.DeclType), "INT") {
+				ipk = i
+				break
+			}
+		}
+	}
+	return db.walkPage(table.RootPage, func(rowid int64, values []any) error {
+		if ipk >= 0 && ipk < len(values) && values[ipk] == nil {
+			values[ipk] = rowid
+		}
+		return fn(rowid, values)
+	})
 }
 
 // ScanRoot scans any table B-tree by root page. It is useful for internal
@@ -170,4 +213,42 @@ func (db *DB) loadSchema() error {
 		})
 		return nil
 	})
+}
+
+// createEmptyDatabase writes a fresh, empty SQLite database with the default
+// 4096-byte page size.
+func createEmptyDatabase(path string) error {
+	const pageSize = 4096
+	page := make([]byte, pageSize)
+	copy(page[0:16], fileMagic)
+	put16(page[16:18], pageSize)
+	page[18] = 1 // legacy rollback journal
+	page[19] = 1
+	page[20] = 0
+	page[21] = 64
+	page[22] = 32
+	page[23] = 32
+	put32(page[24:28], 1) // change counter
+	put32(page[28:32], 1) // database size in pages
+	put32(page[40:44], 0) // schema cookie
+	put32(page[44:48], 4) // schema format
+	put32(page[56:60], 1) // UTF-8
+	put32(page[92:96], 1) // version-valid-for
+	put32(page[96:100], 3046000)
+
+	// B-tree header of page 1 starts after the database header.
+	const base = headerSize
+	page[base] = pageLeafTable
+	put16(page[base+3:], 0)
+	put16(page[base+5:], pageSize)
+
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_TRUNC|os.O_RDWR, 0o600)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	if _, err := file.Write(page); err != nil {
+		return err
+	}
+	return file.Sync()
 }

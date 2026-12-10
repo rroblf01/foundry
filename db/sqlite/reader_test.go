@@ -315,8 +315,17 @@ func TestOpenErrors(t *testing.T) {
 		t.Error("Open accepted a truncated file")
 	}
 
-	if _, err := Open(filepath.Join(dir, "missing.db")); err == nil {
-		t.Error("Open accepted a missing file")
+	// Missing files are created as empty databases, mirroring SQLite.
+	created := filepath.Join(dir, "created.db")
+	createdDB, err := Open(created)
+	if err != nil {
+		t.Fatalf("Open(missing) = %v, want a new database", err)
+	}
+	if err := createdDB.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(created); err != nil {
+		t.Errorf("database was not created: %v", err)
 	}
 }
 

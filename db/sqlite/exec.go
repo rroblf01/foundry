@@ -1,0 +1,386 @@
+package sqlite
+
+import (
+	"fmt"
+	"math"
+	"strings"
+
+	foundrydb "github.com/rroblf01/foundry/db"
+)
+
+func (db *DB) execute(query string, args []any) (foundrydb.Result, error) {
+	parsed, err := parseSQL(query)
+	if err != nil {
+		return foundrydb.Result{}, err
+	}
+	switch statement := parsed.(type) {
+	case *createTableStmt:
+		if err := db.createTable(statement.name, statement.columns, statement.ifNotExists); err != nil {
+			return foundrydb.Result{}, err
+		}
+		return foundrydb.Result{}, nil
+
+	case *dropTableStmt:
+		if err := db.dropTable(statement.name, statement.ifExists); err != nil {
+			return foundrydb.Result{}, err
+		}
+		return foundrydb.Result{}, nil
+
+	case *insertStmt:
+		tuples := make([][]any, 0, len(statement.tuples))
+		for i, tuple := range statement.tuples {
+			values := make([]any, len(tuple))
+			for j, expr := range tuple {
+				value, err := evalSQLExpr(expr, nil, args)
+				if err != nil {
+					return foundrydb.Result{}, fmt.Errorf("insert row %d: %w", i+1, err)
+				}
+				values[j] = value
+			}
+			tuples = append(tuples, values)
+		}
+		last, err := db.insertRows(statement.table, statement.columns, tuples)
+		if err != nil {
+			return foundrydb.Result{}, err
+		}
+		return foundrydb.Result{RowsAffected: int64(len(tuples)), LastInsertID: last}, nil
+
+	case *updateStmt:
+		columns, err := db.Columns(statement.table)
+		if err != nil {
+			return foundrydb.Result{}, err
+		}
+		index := make(map[string]int, len(columns))
+		for i, column := range columns {
+			index[strings.ToLower(column.Name)] = i
+		}
+		sets := make([]assignment, 0, len(statement.sets))
+		for _, item := range statement.sets {
+			position, ok := index[strings.ToLower(item.column)]
+			if !ok {
+				return foundrydb.Result{}, fmt.Errorf("%w: %s", ErrNoSuchTable, item.column)
+			}
+			value, err := evalSQLExpr(item.value, nil, args)
+			if err != nil {
+				return foundrydb.Result{}, err
+			}
+			sets = append(sets, assignment{column: position, value: value})
+		}
+		predicate, err := db.predicate(statement.table, statement.where, args)
+		if err != nil {
+			return foundrydb.Result{}, err
+		}
+		affected, err := db.updateRows(statement.table, sets, predicate)
+		if err != nil {
+			return foundrydb.Result{}, err
+		}
+		return foundrydb.Result{RowsAffected: affected}, nil
+
+	case *deleteStmt:
+		predicate, err := db.predicate(statement.table, statement.where, args)
+		if err != nil {
+			return foundrydb.Result{}, err
+		}
+		affected, err := db.deleteRows(statement.table, predicate)
+		if err != nil {
+			return foundrydb.Result{}, err
+		}
+		return foundrydb.Result{RowsAffected: affected}, nil
+	}
+	return foundrydb.Result{}, fmt.Errorf("%w: %T", ErrNotSupported, parsed)
+}
+
+func (db *DB) predicate(table string, where sqlExpr, args []any) (func(int64, []any) (bool, error), error) {
+	if where == nil {
+		return func(int64, []any) (bool, error) { return true, nil }, nil
+	}
+	columns, err := db.Columns(table)
+	if err != nil {
+		return nil, err
+	}
+	return func(rowid int64, values []any) (bool, error) {
+		row := make(map[string]any, len(columns)+1)
+		for i, column := range columns {
+			if i < len(values) {
+				row[strings.ToLower(column.Name)] = values[i]
+			}
+		}
+		row["rowid"] = rowid
+		value, err := evalSQLExpr(where, row, args)
+		if err != nil {
+			return false, err
+		}
+		return truthy(value), nil
+	}, nil
+}
+
+func evalSQLExpr(expr sqlExpr, row map[string]any, args []any) (any, error) {
+	switch typed := expr.(type) {
+	case nil:
+		return nil, nil
+	case literalExpr:
+		return typed.value, nil
+	case paramExpr:
+		if typed.index < 1 || typed.index > len(args) {
+			return nil, fmt.Errorf("sqlite: placeholder $%d has no argument", typed.index)
+		}
+		return args[typed.index-1], nil
+	case columnExpr:
+		if row == nil {
+			return nil, fmt.Errorf("sqlite: column references are not allowed here")
+		}
+		return row[strings.ToLower(typed.name)], nil
+	case notExpr:
+		value, err := evalSQLExpr(typed.expr, row, args)
+		if err != nil {
+			return nil, err
+		}
+		return !truthy(value), nil
+	case binaryExpr:
+		if typed.op == "AND" || typed.op == "OR" {
+			left, err := evalSQLExpr(typed.left, row, args)
+			if err != nil {
+				return nil, err
+			}
+			if typed.op == "AND" && !truthy(left) {
+				return false, nil
+			}
+			if typed.op == "OR" && truthy(left) {
+				return true, nil
+			}
+			right, err := evalSQLExpr(typed.right, row, args)
+			if err != nil {
+				return nil, err
+			}
+			return truthy(right), nil
+		}
+		left, err := evalSQLExpr(typed.left, row, args)
+		if err != nil {
+			return nil, err
+		}
+		right, err := evalSQLExpr(typed.right, row, args)
+		if err != nil {
+			return nil, err
+		}
+		return compareValues(typed.op, left, right)
+	case isNullExpr:
+		value, err := evalSQLExpr(typed.expr, row, args)
+		if err != nil {
+			return nil, err
+		}
+		if typed.not {
+			return value != nil, nil
+		}
+		return value == nil, nil
+	case inExpr:
+		value, err := evalSQLExpr(typed.expr, row, args)
+		if err != nil {
+			return nil, err
+		}
+		found := false
+		for _, candidate := range typed.list {
+			other, err := evalSQLExpr(candidate, row, args)
+			if err != nil {
+				return nil, err
+			}
+			if equalValues(value, other) {
+				found = true
+				break
+			}
+		}
+		if typed.not {
+			return !found, nil
+		}
+		return found, nil
+	case betweenExpr:
+		value, err := evalSQLExpr(typed.expr, row, args)
+		if err != nil {
+			return nil, err
+		}
+		low, err := evalSQLExpr(typed.low, row, args)
+		if err != nil {
+			return nil, err
+		}
+		high, err := evalSQLExpr(typed.high, row, args)
+		if err != nil {
+			return nil, err
+		}
+		atLeast, _ := compareValues(">=", value, low)
+		atMost, _ := compareValues("<=", value, high)
+		inside := atLeast && atMost
+		if typed.not {
+			return !inside, nil
+		}
+		return inside, nil
+	case likeExpr:
+		value, err := evalSQLExpr(typed.expr, row, args)
+		if err != nil {
+			return nil, err
+		}
+		pattern, err := evalSQLExpr(typed.pattern, row, args)
+		if err != nil {
+			return nil, err
+		}
+		text, ok1 := value.(string)
+		pat, ok2 := pattern.(string)
+		if !ok1 || !ok2 {
+			return false, nil
+		}
+		matched := likeMatch(text, pat)
+		if typed.not {
+			return !matched, nil
+		}
+		return matched, nil
+	}
+	return nil, fmt.Errorf("sqlite: cannot evaluate %T", expr)
+}
+
+func truthy(value any) bool {
+	switch typed := value.(type) {
+	case nil:
+		return false
+	case bool:
+		return typed
+	case int64:
+		return typed != 0
+	case float64:
+		return typed != 0
+	case string:
+		return typed != ""
+	}
+	return false
+}
+
+func equalValues(left, right any) bool {
+	if left == nil || right == nil {
+		return left == nil && right == nil
+	}
+	if isNumber(left) && isNumber(right) {
+		return numberValue(left) == numberValue(right)
+	}
+	switch l := left.(type) {
+	case string:
+		r, ok := right.(string)
+		return ok && l == r
+	case []byte:
+		r, ok := right.([]byte)
+		if !ok || len(l) != len(r) {
+			return false
+		}
+		for i := range l {
+			if l[i] != r[i] {
+				return false
+			}
+		}
+		return true
+	}
+	return false
+}
+
+func compareValues(op string, left, right any) (bool, error) {
+	switch op {
+	case "=", "==":
+		return equalValues(left, right), nil
+	case "<>", "!=":
+		return !equalValues(left, right), nil
+	}
+	if left == nil || right == nil {
+		return false, nil
+	}
+	if isNumber(left) && isNumber(right) {
+		l := numberValue(left)
+		r := numberValue(right)
+		switch op {
+		case "<":
+			return l < r, nil
+		case "<=":
+			return l <= r, nil
+		case ">":
+			return l > r, nil
+		case ">=":
+			return l >= r, nil
+		}
+	}
+	ls, ok1 := left.(string)
+	rs, ok2 := right.(string)
+	if ok1 && ok2 {
+		switch op {
+		case "<":
+			return ls < rs, nil
+		case "<=":
+			return ls <= rs, nil
+		case ">":
+			return ls > rs, nil
+		case ">=":
+			return ls >= rs, nil
+		}
+	}
+	return false, nil
+}
+
+func isNumber(value any) bool {
+	switch value.(type) {
+	case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, float32, float64:
+		return true
+	}
+	return false
+}
+
+func numberValue(value any) float64 {
+	switch typed := value.(type) {
+	case int:
+		return float64(typed)
+	case int8:
+		return float64(typed)
+	case int16:
+		return float64(typed)
+	case int32:
+		return float64(typed)
+	case int64:
+		return float64(typed)
+	case uint:
+		return float64(typed)
+	case uint8:
+		return float64(typed)
+	case uint16:
+		return float64(typed)
+	case uint32:
+		return float64(typed)
+	case uint64:
+		return float64(typed)
+	case float32:
+		return float64(typed)
+	case float64:
+		return typed
+	}
+	return math.NaN()
+}
+
+// likeMatch implements SQLite's LIKE with % and _ wildcards, case-insensitive
+// for ASCII.
+func likeMatch(text, pattern string) bool {
+	value := []rune(strings.ToLower(text))
+	want := []rune(strings.ToLower(pattern))
+	memo := make(map[[2]int]bool)
+	visited := make(map[[2]int]bool)
+	var match func(i, j int) bool
+	match = func(i, j int) bool {
+		key := [2]int{i, j}
+		if visited[key] {
+			return memo[key]
+		}
+		visited[key] = true
+		result := false
+		switch {
+		case j == len(want):
+			result = i == len(value)
+		case want[j] == '%':
+			result = match(i, j+1) || (i < len(value) && match(i+1, j))
+		case i < len(value) && (want[j] == '_' || want[j] == value[i]):
+			result = match(i+1, j+1)
+		}
+		memo[key] = result
+		return result
+	}
+	return match(0, 0)
+}
