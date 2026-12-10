@@ -1,0 +1,40 @@
+# Changelog
+
+## v0.1.0 — 2026-12-10
+
+First public release. Foundry is a Django-inspired web framework for Go with no
+third-party dependencies.
+
+### Included
+
+- **Core**: settings, application registry, management commands (`check`, `help`,
+  `version`, `runserver`, `shell`, migrations, `createsuperuser`).
+- **PostgreSQL**: wire protocol v3, SCRAM-SHA-256/MD5/cleartext auth, TLS, pooling,
+  transactions, savepoints and context cancellation.
+- **SQLite**: native reader and writer (pager, B-tree, records, overflow, rollback
+  journal, freelist, table rewrites) plus an IR-based SELECT executor.
+- **ORM**: declarative models from struct tags, querysets, lookups, Q/F, foreign
+  keys, one-to-one, many-to-many, SelectRelated/PrefetchRelated, aggregates,
+  annotations, bulk create, raw SQL, validations and transactions.
+- **Migrations**: operation IR, autodetector, Go code generation, transactional
+  executor, `foundry_migrations` recorder and management commands.
+- **Templates**: Django syntax, inheritance, blocks, filters, autoescape, includes,
+  `{% url %}` and `{% csrf_token %}`.
+- **HTTP**: requests with path parameters, converters, named routes and reverse,
+  views, shortcuts, generic views, debug error pages, static files and middlewares.
+- **Forms**: fields, validation, rendering, ModelForm, CSRF, database and signed
+  cookie sessions, and flash messages.
+- **Auth**: users, groups, permissions, Django-format PBKDF2 hashes, login/logout,
+  `createsuperuser`, `LoginRequired` and `PermissionRequired`.
+- **Admin**: dashboard, searchable/filterable/paginated changelists, CRUD forms,
+  read-only inlines, bulk actions and per-model permissions.
+- **Scaffolding**: `startproject`/`startapp`, generated blog project, tutorial and
+  benchmarks.
+
+### Known limitations
+
+- Read-only admin inlines, no change history or date hierarchy.
+- SQLite `CREATE INDEX` and `WITHOUT ROWID` are not supported yet.
+- The shell implements a Go subset and a plain line editor.
+- No file/image fields, formsets or i18n yet.
+- Single-writer SQLite engine (no POSIX file locking).

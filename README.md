@@ -36,6 +36,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Admin: dashboard, changelist, forms, inlines, actions and permissions
 - [x] Interactive shell: go/parser evaluator, preloaded models, history and --command
 - [x] `startproject` / `startapp`, generated blog project, tutorial and benchmarks
+- [x] Release `v0.1.0`
 
 ## Why Foundry?
 
