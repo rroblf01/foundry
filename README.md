@@ -35,7 +35,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Authentication: user/group/permission models, PBKDF2 hashers, login/logout, createsuperuser and LoginRequired
 - [x] Admin: dashboard, changelist, forms, inlines, actions and permissions
 - [x] Interactive shell: go/parser evaluator, preloaded models, history and --command
-- [ ] `startproject` / `startapp`
+- [x] `startproject` / `startapp`, generated blog project, tutorial and benchmarks
 
 ## Why Foundry?
 
@@ -47,6 +47,20 @@ Foundry is under active development. The public API is not frozen yet.
 - **Zero dependencies.** `go.mod` has no `require` lines. Everything, including
   the database drivers, lives in this module.
 - **Fast.** Go concurrency, compiled templates and prepared statements.
+
+## Quick start
+
+```sh
+go run github.com/rroblf01/foundry/cmd/foundry@v0.1.0 startproject mysite
+cd mysite
+go run . migrate
+go run . createsuperuser --username admin --email admin@example.com --password admin
+go run . runserver
+```
+
+The generated project is a working blog with an admin, authentication, templates,
+migrations and an interactive shell. See [docs/tutorial.md](docs/tutorial.md) for a
+guided tour.
 
 ## A taste of Foundry
 

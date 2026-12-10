@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ post.Title }}{% endblock %}
+{% block content %}
+<article>
+  <h1>{{ post.Title }}</h1>
+  <p class="muted">{{ post.Created }}</p>
+  <p>{{ post.Body }}</p>
+</article>
+<p><a href="{% url "blog:index" %}">Back to the blog</a></p>
+{% endblock %}

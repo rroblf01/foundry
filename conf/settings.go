@@ -214,6 +214,10 @@ type Settings struct {
 	// DefaultAutoField is the field type used for automatically added primary
 	// keys. It defaults to "BigAutoField".
 	DefaultAutoField string
+
+	// RootHandler is the project's root HTTP handler, normally the URL router
+	// built with foundry.Patterns. runserver mounts it.
+	RootHandler http.Handler
 }
 
 // Normalize validates the settings and fills in defaults. It is called by

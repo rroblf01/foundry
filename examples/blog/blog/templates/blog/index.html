@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Blog{% endblock %}
+{% block content %}
+<h1>Blog</h1>
+{% for post in posts %}
+<article>
+  <h2><a href="{% url "blog:detail" post.Slug %}">{{ post.Title }}</a></h2>
+  <p class="muted">{{ post.Created }}</p>
+  <p>{{ post.Body }}</p>
+</article>
+{% empty %}
+<p>No posts yet. Create one from the <a href="/admin/">admin</a> or the shell command.</p>
+{% endfor %}
+{% endblock %}

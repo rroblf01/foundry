@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ project }}{% endblock %}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 46rem; margin: 3rem auto; padding: 0 1rem; color: #1d2327; }
+    nav { display: flex; gap: 1rem; align-items: center; margin-bottom: 2rem; }
+    nav a { color: #2271b1; text-decoration: none; }
+    .messages { margin: 1rem 0; }
+    .message { padding: .6rem .8rem; background: #eef6ff; border-left: 4px solid #2271b1; margin-bottom: .4rem; }
+    .message.success { background: #edfaef; border-color: #1a7f37; }
+    .message.error { background: #fff0f0; border-color: #b00020; }
+    article { margin-bottom: 2rem; }
+    .muted { color: #646970; }
+    footer { margin-top: 4rem; color: #646970; font-size: .9rem; }
+  </style>
+</head>
+<body>
+<nav>
+  <strong><a href="/blog/">Blog</a></strong>
+  <a href="/admin/">Admin</a>
+  <span style="flex:1"></span>
+  {% if user %}<span class="muted">{{ user.Username }}</span>
+    <form method="post" action="/accounts/logout/" style="display:inline">{% csrf_token %}<button type="submit">Log out</button></form>
+  {% else %}<a href="/accounts/login/">Log in</a>{% endif %}
+</nav>
+{% for message in messages %}<div class="message {{ message.Level }}">{{ message.Text }}</div>{% endfor %}
+<main>{% block content %}{% endblock %}</main>
+<footer>Powered by Foundry</footer>
+</body>
+</html>
