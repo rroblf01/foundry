@@ -36,6 +36,9 @@ type Options struct {
 	Exclude []string
 	// ReadOnlyFields lists fields shown as text instead of form inputs.
 	ReadOnlyFields []string
+	// ListEditable lists changelist columns edited in place. Every name must
+	// also appear in ListDisplay and cannot be the first column.
+	ListEditable []string
 }
 
 // Fieldset is a named group of fields on the admin add/change form.
@@ -204,12 +207,13 @@ type ModelAdmin struct {
 	fieldOrder []string
 	exclude    map[string]bool
 
-	listRows  func(ctx context.Context, query listQuery) ([]map[string]any, int64, error)
-	get       func(ctx context.Context, id int64) (any, error)
-	rowValues func(ctx context.Context, id int64) (map[string]any, error)
-	newModel  func() any
-	newForm   func() (adminForm, error)
-	deleteIDs func(ctx context.Context, ids []int64) error
+	listRows    func(ctx context.Context, query listQuery) ([]map[string]any, int64, error)
+	get         func(ctx context.Context, id int64) (any, error)
+	rowValues   func(ctx context.Context, id int64) (map[string]any, error)
+	newModel    func() any
+	newForm     func() (adminForm, error)
+	newListForm func() (adminForm, error)
+	deleteIDs   func(ctx context.Context, ids []int64) error
 }
 
 var registry = map[string]*ModelAdmin{}
@@ -253,6 +257,9 @@ func Register[T any](options Options) error {
 		return err
 	}
 	if err := validate(options.ReadOnlyFields, "ReadOnlyFields"); err != nil {
+		return err
+	}
+	if err := validate(options.ListEditable, "ListEditable"); err != nil {
 		return err
 	}
 	if len(options.Fieldsets) > 0 && len(options.Fields) > 0 {
@@ -333,6 +340,31 @@ func Register[T any](options Options) error {
 			}
 		}
 	}
+	for _, name := range options.ListEditable {
+		field, ok := fields[name]
+		if !ok {
+			return fmt.Errorf("admin: ListEditable references unknown field %q on %s", name, schema.Name)
+		}
+		if field.PrimaryKey || field.Auto || field.AutoNow || field.AutoNowAdd {
+			return fmt.Errorf("admin: ListEditable field %q on %s is not editable", name, schema.Name)
+		}
+		if field.Type == "ForeignKey" || field.Type == "OneToOne" {
+			return fmt.Errorf("admin: ListEditable field %q on %s is a relation", name, schema.Name)
+		}
+		foundInDisplay := false
+		for index, display := range options.ListDisplay {
+			if display != name {
+				continue
+			}
+			foundInDisplay = true
+			if index == 0 {
+				return fmt.Errorf("admin: ListEditable field %q on %s cannot be the first ListDisplay column", name, schema.Name)
+			}
+		}
+		if !foundInDisplay {
+			return fmt.Errorf("admin: ListEditable field %q on %s must also be in ListDisplay", name, schema.Name)
+		}
+	}
 	if options.ListPerPage <= 0 {
 		options.ListPerPage = 50
 	}
@@ -353,6 +385,13 @@ func Register[T any](options Options) error {
 	admin.newModel = func() any { return new(T) }
 	admin.newForm = func() (adminForm, error) {
 		inner, err := forms.NewModelForm[T](formFields...)
+		if err != nil {
+			return nil, err
+		}
+		return &modelForm[T]{inner: inner}, nil
+	}
+	admin.newListForm = func() (adminForm, error) {
+		inner, err := forms.NewModelForm[T](options.ListEditable...)
 		if err != nil {
 			return nil, err
 		}

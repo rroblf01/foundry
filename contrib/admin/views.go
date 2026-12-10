@@ -103,10 +103,23 @@ func changelist(w http.ResponseWriter, r *web.Request) {
 	if !ok {
 		return
 	}
-	query := r.URL.Query()
 	if r.Method == http.MethodPost {
 		if err := r.ParseForm(); err != nil {
 			web.BadRequest(w, r, "Could not read the form.")
+			return
+		}
+		page := listPage(r)
+		if r.PostFormValue("_save") != "" && len(admin.Options.ListEditable) > 0 {
+			messages, submitted, err := admin.saveListEditable(r, user)
+			if err != nil {
+				web.ServerError(w, r, err)
+				return
+			}
+			if len(messages) > 0 {
+				renderChangelist(w, r, admin, user, page, messages, submitted)
+				return
+			}
+			http.Redirect(w, r.Request, listURL(r, page), http.StatusFound)
 			return
 		}
 		name := r.PostFormValue("action")
@@ -142,7 +155,19 @@ func changelist(w http.ResponseWriter, r *web.Request) {
 		http.Redirect(w, r.Request, listURL(r, 1), http.StatusFound)
 		return
 	}
+	renderChangelist(w, r, admin, user, listPage(r), nil, nil)
+}
 
+func listPage(r *web.Request) int {
+	page, _ := strconv.Atoi(r.URL.Query().Get("p"))
+	if page < 1 {
+		page = 1
+	}
+	return page
+}
+
+func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *auth.User, pageNumber int, messages []string, submitted map[int64]map[string]string) {
+	query := r.URL.Query()
 	display := admin.Options.ListDisplay
 	order := ""
 	if raw := query.Get("o"); raw != "" {
@@ -161,10 +186,6 @@ func changelist(w http.ResponseWriter, r *web.Request) {
 			filters[name] = value
 		}
 	}
-	pageNumber, _ := strconv.Atoi(query.Get("p"))
-	if pageNumber < 1 {
-		pageNumber = 1
-	}
 	limit := admin.Options.ListPerPage
 	rows, total, err := admin.listRows(r.Context(), listQuery{
 		Search:  query.Get("q"),
@@ -182,8 +203,23 @@ func changelist(w http.ResponseWriter, r *web.Request) {
 	if pages < 1 {
 		pages = 1
 	}
+	editable := make(map[string]bool, len(admin.Options.ListEditable))
+	for _, name := range admin.Options.ListEditable {
+		editable[name] = true
+	}
+	schemaFields := make(map[string]orm.SchemaField, len(admin.Schema.Fields))
+	for _, field := range admin.Schema.Fields {
+		schemaFields[field.Name] = field
+	}
 
 	var builder strings.Builder
+	if len(messages) > 0 {
+		builder.WriteString(`<ul class="errors">`)
+		for _, message := range messages {
+			fmt.Fprintf(&builder, `<li>%s</li>`, html.EscapeString(message))
+		}
+		builder.WriteString(`</ul>`)
+	}
 	builder.WriteString(`<form method="get" class="actions">`)
 	fmt.Fprintf(&builder, `<input type="text" name="q" value="%s" placeholder="Search">`, html.EscapeString(query.Get("q")))
 	for _, name := range admin.Options.ListFilter {
@@ -199,7 +235,7 @@ func changelist(w http.ResponseWriter, r *web.Request) {
 	for i, name := range display {
 		next := strconv.Itoa(i + 1)
 		if raw := query.Get("o"); raw == strconv.Itoa(i+1) {
-			next = "-" + next
+			next = "-" + strconv.Itoa(i+1)
 		} else if raw == "-"+strconv.Itoa(i+1) {
 			next = strconv.Itoa(i + 1)
 		}
@@ -211,9 +247,23 @@ func changelist(w http.ResponseWriter, r *web.Request) {
 	for _, row := range rows {
 		id := toInt64(row["__id"])
 		fmt.Fprintf(&builder, `<tr><td><input type="checkbox" name="_selected" value="%d"></td>`, id)
+		if len(admin.Options.ListEditable) > 0 {
+			fmt.Fprintf(&builder, `<input type="hidden" name="%s%d_presence" value="1">`, listEditablePrefix, id)
+		}
 		for i, name := range display {
 			value := displayValue(row[name])
-			if i == 0 {
+			if editable[name] && i > 0 {
+				field := schemaFields[name]
+				inputValue := listInputValue(field, row[name])
+				if submitted != nil {
+					if values, ok := submitted[id]; ok {
+						inputValue = values[name]
+					}
+				}
+				builder.WriteString(`<td>`)
+				builder.WriteString(listEditableInput(id, name, field, inputValue))
+				builder.WriteString(`</td>`)
+			} else if i == 0 {
 				fmt.Fprintf(&builder, `<td><a href="/admin/%s/%s/%d/change/">%s</a></td>`,
 					html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), id, html.EscapeString(value))
 			} else {
@@ -228,6 +278,9 @@ func changelist(w http.ResponseWriter, r *web.Request) {
 		fmt.Fprintf(&builder, `<option value="%s">%s</option>`, html.EscapeString(action.Name), html.EscapeString(action.Label))
 	}
 	builder.WriteString(`</select><button class="button" type="submit">Go</button>`)
+	if len(admin.Options.ListEditable) > 0 {
+		builder.WriteString(`<button class="button" type="submit" name="_save" value="Save">Save</button>`)
+	}
 	fmt.Fprintf(&builder, `<a class="button" href="/admin/%s/%s/add/">Add</a></div></form>`,
 		html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name))
 

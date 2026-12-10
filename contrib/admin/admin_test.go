@@ -101,6 +101,9 @@ func newAdmin(t *testing.T) (http.Handler, *http.Cookie, context.Context) {
 	if _, err := connection.Exec(ctx, `CREATE TABLE readonly_control_items (id INTEGER PRIMARY KEY, title TEXT NOT NULL, secret TEXT NOT NULL)`); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := connection.Exec(ctx, `CREATE TABLE list_edit_items (id INTEGER PRIMARY KEY, title TEXT NOT NULL, active INTEGER NOT NULL, rank INTEGER NOT NULL, note TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
 	if err := auth.Install(ctx, connection); err != nil {
 		t.Fatal(err)
 	}

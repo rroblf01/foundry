@@ -45,6 +45,23 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 		checkFields(registered.Options.Fields, "Fields", "admin.E008")
 		checkFields(registered.Options.Exclude, "Exclude", "admin.E009")
 		checkFields(registered.Options.ReadOnlyFields, "ReadOnlyFields", "admin.E010")
+		checkFields(registered.Options.ListEditable, "ListEditable", "admin.E121")
+		displayNames := make(map[string]bool, len(registered.Options.ListDisplay))
+		for _, name := range registered.Options.ListDisplay {
+			displayNames[name] = true
+		}
+		for _, name := range registered.Options.ListEditable {
+			if !displayNames[name] {
+				out = append(out, checks.Check{ID: "admin.E122", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s lists %q in ListEditable but not in ListDisplay.",
+						registered.Name, name)})
+			}
+			if len(registered.Options.ListDisplay) > 0 && registered.Options.ListDisplay[0] == name {
+				out = append(out, checks.Check{ID: "admin.E123", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s cannot use the first ListDisplay column %q in ListEditable.",
+						registered.Name, name)})
+			}
+		}
 		for _, fieldset := range registered.Options.Fieldsets {
 			for _, field := range fieldset.Fields {
 				checkFields([]string{field.Name}, "Fieldsets", "admin.E007")

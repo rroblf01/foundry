@@ -67,11 +67,12 @@ schemas.
 
 Implemented: dashboard, changelist, search/filter/order/pagination, add/change/
 delete forms, `fields`/`exclude`/`readonly_fields`, fieldsets with per-field
-classes/descriptions and read-only values, permissions, actions,
-read-only/editable inlines, object history, bulk-action history, `LogEntry`,
-multipart/file upload forms and a default `delete_selected` action.
+classes/descriptions and read-only values, changelist `list_editable` with
+row-level validation/logging, permissions, actions, read-only/editable
+inlines, object history, bulk-action history, `LogEntry`, multipart/file
+upload forms and a default `delete_selected` action.
 
-Missing/divergent: custom admin forms and form fields, `list_editable`,
+Missing/divergent: custom admin forms and form fields,
 `list_select_related`, date
 hierarchy, autocomplete/raw-id fields, inline permission/custom inlines,
 history diff display, recent-actions dashboard, admin CSS/JS and localization,

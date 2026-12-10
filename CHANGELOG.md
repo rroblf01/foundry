@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add admin `ListEditable`: edit changelist rows in place with text, number and
+  boolean widgets, validate every row, preserve submitted values on errors,
+  save transactionally and record per-row change logs. Validate membership in
+  `ListDisplay`, first-column exclusion, editable types and system checks.
 - Add admin `Fields`, `Exclude` and `ReadOnlyFields`: control form field order
   and selection, remove fields entirely, and render text-only values (alone or
   inside fieldsets). Unselected fields are excluded from the model form and
