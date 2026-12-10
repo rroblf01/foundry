@@ -154,6 +154,49 @@ func (db *DB) removeConstraint(table, name string) error {
 	return db.setTableSQL(table, buildTableSQL(table, columns, db.primaryKeyColumns(table), kept))
 }
 
+// RenameIndex changes an index name without rebuilding its pages.
+func (tx *Tx) RenameIndex(ctx context.Context, from, to string) error {
+	if tx.done {
+		return fmt.Errorf("sqlite: transaction already finished")
+	}
+	return tx.db.renameIndex(from, to)
+}
+
+func (db *DB) renameIndex(from, to string) error {
+	rows, err := db.schemaRows()
+	if err != nil {
+		return err
+	}
+	found := false
+	for i := range rows {
+		values := rows[i].values
+		if len(values) < 5 {
+			continue
+		}
+		entryType, _ := values[0].(string)
+		name, _ := values[1].(string)
+		if entryType != "index" || name != from {
+			continue
+		}
+		table, _ := values[2].(string)
+		sql, _ := values[4].(string)
+		columns, unique := parseIndexSQL(sql)
+		values[1] = to
+		values[4] = indexSQL(to, table, columns, unique)
+		rows[i].values = values
+		found = true
+		break
+	}
+	if !found {
+		return fmt.Errorf("%w: index %s", ErrNoSuchTable, from)
+	}
+	if err := db.rebuildTable(1, rows); err != nil {
+		return err
+	}
+	db.hdr.schemaCookie++
+	return db.reloadSchema()
+}
+
 // AlterColumnReference changes or removes the foreign key of a column.
 func (tx *Tx) AlterColumnReference(ctx context.Context, table, column, targetTable, targetColumn, onDelete string) error {
 	if tx.done {

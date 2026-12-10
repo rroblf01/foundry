@@ -79,6 +79,7 @@ type sqliteAlterer interface {
 	AlterPrimaryKey(ctx context.Context, table string, columns []string) error
 	AddCheckConstraint(ctx context.Context, table, name, check string) error
 	RemoveConstraint(ctx context.Context, table, name string) error
+	RenameIndex(ctx context.Context, from, to string) error
 }
 
 func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *State) error {
@@ -135,6 +136,45 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 			return alterSQLiteUniqueTogether(ctx, tx, model, op.UniqueTogether)
 		}
 		return alterPostgresUniqueTogether(ctx, tx, model, op.UniqueTogether)
+
+	case AddIndex:
+		model, err := modelByName(state, op.Model)
+		if err != nil {
+			return err
+		}
+		return applyCreateIndex(ctx, tx, isSQLite, model.Table, op.Index)
+
+	case RemoveIndex:
+		return applyDropIndex(ctx, tx, isSQLite, op.Name)
+
+	case RenameIndex:
+		if alterer != nil {
+			return alterer.RenameIndex(ctx, op.OldName, op.NewName)
+		}
+		return execSQL(ctx, tx, fmt.Sprintf("ALTER INDEX %s RENAME TO %s",
+			tx.Dialect().QuoteIdent(op.OldName), tx.Dialect().QuoteIdent(op.NewName)))
+
+	case AlterModelTable:
+		model, err := modelByName(state, op.Model)
+		if err != nil {
+			return err
+		}
+		if alterer != nil {
+			return alterer.RenameTable(ctx, model.Table, op.Table)
+		}
+		return execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s RENAME TO %s",
+			tx.Dialect().QuoteIdent(model.Table), tx.Dialect().QuoteIdent(op.Table)))
+
+	case AlterModelOptions:
+		return nil
+
+	case SeparateDatabaseAndState:
+		for _, databaseOperation := range op.DatabaseOperations {
+			if err := applyOperation(ctx, tx, databaseOperation, state); err != nil {
+				return err
+			}
+		}
+		return nil
 
 	case AddConstraint:
 		model, err := modelByName(state, op.Model)
@@ -798,6 +838,9 @@ func applyCreateIndex(ctx context.Context, tx db.Tx, isSQLite bool, table string
 
 func applyDropIndex(ctx context.Context, tx db.Tx, isSQLite bool, name string) error {
 	if isSQLite {
+		if dropper, ok := tx.(sqliteIndexDropper); ok {
+			return dropper.DropIndexIfExists(ctx, name)
+		}
 		if indexer, ok := tx.(sqliteIndexer); ok {
 			return indexer.DropIndex(ctx, name)
 		}

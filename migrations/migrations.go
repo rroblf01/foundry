@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"strings"
 	"sync"
 )
 
@@ -45,6 +46,7 @@ type ModelState struct {
 	UniqueTogether [][]string
 	Indexes        []IndexDef
 	Constraints    []ConstraintDef
+	Options        map[string]any
 }
 
 // IndexDef is an index in the migration IR. Fields are column names.
@@ -266,6 +268,147 @@ func (op AlterUniqueTogether) apply(state *State) error {
 	}
 	model.UniqueTogether = groups
 	return nil
+}
+
+// AddIndex adds a declarative index to a model.
+type AddIndex struct {
+	Model string
+	Index IndexDef
+}
+
+func (op AddIndex) Describe() string { return "AddIndex " + op.Model + "." + op.Index.Name }
+
+func (op AddIndex) apply(state *State) error {
+	model, err := modelByName(state, op.Model)
+	if err != nil {
+		return err
+	}
+	if op.Index.Name == "" || len(op.Index.Fields) == 0 {
+		return fmt.Errorf("migrations: AddIndex %s needs a name and fields", op.Model)
+	}
+	for _, column := range op.Index.Fields {
+		found := false
+		for _, field := range model.Fields {
+			if field.Column == column {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return fmt.Errorf("migrations: AddIndex %s references unknown column %q", op.Model, column)
+		}
+	}
+	filtered := model.Indexes[:0]
+	for _, index := range model.Indexes {
+		if index.Name != op.Index.Name {
+			filtered = append(filtered, index)
+		}
+	}
+	model.Indexes = append(filtered, IndexDef{
+		Name: op.Index.Name, Fields: append([]string(nil), op.Index.Fields...), Unique: op.Index.Unique,
+	})
+	return nil
+}
+
+// RemoveIndex removes a declarative index.
+type RemoveIndex struct {
+	Model string
+	Name  string
+}
+
+func (op RemoveIndex) Describe() string { return "RemoveIndex " + op.Model + "." + op.Name }
+
+func (op RemoveIndex) apply(state *State) error {
+	model, err := modelByName(state, op.Model)
+	if err != nil {
+		return err
+	}
+	filtered := model.Indexes[:0]
+	for _, index := range model.Indexes {
+		if index.Name != op.Name {
+			filtered = append(filtered, index)
+		}
+	}
+	model.Indexes = filtered
+	return nil
+}
+
+// RenameIndex renames a declarative index.
+type RenameIndex struct {
+	Model   string
+	OldName string
+	NewName string
+}
+
+func (op RenameIndex) Describe() string {
+	return "RenameIndex " + op.Model + "." + op.OldName + " -> " + op.NewName
+}
+
+func (op RenameIndex) apply(state *State) error {
+	model, err := modelByName(state, op.Model)
+	if err != nil {
+		return err
+	}
+	for i := range model.Indexes {
+		if model.Indexes[i].Name == op.OldName {
+			model.Indexes[i].Name = op.NewName
+			return nil
+		}
+	}
+	return fmt.Errorf("migrations: index %s.%s does not exist", op.Model, op.OldName)
+}
+
+// AlterModelTable changes the database table of a model.
+type AlterModelTable struct {
+	Model string
+	Table string
+}
+
+func (op AlterModelTable) Describe() string { return "AlterModelTable " + op.Model }
+
+func (op AlterModelTable) apply(state *State) error {
+	model, err := modelByName(state, op.Model)
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(op.Table) == "" {
+		return fmt.Errorf("migrations: AlterModelTable %s has no table", op.Model)
+	}
+	model.Table = op.Table
+	return nil
+}
+
+// AlterModelOptions changes model metadata options in migration state.
+type AlterModelOptions struct {
+	Model   string
+	Options map[string]any
+}
+
+func (op AlterModelOptions) Describe() string { return "AlterModelOptions " + op.Model }
+
+func (op AlterModelOptions) apply(state *State) error {
+	model, err := modelByName(state, op.Model)
+	if err != nil {
+		return err
+	}
+	model.Options = make(map[string]any, len(op.Options))
+	for key, value := range op.Options {
+		model.Options[key] = value
+	}
+	return nil
+}
+
+// SeparateDatabaseAndState applies database operations and state operations
+// independently, like Django's operation of the same name.
+type SeparateDatabaseAndState struct {
+	DatabaseOperations []Operation
+	StateOperations    []Operation
+}
+
+func (op SeparateDatabaseAndState) Describe() string { return "SeparateDatabaseAndState" }
+
+func (op SeparateDatabaseAndState) apply(state *State) error {
+	return state.Apply(op.StateOperations)
 }
 
 // Constraint is a database constraint added by AddConstraint.

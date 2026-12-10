@@ -52,16 +52,16 @@ Implemented: `CreateModel`, `DeleteModel`, `AddField`, `RemoveField`,
 `AlterField`, `RenameModel`, `RenameField`, `CreateIndex`, `DeleteIndex`,
 `AlterUniqueTogether`, `AlterPrimaryKey`, `RunSQL`, `RunPython`,
 `AddConstraint`/`RemoveConstraint` with `CheckConstraint`/`UniqueConstraint`,
-autodetection, code generation, recorder, `makemigrations`, `migrate`,
-`showmigrations`, `sqlmigrate`, PostgreSQL/SQLite execution.
+`AddIndex`/`RemoveIndex`/`RenameIndex`, `AlterModelOptions`,
+`AlterModelTable`, `SeparateDatabaseAndState`, autodetection, code
+generation, recorder, `makemigrations`, `migrate`, `showmigrations`,
+`sqlmigrate`, PostgreSQL/SQLite execution.
 
-Missing/divergent: `SeparateDatabaseAndState`, `AddIndex`/`RemoveIndex`/
-`RenameIndex`, `AlterModelOptions`, `AlterModelTable`,
-`AlterOrderWithRespectTo`; `makemigrations --merge/--empty`; migration
-squashing; per-migration atomic controls; full dependency graph/conflict
-detection; `AlterField` does not update every possible database
-constraint/default on SQLite; `RunPython` is code-only (not generated into
-migration files).
+Missing/divergent: `AlterOrderWithRespectTo`; `makemigrations
+--merge/--empty`; migration squashing; per-migration atomic controls; full
+dependency graph/conflict detection; `AlterField` does not update every
+possible database constraint/default on SQLite; `RunPython` is code-only (not
+generated into migration files).
 
 ## Admin
 
@@ -164,3 +164,6 @@ timezone-aware formatting beyond the current UTC path, Django-style
 - `AddConstraint`/`RemoveConstraint` support PostgreSQL and SQLite
   `UniqueConstraint`, and PostgreSQL/SQLite `CheckConstraint` (SQLite stores
   and preserves the CHECK clause across rewrites).
+- `AddIndex`/`RemoveIndex`/`RenameIndex`, `AlterModelTable`,
+  `AlterModelOptions` and `SeparateDatabaseAndState` are implemented with
+  state replay and PostgreSQL/SQLite execution.

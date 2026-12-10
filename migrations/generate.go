@@ -108,6 +108,28 @@ func operationLiteral(operation Operation) (string, error) {
 		return fmt.Sprintf("migrations.AddConstraint{Model: %q, Constraint: %s}", op.Model, literal), nil
 	case RemoveConstraint:
 		return fmt.Sprintf("migrations.RemoveConstraint{Model: %q, Name: %q}", op.Model, op.Name), nil
+	case AddIndex:
+		return fmt.Sprintf("migrations.AddIndex{Model: %q, Index: %s}", op.Model, indexDefLiteral(op.Index)), nil
+	case RemoveIndex:
+		return fmt.Sprintf("migrations.RemoveIndex{Model: %q, Name: %q}", op.Model, op.Name), nil
+	case RenameIndex:
+		return fmt.Sprintf("migrations.RenameIndex{Model: %q, OldName: %q, NewName: %q}",
+			op.Model, op.OldName, op.NewName), nil
+	case AlterModelTable:
+		return fmt.Sprintf("migrations.AlterModelTable{Model: %q, Table: %q}", op.Model, op.Table), nil
+	case AlterModelOptions:
+		return fmt.Sprintf("migrations.AlterModelOptions{Model: %q, Options: %#v}", op.Model, op.Options), nil
+	case SeparateDatabaseAndState:
+		database, err := operationListLiteral(op.DatabaseOperations)
+		if err != nil {
+			return "", err
+		}
+		state, err := operationListLiteral(op.StateOperations)
+		if err != nil {
+			return "", err
+		}
+		return fmt.Sprintf("migrations.SeparateDatabaseAndState{DatabaseOperations: %s, StateOperations: %s}",
+			database, state), nil
 	case RenameModel:
 		return fmt.Sprintf("migrations.RenameModel{From: %q, To: %q, NewTable: %q}", op.From, op.To, op.NewTable), nil
 	case RenameField:
@@ -122,6 +144,23 @@ func operationLiteral(operation Operation) (string, error) {
 		return fmt.Sprintf("migrations.RunSQL{SQL: %q}", op.SQL), nil
 	}
 	return "", fmt.Errorf("migrations: cannot generate %T", operation)
+}
+
+func operationListLiteral(operations []Operation) (string, error) {
+	parts := make([]string, len(operations))
+	for i, operation := range operations {
+		literal, err := operationLiteral(operation)
+		if err != nil {
+			return "", err
+		}
+		parts[i] = literal
+	}
+	return "[]migrations.Operation{" + strings.Join(parts, ", ") + "}", nil
+}
+
+func indexDefLiteral(index IndexDef) string {
+	return fmt.Sprintf("migrations.IndexDef{Name: %q, Fields: %s, Unique: %t}",
+		index.Name, stringList(index.Fields), index.Unique)
 }
 
 func constraintLiteral(constraint Constraint) (string, error) {

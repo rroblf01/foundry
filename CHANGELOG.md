@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `AddIndex`, `RemoveIndex`, `RenameIndex`, `AlterModelTable`,
+  `AlterModelOptions` and `SeparateDatabaseAndState` migration operations with
+  state replay and PostgreSQL/SQLite execution.
 - Add `RunPython` migrations that execute inside the migration transaction
   via `orm.WithTx`.
 - Add `AddConstraint`/`RemoveConstraint` with `CheckConstraint` and
