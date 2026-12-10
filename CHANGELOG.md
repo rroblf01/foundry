@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add editable admin inlines with `EditableInlineFor`: create, update and
+  delete related rows from the parent page, transactional parent+inline saves,
+  inline validation errors, hidden primary keys and parent ownership checks.
+- Extend `ModelFormSet` with `Prepare` and `SaveWithObjects` for updating
+  existing rows and setting inline foreign keys.
 - Add `FileField` and `ImageField` model fields, the `files` package with
   filesystem and in-memory storage, uploaded-file handling and image
   validation.

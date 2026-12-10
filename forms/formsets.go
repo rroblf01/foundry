@@ -346,12 +346,19 @@ func (fs *FormSet) ManagementForm() string {
 }
 
 // AsDiv renders the management form and every form.
-func (fs *FormSet) AsDiv() string {
+func (fs *FormSet) AsDiv() string { return fs.AsDivWith(nil) }
+
+// AsDivWith is AsDiv with extra HTML injected inside each form fieldset. It is
+// used by admin inlines to render hidden primary keys.
+func (fs *FormSet) AsDivWith(extra func(index int) string) string {
 	var builder strings.Builder
 	builder.WriteString(`<div class="formset">`)
 	builder.WriteString(fs.ManagementForm())
 	for index, form := range fs.forms {
 		builder.WriteString(`<fieldset class="formset-form">`)
+		if extra != nil {
+			builder.WriteString(extra(index))
+		}
 		builder.WriteString(form.AsDiv())
 		if fs.canDelete {
 			fmt.Fprintf(&builder, `<label><input type="checkbox" name="%s" value="on"> Delete</label>`,

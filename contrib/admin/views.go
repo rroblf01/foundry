@@ -1,11 +1,13 @@
 package admin
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"html"
 	"net/http"
 	"net/url"
+	"reflect"
 	"strconv"
 	"strings"
 	"time"
@@ -13,6 +15,7 @@ import (
 	"github.com/rroblf01/foundry/contrib/auth"
 	"github.com/rroblf01/foundry/csrf"
 	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/orm"
 	"github.com/rroblf01/foundry/web"
 )
 
@@ -250,7 +253,30 @@ func addView(w http.ResponseWriter, r *web.Request) {
 			return
 		}
 		if form.IsValid() {
-			if _, err := form.SaveNew(r.Context()); err != nil {
+			err := orm.Atomic(r.Context(), func(ctx context.Context) error {
+				created, err := form.SaveNew(ctx)
+				if err != nil {
+					return err
+				}
+				id, err := adminObjectID(created)
+				if err != nil {
+					return err
+				}
+				for _, inline := range admin.Options.Inlines {
+					if inline.editable {
+						if err := inline.save(ctx, r, id); err != nil {
+							return err
+						}
+					}
+				}
+				return nil
+			})
+			if err != nil {
+				var validation *errs.ValidationError
+				if errors.As(err, &validation) {
+					renderForm(w, r, admin, user, form, "Add "+admin.VerboseName, nil)
+					return
+				}
 				web.ServerError(w, r, err)
 				return
 			}
@@ -294,7 +320,25 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 			return
 		}
 		if form.IsValid() {
-			if err := form.SaveExisting(r.Context(), object); err != nil {
+			err := orm.Atomic(r.Context(), func(ctx context.Context) error {
+				if err := form.SaveExisting(ctx, object); err != nil {
+					return err
+				}
+				for _, inline := range admin.Options.Inlines {
+					if inline.editable {
+						if err := inline.save(ctx, r, id); err != nil {
+							return err
+						}
+					}
+				}
+				return nil
+			})
+			if err != nil {
+				var validation *errs.ValidationError
+				if errors.As(err, &validation) {
+					renderForm(w, r, admin, user, form, "Change "+admin.VerboseName, &id)
+					return
+				}
 				web.ServerError(w, r, err)
 				return
 			}
@@ -349,13 +393,38 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 		builder.WriteString(`</ul>`)
 	}
 	action := "/admin/" + admin.AppLabel + "/" + strings.ToLower(admin.Name) + "/add/"
+	parentID := int64(0)
 	if objectID != nil {
+		parentID = *objectID
 		action = fmt.Sprintf("/admin/%s/%s/%d/change/", admin.AppLabel, strings.ToLower(admin.Name), *objectID)
 	}
-	fmt.Fprintf(&builder, `<form method="post" action="%s" enctype="%s">%s%s<button class="button" type="submit">Save</button> <a class="button secondary" href="%s">Cancel</a></form>`,
-		html.EscapeString(action), html.EscapeString(form.Enctype()), csrfField(r), form.AsDiv(), html.EscapeString(listPath(admin)))
+	enctype := form.Enctype()
+	for _, inline := range admin.Options.Inlines {
+		if inline.enctype == "multipart/form-data" {
+			enctype = "multipart/form-data"
+		}
+	}
+	fmt.Fprintf(&builder, `<form method="post" action="%s" enctype="%s">%s%s`,
+		html.EscapeString(action), html.EscapeString(enctype), csrfField(r), form.AsDiv())
+	for _, inline := range admin.Options.Inlines {
+		if !inline.editable {
+			continue
+		}
+		rendered, err := inline.render(r, parentID)
+		if err != nil {
+			web.ServerError(w, r, err)
+			return
+		}
+		builder.WriteString(rendered)
+	}
+	fmt.Fprintf(&builder, `<button class="button" type="submit">Save</button> <a class="button secondary" href="%s">Cancel</a></form>`,
+		html.EscapeString(listPath(admin)))
+
 	if objectID != nil {
 		for _, inline := range admin.Options.Inlines {
+			if inline.editable {
+				continue
+			}
 			rows, err := inline.list(r.Context(), *objectID)
 			if err != nil {
 				web.ServerError(w, r, err)
@@ -377,6 +446,21 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 		}
 	}
 	page(w, r, user, title, builder.String())
+}
+
+func adminObjectID(object any) (int64, error) {
+	value := reflect.ValueOf(object)
+	if value.Kind() == reflect.Pointer {
+		if value.IsNil() {
+			return 0, errs.ImproperlyConfigured("admin: saved object is nil")
+		}
+		value = value.Elem()
+	}
+	field := value.FieldByName("ID")
+	if !field.IsValid() {
+		return 0, errs.ImproperlyConfigured("admin: saved object has no ID field")
+	}
+	return field.Int(), nil
 }
 
 func staffUser(w http.ResponseWriter, r *web.Request) (*auth.User, bool) {

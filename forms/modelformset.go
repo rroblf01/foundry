@@ -20,6 +20,10 @@ type ModelFormSet[T any] struct {
 	// Storage and UploadTo are applied to every model form when saving.
 	Storage  files.Storage
 	UploadTo string
+
+	// Prepare runs on every model before it is saved. Inlines use it to set
+	// the parent foreign key.
+	Prepare func(*T)
 }
 
 // NewModelFormSet creates count model forms with the given prefix.
@@ -46,6 +50,12 @@ func (fs *ModelFormSet[T]) ModelForms() []*ModelForm[T] { return fs.models }
 
 // Save validates the formset and creates every non-deleted object.
 func (fs *ModelFormSet[T]) Save(ctx context.Context) ([]*T, error) {
+	return fs.SaveWithObjects(ctx, nil)
+}
+
+// SaveWithObjects saves the formset, updating existing objects when a non-nil
+// entry is supplied at the same index and creating new rows otherwise.
+func (fs *ModelFormSet[T]) SaveWithObjects(ctx context.Context, existing []*T) ([]*T, error) {
 	if !fs.IsValid() {
 		validation := &errs.ValidationError{}
 		for _, message := range fs.ManagementErrors() {
@@ -71,7 +81,15 @@ func (fs *ModelFormSet[T]) Save(ctx context.Context) ([]*T, error) {
 		}
 		form.Storage = fs.Storage
 		form.UploadTo = fs.UploadTo
-		model := new(T)
+		var model *T
+		if index < len(existing) && existing[index] != nil {
+			model = existing[index]
+		} else {
+			model = new(T)
+		}
+		if fs.Prepare != nil {
+			fs.Prepare(model)
+		}
 		if err := form.Save(ctx, model); err != nil {
 			return nil, err
 		}

@@ -14,6 +14,7 @@ import (
 	"github.com/rroblf01/foundry/errs"
 	"github.com/rroblf01/foundry/forms"
 	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/web"
 )
 
 // Options configures how a model appears in the admin.
@@ -35,12 +36,20 @@ type Action struct {
 	Run   func(ctx context.Context, ids []int64) error
 }
 
-// Inline shows related objects on a change page.
+// Inline shows related objects on a change page. Inlines built with
+// EditableInlineFor also accept new rows and edits.
 type Inline struct {
 	Label  string
 	fields []string
 	schema orm.SchemaModel
 	list   func(ctx context.Context, parentID int64) ([]map[string]any, error)
+
+	editable bool
+	prefix   string
+	extra    int
+	enctype  string
+	render   func(r *web.Request, parentID int64) (string, error)
+	save     func(ctx context.Context, r *web.Request, parentID int64) error
 }
 
 // InlineFor builds a read-only inline for a related model.

@@ -74,6 +74,12 @@ func newAdmin(t *testing.T) (http.Handler, *http.Cookie, context.Context) {
 	if _, err := connection.Exec(ctx, `CREATE TABLE admin_notes (id INTEGER PRIMARY KEY, item_id INTEGER NOT NULL, body TEXT NOT NULL)`); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := connection.Exec(ctx, `CREATE TABLE editable_items (id INTEGER PRIMARY KEY, name TEXT NOT NULL, active INTEGER NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := connection.Exec(ctx, `CREATE TABLE editable_notes (id INTEGER PRIMARY KEY, item_id INTEGER NOT NULL, body TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
 	if err := auth.Install(ctx, connection); err != nil {
 		t.Fatal(err)
 	}
