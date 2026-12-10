@@ -35,6 +35,7 @@ func URLs() *web.Router {
 		web.Path("<app>/<model>/add/", addView, "admin:add"),
 		web.Path("<app>/<model>/<int:id>/change/", changeView, "admin:change"),
 		web.Path("<app>/<model>/<int:id>/delete/", deleteView, "admin:delete"),
+		web.Path("<app>/<model>/<int:id>/history/", historyView, "admin:history"),
 	)
 }
 
@@ -269,7 +270,7 @@ func addView(w http.ResponseWriter, r *web.Request) {
 						}
 					}
 				}
-				return nil
+				return recordLog(ctx, user, admin, "add", id, objectRepr(admin, id), "")
 			})
 			if err != nil {
 				var validation *errs.ValidationError
@@ -311,8 +312,10 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 		web.ServerError(w, r, err)
 		return
 	}
+	var beforeValues map[string]any
 	if values, err := admin.rowValues(r.Context(), id); err == nil {
 		form.SetInitial(values)
+		beforeValues = values
 	}
 	if r.Method == http.MethodPost {
 		if err := form.BindRequest(r.Request); err != nil {
@@ -331,7 +334,12 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 						}
 					}
 				}
-				return nil
+				after, err := admin.rowValues(ctx, id)
+				if err != nil {
+					return err
+				}
+				return recordLog(ctx, user, admin, "change", id,
+					objectRepr(admin, id), changedFieldMessage(beforeValues, after))
 			})
 			if err != nil {
 				var validation *errs.ValidationError
@@ -369,7 +377,13 @@ func deleteView(w http.ResponseWriter, r *web.Request) {
 		return
 	}
 	if r.Method == http.MethodPost {
-		if err := admin.deleteIDs(r.Context(), []int64{id}); err != nil {
+		err := orm.Atomic(r.Context(), func(ctx context.Context) error {
+			if err := admin.deleteIDs(ctx, []int64{id}); err != nil {
+				return err
+			}
+			return recordLog(ctx, user, admin, "delete", id, objectRepr(admin, id), "")
+		})
+		if err != nil {
 			web.ServerError(w, r, err)
 			return
 		}
@@ -397,6 +411,10 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 	if objectID != nil {
 		parentID = *objectID
 		action = fmt.Sprintf("/admin/%s/%s/%d/change/", admin.AppLabel, strings.ToLower(admin.Name), *objectID)
+	}
+	if objectID != nil {
+		fmt.Fprintf(&builder, `<p><a class="button secondary" href="/admin/%s/%s/%d/history/">History</a></p>`,
+			html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), *objectID)
 	}
 	enctype := form.Enctype()
 	for _, inline := range admin.Options.Inlines {

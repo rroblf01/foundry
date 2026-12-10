@@ -83,6 +83,9 @@ func newAdmin(t *testing.T) (http.Handler, *http.Cookie, context.Context) {
 	if err := auth.Install(ctx, connection); err != nil {
 		t.Fatal(err)
 	}
+	if err := Install(ctx, connection); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := auth.CreateSuperuser(ctx, "root", "root@example.com", "pw"); err != nil {
 		t.Fatal(err)
 	}

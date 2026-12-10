@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add admin change history: `LogEntry`, automatic add/change/delete records
+  with actor and changed fields, a per-object history view and an `Install`
+  helper for the history table.
 - Add editable admin inlines with `EditableInlineFor`: create, update and
   delete related rows from the parent page, transactional parent+inline saves,
   inline validation errors, hidden primary keys and parent ownership checks.

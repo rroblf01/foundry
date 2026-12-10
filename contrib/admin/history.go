@@ -1,0 +1,164 @@
+package admin
+
+import (
+	"context"
+	"fmt"
+	"html"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/rroblf01/foundry/contrib/auth"
+	"github.com/rroblf01/foundry/db"
+	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/web"
+)
+
+// LogEntry is the admin change history, the counterpart of Django's
+// admin.LogEntry.
+type LogEntry struct {
+	orm.Model
+	ActionTime    time.Time         `foundry:"DateTimeField,auto_now_add"`
+	User          orm.FK[auth.User] `foundry:"ForeignKey,on_delete=SET_NULL,null,related_name=admin_log_entries"`
+	Actor         string            `foundry:"CharField,max_length=150,blank"`
+	AppLabel      string            `foundry:"CharField,max_length=100"`
+	ModelName     string            `foundry:"CharField,max_length=100"`
+	ObjectID      int64             `foundry:"BigIntegerField"`
+	ObjectRepr    string            `foundry:"CharField,max_length=255"`
+	Action        string            `foundry:"CharField,max_length=10"`
+	ChangeMessage string            `foundry:"TextField,blank"`
+}
+
+// Meta sets the Django-compatible table name.
+func (LogEntry) Meta() orm.Meta {
+	return orm.Meta{TableName: "admin_log_entry", Ordering: []string{"-ActionTime"}}
+}
+
+func init() { _ = orm.TryRegister[LogEntry]() }
+
+// Install creates the admin history table. Projects normally create it with a
+// migration; this helper keeps the admin usable in tests and embedded apps.
+func Install(ctx context.Context, connection db.DB) error {
+	sqlite := strings.EqualFold(connection.Dialect().Name(), "sqlite")
+	id := "BIGSERIAL PRIMARY KEY"
+	intType := "BIGINT"
+	timestamp := "TIMESTAMPTZ"
+	if sqlite {
+		id = "INTEGER PRIMARY KEY"
+		intType = "INTEGER"
+		timestamp = "TEXT"
+	}
+	statement := fmt.Sprintf(`CREATE TABLE IF NOT EXISTS admin_log_entry (
+		id %s,
+		action_time %s NOT NULL,
+		user_id %s,
+		actor TEXT NOT NULL,
+		app_label TEXT NOT NULL,
+		model_name TEXT NOT NULL,
+		object_id %s NOT NULL,
+		object_repr TEXT NOT NULL,
+		action TEXT NOT NULL,
+		change_message TEXT NOT NULL
+	)`, id, timestamp, intType, intType)
+	_, err := connection.Exec(ctx, statement)
+	if err != nil {
+		return fmt.Errorf("admin: install history: %w", err)
+	}
+	return nil
+}
+
+func recordLog(ctx context.Context, user *auth.User, admin *ModelAdmin, action string, objectID int64, objectRepr, message string) error {
+	if user == nil {
+		return nil
+	}
+	entry := &LogEntry{
+		Actor:         user.Username,
+		AppLabel:      admin.AppLabel,
+		ModelName:     admin.Name,
+		ObjectID:      objectID,
+		ObjectRepr:    objectRepr,
+		Action:        action,
+		ChangeMessage: message,
+	}
+	if err := entry.User.Set(user); err != nil {
+		return err
+	}
+	return orm.Create(ctx, entry)
+}
+
+func objectRepr(admin *ModelAdmin, objectID int64) string {
+	return fmt.Sprintf("%s %d", admin.VerboseName, objectID)
+}
+
+func changedFieldMessage(before, after map[string]any) string {
+	var changed []string
+	for name, value := range before {
+		if fmt.Sprint(value) != fmt.Sprint(after[name]) {
+			changed = append(changed, name)
+		}
+	}
+	for name := range after {
+		if _, ok := before[name]; !ok {
+			changed = append(changed, name)
+		}
+	}
+	if len(changed) == 0 {
+		return ""
+	}
+	sortStrings(changed)
+	return "Changed " + strings.Join(changed, ", ")
+}
+
+func sortStrings(values []string) {
+	for i := 1; i < len(values); i++ {
+		for j := i; j > 0 && values[j] < values[j-1]; j-- {
+			values[j], values[j-1] = values[j-1], values[j]
+		}
+	}
+}
+
+func historyView(w http.ResponseWriter, r *web.Request) {
+	admin, user, ok := requireModel(w, r, "view")
+	if !ok {
+		return
+	}
+	id, err := r.ParamInt("id")
+	if err != nil {
+		web.NotFound(w, r)
+		return
+	}
+	object, err := admin.get(r.Context(), id)
+	if err != nil {
+		web.NotFound(w, r)
+		return
+	}
+	entries, err := orm.Objects[LogEntry]().
+		Filter("AppLabel", admin.AppLabel).
+		Filter("ModelName", admin.Name).
+		Filter("ObjectID", id).
+		OrderBy("-ActionTime").
+		Limit(100).
+		All(r.Context())
+	if err != nil {
+		web.ServerError(w, r, err)
+		return
+	}
+	var builder strings.Builder
+	fmt.Fprintf(&builder, `<p>%s</p>`, html.EscapeString(fmt.Sprint(object)))
+	if len(entries) == 0 {
+		builder.WriteString(`<p class="muted">No history entries.</p>`)
+	} else {
+		builder.WriteString(`<table><thead><tr><th>When</th><th>User</th><th>Action</th><th>Message</th></tr></thead><tbody>`)
+		for _, entry := range entries {
+			fmt.Fprintf(&builder, `<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>`,
+				html.EscapeString(entry.ActionTime.Format("2006-01-02 15:04:05")),
+				html.EscapeString(entry.Actor),
+				html.EscapeString(entry.Action),
+				html.EscapeString(entry.ChangeMessage))
+		}
+		builder.WriteString(`</tbody></table>`)
+	}
+	fmt.Fprintf(&builder, `<p><a class="button secondary" href="/admin/%s/%s/%d/change/">Back to edit</a></p>`,
+		html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), id)
+	page(w, r, user, "History: "+admin.VerboseName, builder.String())
+}
