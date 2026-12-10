@@ -320,7 +320,7 @@ func compareValues(op string, left, right any) (bool, error) {
 
 func isNumber(value any) bool {
 	switch value.(type) {
-	case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, float32, float64:
+	case bool, int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, float32, float64:
 		return true
 	}
 	return false
@@ -328,6 +328,11 @@ func isNumber(value any) bool {
 
 func numberValue(value any) float64 {
 	switch typed := value.(type) {
+	case bool:
+		if typed {
+			return 1
+		}
+		return 0
 	case int:
 		return float64(typed)
 	case int8:

@@ -1,0 +1,369 @@
+// Package admin implements Foundry's automatic administration interface, the
+// counterpart of django.contrib.admin.
+package admin
+
+import (
+	"context"
+	"fmt"
+	"net/url"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/forms"
+	"github.com/rroblf01/foundry/orm"
+)
+
+// Options configures how a model appears in the admin.
+type Options struct {
+	VerboseName  string
+	ListDisplay  []string
+	ListFilter   []string
+	SearchFields []string
+	Ordering     []string
+	ListPerPage  int
+	Actions      []Action
+	Inlines      []Inline
+}
+
+// Action is a bulk operation available in the changelist.
+type Action struct {
+	Name  string
+	Label string
+	Run   func(ctx context.Context, ids []int64) error
+}
+
+// Inline shows related objects on a change page.
+type Inline struct {
+	Label  string
+	fields []string
+	schema orm.SchemaModel
+	list   func(ctx context.Context, parentID int64) ([]map[string]any, error)
+}
+
+// InlineFor builds a read-only inline for a related model.
+func InlineFor[T any](parentField string, fields ...string) Inline {
+	schema, err := orm.SchemaFor[T]()
+	if err != nil {
+		panic(err)
+	}
+	names := fields
+	if len(names) == 0 {
+		for _, field := range schema.Fields {
+			if !field.PrimaryKey {
+				names = append(names, field.Name)
+			}
+		}
+	}
+	return Inline{
+		Label:  schema.Name,
+		fields: names,
+		schema: schema,
+		list: func(ctx context.Context, parentID int64) ([]map[string]any, error) {
+			records, err := orm.Objects[T]().Filter(parentField, parentID).Values(ctx, names...)
+			if err != nil {
+				return nil, err
+			}
+			byName := make(map[string]orm.SchemaField, len(schema.Fields))
+			for _, field := range schema.Fields {
+				byName[field.Name] = field
+			}
+			rows := make([]map[string]any, 0, len(records))
+			for _, record := range records {
+				row := make(map[string]any, len(names))
+				for _, name := range names {
+					row[name] = record[byName[name].Column]
+				}
+				rows = append(rows, row)
+			}
+			return rows, nil
+		},
+	}
+}
+
+type adminForm interface {
+	Bind(values url.Values)
+	IsValid() bool
+	Errors() map[string][]string
+	Fields() []*forms.Field
+	AsDiv() string
+	SetInitial(map[string]any)
+	SaveNew(ctx context.Context) (any, error)
+	SaveExisting(ctx context.Context, model any) error
+}
+
+type modelForm[T any] struct {
+	inner *forms.ModelForm[T]
+}
+
+func (m *modelForm[T]) Bind(values url.Values) { m.inner.Bind(values) }
+func (m *modelForm[T]) IsValid() bool          { return m.inner.IsValid() }
+func (m *modelForm[T]) Errors() map[string][]string {
+	return m.inner.Errors()
+}
+func (m *modelForm[T]) Fields() []*forms.Field { return m.inner.Fields() }
+func (m *modelForm[T]) AsDiv() string          { return m.inner.AsDiv() }
+func (m *modelForm[T]) SetInitial(values map[string]any) {
+	m.inner.SetInitial(values)
+}
+func (m *modelForm[T]) SaveNew(ctx context.Context) (any, error) {
+	model := new(T)
+	if err := m.inner.Save(ctx, model); err != nil {
+		return nil, err
+	}
+	return model, nil
+}
+func (m *modelForm[T]) SaveExisting(ctx context.Context, model any) error {
+	typed, ok := model.(*T)
+	if !ok {
+		return errs.ImproperlyConfigured("admin: unexpected model type %T", model)
+	}
+	return m.inner.Save(ctx, typed)
+}
+
+type listQuery struct {
+	Search  string
+	Filters map[string]string
+	Order   string
+	Offset  int
+	Limit   int
+	Columns []string
+}
+
+// ModelAdmin is one registered model.
+type ModelAdmin struct {
+	AppLabel    string
+	Name        string
+	Key         string
+	VerboseName string
+	Schema      orm.SchemaModel
+	Options     Options
+
+	listRows  func(ctx context.Context, query listQuery) ([]map[string]any, int64, error)
+	get       func(ctx context.Context, id int64) (any, error)
+	rowValues func(ctx context.Context, id int64) (map[string]any, error)
+	newModel  func() any
+	newForm   func() (adminForm, error)
+	deleteIDs func(ctx context.Context, ids []int64) error
+}
+
+var registry = map[string]*ModelAdmin{}
+
+// Register adds a model to the admin. Options names refer to Go field names.
+func Register[T any](options Options) error {
+	schema, err := orm.SchemaFor[T]()
+	if err != nil {
+		return err
+	}
+	label := strings.ToLower(schema.Name)
+	key := schema.AppLabel + "/" + label
+	if _, exists := registry[key]; exists {
+		return fmt.Errorf("admin: model %s is already registered", key)
+	}
+	fields := make(map[string]orm.SchemaField, len(schema.Fields))
+	for _, field := range schema.Fields {
+		fields[field.Name] = field
+	}
+	validate := func(names []string, option string) error {
+		for _, name := range names {
+			if _, ok := fields[name]; !ok {
+				return fmt.Errorf("admin: %s references unknown field %q on %s", option, name, schema.Name)
+			}
+		}
+		return nil
+	}
+	if err := validate(options.ListDisplay, "ListDisplay"); err != nil {
+		return err
+	}
+	if err := validate(options.ListFilter, "ListFilter"); err != nil {
+		return err
+	}
+	if err := validate(options.SearchFields, "SearchFields"); err != nil {
+		return err
+	}
+	if len(options.ListDisplay) == 0 {
+		for _, field := range schema.Fields {
+			if field.PrimaryKey {
+				continue
+			}
+			if field.Type == "TextField" {
+				continue
+			}
+			options.ListDisplay = append(options.ListDisplay, field.Name)
+			if len(options.ListDisplay) == 6 {
+				break
+			}
+		}
+	}
+	if options.ListPerPage <= 0 {
+		options.ListPerPage = 50
+	}
+	if options.VerboseName == "" {
+		options.VerboseName = schema.Name
+	}
+
+	admin := &ModelAdmin{
+		AppLabel:    schema.AppLabel,
+		Name:        schema.Name,
+		Key:         key,
+		VerboseName: options.VerboseName,
+		Schema:      schema,
+		Options:     options,
+	}
+	admin.newModel = func() any { return new(T) }
+	admin.newForm = func() (adminForm, error) {
+		inner, err := forms.NewModelForm[T]()
+		if err != nil {
+			return nil, err
+		}
+		return &modelForm[T]{inner: inner}, nil
+	}
+	admin.get = func(ctx context.Context, id int64) (any, error) {
+		return orm.Objects[T]().Get(ctx, "ID", id)
+	}
+	admin.deleteIDs = func(ctx context.Context, ids []int64) error {
+		_, err := orm.Objects[T]().Filter("ID__in", ids).Delete(ctx)
+		return err
+	}
+	admin.rowValues = func(ctx context.Context, id int64) (map[string]any, error) {
+		names := make([]string, 0, len(schema.Fields))
+		for _, field := range schema.Fields {
+			names = append(names, field.Name)
+		}
+		records, err := orm.Objects[T]().Filter("ID", id).Values(ctx, names...)
+		if err != nil {
+			return nil, err
+		}
+		if len(records) == 0 {
+			return nil, fmt.Errorf("%w: %s with id %d", errs.ErrDoesNotExist, schema.Name, id)
+		}
+		row := make(map[string]any, len(names))
+		for _, field := range schema.Fields {
+			row[field.Name] = records[0][field.Column]
+		}
+		return row, nil
+	}
+	admin.listRows = func(ctx context.Context, query listQuery) ([]map[string]any, int64, error) {
+		base := orm.Objects[T]()
+		term := strings.TrimSpace(query.Search)
+		if term != "" && len(options.SearchFields) > 0 {
+			var condition *orm.QExpr
+			for _, name := range options.SearchFields {
+				part := orm.Q(name+"__icontains", term)
+				if condition == nil {
+					condition = part
+				} else {
+					condition = condition.Or(part)
+				}
+			}
+			base = base.FilterQ(condition)
+		}
+		for name, raw := range query.Filters {
+			value, err := filterValue(fields[name], raw)
+			if err != nil {
+				return nil, 0, err
+			}
+			base = base.Filter(name, value)
+		}
+		total, err := base.Count(ctx)
+		if err != nil {
+			return nil, 0, err
+		}
+		order := query.Order
+		if order == "" && len(options.Ordering) > 0 {
+			order = options.Ordering[0]
+		}
+		if order != "" {
+			base = base.OrderBy(order)
+		}
+		columns := append([]string(nil), query.Columns...)
+		hasPK := false
+		for _, name := range columns {
+			if fields[name].PrimaryKey {
+				hasPK = true
+			}
+		}
+		if !hasPK {
+			columns = append(columns, schema.Fields[0].Name)
+		}
+		records, err := base.Limit(int64(query.Limit)).Offset(int64(query.Offset)).Values(ctx, columns...)
+		if err != nil {
+			return nil, 0, err
+		}
+		rows := make([]map[string]any, 0, len(records))
+		for _, record := range records {
+			row := make(map[string]any, len(columns)+1)
+			for _, name := range columns {
+				row[name] = record[fields[name].Column]
+			}
+			row["__id"] = record[fields[schema.Fields[0].Name].Column]
+			rows = append(rows, row)
+		}
+		return rows, total, nil
+	}
+
+	admin.Options.Actions = append([]Action{{
+		Name:  "delete_selected",
+		Label: "Delete selected",
+		Run:   admin.deleteIDs,
+	}}, options.Actions...)
+	registry[key] = admin
+	return nil
+}
+
+func filterValue(field orm.SchemaField, raw string) (any, error) {
+	switch field.Type {
+	case "IntegerField", "BigIntegerField", "SmallIntegerField",
+		"PositiveIntegerField", "PositiveBigIntegerField", "PositiveSmallIntegerField",
+		"ForeignKey", "OneToOne":
+		value, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil {
+			return nil, fmt.Errorf("admin: %s expects an integer", field.Name)
+		}
+		return value, nil
+	case "BooleanField":
+		return raw == "true" || raw == "1" || raw == "on", nil
+	case "FloatField", "DecimalField":
+		value, err := strconv.ParseFloat(raw, 64)
+		if err != nil {
+			return nil, fmt.Errorf("admin: %s expects a number", field.Name)
+		}
+		return value, nil
+	}
+	return raw, nil
+}
+
+// Registered returns every admin sorted by app and model name.
+func Registered() []*ModelAdmin {
+	out := make([]*ModelAdmin, 0, len(registry))
+	for _, admin := range registry {
+		out = append(out, admin)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].AppLabel != out[j].AppLabel {
+			return out[i].AppLabel < out[j].AppLabel
+		}
+		return out[i].Name < out[j].Name
+	})
+	return out
+}
+
+// Lookup finds a model admin by app label and lowercased model name.
+func Lookup(app, model string) (*ModelAdmin, bool) {
+	admin, ok := registry[strings.ToLower(app)+"/"+strings.ToLower(model)]
+	return admin, ok
+}
+
+// Field returns a schema field by Go name.
+func (a *ModelAdmin) Field(name string) (orm.SchemaField, bool) {
+	for _, field := range a.Schema.Fields {
+		if field.Name == name {
+			return field, true
+		}
+	}
+	return orm.SchemaField{}, false
+}
+
+// Reset clears the registry. It is meant for tests.
+func Reset() { registry = map[string]*ModelAdmin{} }

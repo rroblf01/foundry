@@ -33,7 +33,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] URLs, views, shortcuts, generic views, error pages and static serving
 - [x] Forms and ModelForm, CSRF, database/cookie sessions and messages
 - [x] Authentication: user/group/permission models, PBKDF2 hashers, login/logout, createsuperuser and LoginRequired
-- [ ] Admin
+- [x] Admin: dashboard, changelist, forms, inlines, actions and permissions
 - [ ] Interactive shell
 - [ ] `startproject` / `startapp`
 

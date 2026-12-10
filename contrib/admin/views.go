@@ -1,0 +1,474 @@
+package admin
+
+import (
+	"errors"
+	"fmt"
+	"html"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/rroblf01/foundry/contrib/auth"
+	"github.com/rroblf01/foundry/csrf"
+	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/web"
+)
+
+// URLs returns the admin URL configuration. Mount it under /admin/ with
+// web.Include("admin/", admin.URLs()).
+func URLs() *web.Router {
+	auth.LoginURL = "/admin/login/"
+	return web.Patterns(
+		web.Path("", dashboard, "admin:index"),
+		web.Path("login/", func(w http.ResponseWriter, r *web.Request) {
+			auth.LoginView(w, r)
+		}, "admin:login"),
+		web.Path("logout/", func(w http.ResponseWriter, r *web.Request) {
+			auth.LogoutView(w, r)
+		}, "admin:logout"),
+		web.Path("<app>/<model>/", changelist, "admin:changelist"),
+		web.Path("<app>/<model>/add/", addView, "admin:add"),
+		web.Path("<app>/<model>/<int:id>/change/", changeView, "admin:change"),
+		web.Path("<app>/<model>/<int:id>/delete/", deleteView, "admin:delete"),
+	)
+}
+
+const layoutCSS = `body{font-family:system-ui,sans-serif;margin:0;background:#f4f5f7;color:#1d2327}
+header{background:#1d2327;color:#fff;padding:.9rem 1.5rem;display:flex;justify-content:space-between;align-items:center}
+header a{color:#fff;text-decoration:none;margin-right:1rem}main{max-width:70rem;margin:2rem auto;padding:0 1rem}
+h1{font-size:1.6rem}table{width:100%;border-collapse:collapse;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+th,td{padding:.55rem .7rem;border-bottom:1px solid #e2e4e7;text-align:left;font-size:.95rem}
+th{background:#f0f0f1}tr:hover td{background:#fafafa}.button{display:inline-block;background:#2271b1;color:#fff;padding:.45rem .9rem;
+border-radius:3px;text-decoration:none;border:0;cursor:pointer}.button.secondary{background:#6c7781}.actions{margin:1rem 0;display:flex;gap:.5rem;align-items:center}
+.errors{color:#b00020}.muted{color:#646970}.pagination{margin-top:1rem;display:flex;gap:.6rem}
+input[type=text],input[type=password],input[type=number],input[type=email],input[type=date],textarea,select{
+width:100%;max-width:32rem;padding:.45rem;box-sizing:border-box}form.inline{display:inline}`
+
+func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body string) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	fmt.Fprintf(w, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>%s | Foundry admin</title><style>%s</style></head><body>
+<header><div><a href="/admin/"><strong>Foundry admin</strong></a></div>
+<div>%s <form class="inline" method="post" action="/admin/logout/">%s<button class="button secondary" type="submit">Log out</button></form></div></header>
+<main><h1>%s</h1>%s</main></body></html>`,
+		html.EscapeString(title), layoutCSS, html.EscapeString(user.Username),
+		csrfField(r), html.EscapeString(title), body)
+}
+
+func csrfField(r *web.Request) string {
+	token := csrf.Token(r.Request)
+	if token == "" {
+		return ""
+	}
+	return `<input type="hidden" name="csrfmiddlewaretoken" value="` + html.EscapeString(token) + `">`
+}
+
+func dashboard(w http.ResponseWriter, r *web.Request) {
+	user, ok := staffUser(w, r)
+	if !ok {
+		return
+	}
+	var builder strings.Builder
+	apps := map[string][]*ModelAdmin{}
+	var labels []string
+	for _, admin := range Registered() {
+		if _, exists := apps[admin.AppLabel]; !exists {
+			labels = append(labels, admin.AppLabel)
+		}
+		apps[admin.AppLabel] = append(apps[admin.AppLabel], admin)
+	}
+	for _, label := range labels {
+		fmt.Fprintf(&builder, "<h2>%s</h2><table><tbody>", html.EscapeString(label))
+		for _, admin := range apps[label] {
+			fmt.Fprintf(&builder, `<tr><td><a href="/admin/%s/%s/">%s</a></td><td><a class="button" href="/admin/%s/%s/add/">Add</a></td></tr>`,
+				html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), html.EscapeString(admin.VerboseName),
+				html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name))
+		}
+		builder.WriteString("</tbody></table>")
+	}
+	if builder.Len() == 0 {
+		builder.WriteString(`<p class="muted">No models are registered.</p>`)
+	}
+	page(w, r, user, "Dashboard", builder.String())
+}
+
+func changelist(w http.ResponseWriter, r *web.Request) {
+	admin, user, ok := requireModel(w, r, "view")
+	if !ok {
+		return
+	}
+	query := r.URL.Query()
+	if r.Method == http.MethodPost {
+		if err := r.ParseForm(); err != nil {
+			web.BadRequest(w, r, "Could not read the form.")
+			return
+		}
+		name := r.PostFormValue("action")
+		var selected []int64
+		for _, raw := range r.PostForm["_selected"] {
+			if id, err := strconv.ParseInt(raw, 10, 64); err == nil {
+				selected = append(selected, id)
+			}
+		}
+		var action *Action
+		for i := range admin.Options.Actions {
+			if admin.Options.Actions[i].Name == name {
+				action = &admin.Options.Actions[i]
+				break
+			}
+		}
+		if action == nil {
+			web.BadRequest(w, r, "Unknown action.")
+			return
+		}
+		if len(selected) > 0 {
+			if err := action.Run(r.Context(), selected); err != nil {
+				web.ServerError(w, r, err)
+				return
+			}
+		}
+		http.Redirect(w, r.Request, listURL(r, 1), http.StatusFound)
+		return
+	}
+
+	display := admin.Options.ListDisplay
+	order := ""
+	if raw := query.Get("o"); raw != "" {
+		desc := strings.HasPrefix(raw, "-")
+		index, _ := strconv.Atoi(strings.TrimPrefix(raw, "-"))
+		if index >= 1 && index <= len(display) {
+			order = display[index-1]
+			if desc {
+				order = "-" + order
+			}
+		}
+	}
+	filters := make(map[string]string, len(admin.Options.ListFilter))
+	for _, name := range admin.Options.ListFilter {
+		if value := query.Get(name); value != "" {
+			filters[name] = value
+		}
+	}
+	pageNumber, _ := strconv.Atoi(query.Get("p"))
+	if pageNumber < 1 {
+		pageNumber = 1
+	}
+	limit := admin.Options.ListPerPage
+	rows, total, err := admin.listRows(r.Context(), listQuery{
+		Search:  query.Get("q"),
+		Filters: filters,
+		Order:   order,
+		Offset:  (pageNumber - 1) * limit,
+		Limit:   limit,
+		Columns: display,
+	})
+	if err != nil {
+		web.ServerError(w, r, err)
+		return
+	}
+	pages := (total + int64(limit) - 1) / int64(limit)
+	if pages < 1 {
+		pages = 1
+	}
+
+	var builder strings.Builder
+	builder.WriteString(`<form method="get" class="actions">`)
+	fmt.Fprintf(&builder, `<input type="text" name="q" value="%s" placeholder="Search">`, html.EscapeString(query.Get("q")))
+	for _, name := range admin.Options.ListFilter {
+		fmt.Fprintf(&builder, `<input type="text" name="%s" value="%s" placeholder="%s">`,
+			html.EscapeString(name), html.EscapeString(query.Get(name)), html.EscapeString(name))
+	}
+	builder.WriteString(`<button class="button" type="submit">Apply</button></form>`)
+
+	fmt.Fprintf(&builder, `<p class="muted">%d object(s)</p>`, total)
+	builder.WriteString(`<form method="post">`)
+	builder.WriteString(csrfField(r))
+	builder.WriteString(`<table><thead><tr><th></th>`)
+	for i, name := range display {
+		next := strconv.Itoa(i + 1)
+		if raw := query.Get("o"); raw == strconv.Itoa(i+1) {
+			next = "-" + next
+		} else if raw == "-"+strconv.Itoa(i+1) {
+			next = strconv.Itoa(i + 1)
+		}
+		link := copyValues(query)
+		link.Set("o", next)
+		fmt.Fprintf(&builder, `<th><a href="?%s">%s</a></th>`, link.Encode(), html.EscapeString(name))
+	}
+	builder.WriteString(`</tr></thead><tbody>`)
+	for _, row := range rows {
+		id := toInt64(row["__id"])
+		fmt.Fprintf(&builder, `<tr><td><input type="checkbox" name="_selected" value="%d"></td>`, id)
+		for i, name := range display {
+			value := displayValue(row[name])
+			if i == 0 {
+				fmt.Fprintf(&builder, `<td><a href="/admin/%s/%s/%d/change/">%s</a></td>`,
+					html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), id, html.EscapeString(value))
+			} else {
+				fmt.Fprintf(&builder, `<td>%s</td>`, html.EscapeString(value))
+			}
+		}
+		builder.WriteString(`</tr>`)
+	}
+	builder.WriteString(`</tbody></table>`)
+	builder.WriteString(`<div class="actions"><select name="action">`)
+	for _, action := range admin.Options.Actions {
+		fmt.Fprintf(&builder, `<option value="%s">%s</option>`, html.EscapeString(action.Name), html.EscapeString(action.Label))
+	}
+	builder.WriteString(`</select><button class="button" type="submit">Go</button>`)
+	fmt.Fprintf(&builder, `<a class="button" href="/admin/%s/%s/add/">Add</a></div></form>`,
+		html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name))
+
+	builder.WriteString(`<div class="pagination">`)
+	if pageNumber > 1 {
+		fmt.Fprintf(&builder, `<a href="%s">Previous</a>`, html.EscapeString(listURL(r, pageNumber-1)))
+	}
+	fmt.Fprintf(&builder, `<span class="muted">Page %d of %d</span>`, pageNumber, pages)
+	if int64(pageNumber) < pages {
+		fmt.Fprintf(&builder, `<a href="%s">Next</a>`, html.EscapeString(listURL(r, pageNumber+1)))
+	}
+	builder.WriteString(`</div>`)
+
+	page(w, r, user, admin.VerboseName, builder.String())
+}
+
+func addView(w http.ResponseWriter, r *web.Request) {
+	admin, user, ok := requireModel(w, r, "add")
+	if !ok {
+		return
+	}
+	form, err := admin.newForm()
+	if err != nil {
+		web.ServerError(w, r, err)
+		return
+	}
+	if r.Method == http.MethodPost {
+		if err := r.ParseForm(); err != nil {
+			web.BadRequest(w, r, "Could not read the form.")
+			return
+		}
+		form.Bind(r.PostForm)
+		if form.IsValid() {
+			if _, err := form.SaveNew(r.Context()); err != nil {
+				web.ServerError(w, r, err)
+				return
+			}
+			http.Redirect(w, r.Request, listPath(admin), http.StatusFound)
+			return
+		}
+	}
+	renderForm(w, r, admin, user, form, "Add "+admin.VerboseName, nil)
+}
+
+func changeView(w http.ResponseWriter, r *web.Request) {
+	admin, user, ok := requireModel(w, r, "change")
+	if !ok {
+		return
+	}
+	id, err := r.ParamInt("id")
+	if err != nil {
+		web.NotFound(w, r)
+		return
+	}
+	object, err := admin.get(r.Context(), id)
+	if err != nil {
+		if errors.Is(err, errs.ErrDoesNotExist) {
+			web.NotFound(w, r)
+			return
+		}
+		web.ServerError(w, r, err)
+		return
+	}
+	form, err := admin.newForm()
+	if err != nil {
+		web.ServerError(w, r, err)
+		return
+	}
+	if r.Method == http.MethodPost {
+		if err := r.ParseForm(); err != nil {
+			web.BadRequest(w, r, "Could not read the form.")
+			return
+		}
+		form.Bind(r.PostForm)
+		if form.IsValid() {
+			if err := form.SaveExisting(r.Context(), object); err != nil {
+				web.ServerError(w, r, err)
+				return
+			}
+			http.Redirect(w, r.Request, listPath(admin), http.StatusFound)
+			return
+		}
+	} else {
+		if values, err := admin.rowValues(r.Context(), id); err == nil {
+			form.SetInitial(values)
+		}
+	}
+	renderForm(w, r, admin, user, form, "Change "+admin.VerboseName, &id)
+}
+
+func deleteView(w http.ResponseWriter, r *web.Request) {
+	admin, user, ok := requireModel(w, r, "delete")
+	if !ok {
+		return
+	}
+	id, err := r.ParamInt("id")
+	if err != nil {
+		web.NotFound(w, r)
+		return
+	}
+	object, err := admin.get(r.Context(), id)
+	if err != nil {
+		if errors.Is(err, errs.ErrDoesNotExist) {
+			web.NotFound(w, r)
+			return
+		}
+		web.ServerError(w, r, err)
+		return
+	}
+	if r.Method == http.MethodPost {
+		if err := admin.deleteIDs(r.Context(), []int64{id}); err != nil {
+			web.ServerError(w, r, err)
+			return
+		}
+		http.Redirect(w, r.Request, listPath(admin), http.StatusFound)
+		return
+	}
+	var builder strings.Builder
+	fmt.Fprintf(&builder, `<p>Are you sure you want to delete <strong>%s</strong>?</p>`, html.EscapeString(fmt.Sprint(object)))
+	fmt.Fprintf(&builder, `<form method="post">%s<button class="button" type="submit">Delete</button> <a class="button secondary" href="%s">Cancel</a></form>`,
+		csrfField(r), html.EscapeString(listPath(admin)))
+	page(w, r, user, "Delete "+admin.VerboseName, builder.String())
+}
+
+func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *auth.User, form adminForm, title string, objectID *int64) {
+	var builder strings.Builder
+	if len(form.Errors()[""]) > 0 {
+		builder.WriteString(`<ul class="errors">`)
+		for _, message := range form.Errors()[""] {
+			fmt.Fprintf(&builder, `<li>%s</li>`, html.EscapeString(message))
+		}
+		builder.WriteString(`</ul>`)
+	}
+	action := "/admin/" + admin.AppLabel + "/" + strings.ToLower(admin.Name) + "/add/"
+	if objectID != nil {
+		action = fmt.Sprintf("/admin/%s/%s/%d/change/", admin.AppLabel, strings.ToLower(admin.Name), *objectID)
+	}
+	fmt.Fprintf(&builder, `<form method="post" action="%s">%s%s<button class="button" type="submit">Save</button> <a class="button secondary" href="%s">Cancel</a></form>`,
+		html.EscapeString(action), csrfField(r), form.AsDiv(), html.EscapeString(listPath(admin)))
+	if objectID != nil {
+		for _, inline := range admin.Options.Inlines {
+			rows, err := inline.list(r.Context(), *objectID)
+			if err != nil {
+				web.ServerError(w, r, err)
+				return
+			}
+			fmt.Fprintf(&builder, `<h2>%s</h2><table><thead><tr>`, html.EscapeString(inline.Label))
+			for _, name := range inline.fields {
+				fmt.Fprintf(&builder, `<th>%s</th>`, html.EscapeString(name))
+			}
+			builder.WriteString(`</tr></thead><tbody>`)
+			for _, row := range rows {
+				builder.WriteString(`<tr>`)
+				for _, name := range inline.fields {
+					fmt.Fprintf(&builder, `<td>%s</td>`, html.EscapeString(displayValue(row[name])))
+				}
+				builder.WriteString(`</tr>`)
+			}
+			builder.WriteString(`</tbody></table>`)
+		}
+	}
+	page(w, r, user, title, builder.String())
+}
+
+func staffUser(w http.ResponseWriter, r *web.Request) (*auth.User, bool) {
+	user, ok := auth.CurrentUser(r)
+	if !ok {
+		redirectLogin(w, r)
+		return nil, false
+	}
+	if !user.IsStaff && !user.IsSuperuser {
+		web.PermissionDenied(w, r)
+		return nil, false
+	}
+	return user, true
+}
+
+func requireModel(w http.ResponseWriter, r *web.Request, action string) (*ModelAdmin, *auth.User, bool) {
+	user, ok := staffUser(w, r)
+	if !ok {
+		return nil, nil, false
+	}
+	admin, found := Lookup(r.Param("app"), r.Param("model"))
+	if !found {
+		web.NotFound(w, r)
+		return nil, nil, false
+	}
+	if !user.IsSuperuser {
+		allowed, err := user.HasPerm(r.Context(), action+"_"+strings.ToLower(admin.Name))
+		if err != nil {
+			web.ServerError(w, r, err)
+			return nil, nil, false
+		}
+		if !allowed {
+			web.PermissionDenied(w, r)
+			return nil, nil, false
+		}
+	}
+	return admin, user, true
+}
+
+func redirectLogin(w http.ResponseWriter, r *web.Request) {
+	http.Redirect(w, r.Request, auth.LoginURL+"?next="+url.QueryEscape(r.URL.RequestURI()), http.StatusFound)
+}
+
+func listPath(admin *ModelAdmin) string {
+	return "/admin/" + admin.AppLabel + "/" + strings.ToLower(admin.Name) + "/"
+}
+
+func listURL(r *web.Request, page int) string {
+	values := r.URL.Query()
+	values.Set("p", strconv.Itoa(page))
+	return r.URL.Path + "?" + values.Encode()
+}
+
+func copyValues(values url.Values) url.Values {
+	out := make(url.Values, len(values))
+	for key, items := range values {
+		out[key] = append([]string(nil), items...)
+	}
+	return out
+}
+
+func displayValue(value any) string {
+	switch typed := value.(type) {
+	case nil:
+		return "-"
+	case bool:
+		if typed {
+			return "Yes"
+		}
+		return "No"
+	case time.Time:
+		return typed.Format("2006-01-02 15:04")
+	case []byte:
+		return string(typed)
+	}
+	return fmt.Sprint(value)
+}
+
+func toInt64(value any) int64 {
+	switch typed := value.(type) {
+	case int64:
+		return typed
+	case int:
+		return int64(typed)
+	case float64:
+		return int64(typed)
+	case string:
+		parsed, _ := strconv.ParseInt(typed, 10, 64)
+		return parsed
+	}
+	return 0
+}

@@ -327,6 +327,15 @@ func (f *Form) requireValidation() {
 	f.validate()
 }
 
+// SetInitial sets the initial value of the named fields.
+func (f *Form) SetInitial(values map[string]any) {
+	for name, value := range values {
+		if field := f.field(name); field != nil {
+			field.Initial = value
+		}
+	}
+}
+
 // Value returns the submitted or initial value of a field as a string.
 func (f *Form) Value(name string) string {
 	field := f.field(name)
