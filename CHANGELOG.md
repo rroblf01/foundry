@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add admin `AutocompleteFields` for FK and M2M relations with a JSON search
+  endpoint, related-admin `SearchFields` validation, hidden inputs for normal
+  form validation and selected-label rendering. Unbound forms no longer
+  validate or display required-field errors.
 - Add admin `RawIdFields`: foreign keys render as numeric text inputs while
   keeping model-choice validation, and forms expose custom field widgets.
 - Add pluggable authentication backends: registered factories, ordered

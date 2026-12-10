@@ -28,6 +28,7 @@ func URLs() *web.Router {
 		web.Path("login/", func(w http.ResponseWriter, r *web.Request) {
 			auth.LoginView(w, r)
 		}, "admin:login"),
+		web.Path("autocomplete/", autocompleteView, "admin:autocomplete"),
 		web.Path("logout/", func(w http.ResponseWriter, r *web.Request) {
 			auth.LogoutView(w, r)
 		}, "admin:logout"),

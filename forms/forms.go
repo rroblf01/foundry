@@ -62,9 +62,9 @@ type Field struct {
 	// LabelFunc renders model choices. It defaults to fmt.Sprint.
 	LabelFunc func(any) string
 
-	// Widget overrides the default HTML input. It receives the submitted or
-	// initial values and the HTML name/id.
-	Widget func(values []string, name, id string) string
+	// Widget overrides the default HTML input. It receives the rendering
+	// context, submitted or initial values and the HTML name/id.
+	Widget func(ctx context.Context, values []string, name, id string) string
 }
 
 // Option customises a field.
@@ -478,7 +478,7 @@ func (f *Form) Prefix() string { return f.prefix }
 
 // SetFieldWidget replaces the widget of one field. It is used by admin to
 // render raw-id inputs without changing validation.
-func (f *Form) SetFieldWidget(name string, widget func(values []string, name, id string) string) bool {
+func (f *Form) SetFieldWidget(name string, widget func(ctx context.Context, values []string, name, id string) string) bool {
 	field := f.field(name)
 	if field == nil {
 		return false
@@ -567,9 +567,11 @@ func (f *Form) CleanedData() map[string]any {
 }
 
 // Errors returns the errors grouped by field. The empty key holds non-field
-// errors.
+// errors. Unbound forms have no errors.
 func (f *Form) Errors() map[string][]string {
-	f.validate()
+	if f.bound {
+		f.validate()
+	}
 	return f.errors
 }
 
@@ -712,7 +714,7 @@ func (f *Form) htmlID(name string) string {
 
 func renderWidget(field *Field, values []string, name, id string, ctx context.Context) string {
 	if field.Widget != nil {
-		return field.Widget(values, name, id)
+		return field.Widget(ctx, values, name, id)
 	}
 	value := ""
 	if len(values) > 0 {

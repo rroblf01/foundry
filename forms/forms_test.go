@@ -215,3 +215,14 @@ func TestModelForm(t *testing.T) {
 		t.Errorf("include = %v", only.Fields())
 	}
 }
+
+func TestUnboundFormHasNoErrors(t *testing.T) {
+	form := New(Char("name", Required()))
+	if errors := form.Errors(); len(errors) != 0 {
+		t.Fatalf("unbound errors = %v", errors)
+	}
+	form.Bind(url.Values{})
+	if errors := form.Errors(); len(errors["name"]) == 0 {
+		t.Fatal("bound empty form did not report a required error")
+	}
+}

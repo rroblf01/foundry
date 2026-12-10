@@ -50,6 +50,9 @@ type Options struct {
 	// RawIdFields lists foreign keys rendered as plain numeric inputs instead
 	// of select boxes.
 	RawIdFields []string
+	// AutocompleteFields lists FK/M2M fields rendered with a searchable
+	// autocomplete widget backed by the related admin's SearchFields.
+	AutocompleteFields []string
 }
 
 // Fieldset is a named group of fields on the admin add/change form.
@@ -149,7 +152,7 @@ type adminForm interface {
 	AsDiv() string
 	FieldDiv(name string) (string, bool)
 	FieldDivWith(name, classes string) (string, bool)
-	SetFieldWidget(name string, widget func(values []string, name, id string) string) bool
+	SetFieldWidget(name string, widget func(ctx context.Context, values []string, name, id string) string) bool
 	SetInitial(map[string]any)
 	SetInitialModel(ctx context.Context, model any) error
 	SaveNew(ctx context.Context) (any, error)
@@ -177,7 +180,7 @@ func (m *modelForm[T]) FieldDiv(name string) (string, bool) {
 func (m *modelForm[T]) FieldDivWith(name, classes string) (string, bool) {
 	return m.inner.FieldDivWith(name, classes)
 }
-func (m *modelForm[T]) SetFieldWidget(name string, widget func(values []string, name, id string) string) bool {
+func (m *modelForm[T]) SetFieldWidget(name string, widget func(ctx context.Context, values []string, name, id string) string) bool {
 	return m.inner.SetFieldWidget(name, widget)
 }
 func (m *modelForm[T]) SetInitial(values map[string]any) {
@@ -292,6 +295,30 @@ func Register[T any](options Options) error {
 		}
 		if field.TargetTable == "" {
 			return fmt.Errorf("admin: RawIdFields field %q on %s is not a relation", name, schema.Name)
+		}
+	}
+	relationTargets := make(map[string]string, len(schema.Fields)+len(schema.ManyToMany))
+	for _, field := range schema.Fields {
+		if field.TargetTable != "" {
+			relationTargets[field.Name] = field.TargetTable
+		}
+	}
+	for _, relation := range schema.ManyToMany {
+		relationTargets[relation.Name] = relation.TargetTable
+	}
+	for _, name := range options.AutocompleteFields {
+		if _, ok := relationTargets[name]; !ok {
+			if _, exists := fields[name]; exists {
+				return fmt.Errorf("admin: AutocompleteFields field %q on %s is not a relation", name, schema.Name)
+			}
+			return fmt.Errorf("admin: AutocompleteFields references unknown field %q on %s", name, schema.Name)
+		}
+	}
+	for _, name := range options.RawIdFields {
+		for _, autocomplete := range options.AutocompleteFields {
+			if name == autocomplete {
+				return fmt.Errorf("admin: field %q on %s cannot be in both RawIdFields and AutocompleteFields", name, schema.Name)
+			}
 		}
 	}
 	if options.DateHierarchy != "" {
@@ -434,6 +461,11 @@ func Register[T any](options Options) error {
 	}
 	admin.newModel = func() any { return new(T) }
 	rawIDs := append([]string(nil), options.RawIdFields...)
+	autocomplete := append([]string(nil), options.AutocompleteFields...)
+	multiple := make(map[string]bool, len(schema.ManyToMany))
+	for _, relation := range schema.ManyToMany {
+		multiple[relation.Name] = true
+	}
 	admin.newForm = func() (adminForm, error) {
 		inner, err := forms.NewModelForm[T](formFields...)
 		if err != nil {
@@ -441,6 +473,13 @@ func Register[T any](options Options) error {
 		}
 		for _, name := range rawIDs {
 			inner.SetFieldWidget(name, rawIDWidget)
+		}
+		for _, name := range autocomplete {
+			fieldName := name
+			isMultiple := multiple[name]
+			inner.SetFieldWidget(name, func(ctx context.Context, values []string, htmlName, id string) string {
+				return admin.autocompleteWidget(ctx, fieldName, isMultiple, values, htmlName, id)
+			})
 		}
 		return &modelForm[T]{inner: inner}, nil
 	}
@@ -623,6 +662,7 @@ func filterValue(field orm.SchemaField, raw string) (any, error) {
 	switch field.Type {
 	case "IntegerField", "BigIntegerField", "SmallIntegerField",
 		"PositiveIntegerField", "PositiveBigIntegerField", "PositiveSmallIntegerField",
+		"AutoField", "BigAutoField", "SmallAutoField",
 		"ForeignKey", "OneToOne":
 		value, err := strconv.ParseInt(raw, 10, 64)
 		if err != nil {
@@ -692,7 +732,7 @@ func primaryKeyName(schema orm.SchemaModel) string {
 	return "ID"
 }
 
-func rawIDWidget(values []string, name, id string) string {
+func rawIDWidget(_ context.Context, values []string, name, id string) string {
 	value := ""
 	if len(values) > 0 {
 		value = values[0]

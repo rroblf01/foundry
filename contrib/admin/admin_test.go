@@ -119,6 +119,18 @@ func newAdmin(t *testing.T) (http.Handler, *http.Cookie, context.Context) {
 	if _, err := connection.Exec(ctx, `CREATE TABLE raw_posts (id INTEGER PRIMARY KEY, title TEXT NOT NULL, author_id INTEGER NOT NULL)`); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := connection.Exec(ctx, `CREATE TABLE auto_authors (id INTEGER PRIMARY KEY, name TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := connection.Exec(ctx, `CREATE TABLE auto_tags (id INTEGER PRIMARY KEY, name TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := connection.Exec(ctx, `CREATE TABLE auto_posts (id INTEGER PRIMARY KEY, title TEXT NOT NULL, author_id INTEGER NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := connection.Exec(ctx, `CREATE TABLE auto_posts_tags (auto_post_id INTEGER NOT NULL, auto_tag_id INTEGER NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
 	if err := auth.Install(ctx, connection); err != nil {
 		t.Fatal(err)
 	}

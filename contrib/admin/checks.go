@@ -70,6 +70,43 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 						registered.Name, name)})
 			}
 		}
+		for _, name := range registered.Options.AutocompleteFields {
+			targetTable := ""
+			for _, field := range model.Fields {
+				if field.Name == name && field.TargetTable != "" {
+					targetTable = field.TargetTable
+					break
+				}
+			}
+			for _, relation := range model.ManyToMany {
+				if relation.Name == name {
+					targetTable = relation.TargetTable
+					break
+				}
+			}
+			if targetTable == "" {
+				out = append(out, checks.Check{ID: "admin.E130", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s lists unknown or non-relation field %q in AutocompleteFields.",
+						registered.Name, name)})
+				continue
+			}
+			var target *ModelAdmin
+			for _, candidate := range Registered() {
+				if candidate.Schema.Table == targetTable {
+					target = candidate
+					break
+				}
+			}
+			if target == nil {
+				out = append(out, checks.Check{ID: "admin.E131", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s autocomplete field %q targets a model without an admin.",
+						registered.Name, name)})
+			} else if len(target.Options.SearchFields) == 0 {
+				out = append(out, checks.Check{ID: "admin.E132", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s autocomplete field %q targets an admin without SearchFields.",
+						registered.Name, name)})
+			}
+		}
 		if name := registered.Options.DateHierarchy; name != "" {
 			field, ok := relations[name]
 			if !ok {
