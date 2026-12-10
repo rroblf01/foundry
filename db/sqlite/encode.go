@@ -155,6 +155,7 @@ type pageBuilder struct {
 	pageSize   int
 	base       int
 	headerSize int
+	extra      int
 	pageType   byte
 	data       []byte
 	content    int
@@ -178,7 +179,7 @@ func newPageBuilder(pageSize, reserved, base int, pageType byte) *pageBuilder {
 
 func (b *pageBuilder) fits(cellSize int) bool {
 	pointerEnd := b.base + b.headerSize + 2*(len(b.offsets)+1)
-	return b.content-cellSize >= pointerEnd
+	return b.content-cellSize >= pointerEnd+b.extra
 }
 
 func (b *pageBuilder) addCell(cell []byte) bool {
@@ -289,6 +290,9 @@ type tableRow struct {
 type treeNode struct {
 	page     uint32
 	maxRowid int64
+	start    int
+	end      int
+	children []treeNode
 }
 
 // rebuildTable rewrites a table B-tree from the full row set. Rebuilding is
@@ -300,10 +304,7 @@ func (db *DB) rebuildTable(root uint32, rows []tableRow) error {
 	if err != nil {
 		return err
 	}
-	base := 0
-	if root == 1 {
-		base = headerSize
-	}
+	const base = 0
 
 	var level []treeNode
 	if len(rows) == 0 {
@@ -323,6 +324,11 @@ func (db *DB) rebuildTable(root uint32, rows []tableRow) error {
 				return err
 			}
 			builder := newPageBuilder(db.p.h.PageSize, db.p.h.Reserved, base, pageLeafTable)
+			if root == 1 {
+				// Reserve room for the 100-byte database header so this page
+				// can become the schema root later.
+				builder.extra = headerSize
+			}
 			start := i
 			for i < len(rows) {
 				payload, err := encodeRecord(rows[i].values)
@@ -347,7 +353,7 @@ func (db *DB) rebuildTable(root uint32, rows []tableRow) error {
 			if err := db.writePage(page, builder.finish(0)); err != nil {
 				return err
 			}
-			level = append(level, treeNode{page: page, maxRowid: rows[i-1].rowid})
+			level = append(level, treeNode{page: page, maxRowid: rows[i-1].rowid, start: start, end: i})
 		}
 	}
 
@@ -359,6 +365,9 @@ func (db *DB) rebuildTable(root uint32, rows []tableRow) error {
 				return err
 			}
 			builder := newPageBuilder(db.p.h.PageSize, db.p.h.Reserved, base, pageInteriorTable)
+			if root == 1 {
+				builder.extra = headerSize
+			}
 			rightMost := level[i]
 			j := i + 1
 			for j < len(level) {
@@ -373,13 +382,52 @@ func (db *DB) rebuildTable(root uint32, rows []tableRow) error {
 			if err := db.writePage(page, builder.finish(rightMost.page)); err != nil {
 				return err
 			}
-			next = append(next, treeNode{page: page, maxRowid: rightMost.maxRowid})
+			next = append(next, treeNode{
+				page: page, maxRowid: rightMost.maxRowid,
+				children: append([]treeNode(nil), level[i:j]...),
+			})
 			i = j
 		}
 		level = next
 	}
 
 	final := level[0]
+	if root == 1 {
+		// The database header occupies the first 100 bytes of page 1, but
+		// child pages keep the standard layout. Rebuild the final schema
+		// page with the root offset before installing it.
+		var data []byte
+		if final.children == nil {
+			builder := newPageBuilder(db.p.h.PageSize, db.p.h.Reserved, headerSize, pageLeafTable)
+			for index := final.start; index < final.end; index++ {
+				payload, err := encodeRecord(rows[index].values)
+				if err != nil {
+					return err
+				}
+				cell, err := db.buildLeafCell(rows[index].rowid, payload)
+				if err != nil {
+					return err
+				}
+				if !builder.addCell(cell) {
+					return fmt.Errorf("sqlite: could not fit a schema leaf cell")
+				}
+			}
+			data = builder.finish(0)
+		} else {
+			builder := newPageBuilder(db.p.h.PageSize, db.p.h.Reserved, headerSize, pageInteriorTable)
+			for index := 0; index < len(final.children)-1; index++ {
+				child := final.children[index]
+				cell := interiorCell(child.page, child.maxRowid)
+				if !builder.addCell(cell) {
+					return fmt.Errorf("sqlite: could not fit a schema interior cell")
+				}
+			}
+			data = builder.finish(final.children[len(final.children)-1].page)
+		}
+		if err := db.writePage(final.page, data); err != nil {
+			return err
+		}
+	}
 	if final.page != root {
 		if err := db.installRoot(root, final.page); err != nil {
 			return err
