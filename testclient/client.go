@@ -396,7 +396,10 @@ func (c *Client) ForceLogin(ctx context.Context, user *auth.User) error {
 	if err != nil {
 		return err
 	}
-	values := map[string]any{auth.SessionKey: auth.UserIDString(user.ID)}
+	values := map[string]any{
+		auth.SessionKey:     auth.UserIDString(user.ID),
+		auth.SessionHashKey: auth.SessionAuthHash(user),
+	}
 	if err := c.SessionStore.Save(ctx, key, values); err != nil {
 		return err
 	}

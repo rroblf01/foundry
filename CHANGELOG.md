@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Store a password-derived auth hash in sessions and invalidate existing
+  sessions when the password changes or is reset; add
+  `DBStore.DeleteUserSessions` with SQLite/PostgreSQL coverage.
 - Add `Incr`/`Decr` across every cache backend, preserving existing timeouts
   and creating missing keys with the increment/decrement value.
 - Add gettext-style `i18n`: PO catalog parsing, contexts, plural

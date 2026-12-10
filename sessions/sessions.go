@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -368,6 +369,50 @@ func (s *DBStore) Delete(ctx context.Context, key string) error {
 	defer restore()
 	_, err := orm.Objects[sessionRecord]().Filter("SessionKey", key).Delete(ctx)
 	return err
+}
+
+// DeleteUserSessions deletes every stored session belonging to userID. It is
+// used by authentication after password changes and resets.
+func (s *DBStore) DeleteUserSessions(ctx context.Context, userID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	restore := orm.SetDatabase(s.conn)
+	defer restore()
+	records, err := orm.Objects[sessionRecord]().All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, record := range records {
+		var values map[string]any
+		if err := json.Unmarshal([]byte(record.Data), &values); err != nil {
+			continue
+		}
+		if sessionUserID(values[authSessionUserKey]) != userID {
+			continue
+		}
+		if _, err := orm.Objects[sessionRecord]().Filter("ID", record.ID).Delete(ctx); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+const authSessionUserKey = "_auth_user_id"
+
+func sessionUserID(value any) string {
+	switch typed := value.(type) {
+	case string:
+		return typed
+	case float64:
+		return strconv.FormatInt(int64(typed), 10)
+	case int:
+		return strconv.Itoa(typed)
+	case int64:
+		return strconv.FormatInt(typed, 10)
+	case json.Number:
+		return typed.String()
+	}
+	return ""
 }
 
 // cookieCodec signs and verifies session cookies.

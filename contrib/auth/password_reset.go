@@ -218,5 +218,8 @@ func ResetPasswordByID(ctx context.Context, userID int64, token, newPassword str
 	if err := orm.Save(ctx, user); err != nil {
 		return nil, err
 	}
+	if err := invalidateUserSessions(ctx, user.ID); err != nil {
+		return nil, err
+	}
 	return user, nil
 }

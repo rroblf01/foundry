@@ -80,14 +80,14 @@ custom `AdminSite` behavior, bulk-action confirmation pages.
 
 Implemented: `User`/`Group`/`Permission`, PBKDF2 hashers, login/logout,
 session authentication, permissions, `createsuperuser`, password reset and
-validators, `LoginRequired`/`PermissionRequired`, email notification hook.
+validators, `LoginRequired`/`PermissionRequired`, email notification hook,
+session auth hashes and invalidation of stored sessions on password reset.
 
 Missing/divergent: password change view; email/login backends and custom
 authentication backends; automatic permission/content-type creation signals;
-session auth hash invalidation; user managers (`create_user`/`create_superuser`
-methods); custom user models; password-reset templates/localization and
-rate-limiting; `last_login` update semantics beyond the basic path; auth
-signals/groups management UI.
+user managers (`create_user`/`create_superuser` methods); custom user models;
+password-reset templates/localization and rate-limiting; `last_login` update
+semantics beyond the basic path; auth signals/groups management UI.
 
 ## Forms
 
@@ -151,10 +151,10 @@ safe redirects, system checks, test client, security middleware (HSTS,
 SSL redirect, nosniff, frame options, referrer policy and CSP) and
 gettext-style i18n catalogs with locale negotiation middleware.
 
-Missing/divergent: password/session rotation on reset/login, timezone-aware
-formatting beyond the current UTC path, Django-style `TestCase`/fixtures,
-request/response middleware parity, and broader locale formatting/plural rules
-beyond the current catalog/plural subset.
+Missing/divergent: timezone-aware formatting beyond the current UTC path,
+Django-style `TestCase`/fixtures, request/response middleware parity, and
+broader locale formatting/plural rules beyond the current catalog/plural
+subset.
 
 ## Recently closed gaps
 

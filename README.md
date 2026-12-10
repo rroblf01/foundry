@@ -50,6 +50,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Concrete Django-core parity audit in `docs/parity_audit.md`
 - [x] Authentication: user/group/permission models, PBKDF2 hashers, login/logout, createsuperuser and LoginRequired
 - [x] Password validators and signed, expiring password reset links/views
+- [x] Session auth hashes: password changes/resets invalidate existing sessions
 - [x] Admin: dashboard, changelist, forms, editable inlines, object and bulk-action history, actions and permissions
 - [x] Interactive shell: go/parser evaluator, preloaded models, history and --command
 - [x] `startproject` / `startapp`, generated blog project, tutorial and benchmarks

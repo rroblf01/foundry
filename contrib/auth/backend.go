@@ -15,6 +15,10 @@ import (
 // SessionKey is the session entry holding the authenticated user id.
 const SessionKey = "_auth_user_id"
 
+// SessionHashKey stores a hash of the user's password so password changes
+// invalidate existing sessions.
+const SessionHashKey = "_auth_user_hash"
+
 // LoginURL is where LoginRequired sends anonymous users.
 var LoginURL = "/accounts/login/"
 
@@ -27,6 +31,7 @@ func Login(w http.ResponseWriter, r *web.Request, user *User) error {
 		return errors.New("auth: session middleware is required for login")
 	}
 	session.Set(SessionKey, UserIDString(user.ID))
+	session.Set(SessionHashKey, SessionAuthHash(user))
 	return nil
 }
 
@@ -34,6 +39,7 @@ func Login(w http.ResponseWriter, r *web.Request, user *User) error {
 func Logout(w http.ResponseWriter, r *web.Request) {
 	if session := sessions.FromContext(r.Request); session != nil {
 		session.Delete(SessionKey)
+		session.Delete(SessionHashKey)
 	}
 }
 
@@ -55,6 +61,10 @@ func loadUser(r *http.Request) *User {
 		return nil
 	}
 	if !user.IsActive {
+		return nil
+	}
+	hash, ok := session.Get(SessionHashKey)
+	if !ok || !equalSessionHash(toString(hash), SessionAuthHash(user)) {
 		return nil
 	}
 	return user

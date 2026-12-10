@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
+	"github.com/rroblf01/foundry/db/postgres"
 	"github.com/rroblf01/foundry/db/sqlite"
 )
 
@@ -173,4 +175,64 @@ func TestDBStoreRoundTrip(t *testing.T) {
 	if _, exists := values["n"]; err != nil || !found || values["name"] != "bob" || exists {
 		t.Errorf("updated values = %v, %v, %v", values, found, err)
 	}
+}
+
+func assertUserSessionsDeleted(t *testing.T, store *DBStore, ctx context.Context) {
+	t.Helper()
+	values := map[string]any{"_auth_user_id": "7", "extra": "one"}
+	if err := store.Save(ctx, "alice-one", values); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Save(ctx, "alice-two", map[string]any{"_auth_user_id": float64(7)}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Save(ctx, "bob", map[string]any{"_auth_user_id": "8"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.DeleteUserSessions(ctx, "7"); err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"alice-one", "alice-two"} {
+		if _, found, err := store.Load(ctx, key); err != nil || found {
+			t.Errorf("%s survived: %v, %v", key, found, err)
+		}
+	}
+	if _, found, err := store.Load(ctx, "bob"); err != nil || !found {
+		t.Errorf("unrelated session was removed: %v, %v", found, err)
+	}
+}
+
+func TestDBStoreDeleteUserSessionsSQLite(t *testing.T) {
+	ctx := context.Background()
+	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "user-sessions.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	store, err := NewDBStore(ctx, connection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertUserSessionsDeleted(t, store, ctx)
+}
+
+func TestDBStoreDeleteUserSessionsPostgres(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("set TEST_DATABASE_URL to run PostgreSQL session tests")
+	}
+	ctx := context.Background()
+	pool, err := postgres.OpenDSN(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	store, err := NewDBStore(ctx, pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, "DELETE FROM foundry_session"); err != nil {
+		t.Fatal(err)
+	}
+	assertUserSessionsDeleted(t, store, ctx)
 }
