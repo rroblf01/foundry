@@ -159,11 +159,7 @@ func (qs *QuerySet[T]) prefetchForeignKey(ctx context.Context, items []T, field 
 			Values: exprsFrom(ids),
 		},
 	}
-	sql, args, err := query.Compile(connection.Dialect(), statement)
-	if err != nil {
-		return err
-	}
-	rows, err := connection.Query(ctx, sql, args...)
+	rows, err := runSelect(ctx, connection, statement)
 	if err != nil {
 		return err
 	}

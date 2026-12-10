@@ -205,11 +205,7 @@ func (qs *QuerySet[T]) All(ctx context.Context) ([]T, error) {
 	statement := qs.selectStatement(fields)
 	statement.Joins = joins
 	statement.Columns = append(statement.Columns, relatedColumns...)
-	sql, args, err := query.Compile(connection.Dialect(), statement)
-	if err != nil {
-		return nil, err
-	}
-	rows, err := connection.Query(ctx, sql, args...)
+	rows, err := runSelect(ctx, connection, statement)
 	if err != nil {
 		return nil, err
 	}
@@ -328,11 +324,7 @@ func (qs *QuerySet[T]) Count(ctx context.Context) (int64, error) {
 	statement.OrderBy = nil
 	statement.Limit = nil
 	statement.Offset = 0
-	sql, args, err := query.Compile(connection.Dialect(), statement)
-	if err != nil {
-		return 0, err
-	}
-	rows, err := connection.Query(ctx, sql, args...)
+	rows, err := runSelect(ctx, connection, statement)
 	if err != nil {
 		return 0, err
 	}
@@ -362,11 +354,7 @@ func (qs *QuerySet[T]) Exists(ctx context.Context) (bool, error) {
 	statement.OrderBy = nil
 	statement.Limit = &one
 	statement.Offset = 0
-	sql, args, err := query.Compile(connection.Dialect(), statement)
-	if err != nil {
-		return false, err
-	}
-	rows, err := connection.Query(ctx, sql, args...)
+	rows, err := runSelect(ctx, connection, statement)
 	if err != nil {
 		return false, err
 	}
@@ -410,11 +398,7 @@ func (qs *QuerySet[T]) valueRows(ctx context.Context, names []string) ([]*Field,
 		return nil, nil, err
 	}
 	statement := qs.selectStatement(fields)
-	sql, args, err := query.Compile(connection.Dialect(), statement)
-	if err != nil {
-		return nil, nil, err
-	}
-	result, err := connection.Query(ctx, sql, args...)
+	result, err := runSelect(ctx, connection, statement)
 	if err != nil {
 		return nil, nil, err
 	}

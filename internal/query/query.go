@@ -5,6 +5,12 @@
 // to operations executed directly by the SQLite engine.
 package query
 
+import (
+	"context"
+
+	"github.com/rroblf01/foundry/db"
+)
+
 // Statement is a SQL statement in the intermediate representation.
 type Statement interface {
 	statementNode()
@@ -303,3 +309,10 @@ func (Like) exprNode()       {}
 func (Extract) exprNode()    {}
 func (Cast) exprNode()       {}
 func (InSubquery) exprNode() {}
+
+// Executor is implemented by backends that run the IR directly instead of
+// compiling it to SQL text. The SQLite engine uses this so that subqueries,
+// joins and aggregates never need a SQL parser.
+type Executor interface {
+	ExecSelect(ctx context.Context, stmt *Select) (db.Rows, error)
+}

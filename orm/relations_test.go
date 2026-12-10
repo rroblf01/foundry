@@ -286,7 +286,8 @@ func TestManyToManyAddAllClear(t *testing.T) {
 	if len(tags) != 1 || tags[0].Name != "go" {
 		t.Fatalf("tags = %+v", tags)
 	}
-	if !strings.Contains(listFake.queries[0], `JOIN "test_posts_tags" AS "j"`) {
+	if !strings.Contains(listFake.queries[0], `FROM "test_posts_tags" AS "j"`) ||
+		!strings.Contains(listFake.queries[0], `INNER JOIN "test_tags" AS "t"`) {
 		t.Errorf("sql = %q", listFake.queries[0])
 	}
 	// Second call uses the cache.

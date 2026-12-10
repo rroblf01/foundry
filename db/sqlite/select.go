@@ -1,0 +1,952 @@
+package sqlite
+
+import (
+	"context"
+	"fmt"
+	"sort"
+	"strings"
+	"time"
+
+	foundrydb "github.com/rroblf01/foundry/db"
+	"github.com/rroblf01/foundry/internal/query"
+)
+
+// irRows is a buffered result set produced by the IR executor.
+type irRows struct {
+	columns []string
+	data    [][]any
+	pos     int
+}
+
+func (r *irRows) Columns() []string { return r.columns }
+
+func (r *irRows) Next() bool {
+	if r.pos >= len(r.data) {
+		return false
+	}
+	r.pos++
+	return true
+}
+
+func (r *irRows) Scan(dest ...any) error {
+	if r.pos == 0 || r.pos-1 >= len(r.data) {
+		return fmt.Errorf("sqlite: Scan called without Next")
+	}
+	return foundrydb.Assign(dest, r.data[r.pos-1])
+}
+
+func (r *irRows) Err() error   { return nil }
+func (r *irRows) Close() error { return nil }
+
+// ExecSelect implements query.Executor.
+func (db *DB) ExecSelect(ctx context.Context, stmt *query.Select) (foundrydb.Rows, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	db.writeMu.Lock()
+	defer db.writeMu.Unlock()
+	if err := db.checkOpen(); err != nil {
+		return nil, err
+	}
+	data, columns, err := db.execSelect(ctx, stmt)
+	if err != nil {
+		return nil, err
+	}
+	return &irRows{columns: columns, data: data}, nil
+}
+
+// ExecSelect implements query.Executor for transactions.
+func (tx *Tx) ExecSelect(ctx context.Context, stmt *query.Select) (foundrydb.Rows, error) {
+	if tx.done {
+		return nil, fmt.Errorf("sqlite: transaction already finished")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	data, columns, err := tx.db.execSelect(ctx, stmt)
+	if err != nil {
+		return nil, err
+	}
+	return &irRows{columns: columns, data: data}, nil
+}
+
+func (db *DB) execSelect(ctx context.Context, stmt *query.Select) ([][]any, []string, error) {
+	engine := &selectEngine{db: db, ctx: ctx}
+	return engine.run(stmt)
+}
+
+// evalRow is a joined row keyed by unqualified and qualified column names.
+type evalRow struct {
+	values map[string]any
+	rowids map[string]int64
+}
+
+func newEvalRow() evalRow {
+	return evalRow{values: make(map[string]any), rowids: make(map[string]int64)}
+}
+
+func (r evalRow) clone() evalRow {
+	out := evalRow{
+		values: make(map[string]any, len(r.values)),
+		rowids: make(map[string]int64, len(r.rowids)),
+	}
+	for key, value := range r.values {
+		out.values[key] = value
+	}
+	for key, value := range r.rowids {
+		out.rowids[key] = value
+	}
+	return out
+}
+
+func (r evalRow) set(key string, value any) {
+	r.values[strings.ToLower(key)] = value
+}
+
+func (r evalRow) get(key string) any {
+	return r.values[strings.ToLower(key)]
+}
+
+func (r evalRow) has(key string) bool {
+	_, ok := r.values[strings.ToLower(key)]
+	return ok
+}
+
+type selectEngine struct {
+	db    *DB
+	ctx   context.Context
+	depth int
+}
+
+type selectEntry struct {
+	values []any
+	order  []any
+}
+
+func (e *selectEngine) run(stmt *query.Select) ([][]any, []string, error) {
+	if e.depth > 20 {
+		return nil, nil, fmt.Errorf("%w: subqueries nested too deeply", ErrNotSupported)
+	}
+	e.depth++
+	defer func() { e.depth-- }()
+
+	sources, err := e.sources(stmt)
+	if err != nil {
+		return nil, nil, err
+	}
+	if stmt.Where != nil {
+		filtered := make([]evalRow, 0, len(sources))
+		for _, row := range sources {
+			ok, err := e.evalBool(stmt.Where, row)
+			if err != nil {
+				return nil, nil, err
+			}
+			if ok {
+				filtered = append(filtered, row)
+			}
+		}
+		sources = filtered
+	}
+
+	columns := make([]string, len(stmt.Columns))
+	for i, column := range stmt.Columns {
+		columns[i] = columnName(column, i)
+	}
+
+	grouped := len(stmt.GroupBy) > 0 || hasAggregate(stmt.Columns)
+	var entries []selectEntry
+	if grouped {
+		groups, err := e.groups(sources, stmt.GroupBy)
+		if err != nil {
+			return nil, nil, err
+		}
+		entries = make([]selectEntry, 0, len(groups))
+		for _, group := range groups {
+			values := make([]any, len(stmt.Columns))
+			for i, column := range stmt.Columns {
+				if fn, ok := aggregateFunc(column.Expr); ok {
+					values[i], err = e.aggregate(fn, group.rows)
+				} else {
+					values[i], err = e.eval(column.Expr, group.rep)
+				}
+				if err != nil {
+					return nil, nil, err
+				}
+			}
+			order, err := e.orderValues(stmt.OrderBy, group.rep)
+			if err != nil {
+				return nil, nil, err
+			}
+			entries = append(entries, selectEntry{values: values, order: order})
+		}
+	} else {
+		entries = make([]selectEntry, 0, len(sources))
+		for _, row := range sources {
+			values := make([]any, len(stmt.Columns))
+			for i, column := range stmt.Columns {
+				values[i], err = e.eval(column.Expr, row)
+				if err != nil {
+					return nil, nil, err
+				}
+			}
+			order, err := e.orderValues(stmt.OrderBy, row)
+			if err != nil {
+				return nil, nil, err
+			}
+			entries = append(entries, selectEntry{values: values, order: order})
+		}
+	}
+
+	if stmt.Distinct {
+		seen := make(map[string]struct{}, len(entries))
+		unique := entries[:0]
+		for _, entry := range entries {
+			key := valuesKey(entry.values)
+			if _, ok := seen[key]; ok {
+				continue
+			}
+			seen[key] = struct{}{}
+			unique = append(unique, entry)
+		}
+		entries = unique
+	}
+
+	if len(stmt.OrderBy) > 0 {
+		sort.SliceStable(entries, func(i, j int) bool {
+			for k, order := range stmt.OrderBy {
+				cmp := compareOrder(entries[i].order[k], entries[j].order[k])
+				if cmp == 0 {
+					continue
+				}
+				if order.Desc {
+					return cmp > 0
+				}
+				return cmp < 0
+			}
+			return false
+		})
+	}
+
+	start := int(stmt.Offset)
+	if start < 0 {
+		start = 0
+	}
+	if start > len(entries) {
+		start = len(entries)
+	}
+	end := len(entries)
+	if stmt.Limit != nil {
+		limit := int(*stmt.Limit)
+		if limit < 0 {
+			limit = 0
+		}
+		if start+limit < end {
+			end = start + limit
+		}
+	}
+	out := make([][]any, 0, end-start)
+	for _, entry := range entries[start:end] {
+		out = append(out, entry.values)
+	}
+	return out, columns, nil
+}
+
+func columnName(column query.SelectColumn, index int) string {
+	if column.Alias != "" {
+		return column.Alias
+	}
+	switch expr := column.Expr.(type) {
+	case query.Column:
+		if expr.Name == "*" {
+			return "*"
+		}
+		return expr.Name
+	case query.Func:
+		return strings.ToLower(expr.Name)
+	}
+	return fmt.Sprintf("column%d", index+1)
+}
+
+func (e *selectEngine) sources(stmt *query.Select) ([]evalRow, error) {
+	var rows []evalRow
+	if stmt.From.Name == "" {
+		rows = []evalRow{newEvalRow()}
+	} else {
+		tableRows, _, err := e.tableRows(stmt.From)
+		if err != nil {
+			return nil, err
+		}
+		rows = tableRows
+	}
+	for _, join := range stmt.Joins {
+		joined, err := e.joinRows(rows, join)
+		if err != nil {
+			return nil, err
+		}
+		rows = joined
+	}
+	return rows, nil
+}
+
+func (e *selectEngine) tableRows(table query.Table) ([]evalRow, []Column, error) {
+	columns, err := e.db.Columns(table.Name)
+	if err != nil {
+		return nil, nil, err
+	}
+	raw, err := e.db.loadRawRows(table.Name)
+	if err != nil {
+		return nil, nil, err
+	}
+	ipk := findIntPrimaryKey(columns)
+	rows := make([]evalRow, 0, len(raw))
+	for _, item := range raw {
+		values := effectiveValues(item.values, ipk, item.rowid)
+		row := newEvalRow()
+		for i, column := range columns {
+			if i >= len(values) {
+				continue
+			}
+			name := strings.ToLower(column.Name)
+			row.set(name, values[i])
+			row.set(table.Name+"."+name, values[i])
+			if table.Alias != "" {
+				row.set(table.Alias+"."+name, values[i])
+			}
+		}
+		row.rowids[strings.ToLower(table.Name)] = item.rowid
+		if table.Alias != "" {
+			row.rowids[strings.ToLower(table.Alias)] = item.rowid
+		}
+		row.rowids["rowid"] = item.rowid
+		rows = append(rows, row)
+	}
+	return rows, columns, nil
+}
+
+func (e *selectEngine) joinRows(left []evalRow, join query.Join) ([]evalRow, error) {
+	right, columns, err := e.tableRows(join.Table)
+	if err != nil {
+		return nil, err
+	}
+	joinType := join.Type
+	if joinType == "" {
+		joinType = query.InnerJoin
+	}
+	var out []evalRow
+	for _, leftRow := range left {
+		matched := false
+		for _, rightRow := range right {
+			combined := mergeRows(leftRow, rightRow)
+			if join.On != nil {
+				ok, err := e.evalBool(join.On, combined)
+				if err != nil {
+					return nil, err
+				}
+				if !ok {
+					continue
+				}
+			}
+			out = append(out, combined)
+			matched = true
+		}
+		if !matched && joinType == query.LeftJoin {
+			out = append(out, mergeRows(leftRow, emptyJoinRow(join.Table, columns)))
+		}
+	}
+	return out, nil
+}
+
+func mergeRows(left, right evalRow) evalRow {
+	out := left.clone()
+	for key, value := range right.values {
+		if _, exists := out.values[key]; !exists || strings.Contains(key, ".") {
+			out.values[key] = value
+		}
+	}
+	for key, value := range right.rowids {
+		if _, exists := out.rowids[key]; !exists || strings.Contains(key, ".") {
+			out.rowids[key] = value
+		}
+	}
+	return out
+}
+
+func emptyJoinRow(table query.Table, columns []Column) evalRow {
+	row := newEvalRow()
+	for _, column := range columns {
+		name := strings.ToLower(column.Name)
+		row.set(table.Name+"."+name, nil)
+		if table.Alias != "" {
+			row.set(table.Alias+"."+name, nil)
+		}
+	}
+	return row
+}
+
+type rowGroup struct {
+	rows []evalRow
+	rep  evalRow
+	key  string
+}
+
+func (e *selectEngine) groups(rows []evalRow, by []query.Expr) ([]rowGroup, error) {
+	if len(by) == 0 {
+		return []rowGroup{{rows: rows, rep: newEvalRow()}}, nil
+	}
+	index := make(map[string]int)
+	var groups []rowGroup
+	for _, row := range rows {
+		keys := make([]string, len(by))
+		for i, expr := range by {
+			value, err := e.eval(expr, row)
+			if err != nil {
+				return nil, err
+			}
+			keys[i] = valueKey(value)
+		}
+		key := strings.Join(keys, "|")
+		position, ok := index[key]
+		if !ok {
+			position = len(groups)
+			index[key] = position
+			groups = append(groups, rowGroup{rep: row, key: key})
+		}
+		groups[position].rows = append(groups[position].rows, row)
+	}
+	return groups, nil
+}
+
+func hasAggregate(columns []query.SelectColumn) bool {
+	for _, column := range columns {
+		if _, ok := aggregateFunc(column.Expr); ok {
+			return true
+		}
+	}
+	return false
+}
+
+func aggregateFunc(expr query.Expr) (query.Func, bool) {
+	fn, ok := expr.(query.Func)
+	if !ok {
+		return query.Func{}, false
+	}
+	switch strings.ToUpper(fn.Name) {
+	case "COUNT", "SUM", "AVG", "MIN", "MAX":
+		return fn, true
+	}
+	return query.Func{}, false
+}
+
+func (e *selectEngine) aggregate(fn query.Func, rows []evalRow) (any, error) {
+	name := strings.ToUpper(fn.Name)
+	if name == "COUNT" && len(fn.Args) == 1 {
+		if _, ok := fn.Args[0].(query.Star); ok {
+			return int64(len(rows)), nil
+		}
+	}
+	if len(fn.Args) != 1 {
+		return nil, fmt.Errorf("%w: aggregate %s needs one column", ErrNotSupported, name)
+	}
+	var (
+		seen    = make(map[string]struct{})
+		count   int64
+		sumI    int64
+		sumF    float64
+		allInts = true
+		best    any
+		hasBest bool
+	)
+	for _, row := range rows {
+		value, err := e.eval(fn.Args[0], row)
+		if err != nil {
+			return nil, err
+		}
+		if value == nil {
+			continue
+		}
+		if fn.Distinct {
+			key := valueKey(value)
+			if _, ok := seen[key]; ok {
+				continue
+			}
+			seen[key] = struct{}{}
+		}
+		count++
+		switch name {
+		case "SUM", "AVG":
+			number, ok := numericValue(value)
+			if !ok {
+				continue
+			}
+			if _, isFloat := value.(float64); isFloat {
+				allInts = false
+			}
+			sumF += number
+			sumI += int64(number)
+		case "MIN", "MAX":
+			if !hasBest {
+				best, hasBest = value, true
+				continue
+			}
+			cmp := compareOrder(value, best)
+			if (name == "MIN" && cmp < 0) || (name == "MAX" && cmp > 0) {
+				best = value
+			}
+		}
+	}
+	switch name {
+	case "COUNT":
+		return count, nil
+	case "SUM":
+		if count == 0 {
+			return nil, nil
+		}
+		if allInts {
+			return sumI, nil
+		}
+		return sumF, nil
+	case "AVG":
+		if count == 0 {
+			return nil, nil
+		}
+		return sumF / float64(count), nil
+	case "MIN", "MAX":
+		if !hasBest {
+			return nil, nil
+		}
+		return best, nil
+	}
+	return nil, fmt.Errorf("%w: aggregate %s", ErrNotSupported, name)
+}
+
+func (e *selectEngine) orderValues(orders []query.Order, row evalRow) ([]any, error) {
+	if len(orders) == 0 {
+		return nil, nil
+	}
+	values := make([]any, len(orders))
+	for i, order := range orders {
+		value, err := e.eval(order.Expr, row)
+		if err != nil {
+			return nil, err
+		}
+		values[i] = value
+	}
+	return values, nil
+}
+
+func (e *selectEngine) evalBool(expr query.Expr, row evalRow) (bool, error) {
+	value, err := e.eval(expr, row)
+	if err != nil {
+		return false, err
+	}
+	return truthy(value), nil
+}
+
+func (e *selectEngine) eval(expr query.Expr, row evalRow) (any, error) {
+	switch typed := expr.(type) {
+	case nil:
+		return nil, nil
+	case query.Column:
+		if typed.Table != "" {
+			return row.get(typed.Table + "." + typed.Name), nil
+		}
+		return row.get(typed.Name), nil
+	case query.Value:
+		return typed.V, nil
+	case query.Star:
+		return nil, fmt.Errorf("%w: star outside an aggregate", ErrNotSupported)
+	case query.Bin:
+		left, err := e.eval(typed.Left, row)
+		if err != nil {
+			return nil, err
+		}
+		right, err := e.eval(typed.Right, row)
+		if err != nil {
+			return nil, err
+		}
+		return arithmetic(typed.Op, left, right)
+	case query.Not:
+		value, err := e.eval(typed.Expr, row)
+		if err != nil {
+			return nil, err
+		}
+		return !truthy(value), nil
+	case query.And:
+		for _, item := range typed.Exprs {
+			ok, err := e.evalBool(item, row)
+			if err != nil {
+				return nil, err
+			}
+			if !ok {
+				return false, nil
+			}
+		}
+		return true, nil
+	case query.Or:
+		for _, item := range typed.Exprs {
+			ok, err := e.evalBool(item, row)
+			if err != nil {
+				return nil, err
+			}
+			if ok {
+				return true, nil
+			}
+		}
+		return false, nil
+	case query.Cmp:
+		left, err := e.eval(typed.Left, row)
+		if err != nil {
+			return nil, err
+		}
+		right, err := e.eval(typed.Right, row)
+		if err != nil {
+			return nil, err
+		}
+		return compareValues(typed.Op, left, right)
+	case query.IsNull:
+		value, err := e.eval(typed.Expr, row)
+		if err != nil {
+			return nil, err
+		}
+		if typed.Not {
+			return value != nil, nil
+		}
+		return value == nil, nil
+	case query.In:
+		value, err := e.eval(typed.Expr, row)
+		if err != nil {
+			return nil, err
+		}
+		matched := false
+		for _, item := range typed.Values {
+			other, err := e.eval(item, row)
+			if err != nil {
+				return nil, err
+			}
+			if equalValues(value, other) {
+				matched = true
+				break
+			}
+		}
+		if typed.Not {
+			return !matched, nil
+		}
+		return matched, nil
+	case query.InSubquery:
+		if typed.Query == nil {
+			return nil, fmt.Errorf("%w: empty subquery", ErrNotSupported)
+		}
+		value, err := e.eval(typed.Expr, row)
+		if err != nil {
+			return nil, err
+		}
+		data, _, err := e.run(typed.Query)
+		if err != nil {
+			return nil, err
+		}
+		matched := false
+		for _, result := range data {
+			if len(result) > 0 && equalValues(value, result[0]) {
+				matched = true
+				break
+			}
+		}
+		if typed.Not {
+			return !matched, nil
+		}
+		return matched, nil
+	case query.Between:
+		value, err := e.eval(typed.Expr, row)
+		if err != nil {
+			return nil, err
+		}
+		low, err := e.eval(typed.Low, row)
+		if err != nil {
+			return nil, err
+		}
+		high, err := e.eval(typed.High, row)
+		if err != nil {
+			return nil, err
+		}
+		atLeast, _ := compareValues(">=", value, low)
+		atMost, _ := compareValues("<=", value, high)
+		inside := atLeast && atMost
+		if typed.Not {
+			return !inside, nil
+		}
+		return inside, nil
+	case query.Like:
+		value, err := e.eval(typed.Expr, row)
+		if err != nil {
+			return nil, err
+		}
+		pattern, err := e.eval(typed.Pattern, row)
+		if err != nil {
+			return nil, err
+		}
+		text, ok1 := value.(string)
+		pat, ok2 := pattern.(string)
+		if !ok1 || !ok2 {
+			return false, nil
+		}
+		escape := rune(0)
+		if typed.Escape != "" {
+			escape = []rune(typed.Escape)[0]
+		}
+		matched := likeMatchEscape(text, pat, escape)
+		if typed.Not {
+			return !matched, nil
+		}
+		return matched, nil
+	case query.Extract:
+		value, err := e.eval(typed.Expr, row)
+		if err != nil {
+			return nil, err
+		}
+		return extractPart(typed.Part, value)
+	case query.Cast:
+		value, err := e.eval(typed.Expr, row)
+		if err != nil {
+			return nil, err
+		}
+		return castValue(typed.Type, value), nil
+	case query.Func:
+		return e.scalarFunc(typed, row)
+	}
+	return nil, fmt.Errorf("%w: expression %T", ErrNotSupported, expr)
+}
+
+func (e *selectEngine) scalarFunc(fn query.Func, row evalRow) (any, error) {
+	name := strings.ToUpper(fn.Name)
+	if _, isAggregate := aggregateFunc(fn); isAggregate {
+		return nil, fmt.Errorf("%w: aggregate %s outside a projection", ErrNotSupported, name)
+	}
+	args := make([]any, len(fn.Args))
+	for i, arg := range fn.Args {
+		value, err := e.eval(arg, row)
+		if err != nil {
+			return nil, err
+		}
+		args[i] = value
+	}
+	switch name {
+	case "LOWER":
+		if len(args) == 1 {
+			if text, ok := args[0].(string); ok {
+				return strings.ToLower(text), nil
+			}
+		}
+	case "UPPER":
+		if len(args) == 1 {
+			if text, ok := args[0].(string); ok {
+				return strings.ToUpper(text), nil
+			}
+		}
+	case "LENGTH":
+		if len(args) == 1 {
+			if text, ok := args[0].(string); ok {
+				return int64(len([]rune(text))), nil
+			}
+		}
+	case "COALESCE":
+		for _, arg := range args {
+			if arg != nil {
+				return arg, nil
+			}
+		}
+		return nil, nil
+	case "ABS":
+		if len(args) == 1 {
+			if number, ok := numericValue(args[0]); ok {
+				if number < 0 {
+					number = -number
+				}
+				return number, nil
+			}
+		}
+	}
+	return nil, fmt.Errorf("%w: function %s", ErrNotSupported, name)
+}
+
+func arithmetic(op string, left, right any) (any, error) {
+	l, ok1 := numericValue(left)
+	r, ok2 := numericValue(right)
+	if !ok1 || !ok2 {
+		return nil, nil
+	}
+	switch op {
+	case "+":
+		return l + r, nil
+	case "-":
+		return l - r, nil
+	case "*":
+		return l * r, nil
+	case "/":
+		if r == 0 {
+			return nil, nil
+		}
+		return l / r, nil
+	case "%":
+		if r == 0 {
+			return nil, nil
+		}
+		return float64(int64(l) % int64(r)), nil
+	}
+	return nil, fmt.Errorf("%w: operator %s", ErrNotSupported, op)
+}
+
+func numericValue(value any) (float64, bool) {
+	switch typed := value.(type) {
+	case int:
+		return float64(typed), true
+	case int8:
+		return float64(typed), true
+	case int16:
+		return float64(typed), true
+	case int32:
+		return float64(typed), true
+	case int64:
+		return float64(typed), true
+	case uint:
+		return float64(typed), true
+	case uint8:
+		return float64(typed), true
+	case uint16:
+		return float64(typed), true
+	case uint32:
+		return float64(typed), true
+	case uint64:
+		return float64(typed), true
+	case float32:
+		return float64(typed), true
+	case float64:
+		return typed, true
+	}
+	return 0, false
+}
+
+func valueKey(value any) string {
+	switch typed := value.(type) {
+	case nil:
+		return "null"
+	case []byte:
+		return "bytes:" + string(typed)
+	case time.Time:
+		return "time:" + typed.Format(time.RFC3339Nano)
+	default:
+		return fmt.Sprintf("%T:%v", value, value)
+	}
+}
+
+func valuesKey(values []any) string {
+	parts := make([]string, len(values))
+	for i, value := range values {
+		parts[i] = valueKey(value)
+	}
+	return strings.Join(parts, "|")
+}
+
+func compareOrder(left, right any) int {
+	if left == nil && right == nil {
+		return 0
+	}
+	if left == nil {
+		return -1
+	}
+	if right == nil {
+		return 1
+	}
+	if l, ok := numericValue(left); ok {
+		if r, ok := numericValue(right); ok {
+			switch {
+			case l < r:
+				return -1
+			case l > r:
+				return 1
+			}
+			return 0
+		}
+	}
+	if l, ok := left.(string); ok {
+		if r, ok := right.(string); ok {
+			return strings.Compare(l, r)
+		}
+	}
+	if l, ok := left.(time.Time); ok {
+		if r, ok := right.(time.Time); ok {
+			switch {
+			case l.Before(r):
+				return -1
+			case l.After(r):
+				return 1
+			}
+			return 0
+		}
+	}
+	return strings.Compare(fmt.Sprint(left), fmt.Sprint(right))
+}
+
+func extractPart(part string, value any) (any, error) {
+	stamp, ok := timeValue(value)
+	if !ok {
+		return nil, nil
+	}
+	switch strings.ToUpper(part) {
+	case "YEAR":
+		return int64(stamp.Year()), nil
+	case "MONTH":
+		return int64(stamp.Month()), nil
+	case "DAY":
+		return int64(stamp.Day()), nil
+	case "DOW":
+		return int64(stamp.Weekday()), nil
+	case "HOUR":
+		return int64(stamp.Hour()), nil
+	case "MINUTE":
+		return int64(stamp.Minute()), nil
+	case "SECOND":
+		return int64(stamp.Second()), nil
+	}
+	return nil, fmt.Errorf("%w: EXTRACT(%s)", ErrNotSupported, part)
+}
+
+func timeValue(value any) (time.Time, bool) {
+	switch typed := value.(type) {
+	case time.Time:
+		return typed, true
+	case string:
+		parsed, err := foundrydb.ParseTime(typed)
+		if err != nil {
+			return time.Time{}, false
+		}
+		return parsed, true
+	}
+	return time.Time{}, false
+}
+
+func castValue(target string, value any) any {
+	switch strings.ToLower(target) {
+	case "date":
+		switch typed := value.(type) {
+		case time.Time:
+			return typed.Format("2006-01-02")
+		case string:
+			if len(typed) >= 10 {
+				return typed[:10]
+			}
+		}
+	case "time":
+		switch typed := value.(type) {
+		case time.Time:
+			return typed.Format("15:04:05.999999999")
+		case string:
+			if index := strings.IndexByte(typed, ' '); index >= 0 {
+				return typed[index+1:]
+			}
+			if len(typed) >= 8 {
+				return typed
+			}
+		}
+	}
+	return value
+}

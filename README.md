@@ -27,7 +27,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Foreign keys, one-to-one, many-to-many, SelectRelated/PrefetchRelated and annotations
 - [x] SQLite reader: pager, B-tree, records, overflow pages and sqlite_master
 - [x] SQLite writer: rollback journal, freelist, B-tree rebuild, DDL/DML executor
-- [ ] SQLite SELECT executor and ORM wiring
+- [x] SQLite SELECT executor and ORM wiring
 - [ ] Migrations
 - [ ] Templates
 - [ ] URLs, views and middleware

@@ -161,21 +161,9 @@ func (m *ModelMeta) insertValue(ctx context.Context, value reflect.Value, alias 
 		Rows:      [][]query.Expr{values},
 		Returning: []string{m.PK.Column},
 	}
-	sql, args, err := query.Compile(connection.Dialect(), statement)
+	id, err := insertAndReturnID(ctx, connection, statement)
 	if err != nil {
-		return err
-	}
-	rows, err := connection.Query(ctx, sql, args...)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	if !rows.Next() {
-		return fmt.Errorf("foundry: insert into %s returned no primary key", m.Table)
-	}
-	var id int64
-	if err := rows.Scan(&id); err != nil {
-		return err
+		return fmt.Errorf("foundry: insert into %s: %w", m.Table, err)
 	}
 	m.setPK(value, id)
 	m.attach(value)
@@ -288,11 +276,7 @@ func (m *ModelMeta) fetchByPK(ctx context.Context, id int64, destination reflect
 	if err != nil {
 		return err
 	}
-	sql, args, err := query.Compile(connection.Dialect(), statement)
-	if err != nil {
-		return err
-	}
-	rows, err := connection.Query(ctx, sql, args...)
+	rows, err := runSelect(ctx, connection, statement)
 	if err != nil {
 		return err
 	}

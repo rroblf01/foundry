@@ -60,17 +60,13 @@ func (db *DB) execute(query string, args []any) (foundrydb.Result, error) {
 			if !ok {
 				return foundrydb.Result{}, fmt.Errorf("%w: %s", ErrNoSuchTable, item.column)
 			}
-			value, err := evalSQLExpr(item.value, nil, args)
-			if err != nil {
-				return foundrydb.Result{}, err
-			}
-			sets = append(sets, assignment{column: position, value: value})
+			sets = append(sets, assignment{column: position, expr: item.value})
 		}
 		predicate, err := db.predicate(statement.table, statement.where, args)
 		if err != nil {
 			return foundrydb.Result{}, err
 		}
-		affected, err := db.updateRows(statement.table, sets, predicate)
+		affected, err := db.updateRows(statement.table, sets, predicate, args)
 		if err != nil {
 			return foundrydb.Result{}, err
 		}
@@ -161,6 +157,10 @@ func evalSQLExpr(expr sqlExpr, row map[string]any, args []any) (any, error) {
 		right, err := evalSQLExpr(typed.right, row, args)
 		if err != nil {
 			return nil, err
+		}
+		switch typed.op {
+		case "+", "-", "*", "/", "%":
+			return arithmetic(typed.op, left, right)
 		}
 		return compareValues(typed.op, left, right)
 	case isNullExpr:
@@ -359,6 +359,10 @@ func numberValue(value any) float64 {
 // likeMatch implements SQLite's LIKE with % and _ wildcards, case-insensitive
 // for ASCII.
 func likeMatch(text, pattern string) bool {
+	return likeMatchEscape(text, pattern, 0)
+}
+
+func likeMatchEscape(text, pattern string, escape rune) bool {
 	value := []rune(strings.ToLower(text))
 	want := []rune(strings.ToLower(pattern))
 	memo := make(map[[2]int]bool)
@@ -374,6 +378,8 @@ func likeMatch(text, pattern string) bool {
 		switch {
 		case j == len(want):
 			result = i == len(value)
+		case escape != 0 && want[j] == escape && j+1 < len(want):
+			result = i < len(value) && value[i] == want[j+1] && match(i+1, j+2)
 		case want[j] == '%':
 			result = match(i, j+1) || (i < len(value) && match(i+1, j))
 		case i < len(value) && (want[j] == '_' || want[j] == value[i]):

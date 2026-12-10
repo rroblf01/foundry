@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"time"
 )
 
 // appendVarint encodes a SQLite variable-length integer.
@@ -107,6 +108,9 @@ func encodeSerialValue(value any) (uint64, []byte, error) {
 		return 13 + uint64(2*len(typed)), []byte(typed), nil
 	case []byte:
 		return 12 + uint64(2*len(typed)), typed, nil
+	case time.Time:
+		text := typed.Format("2006-01-02 15:04:05.999999999Z07:00")
+		return 13 + uint64(2*len(text)), []byte(text), nil
 	default:
 		return 0, nil, fmt.Errorf("cannot store %T in SQLite", value)
 	}

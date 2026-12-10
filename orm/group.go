@@ -86,11 +86,7 @@ func (qs *QuerySet[T]) Annotate(ctx context.Context, aggregates ...Agg) ([]map[s
 	statement.Offset = qs.offset
 	statement.Distinct = false
 
-	sql, args, err := query.Compile(connection.Dialect(), statement)
-	if err != nil {
-		return nil, err
-	}
-	rows, err := connection.Query(ctx, sql, args...)
+	rows, err := runSelect(ctx, connection, statement)
 	if err != nil {
 		return nil, err
 	}

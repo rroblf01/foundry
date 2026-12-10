@@ -8,6 +8,7 @@ import (
 type assignment struct {
 	column int
 	value  any
+	expr   sqlExpr
 }
 
 // insertRows appends tuples to a table and returns the last inserted rowid.
@@ -85,7 +86,7 @@ func (db *DB) insertRows(table string, columnNames []string, tuples [][]any) (in
 }
 
 // updateRows applies assignments to every row accepted by where.
-func (db *DB) updateRows(table string, sets []assignment, where func(rowid int64, values []any) (bool, error)) (int64, error) {
+func (db *DB) updateRows(table string, sets []assignment, where func(rowid int64, values []any) (bool, error), args []any) (int64, error) {
 	columns, err := db.Columns(table)
 	if err != nil {
 		return 0, err
@@ -110,10 +111,25 @@ func (db *DB) updateRows(table string, sets []assignment, where func(rowid int64
 		if !ok {
 			continue
 		}
-		for _, set := range sets {
-			if set.column >= 0 && set.column < len(rows[i].values) {
-				rows[i].values[set.column] = set.value
+		rowMap := make(map[string]any, len(columns))
+		for index, column := range columns {
+			if index < len(effective) {
+				rowMap[strings.ToLower(column.Name)] = effective[index]
 			}
+		}
+		for _, set := range sets {
+			if set.column < 0 || set.column >= len(rows[i].values) {
+				continue
+			}
+			value := set.value
+			if set.expr != nil {
+				evaluated, err := evalSQLExpr(set.expr, rowMap, args)
+				if err != nil {
+					return 0, err
+				}
+				value = evaluated
+			}
+			rows[i].values[set.column] = value
 		}
 		affected++
 	}

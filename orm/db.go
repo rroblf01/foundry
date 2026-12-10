@@ -7,7 +7,9 @@ import (
 	"github.com/rroblf01/foundry/conf"
 	"github.com/rroblf01/foundry/db"
 	"github.com/rroblf01/foundry/db/postgres"
+	"github.com/rroblf01/foundry/db/sqlite"
 	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/internal/query"
 )
 
 var (
@@ -31,6 +33,15 @@ type txConn struct {
 }
 
 func (t txConn) Dialect() db.Dialect { return t.dialect }
+
+// ExecSelect forwards IR execution to SQLite transactions; Postgres reports
+// ErrNotSupported so runSelect falls back to compiled SQL.
+func (t txConn) ExecSelect(ctx context.Context, stmt *query.Select) (db.Rows, error) {
+	if executor, ok := t.Tx.(query.Executor); ok {
+		return executor.ExecSelect(ctx, stmt)
+	}
+	return nil, errs.ErrNotSupported
+}
 
 func txFromContext(ctx context.Context) (conn, bool) {
 	tx, ok := ctx.Value(txContextKey{}).(conn)
@@ -88,7 +99,11 @@ func database(ctx context.Context, alias string) (conn, error) {
 		}
 		pool = p
 	case conf.EngineSQLite:
-		return nil, errs.ImproperlyConfigured("foundry: the SQLite engine is not implemented yet")
+		file, err := sqlite.Open(cfg.Path)
+		if err != nil {
+			return nil, err
+		}
+		pool = file
 	default:
 		return nil, errs.ImproperlyConfigured("foundry: unsupported database engine %q", cfg.Engine)
 	}

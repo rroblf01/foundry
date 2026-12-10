@@ -52,6 +52,26 @@ func (qs *QuerySet[T]) BulkCreate(ctx context.Context, models []T) error {
 		Rows:      rows,
 		Returning: []string{qs.meta.PK.Column},
 	}
+	if !connection.Dialect().SupportsReturning() {
+		clone := *statement
+		clone.Returning = nil
+		sql, args, err := query.Compile(connection.Dialect(), &clone)
+		if err != nil {
+			return err
+		}
+		outcome, err := connection.Exec(ctx, sql, args...)
+		if err != nil {
+			return err
+		}
+		last := outcome.LastInsertID
+		first := last - int64(len(models)) + 1
+		for i := range models {
+			value := reflect.ValueOf(&models[i]).Elem()
+			qs.meta.setPK(value, first+int64(i))
+			qs.meta.attach(value)
+		}
+		return nil
+	}
 	sql, args, err := query.Compile(connection.Dialect(), statement)
 	if err != nil {
 		return err

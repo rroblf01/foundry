@@ -747,8 +747,40 @@ func (p *sqlParser) notExpr() (sqlExpr, error) {
 	return p.predicate()
 }
 
-func (p *sqlParser) predicate() (sqlExpr, error) {
+func (p *sqlParser) sumExpr() (sqlExpr, error) {
+	left, err := p.productExpr()
+	if err != nil {
+		return nil, err
+	}
+	for p.isPunct("+") || p.isPunct("-") {
+		op := p.advance().text
+		right, err := p.productExpr()
+		if err != nil {
+			return nil, err
+		}
+		left = binaryExpr{op: op, left: left, right: right}
+	}
+	return left, nil
+}
+
+func (p *sqlParser) productExpr() (sqlExpr, error) {
 	left, err := p.primary()
+	if err != nil {
+		return nil, err
+	}
+	for p.isPunct("*") || p.isPunct("/") || p.isPunct("%") {
+		op := p.advance().text
+		right, err := p.primary()
+		if err != nil {
+			return nil, err
+		}
+		left = binaryExpr{op: op, left: left, right: right}
+	}
+	return left, nil
+}
+
+func (p *sqlParser) predicate() (sqlExpr, error) {
+	left, err := p.sumExpr()
 	if err != nil {
 		return nil, err
 	}
@@ -767,20 +799,20 @@ func (p *sqlParser) predicate() (sqlExpr, error) {
 			}
 			left = inExpr{expr: left, list: list}
 		case p.acceptKeyword("BETWEEN"):
-			low, err := p.primary()
+			low, err := p.sumExpr()
 			if err != nil {
 				return nil, err
 			}
 			if err := p.expectKeyword("AND"); err != nil {
 				return nil, err
 			}
-			high, err := p.primary()
+			high, err := p.sumExpr()
 			if err != nil {
 				return nil, err
 			}
 			left = betweenExpr{expr: left, low: low, high: high}
 		case p.acceptKeyword("LIKE"):
-			pattern, err := p.primary()
+			pattern, err := p.sumExpr()
 			if err != nil {
 				return nil, err
 			}
@@ -794,20 +826,20 @@ func (p *sqlParser) predicate() (sqlExpr, error) {
 				}
 				left = inExpr{expr: left, list: list, not: true}
 			case p.acceptKeyword("BETWEEN"):
-				low, err := p.primary()
+				low, err := p.sumExpr()
 				if err != nil {
 					return nil, err
 				}
 				if err := p.expectKeyword("AND"); err != nil {
 					return nil, err
 				}
-				high, err := p.primary()
+				high, err := p.sumExpr()
 				if err != nil {
 					return nil, err
 				}
 				left = betweenExpr{expr: left, low: low, high: high, not: true}
 			case p.acceptKeyword("LIKE"):
-				pattern, err := p.primary()
+				pattern, err := p.sumExpr()
 				if err != nil {
 					return nil, err
 				}
@@ -821,7 +853,7 @@ func (p *sqlParser) predicate() (sqlExpr, error) {
 				switch tok.text {
 				case "=", "<", "<=", ">", ">=", "<>", "!=":
 					p.advance()
-					right, err := p.primary()
+					right, err := p.sumExpr()
 					if err != nil {
 						return nil, err
 					}

@@ -3,7 +3,6 @@ package orm
 import (
 	"context"
 	"errors"
-	"fmt"
 	"reflect"
 
 	"github.com/rroblf01/foundry/errs"
@@ -181,26 +180,40 @@ func m2mLoad(ctx context.Context, field *Field, ownerID int64, targetMeta *Model
 	if err != nil {
 		return nil, err
 	}
-	dialect := connection.Dialect()
-	sql := fmt.Sprintf("SELECT %s.* FROM %s AS %s JOIN %s AS %s ON %s.%s = %s.%s WHERE %s.%s = %s",
-		dialect.QuoteIdent("t"),
-		dialect.QuoteIdent(targetMeta.Table), dialect.QuoteIdent("t"),
-		dialect.QuoteIdent(field.Through), dialect.QuoteIdent("j"),
-		dialect.QuoteIdent("j"), dialect.QuoteIdent(field.TargetColumn),
-		dialect.QuoteIdent("t"), dialect.QuoteIdent(targetMeta.PK.Column),
-		dialect.QuoteIdent("j"), dialect.QuoteIdent(field.OwnerColumn),
-		dialect.Placeholder(1),
-	)
-	rows, err := connection.Query(ctx, sql, ownerID)
+	columns := make([]query.SelectColumn, 0, len(targetMeta.Fields))
+	for _, targetField := range targetMeta.Fields {
+		columns = append(columns, query.SelectColumn{
+			Expr: query.Column{Table: "t", Name: targetField.Column},
+		})
+	}
+	statement := &query.Select{
+		Columns: columns,
+		From:    query.Table{Name: field.Through, Alias: "j"},
+		Joins: []query.Join{{
+			Type:  query.InnerJoin,
+			Table: query.Table{Name: targetMeta.Table, Alias: "t"},
+			On: query.Cmp{
+				Op:    "=",
+				Left:  query.Column{Table: "j", Name: field.TargetColumn},
+				Right: query.Column{Table: "t", Name: targetMeta.PK.Column},
+			},
+		}},
+		Where: query.Cmp{
+			Op:    "=",
+			Left:  query.Column{Table: "j", Name: field.OwnerColumn},
+			Right: query.Value{V: ownerID},
+		},
+	}
+	rows, err := runSelect(ctx, connection, statement)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	columns := rows.Columns()
+	resultColumns := rows.Columns()
 	var out []reflect.Value
 	for rows.Next() {
 		item := reflect.New(targetMeta.GoType).Elem()
-		if err := targetMeta.scanRawRow(rows, item, columns); err != nil {
+		if err := targetMeta.scanRawRow(rows, item, resultColumns); err != nil {
 			return nil, err
 		}
 		out = append(out, item)
