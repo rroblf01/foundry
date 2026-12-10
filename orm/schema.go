@@ -79,6 +79,10 @@ func SchemaFor[T any]() (SchemaModel, error) {
 	if err != nil {
 		return SchemaModel{}, err
 	}
+	return schemaFromMeta(meta), nil
+}
+
+func schemaFromMeta(meta *ModelMeta) SchemaModel {
 	model := SchemaModel{
 		Name:     meta.GoType.Name(),
 		Table:    meta.Table,
@@ -102,7 +106,7 @@ func SchemaFor[T any]() (SchemaModel, error) {
 			MaxLength:  field.MaxLength,
 		})
 	}
-	return model, nil
+	return model
 }
 
 // SetDatabase installs a database handle for every ORM call and returns a

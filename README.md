@@ -34,7 +34,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Forms and ModelForm, CSRF, database/cookie sessions and messages
 - [x] Authentication: user/group/permission models, PBKDF2 hashers, login/logout, createsuperuser and LoginRequired
 - [x] Admin: dashboard, changelist, forms, inlines, actions and permissions
-- [ ] Interactive shell
+- [x] Interactive shell: go/parser evaluator, preloaded models, history and --command
 - [ ] `startproject` / `startapp`
 
 ## Why Foundry?

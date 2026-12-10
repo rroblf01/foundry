@@ -108,7 +108,11 @@ func Register[T any]() {
 
 // TryRegister is Register without the panic.
 func TryRegister[T any]() error {
-	return registerType(reflect.TypeOf((*T)(nil)).Elem())
+	if err := registerType(reflect.TypeOf((*T)(nil)).Elem()); err != nil {
+		return err
+	}
+	registerOps[T]()
+	return nil
 }
 
 func registerType(t reflect.Type) error {
