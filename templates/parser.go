@@ -1,0 +1,525 @@
+package templates
+
+import (
+	"fmt"
+	"strings"
+)
+
+type node interface{}
+
+type textNode struct{ text string }
+
+type filterCall struct {
+	name string
+	args []expr
+}
+
+type varNode struct {
+	value   expr
+	filters []filterCall
+	line    int
+}
+
+type ifBranch struct {
+	cond expr
+	body []node
+}
+
+type ifNode struct {
+	branches []ifBranch
+	elseBody []node
+	line     int
+}
+
+type forNode struct {
+	names []string
+	seq   expr
+	body  []node
+	empty []node
+	line  int
+}
+
+type blockNode struct {
+	name string
+	body []node
+	line int
+}
+
+type keyValue struct {
+	key   string
+	value expr
+}
+
+type includeNode struct {
+	name expr
+	with []keyValue
+	only bool
+	line int
+}
+
+type withNode struct {
+	pairs []keyValue
+	body  []node
+	line  int
+}
+
+type spacelessNode struct {
+	body []node
+	line int
+}
+
+type autoescapeNode struct {
+	on   bool
+	body []node
+	line int
+}
+
+type urlNode struct {
+	name expr
+	args []expr
+	line int
+}
+
+type csrfNode struct{ line int }
+
+type templateParser struct {
+	tokens []token
+	pos    int
+	t      *Template
+}
+
+func parseSource(engine *Engine, name, source string) (*Template, error) {
+	tokens, err := lex(source)
+	if err != nil {
+		return nil, err
+	}
+	template := &Template{
+		engine: engine,
+		name:   name,
+		blocks: make(map[string]*blockNode),
+	}
+	parser := &templateParser{tokens: tokens, t: template}
+	nodes, stop, err := parser.parseNodes(nil)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", name, err)
+	}
+	if stop != "" {
+		return nil, fmt.Errorf("%s: unexpected %s", name, stop)
+	}
+	template.nodes = nodes
+	return template, nil
+}
+
+func (p *templateParser) parseNodes(stop map[string]bool) ([]node, string, error) {
+	var nodes []node
+	for p.pos < len(p.tokens) {
+		current := p.tokens[p.pos]
+		switch current.kind {
+		case tokenText:
+			p.pos++
+			nodes = append(nodes, textNode{text: current.content})
+		case tokenVar:
+			p.pos++
+			value, filters, err := parseVariable(current.content)
+			if err != nil {
+				return nil, "", fmt.Errorf("line %d: %w", current.line, err)
+			}
+			nodes = append(nodes, varNode{value: value, filters: filters, line: current.line})
+		case tokenTag:
+			name := strings.ToLower(firstField(current.content))
+			rest := strings.TrimSpace(current.content[len(firstField(current.content)):])
+			if stop != nil && stop[name] {
+				p.pos++
+				if rest != "" {
+					return nodes, name + " " + rest, nil
+				}
+				return nodes, name, nil
+			}
+			p.pos++
+			parsed, err := p.parseTag(name, rest, current.line)
+			if err != nil {
+				return nil, "", err
+			}
+			if parsed != nil {
+				nodes = append(nodes, parsed...)
+			}
+		}
+	}
+	return nodes, "", nil
+}
+
+func (p *templateParser) parseTag(name, rest string, line int) ([]node, error) {
+	switch name {
+	case "if":
+		return p.parseIf(rest, line)
+	case "for":
+		return p.parseFor(rest, line)
+	case "block":
+		blockName := firstField(rest)
+		if blockName == "" {
+			return nil, fmt.Errorf("line %d: block needs a name", line)
+		}
+		body, stop, err := p.parseNodes(map[string]bool{"endblock": true})
+		if err != nil {
+			return nil, err
+		}
+		if !strings.HasPrefix(stop, "endblock") {
+			return nil, fmt.Errorf("line %d: missing endblock", line)
+		}
+		block := &blockNode{name: blockName, body: body, line: line}
+		p.t.blocks[blockName] = block
+		return []node{block}, nil
+	case "extends":
+		value, err := parseValue(rest)
+		if err != nil {
+			return nil, fmt.Errorf("line %d: %w", line, err)
+		}
+		literal, ok := value.(literalExpr)
+		if !ok {
+			return nil, fmt.Errorf("line %d: extends needs a literal template name", line)
+		}
+		parent, ok := literal.value.(string)
+		if !ok {
+			return nil, fmt.Errorf("line %d: extends needs a string", line)
+		}
+		p.t.extends = parent
+		return nil, nil
+	case "include":
+		include, err := p.parseInclude(rest, line)
+		if err != nil {
+			return nil, err
+		}
+		return []node{include}, nil
+	case "with":
+		with, err := p.parseWith(rest, line)
+		if err != nil {
+			return nil, err
+		}
+		return []node{with}, nil
+	case "spaceless":
+		body, stop, err := p.parseNodes(map[string]bool{"endspaceless": true})
+		if err != nil {
+			return nil, err
+		}
+		if stop != "endspaceless" {
+			return nil, fmt.Errorf("line %d: missing endspaceless", line)
+		}
+		return []node{spacelessNode{body: body, line: line}}, nil
+	case "autoescape":
+		on := true
+		switch strings.TrimSpace(rest) {
+		case "on":
+			on = true
+		case "off":
+			on = false
+		default:
+			return nil, fmt.Errorf("line %d: autoescape needs on or off", line)
+		}
+		body, stop, err := p.parseNodes(map[string]bool{"endautoescape": true})
+		if err != nil {
+			return nil, err
+		}
+		if stop != "endautoescape" {
+			return nil, fmt.Errorf("line %d: missing endautoescape", line)
+		}
+		return []node{autoescapeNode{on: on, body: body, line: line}}, nil
+	case "url":
+		return p.parseURL(rest, line)
+	case "csrf_token":
+		return []node{csrfNode{line: line}}, nil
+	case "load":
+		return nil, nil
+	case "comment", "raw", "verbatim":
+		return nil, nil
+	case "":
+		return nil, fmt.Errorf("line %d: empty tag", line)
+	default:
+		return nil, fmt.Errorf("line %d: unknown tag %q", line, name)
+	}
+}
+
+func (p *templateParser) parseIf(rest string, line int) ([]node, error) {
+	result := &ifNode{line: line}
+	condition, err := parseCondition(rest)
+	if err != nil {
+		return nil, fmt.Errorf("line %d: %w", line, err)
+	}
+	for {
+		body, stop, err := p.parseNodes(map[string]bool{"elif": true, "else": true, "endif": true})
+		if err != nil {
+			return nil, err
+		}
+		result.branches = append(result.branches, ifBranch{cond: condition, body: body})
+		switch {
+		case strings.HasPrefix(stop, "elif"):
+			next := strings.TrimSpace(strings.TrimPrefix(stop, "elif"))
+			condition, err = parseCondition(next)
+			if err != nil {
+				return nil, fmt.Errorf("line %d: %w", line, err)
+			}
+		case stop == "else":
+			elseBody, end, err := p.parseNodes(map[string]bool{"endif": true})
+			if err != nil {
+				return nil, err
+			}
+			if end != "endif" {
+				return nil, fmt.Errorf("line %d: missing endif", line)
+			}
+			result.elseBody = elseBody
+			return []node{*result}, nil
+		case stop == "endif":
+			return []node{*result}, nil
+		default:
+			return nil, fmt.Errorf("line %d: missing endif", line)
+		}
+	}
+}
+
+func (p *templateParser) parseFor(rest string, line int) ([]node, error) {
+	index := topLevelIndex(rest, " in ")
+	if index < 0 {
+		return nil, fmt.Errorf("line %d: for needs 'x in sequence'", line)
+	}
+	namesPart := strings.TrimSpace(rest[:index])
+	sequencePart := strings.TrimSpace(rest[index+4:])
+	var names []string
+	for _, name := range strings.Split(namesPart, ",") {
+		name = strings.TrimSpace(name)
+		if name == "" {
+			return nil, fmt.Errorf("line %d: invalid loop variable", line)
+		}
+		names = append(names, name)
+	}
+	sequence, err := parseFilteredValue(sequencePart)
+	if err != nil {
+		return nil, fmt.Errorf("line %d: %w", line, err)
+	}
+	body, stop, err := p.parseNodes(map[string]bool{"empty": true, "endfor": true})
+	if err != nil {
+		return nil, err
+	}
+	var emptyBody []node
+	if stop == "empty" {
+		emptyBody, stop, err = p.parseNodes(map[string]bool{"endfor": true})
+		if err != nil {
+			return nil, err
+		}
+	}
+	if stop != "endfor" {
+		return nil, fmt.Errorf("line %d: missing endfor", line)
+	}
+	return []node{forNode{names: names, seq: sequence, body: body, empty: emptyBody, line: line}}, nil
+}
+
+func (p *templateParser) parseInclude(rest string, line int) (node, error) {
+	words, err := splitWords(rest)
+	if err != nil || len(words) == 0 {
+		return nil, fmt.Errorf("line %d: include needs a template name", line)
+	}
+	name, err := parseValue(words[0])
+	if err != nil {
+		return nil, fmt.Errorf("line %d: %w", line, err)
+	}
+	include := includeNode{name: name, line: line}
+	for i := 1; i < len(words); i++ {
+		switch words[i] {
+		case "with":
+			i++
+			for ; i < len(words) && words[i] != "only"; i++ {
+				key, value, ok := strings.Cut(words[i], "=")
+				if !ok {
+					return nil, fmt.Errorf("line %d: include with expects key=value", line)
+				}
+				parsed, err := parseFilteredValue(value)
+				if err != nil {
+					return nil, fmt.Errorf("line %d: %w", line, err)
+				}
+				include.with = append(include.with, keyValue{key: key, value: parsed})
+			}
+			i--
+		case "only":
+			include.only = true
+		default:
+			return nil, fmt.Errorf("line %d: unexpected %q in include", line, words[i])
+		}
+	}
+	return include, nil
+}
+
+func (p *templateParser) parseWith(rest string, line int) (node, error) {
+	words, err := splitWords(rest)
+	if err != nil || len(words) == 0 {
+		return nil, fmt.Errorf("line %d: with needs assignments", line)
+	}
+	with := withNode{line: line}
+	for _, word := range words {
+		key, value, ok := strings.Cut(word, "=")
+		if !ok {
+			return nil, fmt.Errorf("line %d: with expects key=value", line)
+		}
+		parsed, err := parseFilteredValue(value)
+		if err != nil {
+			return nil, fmt.Errorf("line %d: %w", line, err)
+		}
+		with.pairs = append(with.pairs, keyValue{key: key, value: parsed})
+	}
+	body, stop, err := p.parseNodes(map[string]bool{"endwith": true})
+	if err != nil {
+		return nil, err
+	}
+	if stop != "endwith" {
+		return nil, fmt.Errorf("line %d: missing endwith", line)
+	}
+	with.body = body
+	return with, nil
+}
+
+func (p *templateParser) parseURL(rest string, line int) ([]node, error) {
+	words, err := splitWords(rest)
+	if err != nil || len(words) == 0 {
+		return nil, fmt.Errorf("line %d: url needs a name", line)
+	}
+	name, err := parseValue(words[0])
+	if err != nil {
+		return nil, fmt.Errorf("line %d: %w", line, err)
+	}
+	url := urlNode{name: name, line: line}
+	for _, word := range words[1:] {
+		arg, err := parseValue(word)
+		if err != nil {
+			return nil, fmt.Errorf("line %d: %w", line, err)
+		}
+		url.args = append(url.args, arg)
+	}
+	return []node{url}, nil
+}
+
+func parseFilteredValue(input string) (expr, error) {
+	parts := splitTopLevel(input, '|')
+	value, err := parseValue(strings.TrimSpace(parts[0]))
+	if err != nil {
+		return nil, err
+	}
+	if len(parts) == 1 {
+		return value, nil
+	}
+	var filters []filterCall
+	for _, part := range parts[1:] {
+		part = strings.TrimSpace(part)
+		name, argsText, _ := strings.Cut(part, ":")
+		call := filterCall{name: strings.TrimSpace(name)}
+		if strings.TrimSpace(argsText) != "" {
+			for _, raw := range splitTopLevel(argsText, ',') {
+				arg, err := parseValue(strings.TrimSpace(raw))
+				if err != nil {
+					return nil, err
+				}
+				call.args = append(call.args, arg)
+			}
+		}
+		filters = append(filters, call)
+	}
+	return filteredExpr{value: value, filters: filters}, nil
+}
+
+func parseVariable(content string) (expr, []filterCall, error) {
+	parts := splitTopLevel(content, '|')
+	if len(parts) == 0 {
+		return nil, nil, fmt.Errorf("empty variable")
+	}
+	value, err := parseValue(strings.TrimSpace(parts[0]))
+	if err != nil {
+		return nil, nil, err
+	}
+	var filters []filterCall
+	for _, part := range parts[1:] {
+		part = strings.TrimSpace(part)
+		name, argsText, _ := strings.Cut(part, ":")
+		call := filterCall{name: strings.TrimSpace(name)}
+		if strings.TrimSpace(argsText) != "" {
+			for _, raw := range splitTopLevel(argsText, ',') {
+				arg, err := parseValue(strings.TrimSpace(raw))
+				if err != nil {
+					return nil, nil, err
+				}
+				call.args = append(call.args, arg)
+			}
+		}
+		filters = append(filters, call)
+	}
+	return value, filters, nil
+}
+
+// splitTopLevel splits on a separator outside quotes and parentheses.
+func splitTopLevel(input string, separator byte) []string {
+	var parts []string
+	depth := 0
+	start := 0
+	var quote byte
+	for i := 0; i < len(input); i++ {
+		c := input[i]
+		if quote != 0 {
+			if c == quote && (i == 0 || input[i-1] != '\\') {
+				quote = 0
+			}
+			continue
+		}
+		switch c {
+		case '\'', '"':
+			quote = c
+		case '(':
+			depth++
+		case ')':
+			depth--
+		case separator:
+			if depth == 0 {
+				parts = append(parts, input[start:i])
+				start = i + 1
+			}
+		}
+	}
+	parts = append(parts, input[start:])
+	return parts
+}
+
+func topLevelIndex(input, keyword string) int {
+	if index := strings.Index(input, keyword); index >= 0 {
+		return index
+	}
+	return -1
+}
+
+func splitWords(input string) ([]string, error) {
+	var words []string
+	var current strings.Builder
+	var quote byte
+	for i := 0; i < len(input); i++ {
+		c := input[i]
+		if quote != 0 {
+			current.WriteByte(c)
+			if c == quote {
+				quote = 0
+			}
+			continue
+		}
+		switch c {
+		case '\'', '"':
+			quote = c
+			current.WriteByte(c)
+		case ' ', '\t', '\n':
+			if current.Len() > 0 {
+				words = append(words, current.String())
+				current.Reset()
+			}
+		default:
+			current.WriteByte(c)
+		}
+	}
+	if quote != 0 {
+		return nil, fmt.Errorf("unterminated string")
+	}
+	if current.Len() > 0 {
+		words = append(words, current.String())
+	}
+	return words, nil
+}

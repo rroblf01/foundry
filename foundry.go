@@ -12,6 +12,7 @@ import (
 	"github.com/rroblf01/foundry/errs"
 	"github.com/rroblf01/foundry/internal/cli"
 	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/templates"
 )
 
 // Public aliases. They let application code use a single import path while the
@@ -60,6 +61,12 @@ type (
 
 	// Agg is an aggregate expression such as SUM(age).
 	Agg = orm.Agg
+
+	// D is a template context.
+	D = templates.D
+
+	// Template is a compiled template.
+	Template = templates.Template
 
 	// FK is a foreign key to another model.
 	FK[T any] = orm.FK[T]

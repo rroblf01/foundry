@@ -29,7 +29,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] SQLite writer: rollback journal, freelist, B-tree rebuild, DDL/DML executor
 - [x] SQLite SELECT executor and ORM wiring
 - [x] Migrations: operations IR, autodetector, codegen, executor, recorder and management commands
-- [ ] Templates
+- [x] Templates: inheritance, tags, filters, autoescape and loaders
 - [ ] URLs, views and middleware
 - [ ] Forms, sessions, CSRF, messages
 - [ ] Authentication
