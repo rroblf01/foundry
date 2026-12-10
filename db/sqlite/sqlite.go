@@ -41,6 +41,9 @@ type Column struct {
 	// PrimaryKey reports whether the column declares PRIMARY KEY.
 	PrimaryKey bool
 
+	// Unique reports whether the column declares UNIQUE.
+	Unique bool
+
 	// NotNull reports whether the column declares NOT NULL.
 	NotNull bool
 

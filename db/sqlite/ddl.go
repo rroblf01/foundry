@@ -21,7 +21,7 @@ func quoteIdent(name string) string {
 }
 
 // createTable adds a table to the schema and allocates its empty root page.
-func (db *DB) createTable(name string, columns []Column, primaryKey []string, ifNotExists bool) error {
+func (db *DB) createTable(name string, columns []Column, primaryKey []string, uniques [][]string, ifNotExists bool) error {
 	if _, exists := db.Table(name); exists {
 		if ifNotExists {
 			return nil
@@ -68,7 +68,37 @@ func (db *DB) createTable(name string, columns []Column, primaryKey []string, if
 	if err := db.reloadSchema(); err != nil {
 		return err
 	}
+	return db.createUniqueIndexes(name, columns, uniques)
+}
+
+func (db *DB) createUniqueIndexes(table string, columns []Column, uniques [][]string) error {
+	seen := make(map[string]bool)
+	create := func(name string, group []string) error {
+		if len(group) == 0 || seen[name] {
+			return nil
+		}
+		seen[name] = true
+		return db.createIndex(table, name, group, true)
+	}
+	for _, column := range columns {
+		if !column.Unique || column.PrimaryKey {
+			continue
+		}
+		group := []string{column.Name}
+		if err := create(uniqueIndexName(table, group), group); err != nil {
+			return err
+		}
+	}
+	for _, group := range uniques {
+		if err := create(uniqueIndexName(table, group), group); err != nil {
+			return err
+		}
+	}
 	return nil
+}
+
+func uniqueIndexName(table string, columns []string) string {
+	return table + "_" + strings.Join(columns, "_") + "_uniq"
 }
 
 func sanitizedCreateTable(name string, columns []Column, primaryKey []string) string {

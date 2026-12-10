@@ -257,6 +257,7 @@ type createTableStmt struct {
 	name        string
 	columns     []Column
 	primaryKey  []string
+	uniques     [][]string
 	ifNotExists bool
 }
 
@@ -441,6 +442,28 @@ func (p *sqlParser) createTable() (any, error) {
 			break
 		}
 		tok := p.current()
+		if tok.kind == tokIdent && strings.EqualFold(tok.text, "UNIQUE") {
+			p.advance()
+			if err := p.expectPunct("("); err != nil {
+				return nil, err
+			}
+			var group []string
+			for {
+				name, err := p.identifier()
+				if err != nil {
+					return nil, err
+				}
+				group = append(group, name)
+				if !p.acceptPunct(",") {
+					break
+				}
+			}
+			if err := p.expectPunct(")"); err != nil {
+				return nil, err
+			}
+			statement.uniques = append(statement.uniques, group)
+			continue
+		}
 		if tok.kind == tokIdent && strings.EqualFold(tok.text, "PRIMARY") {
 			p.advance()
 			if err := p.expectKeyword("KEY"); err != nil {
@@ -537,7 +560,7 @@ func (p *sqlParser) createTable() (any, error) {
 			column.PrimaryKey = true
 		}
 		column.References = referenceFromTokens(constraintTokens)
-		column.NotNull, column.DefaultSQL = columnOptions(tokensText(constraintTokens))
+		column.NotNull, column.Unique, column.DefaultSQL = columnOptions(tokensText(constraintTokens))
 		statement.columns = append(statement.columns, column)
 	}
 	if err := p.expectPunct(")"); err != nil {

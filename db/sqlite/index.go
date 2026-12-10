@@ -91,10 +91,16 @@ func (db *DB) createIndex(table, name string, columns []string, unique bool) err
 		return err
 	}
 	for _, row := range schema {
-		if len(row.values) < 2 {
+		if len(row.values) < 5 {
 			continue
 		}
 		if existing, _ := row.values[1].(string); existing == name {
+			existingTable, _ := row.values[2].(string)
+			existingSQL, _ := row.values[4].(string)
+			existingColumns, existingUnique := parseIndexSQL(existingSQL)
+			if existingTable == table && existingUnique == unique && equalColumnNames(existingColumns, columns) {
+				return nil
+			}
 			return fmt.Errorf("%w: %s already exists", ErrTableExists, name)
 		}
 	}
@@ -132,6 +138,18 @@ func (db *DB) createIndex(table, name string, columns []string, unique bool) err
 	}
 	db.hdr.schemaCookie++
 	return nil
+}
+
+func equalColumnNames(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if !strings.EqualFold(a[i], b[i]) {
+			return false
+		}
+	}
+	return true
 }
 
 func indexSQL(name, table string, columns []string, unique bool) string {

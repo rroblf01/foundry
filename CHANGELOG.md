@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve SQLite `UNIQUE` column and table constraints as real unique
+  indexes when creating or rewriting tables; rename/drop maintain the indexes.
 - Add natural keys to fixtures: `Meta.NaturalKey`, `--natural-foreign`,
   `--natural-primary`, and natural-key resolution in `loaddata`.
 - Reset PostgreSQL sequences after fixture loading explicit primary keys.

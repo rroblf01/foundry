@@ -150,6 +150,9 @@ func (db *DB) dropColumn(table, name string) error {
 		return fmt.Errorf("%w: column %s.%s does not exist", ErrNoSuchTable, table, name)
 	}
 	columns = append(columns[:index], columns[index+1:]...)
+	if err := db.dropIndexesUsingColumn(table, name); err != nil {
+		return err
+	}
 	rows, err := db.loadRawRows(table)
 	if err != nil {
 		return err
@@ -159,13 +162,6 @@ func (db *DB) dropColumn(table, name string) error {
 			rows[i].values = append(rows[i].values[:index], rows[i].values[index+1:]...)
 		}
 	}
-	root, err := db.tableRoot(table)
-	if err != nil {
-		return err
-	}
-	if err := db.rebuildTable(root, rows); err != nil {
-		return err
-	}
 	primaryKey := db.primaryKeyColumns(table)
 	kept := primaryKey[:0]
 	for _, candidate := range primaryKey {
@@ -173,7 +169,16 @@ func (db *DB) dropColumn(table, name string) error {
 			kept = append(kept, candidate)
 		}
 	}
-	return db.setTableSQL(table, sanitizedCreateTable(table, columns, kept))
+	// Publish the new column layout before rebuilding indexes so index column
+	// positions match the shortened records.
+	if err := db.setTableSQL(table, sanitizedCreateTable(table, columns, kept)); err != nil {
+		return err
+	}
+	root, err := db.tableRoot(table)
+	if err != nil {
+		return err
+	}
+	return db.rebuildTable(root, rows)
 }
 
 func (db *DB) renameColumn(table, from, to string) error {
@@ -188,6 +193,29 @@ func (db *DB) renameColumn(table, from, to string) error {
 	if findColumn(columns, to) >= 0 {
 		return fmt.Errorf("%w: column %s.%s already exists", ErrConstraint, table, to)
 	}
+	indexes, err := db.indexesFor(table)
+	if err != nil {
+		return err
+	}
+	var recreate []indexInfo
+	for _, index := range indexes {
+		if !containsColumn(index.Columns, from) {
+			continue
+		}
+		if err := db.dropIndex(index.Name); err != nil {
+			return err
+		}
+		updated := make([]string, len(index.Columns))
+		for i, column := range index.Columns {
+			if strings.EqualFold(column, from) {
+				updated[i] = to
+			} else {
+				updated[i] = column
+			}
+		}
+		index.Columns = updated
+		recreate = append(recreate, index)
+	}
 	columns[index].Name = to
 	primaryKey := db.primaryKeyColumns(table)
 	for i, candidate := range primaryKey {
@@ -195,7 +223,15 @@ func (db *DB) renameColumn(table, from, to string) error {
 			primaryKey[i] = to
 		}
 	}
-	return db.setTableSQL(table, sanitizedCreateTable(table, columns, primaryKey))
+	if err := db.setTableSQL(table, sanitizedCreateTable(table, columns, primaryKey)); err != nil {
+		return err
+	}
+	for _, index := range recreate {
+		if err := db.createIndex(table, index.Name, index.Columns, index.Unique); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (db *DB) renameTable(table, to string) error {
@@ -327,6 +363,30 @@ func (db *DB) setTableSQL(table, sql string) error {
 		}
 	}
 	return fmt.Errorf("%w: %s", ErrNoSuchTable, table)
+}
+
+func (db *DB) dropIndexesUsingColumn(table, column string) error {
+	indexes, err := db.indexesFor(table)
+	if err != nil {
+		return err
+	}
+	for _, index := range indexes {
+		if containsColumn(index.Columns, column) {
+			if err := db.dropIndex(index.Name); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func containsColumn(columns []string, name string) bool {
+	for _, column := range columns {
+		if strings.EqualFold(column, name) {
+			return true
+		}
+	}
+	return false
 }
 
 func findColumn(columns []Column, name string) int {

@@ -316,7 +316,7 @@ func parseColumns(createSQL string) ([]Column, error) {
 		if strings.Contains(upper, "PRIMARY KEY") {
 			column.PrimaryKey = true
 		}
-		column.NotNull, column.DefaultSQL = columnOptions(rest)
+		column.NotNull, column.Unique, column.DefaultSQL = columnOptions(rest)
 		column.References = parseReferenceSQL(rest)
 		if index := strings.Index(strings.ToUpper(column.DeclType),
 			" PRIMARY"); index >= 0 {
@@ -437,7 +437,7 @@ func columnDeclType(definition string) string {
 
 // columnOptions extracts NOT NULL, UNIQUE and DEFAULT from a column
 // definition. It only inspects top-level constraint text.
-func columnOptions(definition string) (notNull bool, defaultSQL string) {
+func columnOptions(definition string) (notNull, unique bool, defaultSQL string) {
 	depth := 0
 	single, double, bracket, backtick := false, false, false, false
 	for i := 0; i < len(definition); i++ {
@@ -487,6 +487,9 @@ func columnOptions(definition string) (notNull bool, defaultSQL string) {
 		if depth != 0 || i > 0 && isIdentifierByte(definition[i-1]) {
 			continue
 		}
+		if hasWordAt(definition, i, "UNIQUE") {
+			unique = true
+		}
 		if hasWordAt(definition, i, "NOT") {
 			next := i + len("NOT")
 			for next < len(definition) && !isIdentifierByte(definition[next]) {
@@ -502,7 +505,7 @@ func columnOptions(definition string) (notNull bool, defaultSQL string) {
 			defaultSQL = strings.TrimSpace(definition[start:end])
 		}
 	}
-	return notNull, defaultSQL
+	return notNull, unique, defaultSQL
 }
 
 func defaultEnd(definition string, start int) int {
