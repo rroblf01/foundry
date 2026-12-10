@@ -147,12 +147,14 @@ functions/window/date operations.
 ## Security, i18n and testing
 
 Implemented: password hashing, CSRF, session cookies, permission checks,
-safe redirects, system checks, test client and security middleware (HSTS,
-SSL redirect, nosniff, frame options, referrer policy and CSP).
+safe redirects, system checks, test client, security middleware (HSTS,
+SSL redirect, nosniff, frame options, referrer policy and CSP) and
+gettext-style i18n catalogs with locale negotiation middleware.
 
-Missing/divergent: password/session rotation on reset/login, i18n/l10n,
-timezone-aware formatting beyond the current UTC path, Django-style
-`TestCase`/fixtures, request/response middleware parity.
+Missing/divergent: password/session rotation on reset/login, timezone-aware
+formatting beyond the current UTC path, Django-style `TestCase`/fixtures,
+request/response middleware parity, and broader locale formatting/plural rules
+beyond the current catalog/plural subset.
 
 ## Recently closed gaps
 

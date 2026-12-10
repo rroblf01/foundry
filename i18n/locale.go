@@ -1,0 +1,202 @@
+package i18n
+
+import (
+	"context"
+	"net/http"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/rroblf01/foundry/conf"
+)
+
+type localeKey struct{}
+
+// WithLocale attaches a locale to ctx.
+func WithLocale(ctx context.Context, locale string) context.Context {
+	return context.WithValue(ctx, localeKey{}, locale)
+}
+
+// LocaleFrom returns the locale attached to ctx, or "en".
+func LocaleFrom(ctx context.Context) string {
+	if ctx != nil {
+		if locale, ok := ctx.Value(localeKey{}).(string); ok && locale != "" {
+			return locale
+		}
+	}
+	return "en"
+}
+
+// DefaultBundle is used by the package-level translation helpers.
+var DefaultBundle = NewBundle("en")
+
+// SetDefaultBundle replaces the process-wide translation bundle.
+func SetDefaultBundle(bundle *Bundle) { DefaultBundle = bundle }
+
+// Gettext translates msgid using the locale in ctx and DefaultBundle.
+func Gettext(ctx context.Context, msgid string) string {
+	if DefaultBundle == nil {
+		return msgid
+	}
+	return DefaultBundle.Translate(LocaleFrom(ctx), msgid)
+}
+
+// GettextContext translates with a message context.
+func GettextContext(ctx context.Context, messageContext, msgid string) string {
+	if DefaultBundle == nil {
+		return msgid
+	}
+	return DefaultBundle.TranslateContext(LocaleFrom(ctx), messageContext, msgid)
+}
+
+// NGettext translates a plural message.
+func NGettext(ctx context.Context, msgid, plural string, n int) string {
+	if DefaultBundle == nil {
+		if n == 1 {
+			return msgid
+		}
+		return plural
+	}
+	return DefaultBundle.NTranslate(LocaleFrom(ctx), msgid, plural, n)
+}
+
+// LocaleMiddleware negotiates the request language from the query string,
+// cookie or Accept-Language header and stores it in the request context.
+type LocaleMiddleware struct {
+	Bundle *Bundle
+
+	DefaultLocale string
+	CookieName    string
+	QueryParam    string
+
+	// Available limits negotiable locales. When empty every catalog in the
+	// bundle is accepted.
+	Available []string
+}
+
+// Process implements conf.Middleware.
+func (m LocaleMiddleware) Process(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		locale := m.negotiate(r)
+		if locale == "" {
+			locale = m.defaultLocale()
+		}
+		if locale != "" {
+			w.Header().Set("Content-Language", locale)
+		}
+		next.ServeHTTP(w, r.WithContext(WithLocale(r.Context(), locale)))
+	})
+}
+
+func (m LocaleMiddleware) defaultLocale() string {
+	if m.DefaultLocale != "" {
+		return m.DefaultLocale
+	}
+	if m.Bundle != nil && m.Bundle.DefaultLocale != "" {
+		return m.Bundle.DefaultLocale
+	}
+	return "en"
+}
+
+func (m LocaleMiddleware) cookieName() string {
+	if m.CookieName != "" {
+		return m.CookieName
+	}
+	return "foundry_language"
+}
+
+func (m LocaleMiddleware) queryParam() string {
+	if m.QueryParam != "" {
+		return m.QueryParam
+	}
+	return "lang"
+}
+
+func (m LocaleMiddleware) negotiate(r *http.Request) string {
+	if value := strings.TrimSpace(r.URL.Query().Get(m.queryParam())); value != "" {
+		if locale := m.available(value); locale != "" {
+			return locale
+		}
+	}
+	if cookie, err := r.Cookie(m.cookieName()); err == nil {
+		if locale := m.available(cookie.Value); locale != "" {
+			return locale
+		}
+	}
+	return m.fromAcceptLanguage(r.Header.Get("Accept-Language"))
+}
+
+func (m LocaleMiddleware) available(locale string) string {
+	locale = normalizeLocale(locale)
+	if locale == "" {
+		return ""
+	}
+	if len(m.Available) > 0 {
+		for _, candidate := range m.Available {
+			if strings.EqualFold(candidate, locale) {
+				return candidate
+			}
+			if index := strings.IndexAny(candidate, "-_"); index > 0 && strings.EqualFold(candidate[:index], locale) {
+				return candidate
+			}
+		}
+		return ""
+	}
+	if m.Bundle != nil {
+		if m.Bundle.HasLocale(locale) {
+			return locale
+		}
+		return ""
+	}
+	return locale
+}
+
+func (m LocaleMiddleware) fromAcceptLanguage(header string) string {
+	type preference struct {
+		locale string
+		q      float64
+		order  int
+	}
+	var preferences []preference
+	for index, part := range strings.Split(header, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		fields := strings.Split(part, ";")
+		locale := normalizeLocale(fields[0])
+		q := 1.0
+		for _, parameter := range fields[1:] {
+			parameter = strings.TrimSpace(parameter)
+			if strings.HasPrefix(parameter, "q=") {
+				if parsed, err := strconv.ParseFloat(strings.TrimPrefix(parameter, "q="), 64); err == nil {
+					q = parsed
+				}
+			}
+		}
+		preferences = append(preferences, preference{locale: locale, q: q, order: index})
+	}
+	sort.SliceStable(preferences, func(i, j int) bool {
+		if preferences[i].q != preferences[j].q {
+			return preferences[i].q > preferences[j].q
+		}
+		return preferences[i].order < preferences[j].order
+	})
+	for _, preference := range preferences {
+		if locale := m.available(preference.locale); locale != "" {
+			return locale
+		}
+	}
+	return ""
+}
+
+func normalizeLocale(locale string) string {
+	locale = strings.TrimSpace(locale)
+	locale = strings.ReplaceAll(locale, "_", "-")
+	if index := strings.IndexByte(locale, ';'); index >= 0 {
+		locale = locale[:index]
+	}
+	return locale
+}
+
+var _ conf.Middleware = LocaleMiddleware{}

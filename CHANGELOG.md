@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add gettext-style `i18n`: PO catalog parsing, contexts, plural
+  translations, fallback bundles, locale negotiation middleware and
+  context-aware helpers.
 - Add configurable security middleware: HSTS (including subdomains/preload),
   SSL redirects with exemptions/status/query preservation, nosniff,
   X-Frame-Options, Referrer-Policy and Content-Security-Policy, plus settings.
