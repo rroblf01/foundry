@@ -25,7 +25,8 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] ORM: models, fields, querysets, lookups
 - [x] Transactions with savepoints, aggregates, bulk create and raw SQL
 - [x] Foreign keys, one-to-one, many-to-many, SelectRelated/PrefetchRelated and annotations
-- [ ] SQLite engine
+- [x] SQLite reader: pager, B-tree, records, overflow pages and sqlite_master
+- [ ] SQLite writer and query executor
 - [ ] Migrations
 - [ ] Templates
 - [ ] URLs, views and middleware

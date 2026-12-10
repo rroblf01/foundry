@@ -1,0 +1,400 @@
+// Package sqlite implements Foundry's built-in SQLite engine.
+//
+// The package speaks SQLite's on-disk format directly: it does not use cgo, the
+// sqlite3 command line tool or any third-party library. The reader in this
+// file is the foundation of the ORM backend and of the migration engine.
+package sqlite
+
+import (
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"math"
+	"strings"
+)
+
+// headerSize is the size of the SQLite database header.
+const headerSize = 100
+
+// fileMagic identifies a SQLite 3 database.
+const fileMagic = "SQLite format 3\x00"
+
+// Page types stored in the first byte of every B-tree page.
+const (
+	pageInteriorIndex = 0x02
+	pageInteriorTable = 0x05
+	pageLeafIndex     = 0x0a
+	pageLeafTable     = 0x0d
+)
+
+// Sentinel errors.
+var (
+	// ErrInvalidFormat reports a file that is not a valid SQLite database.
+	ErrInvalidFormat = errors.New("sqlite: invalid database file")
+
+	// ErrWAL reports a database with pending data in its write-ahead log. The
+	// reader does not replay WAL files yet.
+	ErrWAL = errors.New("sqlite: write-ahead log is not supported yet")
+
+	// ErrUnsupportedEncoding reports a database whose text encoding is not
+	// UTF-8.
+	ErrUnsupportedEncoding = errors.New("sqlite: only UTF-8 databases are supported")
+
+	// ErrWithoutRowID reports a WITHOUT ROWID table, which uses an index
+	// B-tree instead of a table B-tree.
+	ErrWithoutRowID = errors.New("sqlite: WITHOUT ROWID tables are not supported yet")
+
+	// ErrCorrupt reports a structural problem inside the file.
+	ErrCorrupt = errors.New("sqlite: corrupt database")
+)
+
+// header holds the fields of the 100-byte database header that the reader
+// needs.
+type header struct {
+	PageSize     int
+	Reserved     int
+	Pages        uint32
+	WriteVersion byte
+	ReadVersion  byte
+	Encoding     uint32
+}
+
+func parseHeader(b []byte) (header, error) {
+	var h header
+	if len(b) < headerSize {
+		return h, fmt.Errorf("%w: file is shorter than the header", ErrInvalidFormat)
+	}
+	if string(b[0:16]) != fileMagic {
+		return h, fmt.Errorf("%w: bad magic", ErrInvalidFormat)
+	}
+	pageSize := int(be16(b[16:18]))
+	if pageSize == 1 {
+		pageSize = 65536
+	}
+	if pageSize < 512 || pageSize > 65536 || pageSize&(pageSize-1) != 0 {
+		return h, fmt.Errorf("%w: invalid page size %d", ErrInvalidFormat, pageSize)
+	}
+	reserved := int(b[20])
+	if reserved >= pageSize {
+		return h, fmt.Errorf("%w: reserved space %d does not fit in page size %d", ErrInvalidFormat, reserved, pageSize)
+	}
+	encoding := be32(b[56:60])
+	if encoding == 0 {
+		encoding = 1 // databases created before text encodings were recorded
+	}
+	if encoding != 1 {
+		return h, fmt.Errorf("%w: encoding %d", ErrUnsupportedEncoding, encoding)
+	}
+	h = header{
+		PageSize:     pageSize,
+		Reserved:     reserved,
+		Pages:        be32(b[28:32]),
+		WriteVersion: b[18],
+		ReadVersion:  b[19],
+		Encoding:     encoding,
+	}
+	return h, nil
+}
+
+func be16(b []byte) uint16 {
+	if len(b) < 2 {
+		return 0
+	}
+	return binary.BigEndian.Uint16(b)
+}
+
+func be32(b []byte) uint32 {
+	if len(b) < 4 {
+		return 0
+	}
+	return binary.BigEndian.Uint32(b)
+}
+
+// readVarint decodes a SQLite variable-length integer of up to nine bytes and
+// returns the value and the number of bytes consumed. A zero length means the
+// buffer was truncated.
+func readVarint(b []byte) (uint64, int) {
+	var value uint64
+	for i := 0; i < 9; i++ {
+		if i >= len(b) {
+			return 0, 0
+		}
+		current := b[i]
+		if i == 8 {
+			value = (value << 8) | uint64(current)
+			return value, 9
+		}
+		value = (value << 7) | uint64(current&0x7f)
+		if current&0x80 == 0 {
+			return value, i + 1
+		}
+	}
+	return 0, 0
+}
+
+// decodeRecord splits a record payload into its column values.
+func decodeRecord(payload []byte) ([]any, error) {
+	headerLength, n := readVarint(payload)
+	if n == 0 {
+		return nil, fmt.Errorf("%w: truncated record header", ErrCorrupt)
+	}
+	if headerLength < uint64(n) || headerLength > uint64(len(payload)) {
+		return nil, fmt.Errorf("%w: record header length %d out of range", ErrCorrupt, headerLength)
+	}
+	headerBytes := payload[n:headerLength]
+	var serials []uint64
+	for offset := 0; offset < len(headerBytes); {
+		serial, consumed := readVarint(headerBytes[offset:])
+		if consumed == 0 {
+			return nil, fmt.Errorf("%w: truncated serial type", ErrCorrupt)
+		}
+		serials = append(serials, serial)
+		offset += consumed
+	}
+	body := payload[headerLength:]
+	values := make([]any, len(serials))
+	position := 0
+	for i, serial := range serials {
+		value, size, err := decodeSerial(serial, body[position:])
+		if err != nil {
+			return nil, fmt.Errorf("%w: column %d: %v", ErrCorrupt, i, err)
+		}
+		values[i] = value
+		position += size
+	}
+	return values, nil
+}
+
+func decodeSerial(serial uint64, body []byte) (any, int, error) {
+	switch serial {
+	case 0:
+		return nil, 0, nil
+	case 1:
+		if len(body) < 1 {
+			return nil, 0, errors.New("truncated int8")
+		}
+		return int64(int8(body[0])), 1, nil
+	case 2:
+		if len(body) < 2 {
+			return nil, 0, errors.New("truncated int16")
+		}
+		return int64(int16(be16(body))), 2, nil
+	case 3:
+		if len(body) < 3 {
+			return nil, 0, errors.New("truncated int24")
+		}
+		value := int32(uint32(body[0])<<16 | uint32(body[1])<<8 | uint32(body[2]))
+		if value&0x800000 != 0 {
+			value |= ^0xffffff
+		}
+		return int64(value), 3, nil
+	case 4:
+		if len(body) < 4 {
+			return nil, 0, errors.New("truncated int32")
+		}
+		return int64(int32(be32(body))), 4, nil
+	case 5:
+		if len(body) < 6 {
+			return nil, 0, errors.New("truncated int48")
+		}
+		value := int64(uint64(body[0])<<40 | uint64(body[1])<<32 | uint64(body[2])<<24 |
+			uint64(body[3])<<16 | uint64(body[4])<<8 | uint64(body[5]))
+		if value&0x800000000000 != 0 {
+			value |= ^int64(0xffffffffffff)
+		}
+		return value, 6, nil
+	case 6:
+		if len(body) < 8 {
+			return nil, 0, errors.New("truncated int64")
+		}
+		return int64(binary.BigEndian.Uint64(body)), 8, nil
+	case 7:
+		if len(body) < 8 {
+			return nil, 0, errors.New("truncated float64")
+		}
+		return math.Float64frombits(binary.BigEndian.Uint64(body)), 8, nil
+	case 8:
+		return int64(0), 0, nil
+	case 9:
+		return int64(1), 0, nil
+	case 10, 11:
+		return nil, 0, fmt.Errorf("reserved serial type %d", serial)
+	}
+	length := int((serial - 12) / 2)
+	if length < 0 || length > len(body) {
+		return nil, 0, fmt.Errorf("truncated value of %d bytes", length)
+	}
+	if serial%2 == 0 {
+		return append([]byte(nil), body[:length]...), length, nil
+	}
+	return string(body[:length]), length, nil
+}
+
+// parseColumns extracts the column definitions of a CREATE TABLE statement.
+// It is intentionally small: SQLite stores the original SQL text in
+// sqlite_master, and Foundry only needs the column names and types.
+func parseColumns(createSQL string) ([]Column, error) {
+	open := strings.IndexByte(createSQL, '(')
+	if open < 0 {
+		return nil, ErrInvalidFormat
+	}
+	depth := 0
+	closeIndex := -1
+	inSingle, inDouble, inBracket, inBacktick := false, false, false, false
+	for i := open; i < len(createSQL); i++ {
+		c := createSQL[i]
+		switch {
+		case inSingle:
+			if c == '\'' {
+				inSingle = false
+			}
+		case inDouble:
+			if c == '"' {
+				inDouble = false
+			}
+		case inBracket:
+			if c == ']' {
+				inBracket = false
+			}
+		case inBacktick:
+			if c == '`' {
+				inBacktick = false
+			}
+		case c == '\'':
+			inSingle = true
+		case c == '"':
+			inDouble = true
+		case c == '[':
+			inBracket = true
+		case c == '`':
+			inBacktick = true
+		case c == '(':
+			depth++
+		case c == ')':
+			depth--
+			if depth == 0 {
+				closeIndex = i
+			}
+		}
+		if closeIndex >= 0 {
+			break
+		}
+	}
+	if closeIndex < 0 {
+		return nil, ErrInvalidFormat
+	}
+	definitions := splitTopLevel(createSQL[open+1 : closeIndex])
+	var columns []Column
+	for _, definition := range definitions {
+		definition = strings.TrimSpace(definition)
+		if definition == "" {
+			continue
+		}
+		first := strings.ToUpper(firstWord(definition))
+		switch first {
+		case "CONSTRAINT", "PRIMARY", "UNIQUE", "CHECK", "FOREIGN":
+			continue
+		}
+		name, rest := parseIdentifier(definition)
+		if name == "" {
+			continue
+		}
+		column := Column{Name: name, DeclType: strings.TrimSpace(rest)}
+		upper := strings.ToUpper(definition)
+		if strings.Contains(upper, "PRIMARY KEY") {
+			column.PrimaryKey = true
+		}
+		if index := strings.Index(strings.ToUpper(column.DeclType),
+			" PRIMARY"); index >= 0 {
+			column.DeclType = strings.TrimSpace(column.DeclType[:index])
+		}
+		columns = append(columns, column)
+	}
+	if len(columns) == 0 {
+		return nil, ErrInvalidFormat
+	}
+	return columns, nil
+}
+
+// splitTopLevel splits a comma-separated list, respecting parentheses and
+// quoted identifiers.
+func splitTopLevel(input string) []string {
+	var parts []string
+	depth := 0
+	start := 0
+	inSingle, inDouble, inBracket, inBacktick := false, false, false, false
+	for i := 0; i < len(input); i++ {
+		c := input[i]
+		switch {
+		case inSingle:
+			if c == '\'' {
+				inSingle = false
+			}
+		case inDouble:
+			if c == '"' {
+				inDouble = false
+			}
+		case inBracket:
+			if c == ']' {
+				inBracket = false
+			}
+		case inBacktick:
+			if c == '`' {
+				inBacktick = false
+			}
+		case c == '\'':
+			inSingle = true
+		case c == '"':
+			inDouble = true
+		case c == '[':
+			inBracket = true
+		case c == '`':
+			inBacktick = true
+		case c == '(':
+			depth++
+		case c == ')':
+			depth--
+		case c == ',' && depth == 0:
+			parts = append(parts, input[start:i])
+			start = i + 1
+		}
+	}
+	parts = append(parts, input[start:])
+	return parts
+}
+
+// parseIdentifier reads the first token of a column definition, supporting
+// SQLite's four quoting styles.
+func parseIdentifier(definition string) (string, string) {
+	if definition == "" {
+		return "", ""
+	}
+	switch definition[0] {
+	case '"', '\'', '`':
+		quote := definition[0]
+		for i := 1; i < len(definition); i++ {
+			if definition[i] == quote {
+				return definition[1:i], definition[i+1:]
+			}
+		}
+		return "", ""
+	case '[':
+		if end := strings.IndexByte(definition, ']'); end > 1 {
+			return definition[1:end], definition[end+1:]
+		}
+		return "", ""
+	}
+	end := 0
+	for end < len(definition) && !strings.ContainsRune(" \t\r\n(", rune(definition[end])) {
+		end++
+	}
+	return definition[:end], definition[end:]
+}
+
+func firstWord(input string) string {
+	end := 0
+	for end < len(input) && !strings.ContainsRune(" \t\r\n(", rune(input[end])) {
+		end++
+	}
+	return input[:end]
+}
