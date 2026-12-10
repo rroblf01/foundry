@@ -38,6 +38,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Response cache middleware/`PageCache` and cache-backed session store
 - [x] Security middleware: HSTS, SSL redirect, nosniff, frame/referrer/CSP headers
 - [x] i18n: PO catalogs, plurals, locale middleware and translation helpers
+- [x] Localized date/time/number formats and `USE_TZ` timezone helpers
 - [x] HTTP test client with cookies, redirects, CSRF and session login
 - [x] System checks for settings, models, fields and admin registrations
 - [x] Static file finders and `collectstatic` with first-finder collision handling

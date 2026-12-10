@@ -9,6 +9,9 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/rroblf01/foundry/formats"
+	"github.com/rroblf01/foundry/timezone"
 )
 
 func applyFilter(value any, call filterCall, state *renderState, ctx *context) (any, error) {
@@ -129,25 +132,31 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 	case "linebreaksbr":
 		return safeString(strings.ReplaceAll(escapeHTML(text()), "\n", "<br>")), nil
 	case "date":
-		layout := "2006-01-02"
-		if len(args) > 0 {
-			layout = djangoDateFormat(fmt.Sprint(args[0]))
-		}
 		stamp, ok := asTime(value)
 		if !ok {
 			return "", nil
 		}
-		return stamp.Format(layout), nil
+		pattern := ""
+		if len(args) > 0 {
+			pattern = fmt.Sprint(args[0])
+		}
+		return formats.DateFormat(stamp, pattern, formats.DefaultLocale()), nil
 	case "time":
-		layout := "15:04:05"
-		if len(args) > 0 {
-			layout = djangoDateFormat(fmt.Sprint(args[0]))
-		}
 		stamp, ok := asTime(value)
 		if !ok {
 			return "", nil
 		}
-		return stamp.Format(layout), nil
+		pattern := ""
+		if len(args) > 0 {
+			pattern = fmt.Sprint(args[0])
+		}
+		return formats.TimeFormat(stamp, pattern, formats.DefaultLocale()), nil
+	case "localtime":
+		stamp, ok := asTime(value)
+		if !ok {
+			return value, nil
+		}
+		return timezone.TemplateLocaltime(stamp), nil
 	case "floatformat":
 		numberValue, ok := number(value)
 		if !ok {
@@ -299,37 +308,4 @@ func asTime(value any) (time.Time, bool) {
 		}
 	}
 	return time.Time{}, false
-}
-
-func djangoDateFormat(format string) string {
-	replacements := map[rune]string{
-		'Y': "2006", 'y': "06",
-		'm': "01", 'n': "1",
-		'd': "02", 'j': "2",
-		'H': "15", 'G': "15",
-		'i': "04", 's': "05",
-		'M': "Jan", 'F': "January", 'b': "jan",
-		'D': "Mon", 'l': "Monday",
-		'a': "pm", 'A': "PM",
-		'T': "MST",
-	}
-	var builder strings.Builder
-	escaped := false
-	for _, r := range format {
-		if escaped {
-			builder.WriteRune(r)
-			escaped = false
-			continue
-		}
-		if r == '\\' {
-			escaped = true
-			continue
-		}
-		if replacement, ok := replacements[r]; ok {
-			builder.WriteString(replacement)
-			continue
-		}
-		builder.WriteRune(r)
-	}
-	return builder.String()
 }

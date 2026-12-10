@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add `timezone` utilities (activation, context locations, `Now`,
+  `Localtime`, `TemplateLocaltime`, `USE_TZ` conversion) and `formats` with
+  localized date/time/number formatting for en, en-gb, es, fr and de.
+  Template `date`/`time` filters now localize and a `localtime` filter was
+  added.
 - Add `sessions.NewCacheStore` for cache-backed sessions with JSON payloads,
   prefixes and configurable max age, plus cache middleware (`CacheMiddleware`,
   `PageCache`) that caches successful GET/HEAD responses while skipping

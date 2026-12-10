@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/rroblf01/foundry/timezone"
 )
 
 type testPerson struct {
@@ -291,5 +293,25 @@ func TestCaching(t *testing.T) {
 	}
 	if builder.String() != "first" {
 		t.Errorf("cache = %q", builder.String())
+	}
+}
+
+func TestLocalizedDateFilters(t *testing.T) {
+	value := time.Date(2026, 12, 10, 8, 44, 0, 0, time.UTC)
+	data := D{"date": value}
+	if out := mustRender(t, `{{ date|date }}|{{ date|date:"l, F jS" }}`, data); out != "Dec. 10, 2026|Thursday, December 10th" {
+		t.Fatalf("date filters = %q", out)
+	}
+	madrid, err := time.LoadLocation("Europe/Madrid")
+	if err != nil {
+		t.Skip("tzdata unavailable")
+	}
+	restore := timezone.Activate(madrid)
+	defer restore()
+	if out := mustRender(t, `{{ date|localtime|date:"Y-m-d H:i" }}`, data); out != "2026-12-10 09:44" {
+		t.Fatalf("localtime = %q", out)
+	}
+	if out := mustRender(t, `{{ "text"|localtime }}`, nil); out != "text" {
+		t.Fatalf("non-time localtime = %q", out)
 	}
 }
