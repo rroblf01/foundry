@@ -7,6 +7,8 @@
 - Detect duplicate unique values inside bulk inserts.
 - Add `Meta.Indexes` and `Field.index` metadata, `CreateIndex`/`DeleteIndex`
   migration operations, autodetection, code generation and PostgreSQL DDL.
+- Add Django-style model signals (`pre_save`, `post_save`, `pre_delete`,
+  `post_delete`, `m2m_changed`) with connect/disconnect and error propagation.
 - Preserve `REFERENCES` clauses in SQLite schemas and enforce `ON DELETE
   CASCADE`, `SET NULL` and `RESTRICT`/`NO ACTION` in the engine.
 - Implement native SQLite index B-trees: leaf/interior pages, overflow payloads,

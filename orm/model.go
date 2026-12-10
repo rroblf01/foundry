@@ -12,6 +12,7 @@ import (
 	"github.com/rroblf01/foundry/db"
 	"github.com/rroblf01/foundry/errs"
 	"github.com/rroblf01/foundry/internal/query"
+	"github.com/rroblf01/foundry/signals"
 )
 
 // Model is embedded in every Foundry model. It provides the automatic
@@ -150,6 +151,9 @@ func (m *ModelMeta) insertValue(ctx context.Context, value reflect.Value, alias 
 	if err := m.checkUnique(ctx, value, 0); err != nil {
 		return err
 	}
+	if err := sendSignal(&signals.PreSave, value, nil); err != nil {
+		return err
+	}
 	columns, values, err := m.columnValues(value, false)
 	if err != nil {
 		return err
@@ -170,7 +174,7 @@ func (m *ModelMeta) insertValue(ctx context.Context, value reflect.Value, alias 
 	}
 	m.setPK(value, id)
 	m.attach(value)
-	return nil
+	return sendSignal(&signals.PostSave, value, map[string]any{"created": true})
 }
 
 func (m *ModelMeta) updateValue(ctx context.Context, value reflect.Value, alias string) error {
@@ -178,6 +182,9 @@ func (m *ModelMeta) updateValue(ctx context.Context, value reflect.Value, alias 
 		return err
 	}
 	if err := m.checkUnique(ctx, value, m.pkValue(value)); err != nil {
+		return err
+	}
+	if err := sendSignal(&signals.PreSave, value, nil); err != nil {
 		return err
 	}
 	columns, values, err := m.columnValues(value, true)
@@ -214,13 +221,16 @@ func (m *ModelMeta) updateValue(ctx context.Context, value reflect.Value, alias 
 		return fmt.Errorf("%w: %s with id %d", errs.ErrDoesNotExist, m.GoType.Name(), id)
 	}
 	m.attach(value)
-	return nil
+	return sendSignal(&signals.PostSave, value, map[string]any{"created": false})
 }
 
 func (m *ModelMeta) deleteValue(ctx context.Context, value reflect.Value, alias string) error {
 	id := m.pkValue(value)
 	if id == 0 {
 		return fmt.Errorf("%w: %s has no primary key", errs.ErrDoesNotExist, m.GoType.Name())
+	}
+	if err := sendSignal(&signals.PreDelete, value, nil); err != nil {
+		return err
 	}
 	connection, err := database(ctx, alias)
 	if err != nil {
@@ -246,6 +256,22 @@ func (m *ModelMeta) deleteValue(ctx context.Context, value reflect.Value, alias 
 		return fmt.Errorf("%w: %s with id %d", errs.ErrDoesNotExist, m.GoType.Name(), id)
 	}
 	m.setPK(value, 0)
+	return sendSignal(&signals.PostDelete, value, nil)
+}
+
+func sendSignal(signal *signals.Signal, value reflect.Value, kwargs map[string]any) error {
+	if signal.ReceiverCount() == 0 {
+		return nil
+	}
+	return firstSignalsError(signal.Send(value.Addr().Interface(), kwargs))
+}
+
+func firstSignalsError(errs []error) error {
+	for _, err := range errs {
+		if err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
