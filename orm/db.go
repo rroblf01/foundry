@@ -16,9 +16,38 @@ var (
 	dbOverride db.DB // set by tests
 )
 
+type txContextKey struct{}
+
+// conn is the slice of db.DB that the ORM needs: queries plus a dialect.
+// Transactions are wrapped in txConn so they satisfy the same interface.
+type conn interface {
+	db.Querier
+	Dialect() db.Dialect
+}
+
+type txConn struct {
+	db.Tx
+	dialect db.Dialect
+}
+
+func (t txConn) Dialect() db.Dialect { return t.dialect }
+
+func txFromContext(ctx context.Context) (conn, bool) {
+	tx, ok := ctx.Value(txContextKey{}).(conn)
+	return tx, ok
+}
+
+func contextWithTx(ctx context.Context, tx conn) context.Context {
+	return context.WithValue(ctx, txContextKey{}, tx)
+}
+
 // database resolves the connection pool for a database alias, opening it on
-// first use. Tests can inject a pool by setting dbOverride.
-func database(ctx context.Context, alias string) (db.DB, error) {
+// first use. Queries running inside Atomic are routed to the transaction held
+// in the context. Tests can inject a pool by setting dbOverride.
+func database(ctx context.Context, alias string) (conn, error) {
+	if tx, ok := txFromContext(ctx); ok {
+		return tx, nil
+	}
 	if dbOverride != nil {
 		return dbOverride, nil
 	}

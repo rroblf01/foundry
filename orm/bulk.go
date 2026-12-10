@@ -1,0 +1,98 @@
+package orm
+
+import (
+	"context"
+	"fmt"
+	"reflect"
+
+	"github.com/rroblf01/foundry/internal/query"
+)
+
+// BulkCreate inserts many models in a single statement and fills in their
+// primary keys. Models are inserted in slice order.
+func BulkCreate[T any](ctx context.Context, models []T) error {
+	return Objects[T]().BulkCreate(ctx, models)
+}
+
+// BulkCreate is the QuerySet form of BulkCreate.
+func (qs *QuerySet[T]) BulkCreate(ctx context.Context, models []T) error {
+	if qs.err != nil {
+		return qs.err
+	}
+	if len(models) == 0 {
+		return nil
+	}
+	connection, err := database(ctx, qs.alias)
+	if err != nil {
+		return err
+	}
+
+	var columns []string
+	rows := make([][]query.Expr, 0, len(models))
+	for i := range models {
+		value := reflect.ValueOf(&models[i]).Elem()
+		if err := qs.meta.prepareInsert(value); err != nil {
+			return fmt.Errorf("foundry: bulk create row %d: %w", i, err)
+		}
+		rowColumns, rowValues, err := qs.meta.columnValues(value, false)
+		if err != nil {
+			return err
+		}
+		if i == 0 {
+			columns = rowColumns
+		} else if !equalStrings(columns, rowColumns) {
+			return fmt.Errorf("foundry: bulk create row %d has inconsistent columns", i)
+		}
+		rows = append(rows, rowValues)
+	}
+
+	statement := &query.Insert{
+		Table:     query.Table{Name: qs.meta.Table},
+		Columns:   columns,
+		Rows:      rows,
+		Returning: []string{qs.meta.PK.Column},
+	}
+	sql, args, err := query.Compile(connection.Dialect(), statement)
+	if err != nil {
+		return err
+	}
+	result, err := connection.Query(ctx, sql, args...)
+	if err != nil {
+		return err
+	}
+	defer result.Close()
+
+	index := 0
+	for result.Next() {
+		if index >= len(models) {
+			return fmt.Errorf("foundry: bulk create returned more rows than models")
+		}
+		var id int64
+		if err := result.Scan(&id); err != nil {
+			return err
+		}
+		value := reflect.ValueOf(&models[index]).Elem()
+		qs.meta.setPK(value, id)
+		qs.meta.attach(value)
+		index++
+	}
+	if err := result.Err(); err != nil {
+		return err
+	}
+	if index != len(models) {
+		return fmt.Errorf("foundry: bulk create returned %d ids for %d models", index, len(models))
+	}
+	return nil
+}
+
+func equalStrings(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}

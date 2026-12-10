@@ -89,3 +89,41 @@ func (m *ModelMeta) scanFields(rows db.Rows, value reflect.Value, fields []*Fiel
 func (m *ModelMeta) scanRow(rows db.Rows, value reflect.Value) error {
 	return m.scanFields(rows, value, m.Fields)
 }
+
+// scanRawRow scans a raw query row by matching returned column names to model
+// columns. Unknown columns are read and discarded.
+func (m *ModelMeta) scanRawRow(rows db.Rows, value reflect.Value, columns []string) error {
+	destinations := make([]any, len(columns))
+	var jsonTargets []jsonScan
+	for i, column := range columns {
+		field := m.FieldFor(column)
+		if field == nil {
+			var discard any
+			destinations[i] = &discard
+			continue
+		}
+		target := value.FieldByIndex(field.Index)
+		if !target.CanAddr() {
+			var discard any
+			destinations[i] = &discard
+			continue
+		}
+		if field.Type == JSONField && jsonNeedsDecode(target.Type()) {
+			buffer := new([]byte)
+			destinations[i] = buffer
+			jsonTargets = append(jsonTargets, jsonScan{target: target, buffer: buffer})
+			continue
+		}
+		destinations[i] = target.Addr().Interface()
+	}
+	if err := rows.Scan(destinations...); err != nil {
+		return err
+	}
+	for _, target := range jsonTargets {
+		if err := target.apply(); err != nil {
+			return err
+		}
+	}
+	m.attach(value)
+	return nil
+}

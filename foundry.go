@@ -8,6 +8,7 @@ import (
 
 	"github.com/rroblf01/foundry/apps"
 	"github.com/rroblf01/foundry/conf"
+	"github.com/rroblf01/foundry/db"
 	"github.com/rroblf01/foundry/errs"
 	"github.com/rroblf01/foundry/internal/cli"
 	"github.com/rroblf01/foundry/orm"
@@ -56,6 +57,9 @@ type (
 
 	// FExpr is an arithmetic expression over an FRef.
 	FExpr = orm.FExpr
+
+	// Agg is an aggregate expression such as SUM(age).
+	Agg = orm.Agg
 )
 
 // Database engines and connection defaults.
@@ -159,6 +163,46 @@ func Q(pairs ...any) *QExpr {
 // F references a column by name inside update expressions.
 func F(name string) *FRef {
 	return orm.F(name)
+}
+
+// Atomic runs fn inside a database transaction, using savepoints when nested.
+func Atomic(ctx context.Context, fn func(ctx context.Context) error) error {
+	return orm.Atomic(ctx, fn)
+}
+
+// InAtomic reports whether the context carries an active transaction.
+func InAtomic(ctx context.Context) bool {
+	return orm.InAtomic(ctx)
+}
+
+// BulkCreate inserts many models in a single statement.
+func BulkCreate[T any](ctx context.Context, models []T) error {
+	return orm.BulkCreate(ctx, models)
+}
+
+// Sum builds SUM(field).
+func Sum(field string) Agg { return orm.Sum(field) }
+
+// Avg builds AVG(field).
+func Avg(field string) Agg { return orm.Avg(field) }
+
+// Min builds MIN(field).
+func Min(field string) Agg { return orm.Min(field) }
+
+// Max builds MAX(field).
+func Max(field string) Agg { return orm.Max(field) }
+
+// Count builds COUNT(field); an empty field means COUNT(*).
+func Count(field string) Agg { return orm.CountAgg(field) }
+
+// Raw runs a SQL query and scans the rows into T by column name.
+func Raw[T any](ctx context.Context, sql string, args ...any) ([]T, error) {
+	return orm.Raw[T](ctx, sql, args...)
+}
+
+// RawExec runs a SQL statement without scanning rows.
+func RawExec(ctx context.Context, sql string, args ...any) (db.Result, error) {
+	return orm.RawExec(ctx, sql, args...)
 }
 
 // Configure validates the settings and installs them as the active

@@ -137,7 +137,7 @@ func (f *fakeDB) Ping(context.Context) error { return nil }
 func (f *fakeDB) Close() error               { return nil }
 func (f *fakeDB) Dialect() db.Dialect        { return testDialect{} }
 
-func useFake(t *testing.T, fake *fakeDB) {
+func useFake(t *testing.T, fake db.DB) {
 	t.Helper()
 	previous := dbOverride
 	dbOverride = fake
