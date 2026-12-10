@@ -1,0 +1,350 @@
+// Package conf holds Foundry's project configuration, the counterpart of
+// Django's settings.py module.
+//
+// A project defines its settings as a value of type Settings and hands it to
+// foundry.Execute:
+//
+//	var Settings = foundry.Settings{
+//		SecretKey:     os.Getenv("FOUNDRY_SECRET_KEY"),
+//		Debug:         true,
+//		InstalledApps: []string{"github.com/acme/blog"},
+//		Databases: map[string]foundry.Database{
+//			"default": {
+//				Engine:   foundry.EnginePostgres,
+//				Name:     "blog",
+//				User:     "blog",
+//				Password: "blog",
+//				Host:     "127.0.0.1",
+//				Port:     5432,
+//			},
+//		},
+//	}
+package conf
+
+import (
+	"fmt"
+	"net/http"
+	"sort"
+	"strings"
+	"sync/atomic"
+	"time"
+	_ "time/tzdata" // embed the IANA database so time zones work everywhere
+
+	"github.com/rroblf01/foundry/apps"
+	"github.com/rroblf01/foundry/errs"
+)
+
+// Database engines supported by Foundry.
+const (
+	// EnginePostgres selects the built-in PostgreSQL driver.
+	EnginePostgres = "postgres"
+
+	// EngineSQLite selects the built-in SQLite engine.
+	EngineSQLite = "sqlite"
+
+	// DefaultPostgresPort is used when Database.Port is zero.
+	DefaultPostgresPort = 5432
+)
+
+// Database describes a single database connection.
+type Database struct {
+	// Engine is EnginePostgres or EngineSQLite. "postgresql" and "sqlite3"
+	// are accepted as aliases.
+	Engine string
+
+	// Name is the database name for PostgreSQL. For SQLite it is used as the
+	// file path when Path is empty.
+	Name string
+
+	// User and Password authenticate against PostgreSQL.
+	User     string
+	Password string
+
+	// Host and Port locate the PostgreSQL server. They default to 127.0.0.1
+	// and 5432.
+	Host string
+	Port int
+
+	// Path is the SQLite database file. Use ":memory:" for an in-memory
+	// database.
+	Path string
+
+	// Options carries driver specific settings such as sslmode.
+	Options map[string]string
+
+	// MaxOpenConns limits the size of the connection pool. Zero selects the
+	// default of 10; -1 means unlimited.
+	MaxOpenConns int
+
+	// MaxIdleConns is the number of idle connections kept around. Zero
+	// selects the default of 5.
+	MaxIdleConns int
+
+	// ConnMaxLifetime is the maximum age of a pooled connection. Zero means
+	// no limit.
+	ConnMaxLifetime time.Duration
+
+	// TestName overrides the database name used by the test runner.
+	TestName string
+}
+
+// Normalize validates the configuration and applies engine defaults. It is
+// called automatically by Configure.
+func (d *Database) Normalize() error {
+	d.Engine = strings.ToLower(strings.TrimSpace(d.Engine))
+	switch d.Engine {
+	case "postgresql", "pg":
+		d.Engine = EnginePostgres
+	case "sqlite3":
+		d.Engine = EngineSQLite
+	}
+
+	switch d.Engine {
+	case EnginePostgres:
+		if strings.TrimSpace(d.Name) == "" {
+			return errs.ImproperlyConfigured("postgres databases require a Name")
+		}
+		if strings.TrimSpace(d.User) == "" {
+			return errs.ImproperlyConfigured("postgres databases require a User")
+		}
+		if d.Host == "" {
+			d.Host = "127.0.0.1"
+		}
+		if d.Port == 0 {
+			d.Port = DefaultPostgresPort
+		}
+		if d.Port < 1 || d.Port > 65535 {
+			return errs.ImproperlyConfigured("postgres port %d is out of range", d.Port)
+		}
+	case EngineSQLite:
+		if d.Path == "" {
+			d.Path = d.Name
+		}
+		if strings.TrimSpace(d.Path) == "" {
+			return errs.ImproperlyConfigured("sqlite databases require a Path (or a Name used as the path)")
+		}
+	case "":
+		return errs.ImproperlyConfigured("database engine is required (postgres or sqlite)")
+	default:
+		return errs.ImproperlyConfigured("unsupported database engine %q", d.Engine)
+	}
+
+	if d.MaxOpenConns == 0 {
+		d.MaxOpenConns = 10
+	}
+	if d.MaxIdleConns == 0 {
+		d.MaxIdleConns = 5
+	}
+	if d.MaxIdleConns > d.MaxOpenConns && d.MaxOpenConns > 0 {
+		d.MaxIdleConns = d.MaxOpenConns
+	}
+	return nil
+}
+
+// Middleware is the Foundry counterpart of Django's middleware: it wraps an
+// http.Handler and returns a new one. Middleware runs in the order it appears
+// in Settings.Middleware, so the first entry is the outermost layer.
+type Middleware interface {
+	Process(next http.Handler) http.Handler
+}
+
+// MiddlewareFunc adapts a plain function to the Middleware interface.
+type MiddlewareFunc func(next http.Handler) http.Handler
+
+// Process implements Middleware.
+func (f MiddlewareFunc) Process(next http.Handler) http.Handler { return f(next) }
+
+// TemplateDir points the template engine at a directory. When AppDirs is true
+// the engine also looks for a "templates" directory inside every installed
+// application, like Django's APP_DIRS option.
+type TemplateDir struct {
+	// Dir is the filesystem directory holding the templates.
+	Dir string
+
+	// AppDirs enables per-application template discovery.
+	AppDirs bool
+}
+
+// Settings is the complete configuration of a Foundry project. Its zero value
+// is not usable; at minimum SecretKey, InstalledApps and Databases must be set.
+type Settings struct {
+	// SecretKey signs sessions, CSRF tokens and password reset tokens. It must
+	// be at least 32 characters long when Debug is false.
+	SecretKey string
+
+	// Debug enables detailed error pages and development behaviour.
+	Debug bool
+
+	// AllowedHosts is the list of host names the server accepts. When Debug
+	// is true and the list is empty, localhost is allowed.
+	AllowedHosts []string
+
+	// InstalledApps lists the import paths of the applications that make up
+	// the project. Each one must be imported, and therefore registered, by the
+	// project's main package.
+	InstalledApps []string
+
+	// Databases maps a connection alias to its configuration. The alias
+	// "default" is mandatory.
+	Databases map[string]Database
+
+	// Middleware is applied in order, outermost first.
+	Middleware []Middleware
+
+	// Templates lists the template directories.
+	Templates []TemplateDir
+
+	// TimeZone is an IANA time zone name such as "Europe/Madrid". It defaults
+	// to UTC.
+	TimeZone string
+
+	// UseTZ stores timestamps in UTC and converts them for display.
+	UseTZ bool
+
+	// LanguageCode is the default language, for example "en-us".
+	LanguageCode string
+
+	// StaticURL is the URL prefix for static files. It defaults to "/static/".
+	StaticURL string
+
+	// StaticRoot is the directory collectstatic writes to. It defaults to
+	// "staticfiles".
+	StaticRoot string
+
+	// DefaultAutoField is the field type used for automatically added primary
+	// keys. It defaults to "BigAutoField".
+	DefaultAutoField string
+}
+
+// Normalize validates the settings and fills in defaults. It is called by
+// Configure; calling it directly only mutates the receiver.
+func (s *Settings) Normalize() error {
+	if strings.TrimSpace(s.SecretKey) == "" {
+		return errs.ImproperlyConfigured("SecretKey is required; generate one with at least 32 random characters")
+	}
+	if !s.Debug && len(s.SecretKey) < 32 {
+		return errs.ImproperlyConfigured("SecretKey must be at least 32 characters long when Debug is false")
+	}
+
+	if len(s.Databases) == 0 {
+		return errs.ImproperlyConfigured("at least one database is required, including one named \"default\"")
+	}
+	aliases := make([]string, 0, len(s.Databases))
+	for alias := range s.Databases {
+		aliases = append(aliases, alias)
+	}
+	sort.Strings(aliases)
+	for _, alias := range aliases {
+		db := s.Databases[alias]
+		if err := db.Normalize(); err != nil {
+			return fmt.Errorf("database %q: %w", alias, err)
+		}
+		s.Databases[alias] = db
+	}
+	if _, ok := s.Databases["default"]; !ok {
+		return errs.ImproperlyConfigured("a database named \"default\" is required")
+	}
+
+	if err := s.normalizeApps(); err != nil {
+		return err
+	}
+
+	for i, m := range s.Middleware {
+		if m == nil {
+			return errs.ImproperlyConfigured("Middleware[%d] is nil", i)
+		}
+	}
+
+	if s.TimeZone == "" {
+		s.TimeZone = "UTC"
+	}
+	if _, err := time.LoadLocation(s.TimeZone); err != nil {
+		return errs.ImproperlyConfigured("invalid TimeZone %q: %v", s.TimeZone, err)
+	}
+
+	if s.LanguageCode == "" {
+		s.LanguageCode = "en-us"
+	}
+	if s.StaticURL == "" {
+		s.StaticURL = "/static/"
+	}
+	if !strings.HasPrefix(s.StaticURL, "/") {
+		s.StaticURL = "/" + s.StaticURL
+	}
+	if !strings.HasSuffix(s.StaticURL, "/") {
+		s.StaticURL += "/"
+	}
+	if s.StaticRoot == "" {
+		s.StaticRoot = "staticfiles"
+	}
+	if s.DefaultAutoField == "" {
+		s.DefaultAutoField = "BigAutoField"
+	}
+	if s.Debug && len(s.AllowedHosts) == 0 {
+		s.AllowedHosts = []string{"localhost", "127.0.0.1", "[::1]"}
+	}
+
+	return nil
+}
+
+func (s *Settings) normalizeApps() error {
+	seen := make(map[string]struct{}, len(s.InstalledApps))
+	for i, name := range s.InstalledApps {
+		name = strings.TrimSpace(name)
+		if name == "" {
+			return errs.ImproperlyConfigured("InstalledApps[%d] is empty", i)
+		}
+		if _, dup := seen[name]; dup {
+			return errs.ImproperlyConfigured("app %q is listed more than once in InstalledApps", name)
+		}
+		seen[name] = struct{}{}
+		s.InstalledApps[i] = name
+
+		if _, ok := apps.ByName(name); !ok {
+			return errs.ImproperlyConfigured(
+				"app %q is installed but not registered; import the package and register it from init",
+				name)
+		}
+	}
+	return nil
+}
+
+var current atomic.Pointer[Settings]
+
+// Configure validates s, applies defaults to a copy and installs it as the
+// active settings. It must be called before running any management command.
+func Configure(s Settings) error {
+	if err := s.Normalize(); err != nil {
+		return err
+	}
+	current.Store(&s)
+	return nil
+}
+
+// Configured reports whether Configure has been called successfully.
+func Configured() bool {
+	return current.Load() != nil
+}
+
+// Lookup returns the active settings and whether they are configured.
+func Lookup() (*Settings, bool) {
+	s := current.Load()
+	return s, s != nil
+}
+
+// Get returns the active settings. It panics with ErrImproperlyConfigured when
+// settings were not installed, because that is a programming error in the
+// program's entry point.
+func Get() *Settings {
+	s := current.Load()
+	if s == nil {
+		panic(errs.ImproperlyConfigured("settings are not configured; call foundry.Configure or foundry.Execute first"))
+	}
+	return s
+}
+
+// Reset clears the active settings. It exists for tests and must not be used
+// by application code.
+func Reset() {
+	current.Store(nil)
+}

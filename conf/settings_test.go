@@ -1,0 +1,284 @@
+package conf
+
+import (
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/rroblf01/foundry/apps"
+	"github.com/rroblf01/foundry/errs"
+)
+
+const testApp = "example.com/blog"
+
+func baseSettings() Settings {
+	return Settings{
+		SecretKey:     "0123456789abcdef0123456789abcdef",
+		Debug:         true,
+		InstalledApps: []string{testApp},
+		Databases: map[string]Database{
+			"default": {Engine: "postgres", Name: "blog", User: "blog"},
+		},
+	}
+}
+
+func registerApp(t *testing.T) {
+	t.Helper()
+	apps.Reset()
+	if err := apps.Register(apps.Config{Name: testApp}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(apps.Reset)
+}
+
+func TestNormalizePostgresDefaults(t *testing.T) {
+	registerApp(t)
+	s := baseSettings()
+	if err := s.Normalize(); err != nil {
+		t.Fatalf("Normalize: %v", err)
+	}
+
+	db := s.Databases["default"]
+	if db.Engine != EnginePostgres {
+		t.Errorf("Engine = %q, want %q", db.Engine, EnginePostgres)
+	}
+	if db.Host != "127.0.0.1" {
+		t.Errorf("Host = %q, want 127.0.0.1", db.Host)
+	}
+	if db.Port != DefaultPostgresPort {
+		t.Errorf("Port = %d, want %d", db.Port, DefaultPostgresPort)
+	}
+	if db.MaxOpenConns != 10 || db.MaxIdleConns != 5 {
+		t.Errorf("pool = %d/%d, want 10/5", db.MaxOpenConns, db.MaxIdleConns)
+	}
+	if s.TimeZone != "UTC" {
+		t.Errorf("TimeZone = %q, want UTC", s.TimeZone)
+	}
+	if s.StaticURL != "/static/" {
+		t.Errorf("StaticURL = %q, want /static/", s.StaticURL)
+	}
+	if s.StaticRoot != "staticfiles" {
+		t.Errorf("StaticRoot = %q, want staticfiles", s.StaticRoot)
+	}
+	if s.DefaultAutoField != "BigAutoField" {
+		t.Errorf("DefaultAutoField = %q, want BigAutoField", s.DefaultAutoField)
+	}
+	if s.LanguageCode != "en-us" {
+		t.Errorf("LanguageCode = %q, want en-us", s.LanguageCode)
+	}
+	if len(s.AllowedHosts) == 0 {
+		t.Error("AllowedHosts should default to localhost in debug mode")
+	}
+}
+
+func TestNormalizeEngineAliases(t *testing.T) {
+	registerApp(t)
+	s := baseSettings()
+	db := s.Databases["default"]
+	db.Engine = "postgresql"
+	s.Databases["default"] = db
+	if err := s.Normalize(); err != nil {
+		t.Fatalf("Normalize: %v", err)
+	}
+	if got := s.Databases["default"].Engine; got != EnginePostgres {
+		t.Errorf("Engine = %q, want %q", got, EnginePostgres)
+	}
+}
+
+func TestNormalizeSQLiteUsesNameAsPath(t *testing.T) {
+	registerApp(t)
+	s := baseSettings()
+	s.Databases["default"] = Database{Engine: "sqlite3", Name: "db.sqlite3"}
+	if err := s.Normalize(); err != nil {
+		t.Fatalf("Normalize: %v", err)
+	}
+	db := s.Databases["default"]
+	if db.Engine != EngineSQLite {
+		t.Errorf("Engine = %q, want %q", db.Engine, EngineSQLite)
+	}
+	if db.Path != "db.sqlite3" {
+		t.Errorf("Path = %q, want db.sqlite3", db.Path)
+	}
+}
+
+func TestNormalizeErrors(t *testing.T) {
+	registerApp(t)
+
+	tests := []struct {
+		name    string
+		mutate  func(*Settings)
+		wantMsg string
+	}{
+		{
+			name:    "missing secret key",
+			mutate:  func(s *Settings) { s.SecretKey = "" },
+			wantMsg: "SecretKey is required",
+		},
+		{
+			name: "short secret in production",
+			mutate: func(s *Settings) {
+				s.Debug = false
+				s.SecretKey = "short"
+			},
+			wantMsg: "at least 32 characters",
+		},
+		{
+			name:    "no databases",
+			mutate:  func(s *Settings) { s.Databases = nil },
+			wantMsg: "at least one database",
+		},
+		{
+			name: "no default database",
+			mutate: func(s *Settings) {
+				s.Databases = map[string]Database{
+					"replica": {Engine: "sqlite", Path: ":memory:"},
+				}
+			},
+			wantMsg: `"default"`,
+		},
+		{
+			name: "unknown engine",
+			mutate: func(s *Settings) {
+				s.Databases["default"] = Database{Engine: "mysql", Name: "x", User: "x"}
+			},
+			wantMsg: "unsupported database engine",
+		},
+		{
+			name: "empty engine",
+			mutate: func(s *Settings) {
+				s.Databases["default"] = Database{Name: "x", User: "x"}
+			},
+			wantMsg: "engine is required",
+		},
+		{
+			name: "postgres without name",
+			mutate: func(s *Settings) {
+				s.Databases["default"] = Database{Engine: "postgres", User: "blog"}
+			},
+			wantMsg: "require a Name",
+		},
+		{
+			name: "postgres without user",
+			mutate: func(s *Settings) {
+				s.Databases["default"] = Database{Engine: "postgres", Name: "blog"}
+			},
+			wantMsg: "require a User",
+		},
+		{
+			name: "postgres bad port",
+			mutate: func(s *Settings) {
+				s.Databases["default"] = Database{Engine: "postgres", Name: "blog", User: "blog", Port: 70000}
+			},
+			wantMsg: "out of range",
+		},
+		{
+			name: "sqlite without path",
+			mutate: func(s *Settings) {
+				s.Databases["default"] = Database{Engine: "sqlite"}
+			},
+			wantMsg: "require a Path",
+		},
+		{
+			name:    "nil middleware",
+			mutate:  func(s *Settings) { s.Middleware = []Middleware{nil} },
+			wantMsg: "Middleware[0] is nil",
+		},
+		{
+			name:    "invalid time zone",
+			mutate:  func(s *Settings) { s.TimeZone = "Mars/Olympus" },
+			wantMsg: "invalid TimeZone",
+		},
+		{
+			name:    "unregistered app",
+			mutate:  func(s *Settings) { s.InstalledApps = []string{"example.com/missing"} },
+			wantMsg: "not registered",
+		},
+		{
+			name:    "duplicate app",
+			mutate:  func(s *Settings) { s.InstalledApps = []string{testApp, testApp} },
+			wantMsg: "more than once",
+		},
+		{
+			name:    "empty app entry",
+			mutate:  func(s *Settings) { s.InstalledApps = []string{" "} },
+			wantMsg: "is empty",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := baseSettings()
+			tt.mutate(&s)
+			err := s.Normalize()
+			if err == nil {
+				t.Fatal("expected an error")
+			}
+			if !errors.Is(err, errs.ErrImproperlyConfigured) {
+				t.Fatalf("expected ErrImproperlyConfigured, got %v", err)
+			}
+			if !strings.Contains(err.Error(), tt.wantMsg) {
+				t.Errorf("error = %q, want it to contain %q", err, tt.wantMsg)
+			}
+		})
+	}
+}
+
+func TestConfigureAndGet(t *testing.T) {
+	registerApp(t)
+	Reset()
+	t.Cleanup(Reset)
+
+	if Configured() {
+		t.Fatal("Configured() = true before Configure")
+	}
+	if err := Configure(baseSettings()); err != nil {
+		t.Fatalf("Configure: %v", err)
+	}
+	if !Configured() {
+		t.Fatal("Configured() = false after Configure")
+	}
+	s := Get()
+	if got := s.Databases["default"].Port; got != DefaultPostgresPort {
+		t.Errorf("Port = %d, want %d", got, DefaultPostgresPort)
+	}
+}
+
+func TestGetPanicsWhenNotConfigured(t *testing.T) {
+	Reset()
+	defer func() {
+		if recover() == nil {
+			t.Fatal("Get() did not panic")
+		}
+	}()
+	Get()
+}
+
+func TestConfigureRejectsInvalidSettings(t *testing.T) {
+	Reset()
+	t.Cleanup(Reset)
+
+	err := Configure(Settings{})
+	if !errors.Is(err, errs.ErrImproperlyConfigured) {
+		t.Fatalf("expected ErrImproperlyConfigured, got %v", err)
+	}
+	if Configured() {
+		t.Fatal("invalid settings were installed")
+	}
+}
+
+func TestMiddlewareFunc(t *testing.T) {
+	called := false
+	mw := MiddlewareFunc(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			called = true
+			next.ServeHTTP(w, r)
+		})
+	})
+	handler := mw.Process(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
+	if !called {
+		t.Fatal("middleware did not call the next handler")
+	}
+}
