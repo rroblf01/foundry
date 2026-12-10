@@ -239,6 +239,10 @@ type Settings struct {
 	// DefaultFromEmail is the sender used when a message has no From address.
 	DefaultFromEmail string
 
+	// AuthenticationBackends lists registered backend names, tried in order.
+	// An empty list selects foundry.auth.ModelBackend.
+	AuthenticationBackends []string
+
 	// CacheBackend selects "locmem", "file" or "database". The empty string
 	// selects locmem.
 	CacheBackend string
@@ -320,6 +324,11 @@ func (s *Settings) Normalize() error {
 
 	if s.LanguageCode == "" {
 		s.LanguageCode = "en-us"
+	}
+	for index, name := range s.AuthenticationBackends {
+		if strings.TrimSpace(name) == "" {
+			return errs.ImproperlyConfigured("AuthenticationBackends[%d] is empty", index)
+		}
 	}
 	if s.StaticURL == "" {
 		s.StaticURL = "/static/"

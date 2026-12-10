@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 
-	"github.com/rroblf01/foundry/orm"
 	"github.com/rroblf01/foundry/sessions"
 	"github.com/rroblf01/foundry/web"
 )
@@ -24,14 +24,23 @@ var LoginURL = "/accounts/login/"
 
 type userContextKey struct{}
 
-// Login stores the user id in the session.
+// Login stores the user id in the session using the default backend.
 func Login(w http.ResponseWriter, r *web.Request, user *User) error {
+	return LoginWithBackend(w, r, user, DefaultBackendName())
+}
+
+// LoginWithBackend stores the user and the backend that authenticated them.
+func LoginWithBackend(w http.ResponseWriter, r *web.Request, user *User, backend string) error {
 	session := sessions.FromContext(r.Request)
 	if session == nil {
 		return errors.New("auth: session middleware is required for login")
 	}
+	if strings.TrimSpace(backend) == "" {
+		backend = ModelBackendName
+	}
 	session.Set(SessionKey, UserIDString(user.ID))
 	session.Set(SessionHashKey, SessionAuthHash(user))
+	session.Set(SessionBackendKey, backend)
 	return nil
 }
 
@@ -40,6 +49,7 @@ func Logout(w http.ResponseWriter, r *web.Request) {
 	if session := sessions.FromContext(r.Request); session != nil {
 		session.Delete(SessionKey)
 		session.Delete(SessionHashKey)
+		session.Delete(SessionBackendKey)
 	}
 }
 
@@ -56,11 +66,21 @@ func loadUser(r *http.Request) *User {
 	if err != nil || id <= 0 {
 		return nil
 	}
-	user, err := orm.Objects[User]().Filter("ID", id).First(r.Context())
-	if err != nil {
-		return nil
+	var user *User
+	if backendName, ok := session.Get(SessionBackendKey); ok && toString(backendName) != "" {
+		loaded, err := LoadUser(r.Context(), toString(backendName), id)
+		if err != nil {
+			return nil
+		}
+		user = loaded
+	} else {
+		loaded, err := findActiveUser(r.Context(), id)
+		if err != nil {
+			return nil
+		}
+		user = loaded
 	}
-	if !user.IsActive {
+	if user == nil || !user.IsActive {
 		return nil
 	}
 	hash, ok := session.Get(SessionHashKey)

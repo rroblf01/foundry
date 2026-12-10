@@ -29,7 +29,9 @@ func LoginView(w http.ResponseWriter, r *web.Request) {
 		}
 		username := r.PostFormValue("username")
 		password := r.PostFormValue("password")
-		user, err := Authenticate(r.Context(), username, password)
+		user, backend, err := AuthenticateCredentials(r.Context(), Credentials{
+			Username: username, Password: password, Request: r.Request,
+		})
 		if err != nil {
 			web.ServerError(w, r, err)
 			return
@@ -38,7 +40,7 @@ func LoginView(w http.ResponseWriter, r *web.Request) {
 			renderLogin(w, r, next, "Invalid username or password.")
 			return
 		}
-		if err := Login(w, r, user); err != nil {
+		if err := LoginWithBackend(w, r, user, backend); err != nil {
 			web.ServerError(w, r, err)
 			return
 		}

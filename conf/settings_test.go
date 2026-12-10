@@ -282,3 +282,21 @@ func TestMiddlewareFunc(t *testing.T) {
 		t.Fatal("middleware did not call the next handler")
 	}
 }
+
+func TestNormalizeAuthenticationBackends(t *testing.T) {
+	registerApp(t)
+	settings := baseSettings()
+	settings.AuthenticationBackends = []string{"foundry.auth.ModelBackend", "app.TokenBackend"}
+	if err := settings.Normalize(); err != nil {
+		t.Fatalf("Normalize: %v", err)
+	}
+	if len(settings.AuthenticationBackends) != 2 {
+		t.Fatalf("backends = %v", settings.AuthenticationBackends)
+	}
+
+	invalid := baseSettings()
+	invalid.AuthenticationBackends = []string{" "}
+	if err := invalid.Normalize(); err == nil || !strings.Contains(err.Error(), "AuthenticationBackends[0]") {
+		t.Fatalf("empty backend error = %v", err)
+	}
+}

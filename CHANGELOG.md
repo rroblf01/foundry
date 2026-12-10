@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add pluggable authentication backends: registered factories, ordered
+  `AuthenticationBackends` configuration or `SetBackends`, request-aware
+  credentials, customizable `GetUser` restoration, session storage of the
+  accepting backend and the default `ModelBackend`.
 - Add admin `DateHierarchy`: year/month/day changelist navigation with
   localized month names, search/filter/order preservation and validation of
   malformed or impossible dates.

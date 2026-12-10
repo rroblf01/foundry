@@ -158,6 +158,12 @@ func CreateSuperuser(ctx context.Context, username, email, password string) (*Us
 
 // Authenticate checks credentials and updates LastLogin.
 func Authenticate(ctx context.Context, username, password string) (*User, error) {
+	user, _, err := AuthenticateCredentials(ctx, Credentials{Username: username, Password: password})
+	return user, err
+}
+
+// authenticateModel is the database backend implementation.
+func authenticateModel(ctx context.Context, username, password string) (*User, error) {
 	user, err := orm.Objects[User]().Filter("Username", username).First(ctx)
 	if err != nil {
 		if errors.Is(err, errs.ErrDoesNotExist) {
@@ -171,6 +177,17 @@ func Authenticate(ctx context.Context, username, password string) (*User, error)
 	now := time.Now().UTC()
 	user.LastLogin = &now
 	if err := orm.Save(ctx, user); err != nil {
+		return nil, err
+	}
+	return user, nil
+}
+
+func ormUserByID(ctx context.Context, id int64) (*User, error) {
+	user, err := orm.Objects[User]().Filter("ID", id).First(ctx)
+	if err != nil {
+		if errors.Is(err, errs.ErrDoesNotExist) {
+			return nil, nil
+		}
 		return nil, err
 	}
 	return user, nil
