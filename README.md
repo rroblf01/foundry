@@ -37,6 +37,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Cache: in-memory backend with versions, prefixes, expiration and bulk APIs
 - [x] HTTP test client with cookies, redirects, CSRF and session login
 - [x] System checks for settings, models, fields and admin registrations
+- [x] Static file finders and `collectstatic` with first-finder collision handling
 - [x] Authentication: user/group/permission models, PBKDF2 hashers, login/logout, createsuperuser and LoginRequired
 - [x] Password validators and signed, expiring password reset links/views
 - [x] Admin: dashboard, changelist, forms, editable inlines, history, actions and permissions

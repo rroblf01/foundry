@@ -3,8 +3,11 @@ package cli
 import (
 	"context"
 	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/rroblf01/foundry/checks"
+	"github.com/rroblf01/foundry/contrib/staticfiles"
 	"github.com/rroblf01/foundry/internal/buildinfo"
 )
 
@@ -14,6 +17,12 @@ func init() {
 		Usage:   "check",
 		Summary: "Check the project configuration for problems.",
 		Run:     runCheck,
+	})
+	Register(Command{
+		Name:    "collectstatic",
+		Usage:   "collectstatic [--clear] [--dry-run] [--ignore=PATTERN] [--noinput]",
+		Summary: "Collect static files into StaticRoot.",
+		Run:     runCollectStatic,
 	})
 	Register(Command{
 		Name:    "help",
@@ -43,6 +52,67 @@ func runCheck(ctx context.Context, env *Env, _ []string) error {
 		return fmt.Errorf("system check identified %d issue(s) (%d error(s))", len(results), errors)
 	}
 	fmt.Fprintf(env.Out, "System check identified %d issue(s) (%d silenced).\n", len(results), 0)
+	return nil
+}
+
+func runCollectStatic(ctx context.Context, env *Env, args []string) error {
+	options := staticfiles.Options{}
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		switch {
+		case arg == "--clear":
+			options.Clear = true
+		case arg == "--dry-run":
+			options.DryRun = true
+		case arg == "--noinput" || arg == "--no-input":
+			// The collector is non-interactive by design.
+		case arg == "--verbosity" || arg == "-v":
+			if i+1 >= len(args) {
+				return fmt.Errorf("%s needs a value", arg)
+			}
+			i++
+			if err := setVerbosity(&options, args[i]); err != nil {
+				return err
+			}
+		case strings.HasPrefix(arg, "--verbosity="):
+			if err := setVerbosity(&options, strings.TrimPrefix(arg, "--verbosity=")); err != nil {
+				return err
+			}
+		case strings.HasPrefix(arg, "--ignore="):
+			pattern := strings.TrimPrefix(arg, "--ignore=")
+			if pattern == "" {
+				return fmt.Errorf("--ignore needs a pattern")
+			}
+			options.Ignore = append(options.Ignore, pattern)
+		default:
+			return fmt.Errorf("unknown collectstatic argument %q", arg)
+		}
+	}
+	result, err := staticfiles.Collect(ctx, env.Settings, options)
+	if err != nil {
+		return err
+	}
+	for _, message := range result.Messages {
+		fmt.Fprintln(env.Out, message)
+	}
+	if options.DryRun {
+		fmt.Fprintf(env.Out, "Would copy %d static file(s) to %q.\n", result.Copied, env.Settings.StaticRoot)
+		return nil
+	}
+	if result.Removed {
+		fmt.Fprintf(env.Out, "Cleared static root %q.\n", env.Settings.StaticRoot)
+	}
+	fmt.Fprintf(env.Out, "%d static file(s) copied to %q (%d skipped).\n",
+		result.Copied, env.Settings.StaticRoot, result.Skipped)
+	return nil
+}
+
+func setVerbosity(options *staticfiles.Options, raw string) error {
+	value, err := strconv.Atoi(raw)
+	if err != nil || value < 0 {
+		return fmt.Errorf("invalid verbosity %q", raw)
+	}
+	options.Verbose = value > 1
 	return nil
 }
 

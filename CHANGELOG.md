@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `contrib/staticfiles` with filesystem and app-directory finders,
+  `STATICFILES_DIRS`/`StaticRoot` collection, clear/dry-run/ignore options,
+  first-finder collision handling and the `collectstatic` command.
 - Add the `checks` package and wire `foundry check`: configuration, model,
   field and admin checks with levels, hints, tags and error-aware exit codes.
 - Add the `testclient` package: in-process HTTP client with cookie jar,

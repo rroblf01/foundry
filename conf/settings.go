@@ -211,6 +211,10 @@ type Settings struct {
 	// "staticfiles".
 	StaticRoot string
 
+	// StaticFilesDirs lists extra static-file roots, searched before app
+	// static directories.
+	StaticFilesDirs []string
+
 	// DefaultAutoField is the field type used for automatically added primary
 	// keys. It defaults to "BigAutoField".
 	DefaultAutoField string
