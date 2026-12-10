@@ -35,6 +35,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] FileField/ImageField with filesystem and in-memory storage
 - [x] Email: message encoding, console/SMTP/locmem backends and templated sending
 - [x] Cache: in-memory backend with versions, prefixes, expiration and bulk APIs
+- [x] HTTP test client with cookies, redirects, CSRF and session login
 - [x] Authentication: user/group/permission models, PBKDF2 hashers, login/logout, createsuperuser and LoginRequired
 - [x] Password validators and signed, expiring password reset links/views
 - [x] Admin: dashboard, changelist, forms, editable inlines, history, actions and permissions

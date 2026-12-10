@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add the `testclient` package: in-process HTTP client with cookie jar,
+  redirect following, form/JSON helpers, automatic CSRF token acquisition,
+  session login/logout and response JSON/redirect helpers.
 - Add the `cache` package: an in-memory backend with versioned/prefix keys,
   per-entry expiration, `Get`/`Set`/`Add`/`Delete`, bulk get/set/delete,
   `Touch`, `Has`, `GetOrSet`, deep-copied values and settings integration.

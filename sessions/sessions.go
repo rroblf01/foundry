@@ -255,6 +255,9 @@ func (m *Manager) appendClearCookie(headers http.Header) {
 	headers.Add("Set-Cookie", cookie.String())
 }
 
+// NewKey returns a fresh opaque session key.
+func NewKey() (string, error) { return newKey() }
+
 func newKey() (string, error) {
 	var raw [32]byte
 	if _, err := rand.Read(raw[:]); err != nil {
