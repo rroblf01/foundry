@@ -32,6 +32,14 @@ type SchemaModel struct {
 	AppLabel       string
 	Fields         []SchemaField
 	UniqueTogether [][]string
+	Indexes        []SchemaIndex
+}
+
+// SchemaIndex is a serialisable index declaration (columns, not Go names).
+type SchemaIndex struct {
+	Name   string
+	Fields []string
+	Unique bool
 }
 
 // Schema returns a snapshot of every registered model. Migration autodetection
@@ -51,6 +59,7 @@ func Schema() []SchemaModel {
 			Table:          meta.Table,
 			AppLabel:       meta.AppLabel,
 			UniqueTogether: append([][]string(nil), meta.UniqueTogether...),
+			Indexes:        schemaIndexes(meta.Indexes),
 		}
 		for _, field := range meta.Fields {
 			model.Fields = append(model.Fields, SchemaField{
@@ -90,6 +99,7 @@ func schemaFromMeta(meta *ModelMeta) SchemaModel {
 		Table:          meta.Table,
 		AppLabel:       meta.AppLabel,
 		UniqueTogether: append([][]string(nil), meta.UniqueTogether...),
+		Indexes:        schemaIndexes(meta.Indexes),
 	}
 	for _, field := range meta.Fields {
 		model.Fields = append(model.Fields, SchemaField{
@@ -131,4 +141,16 @@ func Connection(ctx context.Context, alias string) (db.DB, error) {
 		return pool, nil
 	}
 	return nil, errs.ImproperlyConfigured("foundry: the active connection is a transaction, not a pool")
+}
+
+func schemaIndexes(indexes []Index) []SchemaIndex {
+	out := make([]SchemaIndex, 0, len(indexes))
+	for _, index := range indexes {
+		out = append(out, SchemaIndex{
+			Name:   index.Name,
+			Fields: append([]string(nil), index.Fields...),
+			Unique: index.Unique,
+		})
+	}
+	return out
 }

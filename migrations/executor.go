@@ -93,11 +93,27 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 				Default:    defaultExpr(field),
 			})
 		}
-		return execStatement(ctx, tx, &query.CreateTable{
+		if err := execStatement(ctx, tx, &query.CreateTable{
 			Name:    op.Table,
 			Columns: columns,
 			Uniques: uniqueColumns(op.Fields, op.UniqueTogether),
+		}); err != nil {
+			return err
+		}
+		for _, index := range op.Indexes {
+			if err := applyCreateIndex(ctx, tx, isSQLite, op.Table, index); err != nil {
+				return err
+			}
+		}
+		return nil
+
+	case CreateIndex:
+		return applyCreateIndex(ctx, tx, isSQLite, op.Table, IndexDef{
+			Name: op.Name, Fields: op.Fields, Unique: op.Unique,
 		})
+
+	case DeleteIndex:
+		return applyDropIndex(ctx, tx, isSQLite, op.Name)
 
 	case DeleteModel:
 		model, err := modelByName(state, op.Name)
@@ -348,6 +364,38 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 				return nil, err
 			}
 			out = append(out, sql)
+			for _, index := range op.Indexes {
+				if isSQLite {
+					out = append(out, "-- CreateIndex "+index.Name)
+					continue
+				}
+				indexSQL, _, err := query.Compile(connection.Dialect(), &query.CreateIndex{
+					Name: index.Name, Table: op.Table, Columns: index.Fields, Unique: index.Unique,
+				})
+				if err != nil {
+					return nil, err
+				}
+				out = append(out, indexSQL)
+			}
+		case CreateIndex:
+			if isSQLite {
+				out = append(out, "-- CreateIndex "+op.Name)
+			} else {
+				indexSQL, _, err := query.Compile(connection.Dialect(), &query.CreateIndex{
+					Name: op.Name, Table: op.Table, Columns: op.Fields, Unique: op.Unique,
+				})
+				if err != nil {
+					return nil, err
+				}
+				out = append(out, indexSQL)
+			}
+		case DeleteIndex:
+			if isSQLite {
+				out = append(out, "-- DeleteIndex "+op.Name)
+			} else {
+				out = append(out, "DROP INDEX "+connection.Dialect().QuoteIdent(op.Name)+";")
+			}
+
 		case DeleteModel:
 			model, err := modelByName(state, op.Name)
 			if err != nil {
@@ -386,4 +434,34 @@ func uniqueColumns(fields []FieldDef, groups [][]string) [][]string {
 		}
 	}
 	return out
+}
+
+type sqliteIndexer interface {
+	CreateIndex(ctx context.Context, table, name string, columns []string, unique bool) error
+	DropIndex(ctx context.Context, name string) error
+}
+
+func applyCreateIndex(ctx context.Context, tx db.Tx, isSQLite bool, table string, index IndexDef) error {
+	if isSQLite {
+		if indexer, ok := tx.(sqliteIndexer); ok {
+			return indexer.CreateIndex(ctx, table, index.Name, index.Fields, index.Unique)
+		}
+		return fmt.Errorf("migrations: SQLite index support is unavailable")
+	}
+	return execStatement(ctx, tx, &query.CreateIndex{
+		Name:    index.Name,
+		Table:   table,
+		Columns: index.Fields,
+		Unique:  index.Unique,
+	})
+}
+
+func applyDropIndex(ctx context.Context, tx db.Tx, isSQLite bool, name string) error {
+	if isSQLite {
+		if indexer, ok := tx.(sqliteIndexer); ok {
+			return indexer.DropIndex(ctx, name)
+		}
+		return fmt.Errorf("migrations: SQLite index support is unavailable")
+	}
+	return execStatement(ctx, tx, &query.DropIndex{Name: name})
 }

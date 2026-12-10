@@ -79,6 +79,9 @@ func operationLiteral(operation Operation) (string, error) {
 		if len(op.UniqueTogether) > 0 {
 			body += ", UniqueTogether: " + groupsLiteral(op.UniqueTogether)
 		}
+		if len(op.Indexes) > 0 {
+			body += ", Indexes: " + indexDefsLiteral(op.Indexes)
+		}
 		return body + "}", nil
 	case DeleteModel:
 		return fmt.Sprintf("migrations.DeleteModel{Name: %q}", op.Name), nil
@@ -93,6 +96,11 @@ func operationLiteral(operation Operation) (string, error) {
 	case RenameField:
 		return fmt.Sprintf("migrations.RenameField{Model: %q, From: %q, To: %q, NewColumn: %q}",
 			op.Model, op.From, op.To, op.NewColumn), nil
+	case CreateIndex:
+		return fmt.Sprintf("migrations.CreateIndex{Table: %q, Name: %q, Fields: %s, Unique: %t}",
+			op.Table, op.Name, stringList(op.Fields), op.Unique), nil
+	case DeleteIndex:
+		return fmt.Sprintf("migrations.DeleteIndex{Table: %q, Name: %q}", op.Table, op.Name), nil
 	case RunSQL:
 		return fmt.Sprintf("migrations.RunSQL{SQL: %q}", op.SQL), nil
 	}
@@ -162,4 +170,21 @@ func groupsLiteral(groups [][]string) string {
 		parts[i] = "{" + strings.Join(names, ", ") + "}"
 	}
 	return "[][]string{" + strings.Join(parts, ", ") + "}"
+}
+
+func stringList(values []string) string {
+	quoted := make([]string, len(values))
+	for i, value := range values {
+		quoted[i] = strconv.Quote(value)
+	}
+	return "[]string{" + strings.Join(quoted, ", ") + "}"
+}
+
+func indexDefsLiteral(indexes []IndexDef) string {
+	parts := make([]string, len(indexes))
+	for i, index := range indexes {
+		parts[i] = fmt.Sprintf("migrations.IndexDef{Name: %q, Fields: %s, Unique: %t}",
+			index.Name, stringList(index.Fields), index.Unique)
+	}
+	return "[]migrations.IndexDef{" + strings.Join(parts, ", ") + "}"
 }

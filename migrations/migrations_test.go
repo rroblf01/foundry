@@ -228,3 +228,68 @@ func TestGenerateUniqueTogether(t *testing.T) {
 		t.Errorf("generated source missing UniqueTogether:\n%s", source)
 	}
 }
+
+func TestIndexDetectionAndCodegen(t *testing.T) {
+	model := orm.SchemaModel{
+		Name:     "Post",
+		Table:    "blog_posts",
+		AppLabel: "blog",
+		Fields: []orm.SchemaField{
+			{Name: "ID", Column: "id", Type: "BigAutoField", SQLType: "bigserial", PrimaryKey: true, Auto: true},
+			{Name: "Title", Column: "title", Type: "CharField", SQLType: "text"},
+			{Name: "Published", Column: "published", Type: "BooleanField", SQLType: "boolean"},
+		},
+		Indexes: []orm.SchemaIndex{
+			{Name: "blog_posts_title_idx", Fields: []string{"title"}, Unique: false},
+		},
+	}
+	state := NewState()
+	operations := Detect([]orm.SchemaModel{model}, state)
+	if len(operations) != 1 {
+		t.Fatalf("operations = %v", operations)
+	}
+	create := operations[0].(CreateModel)
+	if len(create.Indexes) != 1 || create.Indexes[0].Name != "blog_posts_title_idx" {
+		t.Fatalf("create = %#v", create)
+	}
+	if err := state.Apply(operations); err != nil {
+		t.Fatal(err)
+	}
+	if got := Detect([]orm.SchemaModel{model}, state); len(got) != 0 {
+		t.Fatalf("no changes expected, got %v", got)
+	}
+
+	// Removing the index from the model produces DeleteIndex.
+	without := model
+	without.Indexes = nil
+	operations = Detect([]orm.SchemaModel{without}, state)
+	if len(operations) != 1 {
+		t.Fatalf("delete operations = %v", operations)
+	}
+	if _, ok := operations[0].(DeleteIndex); !ok {
+		t.Fatalf("operation = %T", operations[0])
+	}
+	if err := state.Apply(operations); err != nil {
+		t.Fatal(err)
+	}
+
+	// Adding it back produces CreateIndex (not a new model).
+	operations = Detect([]orm.SchemaModel{model}, state)
+	if len(operations) != 1 {
+		t.Fatalf("create operations = %v", operations)
+	}
+	if index, ok := operations[0].(CreateIndex); !ok || index.Name != "blog_posts_title_idx" {
+		t.Fatalf("operation = %#v", operations[0])
+	}
+	source, err := Generate("blog", "0002_auto", operations)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(source), "migrations.CreateIndex{") ||
+		!strings.Contains(string(source), `Fields: []string{"title"}`) {
+		t.Errorf("generated source missing CreateIndex:\n%s", source)
+	}
+	if err := state.Apply(operations); err != nil {
+		t.Fatal(err)
+	}
+}

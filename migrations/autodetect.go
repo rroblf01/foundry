@@ -71,6 +71,7 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 			Table:          model.Table,
 			Fields:         fieldsFromSchema(model),
 			UniqueTogether: append([][]string(nil), model.UniqueTogether...),
+			Indexes:        indexDefs(model.Indexes),
 		})
 	}
 	for _, model := range renamed {
@@ -82,6 +83,15 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 	}
 	for _, model := range altered {
 		operations = append(operations, fieldDiff(stateByName[model.Name], model)...)
+	}
+	// Index changes are detected for existing models; new models carry their
+	// indexes in CreateModel.
+	for _, model := range current {
+		old, ok := stateByName[model.Name]
+		if !ok {
+			continue
+		}
+		operations = append(operations, indexDiff(old, model)...)
 	}
 	for _, model := range removed {
 		operations = append(operations, DeleteModel{Name: model.Name})
@@ -139,4 +149,75 @@ func sameField(a, b FieldDef) bool {
 		a.HasDefault == b.HasDefault &&
 		reflect.DeepEqual(a.Default, b.Default) &&
 		a.PrimaryKey == b.PrimaryKey
+}
+
+func indexDefs(indexes []orm.SchemaIndex) []IndexDef {
+	out := make([]IndexDef, 0, len(indexes))
+	for _, index := range indexes {
+		out = append(out, IndexDef{
+			Name:   index.Name,
+			Fields: append([]string(nil), index.Fields...),
+			Unique: index.Unique,
+		})
+	}
+	return out
+}
+
+func indexDiff(old *ModelState, current orm.SchemaModel) []Operation {
+	oldByName := make(map[string]IndexDef, len(old.Indexes))
+	for _, index := range old.Indexes {
+		oldByName[index.Name] = index
+	}
+	currentByName := make(map[string]orm.SchemaIndex, len(current.Indexes))
+	for _, index := range current.Indexes {
+		currentByName[index.Name] = index
+	}
+
+	var names []string
+	for name := range currentByName {
+		names = append(names, name)
+	}
+	for name := range oldByName {
+		if _, exists := currentByName[name]; !exists {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+
+	var operations []Operation
+	for _, name := range names {
+		currentIndex, inCurrent := currentByName[name]
+		oldIndex, inOld := oldByName[name]
+		switch {
+		case inCurrent && !inOld:
+			operations = append(operations, CreateIndex{
+				Table: current.Table, Name: name,
+				Fields: append([]string(nil), currentIndex.Fields...), Unique: currentIndex.Unique,
+			})
+		case !inCurrent && inOld:
+			operations = append(operations, DeleteIndex{Table: current.Table, Name: name})
+		case inCurrent && inOld:
+			if !sameIndex(oldIndex, currentIndex) {
+				operations = append(operations,
+					DeleteIndex{Table: current.Table, Name: name},
+					CreateIndex{
+						Table: current.Table, Name: name,
+						Fields: append([]string(nil), currentIndex.Fields...), Unique: currentIndex.Unique,
+					})
+			}
+		}
+	}
+	return operations
+}
+
+func sameIndex(a IndexDef, b orm.SchemaIndex) bool {
+	if a.Unique != b.Unique || len(a.Fields) != len(b.Fields) {
+		return false
+	}
+	for i := range a.Fields {
+		if a.Fields[i] != b.Fields[i] {
+			return false
+		}
+	}
+	return true
 }

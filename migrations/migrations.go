@@ -38,6 +38,14 @@ type ModelState struct {
 	Table          string
 	Fields         []FieldDef
 	UniqueTogether [][]string
+	Indexes        []IndexDef
+}
+
+// IndexDef is an index in the migration IR. Fields are column names.
+type IndexDef struct {
+	Name   string
+	Fields []string
+	Unique bool
 }
 
 // State is the schema reconstructed from a set of migrations.
@@ -72,6 +80,7 @@ type CreateModel struct {
 	Table          string
 	Fields         []FieldDef
 	UniqueTogether [][]string
+	Indexes        []IndexDef
 }
 
 func (op CreateModel) Describe() string { return "CreateModel " + op.Name }
@@ -90,6 +99,7 @@ func (op CreateModel) apply(state *State) error {
 		Table:          op.Table,
 		Fields:         fields,
 		UniqueTogether: groups,
+		Indexes:        append([]IndexDef(nil), op.Indexes...),
 	}
 	return nil
 }
@@ -106,6 +116,57 @@ func (op DeleteModel) apply(state *State) error {
 		return fmt.Errorf("migrations: model %s does not exist", op.Name)
 	}
 	delete(state.Models, op.Name)
+	return nil
+}
+
+// CreateIndex adds an index to an existing table.
+type CreateIndex struct {
+	Table  string
+	Name   string
+	Fields []string
+	Unique bool
+}
+
+func (op CreateIndex) Describe() string { return "CreateIndex " + op.Name }
+
+func (op CreateIndex) apply(state *State) error {
+	model, err := modelByTable(state, op.Table)
+	if err != nil {
+		return err
+	}
+	for _, index := range model.Indexes {
+		if index.Name == op.Name {
+			return nil
+		}
+	}
+	model.Indexes = append(model.Indexes, IndexDef{
+		Name:   op.Name,
+		Fields: append([]string(nil), op.Fields...),
+		Unique: op.Unique,
+	})
+	return nil
+}
+
+// DeleteIndex removes an index.
+type DeleteIndex struct {
+	Table string
+	Name  string
+}
+
+func (op DeleteIndex) Describe() string { return "DeleteIndex " + op.Name }
+
+func (op DeleteIndex) apply(state *State) error {
+	model, err := modelByTable(state, op.Table)
+	if err != nil {
+		return err
+	}
+	filtered := model.Indexes[:0]
+	for _, index := range model.Indexes {
+		if index.Name != op.Name {
+			filtered = append(filtered, index)
+		}
+	}
+	model.Indexes = filtered
 	return nil
 }
 
@@ -231,6 +292,15 @@ type RunSQL struct {
 func (op RunSQL) Describe() string { return "RunSQL" }
 
 func (op RunSQL) apply(*State) error { return nil }
+
+func modelByTable(state *State, table string) (*ModelState, error) {
+	for _, model := range state.Models {
+		if model.Table == table {
+			return model, nil
+		}
+	}
+	return nil, fmt.Errorf("migrations: table %s does not exist", table)
+}
 
 func modelByName(state *State, name string) (*ModelState, error) {
 	if model, ok := state.Models[name]; ok {

@@ -5,6 +5,8 @@
 - Enforce `unique` fields and `Meta.UniqueTogether` in the ORM on both backends.
 - Carry `unique_together` through migration state, code generation and DDL.
 - Detect duplicate unique values inside bulk inserts.
+- Add `Meta.Indexes` and `Field.index` metadata, `CreateIndex`/`DeleteIndex`
+  migration operations, autodetection, code generation and PostgreSQL DDL.
 - Add `get_or_create`, `update_or_create`, `in_bulk`, `bulk_update`, `latest`
   and `earliest` to querysets, with package-level helpers.
 

@@ -33,6 +33,21 @@ type Meta struct {
 	// UniqueTogether lists groups of field names that must be unique
 	// together, like Django's Meta.unique_together.
 	UniqueTogether [][]string
+
+	// Indexes declares database indexes. Field names refer to Go fields.
+	Indexes []Index
+}
+
+// Index is a database index declaration.
+type Index struct {
+	// Name overrides the generated index name.
+	Name string
+
+	// Fields are Go field names.
+	Fields []string
+
+	// Unique makes the index unique.
+	Unique bool
 }
 
 // Field is the metadata of one database column.
@@ -85,6 +100,7 @@ type ModelMeta struct {
 	PK             *Field
 	Ordering       []string
 	UniqueTogether [][]string
+	Indexes        []Index
 
 	modelIndex  []int
 	modelOffset uintptr
@@ -393,6 +409,38 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 				"foundry: %s has no field %q in Meta.Ordering", t.Name(), trimmed)
 		}
 	}
+	for _, index := range options.Indexes {
+		if len(index.Fields) == 0 {
+			return nil, errs.ImproperlyConfigured(
+				"foundry: %s declares an index without fields", t.Name())
+		}
+		columns := make([]string, 0, len(index.Fields))
+		for _, name := range index.Fields {
+			field := meta.FieldFor(name)
+			if field == nil {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: %s has no field %q in Meta.Indexes", t.Name(), name)
+			}
+			columns = append(columns, field.Column)
+		}
+		indexName := index.Name
+		if indexName == "" {
+			indexName = defaultIndexName(meta.Table, columns, index.Unique)
+		}
+		meta.Indexes = append(meta.Indexes, Index{
+			Name:   indexName,
+			Fields: columns,
+			Unique: index.Unique,
+		})
+	}
+	for _, field := range meta.Fields {
+		if field.IndexDB {
+			meta.Indexes = append(meta.Indexes, Index{
+				Name:   defaultIndexName(meta.Table, []string{field.Column}, false),
+				Fields: []string{field.Column},
+			})
+		}
+	}
 	for _, group := range meta.UniqueTogether {
 		if len(group) == 0 {
 			return nil, errs.ImproperlyConfigured(
@@ -487,4 +535,12 @@ func validOnDelete(value string) bool {
 		return true
 	}
 	return false
+}
+
+func defaultIndexName(table string, columns []string, unique bool) string {
+	suffix := "_idx"
+	if unique {
+		suffix = "_uniq"
+	}
+	return table + "_" + strings.Join(columns, "_") + suffix
 }
