@@ -24,6 +24,8 @@ type ModelFormSet[T any] struct {
 	// Prepare runs on every model before it is saved. Inlines use it to set
 	// the parent foreign key.
 	Prepare func(*T)
+
+	saved map[int]*T
 }
 
 // NewModelFormSet creates count model forms with the given prefix.
@@ -74,6 +76,7 @@ func (fs *ModelFormSet[T]) SaveWithObjects(ctx context.Context, existing []*T) (
 		return nil, fmt.Errorf("forms: model formset is out of sync (%d forms, %d models)",
 			len(fs.forms), len(fs.models))
 	}
+	fs.saved = make(map[int]*T, len(fs.models))
 	out := make([]*T, 0, len(fs.models))
 	for index, form := range fs.models {
 		if fs.Deleted(index) {
@@ -93,7 +96,14 @@ func (fs *ModelFormSet[T]) SaveWithObjects(ctx context.Context, existing []*T) (
 		if err := form.Save(ctx, model); err != nil {
 			return nil, err
 		}
+		fs.saved[index] = model
 		out = append(out, model)
 	}
 	return out, nil
+}
+
+// SavedAt returns the object saved for form index, or nil when the form was
+// deleted or not saved.
+func (fs *ModelFormSet[T]) SavedAt(index int) *T {
+	return fs.saved[index]
 }

@@ -98,10 +98,10 @@ plus `ModelChoiceField` and `ModelMultipleChoiceField` with queryset binding,
 validation, rendering and custom labels; ModelForm FK/OneToOne integration,
 M2M `save_m2m` and initial M2M loading for edit forms.
 
-Missing/divergent: inline/nested formsets, widgets/attrs/media, `has_changed`,
-localized validation, file validation by extension/size, image dimensions,
-custom `upload_to` per field, form field `disabled`/`initial` semantics beyond
-the current subset.
+Missing/divergent: widgets/attrs/media, `has_changed`, localized validation,
+file validation by extension/size, image dimensions, custom `upload_to` per
+field, form field `disabled`/`initial` semantics beyond the current subset,
+and preserving pre-existing rows in public nested inline formsets.
 
 ## Email
 
@@ -176,3 +176,5 @@ timezone-aware formatting beyond the current UTC path, Django-style
   selected relation, includes ManyToMany fields, saves them through `SaveM2M`
   and loads initial M2M selections for edit forms; the admin uses the same
   initial loading.
+- `InlineFormSet` supports parent FK assignment, nested inline formsets,
+  recursive binding/rendering and saving children before grandchildren.

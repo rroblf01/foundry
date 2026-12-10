@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `InlineFormSet` with parent foreign-key assignment, nested inline
+  formsets, recursive binding/validation/rendering and child-before-grandchild
+  saving.
 - Load initial many-to-many selections in `ModelForm` and admin edit forms
   via `SetInitialModel`, so saving unchanged relations preserves them.
 - Integrate `ModelChoiceField` with ModelForm ForeignKey/OneToOne fields,
