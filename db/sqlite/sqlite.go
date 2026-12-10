@@ -21,6 +21,9 @@ type Table struct {
 
 	// RootPage is the B-tree root page of the table.
 	RootPage uint32
+
+	// Checks holds raw CHECK constraints declared on the table.
+	Checks []string
 }
 
 // Reference is a foreign key declared by a column.
@@ -229,6 +232,7 @@ func (db *DB) loadSchema() error {
 			Name:     name,
 			SQL:      sql,
 			RootPage: uint32(rootPage),
+			Checks:   tableChecks(sql),
 		})
 		return nil
 	})

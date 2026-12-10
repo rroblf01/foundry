@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -102,6 +103,57 @@ func (tx *Tx) AlterPrimaryKey(ctx context.Context, table string, columns []strin
 	return tx.db.alterPrimaryKey(table, columns)
 }
 
+// AddCheckConstraint appends a table-level CHECK constraint.
+func (tx *Tx) AddCheckConstraint(ctx context.Context, table, name, check string) error {
+	if tx.done {
+		return fmt.Errorf("sqlite: transaction already finished")
+	}
+	return tx.db.addCheckConstraint(table, name, check)
+}
+
+// RemoveConstraint removes a named unique index or CHECK constraint.
+func (tx *Tx) RemoveConstraint(ctx context.Context, table, name string) error {
+	if tx.done {
+		return fmt.Errorf("sqlite: transaction already finished")
+	}
+	return tx.db.removeConstraint(table, name)
+}
+
+func (db *DB) addCheckConstraint(table, name, check string) error {
+	columns, err := db.Columns(table)
+	if err != nil {
+		return err
+	}
+	checks := append(db.tableChecks(table), "CONSTRAINT "+quoteIdent(name)+" CHECK ("+check+")")
+	return db.setTableSQL(table, buildTableSQL(table, columns, db.primaryKeyColumns(table), checks))
+}
+
+func (db *DB) removeConstraint(table, name string) error {
+	if err := db.dropIndex(name); err == nil {
+		return nil
+	} else if !errors.Is(err, ErrNoSuchTable) {
+		return err
+	}
+	columns, err := db.Columns(table)
+	if err != nil {
+		return err
+	}
+	checks := db.tableChecks(table)
+	kept := checks[:0]
+	removed := false
+	for _, constraint := range checks {
+		if strings.EqualFold(checkConstraintName(constraint), name) {
+			removed = true
+			continue
+		}
+		kept = append(kept, constraint)
+	}
+	if !removed {
+		return nil
+	}
+	return db.setTableSQL(table, buildTableSQL(table, columns, db.primaryKeyColumns(table), kept))
+}
+
 // AlterColumnReference changes or removes the foreign key of a column.
 func (tx *Tx) AlterColumnReference(ctx context.Context, table, column, targetTable, targetColumn, onDelete string) error {
 	if tx.done {
@@ -137,7 +189,7 @@ func (db *DB) addColumn(table, name, declType string, defaultValue any) error {
 	if err := db.rebuildTable(root, rows); err != nil {
 		return err
 	}
-	return db.setTableSQL(table, sanitizedCreateTable(table, columns, db.primaryKeyColumns(table)))
+	return db.setTableSQL(table, db.tableSQL(table, columns, db.primaryKeyColumns(table)))
 }
 
 func (db *DB) dropColumn(table, name string) error {
@@ -171,7 +223,7 @@ func (db *DB) dropColumn(table, name string) error {
 	}
 	// Publish the new column layout before rebuilding indexes so index column
 	// positions match the shortened records.
-	if err := db.setTableSQL(table, sanitizedCreateTable(table, columns, kept)); err != nil {
+	if err := db.setTableSQL(table, db.tableSQL(table, columns, kept)); err != nil {
 		return err
 	}
 	root, err := db.tableRoot(table)
@@ -223,7 +275,7 @@ func (db *DB) renameColumn(table, from, to string) error {
 			primaryKey[i] = to
 		}
 	}
-	if err := db.setTableSQL(table, sanitizedCreateTable(table, columns, primaryKey)); err != nil {
+	if err := db.setTableSQL(table, db.tableSQL(table, columns, primaryKey)); err != nil {
 		return err
 	}
 	for _, index := range recreate {
@@ -259,7 +311,7 @@ func (db *DB) renameTable(table, to string) error {
 		}
 		if name == table {
 			values[1] = to
-			values[4] = sanitizedCreateTable(to, columns, db.primaryKeyColumns(table))
+			values[4] = db.tableSQL(to, columns, db.primaryKeyColumns(table))
 			found = true
 		}
 		rows[i].values = values
@@ -284,7 +336,7 @@ func (db *DB) alterColumnType(table, column, declType string) error {
 		return fmt.Errorf("%w: column %s.%s does not exist", ErrNoSuchTable, table, column)
 	}
 	columns[index].DeclType = declType
-	return db.setTableSQL(table, sanitizedCreateTable(table, columns, db.primaryKeyColumns(table)))
+	return db.setTableSQL(table, db.tableSQL(table, columns, db.primaryKeyColumns(table)))
 }
 
 func (db *DB) alterPrimaryKey(table string, names []string) error {
@@ -359,7 +411,7 @@ func (db *DB) alterPrimaryKey(table string, names []string) error {
 	if len(names) > 1 {
 		tableKey = append([]string(nil), names...)
 	}
-	if err := db.setTableSQL(table, sanitizedCreateTable(table, columns, tableKey)); err != nil {
+	if err := db.setTableSQL(table, db.tableSQL(table, columns, tableKey)); err != nil {
 		return err
 	}
 	if oldIPK >= 0 || newIPK >= 0 {
@@ -398,7 +450,7 @@ func (db *DB) alterColumnReference(table, column, targetTable, targetColumn, onD
 			Table: targetTable, Column: targetColumn, OnDelete: action,
 		}
 	}
-	return db.setTableSQL(table, sanitizedCreateTable(table, columns, db.primaryKeyColumns(table)))
+	return db.setTableSQL(table, db.tableSQL(table, columns, db.primaryKeyColumns(table)))
 }
 
 func (db *DB) setTableSQL(table, sql string) error {

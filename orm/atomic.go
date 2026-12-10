@@ -86,6 +86,12 @@ func atomicNested(ctx context.Context, tx conn, fn func(ctx context.Context) err
 	return nil
 }
 
+// WithTx attaches tx to ctx so ORM calls run on that transaction. It is used
+// by migration RunPython functions, which receive the migration transaction.
+func WithTx(ctx context.Context, tx db.Tx) context.Context {
+	return contextWithTx(ctx, txConn{Tx: tx, dialect: tx.Dialect()})
+}
+
 // InAtomic reports whether the context carries an active transaction.
 func InAtomic(ctx context.Context) bool {
 	_, ok := txFromContext(ctx)

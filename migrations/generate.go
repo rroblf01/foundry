@@ -100,6 +100,14 @@ func operationLiteral(operation Operation) (string, error) {
 	case AlterPrimaryKey:
 		return fmt.Sprintf("migrations.AlterPrimaryKey{Model: %q, PrimaryKey: %s}",
 			op.Model, stringList(op.PrimaryKey)), nil
+	case AddConstraint:
+		literal, err := constraintLiteral(op.Constraint)
+		if err != nil {
+			return "", err
+		}
+		return fmt.Sprintf("migrations.AddConstraint{Model: %q, Constraint: %s}", op.Model, literal), nil
+	case RemoveConstraint:
+		return fmt.Sprintf("migrations.RemoveConstraint{Model: %q, Name: %q}", op.Model, op.Name), nil
 	case RenameModel:
 		return fmt.Sprintf("migrations.RenameModel{From: %q, To: %q, NewTable: %q}", op.From, op.To, op.NewTable), nil
 	case RenameField:
@@ -114,6 +122,16 @@ func operationLiteral(operation Operation) (string, error) {
 		return fmt.Sprintf("migrations.RunSQL{SQL: %q}", op.SQL), nil
 	}
 	return "", fmt.Errorf("migrations: cannot generate %T", operation)
+}
+
+func constraintLiteral(constraint Constraint) (string, error) {
+	switch value := constraint.(type) {
+	case CheckConstraint:
+		return fmt.Sprintf("migrations.CheckConstraint{Name: %q, Check: %q}", value.Name, value.Check), nil
+	case UniqueConstraint:
+		return fmt.Sprintf("migrations.UniqueConstraint{Name: %q, Fields: %s}", value.Name, stringList(value.Fields)), nil
+	}
+	return "", fmt.Errorf("migrations: cannot generate constraint %T", constraint)
 }
 
 func fieldLiteral(field FieldDef) string {

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add `RunPython` migrations that execute inside the migration transaction
+  via `orm.WithTx`.
+- Add `AddConstraint`/`RemoveConstraint` with `CheckConstraint` and
+  `UniqueConstraint`, including SQLite CHECK preservation and PostgreSQL
+  constraint DDL.
 - Repair external SQLite `UNIQUE` constraints by creating explicit unique
   indexes and removing stale autoindexes for rowid tables.
 - Make integer `AlterPrimaryKey` changes safe: materialize old rowid values and

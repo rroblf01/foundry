@@ -9,6 +9,7 @@ import (
 
 	"github.com/rroblf01/foundry/db"
 	"github.com/rroblf01/foundry/internal/query"
+	"github.com/rroblf01/foundry/orm"
 )
 
 // Apply executes every pending migration in order and records it. It returns
@@ -76,6 +77,8 @@ type sqliteAlterer interface {
 	AlterColumnType(ctx context.Context, table, column, declType string) error
 	AlterColumnReference(ctx context.Context, table, column, targetTable, targetColumn, onDelete string) error
 	AlterPrimaryKey(ctx context.Context, table string, columns []string) error
+	AddCheckConstraint(ctx context.Context, table, name, check string) error
+	RemoveConstraint(ctx context.Context, table, name string) error
 }
 
 func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *State) error {
@@ -132,6 +135,44 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 			return alterSQLiteUniqueTogether(ctx, tx, model, op.UniqueTogether)
 		}
 		return alterPostgresUniqueTogether(ctx, tx, model, op.UniqueTogether)
+
+	case AddConstraint:
+		model, err := modelByName(state, op.Model)
+		if err != nil {
+			return err
+		}
+		switch constraint := op.Constraint.(type) {
+		case UniqueConstraint:
+			if alterer != nil {
+				indexer, ok := tx.(sqliteIndexer)
+				if !ok {
+					return fmt.Errorf("migrations: SQLite index support is unavailable")
+				}
+				return indexer.CreateIndex(ctx, model.Table, constraint.Name, constraint.Fields, true)
+			}
+			return execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s UNIQUE (%s)",
+				tx.Dialect().QuoteIdent(model.Table), tx.Dialect().QuoteIdent(constraint.Name),
+				quotedList(tx, constraint.Fields)))
+		case CheckConstraint:
+			if alterer != nil {
+				return alterer.AddCheckConstraint(ctx, model.Table, constraint.Name, constraint.Check)
+			}
+			return execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s CHECK (%s)",
+				tx.Dialect().QuoteIdent(model.Table), tx.Dialect().QuoteIdent(constraint.Name), constraint.Check))
+		default:
+			return fmt.Errorf("migrations: unsupported constraint %T", op.Constraint)
+		}
+
+	case RemoveConstraint:
+		model, err := modelByName(state, op.Model)
+		if err != nil {
+			return err
+		}
+		if alterer != nil {
+			return alterer.RemoveConstraint(ctx, model.Table, op.Name)
+		}
+		return execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT IF EXISTS %s",
+			tx.Dialect().QuoteIdent(model.Table), tx.Dialect().QuoteIdent(op.Name)))
 
 	case AlterPrimaryKey:
 		model, err := modelByName(state, op.Model)
@@ -291,6 +332,12 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 			tx.Dialect().QuoteIdent(model.Table),
 			tx.Dialect().QuoteIdent(field.Column),
 			tx.Dialect().QuoteIdent(newColumn)))
+
+	case RunPython:
+		if op.Forward == nil {
+			return fmt.Errorf("migrations: RunPython has no Forward function")
+		}
+		return op.Forward(orm.WithTx(ctx, tx))
 
 	case RunSQL:
 		return execSQL(ctx, tx, op.SQL)

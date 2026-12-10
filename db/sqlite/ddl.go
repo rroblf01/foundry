@@ -95,7 +95,7 @@ func (db *DB) ensureUniqueIndexes(table string) error {
 						return err
 					}
 				}
-				if err := db.setTableSQL(table, sanitizedCreateTable(table, statement.columns, statement.primaryKey)); err != nil {
+				if err := db.setTableSQL(table, db.tableSQL(table, statement.columns, statement.primaryKey)); err != nil {
 					return err
 				}
 			}
@@ -150,6 +150,91 @@ func (db *DB) autoindexes(table string) ([]string, error) {
 		}
 	}
 	return names, nil
+}
+
+// tableSQL regenerates a table definition, preserving CHECK constraints.
+func (db *DB) tableSQL(table string, columns []Column, primaryKey []string) string {
+	checks := db.tableChecks(table)
+	return buildTableSQL(table, columns, primaryKey, checks)
+}
+
+func (db *DB) tableChecks(table string) []string {
+	entry, ok := db.Table(table)
+	if !ok {
+		return nil
+	}
+	checks := append([]string(nil), entry.Checks...)
+	if len(checks) == 0 {
+		checks = tableChecks(entry.SQL)
+	}
+	return checks
+}
+
+func buildTableSQL(table string, columns []Column, primaryKey, checks []string) string {
+	sql := sanitizedCreateTable(table, columns, primaryKey)
+	if len(checks) == 0 {
+		return sql
+	}
+	return strings.TrimSuffix(sql, ")") + ", " + strings.Join(checks, ", ") + ")"
+}
+
+func tableChecks(sql string) []string {
+	open := strings.IndexByte(sql, '(')
+	if open < 0 {
+		return nil
+	}
+	depth := 0
+	closeIndex := -1
+	single, double := false, false
+	for i := open; i < len(sql); i++ {
+		c := sql[i]
+		switch {
+		case single:
+			if c == '\'' {
+				single = false
+			}
+		case double:
+			if c == '"' {
+				double = false
+			}
+		case c == '\'':
+			single = true
+		case c == '"':
+			double = true
+		case c == '(':
+			depth++
+		case c == ')':
+			depth--
+			if depth == 0 {
+				closeIndex = i
+			}
+		}
+		if closeIndex >= 0 {
+			break
+		}
+	}
+	if closeIndex < 0 {
+		return nil
+	}
+	var checks []string
+	for _, definition := range splitTopLevel(sql[open+1 : closeIndex]) {
+		upper := strings.ToUpper(strings.TrimSpace(definition))
+		if strings.HasPrefix(upper, "CHECK") || strings.HasPrefix(upper, "CONSTRAINT") && strings.Contains(upper, " CHECK") {
+			checks = append(checks, strings.TrimSpace(definition))
+		}
+	}
+	return checks
+}
+
+func checkConstraintName(definition string) string {
+	trimmed := strings.TrimSpace(definition)
+	upper := strings.ToUpper(trimmed)
+	if !strings.HasPrefix(upper, "CONSTRAINT") {
+		return ""
+	}
+	rest := strings.TrimSpace(trimmed[len("CONSTRAINT"):])
+	name, _ := parseIdentifier(rest)
+	return name
 }
 
 func (db *DB) createUniqueIndexes(table string, columns []Column, uniques [][]string) error {

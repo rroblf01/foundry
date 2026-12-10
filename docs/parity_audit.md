@@ -50,16 +50,18 @@ SQLite; expression/update coverage is narrower than Django.
 
 Implemented: `CreateModel`, `DeleteModel`, `AddField`, `RemoveField`,
 `AlterField`, `RenameModel`, `RenameField`, `CreateIndex`, `DeleteIndex`,
-`AlterUniqueTogether`, `AlterPrimaryKey`, `RunSQL`, autodetection, code
-generation, recorder, `makemigrations`, `migrate`, `showmigrations`,
-`sqlmigrate`, PostgreSQL/SQLite execution.
+`AlterUniqueTogether`, `AlterPrimaryKey`, `RunSQL`, `RunPython`,
+`AddConstraint`/`RemoveConstraint` with `CheckConstraint`/`UniqueConstraint`,
+autodetection, code generation, recorder, `makemigrations`, `migrate`,
+`showmigrations`, `sqlmigrate`, PostgreSQL/SQLite execution.
 
-Missing/divergent: `RunPython`, `SeparateDatabaseAndState`,
-`AddConstraint`/`RemoveConstraint`, `AddIndex`/`RemoveIndex`/`RenameIndex`,
-`AlterModelOptions`, `AlterModelTable`, `AlterOrderWithRespectTo`;
-`makemigrations --merge/--empty`; migration squashing; per-migration atomic
-controls; full dependency graph/conflict detection; `AlterField` does not
-update every possible database constraint/default on SQLite.
+Missing/divergent: `SeparateDatabaseAndState`, `AddIndex`/`RemoveIndex`/
+`RenameIndex`, `AlterModelOptions`, `AlterModelTable`,
+`AlterOrderWithRespectTo`; `makemigrations --merge/--empty`; migration
+squashing; per-migration atomic controls; full dependency graph/conflict
+detection; `AlterField` does not update every possible database
+constraint/default on SQLite; `RunPython` is code-only (not generated into
+migration files).
 
 ## Admin
 
@@ -157,3 +159,8 @@ timezone-aware formatting beyond the current UTC path, Django-style
   tables created by other tools, with autoindex cleanup for rowid tables.
 - Safe `INTEGER` primary-key changes: old rowid values are materialized and
   new integer keys rekey rows instead of silently aliasing rowids.
+- `RunPython` migrations execute inside the migration transaction through
+  `orm.WithTx`.
+- `AddConstraint`/`RemoveConstraint` support PostgreSQL and SQLite
+  `UniqueConstraint`, and PostgreSQL/SQLite `CheckConstraint` (SQLite stores
+  and preserves the CHECK clause across rewrites).
