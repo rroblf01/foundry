@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add admin `Fields`, `Exclude` and `ReadOnlyFields`: control form field order
+  and selection, remove fields entirely, and render text-only values (alone or
+  inside fieldsets). Unselected fields are excluded from the model form and
+  validated by registration and system checks.
 - Add admin `Fieldsets`/`Fieldset`/`Field` support with named groups, CSS
   classes, descriptions, per-field classes and read-only values. Fields not
   listed in a fieldset are excluded from the model form. Add

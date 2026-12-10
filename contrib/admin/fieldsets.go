@@ -7,12 +7,13 @@ import (
 	"strings"
 )
 
-// renderFieldsets renders the configured fieldsets, falling back to the
-// read-only value for fields that are not editable in the model form.
-func (admin *ModelAdmin) renderFieldsets(ctx context.Context, form adminForm, objectID *int64) (string, error) {
+// renderFields renders the configured fieldsets or the flat field list.
+func (admin *ModelAdmin) renderFields(ctx context.Context, form adminForm, objectID *int64) (string, error) {
+	loader := &readonlyLoader{admin: admin, ctx: ctx, objectID: objectID}
+	if len(admin.Options.Fieldsets) == 0 {
+		return admin.renderFlatFields(form, loader)
+	}
 	var builder strings.Builder
-	var values map[string]any
-	loaded := false
 	for _, fieldset := range admin.Options.Fieldsets {
 		builder.WriteString(`<fieldset class="module aligned`)
 		if fieldset.Classes != "" {
@@ -27,29 +28,90 @@ func (admin *ModelAdmin) renderFieldsets(ctx context.Context, form adminForm, ob
 			fmt.Fprintf(&builder, `<div class="description">%s</div>`, html.EscapeString(fieldset.Description))
 		}
 		for _, field := range fieldset.Fields {
-			rendered, ok := form.FieldDivWith(field.Name, field.Classes)
-			if !ok {
-				if !loaded && objectID != nil {
-					var err error
-					values, err = admin.rowValues(ctx, *objectID)
-					if err != nil {
-						return "", err
-					}
-					loaded = true
-				}
-				rendered = readonlyField(field, values[field.Name])
+			if admin.exclude[field.Name] {
+				continue
+			}
+			rendered, err := admin.renderField(form, loader, field)
+			if err != nil {
+				return "", err
 			}
 			builder.WriteString(rendered)
-			if field.Description != "" {
-				fmt.Fprintf(&builder, `<p class="help">%s</p>`, html.EscapeString(field.Description))
-			}
 		}
 		builder.WriteString(`</fieldset>`)
 	}
-	for _, message := range form.Errors()[""] {
-		fmt.Fprintf(&builder, `<ul class="errorlist nonfield"><li>%s</li></ul>`, html.EscapeString(message))
+	writeNonFieldErrors(&builder, form)
+	return builder.String(), nil
+}
+
+func (admin *ModelAdmin) renderFlatFields(form adminForm, loader *readonlyLoader) (string, error) {
+	var builder strings.Builder
+	if len(admin.Options.Fields) > 0 {
+		for _, name := range admin.fieldOrder {
+			rendered, err := admin.renderField(form, loader, Field{Name: name})
+			if err != nil {
+				return "", err
+			}
+			builder.WriteString(rendered)
+		}
+		writeNonFieldErrors(&builder, form)
+		return builder.String(), nil
+	}
+	builder.WriteString(form.AsDiv())
+	for _, name := range admin.Options.ReadOnlyFields {
+		if admin.exclude[name] {
+			continue
+		}
+		rendered, err := admin.renderField(form, loader, Field{Name: name})
+		if err != nil {
+			return "", err
+		}
+		builder.WriteString(rendered)
 	}
 	return builder.String(), nil
+}
+
+func (admin *ModelAdmin) renderField(form adminForm, loader *readonlyLoader, field Field) (string, error) {
+	rendered, ok := form.FieldDivWith(field.Name, field.Classes)
+	if !ok {
+		value, err := loader.value(field.Name)
+		if err != nil {
+			return "", err
+		}
+		rendered = readonlyField(field, value)
+	}
+	if field.Description != "" {
+		rendered += `<p class="help">` + html.EscapeString(field.Description) + `</p>`
+	}
+	return rendered, nil
+}
+
+type readonlyLoader struct {
+	admin    *ModelAdmin
+	ctx      context.Context
+	objectID *int64
+	values   map[string]any
+	loaded   bool
+}
+
+func (l *readonlyLoader) value(name string) (any, error) {
+	if l.objectID == nil {
+		return nil, nil
+	}
+	if !l.loaded {
+		values, err := l.admin.rowValues(l.ctx, *l.objectID)
+		if err != nil {
+			return nil, err
+		}
+		l.values = values
+		l.loaded = true
+	}
+	return l.values[name], nil
+}
+
+func writeNonFieldErrors(builder *strings.Builder, form adminForm) {
+	for _, message := range form.Errors()[""] {
+		fmt.Fprintf(builder, `<ul class="errorlist nonfield"><li>%s</li></ul>`, html.EscapeString(message))
+	}
 }
 
 func readonlyField(field Field, value any) string {

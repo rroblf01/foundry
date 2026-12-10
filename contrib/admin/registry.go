@@ -30,6 +30,12 @@ type Options struct {
 	// Fieldsets groups the change/add form. When non-empty it replaces the
 	// default single block of form fields.
 	Fieldsets []Fieldset
+	// Fields selects and orders the form fields when Fieldsets is empty.
+	Fields []string
+	// Exclude removes fields from the form.
+	Exclude []string
+	// ReadOnlyFields lists fields shown as text instead of form inputs.
+	ReadOnlyFields []string
 }
 
 // Fieldset is a named group of fields on the admin add/change form.
@@ -195,6 +201,9 @@ type ModelAdmin struct {
 	Schema      orm.SchemaModel
 	Options     Options
 
+	fieldOrder []string
+	exclude    map[string]bool
+
 	listRows  func(ctx context.Context, query listQuery) ([]map[string]any, int64, error)
 	get       func(ctx context.Context, id int64) (any, error)
 	rowValues func(ctx context.Context, id int64) (map[string]any, error)
@@ -237,12 +246,78 @@ func Register[T any](options Options) error {
 	if err := validate(options.SearchFields, "SearchFields"); err != nil {
 		return err
 	}
+	if err := validate(options.Fields, "Fields"); err != nil {
+		return err
+	}
+	if err := validate(options.Exclude, "Exclude"); err != nil {
+		return err
+	}
+	if err := validate(options.ReadOnlyFields, "ReadOnlyFields"); err != nil {
+		return err
+	}
+	if len(options.Fieldsets) > 0 && len(options.Fields) > 0 {
+		return fmt.Errorf("admin: Fields and Fieldsets cannot both be specified on %s", schema.Name)
+	}
+	if len(options.Fields) > 0 && len(options.Exclude) > 0 {
+		return fmt.Errorf("admin: Fields and Exclude cannot both be specified on %s", schema.Name)
+	}
 	for _, fieldset := range options.Fieldsets {
 		for _, field := range fieldset.Fields {
 			if _, ok := fields[field.Name]; !ok {
 				return fmt.Errorf("admin: Fieldsets references unknown field %q on %s", field.Name, schema.Name)
 			}
 		}
+	}
+	excluded := make(map[string]bool, len(options.Exclude))
+	for _, name := range options.Exclude {
+		excluded[name] = true
+	}
+	readonly := make(map[string]bool, len(options.ReadOnlyFields))
+	for _, name := range options.ReadOnlyFields {
+		readonly[name] = true
+	}
+	var fieldOrder []string
+	switch {
+	case len(options.Fieldsets) > 0:
+		for _, fieldset := range options.Fieldsets {
+			for _, field := range fieldset.Fields {
+				if excluded[field.Name] {
+					continue
+				}
+				fieldOrder = append(fieldOrder, field.Name)
+			}
+		}
+	case len(options.Fields) > 0:
+		for _, name := range options.Fields {
+			if excluded[name] {
+				continue
+			}
+			fieldOrder = append(fieldOrder, name)
+		}
+	default:
+		for _, field := range schema.Fields {
+			if excluded[field.Name] {
+				continue
+			}
+			fieldOrder = append(fieldOrder, field.Name)
+		}
+		for _, relation := range schema.ManyToMany {
+			if excluded[relation.Name] {
+				continue
+			}
+			fieldOrder = append(fieldOrder, relation.Name)
+		}
+	}
+	var formFields []string
+	for _, name := range fieldOrder {
+		if !readonly[name] {
+			formFields = append(formFields, name)
+		}
+	}
+	restricted := len(options.Fieldsets) > 0 || len(options.Fields) > 0 ||
+		len(options.Exclude) > 0 || len(options.ReadOnlyFields) > 0
+	if restricted && len(formFields) == 0 {
+		formFields = []string{"__foundry_no_fields__"}
 	}
 	if len(options.ListDisplay) == 0 {
 		for _, field := range schema.Fields {
@@ -272,16 +347,12 @@ func Register[T any](options Options) error {
 		VerboseName: options.VerboseName,
 		Schema:      schema,
 		Options:     options,
+		fieldOrder:  fieldOrder,
+		exclude:     excluded,
 	}
 	admin.newModel = func() any { return new(T) }
-	var fieldsetFields []string
-	for _, fieldset := range options.Fieldsets {
-		for _, field := range fieldset.Fields {
-			fieldsetFields = append(fieldsetFields, field.Name)
-		}
-	}
 	admin.newForm = func() (adminForm, error) {
-		inner, err := forms.NewModelForm[T](fieldsetFields...)
+		inner, err := forms.NewModelForm[T](formFields...)
 		if err != nil {
 			return nil, err
 		}

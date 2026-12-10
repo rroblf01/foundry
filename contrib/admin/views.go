@@ -434,16 +434,12 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 	}
 	fmt.Fprintf(&builder, `<form method="post" action="%s" enctype="%s">%s`,
 		html.EscapeString(action), html.EscapeString(enctype), csrfField(r))
-	if len(admin.Options.Fieldsets) == 0 {
-		builder.WriteString(form.AsDiv())
-	} else {
-		rendered, err := admin.renderFieldsets(r.Context(), form, objectID)
-		if err != nil {
-			web.ServerError(w, r, err)
-			return
-		}
-		builder.WriteString(rendered)
+	renderedFields, err := admin.renderFields(r.Context(), form, objectID)
+	if err != nil {
+		web.ServerError(w, r, err)
+		return
 	}
+	builder.WriteString(renderedFields)
 	for _, inline := range admin.Options.Inlines {
 		if !inline.editable {
 			continue

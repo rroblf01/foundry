@@ -92,6 +92,15 @@ func newAdmin(t *testing.T) (http.Handler, *http.Cookie, context.Context) {
 	if _, err := connection.Exec(ctx, `CREATE TABLE fieldset_items (id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, published INTEGER NOT NULL, secret TEXT NOT NULL, created TEXT NOT NULL)`); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := connection.Exec(ctx, `CREATE TABLE field_order_items (id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, secret TEXT NOT NULL, published INTEGER NOT NULL, created TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := connection.Exec(ctx, `CREATE TABLE exclude_control_items (id INTEGER PRIMARY KEY, title TEXT NOT NULL, secret TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := connection.Exec(ctx, `CREATE TABLE readonly_control_items (id INTEGER PRIMARY KEY, title TEXT NOT NULL, secret TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
 	if err := auth.Install(ctx, connection); err != nil {
 		t.Fatal(err)
 	}
