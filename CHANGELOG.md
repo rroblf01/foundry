@@ -5,6 +5,8 @@
 - Enforce `unique` fields and `Meta.UniqueTogether` in the ORM on both backends.
 - Carry `unique_together` through migration state, code generation and DDL.
 - Detect duplicate unique values inside bulk inserts.
+- Add `get_or_create`, `update_or_create`, `in_bulk`, `bulk_update`, `latest`
+  and `earliest` to querysets, with package-level helpers.
 
 ## v0.1.0 — 2026-12-10
 

@@ -208,6 +208,27 @@ func BulkCreate[T any](ctx context.Context, models []T) error {
 	return orm.BulkCreate(ctx, models)
 }
 
+// GetOrCreate returns the matching object or creates it from defaults.
+func GetOrCreate[T any](ctx context.Context, defaults map[string]any, pairs ...any) (*T, bool, error) {
+	return orm.GetOrCreate[T](ctx, defaults, pairs...)
+}
+
+// UpdateOrCreate returns the matching object after applying defaults, creating
+// it when needed.
+func UpdateOrCreate[T any](ctx context.Context, defaults map[string]any, pairs ...any) (*T, bool, error) {
+	return orm.UpdateOrCreate[T](ctx, defaults, pairs...)
+}
+
+// InBulk returns the rows with the given primary keys indexed by id.
+func InBulk[T any](ctx context.Context, ids []int64) (map[int64]*T, error) {
+	return orm.InBulk[T](ctx, ids)
+}
+
+// BulkUpdate updates the given fields of every model.
+func BulkUpdate[T any](ctx context.Context, models []T, fields ...string) error {
+	return orm.BulkUpdate(ctx, models, fields...)
+}
+
 // Sum builds SUM(field).
 func Sum(field string) Agg { return orm.Sum(field) }
 
