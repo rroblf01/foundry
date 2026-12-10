@@ -94,6 +94,9 @@ func operationLiteral(operation Operation) (string, error) {
 		return fmt.Sprintf("migrations.RemoveField{Model: %q, Field: %q}", op.Model, op.Field), nil
 	case AlterField:
 		return fmt.Sprintf("migrations.AlterField{Model: %q, Field: %s}", op.Model, fieldLiteral(op.Field)), nil
+	case AlterUniqueTogether:
+		return fmt.Sprintf("migrations.AlterUniqueTogether{Model: %q, UniqueTogether: %s}",
+			op.Model, groupsLiteral(op.UniqueTogether)), nil
 	case RenameModel:
 		return fmt.Sprintf("migrations.RenameModel{From: %q, To: %q, NewTable: %q}", op.From, op.To, op.NewTable), nil
 	case RenameField:

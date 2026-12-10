@@ -225,6 +225,44 @@ func (op RemoveField) apply(state *State) error {
 		}
 		model.PrimaryKey = kept
 	}
+	groups := model.UniqueTogether[:0]
+	for _, group := range model.UniqueTogether {
+		keep := true
+		for _, name := range group {
+			if name == op.Field {
+				keep = false
+				break
+			}
+		}
+		if keep {
+			groups = append(groups, group)
+		}
+	}
+	model.UniqueTogether = groups
+	return nil
+}
+
+// AlterUniqueTogether replaces the unique_together groups of a model. Groups
+// contain Go field names, like Meta.UniqueTogether.
+type AlterUniqueTogether struct {
+	Model          string
+	UniqueTogether [][]string
+}
+
+func (op AlterUniqueTogether) Describe() string {
+	return "AlterUniqueTogether " + op.Model
+}
+
+func (op AlterUniqueTogether) apply(state *State) error {
+	model, err := modelByName(state, op.Model)
+	if err != nil {
+		return err
+	}
+	groups := make([][]string, len(op.UniqueTogether))
+	for i, group := range op.UniqueTogether {
+		groups[i] = append([]string(nil), group...)
+	}
+	model.UniqueTogether = groups
 	return nil
 }
 
@@ -242,10 +280,17 @@ func (op AlterField) apply(state *State) error {
 		return err
 	}
 	for i := range model.Fields {
-		if model.Fields[i].Name == op.Field.Name {
-			model.Fields[i] = op.Field
-			return nil
+		if model.Fields[i].Name != op.Field.Name {
+			continue
 		}
+		oldColumn := model.Fields[i].Column
+		model.Fields[i] = op.Field
+		for j, column := range model.PrimaryKey {
+			if column == oldColumn {
+				model.PrimaryKey[j] = op.Field.Column
+			}
+		}
+		return nil
 	}
 	return fmt.Errorf("migrations: field %s.%s does not exist", op.Model, op.Field.Name)
 }
@@ -300,6 +345,13 @@ func (op RenameField) apply(state *State) error {
 			for j, column := range model.PrimaryKey {
 				if column == oldColumn {
 					model.PrimaryKey[j] = model.Fields[i].Column
+				}
+			}
+			for _, group := range model.UniqueTogether {
+				for j, name := range group {
+					if name == op.From {
+						group[j] = op.To
+					}
 				}
 			}
 			return nil

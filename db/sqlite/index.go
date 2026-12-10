@@ -3,6 +3,7 @@ package sqlite
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 	"strconv"
@@ -30,6 +31,18 @@ func (db *DB) DropIndex(ctx context.Context, name string) error {
 	return db.writeTransaction(func() error { return db.dropIndex(name) })
 }
 
+// DropIndexIfExists removes an index and ignores a missing index. Migrations
+// use it when altering unique constraints that older schemas may not have.
+func (db *DB) DropIndexIfExists(ctx context.Context, name string) error {
+	return db.writeTransaction(func() error {
+		err := db.dropIndex(name)
+		if errors.Is(err, ErrNoSuchTable) {
+			return nil
+		}
+		return err
+	})
+}
+
 // Transaction-bound variants used by migrations.
 func (tx *Tx) CreateIndex(ctx context.Context, table, name string, columns []string, unique bool) error {
 	if tx.done {
@@ -43,6 +56,18 @@ func (tx *Tx) DropIndex(ctx context.Context, name string) error {
 		return fmt.Errorf("sqlite: transaction already finished")
 	}
 	return tx.db.dropIndex(name)
+}
+
+// DropIndexIfExists is the transaction-bound form of DB.DropIndexIfExists.
+func (tx *Tx) DropIndexIfExists(ctx context.Context, name string) error {
+	if tx.done {
+		return fmt.Errorf("sqlite: transaction already finished")
+	}
+	err := tx.db.dropIndex(name)
+	if errors.Is(err, ErrNoSuchTable) {
+		return nil
+	}
+	return err
 }
 
 func (db *DB) createIndex(table, name string, columns []string, unique bool) error {

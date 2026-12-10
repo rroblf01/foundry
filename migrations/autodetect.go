@@ -86,7 +86,14 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 		})
 	}
 	for _, model := range altered {
-		operations = append(operations, fieldDiff(stateByName[model.Name], model)...)
+		old := stateByName[model.Name]
+		operations = append(operations, fieldDiff(old, model)...)
+		if !sameUniqueTogether(old.UniqueTogether, model.UniqueTogether) {
+			operations = append(operations, AlterUniqueTogether{
+				Model:          model.Name,
+				UniqueTogether: append([][]string(nil), model.UniqueTogether...),
+			})
+		}
 	}
 	// Index changes are detected for existing models; new models carry their
 	// indexes in CreateModel.
@@ -113,6 +120,9 @@ func fieldsFromSchema(model orm.SchemaModel) []FieldDef {
 
 func changed(old *ModelState, current orm.SchemaModel) bool {
 	if !reflect.DeepEqual(old.PrimaryKey, current.PrimaryKey) {
+		return true
+	}
+	if !sameUniqueTogether(old.UniqueTogether, current.UniqueTogether) {
 		return true
 	}
 	return len(fieldDiff(old, current)) > 0
@@ -148,14 +158,30 @@ func fieldDiff(old *ModelState, current orm.SchemaModel) []Operation {
 	return operations
 }
 
+func sameUniqueTogether(a, b [][]string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if !reflect.DeepEqual(a[i], b[i]) {
+			return false
+		}
+	}
+	return true
+}
+
 func sameField(a, b FieldDef) bool {
 	return a.Column == b.Column &&
 		a.SQLType == b.SQLType &&
 		a.Null == b.Null &&
 		a.Unique == b.Unique &&
+		a.Auto == b.Auto &&
 		a.HasDefault == b.HasDefault &&
 		reflect.DeepEqual(a.Default, b.Default) &&
-		a.PrimaryKey == b.PrimaryKey
+		a.PrimaryKey == b.PrimaryKey &&
+		a.TargetTable == b.TargetTable &&
+		a.TargetColumn == b.TargetColumn &&
+		a.OnDelete == b.OnDelete
 }
 
 func indexDefs(indexes []orm.SchemaIndex) []IndexDef {

@@ -74,6 +74,7 @@ type sqliteAlterer interface {
 	RenameColumn(ctx context.Context, table, from, to string) error
 	RenameTable(ctx context.Context, table, to string) error
 	AlterColumnType(ctx context.Context, table, column, declType string) error
+	AlterColumnReference(ctx context.Context, table, column, targetTable, targetColumn, onDelete string) error
 }
 
 func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *State) error {
@@ -114,7 +115,22 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 				return err
 			}
 		}
+		if isSQLite {
+			if err := createSQLiteUniqueIndexes(ctx, tx, op.Table, op.Fields, op.UniqueTogether); err != nil {
+				return err
+			}
+		}
 		return nil
+
+	case AlterUniqueTogether:
+		model, err := modelByName(state, op.Model)
+		if err != nil {
+			return err
+		}
+		if isSQLite {
+			return alterSQLiteUniqueTogether(ctx, tx, model, op.UniqueTogether)
+		}
+		return alterPostgresUniqueTogether(ctx, tx, model, op.UniqueTogether)
 
 	case CreateIndex:
 		return applyCreateIndex(ctx, tx, isSQLite, op.Table, IndexDef{
@@ -137,18 +153,40 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 			return err
 		}
 		if alterer != nil {
-			return alterer.AddColumn(ctx, model.Table, op.Field.Column,
-				columnType(true, op.Field.SQLType), fieldDefault(op.Field))
+			if err := alterer.AddColumn(ctx, model.Table, op.Field.Column,
+				columnType(true, op.Field.SQLType), fieldDefault(op.Field)); err != nil {
+				return err
+			}
+			if op.Field.TargetTable != "" {
+				if err := alterer.AlterColumnReference(ctx, model.Table, op.Field.Column,
+					op.Field.TargetTable, op.Field.TargetColumn, op.Field.OnDelete); err != nil {
+					return err
+				}
+			}
+			if op.Field.Unique && !op.Field.PrimaryKey {
+				if indexer, ok := tx.(sqliteIndexer); ok {
+					return indexer.CreateIndex(ctx, model.Table,
+						uniqueIndexName(model.Table, []string{op.Field.Column}),
+						[]string{op.Field.Column}, true)
+				}
+			}
+			return nil
 		}
-		return execStatement(ctx, tx, &query.AddColumn{
-			Table: model.Table,
-			Column: query.ColumnDef{
-				Name:    op.Field.Column,
-				Type:    op.Field.SQLType,
-				NotNull: !op.Field.Null && !op.Field.HasDefault,
-				Default: defaultExpr(op.Field),
-			},
-		})
+		def := query.ColumnDef{
+			Name:    op.Field.Column,
+			Type:    op.Field.SQLType,
+			NotNull: !op.Field.Null && !op.Field.HasDefault,
+			Unique:  op.Field.Unique,
+			Default: defaultExpr(op.Field),
+		}
+		if op.Field.TargetTable != "" {
+			def.References = &query.Reference{
+				Table:    op.Field.TargetTable,
+				Column:   op.Field.TargetColumn,
+				OnDelete: op.Field.OnDelete,
+			}
+		}
+		return execStatement(ctx, tx, &query.AddColumn{Table: model.Table, Column: def})
 
 	case RemoveField:
 		model, err := modelByName(state, op.Model)
@@ -174,8 +212,27 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 			return err
 		}
 		if alterer != nil {
-			return alterer.AlterColumnType(ctx, model.Table, op.Field.Column,
-				columnType(true, op.Field.SQLType))
+			if old.Column != op.Field.Column {
+				if err := alterer.RenameColumn(ctx, model.Table, old.Column, op.Field.Column); err != nil {
+					return err
+				}
+			}
+			if err := alterer.AlterColumnType(ctx, model.Table, op.Field.Column,
+				columnType(true, op.Field.SQLType)); err != nil {
+				return err
+			}
+			if referenceChanged(old, op.Field) {
+				if err := alterer.AlterColumnReference(ctx, model.Table, op.Field.Column,
+					op.Field.TargetTable, op.Field.TargetColumn, op.Field.OnDelete); err != nil {
+					return err
+				}
+			}
+			if old.Unique != op.Field.Unique || old.Column != op.Field.Column {
+				if err := alterSQLiteUniqueField(ctx, tx, model.Table, old, op.Field); err != nil {
+					return err
+				}
+			}
+			return nil
 		}
 		return alterPostgresField(ctx, tx, model.Table, old, op.Field)
 
@@ -237,6 +294,14 @@ func execSQL(ctx context.Context, tx db.Tx, statement string) error {
 
 func alterPostgresField(ctx context.Context, tx db.Tx, table string, old, current FieldDef) error {
 	quote := tx.Dialect().QuoteIdent
+	oldFK := foreignKeyConstraintName(table, old.Column)
+	oldUnique := uniqueConstraintName(table, []string{old.Column})
+	if referenceChanged(old, current) && old.TargetTable != "" {
+		if err := execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT IF EXISTS %s",
+			quote(table), quote(oldFK))); err != nil {
+			return err
+		}
+	}
 	if old.Column != current.Column {
 		if err := execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s RENAME COLUMN %s TO %s",
 			quote(table), quote(old.Column), quote(current.Column))); err != nil {
@@ -259,6 +324,12 @@ func alterPostgresField(ctx context.Context, tx db.Tx, table string, old, curren
 			return err
 		}
 	}
+	if old.Unique && (!current.Unique || old.Column != current.Column) {
+		if err := execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT IF EXISTS %s",
+			quote(table), quote(oldUnique))); err != nil {
+			return err
+		}
+	}
 	if current.HasDefault || old.HasDefault {
 		action := "DROP DEFAULT"
 		if current.HasDefault {
@@ -269,7 +340,191 @@ func alterPostgresField(ctx context.Context, tx db.Tx, table string, old, curren
 			return err
 		}
 	}
+	if referenceChanged(old, current) && current.TargetTable != "" {
+		if err := addPostgresForeignKey(ctx, tx, table, current); err != nil {
+			return err
+		}
+	}
+	if current.Unique && (!old.Unique || old.Column != current.Column) {
+		if err := execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s UNIQUE (%s)",
+			quote(table), quote(uniqueConstraintName(table, []string{current.Column})),
+			quote(current.Column))); err != nil {
+			return err
+		}
+	}
 	return nil
+}
+
+func referenceChanged(old, current FieldDef) bool {
+	return !strings.EqualFold(old.TargetTable, current.TargetTable) ||
+		!strings.EqualFold(old.TargetColumn, current.TargetColumn) ||
+		!strings.EqualFold(old.OnDelete, current.OnDelete)
+}
+
+func addPostgresForeignKey(ctx context.Context, tx db.Tx, table string, field FieldDef) error {
+	quote := tx.Dialect().QuoteIdent
+	statement := fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s FOREIGN KEY (%s) REFERENCES %s (%s)",
+		quote(table), quote(foreignKeyConstraintName(table, field.Column)),
+		quote(field.Column), quote(field.TargetTable), quote(field.TargetColumn))
+	if field.OnDelete != "" && !strings.EqualFold(field.OnDelete, "NO ACTION") {
+		statement += " ON DELETE " + field.OnDelete
+	}
+	return execSQL(ctx, tx, statement)
+}
+
+func foreignKeyConstraintName(table, column string) string {
+	return postgresIdentifier(table + "_" + column + "_fkey")
+}
+
+func uniqueConstraintName(table string, columns []string) string {
+	return postgresIdentifier(table + "_" + strings.Join(columns, "_") + "_key")
+}
+
+func uniqueIndexName(table string, columns []string) string {
+	return table + "_" + strings.Join(columns, "_") + "_uniq"
+}
+
+func postgresIdentifier(name string) string {
+	if len(name) <= 63 {
+		return name
+	}
+	return name[:63]
+}
+
+func groupKey(columns []string) string {
+	return strings.Join(columns, "\x00")
+}
+
+func groupSet(groups [][]string) map[string][]string {
+	out := make(map[string][]string, len(groups))
+	for _, group := range groups {
+		out[groupKey(group)] = group
+	}
+	return out
+}
+
+func alterPostgresUniqueTogether(ctx context.Context, tx db.Tx, model *ModelState, current [][]string) error {
+	oldGroups := groupSet(uniqueColumns(model.Fields, model.UniqueTogether))
+	newGroups := groupSet(uniqueColumns(model.Fields, current))
+	quote := tx.Dialect().QuoteIdent
+	for key, columns := range oldGroups {
+		if _, kept := newGroups[key]; kept {
+			continue
+		}
+		if err := execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT IF EXISTS %s",
+			quote(model.Table), quote(uniqueConstraintName(model.Table, columns)))); err != nil {
+			return err
+		}
+	}
+	for key, columns := range newGroups {
+		if _, exists := oldGroups[key]; exists {
+			continue
+		}
+		if err := execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s UNIQUE (%s)",
+			quote(model.Table), quote(uniqueConstraintName(model.Table, columns)),
+			quotedList(tx, columns))); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func alterSQLiteUniqueTogether(ctx context.Context, tx db.Tx, model *ModelState, current [][]string) error {
+	indexer, ok := tx.(sqliteIndexer)
+	if !ok {
+		return nil
+	}
+	oldGroups := groupSet(uniqueColumns(model.Fields, model.UniqueTogether))
+	newGroups := groupSet(uniqueColumns(model.Fields, current))
+	for key, columns := range oldGroups {
+		if _, kept := newGroups[key]; kept {
+			continue
+		}
+		if err := dropSQLiteIndex(ctx, tx, uniqueIndexName(model.Table, columns)); err != nil {
+			return err
+		}
+	}
+	for key, columns := range newGroups {
+		if _, exists := oldGroups[key]; exists {
+			continue
+		}
+		if err := indexer.CreateIndex(ctx, model.Table, uniqueIndexName(model.Table, columns), columns, true); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func createSQLiteUniqueIndexes(ctx context.Context, tx db.Tx, table string, fields []FieldDef, groups [][]string) error {
+	indexer, ok := tx.(sqliteIndexer)
+	if !ok {
+		return nil
+	}
+	seen := make(map[string]bool)
+	for _, columns := range uniqueColumns(fields, groups) {
+		name := uniqueIndexName(table, columns)
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		if err := indexer.CreateIndex(ctx, table, name, columns, true); err != nil {
+			return err
+		}
+	}
+	for _, field := range fields {
+		if !field.Unique || field.PrimaryKey {
+			continue
+		}
+		name := uniqueIndexName(table, []string{field.Column})
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		if err := indexer.CreateIndex(ctx, table, name, []string{field.Column}, true); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func alterSQLiteUniqueField(ctx context.Context, tx db.Tx, table string, old, current FieldDef) error {
+	indexer, ok := tx.(sqliteIndexer)
+	if !ok {
+		return nil
+	}
+	if old.Unique {
+		if err := dropSQLiteIndex(ctx, tx, uniqueIndexName(table, []string{old.Column})); err != nil {
+			return err
+		}
+	}
+	if current.Unique {
+		if err := indexer.CreateIndex(ctx, table, uniqueIndexName(table, []string{current.Column}), []string{current.Column}, true); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+type sqliteIndexDropper interface {
+	DropIndexIfExists(ctx context.Context, name string) error
+}
+
+func dropSQLiteIndex(ctx context.Context, tx db.Tx, name string) error {
+	if dropper, ok := tx.(sqliteIndexDropper); ok {
+		return dropper.DropIndexIfExists(ctx, name)
+	}
+	if dropper, ok := tx.(sqliteIndexer); ok {
+		return dropper.DropIndex(ctx, name)
+	}
+	return nil
+}
+
+func quotedList(tx db.Tx, columns []string) string {
+	quoted := make([]string, len(columns))
+	for i, column := range columns {
+		quoted[i] = tx.Dialect().QuoteIdent(column)
+	}
+	return strings.Join(quoted, ", ")
 }
 
 func fieldByName(model *ModelState, name string) (FieldDef, error) {

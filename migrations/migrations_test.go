@@ -329,3 +329,78 @@ func TestCompositePrimaryKeyDetectionAndCodegen(t *testing.T) {
 		t.Errorf("generated source missing composite primary key:\n%s", source)
 	}
 }
+
+func TestAlterUniqueTogetherDetectionAndCodegen(t *testing.T) {
+	model := orm.SchemaModel{
+		Name:     "Pair",
+		Table:    "pairs",
+		AppLabel: "misc",
+		Fields: []orm.SchemaField{
+			{Name: "ID", Column: "id", Type: "BigAutoField", SQLType: "bigserial", PrimaryKey: true, Auto: true},
+			{Name: "Left", Column: "left", Type: "CharField", SQLType: "text"},
+			{Name: "Right", Column: "right", Type: "CharField", SQLType: "text"},
+		},
+		UniqueTogether: [][]string{{"Left", "Right"}},
+	}
+	state := NewState()
+	if err := state.Apply(Detect([]orm.SchemaModel{model}, state)); err != nil {
+		t.Fatal(err)
+	}
+
+	without := model
+	without.UniqueTogether = nil
+	operations := Detect([]orm.SchemaModel{without}, state)
+	if len(operations) != 1 {
+		t.Fatalf("operations = %v", operations)
+	}
+	alter, ok := operations[0].(AlterUniqueTogether)
+	if !ok || alter.Model != "Pair" || len(alter.UniqueTogether) != 0 {
+		t.Fatalf("operation = %#v", operations[0])
+	}
+	if err := state.Apply(operations); err != nil {
+		t.Fatal(err)
+	}
+	if got := Detect([]orm.SchemaModel{without}, state); len(got) != 0 {
+		t.Fatalf("no changes expected, got %v", got)
+	}
+	source, err := Generate("misc", "0002_alter", operations)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(source), "migrations.AlterUniqueTogether{Model: \"Pair\", UniqueTogether: [][]string{}}") {
+		t.Errorf("generated source missing AlterUniqueTogether:\n%s", source)
+	}
+}
+
+func TestAlterFieldForeignKeyDetection(t *testing.T) {
+	model := orm.SchemaModel{
+		Name:     "Post",
+		Table:    "posts",
+		AppLabel: "misc",
+		Fields: []orm.SchemaField{
+			{Name: "ID", Column: "id", Type: "BigAutoField", SQLType: "bigserial", PrimaryKey: true, Auto: true},
+			{Name: "Author", Column: "author_id", Type: "ForeignKey", SQLType: "bigint", TargetTable: "users", TargetColumn: "id", OnDelete: "CASCADE"},
+		},
+	}
+	state := NewState()
+	if err := state.Apply(Detect([]orm.SchemaModel{model}, state)); err != nil {
+		t.Fatal(err)
+	}
+	changed := model
+	changed.Fields = append([]orm.SchemaField(nil), model.Fields...)
+	changed.Fields[1].OnDelete = "SET NULL"
+	operations := Detect([]orm.SchemaModel{changed}, state)
+	if len(operations) != 1 {
+		t.Fatalf("operations = %v", operations)
+	}
+	alter, ok := operations[0].(AlterField)
+	if !ok || alter.Field.OnDelete != "SET NULL" {
+		t.Fatalf("operation = %#v", operations[0])
+	}
+	if err := state.Apply(operations); err != nil {
+		t.Fatal(err)
+	}
+	if got := Detect([]orm.SchemaModel{changed}, state); len(got) != 0 {
+		t.Fatalf("no changes expected, got %v", got)
+	}
+}

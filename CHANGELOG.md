@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Add `AlterUniqueTogether` migrations: drop/add PostgreSQL `UNIQUE`
+  constraints and create/drop enforcement indexes on SQLite, with
+  autodetection and code generation.
+- Update `AlterField` to add, change or remove foreign keys and `unique`
+  constraints on PostgreSQL, and to rewrite `REFERENCES` and unique indexes on
+  SQLite. `AddField` can now create a column with a foreign key.
+- Fix SQLite column parsing so declared types no longer absorb constraints such
+  as `REFERENCES`, which broke table rewrites after an `AlterField`.
 - Add custom single-column primary keys (`primary_key` tag) and composite
   primary keys (`Meta.PrimaryKey`), with tuple identity for save/update/delete,
   refresh, unique enforcement, migration state, code generation and `PRIMARY

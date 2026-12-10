@@ -94,6 +94,14 @@ func (tx *Tx) AlterColumnType(ctx context.Context, table, column, declType strin
 	return tx.db.alterColumnType(table, column, declType)
 }
 
+// AlterColumnReference changes or removes the foreign key of a column.
+func (tx *Tx) AlterColumnReference(ctx context.Context, table, column, targetTable, targetColumn, onDelete string) error {
+	if tx.done {
+		return fmt.Errorf("sqlite: transaction already finished")
+	}
+	return tx.db.alterColumnReference(table, column, targetTable, targetColumn, onDelete)
+}
+
 func (db *DB) addColumn(table, name, declType string, defaultValue any) error {
 	columns, err := db.Columns(table)
 	if err != nil {
@@ -228,6 +236,29 @@ func (db *DB) alterColumnType(table, column, declType string) error {
 		return fmt.Errorf("%w: column %s.%s does not exist", ErrNoSuchTable, table, column)
 	}
 	columns[index].DeclType = declType
+	return db.setTableSQL(table, sanitizedCreateTable(table, columns, db.primaryKeyColumns(table)))
+}
+
+func (db *DB) alterColumnReference(table, column, targetTable, targetColumn, onDelete string) error {
+	columns, err := db.Columns(table)
+	if err != nil {
+		return err
+	}
+	index := findColumn(columns, column)
+	if index < 0 {
+		return fmt.Errorf("%w: column %s.%s does not exist", ErrNoSuchTable, table, column)
+	}
+	if targetTable == "" {
+		columns[index].References = nil
+	} else {
+		action := onDelete
+		if action == "" {
+			action = "NO ACTION"
+		}
+		columns[index].References = &Reference{
+			Table: targetTable, Column: targetColumn, OnDelete: action,
+		}
+	}
 	return db.setTableSQL(table, sanitizedCreateTable(table, columns, db.primaryKeyColumns(table)))
 }
 

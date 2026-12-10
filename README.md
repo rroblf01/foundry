@@ -39,6 +39,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Release `v0.1.0`
 - [x] Data integrity: ORM-enforced unique fields and `UniqueTogether`
 - [x] Native SQLite indexes and foreign key actions (`CASCADE`, `SET NULL`, `RESTRICT`)
+- [x] Schema evolution: `AlterUniqueTogether` and foreign key/unique changes in `AlterField`
 - [x] Custom and composite primary keys, including foreign keys to non-integer keys
 
 ## Why Foundry?

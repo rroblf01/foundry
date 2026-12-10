@@ -149,3 +149,38 @@ func TestSelfReferentialCascade(t *testing.T) {
 		t.Fatalf("integrity = %q", output)
 	}
 }
+
+func TestAlterColumnReference(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "alter_ref.db")
+	db, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx := context.Background()
+	if _, err := db.Exec(ctx, `CREATE TABLE parents (id INTEGER PRIMARY KEY)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `CREATE TABLE kids (id INTEGER PRIMARY KEY, parent_id INTEGER REFERENCES parents (id) ON DELETE CASCADE)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.alterColumnReference("kids", "parent_id", "", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	columns, err := db.Columns("kids")
+	if err != nil {
+		t.Fatal(err)
+	}
+	position := findColumn(columns, "parent_id")
+	if position < 0 || columns[position].References != nil {
+		t.Fatalf("reference not removed: %+v", columns[position])
+	}
+	if err := db.alterColumnReference("kids", "parent_id", "parents", "id", "SET NULL"); err != nil {
+		t.Fatal(err)
+	}
+	columns, _ = db.Columns("kids")
+	position = findColumn(columns, "parent_id")
+	if columns[position].References == nil || columns[position].References.OnDelete != "SET NULL" {
+		t.Fatalf("reference not re-added: %+v", columns[position])
+	}
+}

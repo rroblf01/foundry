@@ -615,3 +615,323 @@ func TestMigrationCustomPrimaryKeysPostgres(t *testing.T) {
 	t.Cleanup(func() { pool.Close() })
 	runCustomPrimaryKeyScenario(t, pool)
 }
+
+func sqliteIndexExists(t *testing.T, connection db.DB, name string) bool {
+	t.Helper()
+	file, ok := connection.(*sqlite.DB)
+	if !ok {
+		return false
+	}
+	found := false
+	if err := file.ScanRoot(1, func(_ int64, values []any) error {
+		if len(values) >= 2 && values[0] == "index" && values[1] == name {
+			found = true
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return found
+}
+
+func execPlaceholder(connection db.DB, index int) string {
+	return connection.Dialect().Placeholder(index)
+}
+
+func runAlterUniqueTogetherScenario(t *testing.T, connection db.DB, app string) {
+	t.Helper()
+	ctx := context.Background()
+	restore := orm.SetDatabase(connection)
+	t.Cleanup(restore)
+
+	schema, err := orm.SchemaFor[migPair]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := connection.Exec(ctx, "DROP TABLE IF EXISTS "+connection.Dialect().QuoteIdent(schema.Table)); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = connection.Exec(context.Background(), "DROP TABLE IF EXISTS "+connection.Dialect().QuoteIdent(schema.Table))
+	})
+	if err := ensureRecorder(ctx, connection); err != nil {
+		t.Fatal(err)
+	}
+	_, _ = connection.Exec(ctx, "DELETE FROM foundry_migrations WHERE app = "+execPlaceholder(connection, 1), app)
+
+	initial := &Migration{
+		App:  app,
+		Name: "0001_initial",
+		Operations: []Operation{CreateModel{
+			Name:   schema.Name,
+			Table:  schema.Table,
+			Fields: fieldsFromSchema(schema),
+		}},
+	}
+	if _, err := Apply(ctx, connection, []*Migration{initial}); err != nil {
+		t.Fatalf("initial: %v", err)
+	}
+	insert := func(code string) error {
+		_, err := connection.Exec(ctx,
+			"INSERT INTO "+connection.Dialect().QuoteIdent(schema.Table)+
+				" (code, category, kind) VALUES ("+execPlaceholder(connection, 1)+", "+
+				execPlaceholder(connection, 2)+", "+execPlaceholder(connection, 3)+")",
+			code, "x", "y")
+		return err
+	}
+	if err := insert("a"); err != nil {
+		t.Fatal(err)
+	}
+
+	withUnique := &Migration{
+		App:  app,
+		Name: "0002_unique",
+		Operations: []Operation{AlterUniqueTogether{
+			Model:          schema.Name,
+			UniqueTogether: [][]string{{"Category", "Kind"}},
+		}},
+	}
+	if _, err := Apply(ctx, connection, []*Migration{initial, withUnique}); err != nil {
+		t.Fatalf("add unique: %v", err)
+	}
+	if file, ok := connection.(*sqlite.DB); ok {
+		if !sqliteIndexExists(t, file, "mig_pairs_category_kind_uniq") {
+			t.Error("SQLite unique index was not created")
+		}
+	}
+	if err := insert("b"); !errors.Is(err, errs.ErrIntegrity) {
+		t.Fatalf("duplicate with unique_together error = %v", err)
+	}
+
+	withoutUnique := &Migration{
+		App:        app,
+		Name:       "0003_unique_removed",
+		Operations: []Operation{AlterUniqueTogether{Model: schema.Name}},
+	}
+	if _, err := Apply(ctx, connection, []*Migration{initial, withUnique, withoutUnique}); err != nil {
+		t.Fatalf("remove unique: %v", err)
+	}
+	if file, ok := connection.(*sqlite.DB); ok {
+		if sqliteIndexExists(t, file, "mig_pairs_category_kind_uniq") {
+			t.Error("SQLite unique index was not dropped")
+		}
+	}
+	if err := insert("d"); err != nil {
+		t.Fatalf("duplicates must be allowed after removal: %v", err)
+	}
+}
+
+func TestAlterUniqueTogetherSQLite(t *testing.T) {
+	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "alter_ut.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { connection.Close() })
+	runAlterUniqueTogetherScenario(t, connection, "alter_ut_sqlite")
+}
+
+func TestAlterUniqueTogetherPostgres(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("set TEST_DATABASE_URL to run PostgreSQL migration tests")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	pool, err := postgres.OpenDSN(ctx, dsn)
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	t.Cleanup(func() { pool.Close() })
+	runAlterUniqueTogetherScenario(t, pool, "alter_ut_pg")
+}
+
+func runAlterFieldReferenceScenario(t *testing.T, connection db.DB, app string) {
+	t.Helper()
+	ctx := context.Background()
+	restore := orm.SetDatabase(connection)
+	t.Cleanup(restore)
+
+	parentSchema, err := orm.SchemaFor[migParent]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	childSchema, err := orm.SchemaFor[migChild]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, table := range []string{childSchema.Table, parentSchema.Table} {
+		if _, err := connection.Exec(ctx, "DROP TABLE IF EXISTS "+connection.Dialect().QuoteIdent(table)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Cleanup(func() {
+		for _, table := range []string{childSchema.Table, parentSchema.Table} {
+			_, _ = connection.Exec(context.Background(), "DROP TABLE IF EXISTS "+connection.Dialect().QuoteIdent(table))
+		}
+	})
+	if err := ensureRecorder(ctx, connection); err != nil {
+		t.Fatal(err)
+	}
+	_, _ = connection.Exec(ctx, "DELETE FROM foundry_migrations WHERE app = "+execPlaceholder(connection, 1), app)
+
+	childFields := fieldsFromSchema(childSchema)
+	var parentField FieldDef
+	for _, field := range childFields {
+		if field.Name == "Parent" {
+			parentField = field
+		}
+	}
+	if parentField.Name == "" {
+		t.Fatal("migChild.Parent field not found")
+	}
+
+	initial := &Migration{
+		App:  app,
+		Name: "0001_initial",
+		Operations: []Operation{
+			CreateModel{Name: parentSchema.Name, Table: parentSchema.Table, Fields: fieldsFromSchema(parentSchema)},
+			CreateModel{Name: childSchema.Name, Table: childSchema.Table, Fields: childFields},
+		},
+	}
+	if _, err := Apply(ctx, connection, []*Migration{initial}); err != nil {
+		t.Fatalf("initial: %v", err)
+	}
+
+	insertParent := func(id int64) error {
+		_, err := connection.Exec(ctx,
+			"INSERT INTO "+connection.Dialect().QuoteIdent(parentSchema.Table)+
+				" (id, name) VALUES ("+execPlaceholder(connection, 1)+", "+execPlaceholder(connection, 2)+")",
+			id, "parent")
+		return err
+	}
+	insertChild := func(id, parentID int64) error {
+		_, err := connection.Exec(ctx,
+			"INSERT INTO "+connection.Dialect().QuoteIdent(childSchema.Table)+
+				" (id, parent_id, label) VALUES ("+execPlaceholder(connection, 1)+", "+
+				execPlaceholder(connection, 2)+", "+execPlaceholder(connection, 3)+")",
+			id, parentID, "child")
+		return err
+	}
+	countChildren := func() int64 {
+		if file, ok := connection.(*sqlite.DB); ok {
+			var count int64
+			if err := file.ScanTable(childSchema.Table, func(int64, []any) error {
+				count++
+				return nil
+			}); err != nil {
+				t.Fatal(err)
+			}
+			return count
+		}
+		rows, err := connection.Query(ctx, "SELECT count(*) FROM "+connection.Dialect().QuoteIdent(childSchema.Table))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		rows.Next()
+		var count int64
+		if err := rows.Scan(&count); err != nil {
+			t.Fatal(err)
+		}
+		return count
+	}
+	if err := insertParent(1); err != nil {
+		t.Fatal(err)
+	}
+	if err := insertChild(10, 1); err != nil {
+		t.Fatal(err)
+	}
+
+	withoutReference := parentField
+	withoutReference.TargetTable = ""
+	withoutReference.TargetColumn = ""
+	withoutReference.OnDelete = ""
+	removeRef := &Migration{
+		App:  app,
+		Name: "0002_remove_reference",
+		Operations: []Operation{AlterField{
+			Model: childSchema.Name,
+			Field: withoutReference,
+		}},
+	}
+	if _, err := Apply(ctx, connection, []*Migration{initial, removeRef}); err != nil {
+		t.Fatalf("remove reference: %v", err)
+	}
+	if file, ok := connection.(*sqlite.DB); ok {
+		columns, err := file.Columns(childSchema.Table)
+		if err != nil {
+			t.Fatal(err)
+		}
+		position := -1
+		for i, column := range columns {
+			if column.Name == parentField.Column {
+				position = i
+			}
+		}
+		if position < 0 || columns[position].References != nil {
+			t.Fatalf("SQLite reference was not removed: %+v", columns)
+		}
+	}
+	if _, err := connection.Exec(ctx,
+		"DELETE FROM "+connection.Dialect().QuoteIdent(parentSchema.Table)+
+			" WHERE id = "+execPlaceholder(connection, 1), 1); err != nil {
+		t.Fatalf("delete parent after reference removal: %v", err)
+	}
+	if count := countChildren(); count != 1 {
+		t.Fatalf("children after reference removal = %d, want 1", count)
+	}
+	if _, err := connection.Exec(ctx,
+		"DELETE FROM "+connection.Dialect().QuoteIdent(childSchema.Table)+
+			" WHERE id = "+execPlaceholder(connection, 1), 10); err != nil {
+		t.Fatal(err)
+	}
+
+	restrict := parentField
+	restrict.OnDelete = "RESTRICT"
+	addRef := &Migration{
+		App:  app,
+		Name: "0003_restrict_reference",
+		Operations: []Operation{AlterField{
+			Model: childSchema.Name,
+			Field: restrict,
+		}},
+	}
+	if _, err := Apply(ctx, connection, []*Migration{initial, removeRef, addRef}); err != nil {
+		t.Fatalf("add reference: %v", err)
+	}
+	if err := insertParent(2); err != nil {
+		t.Fatal(err)
+	}
+	if err := insertChild(11, 2); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := connection.Exec(ctx,
+		"DELETE FROM "+connection.Dialect().QuoteIdent(parentSchema.Table)+
+			" WHERE id = "+execPlaceholder(connection, 1), 2); !errors.Is(err, errs.ErrIntegrity) {
+		t.Fatalf("restrict delete error = %v", err)
+	}
+}
+
+func TestAlterFieldReferenceSQLite(t *testing.T) {
+	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "alter_fk.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { connection.Close() })
+	runAlterFieldReferenceScenario(t, connection, "alter_fk_sqlite")
+}
+
+func TestAlterFieldReferencePostgres(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("set TEST_DATABASE_URL to run PostgreSQL migration tests")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	pool, err := postgres.OpenDSN(ctx, dsn)
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	t.Cleanup(func() { pool.Close() })
+	runAlterFieldReferenceScenario(t, pool, "alter_fk_pg")
+}

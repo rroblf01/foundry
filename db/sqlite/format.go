@@ -311,7 +311,7 @@ func parseColumns(createSQL string) ([]Column, error) {
 		if name == "" {
 			continue
 		}
-		column := Column{Name: name, DeclType: strings.TrimSpace(rest)}
+		column := Column{Name: name, DeclType: columnDeclType(rest)}
 		upper := strings.ToUpper(definition)
 		if strings.Contains(upper, "PRIMARY KEY") {
 			column.PrimaryKey = true
@@ -370,6 +370,88 @@ func parseReferenceSQL(definition string) *Reference {
 		}
 	}
 	return reference
+}
+
+// columnDeclType extracts the declared type from a column definition, stopping
+// at the first top-level constraint keyword.
+func columnDeclType(definition string) string {
+	depth := 0
+	single, double, bracket, backtick := false, false, false, false
+	for i := 0; i < len(definition); i++ {
+		c := definition[i]
+		switch {
+		case single:
+			if c == '\'' {
+				single = false
+			}
+			continue
+		case double:
+			if c == '"' {
+				double = false
+			}
+			continue
+		case bracket:
+			if c == ']' {
+				bracket = false
+			}
+			continue
+		case backtick:
+			if c == '`' {
+				backtick = false
+			}
+			continue
+		case c == '\'':
+			single = true
+			continue
+		case c == '"':
+			double = true
+			continue
+		case c == '[':
+			bracket = true
+			continue
+		case c == '`':
+			backtick = true
+			continue
+		case c == '(':
+			depth++
+			continue
+		case c == ')':
+			if depth > 0 {
+				depth--
+			}
+			continue
+		}
+		if depth != 0 || i > 0 && isIdentifierByte(definition[i-1]) {
+			continue
+		}
+		for _, keyword := range []string{"PRIMARY", "NOT", "UNIQUE", "CHECK", "DEFAULT",
+			"COLLATE", "REFERENCES", "GENERATED", "CONSTRAINT", "AS"} {
+			if hasWordAt(definition, i, keyword) {
+				return strings.TrimSpace(definition[:i])
+			}
+		}
+	}
+	return strings.TrimSpace(definition)
+}
+
+func isIdentifierByte(c byte) bool {
+	return c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
+}
+
+func hasWordAt(input string, index int, word string) bool {
+	if index+len(word) > len(input) {
+		return false
+	}
+	if !strings.EqualFold(input[index:index+len(word)], word) {
+		return false
+	}
+	if index > 0 && isIdentifierByte(input[index-1]) {
+		return false
+	}
+	if index+len(word) < len(input) && isIdentifierByte(input[index+len(word)]) {
+		return false
+	}
+	return true
 }
 
 func splitTopLevel(input string) []string {
