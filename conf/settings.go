@@ -215,6 +215,26 @@ type Settings struct {
 	// keys. It defaults to "BigAutoField".
 	DefaultAutoField string
 
+	// EmailBackend selects the mail backend: "console", "smtp" or "locmem".
+	// It defaults to "console".
+	EmailBackend string
+
+	// EmailHost, EmailPort, EmailUsername and EmailPassword configure SMTP.
+	EmailHost     string
+	EmailPort     int
+	EmailUsername string
+	EmailPassword string
+
+	// EmailUseTLS enables STARTTLS and EmailUseSSL enables implicit TLS.
+	EmailUseTLS bool
+	EmailUseSSL bool
+
+	// EmailTimeout bounds SMTP dialing and I/O. Zero selects 10 seconds.
+	EmailTimeout time.Duration
+
+	// DefaultFromEmail is the sender used when a message has no From address.
+	DefaultFromEmail string
+
 	// RootHandler is the project's root HTTP handler, normally the URL router
 	// built with foundry.Patterns. runserver mounts it.
 	RootHandler http.Handler
@@ -283,6 +303,22 @@ func (s *Settings) Normalize() error {
 	}
 	if s.DefaultAutoField == "" {
 		s.DefaultAutoField = "BigAutoField"
+	}
+	if s.EmailBackend == "" {
+		s.EmailBackend = "console"
+	}
+	s.EmailBackend = strings.ToLower(strings.TrimSpace(s.EmailBackend))
+	if s.EmailPort == 0 {
+		s.EmailPort = 25
+	}
+	if s.EmailPort < 1 || s.EmailPort > 65535 {
+		return errs.ImproperlyConfigured("EmailPort %d is out of range", s.EmailPort)
+	}
+	if s.EmailTimeout <= 0 {
+		s.EmailTimeout = 10 * time.Second
+	}
+	if s.DefaultFromEmail == "" {
+		s.DefaultFromEmail = "webmaster@localhost"
 	}
 	if s.Debug && len(s.AllowedHosts) == 0 {
 		s.AllowedHosts = []string{"localhost", "127.0.0.1", "[::1]"}

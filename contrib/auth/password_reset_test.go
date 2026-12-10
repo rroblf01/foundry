@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rroblf01/foundry/email"
 	"github.com/rroblf01/foundry/errs"
 	"github.com/rroblf01/foundry/orm"
 	"github.com/rroblf01/foundry/web"
@@ -200,5 +201,56 @@ func TestPasswordResetViews(t *testing.T) {
 	PasswordResetConfirmView(invalidRecorder, &web.Request{Request: invalid, Params: map[string]string{"uid": "bad", "token": "bad"}})
 	if invalidRecorder.Code != http.StatusOK || !strings.Contains(invalidRecorder.Body.String(), "invalid or has expired") {
 		t.Fatalf("invalid link = %d %q", invalidRecorder.Code, invalidRecorder.Body.String())
+	}
+}
+
+func TestSendPasswordResetEmail(t *testing.T) {
+	_, ctx := setup(t)
+	user, err := CreateUser(ctx, "mailer", "mailer@example.com", "OldPass123!")
+	if err != nil {
+		t.Fatal(err)
+	}
+	outbox := &email.LocmemBackend{}
+	previousBackend := email.DefaultBackend
+	email.SetBackend(outbox)
+	t.Cleanup(func() { email.SetBackend(previousBackend) })
+
+	if PasswordResetNotifier == nil {
+		t.Fatal("default PasswordResetNotifier is nil")
+	}
+	link := "https://example.com/accounts/reset/uid/token/"
+	if err := SendPasswordResetEmail(ctx, user, link); err != nil {
+		t.Fatalf("send: %v", err)
+	}
+	messages := outbox.Messages()
+	if len(messages) != 1 {
+		t.Fatalf("outbox = %d", len(messages))
+	}
+	message := messages[0]
+	if len(message.To) != 1 || message.To[0] != "mailer@example.com" {
+		t.Errorf("To = %v", message.To)
+	}
+	if message.Subject != PasswordResetEmailSubject {
+		t.Errorf("Subject = %q", message.Subject)
+	}
+	if !strings.Contains(message.Text, link) {
+		t.Errorf("body does not contain the reset link:\n%s", message.Text)
+	}
+	if message.From == "" {
+		t.Error("missing default From")
+	}
+
+	// The view uses the notifier by default.
+	outbox.Clear()
+	form := url.Values{"email": {"mailer@example.com"}}
+	request := httptest.NewRequest(http.MethodPost, PasswordResetURL, strings.NewReader(form.Encode()))
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	recorder := httptest.NewRecorder()
+	PasswordResetView(recorder, &web.Request{Request: request})
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("view status = %d", recorder.Code)
+	}
+	if len(outbox.Messages()) != 1 {
+		t.Fatalf("default notifier did not send a message: %d", len(outbox.Messages()))
 	}
 }

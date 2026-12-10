@@ -32,6 +32,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Templates: inheritance, tags, filters, autoescape and loaders
 - [x] URLs, views, shortcuts, generic views, error pages and static serving
 - [x] Forms and ModelForm, CSRF, database/cookie sessions and messages
+- [x] Email: message encoding, console/SMTP/locmem backends and templated sending
 - [x] Authentication: user/group/permission models, PBKDF2 hashers, login/logout, createsuperuser and LoginRequired
 - [x] Password validators and signed, expiring password reset links/views
 - [x] Admin: dashboard, changelist, forms, inlines, actions and permissions

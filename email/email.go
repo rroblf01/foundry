@@ -1,0 +1,235 @@
+// Package email implements Django-style outgoing mail: message encoding,
+// console, SMTP and in-memory backends, and templated sending.
+package email
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"mime"
+	"mime/multipart"
+	"mime/quotedprintable"
+	"net/mail"
+	"net/textproto"
+	"sort"
+	"strings"
+	"time"
+)
+
+// DefaultFromEmail is used when a message does not set From.
+var DefaultFromEmail = "webmaster@localhost"
+
+// Message is an outgoing email.
+type Message struct {
+	From    string
+	To      []string
+	Cc      []string
+	Bcc     []string
+	Subject string
+	Text    string
+	HTML    string
+	Headers map[string]string
+}
+
+// Validate checks that the message has a sender and at least one recipient.
+func (m *Message) Validate() error {
+	if m == nil {
+		return errors.New("email: message is nil")
+	}
+	if strings.TrimSpace(m.From) == "" {
+		return errors.New("email: From is required")
+	}
+	if _, err := mail.ParseAddress(m.From); err != nil {
+		return fmt.Errorf("email: invalid From address: %w", err)
+	}
+	if len(m.Recipients()) == 0 {
+		return errors.New("email: at least one recipient is required")
+	}
+	if m.Text == "" && m.HTML == "" {
+		return errors.New("email: message has no body")
+	}
+	for header, value := range m.Headers {
+		if strings.ContainsAny(header, "\r\n:") || strings.ContainsAny(value, "\r\n") {
+			return fmt.Errorf("email: invalid header %q", header)
+		}
+	}
+	return nil
+}
+
+// Recipients returns every envelope recipient (To, Cc and Bcc), de-duplicated.
+func (m *Message) Recipients() []string {
+	seen := make(map[string]bool)
+	var out []string
+	for _, group := range [][]string{m.To, m.Cc, m.Bcc} {
+		for _, address := range group {
+			address = strings.TrimSpace(address)
+			if address == "" || seen[strings.ToLower(address)] {
+				continue
+			}
+			seen[strings.ToLower(address)] = true
+			out = append(out, address)
+		}
+	}
+	return out
+}
+
+// Encode renders the message as RFC 5322 bytes. Bcc is never written to the
+// headers.
+func (m *Message) Encode() ([]byte, error) {
+	if err := m.Validate(); err != nil {
+		return nil, err
+	}
+	from, err := mail.ParseAddress(m.From)
+	if err != nil {
+		return nil, fmt.Errorf("email: invalid From address: %w", err)
+	}
+	to, err := formatAddresses(append(append([]string(nil), m.To...), m.Cc...))
+	if err != nil {
+		return nil, err
+	}
+	for _, address := range append(append([]string(nil), m.To...), m.Cc...) {
+		if _, err := mail.ParseAddress(address); err != nil {
+			return nil, fmt.Errorf("email: invalid recipient %q: %w", address, err)
+		}
+	}
+	for _, address := range m.Bcc {
+		if _, err := mail.ParseAddress(address); err != nil {
+			return nil, fmt.Errorf("email: invalid recipient %q: %w", address, err)
+		}
+	}
+
+	var buffer bytes.Buffer
+	writeHeader(&buffer, "From", renderAddress(from))
+	if len(to) == 0 {
+		writeHeader(&buffer, "To", "undisclosed-recipients:;")
+	} else {
+		writeHeader(&buffer, "To", to)
+	}
+	writeHeader(&buffer, "Subject", encodeSubject(m.Subject))
+	writeHeader(&buffer, "Date", time.Now().Format(time.RFC1123Z))
+	writeHeader(&buffer, "MIME-Version", "1.0")
+
+	headers := make([]string, 0, len(m.Headers))
+	for header := range m.Headers {
+		headers = append(headers, header)
+	}
+	sort.Strings(headers)
+	for _, header := range headers {
+		writeHeader(&buffer, header, m.Headers[header])
+	}
+
+	switch {
+	case m.Text != "" && m.HTML != "":
+		if err := writeAlternative(&buffer, m.Text, m.HTML); err != nil {
+			return nil, err
+		}
+	case m.HTML != "":
+		writeHeader(&buffer, "Content-Type", `text/html; charset="utf-8"`)
+		writeHeader(&buffer, "Content-Transfer-Encoding", "quoted-printable")
+		buffer.WriteString("\r\n")
+		if err := writeQuotedPrintable(&buffer, m.HTML); err != nil {
+			return nil, err
+		}
+	default:
+		writeHeader(&buffer, "Content-Type", `text/plain; charset="utf-8"`)
+		writeHeader(&buffer, "Content-Transfer-Encoding", "quoted-printable")
+		buffer.WriteString("\r\n")
+		if err := writeQuotedPrintable(&buffer, m.Text); err != nil {
+			return nil, err
+		}
+	}
+	return buffer.Bytes(), nil
+}
+
+// Sender returns the bare envelope sender address.
+func (m *Message) Sender() (string, error) {
+	address, err := mail.ParseAddress(m.From)
+	if err != nil {
+		return "", fmt.Errorf("email: invalid From address: %w", err)
+	}
+	return address.Address, nil
+}
+
+func writeAlternative(buffer *bytes.Buffer, text, html string) error {
+	writer := multipart.NewWriter(buffer)
+	writeHeader(buffer, "Content-Type", `multipart/alternative; boundary="`+writer.Boundary()+`"`)
+	buffer.WriteString("\r\n")
+	if err := writePart(writer, `text/plain; charset="utf-8"`, text); err != nil {
+		return err
+	}
+	if err := writePart(writer, `text/html; charset="utf-8"`, html); err != nil {
+		return err
+	}
+	return writer.Close()
+}
+
+func writePart(writer *multipart.Writer, contentType, body string) error {
+	header := textproto.MIMEHeader{}
+	header.Set("Content-Type", contentType)
+	header.Set("Content-Transfer-Encoding", "quoted-printable")
+	part, err := writer.CreatePart(header)
+	if err != nil {
+		return err
+	}
+	return writeQuotedPrintable(part, body)
+}
+
+type stringWriter interface {
+	Write([]byte) (int, error)
+}
+
+func writeQuotedPrintable(writer stringWriter, body string) error {
+	quoted := quotedprintable.NewWriter(writer)
+	if _, err := quoted.Write([]byte(body)); err != nil {
+		return err
+	}
+	return quoted.Close()
+}
+
+func writeHeader(buffer *bytes.Buffer, name, value string) {
+	buffer.WriteString(name)
+	buffer.WriteString(": ")
+	buffer.WriteString(strings.ReplaceAll(value, "\n", " "))
+	buffer.WriteString("\r\n")
+}
+
+func formatAddresses(addresses []string) (string, error) {
+	formatted := make([]string, 0, len(addresses))
+	for _, raw := range addresses {
+		raw = strings.TrimSpace(raw)
+		if raw == "" {
+			continue
+		}
+		address, err := mail.ParseAddress(raw)
+		if err != nil {
+			return "", fmt.Errorf("email: invalid recipient %q: %w", raw, err)
+		}
+		formatted = append(formatted, renderAddress(address))
+	}
+	return strings.Join(formatted, ", "), nil
+}
+
+func renderAddress(address *mail.Address) string {
+	if address == nil {
+		return ""
+	}
+	if address.Name == "" {
+		return address.Address
+	}
+	return address.String()
+}
+
+func encodeSubject(subject string) string {
+	subject = strings.ReplaceAll(strings.ReplaceAll(subject, "\r", " "), "\n", " ")
+	ascii := true
+	for i := 0; i < len(subject); i++ {
+		if subject[i] < 0x20 || subject[i] > 0x7e {
+			ascii = false
+			break
+		}
+	}
+	if ascii {
+		return subject
+	}
+	return mime.QEncoding.Encode("utf-8", subject)
+}

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add the `email` package: RFC 5322 encoding with multipart text/HTML,
+  console, SMTP (STARTTLS/implicit TLS/PLAIN auth) and in-memory backends, and
+  templated sending through Foundry's template engine.
+- Wire password reset to email: `SendPasswordResetEmail` is the default
+  `PasswordResetNotifier`, and email settings live in `conf.Settings`.
 - Add Django-style password validators (`MinimumLength`, `CommonPassword`,
   `NumericPassword`, `UserAttributeSimilarity`), `ValidatePassword`,
   `SetPasswordValidated` and `CreateUserValidated`.

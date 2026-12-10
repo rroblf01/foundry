@@ -40,8 +40,9 @@ var (
 // nil, PasswordResetView still shows the generic confirmation page.
 type PasswordResetNotifierHook func(ctx context.Context, user *User, resetURL string) error
 
-// PasswordResetNotifier is called after a reset link is generated.
-var PasswordResetNotifier PasswordResetNotifierHook
+// PasswordResetNotifier is called after a reset link is generated. It defaults
+// to SendPasswordResetEmail, which uses the configured email backend.
+var PasswordResetNotifier PasswordResetNotifierHook = SendPasswordResetEmail
 
 var passwordResetSecretOverride string
 
