@@ -23,6 +23,9 @@ func (db *DB) insertRows(table string, columnNames []string, tuples [][]any) (in
 	if err != nil {
 		return 0, err
 	}
+	if err := db.ensureUniqueIndexes(table); err != nil {
+		return 0, err
+	}
 	ipk := findIntPrimaryKey(columns)
 	indexByName := make(map[string]int, len(columns))
 	for i, column := range columns {
@@ -111,6 +114,9 @@ func (db *DB) insertRows(table string, columnNames []string, tuples [][]any) (in
 func (db *DB) updateRows(table string, sets []assignment, where func(rowid int64, values []any) (bool, error), args []any) (int64, error) {
 	columns, err := db.Columns(table)
 	if err != nil {
+		return 0, err
+	}
+	if err := db.ensureUniqueIndexes(table); err != nil {
 		return 0, err
 	}
 	ipk := findIntPrimaryKey(columns)

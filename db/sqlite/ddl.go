@@ -71,6 +71,87 @@ func (db *DB) createTable(name string, columns []Column, primaryKey []string, un
 	return db.createUniqueIndexes(name, columns, uniques)
 }
 
+func (db *DB) ensureUniqueIndexes(table string) error {
+	entry, ok := db.Table(table)
+	if !ok {
+		return nil
+	}
+	parsed, err := parseSQL(entry.SQL)
+	if err == nil {
+		statement, ok := parsed.(*createTableStmt)
+		if ok && hasUniqueConstraints(statement) {
+			if len(statement.primaryKey) > 0 || hasNonIntegerColumnPrimaryKey(statement.columns) {
+				// SQLite also uses autoindexes for non-rowid primary keys;
+				// repairing UNIQUE would require maintaining those too.
+				return nil
+			}
+			autoindexes, err := db.autoindexes(table)
+			if err != nil {
+				return err
+			}
+			if len(autoindexes) > 0 {
+				for _, name := range autoindexes {
+					if err := db.dropIndex(name); err != nil {
+						return err
+					}
+				}
+				if err := db.setTableSQL(table, sanitizedCreateTable(table, statement.columns, statement.primaryKey)); err != nil {
+					return err
+				}
+			}
+			return db.createUniqueIndexes(table, statement.columns, statement.uniques)
+		}
+	}
+	columns, err := db.Columns(table)
+	if err != nil {
+		return err
+	}
+	return db.createUniqueIndexes(table, columns, nil)
+}
+
+func hasNonIntegerColumnPrimaryKey(columns []Column) bool {
+	for _, column := range columns {
+		if column.PrimaryKey && !isIntegerDecl(column.DeclType) {
+			return true
+		}
+	}
+	return false
+}
+
+func hasUniqueConstraints(statement *createTableStmt) bool {
+	if len(statement.uniques) > 0 {
+		return true
+	}
+	for _, column := range statement.columns {
+		if column.Unique {
+			return true
+		}
+	}
+	return false
+}
+
+func (db *DB) autoindexes(table string) ([]string, error) {
+	rows, err := db.schemaRows()
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	for _, row := range rows {
+		if len(row.values) < 5 {
+			continue
+		}
+		entryType, _ := row.values[0].(string)
+		tblName, _ := row.values[2].(string)
+		sql, _ := row.values[4].(string)
+		if entryType == "index" && tblName == table && sql == "" {
+			if name, ok := row.values[1].(string); ok {
+				names = append(names, name)
+			}
+		}
+	}
+	return names, nil
+}
+
 func (db *DB) createUniqueIndexes(table string, columns []Column, uniques [][]string) error {
 	seen := make(map[string]bool)
 	create := func(name string, group []string) error {

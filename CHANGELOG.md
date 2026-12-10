@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Repair external SQLite `UNIQUE` constraints by creating explicit unique
+  indexes and removing stale autoindexes for rowid tables.
+- Make integer `AlterPrimaryKey` changes safe: materialize old rowid values and
+  rekey rows when the new integer key becomes the rowid alias.
+- Add `docs/parity_audit.md`, a concrete inventory of implemented and missing
+  Django-core features.
 - Preserve SQLite `UNIQUE` column and table constraints as real unique
   indexes when creating or rewriting tables; rename/drop maintain the indexes.
 - Add natural keys to fixtures: `Meta.NaturalKey`, `--natural-foreign`,

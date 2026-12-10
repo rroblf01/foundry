@@ -1,0 +1,159 @@
+# Foundry / Django core parity audit
+
+Audit date: 2026-12-10. Method: package and public-API review, management
+command inventory, migration-operation inventory and the test suite
+(`go test ./...`, PostgreSQL integration with `TEST_DATABASE_URL`).
+
+Status: **partial**. Django core is not claimed complete. The matrix below
+records what exists and every known missing or divergent area.
+
+## Models and fields
+
+Implemented: automatic and custom/composite primary keys, `AutoField`,
+`BigAutoField`, `CharField`, `TextField`, `SlugField`, `EmailField`,
+`URLField`, integer variants, `DecimalField`, `FloatField`, `BooleanField`,
+date/time fields, `UUIDField`, `JSONField`, `BinaryField`, `FileField`,
+`ImageField`, `ForeignKey`, `OneToOne`, `ManyToMany`, `Meta.TableName`,
+`Ordering`, `UniqueTogether`, `Indexes`, `PrimaryKey`, `NaturalKey`, defaults,
+`auto_now`, `auto_now_add`, relations and cascades.
+
+Missing/divergent: `DurationField`, `GenericIPAddressField`, `IPAddressField`,
+`FilePathField`; field choices/`get_choices`; field validators; `db_default`;
+`verbose_name`/`help_text` on fields; `editable`; `unique_for_date/month/year`;
+`db_index` beyond the current `index` shorthand; abstract/proxy models and model
+inheritance; `Meta.constraints` (CheckConstraint/UniqueConstraint),
+`permissions`/`default_permissions`, `get_latest_by`, `order_with_respect_to`,
+`managed`, `db_tablespace`; custom managers and model methods beyond the
+embedded API.
+
+## ORM
+
+Implemented: `Create`, `Save`, `Delete`, `RefreshFromDB`, `All`, `First`,
+`Last`, `Get`, `Filter`, `Exclude`, `FilterQ`, `OrderBy`, `Limit`, `Offset`,
+`Distinct`, `Only`, `Values`, `ValuesList`, `Count`, `Exists`, `Update`,
+`Delete`, `GroupBy`, `Annotate`, `Aggregate`, `SelectRelated`,
+`PrefetchRelated`, `Using`, `GetOrCreate`, `UpdateOrCreate`, `InBulk`,
+`BulkUpdate`, `Latest`, `Earliest`, transactions/`Atomic`, raw SQL and
+QLookups for exact/in/isnull/comparisons/contains/starts/ends and selected
+related traversal.
+
+Missing/divergent: `select_for_update`, `defer`, `iterator`, `dates`,
+`datetimes`, `Subquery`/`OuterRef`, `Case`/`When`, `Cast`, `Coalesce`, general
+`Func`, window functions, `Trunc`, `regex`/`iregex`, date-part lookups;
+`InBulk` only supports integer `int64` keys; custom/composite-key managers are
+not available through `InBulk`; reverse relation managers are limited;
+`select_related` does not support nested paths; M2M through/custom join models
+are not supported; database-level unique constraints are still ORM-enforced on
+SQLite; expression/update coverage is narrower than Django.
+
+## Migrations
+
+Implemented: `CreateModel`, `DeleteModel`, `AddField`, `RemoveField`,
+`AlterField`, `RenameModel`, `RenameField`, `CreateIndex`, `DeleteIndex`,
+`AlterUniqueTogether`, `AlterPrimaryKey`, `RunSQL`, autodetection, code
+generation, recorder, `makemigrations`, `migrate`, `showmigrations`,
+`sqlmigrate`, PostgreSQL/SQLite execution.
+
+Missing/divergent: `RunPython`, `SeparateDatabaseAndState`,
+`AddConstraint`/`RemoveConstraint`, `AddIndex`/`RemoveIndex`/`RenameIndex`,
+`AlterModelOptions`, `AlterModelTable`, `AlterOrderWithRespectTo`;
+`makemigrations --merge/--empty`; migration squashing; per-migration atomic
+controls; full dependency graph/conflict detection; `AlterField` does not
+update every possible database constraint/default on SQLite.
+
+## Admin
+
+Implemented: dashboard, changelist, search/filter/order/pagination, add/change/
+delete forms, permissions, actions, read-only/editable inlines, object history,
+bulk-action history, `LogEntry`, multipart/file upload forms and a default
+`delete_selected` action.
+
+Missing/divergent: `fieldsets`, `fields`/`exclude`/`readonly_fields`, custom
+admin forms and form fields, `list_editable`, `list_select_related`, date
+hierarchy, autocomplete/raw-id fields, inline permission/custom inlines,
+history diff display, recent-actions dashboard, admin CSS/JS and localization,
+custom `AdminSite` behavior, bulk-action confirmation pages.
+
+## Auth
+
+Implemented: `User`/`Group`/`Permission`, PBKDF2 hashers, login/logout,
+session authentication, permissions, `createsuperuser`, password reset and
+validators, `LoginRequired`/`PermissionRequired`, email notification hook.
+
+Missing/divergent: password change view; email/login backends and custom
+authentication backends; automatic permission/content-type creation signals;
+session auth hash invalidation; user managers (`create_user`/`create_superuser`
+methods); custom user models; password-reset templates/localization and
+rate-limiting; `last_login` update semantics beyond the basic path; auth
+signals/groups management UI.
+
+## Forms
+
+Implemented: declarative fields, validation, rendering, `ModelForm`,
+formsets/model formsets, management form, add/delete, multipart uploads,
+`FileField`/`ImageField`, file storage, admin multipart binding and enctype.
+
+Missing/divergent: `ModelChoiceField`/`ModelMultipleChoiceField`, inline
+formsets and nested formsets, widgets/attrs/media, `has_changed`, localized
+validation, `save_m2m`, file validation by extension/size, image dimensions,
+custom `upload_to` per field, form field `disabled`/`initial` semantics beyond
+the current subset.
+
+## Email
+
+Implemented: RFC 5322 encoding, text/HTML multipart, quoted-printable,
+console/SMTP/locmem backends, STARTTLS/implicit TLS/PLAIN auth, templated
+sending, password-reset integration and settings.
+
+Missing/divergent: attachments, custom MIME headers validation beyond the
+current set, async/queued delivery, `fail_silently`, SMTP connection reuse,
+message IDs/`Reply-To` convenience APIs, localized templates.
+
+## Cache
+
+Implemented: locmem, versioned/prefixed keys, expiration, `Get`, `Set`, `Add`,
+`Delete`, bulk operations, `Touch`, `Has`, `GetOrSet`, `MaxEntries`, settings.
+
+Missing/divergent: file/database/memcached/redis backends, `incr`/`decr`,
+cache key warnings, per-key tags/namespaces, cache middleware, session cache
+backend.
+
+## Management commands
+
+Implemented: `check`, `collectstatic`, `createsuperuser`, `dumpdata`, `help`,
+`loaddata`, `makemigrations`, `migrate`, `runserver`, `shell`,
+`showmigrations`, `sqlmigrate`, `version`.
+
+Missing/divergent: `test`, `testserver`, `inspectdb`, `dbshell`,
+`changepassword`, `clearsessions`, `sqlsequencereset`, `makemessages`,
+`compilemessages`, `remove_stale_contenttypes`; `check --deploy`; full command
+option parity.
+
+## Backends and HTTP
+
+Implemented: PostgreSQL wire protocol/SCRAM/pooling/transactions; native SQLite
+pager/B-tree/overflow/journal/freelist/IR SELECT/writes/indexes; HTTP router,
+views, static server, sessions, CSRF, test client.
+
+Missing/divergent: SQLite `WITHOUT ROWID`, FTS, window functions and full
+constraint preservation for external schemas with non-rowid primary keys;
+PostgreSQL `COPY`, prepared-statement cache controls and full type coverage;
+production server/TLS/static serving; `ASGI`/streaming parity; some SQL
+functions/window/date operations.
+
+## Security, i18n and testing
+
+Implemented: password hashing, CSRF, session cookies, permission checks,
+safe redirects, system checks, test client.
+
+Missing/divergent: security middleware (HSTS, SSL redirect, clickjacking,
+content sniffing), password/session rotation on reset/login, i18n/l10n,
+timezone-aware formatting beyond the current UTC path, Django-style
+`TestCase`/fixtures, request/response middleware parity.
+
+## Recently closed gaps
+
+- SQLite external `UNIQUE` repair: explicit unique indexes are created for
+  tables created by other tools, with autoindex cleanup for rowid tables.
+- Safe `INTEGER` primary-key changes: old rowid values are materialized and
+  new integer keys rekey rows instead of silently aliasing rowids.

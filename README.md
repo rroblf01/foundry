@@ -40,6 +40,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Static file finders and `collectstatic` with first-finder collision handling
 - [x] JSON `dumpdata`/`loaddata` with filters, natural keys, relations, M2M, sequence resets and transactions
 - [x] `AlterPrimaryKey` migrations and SQLite NULL/DEFAULT/UNIQUE preservation on rewrites
+- [x] Concrete Django-core parity audit in `docs/parity_audit.md`
 - [x] Authentication: user/group/permission models, PBKDF2 hashers, login/logout, createsuperuser and LoginRequired
 - [x] Password validators and signed, expiring password reset links/views
 - [x] Admin: dashboard, changelist, forms, editable inlines, object and bulk-action history, actions and permissions

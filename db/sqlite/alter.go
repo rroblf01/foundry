@@ -307,6 +307,51 @@ func (db *DB) alterPrimaryKey(table string, names []string) error {
 		}
 		seen[key] = true
 	}
+	oldIPK := findIntPrimaryKey(columns)
+	newIPK := -1
+	if len(names) == 1 {
+		index := findColumn(columns, names[0])
+		if index >= 0 && isIntegerDecl(columns[index].DeclType) {
+			newIPK = index
+		}
+	}
+	rows, err := db.loadRawRows(table)
+	if err != nil {
+		return err
+	}
+	// Materialize an old rowid alias before it becomes an ordinary column.
+	if oldIPK >= 0 {
+		for i := range rows {
+			if oldIPK < len(rows[i].values) && rows[i].values[oldIPK] == nil {
+				rows[i].values[oldIPK] = rows[i].rowid
+			}
+		}
+	}
+	// Rekey rows when the new key aliases rowid, preserving the values of the
+	// selected column as the new row identities.
+	if newIPK >= 0 {
+		used := make(map[int64]bool, len(rows))
+		for i := range rows {
+			var raw any
+			if newIPK < len(rows[i].values) {
+				raw = rows[i].values[newIPK]
+			}
+			if raw == nil {
+				raw = rows[i].rowid
+			}
+			id, ok := indexID(raw)
+			if !ok || id <= 0 {
+				return fmt.Errorf("%w: cannot use %s.%s as an integer primary key",
+					ErrConstraint, table, columns[newIPK].Name)
+			}
+			if used[id] {
+				return fmt.Errorf("%w: duplicate primary key value %d", ErrConstraint, id)
+			}
+			used[id] = true
+			rows[i].rowid = id
+			rows[i].values[newIPK] = nil
+		}
+	}
 	for i := range columns {
 		columns[i].PrimaryKey = len(names) == 1 && strings.EqualFold(columns[i].Name, names[0])
 	}
@@ -314,7 +359,23 @@ func (db *DB) alterPrimaryKey(table string, names []string) error {
 	if len(names) > 1 {
 		tableKey = append([]string(nil), names...)
 	}
-	return db.setTableSQL(table, sanitizedCreateTable(table, columns, tableKey))
+	if err := db.setTableSQL(table, sanitizedCreateTable(table, columns, tableKey)); err != nil {
+		return err
+	}
+	if oldIPK >= 0 || newIPK >= 0 {
+		root, err := db.tableRoot(table)
+		if err != nil {
+			return err
+		}
+		if err := db.rebuildTable(root, rows); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func isIntegerDecl(declType string) bool {
+	return strings.Contains(strings.ToUpper(declType), "INT")
 }
 
 func (db *DB) alterColumnReference(table, column, targetTable, targetColumn, onDelete string) error {
