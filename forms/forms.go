@@ -606,6 +606,14 @@ func (f *Form) Values(name string) []string {
 		return append([]string(nil), f.values[name]...)
 	}
 	if field := f.field(name); field != nil && field.Initial != nil {
+		value := reflect.ValueOf(field.Initial)
+		if value.Kind() == reflect.Slice || value.Kind() == reflect.Array {
+			values := make([]string, 0, value.Len())
+			for i := 0; i < value.Len(); i++ {
+				values = append(values, fmt.Sprint(value.Index(i).Interface()))
+			}
+			return values
+		}
 		return []string{fmt.Sprint(field.Initial)}
 	}
 	return nil

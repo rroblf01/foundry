@@ -109,6 +109,7 @@ type adminForm interface {
 	Fields() []*forms.Field
 	AsDiv() string
 	SetInitial(map[string]any)
+	SetInitialModel(ctx context.Context, model any) error
 	SaveNew(ctx context.Context) (any, error)
 	SaveExisting(ctx context.Context, model any) error
 }
@@ -130,6 +131,9 @@ func (m *modelForm[T]) Fields() []*forms.Field { return m.inner.Fields() }
 func (m *modelForm[T]) AsDiv() string          { return m.inner.AsDiv() }
 func (m *modelForm[T]) SetInitial(values map[string]any) {
 	m.inner.SetInitial(values)
+}
+func (m *modelForm[T]) SetInitialModel(ctx context.Context, model any) error {
+	return m.inner.SetInitialModel(ctx, model)
 }
 func (m *modelForm[T]) SaveNew(ctx context.Context) (any, error) {
 	model := new(T)

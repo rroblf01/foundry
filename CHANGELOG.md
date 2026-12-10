@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Load initial many-to-many selections in `ModelForm` and admin edit forms
+  via `SetInitialModel`, so saving unchanged relations preserves them.
 - Integrate `ModelChoiceField` with ModelForm ForeignKey/OneToOne fields,
   assign selected relations on save, include many-to-many fields and add
   `SaveM2M` with replace semantics.

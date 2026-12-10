@@ -95,8 +95,8 @@ Implemented: declarative fields, validation, rendering, `ModelForm`,
 formsets/model formsets, management form, add/delete, multipart uploads,
 `FileField`/`ImageField`, file storage, admin multipart binding and enctype,
 plus `ModelChoiceField` and `ModelMultipleChoiceField` with queryset binding,
-validation, rendering and custom labels; ModelForm FK/OneToOne integration
-and M2M `save_m2m`.
+validation, rendering and custom labels; ModelForm FK/OneToOne integration,
+M2M `save_m2m` and initial M2M loading for edit forms.
 
 Missing/divergent: inline/nested formsets, widgets/attrs/media, `has_changed`,
 localized validation, file validation by extension/size, image dimensions,
@@ -173,5 +173,6 @@ timezone-aware formatting beyond the current UTC path, Django-style
   queryset binding, model-label rendering, required/invalid validation and
   multiple values.
 - ModelForm now maps ForeignKey/OneToOne to ModelChoiceField, assigns the
-  selected relation, includes ManyToMany fields and saves them through
-  `SaveM2M`.
+  selected relation, includes ManyToMany fields, saves them through `SaveM2M`
+  and loads initial M2M selections for edit forms; the admin uses the same
+  initial loading.

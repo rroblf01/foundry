@@ -323,6 +323,10 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 		form.SetInitial(values)
 		beforeValues = values
 	}
+	if err := form.SetInitialModel(r.Context(), object); err != nil {
+		web.ServerError(w, r, err)
+		return
+	}
 	if r.Method == http.MethodPost {
 		if err := form.BindRequest(r.Request); err != nil {
 			web.BadRequest(w, r, "Could not read the form.")

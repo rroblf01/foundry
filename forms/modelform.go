@@ -19,6 +19,7 @@ type ModelForm[T any] struct {
 
 	relationTargets map[string]*orm.Ops
 	m2mFields       map[string]bool
+	m2mTargets      map[string]*orm.Ops
 
 	// Storage receives uploaded files. When nil, files.DefaultStorage is
 	// used.
@@ -46,6 +47,7 @@ func NewModelForm[T any](include ...string) (*ModelForm[T], error) {
 	var fields []*Field
 	relations := make(map[string]*orm.Ops)
 	m2m := make(map[string]bool)
+	m2mTargets := make(map[string]*orm.Ops)
 	for _, schemaField := range schema.Fields {
 		if schemaField.PrimaryKey || schemaField.Auto || schemaField.AutoNowAdd || schemaField.AutoNow {
 			continue
@@ -84,10 +86,11 @@ func NewModelForm[T any](include ...string) (*ModelForm[T], error) {
 		field := ModelMultipleChoiceField(relation.Name, target, Label(relation.Name))
 		fields = append(fields, field)
 		m2m[relation.Name] = true
+		m2mTargets[relation.Name] = target
 	}
 	return &ModelForm[T]{
 		Form: New(fields...), schema: schema,
-		relationTargets: relations, m2mFields: m2m,
+		relationTargets: relations, m2mFields: m2m, m2mTargets: m2mTargets,
 	}, nil
 }
 
@@ -194,6 +197,99 @@ func (f *ModelForm[T]) Save(ctx context.Context, model *T) error {
 		return err
 	}
 	return f.SaveM2M(ctx, model)
+}
+
+// SetInitialModel loads FK and M2M initial values from a model instance. Admin
+// edit forms use it so unmodified relations are not lost.
+func (f *ModelForm[T]) SetInitialModel(ctx context.Context, model any) error {
+	typed, ok := model.(*T)
+	if !ok {
+		return errs.ImproperlyConfigured("forms: unexpected model type %T", model)
+	}
+	value := reflect.ValueOf(typed).Elem()
+	for name := range f.relationTargets {
+		target := value.FieldByName(name)
+		if !target.IsValid() {
+			continue
+		}
+		key := target.FieldByName("Key")
+		if key.IsValid() && key.Kind() == reflect.Interface && !key.IsNil() {
+			f.field(name).Initial = key.Interface()
+			continue
+		}
+		id := target.FieldByName("ID")
+		if id.IsValid() && id.Int() != 0 {
+			f.field(name).Initial = id.Int()
+		}
+	}
+	for name := range f.m2mFields {
+		target := value.FieldByName(name)
+		if !target.IsValid() || !target.CanAddr() {
+			continue
+		}
+		method := target.Addr().MethodByName("All")
+		if !method.IsValid() {
+			continue
+		}
+		result := method.Call([]reflect.Value{reflect.ValueOf(ctx)})
+		if len(result) != 2 || !result[1].IsNil() || result[0].Kind() != reflect.Slice {
+			continue
+		}
+		targetOps := f.m2mTargets[name]
+		if targetOps == nil {
+			continue
+		}
+		ids := make([]string, 0, result[0].Len())
+		for i := 0; i < result[0].Len(); i++ {
+			item := result[0].Index(i)
+			if item.Kind() == reflect.Pointer {
+				if item.IsNil() {
+					continue
+				}
+				item = item.Elem()
+			}
+			key := modelPrimaryKey(item, targetOps)
+			if key != nil {
+				ids = append(ids, fmt.Sprint(key))
+			}
+		}
+		f.field(name).Initial = ids
+	}
+	return nil
+}
+
+func modelPrimaryKey(value reflect.Value, ops *orm.Ops) any {
+	if value.Kind() == reflect.Pointer {
+		if value.IsNil() {
+			return nil
+		}
+		value = value.Elem()
+	}
+	var fields []orm.SchemaField
+	if len(ops.Schema.PrimaryKey) > 0 {
+		for _, column := range ops.Schema.PrimaryKey {
+			for _, field := range ops.Schema.Fields {
+				if field.Column == column {
+					fields = append(fields, field)
+					break
+				}
+			}
+		}
+	} else {
+		for _, field := range ops.Schema.Fields {
+			if field.PrimaryKey {
+				fields = append(fields, field)
+			}
+		}
+	}
+	if len(fields) != 1 {
+		return nil
+	}
+	target := value.FieldByName(fields[0].Name)
+	if !target.IsValid() {
+		return nil
+	}
+	return target.Interface()
 }
 
 // SaveM2M replaces the selected many-to-many values on model. Save calls it

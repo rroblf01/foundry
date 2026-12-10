@@ -204,6 +204,37 @@ func TestModelFormRelationsAndM2M(t *testing.T) {
 		!strings.Contains(html, `selected`) {
 		t.Fatalf("rendered relation fields = %s", html)
 	}
+
+	edit, err := NewModelForm[choicePost]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := edit.SetInitialModel(ctx, post); err != nil {
+		t.Fatal(err)
+	}
+	initialTags := edit.Values("Tags")
+	if len(initialTags) != 2 || initialTags[0] != fmt.Sprint(tags[0].ID) {
+		t.Fatalf("initial tags = %v", initialTags)
+	}
+	editHTML := edit.AsDiv()
+	if !strings.Contains(editHTML, `value="`+fmt.Sprint(tags[0].ID)+`" selected`) {
+		t.Fatalf("initial M2M not selected: %s", editHTML)
+	}
+	edit.Bind(url.Values{
+		"Title":  {"Updated"},
+		"Author": {fmt.Sprint(author.ID)},
+		"Tags":   initialTags,
+	})
+	if !edit.IsValid() {
+		t.Fatalf("edit errors = %v", edit.Errors())
+	}
+	if err := edit.Save(ctx, post); err != nil {
+		t.Fatalf("edit save: %v", err)
+	}
+	preserved, err := post.Tags.All(ctx)
+	if err != nil || len(preserved) != 2 {
+		t.Fatalf("tags after edit = %+v, %v", preserved, err)
+	}
 }
 
 func TestModelFormRelationsAndM2MPostgres(t *testing.T) {
@@ -271,5 +302,15 @@ func TestModelFormRelationsAndM2MPostgres(t *testing.T) {
 	loaded, err := post.Tags.All(ctx)
 	if err != nil || len(loaded) != 1 || loaded[0].ID != tag.ID {
 		t.Fatalf("tags = %+v, %v", loaded, err)
+	}
+	edit, err := NewModelForm[choicePost]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := edit.SetInitialModel(ctx, post); err != nil {
+		t.Fatal(err)
+	}
+	if values := edit.Values("Tags"); len(values) != 1 || values[0] != fmt.Sprint(tag.ID) {
+		t.Fatalf("postgres initial tags = %v", values)
 	}
 }
