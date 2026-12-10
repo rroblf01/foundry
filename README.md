@@ -20,7 +20,7 @@ Foundry is under active development. The public API is not frozen yet.
 
 - [x] Bootstrap: module, license, CI, zero-dependency guard
 - [x] Core: settings, app registry, management commands
-- [ ] PostgreSQL driver (wire protocol)
+- [x] PostgreSQL driver (wire protocol, SCRAM, pool, transactions)
 - [ ] Query IR and SQL compiler
 - [ ] ORM: models, fields, querysets, lookups
 - [ ] SQLite engine

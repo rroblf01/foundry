@@ -1,0 +1,581 @@
+package postgres
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"time"
+
+	"github.com/rroblf01/foundry/db"
+)
+
+// Backend message types.
+const (
+	msgAuthentication  = 'R'
+	msgBackendKeyData  = 'K'
+	msgParameterStatus = 'S'
+	msgReadyForQuery   = 'Z'
+	msgErrorResponse   = 'E'
+	msgNoticeResponse  = 'N'
+	msgRowDescription  = 'T'
+	msgDataRow         = 'D'
+	msgCommandComplete = 'C'
+	msgEmptyQuery      = 'I'
+	msgParseComplete   = '1'
+	msgBindComplete    = '2'
+	msgCloseComplete   = '3'
+	msgNoData          = 'n'
+	msgParamDesc       = 't'
+	msgPortalSusp      = 's'
+	msgNotification    = 'A'
+)
+
+// Protocol version 3.0 and the SSLRequest magic number.
+const (
+	protocolVersion = 196608
+	sslRequestCode  = 80877103
+	maxMessageSize  = 1 << 30
+)
+
+type conn struct {
+	nc      net.Conn
+	br      *bufio.Reader
+	bw      *bufio.Writer
+	cfg     Config
+	params  map[string]string
+	pid     uint32
+	secret  uint32
+	txState byte
+	broken  bool
+	created time.Time
+}
+
+func connect(ctx context.Context, cfg Config) (*conn, error) {
+	dialer := net.Dialer{Timeout: cfg.ConnectTimeout, KeepAlive: 30 * time.Second}
+	nc, err := dialer.DialContext(ctx, "tcp", cfg.address())
+	if err != nil {
+		return nil, fmt.Errorf("postgres: dial %s: %w", cfg.address(), err)
+	}
+	c := &conn{
+		nc:      nc,
+		cfg:     cfg,
+		params:  make(map[string]string),
+		created: time.Now(),
+	}
+	if err := c.run(ctx, func() error { return c.negotiateTLS(ctx) }); err != nil {
+		nc.Close()
+		return nil, err
+	}
+	c.br = bufio.NewReaderSize(c.nc, 32*1024)
+	c.bw = bufio.NewWriterSize(c.nc, 32*1024)
+	if err := c.run(ctx, c.startup); err != nil {
+		c.nc.Close()
+		return nil, err
+	}
+	return c, nil
+}
+
+func (c *conn) negotiateTLS(ctx context.Context) error {
+	if c.cfg.SSLMode == "disable" {
+		return nil
+	}
+	var request [8]byte
+	binary.BigEndian.PutUint32(request[0:4], 8)
+	binary.BigEndian.PutUint32(request[4:8], sslRequestCode)
+	if _, err := c.nc.Write(request[:]); err != nil {
+		return fmt.Errorf("postgres: TLS negotiation: %w", err)
+	}
+	var reply [1]byte
+	if _, err := io.ReadFull(c.nc, reply[:]); err != nil {
+		return fmt.Errorf("postgres: TLS negotiation: %w", err)
+	}
+	switch reply[0] {
+	case 'N':
+		if c.cfg.SSLMode != "prefer" && c.cfg.SSLMode != "allow" {
+			return fmt.Errorf("postgres: server does not support TLS (sslmode=%s)", c.cfg.SSLMode)
+		}
+		return nil
+	case 'S':
+	default:
+		return fmt.Errorf("postgres: unexpected TLS negotiation reply %q", reply[0])
+	}
+
+	tlsConfig, err := tlsConfigFor(c.cfg)
+	if err != nil {
+		return err
+	}
+	secured := tls.Client(c.nc, tlsConfig)
+	if err := secured.HandshakeContext(ctx); err != nil {
+		return fmt.Errorf("postgres: TLS handshake: %w", err)
+	}
+	c.nc = secured
+	return nil
+}
+
+func tlsConfigFor(cfg Config) (*tls.Config, error) {
+	tlsConfig := &tls.Config{
+		ServerName: cfg.Host,
+		MinVersion: tls.VersionTLS12,
+	}
+	switch cfg.SSLMode {
+	case "require", "prefer", "allow":
+		// libpq only verifies certificates in verify-ca and verify-full modes.
+		tlsConfig.InsecureSkipVerify = true
+	case "verify-ca":
+		// Verify the chain against the system roots but, like libpq, do not
+		// require the host name to match.
+		tlsConfig.InsecureSkipVerify = true
+		tlsConfig.VerifyPeerCertificate = verifyCertificateChain
+	case "verify-full":
+		// Default verification with cfg.Host as ServerName.
+	}
+	return tlsConfig, nil
+}
+
+func verifyCertificateChain(rawCerts [][]byte, _ [][]*x509.Certificate) error {
+	if len(rawCerts) == 0 {
+		return fmt.Errorf("postgres: server presented no certificates")
+	}
+	roots, err := x509.SystemCertPool()
+	if err != nil || roots == nil {
+		roots = x509.NewCertPool()
+	}
+	certs := make([]*x509.Certificate, len(rawCerts))
+	for i, raw := range rawCerts {
+		cert, err := x509.ParseCertificate(raw)
+		if err != nil {
+			return fmt.Errorf("postgres: parse server certificate: %w", err)
+		}
+		certs[i] = cert
+	}
+	intermediates := x509.NewCertPool()
+	for _, cert := range certs[1:] {
+		intermediates.AddCert(cert)
+	}
+	_, err = certs[0].Verify(x509.VerifyOptions{
+		Roots:         roots,
+		Intermediates: intermediates,
+		KeyUsages:     []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+	})
+	return err
+}
+
+func (c *conn) startup() error {
+	var body bytes.Buffer
+	binary.Write(&body, binary.BigEndian, int32(protocolVersion))
+
+	writePair := func(key, value string) {
+		body.WriteString(key)
+		body.WriteByte(0)
+		body.WriteString(value)
+		body.WriteByte(0)
+	}
+	for key, value := range c.cfg.Options {
+		writePair(key, value)
+	}
+	writePair("user", c.cfg.User)
+	writePair("database", c.cfg.Database)
+	writePair("application_name", c.cfg.ApplicationName)
+	writePair("client_encoding", "UTF8")
+	body.WriteByte(0)
+
+	var header [4]byte
+	binary.BigEndian.PutUint32(header[:], uint32(4+body.Len()))
+	if _, err := c.bw.Write(header[:]); err != nil {
+		return err
+	}
+	if _, err := c.bw.Write(body.Bytes()); err != nil {
+		return err
+	}
+	if err := c.bw.Flush(); err != nil {
+		return err
+	}
+	return c.authenticate()
+}
+
+func (c *conn) authenticate() error {
+	var scram *scramClient
+
+	for {
+		messageType, body, err := c.readMessage()
+		if err != nil {
+			return err
+		}
+		switch messageType {
+		case msgAuthentication:
+			if len(body) < 4 {
+				return fmt.Errorf("postgres: short authentication message")
+			}
+			code := binary.BigEndian.Uint32(body[:4])
+			switch code {
+			case 0: // AuthenticationOk
+			case 3: // cleartext
+				if err := c.writeMessage('p', cString(c.cfg.Password)); err != nil {
+					return err
+				}
+			case 5: // md5
+				if len(body) < 8 {
+					return fmt.Errorf("postgres: short md5 authentication message")
+				}
+				if err := c.writeMessage('p', cString(md5Password(c.cfg.User, c.cfg.Password, body[4:8]))); err != nil {
+					return err
+				}
+			case 10: // SASL
+				mechanisms, err := parseMechanisms(body[4:])
+				if err != nil {
+					return err
+				}
+				if !contains(mechanisms, "SCRAM-SHA-256") {
+					return fmt.Errorf("postgres: server does not offer SCRAM-SHA-256 (offered: %v)", mechanisms)
+				}
+				scram, err = newSCRAMClient(c.cfg.User, c.cfg.Password)
+				if err != nil {
+					return err
+				}
+				first := scram.clientFirst()
+				var payload bytes.Buffer
+				payload.WriteString("SCRAM-SHA-256")
+				payload.WriteByte(0)
+				binary.Write(&payload, binary.BigEndian, int32(len(first)))
+				payload.Write(first)
+				if err := c.writeMessage('p', payload.Bytes()); err != nil {
+					return err
+				}
+			case 11: // SASLContinue
+				if scram == nil {
+					return fmt.Errorf("postgres: unexpected SASL continue message")
+				}
+				final, err := scram.clientFinal(body[4:])
+				if err != nil {
+					return err
+				}
+				if err := c.writeMessage('p', final); err != nil {
+					return err
+				}
+			case 12: // SASLFinal
+				if scram == nil {
+					return fmt.Errorf("postgres: unexpected SASL final message")
+				}
+				if err := scram.verifyServerFinal(body[4:]); err != nil {
+					return err
+				}
+			default:
+				return fmt.Errorf("postgres: unsupported authentication method %d", code)
+			}
+		case msgParameterStatus:
+			name, next, err := readCString(body, 0)
+			if err != nil {
+				return err
+			}
+			value, _, err := readCString(body, next)
+			if err != nil {
+				return err
+			}
+			c.params[name] = value
+		case msgBackendKeyData:
+			if len(body) >= 8 {
+				c.pid = binary.BigEndian.Uint32(body[0:4])
+				c.secret = binary.BigEndian.Uint32(body[4:8])
+			}
+		case msgNoticeResponse:
+			// Notices do not affect the connection state.
+		case msgErrorResponse:
+			return parseErrorResponse(body)
+		case msgReadyForQuery:
+			if len(body) > 0 {
+				c.txState = body[0]
+			}
+			return nil
+		default:
+			return fmt.Errorf("postgres: unexpected message %q during startup", messageType)
+		}
+	}
+}
+
+func parseMechanisms(body []byte) ([]string, error) {
+	var mechanisms []string
+	offset := 0
+	for offset < len(body) {
+		mechanism, next, err := readCString(body, offset)
+		if err != nil {
+			return nil, err
+		}
+		offset = next
+		if mechanism == "" {
+			break
+		}
+		mechanisms = append(mechanisms, mechanism)
+	}
+	return mechanisms, nil
+}
+
+func contains(values []string, wanted string) bool {
+	for _, value := range values {
+		if value == wanted {
+			return true
+		}
+	}
+	return false
+}
+
+func cString(s string) []byte {
+	return append([]byte(s), 0)
+}
+
+func (c *conn) readMessage() (byte, []byte, error) {
+	var header [5]byte
+	if _, err := io.ReadFull(c.br, header[:]); err != nil {
+		return 0, nil, err
+	}
+	length := int(binary.BigEndian.Uint32(header[1:]))
+	if length < 4 || length > maxMessageSize {
+		return 0, nil, fmt.Errorf("postgres: invalid message length %d", length)
+	}
+	body := make([]byte, length-4)
+	if _, err := io.ReadFull(c.br, body); err != nil {
+		return 0, nil, err
+	}
+	return header[0], body, nil
+}
+
+func (c *conn) queueMessage(messageType byte, body []byte) error {
+	var header [5]byte
+	header[0] = messageType
+	binary.BigEndian.PutUint32(header[1:], uint32(4+len(body)))
+	if _, err := c.bw.Write(header[:]); err != nil {
+		return err
+	}
+	_, err := c.bw.Write(body)
+	return err
+}
+
+func (c *conn) writeMessage(messageType byte, body []byte) error {
+	if err := c.queueMessage(messageType, body); err != nil {
+		return err
+	}
+	return c.bw.Flush()
+}
+
+// run executes fn with the connection deadline derived from ctx and interrupts
+// blocking I/O when the context is cancelled. I/O failures and protocol
+// desynchronisation mark the connection as broken so that the pool discards it;
+// SQL errors keep the connection alive.
+func (c *conn) run(ctx context.Context, fn func() error) error {
+	if c.broken {
+		return fmt.Errorf("postgres: connection is broken")
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if deadline, ok := ctx.Deadline(); ok {
+		_ = c.nc.SetDeadline(deadline)
+		defer c.nc.SetDeadline(time.Time{})
+	}
+
+	done := make(chan struct{})
+	if ctx.Done() != nil {
+		go func() {
+			select {
+			case <-ctx.Done():
+				_ = c.nc.SetDeadline(time.Now())
+			case <-done:
+			}
+		}()
+	}
+
+	err := fn()
+	close(done)
+
+	if ctx.Err() != nil {
+		c.broken = true
+		return ctx.Err()
+	}
+	if err != nil {
+		var serverErr *db.Error
+		if !errors.As(err, &serverErr) {
+			c.broken = true
+		}
+	}
+	return err
+}
+
+// query runs a statement in the simple protocol when there are no arguments and
+// in the extended protocol otherwise.
+func (c *conn) query(ctx context.Context, sql string, args ...any) (*rows, error) {
+	var result *rows
+	err := c.run(ctx, func() error {
+		if len(args) == 0 {
+			if err := c.writeMessage('Q', cString(sql)); err != nil {
+				return err
+			}
+		} else if err := c.extendedQuery(sql, args); err != nil {
+			return err
+		}
+		var err error
+		result, err = c.readResults()
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (c *conn) extendedQuery(sql string, args []any) error {
+	var parse bytes.Buffer
+	parse.WriteByte(0) // unnamed statement
+	parse.WriteString(sql)
+	parse.WriteByte(0)
+	binary.Write(&parse, binary.BigEndian, int16(0)) // infer parameter types
+	if err := c.queueMessage('P', parse.Bytes()); err != nil {
+		return err
+	}
+
+	var bind bytes.Buffer
+	bind.WriteByte(0)                               // unnamed portal
+	bind.WriteByte(0)                               // unnamed statement
+	binary.Write(&bind, binary.BigEndian, int16(0)) // all parameters in text format
+	binary.Write(&bind, binary.BigEndian, int16(len(args)))
+	for _, arg := range args {
+		if arg == nil {
+			binary.Write(&bind, binary.BigEndian, int32(-1))
+			continue
+		}
+		encoded, err := encodeText(arg)
+		if err != nil {
+			return err
+		}
+		binary.Write(&bind, binary.BigEndian, int32(len(encoded)))
+		bind.Write(encoded)
+	}
+	binary.Write(&bind, binary.BigEndian, int16(0)) // all results in text format
+	if err := c.queueMessage('B', bind.Bytes()); err != nil {
+		return err
+	}
+
+	// Describe the statement so that column names and types arrive before the
+	// rows, then execute and synchronise.
+	if err := c.queueMessage('D', []byte{'S', 0}); err != nil {
+		return err
+	}
+	if err := c.queueMessage('E', []byte{0, 0, 0, 0, 0}); err != nil {
+		return err
+	}
+	if err := c.queueMessage('S', nil); err != nil {
+		return err
+	}
+	return c.bw.Flush()
+}
+
+func (c *conn) readResults() (*rows, error) {
+	result := &rows{}
+	var serverErr *db.Error
+
+	for {
+		messageType, body, err := c.readMessage()
+		if err != nil {
+			return nil, err
+		}
+		switch messageType {
+		case msgRowDescription:
+			fields, err := parseRowDescription(body)
+			if err != nil {
+				return nil, err
+			}
+			result.fields = fields
+			result.columns = columnNames(fields)
+		case msgDataRow:
+			if result.fields == nil {
+				return nil, fmt.Errorf("postgres: DataRow before RowDescription")
+			}
+			raw, err := parseDataRow(body)
+			if err != nil {
+				return nil, err
+			}
+			values, err := decodeRow(result.fields, raw)
+			if err != nil {
+				return nil, err
+			}
+			result.data = append(result.data, values)
+		case msgCommandComplete:
+			result.affected = parseCommandTag(extractCommandTag(body))
+		case msgErrorResponse:
+			serverErr = parseErrorResponse(body)
+		case msgReadyForQuery:
+			if len(body) > 0 {
+				c.txState = body[0]
+			}
+			if serverErr != nil {
+				return nil, serverErr
+			}
+			return result, nil
+		case msgEmptyQuery, msgParseComplete, msgBindComplete, msgCloseComplete,
+			msgNoData, msgParamDesc, msgPortalSusp, msgNotification,
+			msgParameterStatus, msgBackendKeyData, msgNoticeResponse:
+			// Harmless messages that do not need bookkeeping here.
+		default:
+			return nil, fmt.Errorf("postgres: unexpected message %q", messageType)
+		}
+	}
+}
+
+func (c *conn) exec(ctx context.Context, sql string, args ...any) (db.Result, error) {
+	result, err := c.query(ctx, sql, args...)
+	if err != nil {
+		return db.Result{}, err
+	}
+	return db.Result{RowsAffected: result.affected}, nil
+}
+
+func (c *conn) close() error {
+	if c.nc == nil {
+		return nil
+	}
+	if !c.broken {
+		_ = c.writeMessage('X', nil)
+	}
+	return c.nc.Close()
+}
+
+// rows is a fully buffered result set. Buffering keeps the protocol state
+// machine small and lets callers reuse the connection immediately; the ORM
+// relies on LIMIT/OFFSET to bound memory.
+type rows struct {
+	fields   []field
+	columns  []string
+	data     [][]any
+	affected int64
+	pos      int
+}
+
+func (r *rows) Columns() []string { return r.columns }
+
+func (r *rows) Next() bool {
+	if r.pos >= len(r.data) {
+		return false
+	}
+	r.pos++
+	return true
+}
+
+func (r *rows) Scan(dest ...any) error {
+	if r.pos == 0 || r.pos-1 >= len(r.data) {
+		return fmt.Errorf("postgres: Scan called without Next")
+	}
+	return db.Assign(dest, r.data[r.pos-1])
+}
+
+func (r *rows) Err() error { return nil }
+
+func (r *rows) Close() error {
+	r.data = nil
+	r.pos = 0
+	return nil
+}

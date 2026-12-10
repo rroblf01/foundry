@@ -1,0 +1,257 @@
+package postgres
+
+import (
+	"fmt"
+	"net"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Config holds the connection settings of the built-in PostgreSQL driver.
+type Config struct {
+	// Host and Port locate the server. They default to 127.0.0.1:5432.
+	Host string
+	Port int
+
+	// User and Password authenticate the connection.
+	User     string
+	Password string
+
+	// Database is the database name.
+	Database string
+
+	// SSLMode is one of disable, allow, prefer, require, verify-ca or
+	// verify-full. It defaults to prefer, like libpq.
+	SSLMode string
+
+	// ApplicationName is reported to the server in pg_stat_activity.
+	ApplicationName string
+
+	// Options are extra startup parameters sent to the server.
+	Options map[string]string
+
+	// ConnectTimeout bounds the initial TCP and TLS handshake.
+	ConnectTimeout time.Duration
+
+	// MaxOpenConns and MaxIdleConns size the connection pool.
+	MaxOpenConns int
+	MaxIdleConns int
+
+	// ConnMaxLifetime is the maximum age of a pooled connection.
+	ConnMaxLifetime time.Duration
+}
+
+// Defaults used by Normalize.
+const (
+	defaultHost           = "127.0.0.1"
+	defaultPort           = 5432
+	defaultSSLMode        = "prefer"
+	defaultApplication    = "foundry"
+	defaultConnectTimeout = 5 * time.Second
+	defaultMaxOpen        = 10
+	defaultMaxIdle        = 5
+)
+
+// Normalize validates the configuration and fills in defaults.
+func (c *Config) Normalize() error {
+	if c.Host == "" {
+		c.Host = defaultHost
+	}
+	if c.Port == 0 {
+		c.Port = defaultPort
+	}
+	if c.Port < 1 || c.Port > 65535 {
+		return fmt.Errorf("postgres: port %d is out of range", c.Port)
+	}
+	if c.User == "" {
+		return fmt.Errorf("postgres: user is required")
+	}
+	if c.Database == "" {
+		return fmt.Errorf("postgres: database name is required")
+	}
+	switch c.SSLMode {
+	case "":
+		c.SSLMode = defaultSSLMode
+	case "disable", "allow", "prefer", "require", "verify-ca", "verify-full":
+	default:
+		return fmt.Errorf("postgres: unsupported sslmode %q", c.SSLMode)
+	}
+	if c.ApplicationName == "" {
+		c.ApplicationName = defaultApplication
+	}
+	if c.ConnectTimeout == 0 {
+		c.ConnectTimeout = defaultConnectTimeout
+	}
+	if c.MaxOpenConns == 0 {
+		c.MaxOpenConns = defaultMaxOpen
+	}
+	if c.MaxIdleConns == 0 {
+		c.MaxIdleConns = defaultMaxIdle
+	}
+	if c.MaxOpenConns > 0 && c.MaxIdleConns > c.MaxOpenConns {
+		c.MaxIdleConns = c.MaxOpenConns
+	}
+	return nil
+}
+
+// ParseDSN parses a PostgreSQL connection string. Both URL form
+// ("postgres://user:pass@host:5432/db?sslmode=disable") and libpq keyword form
+// ("host=localhost user=postgres dbname=app") are accepted.
+func ParseDSN(dsn string) (Config, error) {
+	cfg := Config{Options: make(map[string]string)}
+	dsn = strings.TrimSpace(dsn)
+	if dsn == "" {
+		return cfg, fmt.Errorf("postgres: empty DSN")
+	}
+
+	if strings.HasPrefix(dsn, "postgres://") || strings.HasPrefix(dsn, "postgresql://") {
+		u, err := url.Parse(dsn)
+		if err != nil {
+			return cfg, fmt.Errorf("postgres: invalid DSN: %w", err)
+		}
+		if u.User != nil {
+			cfg.User = u.User.Username()
+			if password, ok := u.User.Password(); ok {
+				cfg.Password = password
+			}
+		}
+		cfg.Host = u.Hostname()
+		if port := u.Port(); port != "" {
+			p, err := strconv.Atoi(port)
+			if err != nil {
+				return cfg, fmt.Errorf("postgres: invalid port %q", port)
+			}
+			cfg.Port = p
+		}
+		cfg.Database = strings.TrimPrefix(u.Path, "/")
+		if err := cfg.applyQuery(u.Query()); err != nil {
+			return cfg, err
+		}
+	} else {
+		values, err := parseKeywordDSN(dsn)
+		if err != nil {
+			return cfg, err
+		}
+		for key, value := range values {
+			if err := cfg.applyParam(key, value); err != nil {
+				return cfg, err
+			}
+		}
+	}
+	if err := cfg.Normalize(); err != nil {
+		return cfg, err
+	}
+	return cfg, nil
+}
+
+func (c *Config) applyQuery(query url.Values) error {
+	for key, values := range query {
+		for _, value := range values {
+			if err := c.applyParam(key, value); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (c *Config) applyParam(key, value string) error {
+	switch key {
+	case "host":
+		c.Host = value
+	case "port":
+		port, err := strconv.Atoi(value)
+		if err != nil {
+			return fmt.Errorf("postgres: invalid port %q", value)
+		}
+		c.Port = port
+	case "user":
+		c.User = value
+	case "password":
+		c.Password = value
+	case "dbname", "database":
+		c.Database = value
+	case "sslmode":
+		c.SSLMode = value
+	case "application_name":
+		c.ApplicationName = value
+	case "connect_timeout":
+		seconds, err := strconv.Atoi(value)
+		if err != nil {
+			return fmt.Errorf("postgres: invalid connect_timeout %q", value)
+		}
+		c.ConnectTimeout = time.Duration(seconds) * time.Second
+	case "pool_max_conns":
+		n, err := strconv.Atoi(value)
+		if err != nil || n < 1 {
+			return fmt.Errorf("postgres: invalid pool_max_conns %q", value)
+		}
+		c.MaxOpenConns = n
+	case "pool_max_idle":
+		n, err := strconv.Atoi(value)
+		if err != nil || n < 0 {
+			return fmt.Errorf("postgres: invalid pool_max_idle %q", value)
+		}
+		c.MaxIdleConns = n
+	default:
+		if c.Options == nil {
+			c.Options = make(map[string]string)
+		}
+		c.Options[key] = value
+	}
+	return nil
+}
+
+// parseKeywordDSN parses libpq's "key=value key='value with spaces'" syntax.
+func parseKeywordDSN(dsn string) (map[string]string, error) {
+	values := make(map[string]string)
+	runes := []rune(dsn)
+	i := 0
+	for i < len(runes) {
+		for i < len(runes) && (runes[i] == ' ' || runes[i] == '\t' || runes[i] == '\n') {
+			i++
+		}
+		if i >= len(runes) {
+			break
+		}
+		start := i
+		for i < len(runes) && runes[i] != '=' && runes[i] != ' ' && runes[i] != '\t' {
+			i++
+		}
+		if i >= len(runes) || runes[i] != '=' {
+			return nil, fmt.Errorf("postgres: malformed DSN near %q", string(runes[start:]))
+		}
+		key := string(runes[start:i])
+		i++ // skip '='
+		if i < len(runes) && runes[i] == '\'' {
+			i++
+			var b strings.Builder
+			for i < len(runes) && runes[i] != '\'' {
+				if runes[i] == '\\' && i+1 < len(runes) {
+					i++
+				}
+				b.WriteRune(runes[i])
+				i++
+			}
+			if i >= len(runes) {
+				return nil, fmt.Errorf("postgres: unterminated quoted value in DSN")
+			}
+			i++ // closing quote
+			values[key] = b.String()
+			continue
+		}
+		start = i
+		for i < len(runes) && runes[i] != ' ' && runes[i] != '\t' && runes[i] != '\n' {
+			i++
+		}
+		values[key] = string(runes[start:i])
+	}
+	return values, nil
+}
+
+// address returns the host:port pair used for dialing.
+func (c Config) address() string {
+	return net.JoinHostPort(c.Host, strconv.Itoa(c.Port))
+}
