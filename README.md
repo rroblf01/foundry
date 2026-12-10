@@ -1,0 +1,125 @@
+# Foundry
+
+> Django for Go — the same ideas, Go speed.
+
+[![Go Reference](https://pkg.go.dev/badge/github.com/rroblf01/foundry.svg)](https://pkg.go.dev/github.com/rroblf01/foundry)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+Foundry is a Django-inspired web framework for Go. It aims to be a faithful
+port of Django's workflow: declarative models, a batteries-included ORM, an
+automatic admin, migrations, template inheritance, middleware, forms,
+authentication and an interactive shell.
+
+It is written **using only the Go standard library**. PostgreSQL and SQLite
+support are implemented inside the repository: no third-party modules, no cgo,
+nothing to install on the operating system.
+
+## Status
+
+Foundry is under active development. The public API is not frozen yet.
+
+- [x] Bootstrap: module, license, CI, zero-dependency guard
+- [x] Core: settings, app registry, management commands
+- [ ] PostgreSQL driver (wire protocol)
+- [ ] Query IR and SQL compiler
+- [ ] ORM: models, fields, querysets, lookups
+- [ ] SQLite engine
+- [ ] Migrations
+- [ ] Templates
+- [ ] URLs, views and middleware
+- [ ] Forms, sessions, CSRF, messages
+- [ ] Authentication
+- [ ] Admin
+- [ ] Interactive shell
+- [ ] `startproject` / `startapp`
+
+## Why Foundry?
+
+- **Familiar.** Same concepts and file layout as Django. If you know
+  `settings.py`, `models.py`, `urls.py` and `admin.py`, you already know how a
+  Foundry project is organised.
+- **Tiny footprint.** A single static binary. No runtime, no virtualenv, no
+  package manager.
+- **Zero dependencies.** `go.mod` has no `require` lines. Everything, including
+  the database drivers, lives in this module.
+- **Fast.** Go concurrency, compiled templates and prepared statements.
+
+## A taste of Foundry
+
+This is the API the framework is being built towards.
+
+```go
+type Post struct {
+	foundry.Model
+	Title     string        `foundry:"CharField,max_length=200"`
+	Slug      string        `foundry:"SlugField,unique"`
+	Body      string        `foundry:"TextField,blank"`
+	Author    foundry.FK[User] `foundry:"on_delete=CASCADE,related_name=posts"`
+	Published bool          `foundry:"BooleanField,default=false"`
+	Created   time.Time     `foundry:"DateTimeField,auto_now_add"`
+}
+
+func (Post) Meta() foundry.Meta {
+	return foundry.Meta{Ordering: []string{"-created"}}
+}
+```
+
+```go
+posts, err := foundry.Objects[Post]().
+	Filter("published", true).
+	Filter("title__icontains", query).
+	OrderBy("-created").
+	Limit(20).
+	All(ctx)
+```
+
+```go
+func init() {
+	admin.Register[Post](admin.Options{
+		ListDisplay:  []string{"ID", "Title", "Author", "Published", "Created"},
+		ListFilter:   []string{"published", "author"},
+		SearchFields: []string{"title", "body"},
+	})
+}
+```
+
+## Django → Foundry
+
+| Django | Foundry |
+| --- | --- |
+| `django-admin startproject` | `foundry startproject` |
+| `manage.py` | `main.go` (`go run . <command>`) |
+| `settings.py` | `settings.go` |
+| `urls.py` | `urls.go` |
+| `models.py` | `models.go` |
+| `views.py` | `views.go` |
+| `admin.py` | `admin.go` |
+| `apps.py` | `apps.go` |
+| `migrations/0001_initial.py` | `migrations/0001_initial.go` |
+| `python manage.py shell` | `go run . shell` |
+
+## Documentation
+
+The API reference is published on
+[pkg.go.dev](https://pkg.go.dev/github.com/rroblf01/foundry).
+
+## Development
+
+```sh
+go build ./...
+go vet ./...
+go test ./...
+```
+
+PostgreSQL integration tests use a disposable container:
+
+```sh
+docker compose up -d
+TEST_DATABASE_URL=postgres://foundry:foundry@127.0.0.1:5432/foundry?sslmode=disable go test ./...
+```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+Copyright (c) 2026 Ricardo Robles Fernández.

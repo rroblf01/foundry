@@ -1,0 +1,25 @@
+# Build artifacts
+/foundry
+/dist/
+*.exe
+*.test
+*.out
+coverage.*
+
+# Local databases
+*.sqlite3
+*.sqlite3-journal
+*.db
+
+# Collected static files
+/staticfiles/
+
+# Environment and editor files
+.env
+.env.*
+.idea/
+.vscode/
+.DS_Store
+
+# Local scratch
+/tmp/
