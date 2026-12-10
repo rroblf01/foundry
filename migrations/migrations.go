@@ -16,19 +16,22 @@ type Dependency struct {
 
 // FieldDef describes one column inside a migration operation.
 type FieldDef struct {
-	Name       string
-	Column     string
-	Type       string
-	SQLType    string
-	PrimaryKey bool
-	Auto       bool
-	Null       bool
-	Unique     bool
-	HasDefault bool
-	Default    any
-	AutoNowAdd bool
-	AutoNow    bool
-	MaxLength  int
+	Name         string
+	Column       string
+	Type         string
+	SQLType      string
+	PrimaryKey   bool
+	Auto         bool
+	Null         bool
+	Unique       bool
+	HasDefault   bool
+	Default      any
+	AutoNowAdd   bool
+	AutoNow      bool
+	MaxLength    int
+	TargetTable  string
+	TargetColumn string
+	OnDelete     string
 }
 
 // ModelState is the in-memory schema of one model while migrations are

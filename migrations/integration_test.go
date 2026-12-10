@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -41,9 +42,26 @@ func (migPair) Meta() orm.Meta {
 	}
 }
 
+type migParent struct {
+	orm.Model
+	Name string `foundry:"CharField,max_length=100"`
+}
+
+func (migParent) Meta() orm.Meta { return orm.Meta{TableName: "mig_parents"} }
+
+type migChild struct {
+	orm.Model
+	Parent orm.FK[migParent] `foundry:"ForeignKey,on_delete=CASCADE"`
+	Label  string            `foundry:"CharField,max_length=100"`
+}
+
+func (migChild) Meta() orm.Meta { return orm.Meta{TableName: "mig_children"} }
+
 func init() {
 	_ = orm.TryRegister[migUser]()
 	_ = orm.TryRegister[migPair]()
+	_ = orm.TryRegister[migParent]()
+	_ = orm.TryRegister[migChild]()
 }
 
 func schemaUser(t *testing.T) orm.SchemaModel {
@@ -332,5 +350,90 @@ func TestMigrationUniqueTogetherSQLite(t *testing.T) {
 	}
 	if indexRoot < 2 {
 		t.Fatalf("index was not registered in sqlite_master (root=%d)", indexRoot)
+	}
+}
+
+func TestMigrationForeignKeySQLite(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "fk_migration.db")
+	connection, err := sqlite.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	restore := orm.SetDatabase(connection)
+	defer restore()
+	ctx := context.Background()
+
+	parentSchema, err := orm.SchemaFor[migParent]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	childSchema, err := orm.SchemaFor[migChild]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	migration := &Migration{
+		App:  "mig_fk_test",
+		Name: "0001_initial",
+		Operations: []Operation{
+			CreateModel{Name: parentSchema.Name, Table: parentSchema.Table, Fields: fieldsFromSchema(parentSchema)},
+			CreateModel{Name: childSchema.Name, Table: childSchema.Table, Fields: fieldsFromSchema(childSchema)},
+		},
+	}
+	for _, table := range []string{"mig_children", "mig_parents"} {
+		_, _ = connection.Exec(ctx, "DROP TABLE IF EXISTS "+table)
+	}
+	if err := ensureRecorder(ctx, connection); err != nil {
+		t.Fatal(err)
+	}
+	_, _ = connection.Exec(ctx, "DELETE FROM foundry_migrations WHERE app = "+connection.Dialect().Placeholder(1), migration.App)
+	t.Cleanup(func() {
+		_, _ = connection.Exec(context.Background(), `DROP TABLE IF EXISTS mig_children`)
+		_, _ = connection.Exec(context.Background(), `DROP TABLE IF EXISTS mig_parents`)
+	})
+
+	if _, err := Apply(ctx, connection, []*Migration{migration}); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+
+	var childSQL string
+	if err := connection.ScanRoot(1, func(_ int64, values []any) error {
+		if len(values) >= 5 && values[0] == "table" && values[1] == "mig_children" {
+			childSQL, _ = values[4].(string)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"REFERENCES", "mig_parents", "ON DELETE CASCADE"} {
+		if !strings.Contains(childSQL, want) {
+			t.Errorf("child schema missing %q: %s", want, childSQL)
+		}
+	}
+
+	parent := migParent{Name: "parent"}
+	if err := orm.Create(ctx, &parent); err != nil {
+		t.Fatal(err)
+	}
+	child := migChild{Label: "child"}
+	if err := child.Parent.Set(&parent); err != nil {
+		t.Fatal(err)
+	}
+	if err := orm.Create(ctx, &child); err != nil {
+		t.Fatalf("create child: %v", err)
+	}
+
+	missing := migChild{Label: "missing"}
+	missing.Parent.ID = 9999
+	if err := orm.Create(ctx, &missing); !errors.Is(err, errs.ErrIntegrity) {
+		t.Fatalf("missing parent insert error = %v", err)
+	}
+
+	if err := orm.Delete(ctx, &parent); err != nil {
+		t.Fatalf("delete parent: %v", err)
+	}
+	count, err := orm.Objects[migChild]().Count(ctx)
+	if err != nil || count != 0 {
+		t.Fatalf("children after cascade = %d, %v", count, err)
 	}
 }

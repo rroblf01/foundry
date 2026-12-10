@@ -10,19 +10,22 @@ import (
 // FieldFromSchema converts an ORM schema field into a migration field.
 func FieldFromSchema(field orm.SchemaField) FieldDef {
 	return FieldDef{
-		Name:       field.Name,
-		Column:     field.Column,
-		Type:       field.Type,
-		SQLType:    field.SQLType,
-		PrimaryKey: field.PrimaryKey,
-		Auto:       field.Auto,
-		Null:       field.Null,
-		Unique:     field.Unique,
-		HasDefault: field.HasDefault,
-		Default:    field.Default,
-		AutoNowAdd: field.AutoNowAdd,
-		AutoNow:    field.AutoNow,
-		MaxLength:  field.MaxLength,
+		Name:         field.Name,
+		Column:       field.Column,
+		Type:         field.Type,
+		SQLType:      field.SQLType,
+		PrimaryKey:   field.PrimaryKey,
+		Auto:         field.Auto,
+		Null:         field.Null,
+		Unique:       field.Unique,
+		HasDefault:   field.HasDefault,
+		Default:      field.Default,
+		AutoNowAdd:   field.AutoNowAdd,
+		AutoNow:      field.AutoNow,
+		MaxLength:    field.MaxLength,
+		TargetTable:  field.TargetTable,
+		TargetColumn: field.TargetColumn,
+		OnDelete:     field.OnDelete,
 	}
 }
 

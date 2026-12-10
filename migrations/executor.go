@@ -84,14 +84,22 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 	case CreateModel:
 		columns := make([]query.ColumnDef, 0, len(op.Fields))
 		for _, field := range op.Fields {
-			columns = append(columns, query.ColumnDef{
+			def := query.ColumnDef{
 				Name:       field.Column,
 				Type:       columnType(isSQLite, field.SQLType),
 				NotNull:    !field.Null && !field.PrimaryKey,
 				PrimaryKey: field.PrimaryKey,
 				Unique:     field.Unique,
 				Default:    defaultExpr(field),
-			})
+			}
+			if field.TargetTable != "" {
+				def.References = &query.Reference{
+					Table:    field.TargetTable,
+					Column:   field.TargetColumn,
+					OnDelete: field.OnDelete,
+				}
+			}
+			columns = append(columns, def)
 		}
 		if err := execStatement(ctx, tx, &query.CreateTable{
 			Name:    op.Table,
@@ -346,14 +354,22 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 		case CreateModel:
 			columns := make([]query.ColumnDef, 0, len(op.Fields))
 			for _, field := range op.Fields {
-				columns = append(columns, query.ColumnDef{
+				def := query.ColumnDef{
 					Name:       field.Column,
 					Type:       columnType(isSQLite, field.SQLType),
 					NotNull:    !field.Null && !field.PrimaryKey,
 					PrimaryKey: field.PrimaryKey,
 					Unique:     field.Unique,
 					Default:    defaultExpr(field),
-				})
+				}
+				if field.TargetTable != "" {
+					def.References = &query.Reference{
+						Table:    field.TargetTable,
+						Column:   field.TargetColumn,
+						OnDelete: field.OnDelete,
+					}
+				}
+				columns = append(columns, def)
 			}
 			sql, _, err := query.Compile(connection.Dialect(), &query.CreateTable{
 				Name:    op.Table,

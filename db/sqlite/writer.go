@@ -3,10 +3,11 @@ package sqlite
 import (
 	"crypto/rand"
 	"encoding/binary"
-	"errors"
 	"fmt"
 	"io"
 	"os"
+
+	"github.com/rroblf01/foundry/errs"
 )
 
 // journalMagic is the 8-byte magic that identifies a hot rollback journal.
@@ -18,7 +19,7 @@ const (
 )
 
 // ErrConstraint reports a constraint violation detected by the engine.
-var ErrConstraint = errors.New("sqlite: constraint violation")
+var ErrConstraint = fmt.Errorf("%w: constraint violation", errs.ErrIntegrity)
 
 // headerState is the subset of the database header that the writer mutates.
 // It is kept in memory during a transaction and flushed on commit.

@@ -138,6 +138,12 @@ func fieldLiteral(field FieldDef) string {
 	if field.MaxLength > 0 {
 		parts = append(parts, fmt.Sprintf("MaxLength: %d", field.MaxLength))
 	}
+	if field.TargetTable != "" {
+		parts = append(parts,
+			fmt.Sprintf("TargetTable: %q", field.TargetTable),
+			fmt.Sprintf("TargetColumn: %q", field.TargetColumn),
+			fmt.Sprintf("OnDelete: %q", field.OnDelete))
+	}
 	return "migrations.FieldDef{" + strings.Join(parts, ", ") + "}"
 }
 

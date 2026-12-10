@@ -81,3 +81,42 @@ func tableCount(db *DB, table string) (int, error) {
 	rows, err := db.loadRawRows(table)
 	return len(rows), err
 }
+
+func TestForeignKeyInsertAndUpdateValidation(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "fk_validation.db")
+	db, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx := context.Background()
+	if _, err := db.Exec(ctx, `CREATE TABLE parents (id INTEGER PRIMARY KEY, name TEXT)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `CREATE TABLE kids (id INTEGER PRIMARY KEY, parent_id INTEGER NOT NULL REFERENCES parents (id) ON DELETE CASCADE)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO parents (id, name) VALUES (?, ?), (?, ?)`, 1, "one", 2, "two"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO kids (id, parent_id) VALUES (?, ?)`, 10, 1); err != nil {
+		t.Fatalf("valid insert: %v", err)
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO kids (id, parent_id) VALUES (?, ?)`, 11, 99); !errors.Is(err, ErrConstraint) {
+		t.Fatalf("missing parent insert error = %v", err)
+	}
+	if _, err := db.Exec(ctx, `UPDATE kids SET parent_id = ? WHERE id = ?`, 99, 10); !errors.Is(err, ErrConstraint) {
+		t.Fatalf("missing parent update error = %v", err)
+	}
+	rows, err := db.loadRawRows("kids")
+	if err != nil || len(rows) != 1 || rows[0].values[1] != int64(1) {
+		t.Fatalf("row changed after failed update: %+v, %v", rows, err)
+	}
+	if _, err := db.Exec(ctx, `UPDATE kids SET parent_id = ? WHERE id = ?`, 2, 10); err != nil {
+		t.Fatalf("valid update: %v", err)
+	}
+	rows, err = db.loadRawRows("kids")
+	if err != nil || rows[0].values[1] != int64(2) {
+		t.Fatalf("valid update not applied: %+v, %v", rows, err)
+	}
+}

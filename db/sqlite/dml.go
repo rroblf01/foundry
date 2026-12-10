@@ -57,7 +57,7 @@ func (db *DB) insertRows(table string, columnNames []string, tuples [][]any) (in
 		}
 		var rowid int64
 		if ipk >= 0 {
-			if explicit, ok := values[ipk].(int64); ok {
+			if explicit, ok := indexID(values[ipk]); ok {
 				rowid = explicit
 			} else {
 				rowid = maxRowid + 1
@@ -65,6 +65,9 @@ func (db *DB) insertRows(table string, columnNames []string, tuples [][]any) (in
 			values[ipk] = nil
 		} else {
 			rowid = maxRowid + 1
+		}
+		if err := db.validateReferences(table, columns, values, nil); err != nil {
+			return 0, err
 		}
 		if used[rowid] {
 			return 0, fmt.Errorf("%w: duplicate rowid %d in %s", ErrConstraint, rowid, table)
@@ -118,6 +121,7 @@ func (db *DB) updateRows(table string, sets []assignment, where func(rowid int64
 				rowMap[strings.ToLower(column.Name)] = effective[index]
 			}
 		}
+		changed := make(map[int]bool, len(sets))
 		for _, set := range sets {
 			if set.column < 0 || set.column >= len(rows[i].values) {
 				continue
@@ -131,6 +135,10 @@ func (db *DB) updateRows(table string, sets []assignment, where func(rowid int64
 				value = evaluated
 			}
 			rows[i].values[set.column] = value
+			changed[set.column] = true
+		}
+		if err := db.validateReferences(table, columns, rows[i].values, changed); err != nil {
+			return 0, err
 		}
 		affected++
 	}
@@ -343,4 +351,65 @@ func effectiveValues(values []any, ipk int, rowid int64) []any {
 		out[ipk] = rowid
 	}
 	return out
+}
+
+// validateReferences checks that every non-NULL foreign key points at an
+// existing parent row. Only the columns in "only" are checked when it is not
+// nil.
+func (db *DB) validateReferences(table string, columns []Column, values []any, only map[int]bool) error {
+	for index, column := range columns {
+		if only != nil && !only[index] {
+			continue
+		}
+		if column.References == nil || column.References.Table == "" {
+			continue
+		}
+		if index >= len(values) || values[index] == nil {
+			continue
+		}
+		id, ok := indexID(values[index])
+		if !ok {
+			return fmt.Errorf("%w: %s.%s is not an integer foreign key", ErrConstraint, table, column.Name)
+		}
+		parent, ok := db.Table(column.References.Table)
+		if !ok {
+			return fmt.Errorf("%w: foreign key target %s does not exist", ErrConstraint, column.References.Table)
+		}
+		parentColumns, err := db.Columns(parent.Name)
+		if err != nil {
+			return err
+		}
+		target := column.References.Column
+		if target == "" && len(parentColumns) > 0 {
+			target = parentColumns[0].Name
+		}
+		position := findColumn(parentColumns, target)
+		if position < 0 {
+			return fmt.Errorf("%w: foreign key target %s.%s does not exist", ErrConstraint, parent.Name, target)
+		}
+		parentRows, err := db.loadRawRows(parent.Name)
+		if err != nil {
+			return err
+		}
+		parentIPK := findIntPrimaryKey(parentColumns)
+		found := false
+		for _, row := range parentRows {
+			var raw any
+			if position < len(row.values) {
+				raw = row.values[position]
+			}
+			if raw == nil && position == parentIPK {
+				raw = row.rowid
+			}
+			if value, ok := indexID(raw); ok && value == id {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return fmt.Errorf("%w: %s.%s references missing %s row %d",
+				ErrConstraint, table, column.Name, parent.Name, id)
+		}
+	}
+	return nil
 }
