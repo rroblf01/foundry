@@ -100,8 +100,7 @@ M2M `save_m2m` and initial M2M loading for edit forms.
 
 Missing/divergent: widgets/attrs/media, `has_changed`, localized validation,
 file validation by extension/size, image dimensions, custom `upload_to` per
-field, form field `disabled`/`initial` semantics beyond the current subset,
-and preserving pre-existing rows in public nested inline formsets.
+field, form field `disabled`/`initial` semantics beyond the current subset.
 
 ## Email
 
@@ -177,4 +176,5 @@ timezone-aware formatting beyond the current UTC path, Django-style
   and loads initial M2M selections for edit forms; the admin uses the same
   initial loading.
 - `InlineFormSet` supports parent FK assignment, nested inline formsets,
-  recursive binding/rendering and saving children before grandchildren.
+  recursive binding/rendering, initial loading/editing of existing rows and
+  saving children before grandchildren.

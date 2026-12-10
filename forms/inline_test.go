@@ -2,6 +2,7 @@ package forms
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -120,6 +121,58 @@ func runNestedInline(t *testing.T, connection db.DB) {
 	html := children.AsDiv()
 	if !strings.Contains(html, `name="children-0-Name"`) || !strings.Contains(html, `name="children-0-grandchildren-0-Name"`) {
 		t.Fatalf("nested HTML = %s", html)
+	}
+
+	// Existing rows load their IDs and values, then update in place.
+	edit, err := NewInlineFormSet[inlineChild]("Parent", "children", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	editNested, err := NewInlineFormSet[inlineGrandchild]("Child", "children-0-grandchildren", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	edit.AddNested(0, editNested)
+	if err := edit.LoadInitial(ctx, parent.ID); err != nil {
+		t.Fatalf("load initial: %v", err)
+	}
+	initialHTML := edit.AsDiv()
+	if !strings.Contains(initialHTML, `name="children-0-id"`) ||
+		!strings.Contains(initialHTML, `name="children-0-grandchildren-0-id"`) ||
+		!strings.Contains(initialHTML, "Child") || !strings.Contains(initialHTML, "Grandchild") {
+		t.Fatalf("initial inline HTML = %s", initialHTML)
+	}
+	editValues := url.Values{
+		"children-TOTAL_FORMS":                   {"1"},
+		"children-INITIAL_FORMS":                 {"1"},
+		"children-0-id":                          {fmt.Sprint(child.ID)},
+		"children-0-Name":                        {"Child updated"},
+		"children-0-grandchildren-TOTAL_FORMS":   {"1"},
+		"children-0-grandchildren-INITIAL_FORMS": {"1"},
+		"children-0-grandchildren-0-id":          {fmt.Sprint(grandchild.ID)},
+		"children-0-grandchildren-0-Name":        {"Grandchild updated"},
+	}
+	editRequest := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(editValues.Encode()))
+	editRequest.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if err := edit.BindRequest(editRequest); err != nil {
+		t.Fatal(err)
+	}
+	if !edit.IsValid() {
+		t.Fatalf("edit errors = %v", edit.ErrorMessages())
+	}
+	if err := edit.SaveForParent(ctx, parent.ID); err != nil {
+		t.Fatalf("edit save: %v", err)
+	}
+	updatedChild, err := orm.Objects[inlineChild]().Filter("Parent", parent.ID).First(ctx)
+	if err != nil || updatedChild.ID != child.ID || updatedChild.Name != "Child updated" {
+		t.Fatalf("updated child = %+v, %v", updatedChild, err)
+	}
+	updatedGrandchild, err := orm.Objects[inlineGrandchild]().Filter("Child", updatedChild.ID).First(ctx)
+	if err != nil || updatedGrandchild.ID != grandchild.ID || updatedGrandchild.Name != "Grandchild updated" {
+		t.Fatalf("updated grandchild = %+v, %v", updatedGrandchild, err)
+	}
+	if count, err := orm.Objects[inlineChild]().Filter("Parent", parent.ID).Count(ctx); err != nil || count != 1 {
+		t.Fatalf("duplicate children = %d, %v", count, err)
 	}
 }
 

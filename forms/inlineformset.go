@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"reflect"
+	"strconv"
 
 	"github.com/rroblf01/foundry/errs"
 	"github.com/rroblf01/foundry/orm"
@@ -15,6 +16,7 @@ import (
 type NestedFormSet interface {
 	BindRequest(*http.Request) error
 	IsValid() bool
+	LoadInitial(ctx context.Context, parentID int64) error
 	SaveForParent(ctx context.Context, parentID int64) error
 	AsDiv() string
 }
@@ -33,6 +35,9 @@ type InlineFormSet[T any] struct {
 	ParentField string
 
 	nested []nestedFormSet
+
+	initialIDs  []int64
+	lastRequest *http.Request
 }
 
 // NewInlineFormSet creates an inline formset. When include is empty every
@@ -72,7 +77,10 @@ func NewInlineFormSet[T any](parentField, prefix string, count int, include ...s
 	if err != nil {
 		return nil, err
 	}
-	return &InlineFormSet[T]{ModelFormSet: models, ParentField: parentField}, nil
+	return &InlineFormSet[T]{
+		ModelFormSet: models, ParentField: parentField,
+		initialIDs: make([]int64, count),
+	}, nil
 }
 
 // AddNested attaches a nested formset to the inline form at index.
@@ -82,12 +90,51 @@ func (fs *InlineFormSet[T]) AddNested(index int, nested NestedFormSet) {
 
 // BindRequest binds the inline and every nested formset.
 func (fs *InlineFormSet[T]) BindRequest(r *http.Request) error {
+	fs.lastRequest = r
 	if err := fs.ModelFormSet.BindRequest(r); err != nil {
 		return err
 	}
 	for _, nested := range fs.nested {
 		if err := nested.set.BindRequest(r); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+// LoadInitial populates existing children and their nested forms. The count
+// passed to NewInlineFormSet is treated as the number of blank extra rows.
+func (fs *InlineFormSet[T]) LoadInitial(ctx context.Context, parentID int64) error {
+	if fs.ParentField == "" {
+		return errs.ImproperlyConfigured("forms: inline formset has no parent field")
+	}
+	objects, err := orm.Objects[T]().Filter(fs.ParentField, parentID).OrderBy("ID").All(ctx)
+	if err != nil {
+		return err
+	}
+	for len(fs.Forms()) < len(objects) {
+		fs.AddForm()
+	}
+	if len(fs.initialIDs) < len(fs.Forms()) {
+		fs.initialIDs = append(fs.initialIDs, make([]int64, len(fs.Forms())-len(fs.initialIDs))...)
+	}
+	for index := range objects {
+		if index >= len(fs.ModelForms()) {
+			break
+		}
+		object := &objects[index]
+		form := fs.ModelForms()[index]
+		if err := form.SetInitialModel(ctx, object); err != nil {
+			return err
+		}
+		id := inlineModelID(object)
+		fs.initialIDs[index] = id
+		for _, nested := range fs.nested {
+			if nested.index == index {
+				if err := nested.set.LoadInitial(ctx, id); err != nil {
+					return err
+				}
+			}
 		}
 	}
 	return nil
@@ -126,11 +173,22 @@ func (fs *InlineFormSet[T]) SaveForParent(ctx context.Context, parentID int64) e
 		}
 		return validation
 	}
+	existing, err := fs.loadExisting(ctx, parentID)
+	if err != nil {
+		return err
+	}
 	fs.Prepare = func(model *T) {
 		setInlineForeignKey(model, fs.ParentField, parentID)
 	}
-	if _, err := fs.ModelFormSet.Save(ctx); err != nil {
+	if _, err := fs.ModelFormSet.SaveWithObjects(ctx, existing); err != nil {
 		return err
+	}
+	for index, object := range existing {
+		if object != nil && fs.Deleted(index) {
+			if err := orm.Delete(ctx, object); err != nil {
+				return err
+			}
+		}
 	}
 	for _, nested := range fs.nested {
 		child := fs.SavedAt(nested.index)
@@ -152,6 +210,18 @@ func (fs *InlineFormSet[T]) SaveForParent(ctx context.Context, parentID int64) e
 func (fs *InlineFormSet[T]) AsDiv() string {
 	return fs.ModelFormSet.AsDivWith(func(index int) string {
 		var out string
+		id := ""
+		if index < len(fs.initialIDs) && fs.initialIDs[index] != 0 {
+			id = fmt.Sprint(fs.initialIDs[index])
+		}
+		if fs.lastRequest != nil {
+			if submitted := fs.lastRequest.PostFormValue(fs.formPrefix(index) + "-id"); submitted != "" {
+				id = submitted
+			}
+		}
+		if id != "" {
+			out += `<input type="hidden" name="` + fs.formPrefix(index) + `-id" value="` + id + `">`
+		}
 		for _, nested := range fs.nested {
 			if nested.index == index {
 				out += nested.set.AsDiv()
@@ -159,6 +229,44 @@ func (fs *InlineFormSet[T]) AsDiv() string {
 		}
 		return out
 	})
+}
+
+func (fs *InlineFormSet[T]) loadExisting(ctx context.Context, parentID int64) ([]*T, error) {
+	total := fs.TotalForms()
+	existing := make([]*T, total)
+	schema, err := orm.SchemaFor[T]()
+	if err != nil {
+		return nil, err
+	}
+	pkName := ""
+	for _, field := range schema.Fields {
+		if field.PrimaryKey {
+			pkName = field.Name
+			break
+		}
+	}
+	for index := 0; index < total; index++ {
+		raw := ""
+		if fs.lastRequest != nil {
+			raw = fs.lastRequest.PostFormValue(fs.formPrefix(index) + "-id")
+		}
+		if raw == "" && index < len(fs.initialIDs) && fs.initialIDs[index] != 0 {
+			raw = fmt.Sprint(fs.initialIDs[index])
+		}
+		if raw == "" {
+			continue
+		}
+		id, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || id <= 0 {
+			return nil, errs.ImproperlyConfigured("forms: invalid inline primary key %q", raw)
+		}
+		object, err := orm.Objects[T]().Filter(pkName, id).Filter(fs.ParentField, parentID).First(ctx)
+		if err != nil {
+			return nil, err
+		}
+		existing[index] = object
+	}
+	return existing, nil
 }
 
 func setInlineForeignKey(model any, field string, parentID int64) {

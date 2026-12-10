@@ -43,7 +43,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] `RunPython`, constraints and index/model migration operations
 - [x] `ModelChoiceField`, `ModelMultipleChoiceField` and ModelForm relations/M2M
 - [x] Initial M2M selections preserved in edit forms and admin
-- [x] Nested inline formsets with parent/child/grandchild saving
+- [x] Nested inline formsets with initial rows, editing and parent/child/grandchild saving
 - [x] Concrete Django-core parity audit in `docs/parity_audit.md`
 - [x] Authentication: user/group/permission models, PBKDF2 hashers, login/logout, createsuperuser and LoginRequired
 - [x] Password validators and signed, expiring password reset links/views

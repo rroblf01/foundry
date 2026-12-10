@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Load existing rows into `InlineFormSet`, render hidden IDs, update them in
+  place, preserve nested initial rows and delete marked children.
 - Add `InlineFormSet` with parent foreign-key assignment, nested inline
   formsets, recursive binding/validation/rendering and child-before-grandchild
   saving.

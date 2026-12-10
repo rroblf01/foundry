@@ -207,6 +207,18 @@ func (f *ModelForm[T]) SetInitialModel(ctx context.Context, model any) error {
 		return errs.ImproperlyConfigured("forms: unexpected model type %T", model)
 	}
 	value := reflect.ValueOf(typed).Elem()
+	for _, schemaField := range f.schema.Fields {
+		if schemaField.PrimaryKey || schemaField.Type == "ForeignKey" || schemaField.Type == "OneToOne" {
+			continue
+		}
+		if f.field(schemaField.Name) == nil {
+			continue
+		}
+		target := value.FieldByName(schemaField.Name)
+		if target.IsValid() {
+			f.field(schemaField.Name).Initial = target.Interface()
+		}
+	}
 	for name := range f.relationTargets {
 		target := value.FieldByName(name)
 		if !target.IsValid() {
