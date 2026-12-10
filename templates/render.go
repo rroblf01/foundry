@@ -158,10 +158,13 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 		return writeValue(w, url, state.autoescape)
 
 	case csrfNode:
-		if state.engine.CSRFToken == nil {
-			return nil
+		token := ""
+		if value, ok := ctx.get("csrf_token"); ok {
+			token = fmt.Sprint(value)
 		}
-		token := state.engine.CSRFToken()
+		if token == "" && state.engine.CSRFToken != nil {
+			token = state.engine.CSRFToken()
+		}
 		if token == "" {
 			return nil
 		}

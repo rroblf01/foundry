@@ -1,0 +1,432 @@
+// Package forms implements declarative forms, validation and HTML rendering,
+// the counterpart of django.forms.
+package forms
+
+import (
+	"fmt"
+	"html"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+// Field types.
+const (
+	TypeChar     = "char"
+	TypeText     = "text"
+	TypeEmail    = "email"
+	TypePassword = "password"
+	TypeInteger  = "integer"
+	TypeFloat    = "float"
+	TypeBoolean  = "boolean"
+	TypeDate     = "date"
+	TypeDateTime = "datetime"
+	TypeChoice   = "choice"
+)
+
+// Choice is one option of a select field.
+type Choice struct {
+	Value string
+	Label string
+}
+
+// Field describes one form field.
+type Field struct {
+	Name      string
+	Label     string
+	Help      string
+	Type      string
+	Required  bool
+	MaxLength int
+	MinLength int
+	Choices   []Choice
+	Initial   any
+}
+
+// Option customises a field.
+type Option func(*Field)
+
+// Label sets the field label.
+func Label(text string) Option { return func(f *Field) { f.Label = text } }
+
+// Help sets the help text.
+func Help(text string) Option { return func(f *Field) { f.Help = text } }
+
+// Required marks the field as required.
+func Required() Option { return func(f *Field) { f.Required = true } }
+
+// MaxLength sets the maximum character length.
+func MaxLength(length int) Option { return func(f *Field) { f.MaxLength = length } }
+
+// MinLength sets the minimum character length.
+func MinLength(length int) Option { return func(f *Field) { f.MinLength = length } }
+
+// Initial sets the initial value.
+func Initial(value any) Option { return func(f *Field) { f.Initial = value } }
+
+// Options sets the choices of a select field.
+func Options(choices ...Choice) Option {
+	return func(f *Field) { f.Choices = append(f.Choices, choices...) }
+}
+
+func newField(kind, name string, opts ...Option) *Field {
+	field := &Field{Name: name, Label: name, Type: kind}
+	for _, option := range opts {
+		option(field)
+	}
+	return field
+}
+
+// Char is a text input.
+func Char(name string, opts ...Option) *Field {
+	field := newField(TypeChar, name, opts...)
+	return field
+}
+
+// Text is a textarea.
+func Text(name string, opts ...Option) *Field { return newField(TypeText, name, opts...) }
+
+// Email is an email input.
+func Email(name string, opts ...Option) *Field { return newField(TypeEmail, name, opts...) }
+
+// Password is a password input.
+func Password(name string, opts ...Option) *Field {
+	return newField(TypePassword, name, opts...)
+}
+
+// Integer is a whole number input.
+func Integer(name string, opts ...Option) *Field { return newField(TypeInteger, name, opts...) }
+
+// Float is a decimal input.
+func Float(name string, opts ...Option) *Field { return newField(TypeFloat, name, opts...) }
+
+// Boolean is a checkbox.
+func Boolean(name string, opts ...Option) *Field { return newField(TypeBoolean, name, opts...) }
+
+// Date is a date input.
+func Date(name string, opts ...Option) *Field { return newField(TypeDate, name, opts...) }
+
+// DateTime is a datetime-local input.
+func DateTime(name string, opts ...Option) *Field {
+	return newField(TypeDateTime, name, opts...)
+}
+
+// ChoiceField is a select.
+func ChoiceField(name string, opts ...Option) *Field {
+	return newField(TypeChoice, name, opts...)
+}
+
+func (f *Field) clean(raw []string) (any, string) {
+	value := ""
+	if len(raw) > 0 {
+		value = raw[0]
+	}
+	trimmed := strings.TrimSpace(value)
+
+	switch f.Type {
+	case TypeChar, TypeText, TypePassword, TypeChoice:
+		if f.Required && trimmed == "" {
+			return nil, "This field is required."
+		}
+		if f.MinLength > 0 && utf8.RuneCountInString(trimmed) < f.MinLength {
+			return nil, fmt.Sprintf("Ensure this value has at least %d characters.", f.MinLength)
+		}
+		if f.MaxLength > 0 && utf8.RuneCountInString(trimmed) > f.MaxLength {
+			return nil, fmt.Sprintf("Ensure this value has at most %d characters.", f.MaxLength)
+		}
+		if f.Type == TypeChoice && trimmed != "" {
+			found := false
+			for _, choice := range f.Choices {
+				if choice.Value == trimmed {
+					found = true
+					break
+				}
+			}
+			if !found {
+				return nil, "Select a valid choice."
+			}
+		}
+		if f.Type == TypeChar || f.Type == TypeText {
+			return trimmed, ""
+		}
+		return value, ""
+	case TypeEmail:
+		if f.Required && trimmed == "" {
+			return nil, "This field is required."
+		}
+		if trimmed != "" && !emailPattern(trimmed) {
+			return nil, "Enter a valid email address."
+		}
+		return trimmed, ""
+	case TypeInteger:
+		if trimmed == "" {
+			if f.Required {
+				return nil, "This field is required."
+			}
+			return nil, ""
+		}
+		number, err := strconv.ParseInt(trimmed, 10, 64)
+		if err != nil {
+			return nil, "Enter a whole number."
+		}
+		return number, ""
+	case TypeFloat:
+		if trimmed == "" {
+			if f.Required {
+				return nil, "This field is required."
+			}
+			return nil, ""
+		}
+		number, err := strconv.ParseFloat(trimmed, 64)
+		if err != nil {
+			return nil, "Enter a number."
+		}
+		return number, ""
+	case TypeBoolean:
+		checked := trimmed == "on" || trimmed == "true" || trimmed == "1" || trimmed == "yes"
+		if f.Required && !checked {
+			return nil, "This field is required."
+		}
+		return checked, ""
+	case TypeDate:
+		if trimmed == "" {
+			if f.Required {
+				return nil, "This field is required."
+			}
+			return nil, ""
+		}
+		value, err := time.Parse("2006-01-02", trimmed)
+		if err != nil {
+			return nil, "Enter a valid date."
+		}
+		return value, ""
+	case TypeDateTime:
+		if trimmed == "" {
+			if f.Required {
+				return nil, "This field is required."
+			}
+			return nil, ""
+		}
+		layouts := []string{
+			"2006-01-02T15:04",
+			"2006-01-02 15:04:05",
+			"2006-01-02 15:04",
+			time.RFC3339,
+		}
+		for _, layout := range layouts {
+			if value, err := time.Parse(layout, trimmed); err == nil {
+				return value, ""
+			}
+		}
+		return nil, "Enter a valid date and time."
+	}
+	return value, ""
+}
+
+func emailPattern(value string) bool {
+	at := strings.LastIndexByte(value, '@')
+	if at <= 0 || at == len(value)-1 {
+		return false
+	}
+	domain := value[at+1:]
+	return strings.Contains(domain, ".") && !strings.ContainsAny(value, " \t\n")
+}
+
+// Form is a bound or unbound collection of fields.
+type Form struct {
+	fields    []*Field
+	values    url.Values
+	cleaned   map[string]any
+	errors    map[string][]string
+	bound     bool
+	validated bool
+}
+
+// New creates a form.
+func New(fields ...*Field) *Form {
+	return &Form{
+		fields:  fields,
+		values:  make(url.Values),
+		cleaned: make(map[string]any),
+		errors:  make(map[string][]string),
+	}
+}
+
+// Fields returns the form fields.
+func (f *Form) Fields() []*Field { return f.fields }
+
+// Bind attaches submitted values.
+func (f *Form) Bind(values url.Values) *Form {
+	f.values = values
+	f.bound = true
+	f.validated = false
+	return f
+}
+
+// BindRequest parses and binds the request form.
+func (f *Form) BindRequest(r *http.Request) error {
+	if err := r.ParseForm(); err != nil {
+		return err
+	}
+	f.Bind(r.PostForm)
+	return nil
+}
+
+// IsValid validates the form once and reports whether it has no errors.
+func (f *Form) IsValid() bool {
+	f.validate()
+	return len(f.errors) == 0
+}
+
+func (f *Form) validate() {
+	if f.validated {
+		return
+	}
+	f.validated = true
+	f.cleaned = make(map[string]any)
+	f.errors = make(map[string][]string)
+	for _, field := range f.fields {
+		value, message := field.clean(f.values[field.Name])
+		if message != "" {
+			f.errors[field.Name] = append(f.errors[field.Name], message)
+			continue
+		}
+		f.cleaned[field.Name] = value
+	}
+}
+
+// CleanedData returns the validated values.
+func (f *Form) CleanedData() map[string]any {
+	f.validate()
+	return f.cleaned
+}
+
+// Errors returns the errors grouped by field. The empty key holds non-field
+// errors.
+func (f *Form) Errors() map[string][]string {
+	f.validate()
+	return f.errors
+}
+
+// AddError attaches a non-field error.
+func (f *Form) AddError(message string) {
+	f.requireValidation()
+	f.errors[""] = append(f.errors[""], message)
+}
+
+// AddFieldError attaches an error to a field.
+func (f *Form) AddFieldError(field, message string) {
+	f.requireValidation()
+	f.errors[field] = append(f.errors[field], message)
+}
+
+func (f *Form) requireValidation() {
+	f.validate()
+}
+
+// Value returns the submitted or initial value of a field as a string.
+func (f *Form) Value(name string) string {
+	field := f.field(name)
+	if field == nil {
+		return ""
+	}
+	if f.bound {
+		if values, ok := f.values[name]; ok && len(values) > 0 {
+			return values[0]
+		}
+	}
+	if field.Initial != nil {
+		return fmt.Sprint(field.Initial)
+	}
+	return ""
+}
+
+func (f *Form) field(name string) *Field {
+	for _, field := range f.fields {
+		if field.Name == name {
+			return field
+		}
+	}
+	return nil
+}
+
+// AsDiv renders the form as a sequence of divs.
+func (f *Form) AsDiv() string {
+	var builder strings.Builder
+	for _, field := range f.fields {
+		builder.WriteString(`<div class="form-row">`)
+		id := "id_" + field.Name
+		fmt.Fprintf(&builder, `<label for="%s">%s</label>`, html.EscapeString(id), html.EscapeString(field.Label))
+		builder.WriteString(renderWidget(field, f.Value(field.Name)))
+		if field.Help != "" {
+			fmt.Fprintf(&builder, `<p class="help">%s</p>`, html.EscapeString(field.Help))
+		}
+		for _, message := range f.errors[field.Name] {
+			fmt.Fprintf(&builder, `<ul class="errorlist"><li>%s</li></ul>`, html.EscapeString(message))
+		}
+		builder.WriteString(`</div>`)
+	}
+	for _, message := range f.errors[""] {
+		fmt.Fprintf(&builder, `<ul class="errorlist nonfield"><li>%s</li></ul>`, html.EscapeString(message))
+	}
+	return builder.String()
+}
+
+// String implements fmt.Stringer.
+func (f *Form) String() string { return f.AsDiv() }
+
+func renderWidget(field *Field, value string) string {
+	id := "id_" + field.Name
+	escaped := html.EscapeString(value)
+	switch field.Type {
+	case TypeText:
+		return fmt.Sprintf(`<textarea id="%s" name="%s" rows="10" cols="40">%s</textarea>`, id, field.Name, escaped)
+	case TypeBoolean:
+		checked := ""
+		if value == "on" || value == "true" || value == "1" || value == "yes" {
+			checked = " checked"
+		}
+		return fmt.Sprintf(`<input type="checkbox" id="%s" name="%s"%s>`, id, field.Name, checked)
+	case TypeChoice:
+		var builder strings.Builder
+		fmt.Fprintf(&builder, `<select id="%s" name="%s">`, id, field.Name)
+		for _, choice := range field.Choices {
+			selected := ""
+			if choice.Value == value {
+				selected = " selected"
+			}
+			fmt.Fprintf(&builder, `<option value="%s"%s>%s</option>`,
+				html.EscapeString(choice.Value), selected, html.EscapeString(choice.Label))
+		}
+		builder.WriteString(`</select>`)
+		return builder.String()
+	case TypePassword:
+		return fmt.Sprintf(`<input type="password" id="%s" name="%s">`, id, field.Name)
+	}
+	inputType := "text"
+	switch field.Type {
+	case TypeEmail:
+		inputType = "email"
+	case TypeInteger:
+		inputType = "number"
+	case TypeFloat:
+		inputType = "number"
+	case TypeDate:
+		inputType = "date"
+	case TypeDateTime:
+		inputType = "datetime-local"
+	}
+	step := ""
+	if field.Type == TypeFloat {
+		step = ` step="any"`
+	}
+	maxLength := ""
+	if field.MaxLength > 0 {
+		maxLength = fmt.Sprintf(` maxlength="%d"`, field.MaxLength)
+	}
+	return fmt.Sprintf(`<input type="%s" id="%s" name="%s" value="%s"%s%s>`,
+		inputType, id, field.Name, escaped, maxLength, step)
+}

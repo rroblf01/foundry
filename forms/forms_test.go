@@ -1,0 +1,217 @@
+package forms
+
+import (
+	"context"
+	"errors"
+	"net/url"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/rroblf01/foundry/db/sqlite"
+	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/orm"
+)
+
+func TestFieldValidation(t *testing.T) {
+	cases := []struct {
+		name    string
+		field   *Field
+		raw     []string
+		want    any
+		wantErr bool
+	}{
+		{"required", Char("name", Required()), nil, nil, true},
+		{"trimmed", Char("name"), []string{"  hello  "}, "hello", false},
+		{"maxlength", Char("name", MaxLength(3)), []string{"abcd"}, nil, true},
+		{"minlength", Char("name", MinLength(3)), []string{"ab"}, nil, true},
+		{"email ok", Email("email"), []string{"a@b.co"}, "a@b.co", false},
+		{"email bad", Email("email"), []string{"nope"}, nil, true},
+		{"integer", Integer("age"), []string{"42"}, int64(42), false},
+		{"integer bad", Integer("age"), []string{"x"}, nil, true},
+		{"float", Float("score"), []string{"1.5"}, 1.5, false},
+		{"boolean on", Boolean("active"), []string{"on"}, true, false},
+		{"boolean off", Boolean("active"), nil, false, false},
+		{"boolean required", Boolean("active", Required()), nil, nil, true},
+		{"date", Date("day"), []string{"2026-12-10"}, nil, false},
+		{"date bad", Date("day"), []string{"10/12"}, nil, true},
+		{"choice", ChoiceField("plan", Options(Choice{Value: "pro"})), []string{"pro"}, "pro", false},
+		{"choice bad", ChoiceField("plan", Options(Choice{Value: "pro"})), []string{"free"}, nil, true},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			value, message := tt.field.clean(tt.raw)
+			if tt.wantErr {
+				if message == "" {
+					t.Fatalf("expected an error, got %v", value)
+				}
+				return
+			}
+			if message != "" {
+				t.Fatalf("unexpected error %q", message)
+			}
+			if tt.want != nil && value != tt.want {
+				t.Errorf("value = %#v, want %#v", value, tt.want)
+			}
+		})
+	}
+}
+
+func TestFormValidation(t *testing.T) {
+	form := New(
+		Char("name", Required(), MaxLength(10)),
+		Email("email", Required()),
+		Integer("age"),
+		Boolean("active"),
+	)
+	form.Bind(url.Values{
+		"name":   {"Alice"},
+		"email":  {"alice@example.com"},
+		"age":    {"30"},
+		"active": {"on"},
+	})
+	if !form.IsValid() {
+		t.Fatalf("errors = %v", form.Errors())
+	}
+	cleaned := form.CleanedData()
+	if cleaned["name"] != "Alice" || cleaned["email"] != "alice@example.com" ||
+		cleaned["age"] != int64(30) || cleaned["active"] != true {
+		t.Fatalf("cleaned = %v", cleaned)
+	}
+
+	invalid := New(Char("name", Required()), Email("email", Required()), Integer("age"))
+	invalid.Bind(url.Values{"name": {""}, "email": {"bad"}, "age": {"nope"}})
+	if invalid.IsValid() {
+		t.Fatal("invalid form reported valid")
+	}
+	errorsByField := invalid.Errors()
+	for _, field := range []string{"name", "email", "age"} {
+		if len(errorsByField[field]) == 0 {
+			t.Errorf("missing error for %s", field)
+		}
+	}
+	invalid.AddError("form is broken")
+	if len(invalid.Errors()[""]) != 1 {
+		t.Errorf("non-field errors = %v", invalid.Errors()[""])
+	}
+
+	empty := New(Integer("age"))
+	empty.Bind(url.Values{})
+	if !empty.IsValid() || empty.CleanedData()["age"] != nil {
+		t.Errorf("optional integer = %v", empty.CleanedData())
+	}
+}
+
+func TestFormRendering(t *testing.T) {
+	form := New(
+		Char("name", Required(), Label("Your name")),
+		Text("bio"),
+		Boolean("active", Initial("on")),
+		ChoiceField("plan", Options(Choice{Value: "pro", Label: "Pro"})),
+	)
+	form.Bind(url.Values{"name": {`<Alice>`}, "bio": {"line1"}, "plan": {"pro"}})
+	form.IsValid()
+	html := form.AsDiv()
+	for _, want := range []string{
+		`<label for="id_name">Your name</label>`,
+		`value="&lt;Alice&gt;"`,
+		`<textarea id="id_bio" name="bio"`,
+		`type="checkbox"`,
+		`<option value="pro" selected>Pro</option>`,
+		`name="csrfmiddlewaretoken"`, // not rendered by forms; placeholder
+	} {
+		if want == `name="csrfmiddlewaretoken"` {
+			if strings.Contains(html, want) {
+				t.Error("form rendered a CSRF token")
+			}
+			continue
+		}
+		if !strings.Contains(html, want) {
+			t.Errorf("html missing %q:\n%s", want, html)
+		}
+	}
+
+	invalid := New(Char("name", Required()))
+	invalid.Bind(url.Values{})
+	invalid.IsValid()
+	if !strings.Contains(invalid.AsDiv(), "This field is required.") {
+		t.Errorf("error not rendered: %s", invalid.AsDiv())
+	}
+}
+
+type regUser struct {
+	orm.Model
+	Name   string `foundry:"CharField,max_length=100"`
+	Age    *int   `foundry:"IntegerField,null"`
+	Active bool   `foundry:"BooleanField,default=true"`
+}
+
+func (regUser) Meta() orm.Meta { return orm.Meta{TableName: "reg_users"} }
+
+func TestModelForm(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "forms.db")
+	connection, err := sqlite.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	restore := orm.SetDatabase(connection)
+	defer restore()
+	if _, err := connection.Exec(ctx,
+		`CREATE TABLE reg_users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, age INTEGER, active INTEGER NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := orm.TryRegister[regUser](); err != nil {
+		t.Fatal(err)
+	}
+
+	form, err := NewModelForm[regUser]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := make([]string, len(form.Fields()))
+	for i, field := range form.Fields() {
+		names[i] = field.Name
+	}
+	want := []string{"Name", "Age", "Active"}
+	if strings.Join(names, ",") != strings.Join(want, ",") {
+		t.Fatalf("fields = %v, want %v", names, want)
+	}
+
+	form.Bind(url.Values{"Name": {"Alice"}, "Age": {"30"}, "Active": {"on"}})
+	user := regUser{}
+	if err := form.Save(ctx, &user); err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	if user.ID == 0 || user.Name != "Alice" || user.Age == nil || *user.Age != 30 || !user.Active {
+		t.Fatalf("user = %+v", user)
+	}
+	count, err := orm.Objects[regUser]().Count(ctx)
+	if err != nil || count != 1 {
+		t.Fatalf("count = %d, %v", count, err)
+	}
+
+	missing := regUser{}
+	invalid, err := NewModelForm[regUser]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	invalid.Bind(url.Values{})
+	err = invalid.Save(ctx, &missing)
+	var validation *errs.ValidationError
+	if !errors.As(err, &validation) {
+		t.Fatalf("error = %v, want ValidationError", err)
+	}
+	if missing.Name != "" {
+		t.Error("invalid save modified the model")
+	}
+
+	only, err := NewModelForm[regUser]("Name")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(only.Fields()) != 1 || only.Fields()[0].Name != "Name" {
+		t.Errorf("include = %v", only.Fields())
+	}
+}

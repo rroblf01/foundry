@@ -16,6 +16,7 @@ type SchemaField struct {
 	PrimaryKey bool
 	Auto       bool
 	Null       bool
+	Blank      bool
 	Unique     bool
 	HasDefault bool
 	Default    any
@@ -58,6 +59,7 @@ func Schema() []SchemaModel {
 				PrimaryKey: field.PrimaryKey,
 				Auto:       field.Auto,
 				Null:       field.Null,
+				Blank:      field.Blank,
 				Unique:     field.Unique,
 				HasDefault: field.HasDefault,
 				Default:    field.Default,
@@ -69,6 +71,38 @@ func Schema() []SchemaModel {
 		out = append(out, model)
 	}
 	return out
+}
+
+// SchemaFor returns the serialisable schema of a model type.
+func SchemaFor[T any]() (SchemaModel, error) {
+	meta, err := metaFor[T]()
+	if err != nil {
+		return SchemaModel{}, err
+	}
+	model := SchemaModel{
+		Name:     meta.GoType.Name(),
+		Table:    meta.Table,
+		AppLabel: meta.AppLabel,
+	}
+	for _, field := range meta.Fields {
+		model.Fields = append(model.Fields, SchemaField{
+			Name:       field.GoName,
+			Column:     field.Column,
+			Type:       field.Type,
+			SQLType:    field.SQLType,
+			PrimaryKey: field.PrimaryKey,
+			Auto:       field.Auto,
+			Null:       field.Null,
+			Blank:      field.Blank,
+			Unique:     field.Unique,
+			HasDefault: field.HasDefault,
+			Default:    field.Default,
+			AutoNowAdd: field.AutoNowAdd,
+			AutoNow:    field.AutoNow,
+			MaxLength:  field.MaxLength,
+		})
+	}
+	return model, nil
 }
 
 // SetDatabase installs a database handle for every ORM call and returns a

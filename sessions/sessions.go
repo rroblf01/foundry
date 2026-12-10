@@ -1,0 +1,407 @@
+// Package sessions provides database-backed and signed-cookie sessions.
+package sessions
+
+import (
+	"bytes"
+	"context"
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/rroblf01/foundry/db"
+	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/orm"
+)
+
+// Store persists session data by key.
+type Store interface {
+	Load(ctx context.Context, key string) (map[string]any, bool, error)
+	Save(ctx context.Context, key string, data map[string]any) error
+	Delete(ctx context.Context, key string) error
+}
+
+// Session is the per-request session state.
+type Session struct {
+	key      string
+	values   map[string]any
+	modified bool
+	isNew    bool
+}
+
+// ID returns the session key.
+func (s *Session) ID() string { return s.key }
+
+// Get reads a value.
+func (s *Session) Get(key string) (any, bool) {
+	value, ok := s.values[key]
+	return value, ok
+}
+
+// Set writes a value.
+func (s *Session) Set(key string, value any) {
+	s.values[key] = value
+	s.modified = true
+}
+
+// Delete removes a value.
+func (s *Session) Delete(key string) {
+	delete(s.values, key)
+	s.modified = true
+}
+
+// Values returns a copy of the session data.
+func (s *Session) Values() map[string]any {
+	out := make(map[string]any, len(s.values))
+	for key, value := range s.values {
+		out[key] = value
+	}
+	return out
+}
+
+// Empty reports whether the session has no values.
+func (s *Session) Empty() bool { return len(s.values) == 0 }
+
+type contextKey struct{}
+
+var sessionKey contextKey
+
+// FromContext returns the session attached to a request, if any.
+func FromContext(r *http.Request) *Session {
+	session, _ := r.Context().Value(sessionKey).(*Session)
+	return session
+}
+
+// Manager loads and saves sessions around each request.
+type Manager struct {
+	Store      Store
+	CookieName string
+	MaxAge     time.Duration
+	Secure     bool
+
+	codec *cookieCodec
+}
+
+// NewManager returns a manager for a store.
+func NewManager(store Store) *Manager {
+	return &Manager{
+		Store:      store,
+		CookieName: "sessionid",
+		MaxAge:     30 * 24 * time.Hour,
+	}
+}
+
+// NewCookieManager returns a signed-cookie session manager.
+func NewCookieManager(secret string) *Manager {
+	return &Manager{
+		CookieName: "sessionid",
+		MaxAge:     30 * 24 * time.Hour,
+		codec:      &cookieCodec{secret: []byte(secret)},
+	}
+}
+
+// Process implements conf.Middleware.
+func (m *Manager) Process(next http.Handler) http.Handler {
+	return m.Middleware(next)
+}
+
+// Middleware loads the session before the handler and saves it afterwards.
+// The response is buffered so that the session cookie can be added before the
+// handler writes its headers.
+func (m *Manager) Middleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		session, err := m.load(r)
+		if err != nil {
+			http.Error(w, "session: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
+		request := r.WithContext(context.WithValue(r.Context(), sessionKey, session))
+		proxy := &responseProxy{header: make(http.Header)}
+		next.ServeHTTP(proxy, request)
+		if err := m.save(proxy.header, r, session); err != nil {
+			proxy.flush(w)
+			return
+		}
+		proxy.flush(w)
+	})
+}
+
+// responseProxy buffers a response so headers can be added after the handler.
+type responseProxy struct {
+	header http.Header
+	status int
+	wrote  bool
+	body   bytes.Buffer
+}
+
+func (p *responseProxy) Header() http.Header { return p.header }
+
+func (p *responseProxy) WriteHeader(status int) {
+	if p.wrote {
+		return
+	}
+	p.status = status
+	p.wrote = true
+}
+
+func (p *responseProxy) Write(data []byte) (int, error) {
+	if !p.wrote {
+		p.WriteHeader(http.StatusOK)
+	}
+	return p.body.Write(data)
+}
+
+func (p *responseProxy) flush(w http.ResponseWriter) {
+	for key, values := range p.header {
+		w.Header()[key] = values
+	}
+	status := p.status
+	if status == 0 {
+		status = http.StatusOK
+	}
+	w.WriteHeader(status)
+	_, _ = w.Write(p.body.Bytes())
+}
+
+func (m *Manager) load(r *http.Request) (*Session, error) {
+	if m.codec != nil {
+		cookie, err := r.Cookie(m.CookieName)
+		if err != nil {
+			return &Session{values: map[string]any{}, isNew: true}, nil
+		}
+		values, err := m.codec.decode(cookie.Value)
+		if err != nil {
+			return &Session{values: map[string]any{}, isNew: true}, nil
+		}
+		return &Session{key: cookie.Value, values: values}, nil
+	}
+	cookie, err := r.Cookie(m.CookieName)
+	if err != nil || cookie.Value == "" {
+		key, err := newKey()
+		if err != nil {
+			return nil, err
+		}
+		return &Session{key: key, values: map[string]any{}, isNew: true}, nil
+	}
+	values, found, err := m.Store.Load(r.Context(), cookie.Value)
+	if err != nil {
+		return nil, err
+	}
+	if !found {
+		key, err := newKey()
+		if err != nil {
+			return nil, err
+		}
+		return &Session{key: key, values: map[string]any{}, isNew: true}, nil
+	}
+	return &Session{key: cookie.Value, values: values}, nil
+}
+
+func (m *Manager) save(headers http.Header, r *http.Request, session *Session) error {
+	if !session.modified {
+		return nil
+	}
+	if m.codec != nil {
+		encoded, err := m.codec.encode(session.values)
+		if err != nil {
+			return err
+		}
+		m.appendCookie(headers, encoded)
+		return nil
+	}
+	if session.Empty() {
+		if err := m.Store.Delete(r.Context(), session.key); err != nil {
+			return err
+		}
+		m.appendClearCookie(headers)
+		return nil
+	}
+	if err := m.Store.Save(r.Context(), session.key, session.values); err != nil {
+		return err
+	}
+	m.appendCookie(headers, session.key)
+	return nil
+}
+
+func (m *Manager) appendCookie(headers http.Header, value string) {
+	cookie := &http.Cookie{
+		Name:     m.CookieName,
+		Value:    value,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   m.Secure,
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   int(m.MaxAge.Seconds()),
+	}
+	headers.Add("Set-Cookie", cookie.String())
+}
+
+func (m *Manager) appendClearCookie(headers http.Header) {
+	cookie := &http.Cookie{
+		Name:     m.CookieName,
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		Expires:  time.Unix(0, 0),
+		HttpOnly: true,
+	}
+	headers.Add("Set-Cookie", cookie.String())
+}
+
+func newKey() (string, error) {
+	var raw [32]byte
+	if _, err := rand.Read(raw[:]); err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(raw[:]), nil
+}
+
+// DBStore persists sessions in the foundry_session table.
+type DBStore struct {
+	conn   db.DB
+	MaxAge time.Duration
+	mu     sync.Mutex
+}
+
+// NewDBStore creates the session table when needed.
+func NewDBStore(ctx context.Context, conn db.DB) (*DBStore, error) {
+	store := &DBStore{conn: conn, MaxAge: 30 * 24 * time.Hour}
+	idType := "BIGSERIAL PRIMARY KEY"
+	expiryType := "TIMESTAMPTZ"
+	if strings.EqualFold(conn.Dialect().Name(), "sqlite") {
+		idType = "INTEGER PRIMARY KEY"
+		expiryType = "TEXT"
+	}
+	sql := fmt.Sprintf(`CREATE TABLE IF NOT EXISTS foundry_session (
+		id %s,
+		session_key TEXT NOT NULL,
+		data TEXT NOT NULL,
+		expires %s NOT NULL
+	)`, idType, expiryType)
+	if _, err := conn.Exec(ctx, sql); err != nil {
+		return nil, err
+	}
+	_ = orm.TryRegister[sessionRecord]()
+	return store, nil
+}
+
+type sessionRecord struct {
+	orm.Model
+	SessionKey string    `foundry:"CharField,max_length=200,column=session_key"`
+	Data       string    `foundry:"TextField,column=data"`
+	Expires    time.Time `foundry:"DateTimeField,column=expires"`
+}
+
+func (sessionRecord) Meta() orm.Meta {
+	return orm.Meta{TableName: "foundry_session"}
+}
+
+// Load implements Store.
+func (s *DBStore) Load(ctx context.Context, key string) (map[string]any, bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	restore := orm.SetDatabase(s.conn)
+	defer restore()
+	record, err := orm.Objects[sessionRecord]().Filter("SessionKey", key).First(ctx)
+	if err != nil {
+		if errors.Is(err, errs.ErrDoesNotExist) {
+			return nil, false, nil
+		}
+		return nil, false, err
+	}
+	if !record.Expires.IsZero() && record.Expires.Before(time.Now()) {
+		_, _ = orm.Objects[sessionRecord]().Filter("SessionKey", key).Delete(ctx)
+		return nil, false, nil
+	}
+	var values map[string]any
+	if err := json.Unmarshal([]byte(record.Data), &values); err != nil {
+		return nil, false, err
+	}
+	if values == nil {
+		values = map[string]any{}
+	}
+	return values, true, nil
+}
+
+// Save implements Store.
+func (s *DBStore) Save(ctx context.Context, key string, values map[string]any) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	restore := orm.SetDatabase(s.conn)
+	defer restore()
+	encoded, err := json.Marshal(values)
+	if err != nil {
+		return err
+	}
+	expires := time.Now().Add(s.MaxAge)
+	record, err := orm.Objects[sessionRecord]().Filter("SessionKey", key).First(ctx)
+	if err == nil {
+		record.Data = string(encoded)
+		record.Expires = expires
+		return orm.Save(ctx, record)
+	}
+	if !errors.Is(err, errs.ErrDoesNotExist) {
+		return err
+	}
+	return orm.Create(ctx, &sessionRecord{
+		SessionKey: key,
+		Data:       string(encoded),
+		Expires:    expires,
+	})
+}
+
+// Delete implements Store.
+func (s *DBStore) Delete(ctx context.Context, key string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	restore := orm.SetDatabase(s.conn)
+	defer restore()
+	_, err := orm.Objects[sessionRecord]().Filter("SessionKey", key).Delete(ctx)
+	return err
+}
+
+// cookieCodec signs and verifies session cookies.
+type cookieCodec struct {
+	secret []byte
+}
+
+func (c *cookieCodec) encode(values map[string]any) (string, error) {
+	payload, err := json.Marshal(values)
+	if err != nil {
+		return "", err
+	}
+	encoded := base64.RawURLEncoding.EncodeToString(payload)
+	mac := hmac.New(sha256.New, c.secret)
+	mac.Write([]byte(encoded))
+	signature := base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
+	return encoded + "." + signature, nil
+}
+
+func (c *cookieCodec) decode(value string) (map[string]any, error) {
+	encoded, signature, ok := strings.Cut(value, ".")
+	if !ok {
+		return nil, errors.New("sessions: malformed cookie")
+	}
+	mac := hmac.New(sha256.New, c.secret)
+	mac.Write([]byte(encoded))
+	expected := base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
+	if !hmac.Equal([]byte(signature), []byte(expected)) {
+		return nil, errors.New("sessions: invalid cookie signature")
+	}
+	payload, err := base64.RawURLEncoding.DecodeString(encoded)
+	if err != nil {
+		return nil, err
+	}
+	var values map[string]any
+	if err := json.Unmarshal(payload, &values); err != nil {
+		return nil, err
+	}
+	return values, nil
+}

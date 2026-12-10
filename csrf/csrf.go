@@ -1,0 +1,103 @@
+// Package csrf implements cross-site request forgery protection using the
+// double-submit cookie pattern.
+package csrf
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/subtle"
+	"encoding/base64"
+	"net/http"
+	"time"
+)
+
+// Cookie and header names used by the middleware.
+const (
+	CookieName = "csrftoken"
+	HeaderName = "X-CSRFToken"
+	FormField  = "csrfmiddlewaretoken"
+)
+
+type contextKey struct{}
+
+var tokenKey contextKey
+
+// Generate returns a fresh CSRF token.
+func Generate() (string, error) {
+	var raw [32]byte
+	if _, err := rand.Read(raw[:]); err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(raw[:]), nil
+}
+
+// TokenFromCookie returns the token stored in the request cookie.
+func TokenFromCookie(r *http.Request) string {
+	cookie, err := r.Cookie(CookieName)
+	if err != nil {
+		return ""
+	}
+	return cookie.Value
+}
+
+// Token returns the token attached to the request by the middleware, or the
+// cookie value when the middleware is not active.
+func Token(r *http.Request) string {
+	if value, ok := r.Context().Value(tokenKey).(string); ok && value != "" {
+		return value
+	}
+	return TokenFromCookie(r)
+}
+
+// SetCookie writes the CSRF cookie.
+func SetCookie(w http.ResponseWriter, token string, secure bool) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     CookieName,
+		Value:    token,
+		Path:     "/",
+		HttpOnly: false,
+		Secure:   secure,
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   int((365 * 24 * time.Hour).Seconds()),
+	})
+}
+
+// Protect wraps a handler with CSRF verification.
+func Protect(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		token := TokenFromCookie(r)
+		if token == "" {
+			generated, err := Generate()
+			if err != nil {
+				http.Error(w, "csrf: cannot generate a token", http.StatusInternalServerError)
+				return
+			}
+			token = generated
+			SetCookie(w, token, r.TLS != nil)
+		}
+		request := r.WithContext(context.WithValue(r.Context(), tokenKey, token))
+
+		if isSafeMethod(request.Method) {
+			next.ServeHTTP(w, request)
+			return
+		}
+		submitted := request.Header.Get(HeaderName)
+		if submitted == "" {
+			_ = request.ParseForm()
+			submitted = request.PostFormValue(FormField)
+		}
+		if submitted == "" || subtle.ConstantTimeCompare([]byte(submitted), []byte(token)) != 1 {
+			http.Error(w, "CSRF verification failed. Request aborted.", http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, request)
+	})
+}
+
+func isSafeMethod(method string) bool {
+	switch method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions, http.MethodTrace:
+		return true
+	}
+	return false
+}

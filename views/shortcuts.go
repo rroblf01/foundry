@@ -8,7 +8,9 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/rroblf01/foundry/csrf"
 	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/messages"
 	"github.com/rroblf01/foundry/templates"
 	"github.com/rroblf01/foundry/web"
 )
@@ -27,9 +29,12 @@ func Render(w http.ResponseWriter, r *web.Request, name string, data templates.D
 		context[key] = value
 	}
 	context["request"] = r
-	if Engine.CSRFToken != nil {
-		context["csrf_token"] = Engine.CSRFToken()
+	token := csrf.Token(r.Request)
+	if token == "" && Engine.CSRFToken != nil {
+		token = Engine.CSRFToken()
 	}
+	context["csrf_token"] = token
+	context["messages"] = messages.Get(r.Request)
 	var buffer bytes.Buffer
 	if err := Engine.Render(&buffer, name, context); err != nil {
 		web.ServerError(w, r, err)
