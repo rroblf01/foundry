@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add the `cache` package: an in-memory backend with versioned/prefix keys,
+  per-entry expiration, `Get`/`Set`/`Add`/`Delete`, bulk get/set/delete,
+  `Touch`, `Has`, `GetOrSet`, deep-copied values and settings integration.
 - Add admin change history: `LogEntry`, automatic add/change/delete records
   with actor and changed fields, a per-object history view and an `Install`
   helper for the history table.

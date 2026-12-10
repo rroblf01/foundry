@@ -1,0 +1,321 @@
+package cache
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"reflect"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+type entry struct {
+	value   any
+	expires time.Time
+}
+
+// LocMemCache is a mutex-protected in-memory cache.
+type LocMemCache struct {
+	// Prefix separates deployments or applications sharing a process.
+	Prefix string
+
+	// Version is part of every key. It defaults to 1.
+	Version int
+
+	// DefaultTimeout applies when Set receives a zero timeout.
+	DefaultTimeout time.Duration
+
+	// MaxEntries limits the number of entries. Zero means unlimited.
+	MaxEntries int
+
+	// KeyFunc overrides the default versioned key builder.
+	KeyFunc func(string) string
+
+	mu      sync.Mutex
+	entries map[string]entry
+	now     func() time.Time
+}
+
+// NewLocMemCache returns an in-memory cache with a five minute default
+// timeout and version 1.
+func NewLocMemCache(prefix string) *LocMemCache {
+	return &LocMemCache{
+		Prefix:         prefix,
+		Version:        1,
+		DefaultTimeout: 5 * time.Minute,
+		entries:        make(map[string]entry),
+		now:            time.Now,
+	}
+}
+
+// MakeKey returns the versioned storage key for key.
+func (c *LocMemCache) MakeKey(key string) string {
+	if c.KeyFunc != nil {
+		return sanitizeKey(c.KeyFunc(key))
+	}
+	version := c.Version
+	if version < 1 {
+		version = 1
+	}
+	prefix := strings.TrimSpace(c.Prefix)
+	var builder strings.Builder
+	if prefix != "" {
+		builder.WriteString(prefix)
+		builder.WriteByte(':')
+	}
+	builder.WriteString(strconv.Itoa(version))
+	builder.WriteByte(':')
+	builder.WriteString(key)
+	return sanitizeKey(builder.String())
+}
+
+// Get implements Cache.
+func (c *LocMemCache) Get(ctx context.Context, key string) (any, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	stored, ok := c.lookup(key)
+	if !ok {
+		return nil, false
+	}
+	return cloneValue(stored.value), true
+}
+
+// Set implements Cache.
+func (c *LocMemCache) Set(ctx context.Context, key string, value any, timeout time.Duration) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.setLocked(key, value, timeout)
+	return nil
+}
+
+// Add implements Cache.
+func (c *LocMemCache) Add(ctx context.Context, key string, value any, timeout time.Duration) (bool, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, ok := c.lookup(key); ok {
+		return false, nil
+	}
+	c.setLocked(key, value, timeout)
+	return true, nil
+}
+
+// Delete implements Cache.
+func (c *LocMemCache) Delete(ctx context.Context, key string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	delete(c.entries, c.MakeKey(key))
+	return nil
+}
+
+// GetMany implements Cache. Missing and expired keys are omitted.
+func (c *LocMemCache) GetMany(ctx context.Context, keys []string) (map[string]any, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	out := make(map[string]any, len(keys))
+	for _, key := range keys {
+		if stored, ok := c.lookup(key); ok {
+			out[key] = cloneValue(stored.value)
+		}
+	}
+	return out, nil
+}
+
+// SetMany implements Cache.
+func (c *LocMemCache) SetMany(ctx context.Context, values map[string]any, timeout time.Duration) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for key, value := range values {
+		c.setLocked(key, value, timeout)
+	}
+	return nil
+}
+
+// DeleteMany implements Cache.
+func (c *LocMemCache) DeleteMany(ctx context.Context, keys []string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, key := range keys {
+		delete(c.entries, c.MakeKey(key))
+	}
+	return nil
+}
+
+// Has implements Cache.
+func (c *LocMemCache) Has(ctx context.Context, key string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	_, ok := c.lookup(key)
+	return ok
+}
+
+// Touch implements Cache. It updates the timeout of a live key.
+func (c *LocMemCache) Touch(ctx context.Context, key string, timeout time.Duration) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	stored, ok := c.lookup(key)
+	if !ok {
+		return false
+	}
+	stored.expires = c.expiry(timeout)
+	c.entries[c.MakeKey(key)] = stored
+	return true
+}
+
+// Clear implements Cache.
+func (c *LocMemCache) Clear(ctx context.Context) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.entries = make(map[string]entry)
+	return nil
+}
+
+// Len returns the number of stored entries, including expired ones not yet
+// evicted. It is mainly useful in tests.
+func (c *LocMemCache) Len() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return len(c.entries)
+}
+
+func (c *LocMemCache) lookup(key string) (entry, bool) {
+	stored, ok := c.entries[c.MakeKey(key)]
+	if !ok {
+		return entry{}, false
+	}
+	if !stored.expires.IsZero() && !c.time().Before(stored.expires) {
+		delete(c.entries, c.MakeKey(key))
+		return entry{}, false
+	}
+	return stored, true
+}
+
+func (c *LocMemCache) setLocked(key string, value any, timeout time.Duration) {
+	if c.entries == nil {
+		c.entries = make(map[string]entry)
+	}
+	if c.MaxEntries > 0 && len(c.entries) >= c.MaxEntries {
+		c.evictLocked()
+	}
+	c.entries[c.MakeKey(key)] = entry{
+		value:   cloneValue(value),
+		expires: c.expiry(timeout),
+	}
+}
+
+func (c *LocMemCache) evictLocked() {
+	now := c.time()
+	for key, stored := range c.entries {
+		if !stored.expires.IsZero() && !now.Before(stored.expires) {
+			delete(c.entries, key)
+		}
+	}
+	for key := range c.entries {
+		if len(c.entries) < c.MaxEntries {
+			break
+		}
+		delete(c.entries, key)
+	}
+}
+
+func (c *LocMemCache) expiry(timeout time.Duration) time.Time {
+	if timeout == 0 {
+		timeout = c.DefaultTimeout
+	}
+	if timeout < 0 {
+		return time.Time{}
+	}
+	return c.time().Add(timeout)
+}
+
+func (c *LocMemCache) time() time.Time {
+	if c.now == nil {
+		return time.Now()
+	}
+	return c.now()
+}
+
+func sanitizeKey(key string) string {
+	var builder strings.Builder
+	for _, r := range key {
+		if r <= ' ' || r == '\x7f' {
+			builder.WriteByte('_')
+			continue
+		}
+		builder.WriteRune(r)
+	}
+	clean := builder.String()
+	if len(clean) <= 250 {
+		return clean
+	}
+	sum := sha256.Sum256([]byte(clean))
+	return clean[:180] + ":" + hex.EncodeToString(sum[:])
+}
+
+// cloneValue copies maps, slices, arrays and pointers so callers cannot mutate
+// cached values by accident. Unsupported values are returned unchanged.
+func cloneValue(value any) any {
+	if value == nil {
+		return nil
+	}
+	return cloneReflect(reflect.ValueOf(value)).Interface()
+}
+
+func cloneReflect(value reflect.Value) reflect.Value {
+	if !value.IsValid() {
+		return value
+	}
+	switch value.Kind() {
+	case reflect.Interface:
+		if value.IsNil() {
+			return reflect.Zero(value.Type())
+		}
+		cloned := cloneReflect(value.Elem())
+		out := reflect.New(value.Type()).Elem()
+		out.Set(cloned)
+		return out
+	case reflect.Pointer:
+		if value.IsNil() {
+			return reflect.Zero(value.Type())
+		}
+		out := reflect.New(value.Type().Elem())
+		out.Elem().Set(cloneReflect(value.Elem()))
+		return out
+	case reflect.Map:
+		if value.IsNil() {
+			return reflect.Zero(value.Type())
+		}
+		out := reflect.MakeMapWithSize(value.Type(), value.Len())
+		iter := value.MapRange()
+		for iter.Next() {
+			out.SetMapIndex(iter.Key(), cloneReflect(iter.Value()))
+		}
+		return out
+	case reflect.Slice:
+		if value.IsNil() {
+			return reflect.Zero(value.Type())
+		}
+		out := reflect.MakeSlice(value.Type(), value.Len(), value.Len())
+		for i := 0; i < value.Len(); i++ {
+			out.Index(i).Set(cloneReflect(value.Index(i)))
+		}
+		return out
+	case reflect.Array:
+		out := reflect.New(value.Type()).Elem()
+		for i := 0; i < value.Len(); i++ {
+			out.Index(i).Set(cloneReflect(value.Index(i)))
+		}
+		return out
+	case reflect.Struct:
+		out := reflect.New(value.Type()).Elem()
+		out.Set(value)
+		for i := 0; i < value.NumField(); i++ {
+			if out.Field(i).CanSet() && value.Field(i).CanInterface() {
+				out.Field(i).Set(cloneReflect(value.Field(i)))
+			}
+		}
+		return out
+	}
+	return value
+}
