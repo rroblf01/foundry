@@ -632,22 +632,49 @@ func (f *Form) field(name string) *Field {
 func (f *Form) AsDiv() string {
 	var builder strings.Builder
 	for _, field := range f.fields {
-		builder.WriteString(`<div class="form-row">`)
-		name := f.htmlName(field.Name)
-		id := f.htmlID(field.Name)
-		fmt.Fprintf(&builder, `<label for="%s">%s</label>`, html.EscapeString(id), html.EscapeString(field.Label))
-		builder.WriteString(renderWidget(field, f.Values(field.Name), name, id, f.ctx))
-		if field.Help != "" {
-			fmt.Fprintf(&builder, `<p class="help">%s</p>`, html.EscapeString(field.Help))
-		}
-		for _, message := range f.errors[field.Name] {
-			fmt.Fprintf(&builder, `<ul class="errorlist"><li>%s</li></ul>`, html.EscapeString(message))
-		}
-		builder.WriteString(`</div>`)
+		builder.WriteString(f.fieldDiv(field, ""))
 	}
 	for _, message := range f.errors[""] {
 		fmt.Fprintf(&builder, `<ul class="errorlist nonfield"><li>%s</li></ul>`, html.EscapeString(message))
 	}
+	return builder.String()
+}
+
+// FieldDiv renders one field as a div, like the matching row in AsDiv. The
+// boolean is false when the form has no such field.
+func (f *Form) FieldDiv(name string) (string, bool) {
+	return f.FieldDivWith(name, "")
+}
+
+// FieldDivWith is FieldDiv with extra CSS classes on the row.
+func (f *Form) FieldDivWith(name, classes string) (string, bool) {
+	for _, field := range f.fields {
+		if field.Name == name {
+			return f.fieldDiv(field, classes), true
+		}
+	}
+	return "", false
+}
+
+func (f *Form) fieldDiv(field *Field, classes string) string {
+	var builder strings.Builder
+	builder.WriteString(`<div class="form-row`)
+	if classes != "" {
+		builder.WriteString(` `)
+		builder.WriteString(html.EscapeString(classes))
+	}
+	builder.WriteString(`">`)
+	name := f.htmlName(field.Name)
+	id := f.htmlID(field.Name)
+	fmt.Fprintf(&builder, `<label for="%s">%s</label>`, html.EscapeString(id), html.EscapeString(field.Label))
+	builder.WriteString(renderWidget(field, f.Values(field.Name), name, id, f.ctx))
+	if field.Help != "" {
+		fmt.Fprintf(&builder, `<p class="help">%s</p>`, html.EscapeString(field.Help))
+	}
+	for _, message := range f.errors[field.Name] {
+		fmt.Fprintf(&builder, `<ul class="errorlist"><li>%s</li></ul>`, html.EscapeString(message))
+	}
+	builder.WriteString(`</div>`)
 	return builder.String()
 }
 

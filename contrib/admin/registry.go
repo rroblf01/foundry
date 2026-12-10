@@ -27,6 +27,25 @@ type Options struct {
 	ListPerPage  int
 	Actions      []Action
 	Inlines      []Inline
+	// Fieldsets groups the change/add form. When non-empty it replaces the
+	// default single block of form fields.
+	Fieldsets []Fieldset
+}
+
+// Fieldset is a named group of fields on the admin add/change form.
+type Fieldset struct {
+	Name        string
+	Classes     string
+	Description string
+	Fields      []Field
+}
+
+// Field is one entry inside a Fieldset. Fields that are not part of the
+// model form are shown read-only.
+type Field struct {
+	Name        string
+	Classes     string
+	Description string
 }
 
 // Action is a bulk operation available in the changelist.
@@ -108,6 +127,8 @@ type adminForm interface {
 	Errors() map[string][]string
 	Fields() []*forms.Field
 	AsDiv() string
+	FieldDiv(name string) (string, bool)
+	FieldDivWith(name, classes string) (string, bool)
 	SetInitial(map[string]any)
 	SetInitialModel(ctx context.Context, model any) error
 	SaveNew(ctx context.Context) (any, error)
@@ -129,6 +150,12 @@ func (m *modelForm[T]) Errors() map[string][]string {
 }
 func (m *modelForm[T]) Fields() []*forms.Field { return m.inner.Fields() }
 func (m *modelForm[T]) AsDiv() string          { return m.inner.AsDiv() }
+func (m *modelForm[T]) FieldDiv(name string) (string, bool) {
+	return m.inner.FieldDiv(name)
+}
+func (m *modelForm[T]) FieldDivWith(name, classes string) (string, bool) {
+	return m.inner.FieldDivWith(name, classes)
+}
 func (m *modelForm[T]) SetInitial(values map[string]any) {
 	m.inner.SetInitial(values)
 }
@@ -210,6 +237,13 @@ func Register[T any](options Options) error {
 	if err := validate(options.SearchFields, "SearchFields"); err != nil {
 		return err
 	}
+	for _, fieldset := range options.Fieldsets {
+		for _, field := range fieldset.Fields {
+			if _, ok := fields[field.Name]; !ok {
+				return fmt.Errorf("admin: Fieldsets references unknown field %q on %s", field.Name, schema.Name)
+			}
+		}
+	}
 	if len(options.ListDisplay) == 0 {
 		for _, field := range schema.Fields {
 			if field.PrimaryKey {
@@ -240,8 +274,14 @@ func Register[T any](options Options) error {
 		Options:     options,
 	}
 	admin.newModel = func() any { return new(T) }
+	var fieldsetFields []string
+	for _, fieldset := range options.Fieldsets {
+		for _, field := range fieldset.Fields {
+			fieldsetFields = append(fieldsetFields, field.Name)
+		}
+	}
 	admin.newForm = func() (adminForm, error) {
-		inner, err := forms.NewModelForm[T]()
+		inner, err := forms.NewModelForm[T](fieldsetFields...)
 		if err != nil {
 			return nil, err
 		}

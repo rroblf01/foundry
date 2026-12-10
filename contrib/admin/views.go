@@ -432,8 +432,18 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 			enctype = "multipart/form-data"
 		}
 	}
-	fmt.Fprintf(&builder, `<form method="post" action="%s" enctype="%s">%s%s`,
-		html.EscapeString(action), html.EscapeString(enctype), csrfField(r), form.AsDiv())
+	fmt.Fprintf(&builder, `<form method="post" action="%s" enctype="%s">%s`,
+		html.EscapeString(action), html.EscapeString(enctype), csrfField(r))
+	if len(admin.Options.Fieldsets) == 0 {
+		builder.WriteString(form.AsDiv())
+	} else {
+		rendered, err := admin.renderFieldsets(r.Context(), form, objectID)
+		if err != nil {
+			web.ServerError(w, r, err)
+			return
+		}
+		builder.WriteString(rendered)
+	}
 	for _, inline := range admin.Options.Inlines {
 		if !inline.editable {
 			continue

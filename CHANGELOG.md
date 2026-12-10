@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add admin `Fieldsets`/`Fieldset`/`Field` support with named groups, CSS
+  classes, descriptions, per-field classes and read-only values. Fields not
+  listed in a fieldset are excluded from the model form. Add
+  `forms.Form.FieldDiv`/`FieldDivWith` for rendering individual rows.
 - Add `timezone` utilities (activation, context locations, `Now`,
   `Localtime`, `TemplateLocaltime`, `USE_TZ` conversion) and `formats` with
   localized date/time/number formatting for en, en-gb, es, fr and de.

@@ -55,7 +55,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Password change view with current-password check and session rotation
 - [x] Session auth hashes: password changes/resets invalidate existing sessions
 - [x] `testcase` helpers: isolated SQLite/PostgreSQL test DBs, fixtures and rollback
-- [x] Admin: dashboard, changelist, forms, editable inlines, object and bulk-action history, actions and permissions
+- [x] Admin: dashboard, changelist, forms, fieldsets, editable inlines, object and bulk-action history, actions and permissions
 - [x] Interactive shell: go/parser evaluator, preloaded models, history and --command
 - [x] `startproject` / `startapp`, generated blog project, tutorial and benchmarks
 - [x] Release `v0.1.0`
