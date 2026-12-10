@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add Django-style password validators (`MinimumLength`, `CommonPassword`,
+  `NumericPassword`, `UserAttributeSimilarity`), `ValidatePassword`,
+  `SetPasswordValidated` and `CreateUserValidated`.
+- Add signed, expiring password reset tokens plus request/confirm/complete
+  views and `auth.URLs()`. `PasswordResetNotifier` is the hook for delivering
+  the reset link until the email package lands.
 - Add `AlterUniqueTogether` migrations: drop/add PostgreSQL `UNIQUE`
   constraints and create/drop enforcement indexes on SQLite, with
   autodetection and code generation.

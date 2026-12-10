@@ -133,6 +133,15 @@ func CreateUser(ctx context.Context, username, email, password string) (*User, e
 	return user, nil
 }
 
+// CreateUserValidated is CreateUser after running the password validators.
+func CreateUserValidated(ctx context.Context, username, email, password string) (*User, error) {
+	candidate := &User{Username: username, Email: email}
+	if err := ValidatePassword(password, candidate); err != nil {
+		return nil, err
+	}
+	return CreateUser(ctx, username, email, password)
+}
+
 // CreateSuperuser creates a user with staff and superuser flags.
 func CreateSuperuser(ctx context.Context, username, email, password string) (*User, error) {
 	user, err := CreateUser(ctx, username, email, password)

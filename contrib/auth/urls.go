@@ -1,0 +1,16 @@
+package auth
+
+import "github.com/rroblf01/foundry/web"
+
+// URLs returns the standard password reset routes. Mount them under accounts/
+// to match the default PasswordResetURL values:
+//
+//	foundry.Include("accounts/", auth.URLs())
+func URLs() *web.Router {
+	return web.Patterns(
+		web.Path("password_reset/", PasswordResetView, "password_reset"),
+		web.Path("password_reset/done/", PasswordResetDoneView, "password_reset_done"),
+		web.Path("reset/<uid>/<token>/", PasswordResetConfirmView, "password_reset_confirm"),
+		web.Path("reset/done/", PasswordResetCompleteView, "password_reset_complete"),
+	)
+}
