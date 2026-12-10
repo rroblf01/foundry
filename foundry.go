@@ -1,0 +1,159 @@
+package foundry
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"os"
+
+	"github.com/rroblf01/foundry/apps"
+	"github.com/rroblf01/foundry/conf"
+	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/internal/cli"
+)
+
+// Public aliases. They let application code use a single import path while the
+// implementation stays split into focused packages.
+type (
+	// Settings is the project configuration, the counterpart of Django's
+	// settings module.
+	Settings = conf.Settings
+
+	// Database describes a single database connection.
+	Database = conf.Database
+
+	// TemplateDir points the template engine at a directory.
+	TemplateDir = conf.TemplateDir
+
+	// Middleware wraps an http.Handler.
+	Middleware = conf.Middleware
+
+	// MiddlewareFunc adapts a function to the Middleware interface.
+	MiddlewareFunc = conf.MiddlewareFunc
+
+	// AppConfig describes an installed application.
+	AppConfig = apps.Config
+
+	// ValidationError collects validation failures, optionally by field.
+	ValidationError = errs.ValidationError
+)
+
+// Database engines and connection defaults.
+const (
+	// EnginePostgres selects the built-in PostgreSQL driver.
+	EnginePostgres = conf.EnginePostgres
+
+	// EngineSQLite selects the built-in SQLite engine.
+	EngineSQLite = conf.EngineSQLite
+
+	// DefaultPostgresPort is used when Database.Port is zero.
+	DefaultPostgresPort = conf.DefaultPostgresPort
+)
+
+// Sentinel errors. Test them with errors.Is.
+var (
+	// ErrDoesNotExist reports that a query matched no rows.
+	ErrDoesNotExist = errs.ErrDoesNotExist
+
+	// ErrMultipleObjects reports that a query expected a single row and
+	// matched more than one.
+	ErrMultipleObjects = errs.ErrMultipleObjects
+
+	// ErrImproperlyConfigured reports missing or invalid configuration.
+	ErrImproperlyConfigured = errs.ErrImproperlyConfigured
+
+	// ErrSuspiciousOperation reports a request that failed a security check.
+	ErrSuspiciousOperation = errs.ErrSuspiciousOperation
+
+	// ErrPermissionDenied reports that the current user is not allowed to
+	// perform the operation.
+	ErrPermissionDenied = errs.ErrPermissionDenied
+
+	// ErrValidationFailed is matched by every *ValidationError.
+	ErrValidationFailed = errs.ErrValidationFailed
+
+	// ErrIntegrity reports a database constraint violation.
+	ErrIntegrity = errs.ErrIntegrity
+
+	// ErrNotSupported reports an operation the backend cannot perform.
+	ErrNotSupported = errs.ErrNotSupported
+)
+
+// NewValidationError returns a *ValidationError with one non-field message.
+func NewValidationError(format string, args ...any) *ValidationError {
+	return errs.NewValidationError(format, args...)
+}
+
+// NewFieldError returns a *ValidationError attached to a single field.
+func NewFieldError(field, format string, args ...any) *ValidationError {
+	return errs.NewFieldError(field, format, args...)
+}
+
+// ImproperlyConfigured returns an error wrapping ErrImproperlyConfigured.
+func ImproperlyConfigured(format string, args ...any) error {
+	return errs.ImproperlyConfigured(format, args...)
+}
+
+// RegisterApp registers an installed application. It is normally called from
+// an init function in the application's apps.go file.
+func RegisterApp(c AppConfig) {
+	apps.MustRegister(c)
+}
+
+// Configure validates the settings and installs them as the active
+// configuration. Main and Execute call it automatically.
+func Configure(s Settings) error {
+	return conf.Configure(s)
+}
+
+// IO groups the standard streams used by Main.
+type IO struct {
+	// In is the standard input. Management commands such as shell read from
+	// it.
+	In io.Reader
+
+	// Out and Err are the standard output and error streams.
+	Out io.Writer
+	Err io.Writer
+}
+
+// Main validates the settings and dispatches a management command. It is the
+// testable counterpart of Execute and returns a process exit code.
+func Main(ctx context.Context, s Settings, args []string, stdio IO) int {
+	if stdio.Out == nil {
+		stdio.Out = io.Discard
+	}
+	if stdio.Err == nil {
+		stdio.Err = io.Discard
+	}
+	if err := conf.Configure(s); err != nil {
+		fmt.Fprintf(stdio.Err, "foundry: %v\n", err)
+		return 1
+	}
+	env := &cli.Env{
+		Settings: conf.Get(),
+		In:       stdio.In,
+		Out:      stdio.Out,
+		Err:      stdio.Err,
+	}
+	return cli.Main(ctx, env, args)
+}
+
+// Execute is the entry point of a Foundry project. It parses os.Args, runs the
+// requested management command and exits the process when the command fails.
+//
+// A project's main.go is just:
+//
+//	func main() {
+//		foundry.Execute(settings.Settings)
+//	}
+func Execute(s Settings) {
+	code := Main(context.Background(), s, os.Args[1:], IO{
+		In:  os.Stdin,
+		Out: os.Stdout,
+		Err: os.Stderr,
+	})
+	if code != 0 {
+		os.Exit(code)
+	}
+}
