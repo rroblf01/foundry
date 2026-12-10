@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add admin `ListSelectRelated`: foreign-key changelist columns display the
+  related object's natural key or name label, loaded with one batched query per
+  relation. Validate relation-only, non-nested fields at registration and via
+  system checks.
 - Add admin `ListEditable`: edit changelist rows in place with text, number and
   boolean widgets, validate every row, preserve submitted values on errors,
   save transactionally and record per-row change logs. Validate membership in

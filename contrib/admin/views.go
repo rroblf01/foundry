@@ -203,6 +203,11 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	if pages < 1 {
 		pages = 1
 	}
+	relatedLabels, err := admin.relationLabels(r.Context(), rows, display)
+	if err != nil {
+		web.ServerError(w, r, err)
+		return
+	}
 	editable := make(map[string]bool, len(admin.Options.ListEditable))
 	for _, name := range admin.Options.ListEditable {
 		editable[name] = true
@@ -252,6 +257,13 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 		}
 		for i, name := range display {
 			value := displayValue(row[name])
+			if labels := relatedLabels[name]; labels != nil {
+				if id := toInt64(row[name]); id > 0 {
+					if label, ok := labels[id]; ok {
+						value = label
+					}
+				}
+			}
 			if editable[name] && i > 0 {
 				field := schemaFields[name]
 				inputValue := listInputValue(field, row[name])

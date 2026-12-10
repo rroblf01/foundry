@@ -39,6 +39,10 @@ type Options struct {
 	// ListEditable lists changelist columns edited in place. Every name must
 	// also appear in ListDisplay and cannot be the first column.
 	ListEditable []string
+	// ListSelectRelated lists foreign keys whose changelist columns display
+	// the related object's label instead of the raw key. Related rows are
+	// loaded in one query per relation, not per row.
+	ListSelectRelated []string
 }
 
 // Fieldset is a named group of fields on the admin add/change form.
@@ -262,6 +266,18 @@ func Register[T any](options Options) error {
 	if err := validate(options.ListEditable, "ListEditable"); err != nil {
 		return err
 	}
+	if err := validate(options.ListSelectRelated, "ListSelectRelated"); err != nil {
+		return err
+	}
+	for _, name := range options.ListSelectRelated {
+		field := fields[name]
+		if field.TargetTable == "" {
+			return fmt.Errorf("admin: ListSelectRelated field %q on %s is not a relation", name, schema.Name)
+		}
+		if strings.Contains(name, "__") {
+			return fmt.Errorf("admin: ListSelectRelated does not support nested lookup %q on %s", name, schema.Name)
+		}
+	}
 	if len(options.Fieldsets) > 0 && len(options.Fields) > 0 {
 		return fmt.Errorf("admin: Fields and Fieldsets cannot both be specified on %s", schema.Name)
 	}
@@ -457,6 +473,18 @@ func Register[T any](options Options) error {
 			base = base.OrderBy(order)
 		}
 		columns := append([]string(nil), query.Columns...)
+		for _, name := range options.ListSelectRelated {
+			found := false
+			for _, column := range columns {
+				if column == name {
+					found = true
+					break
+				}
+			}
+			if !found {
+				columns = append(columns, name)
+			}
+		}
 		hasPK := false
 		for _, name := range columns {
 			if fields[name].PrimaryKey {

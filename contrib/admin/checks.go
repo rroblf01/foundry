@@ -46,6 +46,18 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 		checkFields(registered.Options.Exclude, "Exclude", "admin.E009")
 		checkFields(registered.Options.ReadOnlyFields, "ReadOnlyFields", "admin.E010")
 		checkFields(registered.Options.ListEditable, "ListEditable", "admin.E121")
+		checkFields(registered.Options.ListSelectRelated, "ListSelectRelated", "admin.E124")
+		relations := make(map[string]orm.SchemaField, len(model.Fields))
+		for _, field := range model.Fields {
+			relations[field.Name] = field
+		}
+		for _, name := range registered.Options.ListSelectRelated {
+			if field, ok := relations[name]; ok && field.TargetTable == "" {
+				out = append(out, checks.Check{ID: "admin.E125", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s lists non-relation field %q in ListSelectRelated.",
+						registered.Name, name)})
+			}
+		}
 		displayNames := make(map[string]bool, len(registered.Options.ListDisplay))
 		for _, name := range registered.Options.ListDisplay {
 			displayNames[name] = true
