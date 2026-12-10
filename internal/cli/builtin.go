@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/rroblf01/foundry/checks"
 	"github.com/rroblf01/foundry/internal/buildinfo"
 )
 
@@ -28,10 +29,20 @@ func init() {
 	})
 }
 
-func runCheck(_ context.Context, env *Env, _ []string) error {
-	// Settings were validated by conf.Configure before dispatch, so reaching
-	// this point means the project configuration is consistent.
-	fmt.Fprintf(env.Out, "System check identified no issues (0 silenced).\n")
+func runCheck(ctx context.Context, env *Env, _ []string) error {
+	results := checks.Run(ctx, env.Settings)
+	if len(results) == 0 {
+		fmt.Fprintf(env.Out, "System check identified no issues (0 silenced).\n")
+		return nil
+	}
+	for _, result := range results {
+		fmt.Fprintln(env.Out, result.String())
+	}
+	errors := checks.CountErrors(results)
+	if errors > 0 {
+		return fmt.Errorf("system check identified %d issue(s) (%d error(s))", len(results), errors)
+	}
+	fmt.Fprintf(env.Out, "System check identified %d issue(s) (%d silenced).\n", len(results), 0)
 	return nil
 }
 

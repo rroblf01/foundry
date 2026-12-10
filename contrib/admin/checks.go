@@ -1,0 +1,64 @@
+package admin
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/rroblf01/foundry/checks"
+	"github.com/rroblf01/foundry/conf"
+	"github.com/rroblf01/foundry/orm"
+)
+
+func init() {
+	checks.Register([]string{"admin"}, runAdminChecks)
+}
+
+func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
+	models := make(map[string]orm.SchemaModel)
+	for _, model := range orm.Schema() {
+		models[model.Table] = model
+	}
+	var out []checks.Check
+	for _, registered := range Registered() {
+		model, ok := models[registered.Schema.Table]
+		if !ok {
+			out = append(out, checks.Check{ID: "admin.E001", Level: checks.Error,
+				Message: fmt.Sprintf("Admin model %s is not registered in the ORM.", registered.Name)})
+			continue
+		}
+		fields := make(map[string]bool, len(model.Fields))
+		for _, field := range model.Fields {
+			fields[field.Name] = true
+		}
+		checkFields := func(names []string, option string, id string) {
+			for _, name := range names {
+				if !fields[name] {
+					out = append(out, checks.Check{ID: id, Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s references unknown field %q in %s.",
+							registered.Name, name, option)})
+				}
+			}
+		}
+		checkFields(registered.Options.ListDisplay, "ListDisplay", "admin.E002")
+		checkFields(registered.Options.ListFilter, "ListFilter", "admin.E003")
+		checkFields(registered.Options.SearchFields, "SearchFields", "admin.E004")
+		for _, inline := range registered.Options.Inlines {
+			if inline.Label == "" {
+				out = append(out, checks.Check{ID: "admin.E005", Level: checks.Warning,
+					Message: fmt.Sprintf("Inline on %s has no label.", registered.Name)})
+			}
+			inlineFields := make(map[string]bool, len(inline.schema.Fields))
+			for _, field := range inline.schema.Fields {
+				inlineFields[field.Name] = true
+			}
+			for _, name := range inline.fields {
+				if !inlineFields[name] {
+					out = append(out, checks.Check{ID: "admin.E006", Level: checks.Error,
+						Message: fmt.Sprintf("Inline %s on %s references unknown field %q.",
+							inline.Label, registered.Name, name)})
+				}
+			}
+		}
+	}
+	return out
+}

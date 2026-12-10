@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add the `checks` package and wire `foundry check`: configuration, model,
+  field and admin checks with levels, hints, tags and error-aware exit codes.
 - Add the `testclient` package: in-process HTTP client with cookie jar,
   redirect following, form/JSON helpers, automatic CSRF token acquisition,
   session login/logout and response JSON/redirect helpers.
