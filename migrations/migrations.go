@@ -39,14 +39,15 @@ type FieldDef struct {
 // ModelState is the in-memory schema of one model while migrations are
 // replayed.
 type ModelState struct {
-	Name           string
-	Table          string
-	Fields         []FieldDef
-	PrimaryKey     []string
-	UniqueTogether [][]string
-	Indexes        []IndexDef
-	Constraints    []ConstraintDef
-	Options        map[string]any
+	Name               string
+	Table              string
+	Fields             []FieldDef
+	PrimaryKey         []string
+	UniqueTogether     [][]string
+	Indexes            []IndexDef
+	Constraints        []ConstraintDef
+	Options            map[string]any
+	OrderWithRespectTo string
 }
 
 // IndexDef is an index in the migration IR. Fields are column names.
@@ -375,6 +376,48 @@ func (op AlterModelTable) apply(state *State) error {
 		return fmt.Errorf("migrations: AlterModelTable %s has no table", op.Model)
 	}
 	model.Table = op.Table
+	return nil
+}
+
+// AlterOrderWithRespectTo adds Django's _order column and the unique
+// (parent, _order) constraint.
+type AlterOrderWithRespectTo struct {
+	Model              string
+	OrderWithRespectTo string
+}
+
+func (op AlterOrderWithRespectTo) Describe() string {
+	return "AlterOrderWithRespectTo " + op.Model + "." + op.OrderWithRespectTo
+}
+
+func (op AlterOrderWithRespectTo) apply(state *State) error {
+	model, err := modelByName(state, op.Model)
+	if err != nil {
+		return err
+	}
+	if op.OrderWithRespectTo == "" {
+		return fmt.Errorf("migrations: AlterOrderWithRespectTo %s has no parent field", op.Model)
+	}
+	parent, err := fieldByName(model, op.OrderWithRespectTo)
+	if err != nil {
+		return err
+	}
+	if parent.Type != "ForeignKey" && parent.Type != "OneToOne" {
+		return fmt.Errorf("migrations: order_with_respect_to field %s.%s is not a relation", op.Model, op.OrderWithRespectTo)
+	}
+	found := false
+	for _, field := range model.Fields {
+		if field.Column == "_order" {
+			found = true
+			break
+		}
+	}
+	if !found {
+		model.Fields = append(model.Fields, FieldDef{
+			Name: "_order", Column: "_order", Type: "IntegerField", SQLType: "integer", Null: true,
+		})
+	}
+	model.OrderWithRespectTo = op.OrderWithRespectTo
 	return nil
 }
 

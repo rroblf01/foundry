@@ -53,15 +53,14 @@ Implemented: `CreateModel`, `DeleteModel`, `AddField`, `RemoveField`,
 `AlterUniqueTogether`, `AlterPrimaryKey`, `RunSQL`, `RunPython`,
 `AddConstraint`/`RemoveConstraint` with `CheckConstraint`/`UniqueConstraint`,
 `AddIndex`/`RemoveIndex`/`RenameIndex`, `AlterModelOptions`,
-`AlterModelTable`, `SeparateDatabaseAndState`, autodetection, code
-generation, recorder, `makemigrations`, `migrate`, `showmigrations`,
-`sqlmigrate`, PostgreSQL/SQLite execution.
+`AlterModelTable`, `AlterOrderWithRespectTo`, `SeparateDatabaseAndState`,
+autodetection, code generation, recorder, `makemigrations`, `migrate`,
+`showmigrations`, `sqlmigrate`, PostgreSQL/SQLite execution.
 
-Missing/divergent: `AlterOrderWithRespectTo`; `makemigrations
---merge/--empty`; migration squashing; per-migration atomic controls; full
-dependency graph/conflict detection; `AlterField` does not update every
-possible database constraint/default on SQLite; `RunPython` is code-only (not
-generated into migration files).
+Missing/divergent: `makemigrations --merge/--empty`; migration squashing;
+per-migration atomic controls; full dependency graph/conflict detection;
+`AlterField` does not update every possible database constraint/default on
+SQLite; `RunPython` is code-only (not generated into migration files).
 
 ## Admin
 
@@ -166,8 +165,9 @@ timezone-aware formatting beyond the current UTC path, Django-style
   `UniqueConstraint`, and PostgreSQL/SQLite `CheckConstraint` (SQLite stores
   and preserves the CHECK clause across rewrites).
 - `AddIndex`/`RemoveIndex`/`RenameIndex`, `AlterModelTable`,
-  `AlterModelOptions` and `SeparateDatabaseAndState` are implemented with
-  state replay and PostgreSQL/SQLite execution.
+  `AlterModelOptions`, `AlterOrderWithRespectTo` and
+  `SeparateDatabaseAndState` are implemented with state replay and
+  PostgreSQL/SQLite execution.
 - `ModelChoiceField`/`ModelMultipleChoiceField` are implemented, including
   queryset binding, model-label rendering, required/invalid validation and
   multiple values.

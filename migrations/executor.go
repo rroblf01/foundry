@@ -165,6 +165,44 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 		return execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s RENAME TO %s",
 			tx.Dialect().QuoteIdent(model.Table), tx.Dialect().QuoteIdent(op.Table)))
 
+	case AlterOrderWithRespectTo:
+		model, err := modelByName(state, op.Model)
+		if err != nil {
+			return err
+		}
+		parent, err := fieldByName(model, op.OrderWithRespectTo)
+		if err != nil {
+			return err
+		}
+		if parent.Type != "ForeignKey" && parent.Type != "OneToOne" {
+			return fmt.Errorf("migrations: order_with_respect_to field %s.%s is not a relation", op.Model, op.OrderWithRespectTo)
+		}
+		for _, field := range model.Fields {
+			if field.Column == "_order" {
+				return nil
+			}
+		}
+		if alterer != nil {
+			if err := alterer.AddColumn(ctx, model.Table, "_order", "INTEGER", nil); err != nil {
+				return err
+			}
+			indexer, ok := tx.(sqliteIndexer)
+			if !ok {
+				return fmt.Errorf("migrations: SQLite index support is unavailable")
+			}
+			return indexer.CreateIndex(ctx, model.Table,
+				orderWithRespectToIndex(model.Table, parent.Column),
+				[]string{parent.Column, "_order"}, true)
+		}
+		quote := tx.Dialect().QuoteIdent
+		if err := execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s integer",
+			quote(model.Table), quote("_order"))); err != nil {
+			return err
+		}
+		return execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s UNIQUE (%s, %s)",
+			quote(model.Table), quote(orderWithRespectToIndex(model.Table, parent.Column)),
+			quote(parent.Column), quote("_order")))
+
 	case AlterModelOptions:
 		return nil
 
@@ -834,6 +872,14 @@ func applyCreateIndex(ctx context.Context, tx db.Tx, isSQLite bool, table string
 		Columns: index.Fields,
 		Unique:  index.Unique,
 	})
+}
+
+func orderWithRespectToIndex(table, parentColumn string) string {
+	name := table + "_" + parentColumn + "__order_uniq"
+	if len(name) <= 63 {
+		return name
+	}
+	return name[:63]
 }
 
 func applyDropIndex(ctx context.Context, tx db.Tx, isSQLite bool, name string) error {

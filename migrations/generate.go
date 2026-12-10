@@ -117,6 +117,9 @@ func operationLiteral(operation Operation) (string, error) {
 			op.Model, op.OldName, op.NewName), nil
 	case AlterModelTable:
 		return fmt.Sprintf("migrations.AlterModelTable{Model: %q, Table: %q}", op.Model, op.Table), nil
+	case AlterOrderWithRespectTo:
+		return fmt.Sprintf("migrations.AlterOrderWithRespectTo{Model: %q, OrderWithRespectTo: %q}",
+			op.Model, op.OrderWithRespectTo), nil
 	case AlterModelOptions:
 		return fmt.Sprintf("migrations.AlterModelOptions{Model: %q, Options: %#v}", op.Model, op.Options), nil
 	case SeparateDatabaseAndState:

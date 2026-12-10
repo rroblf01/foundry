@@ -302,10 +302,16 @@ func (db *DB) buildIndex(info indexInfo, rows []tableRow, oldPages map[uint32]bo
 				hasNull = true
 			}
 			key = append(key, value)
-			uniqueKey = append(uniqueKey, fmt.Sprintf("%T:%v", value, value))
+			normalized := value
+			if number, ok := normalizeNumber(value); ok {
+				normalized = number
+			}
+			uniqueKey = append(uniqueKey, fmt.Sprintf("%T:%v", normalized, normalized))
 		}
 		if info.Unique && !hasNull {
 			signature := strings.Join(uniqueKey, "|")
+			if strings.Contains(info.Name, "__order") {
+			}
 			if _, duplicate := seen[signature]; duplicate {
 				return fmt.Errorf("%w: duplicate key for unique index %s", ErrConstraint, info.Name)
 			}
