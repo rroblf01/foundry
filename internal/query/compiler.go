@@ -1,0 +1,541 @@
+package query
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+
+	"github.com/rroblf01/foundry/db"
+)
+
+// Compile renders a statement for the given dialect and returns the SQL text
+// together with the ordered query arguments. Values are always emitted as
+// placeholders, never interpolated, which removes SQL injection from the ORM.
+func Compile(dialect db.Dialect, statement Statement) (string, []any, error) {
+	c := &compiler{dialect: dialect}
+	var b strings.Builder
+	if err := c.statement(&b, statement); err != nil {
+		return "", nil, err
+	}
+	return b.String(), c.args, nil
+}
+
+type compiler struct {
+	dialect db.Dialect
+	args    []any
+}
+
+func (c *compiler) placeholder(value any) string {
+	c.args = append(c.args, value)
+	return c.dialect.Placeholder(len(c.args))
+}
+
+func (c *compiler) quote(name string) string {
+	return c.dialect.QuoteIdent(name)
+}
+
+func (c *compiler) statement(b *strings.Builder, statement Statement) error {
+	switch s := statement.(type) {
+	case *Select:
+		return c.selectStmt(b, s)
+	case *Insert:
+		return c.insertStmt(b, s)
+	case *Update:
+		return c.updateStmt(b, s)
+	case *Delete:
+		return c.deleteStmt(b, s)
+	case *CreateTable:
+		return c.createTableStmt(b, s)
+	case *DropTable:
+		b.WriteString("DROP TABLE ")
+		if s.IfExists {
+			b.WriteString("IF EXISTS ")
+		}
+		b.WriteString(c.quote(s.Name))
+		return nil
+	case *CreateIndex:
+		return c.createIndexStmt(b, s)
+	case *DropIndex:
+		b.WriteString("DROP INDEX ")
+		if s.IfExists {
+			b.WriteString("IF EXISTS ")
+		}
+		b.WriteString(c.quote(s.Name))
+		return nil
+	case *AddColumn:
+		b.WriteString("ALTER TABLE ")
+		b.WriteString(c.quote(s.Table))
+		b.WriteString(" ADD COLUMN ")
+		return c.columnDef(b, s.Column)
+	case *RenameColumn:
+		b.WriteString("ALTER TABLE ")
+		b.WriteString(c.quote(s.Table))
+		b.WriteString(" RENAME COLUMN ")
+		b.WriteString(c.quote(s.From))
+		b.WriteString(" TO ")
+		b.WriteString(c.quote(s.To))
+		return nil
+	case *AlterColumn:
+		// Portable SQL (PostgreSQL and SQLite) for the common cases.
+		b.WriteString("ALTER TABLE ")
+		b.WriteString(c.quote(s.Table))
+		b.WriteString(" ALTER COLUMN ")
+		b.WriteString(c.quote(s.Column.Name))
+		b.WriteString(" TYPE ")
+		b.WriteString(s.Column.Type)
+		return nil
+	case *DropColumn:
+		b.WriteString("ALTER TABLE ")
+		b.WriteString(c.quote(s.Table))
+		b.WriteString(" DROP COLUMN ")
+		b.WriteString(c.quote(s.Name))
+		return nil
+	default:
+		return fmt.Errorf("query: unsupported statement %T", statement)
+	}
+}
+
+func (c *compiler) table(b *strings.Builder, t Table) {
+	b.WriteString(c.quote(t.Name))
+	if t.Alias != "" {
+		b.WriteString(" AS ")
+		b.WriteString(c.quote(t.Alias))
+	}
+}
+
+func (c *compiler) selectStmt(b *strings.Builder, s *Select) error {
+	b.WriteString("SELECT ")
+	if s.Distinct {
+		b.WriteString("DISTINCT ")
+	}
+	if len(s.Columns) == 0 {
+		b.WriteString("*")
+	} else {
+		for i, column := range s.Columns {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			if err := c.expr(b, column.Expr); err != nil {
+				return err
+			}
+			if column.Alias != "" {
+				b.WriteString(" AS ")
+				b.WriteString(c.quote(column.Alias))
+			}
+		}
+	}
+
+	if s.From.Name != "" {
+		b.WriteString(" FROM ")
+		c.table(b, s.From)
+	}
+	for _, join := range s.Joins {
+		joinType := join.Type
+		if joinType == "" {
+			joinType = InnerJoin
+		}
+		b.WriteString(" ")
+		b.WriteString(string(joinType))
+		b.WriteString(" JOIN ")
+		c.table(b, join.Table)
+		if join.On != nil {
+			b.WriteString(" ON ")
+			if err := c.expr(b, join.On); err != nil {
+				return err
+			}
+		}
+	}
+	if s.Where != nil {
+		b.WriteString(" WHERE ")
+		if err := c.expr(b, s.Where); err != nil {
+			return err
+		}
+	}
+	if len(s.GroupBy) > 0 {
+		b.WriteString(" GROUP BY ")
+		for i, group := range s.GroupBy {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			if err := c.expr(b, group); err != nil {
+				return err
+			}
+		}
+	}
+	if s.Having != nil {
+		b.WriteString(" HAVING ")
+		if err := c.expr(b, s.Having); err != nil {
+			return err
+		}
+	}
+	if len(s.OrderBy) > 0 {
+		b.WriteString(" ORDER BY ")
+		for i, order := range s.OrderBy {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			if err := c.expr(b, order.Expr); err != nil {
+				return err
+			}
+			if order.Desc {
+				b.WriteString(" DESC")
+			} else {
+				b.WriteString(" ASC")
+			}
+		}
+	}
+	if s.Limit != nil {
+		b.WriteString(" LIMIT ")
+		b.WriteString(strconv.FormatInt(*s.Limit, 10))
+	}
+	if s.Offset > 0 {
+		b.WriteString(" OFFSET ")
+		b.WriteString(strconv.FormatInt(s.Offset, 10))
+	}
+	return nil
+}
+
+func (c *compiler) insertStmt(b *strings.Builder, s *Insert) error {
+	b.WriteString("INSERT INTO ")
+	c.table(b, s.Table)
+	if len(s.Columns) > 0 {
+		b.WriteString(" (")
+		for i, column := range s.Columns {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			b.WriteString(c.quote(column))
+		}
+		b.WriteString(")")
+	}
+	if len(s.Rows) == 0 {
+		b.WriteString(" DEFAULT VALUES")
+	} else {
+		b.WriteString(" VALUES ")
+		for i, row := range s.Rows {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			if len(row) != len(s.Columns) {
+				return fmt.Errorf("query: insert row %d has %d values for %d columns", i, len(row), len(s.Columns))
+			}
+			b.WriteString("(")
+			for j, value := range row {
+				if j > 0 {
+					b.WriteString(", ")
+				}
+				if err := c.expr(b, value); err != nil {
+					return err
+				}
+			}
+			b.WriteString(")")
+		}
+	}
+	return c.returning(b, s.Returning)
+}
+
+func (c *compiler) updateStmt(b *strings.Builder, s *Update) error {
+	if len(s.Sets) == 0 {
+		return fmt.Errorf("query: update without assignments")
+	}
+	b.WriteString("UPDATE ")
+	c.table(b, s.Table)
+	b.WriteString(" SET ")
+	for i, set := range s.Sets {
+		if i > 0 {
+			b.WriteString(", ")
+		}
+		b.WriteString(c.quote(set.Column))
+		b.WriteString(" = ")
+		if err := c.expr(b, set.Value); err != nil {
+			return err
+		}
+	}
+	if s.Where != nil {
+		b.WriteString(" WHERE ")
+		if err := c.expr(b, s.Where); err != nil {
+			return err
+		}
+	}
+	return c.returning(b, s.Returning)
+}
+
+func (c *compiler) deleteStmt(b *strings.Builder, s *Delete) error {
+	b.WriteString("DELETE FROM ")
+	c.table(b, s.Table)
+	if s.Where != nil {
+		b.WriteString(" WHERE ")
+		if err := c.expr(b, s.Where); err != nil {
+			return err
+		}
+	}
+	return c.returning(b, s.Returning)
+}
+
+func (c *compiler) returning(b *strings.Builder, columns []string) error {
+	if len(columns) == 0 {
+		return nil
+	}
+	if !c.dialect.SupportsReturning() {
+		return fmt.Errorf("query: dialect %s does not support RETURNING", c.dialect.Name())
+	}
+	b.WriteString(" RETURNING ")
+	for i, column := range columns {
+		if i > 0 {
+			b.WriteString(", ")
+		}
+		b.WriteString(c.quote(column))
+	}
+	return nil
+}
+
+func (c *compiler) createTableStmt(b *strings.Builder, s *CreateTable) error {
+	if len(s.Columns) == 0 {
+		return fmt.Errorf("query: create table without columns")
+	}
+	b.WriteString("CREATE TABLE ")
+	if s.IfNotExists {
+		b.WriteString("IF NOT EXISTS ")
+	}
+	b.WriteString(c.quote(s.Name))
+	b.WriteString(" (")
+	first := true
+	for _, column := range s.Columns {
+		if !first {
+			b.WriteString(", ")
+		}
+		first = false
+		if err := c.columnDef(b, column); err != nil {
+			return err
+		}
+	}
+	if len(s.PrimaryKey) > 0 {
+		b.WriteString(", PRIMARY KEY (")
+		c.identList(b, s.PrimaryKey)
+		b.WriteString(")")
+	}
+	for _, unique := range s.Uniques {
+		b.WriteString(", UNIQUE (")
+		c.identList(b, unique)
+		b.WriteString(")")
+	}
+	b.WriteString(")")
+	return nil
+}
+
+func (c *compiler) columnDef(b *strings.Builder, column ColumnDef) error {
+	if column.Type == "" {
+		return fmt.Errorf("query: column %q has no type", column.Name)
+	}
+	b.WriteString(c.quote(column.Name))
+	b.WriteString(" ")
+	b.WriteString(column.Type)
+	if column.PrimaryKey {
+		b.WriteString(" PRIMARY KEY")
+	}
+	if column.NotNull {
+		b.WriteString(" NOT NULL")
+	}
+	if column.Unique {
+		b.WriteString(" UNIQUE")
+	}
+	if column.Default != nil {
+		b.WriteString(" DEFAULT ")
+		if err := c.expr(b, column.Default); err != nil {
+			return err
+		}
+	}
+	if column.References != nil {
+		b.WriteString(" REFERENCES ")
+		b.WriteString(c.quote(column.References.Table))
+		b.WriteString(" (")
+		b.WriteString(c.quote(column.References.Column))
+		b.WriteString(")")
+		if column.References.OnDelete != "" {
+			b.WriteString(" ON DELETE ")
+			b.WriteString(column.References.OnDelete)
+		}
+	}
+	return nil
+}
+
+func (c *compiler) createIndexStmt(b *strings.Builder, s *CreateIndex) error {
+	if len(s.Columns) == 0 {
+		return fmt.Errorf("query: index without columns")
+	}
+	b.WriteString("CREATE ")
+	if s.Unique {
+		b.WriteString("UNIQUE ")
+	}
+	b.WriteString("INDEX ")
+	if s.IfNotExists {
+		b.WriteString("IF NOT EXISTS ")
+	}
+	b.WriteString(c.quote(s.Name))
+	b.WriteString(" ON ")
+	b.WriteString(c.quote(s.Table))
+	b.WriteString(" (")
+	c.identList(b, s.Columns)
+	b.WriteString(")")
+	return nil
+}
+
+func (c *compiler) identList(b *strings.Builder, names []string) {
+	for i, name := range names {
+		if i > 0 {
+			b.WriteString(", ")
+		}
+		b.WriteString(c.quote(name))
+	}
+}
+
+func (c *compiler) expr(b *strings.Builder, expr Expr) error {
+	switch e := expr.(type) {
+	case Column:
+		if e.Table != "" {
+			b.WriteString(c.quote(e.Table))
+			b.WriteString(".")
+		}
+		if e.Name == "*" {
+			b.WriteString("*")
+		} else {
+			b.WriteString(c.quote(e.Name))
+		}
+		return nil
+	case Value:
+		b.WriteString(c.placeholder(e.V))
+		return nil
+	case Raw:
+		b.WriteString(e.SQL)
+		return nil
+	case Star:
+		if e.Table != "" {
+			b.WriteString(c.quote(e.Table))
+			b.WriteString(".")
+		}
+		b.WriteString("*")
+		return nil
+	case Func:
+		b.WriteString(e.Name)
+		b.WriteString("(")
+		if e.Distinct {
+			b.WriteString("DISTINCT ")
+		}
+		for i, arg := range e.Args {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			if err := c.expr(b, arg); err != nil {
+				return err
+			}
+		}
+		b.WriteString(")")
+		return nil
+	case Bin:
+		b.WriteString("(")
+		if err := c.expr(b, e.Left); err != nil {
+			return err
+		}
+		b.WriteString(" ")
+		b.WriteString(e.Op)
+		b.WriteString(" ")
+		if err := c.expr(b, e.Right); err != nil {
+			return err
+		}
+		b.WriteString(")")
+		return nil
+	case Not:
+		b.WriteString("(NOT ")
+		if err := c.expr(b, e.Expr); err != nil {
+			return err
+		}
+		b.WriteString(")")
+		return nil
+	case And:
+		return c.logical(b, e.Exprs, " AND ")
+	case Or:
+		return c.logical(b, e.Exprs, " OR ")
+	case Cmp:
+		b.WriteString("(")
+		if err := c.expr(b, e.Left); err != nil {
+			return err
+		}
+		b.WriteString(" ")
+		b.WriteString(e.Op)
+		b.WriteString(" ")
+		if err := c.expr(b, e.Right); err != nil {
+			return err
+		}
+		b.WriteString(")")
+		return nil
+	case IsNull:
+		b.WriteString("(")
+		if err := c.expr(b, e.Expr); err != nil {
+			return err
+		}
+		if e.Not {
+			b.WriteString(" IS NOT NULL)")
+		} else {
+			b.WriteString(" IS NULL)")
+		}
+		return nil
+	case In:
+		b.WriteString("(")
+		if err := c.expr(b, e.Expr); err != nil {
+			return err
+		}
+		if e.Not {
+			b.WriteString(" NOT IN (")
+		} else {
+			b.WriteString(" IN (")
+		}
+		for i, value := range e.Values {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			if err := c.expr(b, value); err != nil {
+				return err
+			}
+		}
+		b.WriteString("))")
+		return nil
+	case Between:
+		b.WriteString("(")
+		if err := c.expr(b, e.Expr); err != nil {
+			return err
+		}
+		if e.Not {
+			b.WriteString(" NOT BETWEEN ")
+		} else {
+			b.WriteString(" BETWEEN ")
+		}
+		if err := c.expr(b, e.Low); err != nil {
+			return err
+		}
+		b.WriteString(" AND ")
+		if err := c.expr(b, e.High); err != nil {
+			return err
+		}
+		b.WriteString(")")
+		return nil
+	default:
+		return fmt.Errorf("query: unsupported expression %T", expr)
+	}
+}
+
+func (c *compiler) logical(b *strings.Builder, exprs []Expr, operator string) error {
+	if len(exprs) == 0 {
+		return fmt.Errorf("query: empty logical expression")
+	}
+	b.WriteString("(")
+	for i, expr := range exprs {
+		if i > 0 {
+			b.WriteString(operator)
+		}
+		if err := c.expr(b, expr); err != nil {
+			return err
+		}
+	}
+	b.WriteString(")")
+	return nil
+}

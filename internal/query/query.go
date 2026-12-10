@@ -1,0 +1,273 @@
+// Package query is Foundry's relational intermediate representation.
+//
+// The ORM never concatenates SQL by hand. It builds one of the statements in
+// this package, and a Dialect compiles it either to PostgreSQL text or, later,
+// to operations executed directly by the SQLite engine.
+package query
+
+// Statement is a SQL statement in the intermediate representation.
+type Statement interface {
+	statementNode()
+}
+
+// Expr is a scalar SQL expression.
+type Expr interface {
+	exprNode()
+}
+
+// Table references a table, optionally with an alias.
+type Table struct {
+	Name  string
+	Alias string
+}
+
+// SelectColumn is one projected expression with an optional alias.
+type SelectColumn struct {
+	Expr  Expr
+	Alias string
+}
+
+// Order is one ORDER BY term.
+type Order struct {
+	Expr Expr
+	Desc bool
+}
+
+// JoinType selects the join flavour.
+type JoinType string
+
+// Supported join types.
+const (
+	InnerJoin JoinType = "INNER"
+	LeftJoin  JoinType = "LEFT"
+	RightJoin JoinType = "RIGHT"
+)
+
+// Join adds a table to a select.
+type Join struct {
+	Type  JoinType
+	Table Table
+	On    Expr
+}
+
+// Select reads rows.
+type Select struct {
+	Distinct bool
+	Columns  []SelectColumn
+	From     Table
+	Joins    []Join
+	Where    Expr
+	GroupBy  []Expr
+	Having   Expr
+	OrderBy  []Order
+	Limit    *int64 // nil means no limit
+	Offset   int64
+}
+
+// Assignment sets a column in an UPDATE.
+type Assignment struct {
+	Column string
+	Value  Expr
+}
+
+// Insert writes rows.
+type Insert struct {
+	Table     Table
+	Columns   []string
+	Rows      [][]Expr
+	Returning []string
+}
+
+// Update modifies rows.
+type Update struct {
+	Table     Table
+	Sets      []Assignment
+	Where     Expr
+	Returning []string
+}
+
+// Delete removes rows.
+type Delete struct {
+	Table     Table
+	Where     Expr
+	Returning []string
+}
+
+// Reference is a foreign key definition.
+type Reference struct {
+	Table    string
+	Column   string
+	OnDelete string
+}
+
+// ColumnDef defines a column in a CREATE TABLE statement.
+type ColumnDef struct {
+	Name       string
+	Type       string
+	NotNull    bool
+	PrimaryKey bool
+	Unique     bool
+	Default    Expr
+	References *Reference
+}
+
+// CreateTable creates a table.
+type CreateTable struct {
+	Name        string
+	IfNotExists bool
+	Columns     []ColumnDef
+	PrimaryKey  []string
+	Uniques     [][]string
+}
+
+// DropTable drops a table.
+type DropTable struct {
+	Name     string
+	IfExists bool
+}
+
+// CreateIndex creates an index.
+type CreateIndex struct {
+	Name        string
+	Table       string
+	Columns     []string
+	Unique      bool
+	IfNotExists bool
+}
+
+// DropIndex drops an index.
+type DropIndex struct {
+	Name     string
+	IfExists bool
+}
+
+// AddColumn adds a column to an existing table.
+type AddColumn struct {
+	Table  string
+	Column ColumnDef
+}
+
+// RenameColumn renames a column.
+type RenameColumn struct {
+	Table string
+	From  string
+	To    string
+}
+
+// AlterColumn changes a column's type and nullability.
+type AlterColumn struct {
+	Table  string
+	Column ColumnDef
+}
+
+// DropColumn removes a column.
+type DropColumn struct {
+	Table string
+	Name  string
+}
+
+func (*Select) statementNode()       {}
+func (*Insert) statementNode()       {}
+func (*Update) statementNode()       {}
+func (*Delete) statementNode()       {}
+func (*CreateTable) statementNode()  {}
+func (*DropTable) statementNode()    {}
+func (*CreateIndex) statementNode()  {}
+func (*DropIndex) statementNode()    {}
+func (*AddColumn) statementNode()    {}
+func (*RenameColumn) statementNode() {}
+func (*AlterColumn) statementNode()  {}
+func (*DropColumn) statementNode()   {}
+
+// Column references a column, optionally qualified with a table or alias.
+type Column struct {
+	Table string
+	Name  string
+}
+
+// Value is a literal parameter.
+type Value struct {
+	V any
+}
+
+// Raw is trusted SQL emitted verbatim. It must never contain user input; the
+// ORM uses it for constructs such as CURRENT_TIMESTAMP.
+type Raw struct {
+	SQL string
+}
+
+// Star expands to every column of a table, or to "*" when Table is empty.
+type Star struct {
+	Table string
+}
+
+// Func is a function call such as COUNT(*) or COALESCE(a, b).
+type Func struct {
+	Name     string
+	Args     []Expr
+	Distinct bool
+}
+
+// Bin is a binary arithmetic or concatenation operator.
+type Bin struct {
+	Op    string
+	Left  Expr
+	Right Expr
+}
+
+// Not negates an expression.
+type Not struct {
+	Expr Expr
+}
+
+// And joins expressions with AND.
+type And struct {
+	Exprs []Expr
+}
+
+// Or joins expressions with OR.
+type Or struct {
+	Exprs []Expr
+}
+
+// Cmp is a comparison such as =, <>, <, LIKE or ILIKE.
+type Cmp struct {
+	Op    string
+	Left  Expr
+	Right Expr
+}
+
+// IsNull tests for NULL.
+type IsNull struct {
+	Expr Expr
+	Not  bool
+}
+
+// In tests membership in a list of expressions.
+type In struct {
+	Expr   Expr
+	Values []Expr
+	Not    bool
+}
+
+// Between tests a range.
+type Between struct {
+	Expr Expr
+	Low  Expr
+	High Expr
+	Not  bool
+}
+
+func (Column) exprNode()  {}
+func (Value) exprNode()   {}
+func (Raw) exprNode()     {}
+func (Star) exprNode()    {}
+func (Func) exprNode()    {}
+func (Bin) exprNode()     {}
+func (Not) exprNode()     {}
+func (And) exprNode()     {}
+func (Or) exprNode()      {}
+func (Cmp) exprNode()     {}
+func (IsNull) exprNode()  {}
+func (In) exprNode()      {}
+func (Between) exprNode() {}
