@@ -33,7 +33,15 @@ type Options struct {
 type Action struct {
 	Name  string
 	Label string
-	Run   func(ctx context.Context, ids []int64) error
+
+	// LogAction is the LogEntry action ("change" or "delete"). It defaults to
+	// "change" for custom actions.
+	LogAction string
+
+	// LogMessage overrides the history message. It defaults to Label.
+	LogMessage string
+
+	Run func(ctx context.Context, ids []int64) error
 }
 
 // Inline shows related objects on a change page. Inlines built with
@@ -321,9 +329,10 @@ func Register[T any](options Options) error {
 	}
 
 	admin.Options.Actions = append([]Action{{
-		Name:  "delete_selected",
-		Label: "Delete selected",
-		Run:   admin.deleteIDs,
+		Name:      "delete_selected",
+		Label:     "Delete selected",
+		LogAction: "delete",
+		Run:       admin.deleteIDs,
 	}}, options.Actions...)
 	registry[key] = admin
 	return nil

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Record bulk admin actions in `LogEntry`: one entry per affected object with
+  actor, action, selected IDs and transactional rollback if logging fails.
+  Custom actions can set `LogAction` and `LogMessage`.
 - Add the `AlterPrimaryKey` migration operation for PostgreSQL and SQLite,
   including autodetection and code generation.
 - Preserve SQLite `NOT NULL`, `UNIQUE` and `DEFAULT` clauses when rewriting

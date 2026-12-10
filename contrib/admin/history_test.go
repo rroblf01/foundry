@@ -91,3 +91,62 @@ func TestHistoryLink(t *testing.T) {
 		t.Fatalf("change page has no history link: %d", page.Code)
 	}
 }
+
+func TestBulkActionHistory(t *testing.T) {
+	handler, cookie, ctx := newAdmin(t)
+	first := createItem(t, ctx, "Bulk one", true)
+	second := createItem(t, ctx, "Bulk two", true)
+	schema, _ := orm.SchemaFor[adminItem]()
+	base := "/admin/" + schema.AppLabel + "/" + strings.ToLower(schema.Name) + "/"
+	response := do(handler, http.MethodPost, base, cookie, url.Values{
+		"action":    {"delete_selected"},
+		"_selected": {strconv.FormatInt(first.ID, 10), strconv.FormatInt(second.ID, 10)},
+	})
+	if response.Code != http.StatusFound {
+		t.Fatalf("bulk action = %d: %s", response.Code, response.Body.String())
+	}
+	if count, err := orm.Objects[adminItem]().Count(ctx); err != nil || count != 0 {
+		t.Fatalf("items after bulk delete = %d, %v", count, err)
+	}
+	entries, err := orm.Objects[LogEntry]().OrderBy("ID").All(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 2 {
+		t.Fatalf("bulk logs = %+v", entries)
+	}
+	for _, entry := range entries {
+		if entry.Action != "delete" || entry.Actor != "root" {
+			t.Errorf("entry = %+v", entry)
+		}
+		if !strings.Contains(entry.ChangeMessage, "Delete selected") ||
+			!strings.Contains(entry.ChangeMessage, "selected IDs") {
+			t.Errorf("message = %q", entry.ChangeMessage)
+		}
+	}
+}
+
+func TestBulkActionHistoryRollsBack(t *testing.T) {
+	handler, cookie, ctx := newAdmin(t)
+	first := createItem(t, ctx, "Rollback one", true)
+	second := createItem(t, ctx, "Rollback two", true)
+	connection, err := orm.Connection(ctx, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := connection.Exec(ctx, "DROP TABLE admin_log_entry"); err != nil {
+		t.Fatal(err)
+	}
+	schema, _ := orm.SchemaFor[adminItem]()
+	base := "/admin/" + schema.AppLabel + "/" + strings.ToLower(schema.Name) + "/"
+	response := do(handler, http.MethodPost, base, cookie, url.Values{
+		"action":    {"delete_selected"},
+		"_selected": {strconv.FormatInt(first.ID, 10), strconv.FormatInt(second.ID, 10)},
+	})
+	if response.Code != http.StatusInternalServerError {
+		t.Fatalf("expected a server error, got %d", response.Code)
+	}
+	if count, err := orm.Objects[adminItem]().Count(ctx); err != nil || count != 2 {
+		t.Fatalf("bulk action was not rolled back: %d, %v", count, err)
+	}
+}

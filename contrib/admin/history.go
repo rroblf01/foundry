@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"html"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -84,6 +85,31 @@ func recordLog(ctx context.Context, user *auth.User, admin *ModelAdmin, action s
 		return err
 	}
 	return orm.Create(ctx, entry)
+}
+
+func recordBulkAction(ctx context.Context, user *auth.User, admin *ModelAdmin, action *Action, ids []int64) error {
+	actionName := action.LogAction
+	if actionName == "" {
+		actionName = "change"
+	}
+	message := action.LogMessage
+	if message == "" {
+		message = action.Label
+	}
+	if message == "" {
+		message = action.Name
+	}
+	parts := make([]string, len(ids))
+	for i, id := range ids {
+		parts[i] = strconv.FormatInt(id, 10)
+	}
+	message = fmt.Sprintf("%s (selected IDs: %s)", message, strings.Join(parts, ", "))
+	for _, id := range ids {
+		if err := recordLog(ctx, user, admin, actionName, id, objectRepr(admin, id), message); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func objectRepr(admin *ModelAdmin, objectID int64) string {

@@ -128,7 +128,13 @@ func changelist(w http.ResponseWriter, r *web.Request) {
 			return
 		}
 		if len(selected) > 0 {
-			if err := action.Run(r.Context(), selected); err != nil {
+			err := orm.Atomic(r.Context(), func(ctx context.Context) error {
+				if err := action.Run(ctx, selected); err != nil {
+					return err
+				}
+				return recordBulkAction(ctx, user, admin, action, selected)
+			})
+			if err != nil {
 				web.ServerError(w, r, err)
 				return
 			}
