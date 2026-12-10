@@ -48,23 +48,9 @@ func (Authentication) Process(next http.Handler) http.Handler {
 	return auth.Middleware(next)
 }
 
-// Security adds conservative security headers.
-type Security struct{}
-
-// Process implements conf.Middleware.
-func (Security) Process(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("X-Frame-Options", "DENY")
-		w.Header().Set("Referrer-Policy", "same-origin")
-		next.ServeHTTP(w, r)
-	})
-}
-
 var (
 	_ conf.Middleware = CSRF{}
 	_ conf.Middleware = Session{}
 	_ conf.Middleware = Messages{}
-	_ conf.Middleware = Security{}
 	_ conf.Middleware = Authentication{}
 )

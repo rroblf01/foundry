@@ -256,6 +256,17 @@ type Settings struct {
 	CacheLocation string
 	CacheTable    string
 
+	// Security middleware options.
+	SecurityHSTSSeconds           int
+	SecurityHSTSIncludeSubdomains bool
+	SecurityHSTSPreload           bool
+	SecuritySSLRedirect           bool
+	SecuritySSLRedirectStatus     int
+	SecuritySSLRedirectExempt     []string
+	SecurityXFrameOptions         string
+	SecurityReferrerPolicy        string
+	SecurityContentSecurityPolicy string
+
 	// RootHandler is the project's root HTTP handler, normally the URL router
 	// built with foundry.Patterns. runserver mounts it.
 	RootHandler http.Handler

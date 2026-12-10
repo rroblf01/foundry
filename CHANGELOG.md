@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add configurable security middleware: HSTS (including subdomains/preload),
+  SSL redirects with exemptions/status/query preservation, nosniff,
+  X-Frame-Options, Referrer-Policy and Content-Security-Policy, plus settings.
 - Add file-based and database cache backends with expiration, bulk operations,
   `Touch`, `Clear`, settings location/table and SQLite/PostgreSQL tests.
 - Add `makemigrations --empty`, `--merge` and `--squash`, generated dependency
