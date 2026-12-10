@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add file-based and database cache backends with expiration, bulk operations,
+  `Touch`, `Clear`, settings location/table and SQLite/PostgreSQL tests.
 - Add `makemigrations --empty`, `--merge` and `--squash`, generated dependency
   lists and `RegisterReplacing` so squashed migrations hide replaced ones and
   are skipped/recorded when their replacements were already applied.

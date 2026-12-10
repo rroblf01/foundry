@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/rroblf01/foundry/conf"
+	"github.com/rroblf01/foundry/orm"
 )
 
 // Cache is the common cache interface.
@@ -85,18 +86,47 @@ func BackendFromSettings(settings *conf.Settings) (Cache, error) {
 		return NewLocMemCache(""), nil
 	}
 	backend := strings.ToLower(strings.TrimSpace(settings.CacheBackend))
-	if backend != "" && backend != "locmem" {
+	switch backend {
+	case "", "locmem":
+		c := NewLocMemCache(settings.CachePrefix)
+		if settings.CacheVersion > 0 {
+			c.Version = settings.CacheVersion
+		}
+		if settings.CacheTimeout > 0 {
+			c.DefaultTimeout = settings.CacheTimeout
+		}
+		if settings.CacheMaxEntries > 0 {
+			c.MaxEntries = settings.CacheMaxEntries
+		}
+		return c, nil
+	case "file":
+		c := NewFileBasedCache(settings.CacheLocation)
+		c.Prefix = settings.CachePrefix
+		if settings.CacheVersion > 0 {
+			c.Version = settings.CacheVersion
+		}
+		if settings.CacheTimeout > 0 {
+			c.DefaultTimeout = settings.CacheTimeout
+		}
+		return c, nil
+	case "database":
+		connection, err := orm.Connection(context.Background(), "default")
+		if err != nil {
+			return nil, err
+		}
+		c, err := NewDatabaseCache(context.Background(), connection, settings.CacheTable)
+		if err != nil {
+			return nil, err
+		}
+		c.Prefix = settings.CachePrefix
+		if settings.CacheVersion > 0 {
+			c.Version = settings.CacheVersion
+		}
+		if settings.CacheTimeout > 0 {
+			c.DefaultTimeout = settings.CacheTimeout
+		}
+		return c, nil
+	default:
 		return nil, fmt.Errorf("cache: unknown backend %q", settings.CacheBackend)
 	}
-	c := NewLocMemCache(settings.CachePrefix)
-	if settings.CacheVersion > 0 {
-		c.Version = settings.CacheVersion
-	}
-	if settings.CacheTimeout > 0 {
-		c.DefaultTimeout = settings.CacheTimeout
-	}
-	if settings.CacheMaxEntries > 0 {
-		c.MaxEntries = settings.CacheMaxEntries
-	}
-	return c, nil
 }

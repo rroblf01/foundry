@@ -239,8 +239,8 @@ type Settings struct {
 	// DefaultFromEmail is the sender used when a message has no From address.
 	DefaultFromEmail string
 
-	// CacheBackend selects the cache backend. Only "locmem" is available in
-	// core for now; the empty string also selects it.
+	// CacheBackend selects "locmem", "file" or "database". The empty string
+	// selects locmem.
 	CacheBackend string
 
 	// CachePrefix, CacheVersion, CacheTimeout and CacheMaxEntries configure
@@ -250,6 +250,11 @@ type Settings struct {
 	CacheVersion    int
 	CacheTimeout    time.Duration
 	CacheMaxEntries int
+
+	// CacheLocation is the directory for the file cache and CacheTable is the
+	// table for the database cache.
+	CacheLocation string
+	CacheTable    string
 
 	// RootHandler is the project's root HTTP handler, normally the URL router
 	// built with foundry.Patterns. runserver mounts it.
@@ -345,6 +350,12 @@ func (s *Settings) Normalize() error {
 	}
 	if s.CacheTimeout <= 0 {
 		s.CacheTimeout = 5 * time.Minute
+	}
+	if s.CacheLocation == "" {
+		s.CacheLocation = "cache"
+	}
+	if s.CacheTable == "" {
+		s.CacheTable = "foundry_cache"
 	}
 	if s.Debug && len(s.AllowedHosts) == 0 {
 		s.AllowedHosts = []string{"localhost", "127.0.0.1", "[::1]"}
