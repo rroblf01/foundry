@@ -81,6 +81,17 @@ func sanitizedCreateTable(name string, columns []Column) string {
 		if column.PrimaryKey {
 			part += " PRIMARY KEY"
 		}
+		if column.References != nil {
+			part += " REFERENCES " + quoteIdent(column.References.Table)
+			if column.References.Column != "" {
+				part += " (" + quoteIdent(column.References.Column) + ")"
+			}
+			action := column.References.OnDelete
+			if action == "" {
+				action = "NO ACTION"
+			}
+			part += " ON DELETE " + action
+		}
 		parts = append(parts, part)
 	}
 	return fmt.Sprintf("CREATE TABLE %s (%s)", quoteIdent(name), strings.Join(parts, ", "))

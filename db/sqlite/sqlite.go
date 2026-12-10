@@ -23,6 +23,13 @@ type Table struct {
 	RootPage uint32
 }
 
+// Reference is a foreign key declared by a column.
+type Reference struct {
+	Table    string
+	Column   string
+	OnDelete string
+}
+
 // Column is one column of a CREATE TABLE statement.
 type Column struct {
 	// Name is the column name.
@@ -33,6 +40,9 @@ type Column struct {
 
 	// PrimaryKey reports whether the column declares PRIMARY KEY.
 	PrimaryKey bool
+
+	// References is set for foreign keys.
+	References *Reference
 }
 
 // DB is an open SQLite database file. The current implementation is a reader:

@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 )
 
@@ -174,6 +175,10 @@ func (db *DB) deleteRows(table string, where func(rowid int64, values []any) (bo
 	if affected == 0 {
 		return 0, nil
 	}
+	deleted := deletedRowIDs(rows, kept)
+	if err := db.applyDeleteReferences(table, deleted, 0); err != nil {
+		return 0, err
+	}
 	root, err := db.tableRoot(table)
 	if err != nil {
 		return 0, err
@@ -182,6 +187,152 @@ func (db *DB) deleteRows(table string, where func(rowid int64, values []any) (bo
 		return 0, err
 	}
 	return affected, nil
+}
+
+func deletedRowIDs(before, after []tableRow) []int64 {
+	kept := make(map[int64]struct{}, len(after))
+	for _, row := range after {
+		kept[row.rowid] = struct{}{}
+	}
+	out := make([]int64, 0, len(before)-len(after))
+	for _, row := range before {
+		if _, ok := kept[row.rowid]; !ok {
+			out = append(out, row.rowid)
+		}
+	}
+	return out
+}
+
+// applyDeleteReferences enforces ON DELETE actions for tables referencing
+// parent. Cross-table cycles are bounded by a recursion limit; self references
+// are expanded by the caller's deletion set.
+func (db *DB) applyDeleteReferences(parent string, deleted []int64, depth int) error {
+	if len(deleted) == 0 {
+		return nil
+	}
+	if depth > 32 {
+		return fmt.Errorf("%w: foreign key cascade is too deep", ErrConstraint)
+	}
+	ids := make(map[int64]struct{}, len(deleted))
+	for _, id := range deleted {
+		ids[id] = struct{}{}
+	}
+	for _, table := range db.tables {
+		if table.Name == parent {
+			continue
+		}
+		columns, err := db.Columns(table.Name)
+		if err != nil {
+			return err
+		}
+		for _, column := range columns {
+			if column.References == nil || !strings.EqualFold(column.References.Table, parent) {
+				continue
+			}
+			position := findColumn(columns, column.Name)
+			if position < 0 {
+				continue
+			}
+			rows, err := db.loadRawRows(table.Name)
+			if err != nil {
+				return err
+			}
+			var matched []tableRow
+			for _, row := range rows {
+				if position >= len(row.values) {
+					continue
+				}
+				value, ok := indexID(row.values[position])
+				if !ok {
+					continue
+				}
+				if _, hit := ids[value]; hit {
+					matched = append(matched, row)
+				}
+			}
+			if len(matched) == 0 {
+				continue
+			}
+			action := strings.ToUpper(column.References.OnDelete)
+			switch action {
+			case "CASCADE":
+				cascadeIDs := make([]int64, 0, len(matched))
+				for _, row := range matched {
+					cascadeIDs = append(cascadeIDs, row.rowid)
+				}
+				if err := db.deleteRowIDs(table.Name, cascadeIDs, depth+1); err != nil {
+					return err
+				}
+			case "SET NULL":
+				for i := range rows {
+					for _, row := range matched {
+						if rows[i].rowid == row.rowid {
+							rows[i].values[position] = nil
+						}
+					}
+				}
+				root, err := db.tableRoot(table.Name)
+				if err != nil {
+					return err
+				}
+				if err := db.rebuildTable(root, rows); err != nil {
+					return err
+				}
+			case "", "NO ACTION", "RESTRICT":
+				return fmt.Errorf("%w: cannot delete %s row referenced by %s.%s",
+					ErrConstraint, parent, table.Name, column.Name)
+			default:
+				return fmt.Errorf("%w: ON DELETE %s", ErrNotSupported, action)
+			}
+		}
+	}
+	return nil
+}
+
+func (db *DB) deleteRowIDs(table string, ids []int64, depth int) error {
+	target := make(map[int64]struct{}, len(ids))
+	for _, id := range ids {
+		target[id] = struct{}{}
+	}
+	rows, err := db.loadRawRows(table)
+	if err != nil {
+		return err
+	}
+	var deleted []int64
+	kept := make([]tableRow, 0, len(rows))
+	for _, row := range rows {
+		if _, hit := target[row.rowid]; hit {
+			deleted = append(deleted, row.rowid)
+			continue
+		}
+		kept = append(kept, row)
+	}
+	if len(deleted) == 0 {
+		return nil
+	}
+	if err := db.applyDeleteReferences(table, deleted, depth); err != nil {
+		return err
+	}
+	root, err := db.tableRoot(table)
+	if err != nil {
+		return err
+	}
+	return db.rebuildTable(root, kept)
+}
+
+func indexID(value any) (int64, bool) {
+	switch typed := value.(type) {
+	case int64:
+		return typed, true
+	case int:
+		return int64(typed), true
+	case float64:
+		return int64(typed), true
+	case string:
+		parsed, err := strconv.ParseInt(typed, 10, 64)
+		return parsed, err == nil
+	}
+	return 0, false
 }
 
 // effectiveValues substitutes the rowid for an INTEGER PRIMARY KEY stored as

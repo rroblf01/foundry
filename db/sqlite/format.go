@@ -316,6 +316,7 @@ func parseColumns(createSQL string) ([]Column, error) {
 		if strings.Contains(upper, "PRIMARY KEY") {
 			column.PrimaryKey = true
 		}
+		column.References = parseReferenceSQL(rest)
 		if index := strings.Index(strings.ToUpper(column.DeclType),
 			" PRIMARY"); index >= 0 {
 			column.DeclType = strings.TrimSpace(column.DeclType[:index])
@@ -330,6 +331,47 @@ func parseColumns(createSQL string) ([]Column, error) {
 
 // splitTopLevel splits a comma-separated list, respecting parentheses and
 // quoted identifiers.
+func parseReferenceSQL(definition string) *Reference {
+	upper := strings.ToUpper(definition)
+	index := strings.Index(upper, "REFERENCES")
+	if index < 0 {
+		return nil
+	}
+	after := strings.TrimSpace(definition[index+len("REFERENCES"):])
+	table, remainder := parseIdentifier(after)
+	if table == "" {
+		return nil
+	}
+	reference := &Reference{Table: table, OnDelete: "NO ACTION"}
+	remainder = strings.TrimSpace(remainder)
+	if strings.HasPrefix(remainder, "(") {
+		inside := remainder[1:]
+		if end := strings.IndexByte(inside, ')'); end >= 0 {
+			column, _ := parseIdentifier(strings.TrimSpace(inside[:end]))
+			reference.Column = column
+			remainder = inside[end+1:]
+		}
+	}
+	upper = strings.ToUpper(remainder)
+	if onDelete := strings.Index(upper, "ON DELETE"); onDelete >= 0 {
+		action := strings.TrimSpace(remainder[onDelete+len("ON DELETE"):])
+		upperAction := strings.ToUpper(action)
+		switch {
+		case strings.HasPrefix(upperAction, "SET NULL"):
+			reference.OnDelete = "SET NULL"
+		case strings.HasPrefix(upperAction, "SET DEFAULT"):
+			reference.OnDelete = "SET DEFAULT"
+		case strings.HasPrefix(upperAction, "CASCADE"):
+			reference.OnDelete = "CASCADE"
+		case strings.HasPrefix(upperAction, "RESTRICT"):
+			reference.OnDelete = "RESTRICT"
+		case strings.HasPrefix(upperAction, "NO ACTION"):
+			reference.OnDelete = "NO ACTION"
+		}
+	}
+	return reference
+}
+
 func splitTopLevel(input string) []string {
 	var parts []string
 	depth := 0

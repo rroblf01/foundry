@@ -450,12 +450,25 @@ func (p *sqlParser) createTable() (any, error) {
 		}
 		column := Column{Name: columnName}
 		var typeParts []string
+		typeDepth := 0
 		for {
 			tok := p.current()
-			if tok.kind == tokPunct && (tok.text == "," || tok.text == ")") {
-				break
+			if tok.kind == tokPunct {
+				switch tok.text {
+				case "(":
+					typeDepth++
+				case ")":
+					if typeDepth == 0 {
+						goto constraints
+					}
+					typeDepth--
+				case ",":
+					if typeDepth == 0 {
+						goto constraints
+					}
+				}
 			}
-			if tok.kind == tokIdent && constraintKeywords[strings.ToUpper(tok.text)] {
+			if tok.kind == tokIdent && typeDepth == 0 && constraintKeywords[strings.ToUpper(tok.text)] {
 				break
 			}
 			if tok.kind == tokEOF {
@@ -463,25 +476,43 @@ func (p *sqlParser) createTable() (any, error) {
 			}
 			typeParts = append(typeParts, p.typeTokenText(p.advance()))
 		}
+	constraints:
 		column.DeclType = joinTypeParts(typeParts)
-		// Collect the constraints to detect PRIMARY KEY.
+		// Collect the constraints to detect PRIMARY KEY and REFERENCES.
 		var constraints []string
+		var constraintTokens []token
+		constraintDepth := 0
 		for {
 			tok := p.current()
-			if tok.kind == tokPunct && (tok.text == "," || tok.text == ")") {
-				break
+			if tok.kind == tokPunct {
+				switch tok.text {
+				case "(":
+					constraintDepth++
+				case ")":
+					if constraintDepth == 0 {
+						goto endColumn
+					}
+					constraintDepth--
+				case ",":
+					if constraintDepth == 0 {
+						goto endColumn
+					}
+				}
 			}
 			if tok.kind == tokEOF {
 				return nil, fmt.Errorf("%w: unterminated constraint", ErrInvalidFormat)
 			}
+			constraintTokens = append(constraintTokens, tok)
 			if tok.kind == tokIdent {
 				constraints = append(constraints, strings.ToUpper(tok.text))
 			}
 			p.advance()
 		}
+	endColumn:
 		if containsSequence(constraints, "PRIMARY", "KEY") {
 			column.PrimaryKey = true
 		}
+		column.References = referenceFromTokens(constraintTokens)
 		statement.columns = append(statement.columns, column)
 	}
 	if err := p.expectPunct(")"); err != nil {
@@ -966,4 +997,41 @@ func (p *sqlParser) primary() (sqlExpr, error) {
 		return columnExpr{name: name}, nil
 	}
 	return nil, fmt.Errorf("%w: unexpected token %q", ErrInvalidFormat, tok.text)
+}
+
+func referenceFromTokens(tokens []token) *Reference {
+	for i := 0; i < len(tokens); i++ {
+		if tokens[i].kind != tokIdent || !strings.EqualFold(tokens[i].text, "REFERENCES") {
+			continue
+		}
+		if i+1 >= len(tokens) || tokens[i+1].kind != tokIdent {
+			return nil
+		}
+		reference := &Reference{Table: tokens[i+1].text, OnDelete: "NO ACTION"}
+		j := i + 2
+		if j < len(tokens) && tokens[j].kind == tokPunct && tokens[j].text == "(" {
+			if j+1 < len(tokens) && tokens[j+1].kind == tokIdent {
+				reference.Column = tokens[j+1].text
+			}
+			j += 3
+		}
+		for ; j+1 < len(tokens); j++ {
+			if tokens[j].kind == tokIdent && strings.EqualFold(tokens[j].text, "ON") &&
+				tokens[j+1].kind == tokIdent && strings.EqualFold(tokens[j+1].text, "DELETE") {
+				j += 2
+				if j < len(tokens) && tokens[j].kind == tokIdent {
+					action := strings.ToUpper(tokens[j].text)
+					if action == "SET" && j+1 < len(tokens) && tokens[j+1].kind == tokIdent {
+						action += " " + strings.ToUpper(tokens[j+1].text)
+					} else if action == "NO" && j+1 < len(tokens) && tokens[j+1].kind == tokIdent {
+						action += " " + strings.ToUpper(tokens[j+1].text)
+					}
+					reference.OnDelete = action
+				}
+				break
+			}
+		}
+		return reference
+	}
+	return nil
 }

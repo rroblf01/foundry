@@ -7,6 +7,8 @@
 - Detect duplicate unique values inside bulk inserts.
 - Add `Meta.Indexes` and `Field.index` metadata, `CreateIndex`/`DeleteIndex`
   migration operations, autodetection, code generation and PostgreSQL DDL.
+- Preserve `REFERENCES` clauses in SQLite schemas and enforce `ON DELETE
+  CASCADE`, `SET NULL` and `RESTRICT`/`NO ACTION` in the engine.
 - Implement native SQLite index B-trees: leaf/interior pages, overflow payloads,
   key ordering, unique checks, automatic rebuild after table writes and
   `DropIndex` with page freeing.
