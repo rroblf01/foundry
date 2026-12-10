@@ -3,32 +3,37 @@
 package forms
 
 import (
+	"context"
 	"fmt"
 	"html"
 	"net/http"
 	"net/url"
+	"reflect"
 	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/rroblf01/foundry/files"
+	"github.com/rroblf01/foundry/orm"
 )
 
 // Field types.
 const (
-	TypeChar     = "char"
-	TypeText     = "text"
-	TypeEmail    = "email"
-	TypePassword = "password"
-	TypeInteger  = "integer"
-	TypeFloat    = "float"
-	TypeBoolean  = "boolean"
-	TypeDate     = "date"
-	TypeDateTime = "datetime"
-	TypeChoice   = "choice"
-	TypeFile     = "file"
-	TypeImage    = "image"
+	TypeChar          = "char"
+	TypeText          = "text"
+	TypeEmail         = "email"
+	TypePassword      = "password"
+	TypeInteger       = "integer"
+	TypeFloat         = "float"
+	TypeBoolean       = "boolean"
+	TypeDate          = "date"
+	TypeDateTime      = "datetime"
+	TypeChoice        = "choice"
+	TypeFile          = "file"
+	TypeImage         = "image"
+	TypeModelChoice   = "model_choice"
+	TypeModelMultiple = "model_multiple"
 )
 
 // Choice is one option of a select field.
@@ -49,6 +54,13 @@ type Field struct {
 	Choices   []Choice
 	Initial   any
 	Accept    string
+
+	// Model binds this field to a registered model for ModelChoiceField and
+	// ModelMultipleChoiceField.
+	Model *orm.Ops
+
+	// LabelFunc renders model choices. It defaults to fmt.Sprint.
+	LabelFunc func(any) string
 }
 
 // Option customises a field.
@@ -119,6 +131,25 @@ func DateTime(name string, opts ...Option) *Field {
 	return newField(TypeDateTime, name, opts...)
 }
 
+// ChoiceLabel sets a custom label renderer for model choices.
+func ChoiceLabel(fn func(any) string) Option {
+	return func(f *Field) { f.LabelFunc = fn }
+}
+
+// ModelChoiceField is a select populated from a registered model.
+func ModelChoiceField(name string, model *orm.Ops, opts ...Option) *Field {
+	field := newField(TypeModelChoice, name, opts...)
+	field.Model = model
+	return field
+}
+
+// ModelMultipleChoiceField is a multi-select populated from a registered model.
+func ModelMultipleChoiceField(name string, model *orm.Ops, opts ...Option) *Field {
+	field := newField(TypeModelMultiple, name, opts...)
+	field.Model = model
+	return field
+}
+
 // File is a file upload input.
 func File(name string, opts ...Option) *Field { return newField(TypeFile, name, opts...) }
 
@@ -133,6 +164,10 @@ func ChoiceField(name string, opts ...Option) *Field {
 }
 
 func (f *Field) clean(raw []string, uploads ...*files.UploadedFile) (any, string) {
+	return f.cleanWithContext(context.Background(), raw, uploads...)
+}
+
+func (f *Field) cleanWithContext(ctx context.Context, raw []string, uploads ...*files.UploadedFile) (any, string) {
 	value := ""
 	if len(raw) > 0 {
 		value = raw[0]
@@ -140,6 +175,8 @@ func (f *Field) clean(raw []string, uploads ...*files.UploadedFile) (any, string
 	trimmed := strings.TrimSpace(value)
 
 	switch f.Type {
+	case TypeModelChoice, TypeModelMultiple:
+		return f.cleanModelChoice(ctx, raw)
 	case TypeFile, TypeImage:
 		var uploaded *files.UploadedFile
 		if len(uploads) > 0 {
@@ -258,6 +295,117 @@ func (f *Field) clean(raw []string, uploads ...*files.UploadedFile) (any, string
 	return value, ""
 }
 
+func (f *Field) cleanModelChoice(ctx context.Context, raw []string) (any, string) {
+	if f.Model == nil {
+		return nil, "This field is not configured."
+	}
+	pk, ok := singlePrimaryKey(f.Model)
+	if !ok {
+		return nil, "This field cannot use a composite primary key."
+	}
+	if f.Type == TypeModelMultiple {
+		var out []any
+		for _, value := range raw {
+			value = strings.TrimSpace(value)
+			if value == "" {
+				continue
+			}
+			object, err := lookupModelChoice(ctx, f.Model, pk, value)
+			if err != nil {
+				return nil, "Select a valid choice. That choice is not one of the available choices."
+			}
+			out = append(out, object)
+		}
+		if len(out) == 0 && f.Required {
+			return nil, "This field is required."
+		}
+		return out, ""
+	}
+	if len(raw) == 0 || strings.TrimSpace(raw[0]) == "" {
+		if f.Required {
+			return nil, "This field is required."
+		}
+		return nil, ""
+	}
+	object, err := lookupModelChoice(ctx, f.Model, pk, strings.TrimSpace(raw[0]))
+	if err != nil {
+		return nil, "Select a valid choice. That choice is not one of the available choices."
+	}
+	return object, ""
+}
+
+func singlePrimaryKey(ops *orm.Ops) (orm.SchemaField, bool) {
+	if len(ops.Schema.PrimaryKey) > 0 {
+		return orm.SchemaField{}, false
+	}
+	for _, field := range ops.Schema.Fields {
+		if field.PrimaryKey {
+			return field, true
+		}
+	}
+	return orm.SchemaField{}, false
+}
+
+func lookupModelChoice(ctx context.Context, ops *orm.Ops, pk orm.SchemaField, raw string) (any, error) {
+	value := any(raw)
+	if pk.Type == "IntegerField" || pk.Type == "BigIntegerField" || pk.Type == "SmallIntegerField" ||
+		pk.Type == "PositiveIntegerField" || pk.Type == "PositiveBigIntegerField" ||
+		pk.Type == "PositiveSmallIntegerField" || pk.Type == "AutoField" || pk.Type == "BigAutoField" {
+		parsed, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil {
+			return nil, err
+		}
+		value = parsed
+	}
+	return ops.NewQuery().Filter(pk.Name, value).First(ctx)
+}
+
+func (f *Field) modelOptions(ctx context.Context) []Choice {
+	if f.Model == nil {
+		return nil
+	}
+	items, err := f.Model.NewQuery().All(ctx)
+	if err != nil {
+		return nil
+	}
+	pk, ok := singlePrimaryKey(f.Model)
+	if !ok {
+		return nil
+	}
+	options := make([]Choice, 0, len(items))
+	for _, item := range items {
+		value := modelChoiceValue(item, pk)
+		label := fmt.Sprint(item)
+		if f.LabelFunc != nil {
+			label = f.LabelFunc(item)
+		}
+		options = append(options, Choice{Value: value, Label: label})
+	}
+	return options
+}
+
+func modelChoiceValue(item any, pk orm.SchemaField) string {
+	value := reflectValueField(item, pk.Name)
+	if !value.IsValid() {
+		return ""
+	}
+	return fmt.Sprint(value.Interface())
+}
+
+func reflectValueField(item any, name string) reflect.Value {
+	value := reflect.ValueOf(item)
+	if value.Kind() == reflect.Pointer {
+		if value.IsNil() {
+			return reflect.Value{}
+		}
+		value = value.Elem()
+	}
+	if value.Kind() != reflect.Struct {
+		return reflect.Value{}
+	}
+	return value.FieldByName(name)
+}
+
 func emailPattern(value string) bool {
 	at := strings.LastIndexByte(value, '@')
 	if at <= 0 || at == len(value)-1 {
@@ -275,6 +423,7 @@ type Form struct {
 	cleaned   map[string]any
 	errors    map[string][]string
 	prefix    string
+	ctx       context.Context
 	bound     bool
 	validated bool
 }
@@ -287,6 +436,7 @@ func New(fields ...*Field) *Form {
 		uploaded: make(map[string][]*files.UploadedFile),
 		cleaned:  make(map[string]any),
 		errors:   make(map[string][]string),
+		ctx:      context.Background(),
 	}
 }
 
@@ -337,6 +487,7 @@ func (f *Form) Files() map[string][]*files.UploadedFile { return f.uploaded }
 
 // BindRequest parses and binds a urlencoded or multipart request.
 func (f *Form) BindRequest(r *http.Request) error {
+	f.ctx = r.Context()
 	contentType := strings.ToLower(r.Header.Get("Content-Type"))
 	if strings.HasPrefix(contentType, "multipart/form-data") {
 		if err := r.ParseMultipartForm(32 << 20); err != nil {
@@ -369,6 +520,14 @@ func (f *Form) IsValid() bool {
 	return len(f.errors) == 0
 }
 
+func (f *Form) SetContext(ctx context.Context) *Form {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	f.ctx = ctx
+	return f
+}
+
 func (f *Form) validate() {
 	if f.validated {
 		return
@@ -377,7 +536,7 @@ func (f *Form) validate() {
 	f.cleaned = make(map[string]any)
 	f.errors = make(map[string][]string)
 	for _, field := range f.fields {
-		value, message := field.clean(f.values[field.Name], f.uploaded[field.Name]...)
+		value, message := field.cleanWithContext(f.ctx, f.values[field.Name], f.uploaded[field.Name]...)
 		if message != "" {
 			f.errors[field.Name] = append(f.errors[field.Name], message)
 			continue
@@ -441,6 +600,17 @@ func (f *Form) Value(name string) string {
 	return ""
 }
 
+// Values returns all submitted values for a field, or its initial value.
+func (f *Form) Values(name string) []string {
+	if f.bound {
+		return append([]string(nil), f.values[name]...)
+	}
+	if field := f.field(name); field != nil && field.Initial != nil {
+		return []string{fmt.Sprint(field.Initial)}
+	}
+	return nil
+}
+
 func (f *Form) field(name string) *Field {
 	for _, field := range f.fields {
 		if field.Name == name {
@@ -458,7 +628,7 @@ func (f *Form) AsDiv() string {
 		name := f.htmlName(field.Name)
 		id := f.htmlID(field.Name)
 		fmt.Fprintf(&builder, `<label for="%s">%s</label>`, html.EscapeString(id), html.EscapeString(field.Label))
-		builder.WriteString(renderWidget(field, f.Value(field.Name), name, id))
+		builder.WriteString(renderWidget(field, f.Values(field.Name), name, id, f.ctx))
 		if field.Help != "" {
 			fmt.Fprintf(&builder, `<p class="help">%s</p>`, html.EscapeString(field.Help))
 		}
@@ -490,9 +660,34 @@ func (f *Form) htmlID(name string) string {
 	return "id_" + f.prefix + "-" + name
 }
 
-func renderWidget(field *Field, value, name, id string) string {
+func renderWidget(field *Field, values []string, name, id string, ctx context.Context) string {
+	value := ""
+	if len(values) > 0 {
+		value = values[0]
+	}
 	escaped := html.EscapeString(value)
 	switch field.Type {
+	case TypeModelChoice, TypeModelMultiple:
+		options := field.modelOptions(ctx)
+		multiple := ""
+		if field.Type == TypeModelMultiple {
+			multiple = " multiple"
+		}
+		var builder strings.Builder
+		fmt.Fprintf(&builder, `<select id="%s" name="%s"%s>`, id, name, multiple)
+		for _, option := range options {
+			selected := ""
+			for _, candidate := range values {
+				if candidate == option.Value {
+					selected = " selected"
+					break
+				}
+			}
+			fmt.Fprintf(&builder, `<option value="%s"%s>%s</option>`,
+				html.EscapeString(option.Value), selected, html.EscapeString(option.Label))
+		}
+		builder.WriteString(`</select>`)
+		return builder.String()
 	case TypeFile, TypeImage:
 		accept := ""
 		if field.Type == TypeImage {

@@ -93,13 +93,14 @@ signals/groups management UI.
 
 Implemented: declarative fields, validation, rendering, `ModelForm`,
 formsets/model formsets, management form, add/delete, multipart uploads,
-`FileField`/`ImageField`, file storage, admin multipart binding and enctype.
+`FileField`/`ImageField`, file storage, admin multipart binding and enctype,
+plus `ModelChoiceField` and `ModelMultipleChoiceField` with queryset binding,
+validation, rendering and custom labels.
 
-Missing/divergent: `ModelChoiceField`/`ModelMultipleChoiceField`, inline
-formsets and nested formsets, widgets/attrs/media, `has_changed`, localized
-validation, `save_m2m`, file validation by extension/size, image dimensions,
-custom `upload_to` per field, form field `disabled`/`initial` semantics beyond
-the current subset.
+Missing/divergent: ModelForm integration for relation fields, inline/nested
+formsets, widgets/attrs/media, `has_changed`, localized validation, `save_m2m`,
+file validation by extension/size, image dimensions, custom `upload_to` per
+field, form field `disabled`/`initial` semantics beyond the current subset.
 
 ## Email
 
@@ -167,3 +168,6 @@ timezone-aware formatting beyond the current UTC path, Django-style
 - `AddIndex`/`RemoveIndex`/`RenameIndex`, `AlterModelTable`,
   `AlterModelOptions` and `SeparateDatabaseAndState` are implemented with
   state replay and PostgreSQL/SQLite execution.
+- `ModelChoiceField`/`ModelMultipleChoiceField` are implemented, including
+  queryset binding, model-label rendering, required/invalid validation and
+  multiple values.

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `ModelChoiceField` and `ModelMultipleChoiceField` with ORM queryset
+  binding, required/invalid validation, model objects in cleaned data,
+  rendering and custom choice labels.
 - Add `AddIndex`, `RemoveIndex`, `RenameIndex`, `AlterModelTable`,
   `AlterModelOptions` and `SeparateDatabaseAndState` migration operations with
   state replay and PostgreSQL/SQLite execution.

@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/rroblf01/foundry/db"
+	"github.com/rroblf01/foundry/errs"
 )
 
 // QueryOps is a non-generic facade over QuerySet, used by the shell and other
@@ -211,4 +212,21 @@ func opsForType(t reflect.Type) *Ops {
 	opsMu.RLock()
 	defer opsMu.RUnlock()
 	return opsByType[t]
+}
+
+// OpsFor returns the reflective operations descriptor for T.
+func OpsFor[T any]() (*Ops, error) {
+	t := reflect.TypeOf((*T)(nil)).Elem()
+	if _, ok := lookupMeta(t); !ok {
+		if err := TryRegister[T](); err != nil {
+			return nil, err
+		}
+	}
+	opsMu.RLock()
+	defer opsMu.RUnlock()
+	ops, ok := opsByType[t]
+	if !ok {
+		return nil, errs.ImproperlyConfigured("foundry: %s is not registered", t)
+	}
+	return ops, nil
 }
