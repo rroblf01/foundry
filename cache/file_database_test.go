@@ -2,6 +2,7 @@ package cache
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -196,5 +197,78 @@ func TestDatabaseBackendFromSettings(t *testing.T) {
 	}
 	if _, ok := backend.(*DatabaseCache); !ok {
 		t.Fatalf("backend = %T", backend)
+	}
+}
+
+func TestFileIncrDecr(t *testing.T) {
+	dir := t.TempDir()
+	cache := NewFileBasedCache(dir)
+	ctx := context.Background()
+	if value, err := cache.Incr(ctx, "counter", 2); err != nil || value != 2 {
+		t.Fatalf("missing incr = %d, %v", value, err)
+	}
+	if value, err := cache.Incr(ctx, "counter", 5); err != nil || value != 7 {
+		t.Fatalf("incr = %d, %v", value, err)
+	}
+	if value, err := cache.Decr(ctx, "counter", 3); err != nil || value != 4 {
+		t.Fatalf("decr = %d, %v", value, err)
+	}
+	if err := cache.Set(ctx, "text", "hello", 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := cache.Incr(ctx, "text", 1); !errors.Is(err, ErrNotInteger) {
+		t.Fatalf("non-integer error = %v", err)
+	}
+}
+
+func TestDatabaseIncrDecrSQLite(t *testing.T) {
+	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "incr.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	ctx := context.Background()
+	cache, err := NewDatabaseCache(ctx, connection, "incr_entries")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if value, err := cache.Incr(ctx, "counter", 2); err != nil || value != 2 {
+		t.Fatalf("missing incr = %d, %v", value, err)
+	}
+	if value, err := cache.Incr(ctx, "counter", 5); err != nil || value != 7 {
+		t.Fatalf("incr = %d, %v", value, err)
+	}
+	if value, err := cache.Decr(ctx, "counter", 3); err != nil || value != 4 {
+		t.Fatalf("decr = %d, %v", value, err)
+	}
+	if err := cache.Set(ctx, "text", "hello", 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := cache.Incr(ctx, "text", 1); !errors.Is(err, ErrNotInteger) {
+		t.Fatalf("non-integer error = %v", err)
+	}
+}
+
+func TestDatabaseIncrPostgres(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("set TEST_DATABASE_URL to run PostgreSQL cache tests")
+	}
+	ctx := context.Background()
+	pool, err := postgres.OpenDSN(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	cache, err := NewDatabaseCache(ctx, pool, "foundry_cache_incr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = cache.Clear(ctx)
+	if value, err := cache.Incr(ctx, "counter", 4); err != nil || value != 4 {
+		t.Fatalf("incr = %d, %v", value, err)
+	}
+	if value, err := cache.Decr(ctx, "counter", 1); err != nil || value != 3 {
+		t.Fatalf("decr = %d, %v", value, err)
 	}
 }

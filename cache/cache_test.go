@@ -2,6 +2,7 @@ package cache
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -221,5 +222,25 @@ func TestBackendFromSettings(t *testing.T) {
 	}
 	if _, err := BackendFromSettings(&conf.Settings{CacheBackend: "redis"}); err == nil {
 		t.Error("unknown cache backend accepted")
+	}
+}
+
+func TestLocMemIncrDecr(t *testing.T) {
+	cache, _ := fixedCache("")
+	ctx := context.Background()
+	if value, err := cache.Incr(ctx, "counter", 3); err != nil || value != 3 {
+		t.Fatalf("missing incr = %d, %v", value, err)
+	}
+	if value, err := cache.Incr(ctx, "counter", 2); err != nil || value != 5 {
+		t.Fatalf("incr = %d, %v", value, err)
+	}
+	if value, err := cache.Decr(ctx, "counter", 4); err != nil || value != 1 {
+		t.Fatalf("decr = %d, %v", value, err)
+	}
+	if err := cache.Set(ctx, "text", "not a number", 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := cache.Incr(ctx, "text", 1); !errors.Is(err, ErrNotInteger) {
+		t.Fatalf("non-integer error = %v", err)
 	}
 }

@@ -226,6 +226,53 @@ func (c *DatabaseCache) Touch(ctx context.Context, key string, timeout time.Dura
 	return err == nil
 }
 
+// Incr implements Cache.
+func (c *DatabaseCache) Incr(ctx context.Context, key string, delta int64) (int64, error) {
+	return c.increment(ctx, key, delta)
+}
+
+// Decr implements Cache.
+func (c *DatabaseCache) Decr(ctx context.Context, key string, delta int64) (int64, error) {
+	return c.increment(ctx, key, -delta)
+}
+
+func (c *DatabaseCache) increment(ctx context.Context, key string, delta int64) (int64, error) {
+	expires, encoded, ok := c.loadEntry(ctx, key)
+	if !ok || (expires != 0 && c.time().UnixNano() >= expires) {
+		if ok {
+			_ = c.Delete(ctx, key)
+		}
+		if err := c.Set(ctx, key, delta, 0); err != nil {
+			return 0, err
+		}
+		return delta, nil
+	}
+	data, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
+		return 0, err
+	}
+	current, err := decodeValue(data)
+	if err != nil {
+		return 0, err
+	}
+	number, err := integerValue(current)
+	if err != nil {
+		return 0, err
+	}
+	value := number + delta
+	updated, err := encodeValue(value)
+	if err != nil {
+		return 0, err
+	}
+	_, err = c.Conn.Exec(ctx, fmt.Sprintf("UPDATE %s SET value = %s WHERE cache_key = %s",
+		c.Conn.Dialect().QuoteIdent(c.Table), c.Conn.Dialect().Placeholder(1),
+		c.Conn.Dialect().Placeholder(2)), base64.StdEncoding.EncodeToString(updated), c.MakeKey(key))
+	if err != nil {
+		return 0, err
+	}
+	return value, nil
+}
+
 // Clear implements Cache.
 func (c *DatabaseCache) Clear(ctx context.Context) error {
 	_, err := c.Conn.Exec(ctx, "DELETE FROM "+c.Conn.Dialect().QuoteIdent(c.Table))

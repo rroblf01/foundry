@@ -24,11 +24,16 @@ type Cache interface {
 	DeleteMany(ctx context.Context, keys []string) error
 	Has(ctx context.Context, key string) bool
 	Touch(ctx context.Context, key string, timeout time.Duration) bool
+	Incr(ctx context.Context, key string, delta int64) (int64, error)
+	Decr(ctx context.Context, key string, delta int64) (int64, error)
 	Clear(ctx context.Context) error
 }
 
 // ErrCacheMiss is returned by helpers that require an existing key.
 var ErrCacheMiss = errors.New("cache: key not found")
+
+// ErrNotInteger is returned by Incr/Decr for non-integer values.
+var ErrNotInteger = errors.New("cache: cached value is not an integer")
 
 // Default returns an in-memory cache. Tests and projects may replace it with
 // SetDefault.
@@ -55,6 +60,16 @@ func Delete(key string) error { return Default.Delete(context.Background(), key)
 
 // Has reports whether key exists in the default cache.
 func Has(key string) bool { return Default.Has(context.Background(), key) }
+
+// Incr increments an integer key in the default cache.
+func Incr(key string, delta int64) (int64, error) {
+	return Default.Incr(context.Background(), key, delta)
+}
+
+// Decr decrements an integer key in the default cache.
+func Decr(key string, delta int64) (int64, error) {
+	return Default.Decr(context.Background(), key, delta)
+}
 
 // GetOrSet returns the cached value or computes and stores it.
 func GetOrSet(ctx context.Context, c Cache, key string, timeout time.Duration, compute func() (any, error)) (any, error) {

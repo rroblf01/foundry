@@ -223,6 +223,59 @@ func (c *FileBasedCache) Touch(ctx context.Context, key string, timeout time.Dur
 	return os.WriteFile(c.path(key), buffer.Bytes(), 0o600) == nil
 }
 
+// Incr implements Cache.
+func (c *FileBasedCache) Incr(ctx context.Context, key string, delta int64) (int64, error) {
+	return c.increment(key, delta)
+}
+
+// Decr implements Cache.
+func (c *FileBasedCache) Decr(ctx context.Context, key string, delta int64) (int64, error) {
+	return c.increment(key, -delta)
+}
+
+func (c *FileBasedCache) increment(key string, delta int64) (int64, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	data, err := os.ReadFile(c.path(key))
+	if err != nil {
+		c.setLocked(key, delta, 0)
+		return delta, nil
+	}
+	var stored fileEntry
+	if err := gob.NewDecoder(bytes.NewReader(data)).Decode(&stored); err != nil {
+		_ = os.Remove(c.path(key))
+		c.setLocked(key, delta, 0)
+		return delta, nil
+	}
+	if stored.Expires != 0 && c.time().UnixNano() >= stored.Expires {
+		_ = os.Remove(c.path(key))
+		c.setLocked(key, delta, 0)
+		return delta, nil
+	}
+	current, err := decodeValue(stored.Value)
+	if err != nil {
+		return 0, err
+	}
+	number, err := integerValue(current)
+	if err != nil {
+		return 0, err
+	}
+	value := number + delta
+	encoded, err := encodeValue(value)
+	if err != nil {
+		return 0, err
+	}
+	stored.Value = encoded
+	var buffer bytes.Buffer
+	if err := gob.NewEncoder(&buffer).Encode(stored); err != nil {
+		return 0, err
+	}
+	if err := os.WriteFile(c.path(key), buffer.Bytes(), 0o600); err != nil {
+		return 0, err
+	}
+	return value, nil
+}
+
 // Clear implements Cache.
 func (c *FileBasedCache) Clear(ctx context.Context) error {
 	c.mu.Lock()

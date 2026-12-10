@@ -34,7 +34,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Forms and ModelForm, formsets, multipart uploads, CSRF, sessions and messages
 - [x] FileField/ImageField with filesystem and in-memory storage
 - [x] Email: message encoding, console/SMTP/locmem backends and templated sending
-- [x] Cache: in-memory, file and database backends with expiration and bulk APIs
+- [x] Cache: in-memory, file and database backends with expiration, incr/decr and bulk APIs
 - [x] Security middleware: HSTS, SSL redirect, nosniff, frame/referrer/CSP headers
 - [x] i18n: PO catalogs, plurals, locale middleware and translation helpers
 - [x] HTTP test client with cookies, redirects, CSRF and session login

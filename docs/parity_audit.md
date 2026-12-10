@@ -116,10 +116,10 @@ message IDs/`Reply-To` convenience APIs, localized templates.
 
 Implemented: locmem, file-based and database backends, versioned/prefixed keys,
 expiration, `Get`, `Set`, `Add`, `Delete`, bulk operations, `Touch`, `Has`,
-`GetOrSet`, `MaxEntries` (locmem) and settings.
+`Incr`, `Decr`, `GetOrSet`, `MaxEntries` (locmem) and settings.
 
-Missing/divergent: memcached/redis backends, `incr`/`decr`, cache key
-warnings, per-key tags/namespaces, cache middleware, session cache backend.
+Missing/divergent: memcached/redis backends, cache key warnings, per-key
+tags/namespaces, cache middleware, session cache backend.
 
 ## Management commands
 

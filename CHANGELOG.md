@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `Incr`/`Decr` across every cache backend, preserving existing timeouts
+  and creating missing keys with the increment/decrement value.
 - Add gettext-style `i18n`: PO catalog parsing, contexts, plural
   translations, fallback bundles, locale negotiation middleware and
   context-aware helpers.

@@ -163,6 +163,35 @@ func (c *LocMemCache) Touch(ctx context.Context, key string, timeout time.Durati
 	return true
 }
 
+// Incr implements Cache.
+func (c *LocMemCache) Incr(ctx context.Context, key string, delta int64) (int64, error) {
+	return c.increment(key, delta)
+}
+
+// Decr implements Cache.
+func (c *LocMemCache) Decr(ctx context.Context, key string, delta int64) (int64, error) {
+	return c.increment(key, -delta)
+}
+
+func (c *LocMemCache) increment(key string, delta int64) (int64, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	stored, ok := c.lookup(key)
+	if !ok {
+		value := delta
+		c.setLocked(key, value, 0)
+		return value, nil
+	}
+	current, err := integerValue(stored.value)
+	if err != nil {
+		return 0, err
+	}
+	value := current + delta
+	stored.value = value
+	c.entries[c.MakeKey(key)] = stored
+	return value, nil
+}
+
 // Clear implements Cache.
 func (c *LocMemCache) Clear(ctx context.Context) error {
 	c.mu.Lock()
