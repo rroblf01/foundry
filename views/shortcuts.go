@@ -1,0 +1,95 @@
+// Package views provides Foundry's view helpers, shortcuts and generic views,
+// the counterpart of django.shortcuts and django.views.generic.
+package views
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"net/http"
+
+	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/templates"
+	"github.com/rroblf01/foundry/web"
+)
+
+// Engine is the template engine used by Render. Set it once during startup.
+var Engine *templates.Engine
+
+// Render renders a template with the request in the context.
+func Render(w http.ResponseWriter, r *web.Request, name string, data templates.D) {
+	if Engine == nil {
+		web.ServerError(w, r, errors.New("views: template engine is not configured"))
+		return
+	}
+	context := make(templates.D, len(data)+3)
+	for key, value := range data {
+		context[key] = value
+	}
+	context["request"] = r
+	if Engine.CSRFToken != nil {
+		context["csrf_token"] = Engine.CSRFToken()
+	}
+	var buffer bytes.Buffer
+	if err := Engine.Render(&buffer, name, context); err != nil {
+		web.ServerError(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, _ = w.Write(buffer.Bytes())
+}
+
+// Redirect sends a 302 (or 301 when permanent) redirect.
+func Redirect(w http.ResponseWriter, r *web.Request, to string, permanent bool) {
+	status := http.StatusFound
+	if permanent {
+		status = http.StatusMovedPermanently
+	}
+	http.Redirect(w, r.Request, to, status)
+}
+
+// JsonResponse writes JSON.
+func JsonResponse(w http.ResponseWriter, data any, status ...int) {
+	code := http.StatusOK
+	if len(status) > 0 {
+		code = status[0]
+	}
+	payload, err := json.Marshal(data)
+	if err != nil {
+		web.ServerError(w, nil, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(code)
+	_, _ = w.Write(payload)
+}
+
+// GetObjectOr404 turns a lookup error into a 404. It reports whether the
+// caller should continue.
+func GetObjectOr404(w http.ResponseWriter, r *web.Request, err error) bool {
+	if err == nil {
+		return true
+	}
+	if errors.Is(err, errs.ErrDoesNotExist) {
+		web.NotFound(w, r)
+		return false
+	}
+	web.ServerError(w, r, err)
+	return false
+}
+
+// TemplateView renders a template built from a per-request context.
+func TemplateView(name string, context func(*web.Request) (templates.D, error)) web.Handler {
+	return func(w http.ResponseWriter, r *web.Request) {
+		data := templates.D{}
+		if context != nil {
+			built, err := context(r)
+			if err != nil {
+				web.ServerError(w, r, err)
+				return
+			}
+			data = built
+		}
+		Render(w, r, name, data)
+	}
+}

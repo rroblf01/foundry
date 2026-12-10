@@ -13,6 +13,7 @@ import (
 	"github.com/rroblf01/foundry/internal/cli"
 	"github.com/rroblf01/foundry/orm"
 	"github.com/rroblf01/foundry/templates"
+	"github.com/rroblf01/foundry/web"
 )
 
 // Public aliases. They let application code use a single import path while the
@@ -67,6 +68,18 @@ type (
 
 	// Template is a compiled template.
 	Template = templates.Template
+
+	// Request is an HTTP request with router parameters.
+	Request = web.Request
+
+	// Handler is the signature of a Foundry view.
+	Handler = web.Handler
+
+	// Router dispatches URLs to views.
+	Router = web.Router
+
+	// Route is one URL pattern.
+	Route = web.Route
 
 	// FK is a foreign key to another model.
 	FK[T any] = orm.FK[T]
@@ -216,6 +229,22 @@ func Raw[T any](ctx context.Context, sql string, args ...any) ([]T, error) {
 // RawExec runs a SQL statement without scanning rows.
 func RawExec(ctx context.Context, sql string, args ...any) (db.Result, error) {
 	return orm.RawExec(ctx, sql, args...)
+}
+
+// Path declares a URL route. Converters use <int:id>, <slug:x>, <uuid:x>,
+// <path:x> and <str:x>.
+func Path(pattern string, handler Handler, name ...string) *Route {
+	return web.Path(pattern, handler, name...)
+}
+
+// Patterns builds a router, panicking on invalid patterns.
+func Patterns(patterns ...web.Pattern) *Router {
+	return web.Patterns(patterns...)
+}
+
+// Include mounts patterns under a URL prefix.
+func Include(prefix string, patterns ...web.Pattern) *Router {
+	return web.Include(prefix, patterns...)
 }
 
 // Configure validates the settings and installs them as the active
