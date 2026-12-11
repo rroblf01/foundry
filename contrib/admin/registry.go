@@ -53,9 +53,10 @@ type Options struct {
 	// AutocompleteFields lists FK/M2M fields rendered with a searchable
 	// autocomplete widget backed by the related admin's SearchFields.
 	AutocompleteFields []string
-	// Form optionally supplies a custom admin form. When nil the standard
-	// ModelForm built from the options above is used.
-	Form func() (Form, error)
+	// Form optionally supplies a custom admin form. fields is nil for
+	// add/change forms and contains ListEditable for changelist editing. When
+	// nil the standard ModelForm built from the options above is used.
+	Form func(fields []string) (Form, error)
 }
 
 // Fieldset is a named group of fields on the admin add/change form.
@@ -499,16 +500,20 @@ func Register[T any](options Options) error {
 		return &modelForm[T]{inner: inner}, nil
 	}
 	if options.Form != nil {
-		admin.newForm = options.Form
+		custom := options.Form
+		admin.newForm = func() (Form, error) { return custom(nil) }
+		admin.newListForm = func() (Form, error) {
+			return custom(append([]string(nil), options.ListEditable...))
+		}
 	} else {
 		admin.newForm = defaultForm
-	}
-	admin.newListForm = func() (Form, error) {
-		inner, err := forms.NewModelForm[T](options.ListEditable...)
-		if err != nil {
-			return nil, err
+		admin.newListForm = func() (Form, error) {
+			inner, err := forms.NewModelForm[T](options.ListEditable...)
+			if err != nil {
+				return nil, err
+			}
+			return &modelForm[T]{inner: inner}, nil
 		}
-		return &modelForm[T]{inner: inner}, nil
 	}
 	pkName := primaryKeyName(schema)
 	admin.get = func(ctx context.Context, id int64) (any, error) {

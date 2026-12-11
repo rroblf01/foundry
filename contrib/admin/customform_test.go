@@ -3,6 +3,7 @@ package admin
 import (
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -18,6 +19,9 @@ func (customFormItem) Meta() orm.Meta { return orm.Meta{TableName: "custom_form_
 
 type bannerForm struct{ Form }
 
+var customFormCalls int
+var customListFormCalls int
+
 func (f bannerForm) AsDiv() string {
 	return `<p id="custom-banner">Custom form</p>` + f.Form.AsDiv()
 }
@@ -25,10 +29,15 @@ func (f bannerForm) AsDiv() string {
 func init() {
 	_ = orm.TryRegister[customFormItem]()
 	if err := Register[customFormItem](Options{
-		VerboseName: "Custom form items",
-		ListDisplay: []string{"Title"},
-		Form: func() (Form, error) {
-			inner, err := NewForm[customFormItem]()
+		VerboseName:  "Custom form items",
+		ListDisplay:  []string{"ID", "Title"},
+		ListEditable: []string{"Title"},
+		Form: func(fields []string) (Form, error) {
+			customFormCalls++
+			if fields != nil {
+				customListFormCalls++
+			}
+			inner, err := NewForm[customFormItem](fields...)
 			if err != nil {
 				return nil, err
 			}
@@ -56,5 +65,29 @@ func TestCustomAdminForm(t *testing.T) {
 	item, err := orm.Objects[customFormItem]().Filter("Title", "Custom").First(ctx)
 	if err != nil || item.Title != "Custom" {
 		t.Fatalf("item = %+v, %v", item, err)
+	}
+	list := do(handler, http.MethodGet, "/admin/admin/customformitem/", cookie, nil)
+	if !strings.Contains(list.Body.String(), `name="list_editable_`) {
+		t.Fatalf("list editable control missing: %q", list.Body.String())
+	}
+	before := customListFormCalls
+	savedList := do(handler, http.MethodPost, "/admin/admin/customformitem/", cookie, url.Values{
+		"_save": {"Save"},
+		"list_editable_" + strconv.FormatInt(item.ID, 10) + "_Title": {"Inline custom"},
+	})
+	if savedList.Code != http.StatusFound {
+		t.Fatalf("list save = %d: %s", savedList.Code, savedList.Body.String())
+	}
+	if customListFormCalls <= before {
+		t.Fatal("custom form factory was not used for list_editable")
+	}
+	if err := item.RefreshFromDB(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if item.Title != "Inline custom" {
+		t.Fatalf("list title = %q", item.Title)
+	}
+	if customFormCalls == 0 {
+		t.Fatal("custom form factory was never called")
 	}
 }
