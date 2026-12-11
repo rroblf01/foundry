@@ -27,37 +27,52 @@ func LocaleFrom(ctx context.Context) string {
 	return "en"
 }
 
-// DefaultBundle is used by the package-level translation helpers.
+// DefaultBundle is used by the package-level translation helpers. Use
+// SetDefaultBundle or LoadConfiguredCatalogs to replace it.
 var DefaultBundle = NewBundle("en")
 
-// SetDefaultBundle replaces the process-wide translation bundle.
-func SetDefaultBundle(bundle *Bundle) { DefaultBundle = bundle }
+// SetDefaultBundle replaces the process-wide translation bundle and disables
+// lazy loading from LocalePaths.
+func SetDefaultBundle(bundle *Bundle) {
+	bundleMu.Lock()
+	DefaultBundle = bundle
+	bundleMu.Unlock()
+	autoloadMu.Lock()
+	autoloadDisabled = true
+	autoloadMu.Unlock()
+}
 
 // Gettext translates msgid using the locale in ctx and DefaultBundle.
 func Gettext(ctx context.Context, msgid string) string {
-	if DefaultBundle == nil {
+	EnsureLoaded()
+	bundle := currentBundle()
+	if bundle == nil {
 		return msgid
 	}
-	return DefaultBundle.Translate(LocaleFrom(ctx), msgid)
+	return bundle.Translate(LocaleFrom(ctx), msgid)
 }
 
 // GettextContext translates with a message context.
 func GettextContext(ctx context.Context, messageContext, msgid string) string {
-	if DefaultBundle == nil {
+	EnsureLoaded()
+	bundle := currentBundle()
+	if bundle == nil {
 		return msgid
 	}
-	return DefaultBundle.TranslateContext(LocaleFrom(ctx), messageContext, msgid)
+	return bundle.TranslateContext(LocaleFrom(ctx), messageContext, msgid)
 }
 
 // NGettext translates a plural message.
 func NGettext(ctx context.Context, msgid, plural string, n int) string {
-	if DefaultBundle == nil {
+	EnsureLoaded()
+	bundle := currentBundle()
+	if bundle == nil {
 		if n == 1 {
 			return msgid
 		}
 		return plural
 	}
-	return DefaultBundle.NTranslate(LocaleFrom(ctx), msgid, plural, n)
+	return bundle.NTranslate(LocaleFrom(ctx), msgid, plural, n)
 }
 
 // LocaleMiddleware negotiates the request language from the query string,
@@ -76,6 +91,7 @@ type LocaleMiddleware struct {
 
 // Process implements conf.Middleware.
 func (m LocaleMiddleware) Process(next http.Handler) http.Handler {
+	EnsureLoaded()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		locale := m.negotiate(r)
 		if locale == "" {

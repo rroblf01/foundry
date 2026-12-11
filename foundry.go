@@ -10,6 +10,7 @@ import (
 	"github.com/rroblf01/foundry/conf"
 	"github.com/rroblf01/foundry/db"
 	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/i18n"
 	"github.com/rroblf01/foundry/internal/cli"
 	"github.com/rroblf01/foundry/orm"
 	"github.com/rroblf01/foundry/templates"
@@ -282,7 +283,10 @@ func Include(prefix string, patterns ...web.Pattern) *Router {
 // Configure validates the settings and installs them as the active
 // configuration. Main and Execute call it automatically.
 func Configure(s Settings) error {
-	return conf.Configure(s)
+	if err := conf.Configure(s); err != nil {
+		return err
+	}
+	return i18n.LoadConfiguredCatalogs()
 }
 
 // IO groups the standard streams used by Main.
@@ -306,6 +310,10 @@ func Main(ctx context.Context, s Settings, args []string, stdio IO) int {
 		stdio.Err = io.Discard
 	}
 	if err := conf.Configure(s); err != nil {
+		fmt.Fprintf(stdio.Err, "foundry: %v\n", err)
+		return 1
+	}
+	if err := i18n.LoadConfiguredCatalogs(); err != nil {
 		fmt.Fprintf(stdio.Err, "foundry: %v\n", err)
 		return 1
 	}
