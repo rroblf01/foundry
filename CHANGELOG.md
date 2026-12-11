@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add aggregate `FILTER (WHERE ...)` support through `Agg.Where`, with
+  SQLite/PostgreSQL tests.
 - Add `GroupByRollup`, `GroupByCube` and `GroupByGroupingSets` with SQLite and
   PostgreSQL tests.
 - Add ordered-set percentile aggregates (`PERCENTILE_CONT`, `PERCENTILE_DISC`)

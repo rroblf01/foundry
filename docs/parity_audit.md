@@ -34,7 +34,7 @@ Implemented: `Create`, `Save`, `Delete`, `RefreshFromDB`, `All`, `First`,
 `Last`, `Get`, `Filter`, `Exclude`, `FilterQ`, `OrderBy`, `Limit`, `Offset`,
 `Distinct`, `Only`, `Values`, `ValuesList`, `Count`, `Exists`, `Update`,
 `Delete`, `GroupBy`, `GroupByRollup`, `GroupByCube`, `GroupByGroupingSets`,
-`Annotate`, `Aggregate`, `SelectRelated`,
+`Annotate`, `Aggregate`, aggregate `FILTER (WHERE ...)`, `SelectRelated`,
 `PrefetchRelated`, `Using`, `GetOrCreate`, `UpdateOrCreate`, `InBulk`,
 `BulkUpdate`, `Latest`, `Earliest`, `SelectForUpdate` (with NOWAIT/SKIP
 LOCKED), `Defer`, `Dates`, `Datetimes`, `Subquery`/`OuterRef`, `Case`/`When`,
@@ -216,6 +216,8 @@ English.
 
 ## Recently closed gaps
 
+- ORM aggregates support `FILTER (WHERE ...)` through `Agg.Where`, with
+  SQLite/PostgreSQL tests.
 - ORM adds `GROUPING SETS`, `ROLLUP` and `CUBE` grouping through
   `GroupByGroupingSets`, `GroupByRollup` and `GroupByCube`, with SQLite and
   PostgreSQL tests.
