@@ -12,13 +12,14 @@ records what exists and every known missing or divergent area.
 Implemented: automatic and custom/composite primary keys, `AutoField`,
 `BigAutoField`, `CharField`, `TextField`, `SlugField`, `EmailField`,
 `URLField`, integer variants, `DecimalField`, `FloatField`, `BooleanField`,
-date/time fields, `UUIDField`, `JSONField`, `BinaryField`, `FileField`,
-`ImageField`, `ForeignKey`, `OneToOne`, `ManyToMany`, `Meta.TableName`,
+date/time fields, `DurationField`, `GenericIPAddressField`, `IPAddressField`,
+`UUIDField`, `JSONField`, `BinaryField`, `FileField`, `ImageField`,
+`ForeignKey`, `OneToOne`, `ManyToMany`, `Meta.TableName`,
 `Ordering`, `UniqueTogether`, `Indexes`, `PrimaryKey`, `NaturalKey`, defaults,
 `auto_now`, `auto_now_add`, relations and cascades.
 
-Missing/divergent: `DurationField`, `GenericIPAddressField`, `IPAddressField`,
-`FilePathField`; field choices/`get_choices`; field validators; `db_default`;
+Missing/divergent: `FilePathField`; field choices/`get_choices`; field
+validators; `db_default`;
 `verbose_name`/`help_text` on fields; `editable`; `unique_for_date/month/year`;
 `db_index` beyond the current `index` shorthand; abstract/proxy models and model
 inheritance; `Meta.constraints` (CheckConstraint/UniqueConstraint),
@@ -33,13 +34,14 @@ Implemented: `Create`, `Save`, `Delete`, `RefreshFromDB`, `All`, `First`,
 `Distinct`, `Only`, `Values`, `ValuesList`, `Count`, `Exists`, `Update`,
 `Delete`, `GroupBy`, `Annotate`, `Aggregate`, `SelectRelated`,
 `PrefetchRelated`, `Using`, `GetOrCreate`, `UpdateOrCreate`, `InBulk`,
-`BulkUpdate`, `Latest`, `Earliest`, transactions/`Atomic`, raw SQL and
+`BulkUpdate`, `Latest`, `Earliest`, `SelectForUpdate` (with NOWAIT/SKIP
+LOCKED), `Defer`, `Dates`, `Datetimes`, transactions/`Atomic`, raw SQL and
 QLookups for exact/in/isnull/comparisons/contains/starts/ends and selected
 related traversal.
 
-Missing/divergent: `select_for_update`, `defer`, `iterator`, `dates`,
-`datetimes`, `Subquery`/`OuterRef`, `Case`/`When`, `Cast`, `Coalesce`, general
-`Func`, window functions, `Trunc`, `regex`/`iregex`, date-part lookups;
+Missing/divergent: `iterator`, `Subquery`/`OuterRef`, `Case`/`When`, `Cast`,
+`Coalesce`, general `Func`, window functions, `Trunc`, `regex`/`iregex`,
+date-part lookups;
 `InBulk` only supports integer `int64` keys; custom/composite-key managers are
 not available through `InBulk`; reverse relation managers are limited;
 `select_related` does not support nested paths; M2M through/custom join models
@@ -101,12 +103,13 @@ Implemented: declarative fields, validation, rendering, `ModelForm`,
 formsets/model formsets, management form, add/delete, multipart uploads,
 `FileField`/`ImageField`, file storage, admin multipart binding and enctype,
 plus `ModelChoiceField` and `ModelMultipleChoiceField` with queryset binding,
-validation, rendering and custom labels; ModelForm FK/OneToOne integration,
-M2M `save_m2m` and initial M2M loading for edit forms.
+validation, rendering and custom labels; HTML attributes, `has_changed`,
+duration/IP fields, ModelForm FK/OneToOne integration, M2M `save_m2m` and
+initial M2M loading for edit forms.
 
-Missing/divergent: widgets/attrs/media, `has_changed`, localized validation,
-file validation by extension/size, image dimensions, custom `upload_to` per
-field, form field `disabled`/`initial` semantics beyond the current subset.
+Missing/divergent: widget media bundles, localized validation, file validation
+by extension/size, image dimensions, custom `upload_to` per field, form field
+`disabled` semantics beyond the current subset.
 
 ## Email
 
@@ -120,25 +123,25 @@ message IDs/`Reply-To` convenience APIs, localized templates.
 
 ## Cache
 
-Implemented: locmem, file-based and database backends, versioned/prefixed keys,
-expiration, `Get`, `Set`, `Add`, `Delete`, bulk operations, `Touch`, `Has`,
-`Incr`, `Decr`, `GetOrSet`, `MaxEntries` (locmem), settings, response cache
-middleware/`PageCache` and a cache-backed session store.
+Implemented: locmem, file-based, database, memcached and redis backends,
+versioned/prefixed keys, expiration, `Get`, `Set`, `Add`, `Delete`, bulk
+operations, `Touch`, `Has`, `Incr`, `Decr`, `GetOrSet`, `MaxEntries` (locmem),
+settings, response cache middleware/`PageCache` and a cache-backed session
+store.
 
-Missing/divergent: memcached/redis backends, cache key warnings, per-key
-tags/namespaces, cache tags and bulk session invalidation for cache-only
-sessions (auth hashes still invalidate them).
+Missing/divergent: cache key warnings, per-key tags/namespaces, cache tags,
+atomic increment/decrement for network backends and bulk session invalidation
+for cache-only sessions (auth hashes still invalidate them).
 
 ## Management commands
 
-Implemented: `check`, `collectstatic`, `createsuperuser`, `dumpdata`, `help`,
-`loaddata`, `makemigrations`, `migrate`, `runserver`, `shell`,
-`showmigrations`, `sqlmigrate`, `version`.
+Implemented: `changepassword`, `check`, `clearsessions`, `collectstatic`,
+`compilemessages`, `createsuperuser`, `dbshell`, `dumpdata`, `help`,
+`inspectdb`, `loaddata`, `makemessages`, `makemigrations`, `migrate`,
+`runserver`, `shell`, `showmigrations`, `sqlmigrate`, `test`, `version`.
 
-Missing/divergent: `test`, `testserver`, `inspectdb`, `dbshell`,
-`changepassword`, `clearsessions`, `sqlsequencereset`, `makemessages`,
-`compilemessages`, `remove_stale_contenttypes`; `check --deploy`; full command
-option parity.
+Missing/divergent: `testserver`, `sqlsequencereset`,
+`remove_stale_contenttypes`; `check --deploy`; full command option parity.
 
 ## Backends and HTTP
 
@@ -157,15 +160,17 @@ functions/window/date operations.
 Implemented: password hashing, CSRF, session cookies, permission checks,
 safe redirects, system checks, test client, security middleware (HSTS,
 SSL redirect, nosniff, frame options, referrer policy and CSP),
-gettext-style i18n catalogs with locale negotiation middleware, localized
+gettext-style i18n catalogs with `.po`/GNU `.mo` loading, `makemessages`
+extraction (templates and Go AST) and `compilemessages`, locale negotiation
+middleware, localized
 date/time/number formatting, timezone utilities, Django-style test
 environments (`testcase`) with isolated SQLite/PostgreSQL schemas, automatic
 model schema, fixture loading and transaction rollback, and Django-style
 request/response/exception middleware hooks.
 
 Missing/divergent: `process_view`/template-response hooks, streaming-aware
-middleware, locale-specific plural formulas beyond the current catalog/plural
-subset, and broader locale data beyond the built-in en/es/fr/de formats.
+middleware, full CLDR plural-form metadata and broader locale data beyond the
+built-in en/es/fr/de formats.
 
 ## Recently closed gaps
 

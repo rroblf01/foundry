@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- Add custom admin forms through `Options.Form` and `admin.NewForm`, allowing
+  custom rendering and validation around the standard model form.
+- Add `DurationField`, `GenericIPAddressField` and `IPAddressField` model/form
+  fields, plus form HTML attributes (`Attrs`) and `HasChanged`/`Changed`.
+- Add locale-aware plural selection for common gettext plural families
+  (English/French, Russian/Polish/Czech, Arabic, Latvian and Lithuanian).
+- Add management commands `changepassword`, `clearsessions`, `test`,
+  `dbshell` and SQLite `inspectdb`, including password validation/session
+  invalidation and generated model tags.
+- Add ORM `SelectForUpdate` with PostgreSQL `NOWAIT`/`SKIP LOCKED` (SQLite
+  no-op), `Defer`, and truncated `Dates`/`Datetimes`, with PostgreSQL lock
+  integration tests.
+- Add memcached (text protocol) and redis (RESP2) cache backends with
+  `CacheServers`, expiration, bulk operations, `Touch`, `Incr`/`Decr` and
+  `Clear`, tested against in-process protocol servers.
+- Add `makemessages` extraction for `{% trans %}`/`{% blocktrans %}` templates
+  and literal `i18n.Gettext`/`GettextContext`/`NGettext` calls, merging
+  existing translations and writing canonical PO catalogs.
+- Add GNU `.mo` catalog reading/writing, `Bundle.LoadMO`, `LocalePaths` and the
+  `compilemessages` command with locale/exclude/verbosity options and gettext
+  interoperability tests.
 - Add `web.Hooks` (aliased as `foundry.Hooks`) with Django-style request,
   response and exception hooks. Responses are buffered so status, headers and
   body can be modified; short-circuits and handled panics are supported.

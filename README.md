@@ -34,11 +34,11 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Forms and ModelForm, formsets, multipart uploads, CSRF, sessions and messages
 - [x] FileField/ImageField with filesystem and in-memory storage
 - [x] Email: message encoding, console/SMTP/locmem backends and templated sending
-- [x] Cache: in-memory, file and database backends with expiration, incr/decr and bulk APIs
+- [x] Cache: in-memory, file, database, memcached and redis backends with expiration, incr/decr and bulk APIs
 - [x] Response cache middleware/`PageCache` and cache-backed session store
 - [x] Middleware hooks: request short-circuit, response mutation and exception handling
 - [x] Security middleware: HSTS, SSL redirect, nosniff, frame/referrer/CSP headers
-- [x] i18n: PO catalogs, plurals, locale middleware and translation helpers
+- [x] i18n: PO/MO catalogs, plurals, locale middleware, translation helpers, makemessages and compilemessages
 - [x] Localized date/time/number formats and `USE_TZ` timezone helpers
 - [x] HTTP test client with cookies, redirects, CSRF and session login
 - [x] System checks for settings, models, fields and admin registrations
@@ -56,7 +56,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Password change view with current-password check and session rotation
 - [x] Session auth hashes: password changes/resets invalidate existing sessions
 - [x] `testcase` helpers: isolated SQLite/PostgreSQL test DBs, fixtures and rollback
-- [x] Admin: dashboard, changelist, inline list editing, select-related labels, date hierarchy, raw-id and autocomplete fields, forms, fields/exclude/readonly and fieldsets, editable inlines, history, actions and permissions
+- [x] Admin: dashboard, changelist, inline list editing, select-related labels, date hierarchy, raw-id and autocomplete fields, custom forms, fields/exclude/readonly and fieldsets, editable inlines, history, actions and permissions
 - [x] Interactive shell: go/parser evaluator, preloaded models, history and --command
 - [x] `startproject` / `startapp`, generated blog project, tutorial and benchmarks
 - [x] Release `v0.1.0`
