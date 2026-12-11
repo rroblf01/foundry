@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/rroblf01/foundry/i18n"
 	"github.com/rroblf01/foundry/orm"
 )
 
@@ -27,6 +28,9 @@ func TestAdminSiteCustomization(t *testing.T) {
 		Ordering:   []string{"admin/adminnote", "admin/adminitem"},
 		CSS:        ".acme{color:red}",
 		JS:         `<script>window.acme=true</script>`,
+		Labels: map[string]string{
+			"Dashboard": "Panel", "Log out": "Salir", "Add": "Añadir",
+		},
 	})
 	defer restore()
 	handler, cookie, _ := newAdmin(t)
@@ -37,7 +41,7 @@ func TestAdminSiteCustomization(t *testing.T) {
 	body := dashboard.Body.String()
 	for _, want := range []string{
 		"Acme dashboard", "Acme control", "Acme admin",
-		".acme{color:red}", "window.acme=true",
+		".acme{color:red}", "window.acme=true", "Salir", "Añadir",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("dashboard missing %q", want)
@@ -58,5 +62,28 @@ func TestAdminSiteCustomization(t *testing.T) {
 	}
 	if UnregisterModel[siteTempItem]() {
 		t.Error("UnregisterModel removed an already-unregistered model")
+	}
+}
+
+func TestAdminLocalization(t *testing.T) {
+	catalog := i18n.NewCatalog("es")
+	catalog.Messages["Dashboard"] = i18n.Translation{ID: "Dashboard", Strings: []string{"Panel"}}
+	catalog.Messages["Log out"] = i18n.Translation{ID: "Log out", Strings: []string{"Salir"}}
+	catalog.Messages["Add"] = i18n.Translation{ID: "Add", Strings: []string{"Añadir"}}
+	bundle := i18n.NewBundle("en")
+	bundle.Add(catalog)
+	i18n.SetDefaultBundle(bundle)
+	t.Cleanup(i18n.Reset)
+
+	handler, cookie, _ := newAdmin(t)
+	handler = i18n.LocaleMiddleware{Bundle: bundle, DefaultLocale: "en"}.Process(handler)
+	page := do(handler, http.MethodGet, "/admin/?lang=es", cookie, nil)
+	if page.Code != http.StatusOK {
+		t.Fatalf("dashboard = %d", page.Code)
+	}
+	for _, want := range []string{"Panel", "Salir", "Añadir"} {
+		if !strings.Contains(page.Body.String(), want) {
+			t.Errorf("localized dashboard missing %q", want)
+		}
 	}
 }

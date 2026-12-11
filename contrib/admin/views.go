@@ -65,11 +65,11 @@ func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body st
 	fmt.Fprintf(w, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <title>%s | %s</title><style>%s%s</style></head><body>
 <header><div><a href="/admin/"><strong>%s</strong></a></div>
-<div>%s <form class="inline" method="post" action="/admin/logout/">%s<button class="button secondary" type="submit">Log out</button></form></div></header>
+<div>%s <form class="inline" method="post" action="/admin/logout/">%s<button class="button secondary" type="submit">%s</button></form></div></header>
 <main><h1>%s</h1>%s</main>%s</body></html>`,
 		html.EscapeString(title), html.EscapeString(siteTitle), layoutCSS, site.CSS,
 		html.EscapeString(header), html.EscapeString(user.Username),
-		csrfField(r), html.EscapeString(title), body, site.JS)
+		csrfField(r), html.EscapeString(site.Text(r.Context(), "Log out")), html.EscapeString(title), body, site.JS)
 }
 
 func csrfField(r *web.Request) string {
@@ -97,9 +97,9 @@ func dashboard(w http.ResponseWriter, r *web.Request) {
 	for _, label := range labels {
 		fmt.Fprintf(&builder, "<h2>%s</h2><table><tbody>", html.EscapeString(label))
 		for _, admin := range apps[label] {
-			fmt.Fprintf(&builder, `<tr><td><a href="/admin/%s/%s/">%s</a></td><td><a class="button" href="/admin/%s/%s/add/">Add</a></td></tr>`,
+			fmt.Fprintf(&builder, `<tr><td><a href="/admin/%s/%s/">%s</a></td><td><a class="button" href="/admin/%s/%s/add/">%s</a></td></tr>`,
 				html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), html.EscapeString(admin.VerboseName),
-				html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name))
+				html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), html.EscapeString(siteText(r.Context(), "Add")))
 		}
 		builder.WriteString("</tbody></table>")
 	}
@@ -112,7 +112,7 @@ func dashboard(w http.ResponseWriter, r *web.Request) {
 		return
 	}
 	builder.WriteString(recent)
-	title := "Dashboard"
+	title := siteText(r.Context(), "Dashboard")
 	if DefaultSite.IndexTitle != "" {
 		title = DefaultSite.IndexTitle
 	}
@@ -336,10 +336,10 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	}
 	builder.WriteString(`</select><button class="button" type="submit">Go</button>`)
 	if len(admin.Options.ListEditable) > 0 {
-		builder.WriteString(`<button class="button" type="submit" name="_save" value="Save">Save</button>`)
+		fmt.Fprintf(&builder, `<button class="button" type="submit" name="_save" value="Save">%s</button>`, html.EscapeString(siteText(r.Context(), "Save")))
 	}
-	fmt.Fprintf(&builder, `<a class="button" href="/admin/%s/%s/add/">Add</a></div></form>`,
-		html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name))
+	fmt.Fprintf(&builder, `<a class="button" href="/admin/%s/%s/add/">%s</a></div></form>`,
+		html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), html.EscapeString(siteText(r.Context(), "Add")))
 
 	builder.WriteString(`<div class="pagination">`)
 	if pageNumber > 1 {
@@ -512,8 +512,8 @@ func deleteView(w http.ResponseWriter, r *web.Request) {
 	}
 	var builder strings.Builder
 	fmt.Fprintf(&builder, `<p>Are you sure you want to delete <strong>%s</strong>?</p>`, html.EscapeString(fmt.Sprint(object)))
-	fmt.Fprintf(&builder, `<form method="post">%s<button class="button" type="submit">Delete</button> <a class="button secondary" href="%s">Cancel</a></form>`,
-		csrfField(r), html.EscapeString(listPath(admin)))
+	fmt.Fprintf(&builder, `<form method="post">%s<button class="button" type="submit">%s</button> <a class="button secondary" href="%s">%s</a></form>`,
+		csrfField(r), html.EscapeString(siteText(r.Context(), "Delete")), html.EscapeString(listPath(admin)), html.EscapeString(siteText(r.Context(), "Cancel")))
 	page(w, r, user, "Delete "+admin.VerboseName, builder.String())
 }
 
@@ -533,8 +533,8 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 		action = fmt.Sprintf("/admin/%s/%s/%d/change/", admin.AppLabel, strings.ToLower(admin.Name), *objectID)
 	}
 	if objectID != nil {
-		fmt.Fprintf(&builder, `<p><a class="button secondary" href="/admin/%s/%s/%d/history/">History</a></p>`,
-			html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), *objectID)
+		fmt.Fprintf(&builder, `<p><a class="button secondary" href="/admin/%s/%s/%d/history/">%s</a></p>`,
+			html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), *objectID, html.EscapeString(siteText(r.Context(), "History")))
 	}
 	enctype := form.Enctype()
 	for _, inline := range admin.Options.Inlines {
@@ -561,8 +561,8 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 		}
 		builder.WriteString(rendered)
 	}
-	fmt.Fprintf(&builder, `<button class="button" type="submit">Save</button> <a class="button secondary" href="%s">Cancel</a></form>`,
-		html.EscapeString(listPath(admin)))
+	fmt.Fprintf(&builder, `<button class="button" type="submit">%s</button> <a class="button secondary" href="%s">%s</a></form>`,
+		html.EscapeString(siteText(r.Context(), "Save")), html.EscapeString(listPath(admin)), html.EscapeString(siteText(r.Context(), "Cancel")))
 
 	if objectID != nil {
 		for _, inline := range admin.Options.Inlines {
@@ -754,7 +754,7 @@ func renderActionConfirmation(w http.ResponseWriter, r *web.Request, admin *Mode
 	for _, id := range ids {
 		fmt.Fprintf(&builder, `<input type="hidden" name="_selected" value="%d">`, id)
 	}
-	fmt.Fprintf(&builder, `<button class="button" type="submit">Confirm</button> <a class="button secondary" href="%s">Cancel</a></form>`,
-		html.EscapeString(listPath(admin)))
-	page(w, r, user, "Confirm action", builder.String())
+	fmt.Fprintf(&builder, `<button class="button" type="submit">%s</button> <a class="button secondary" href="%s">%s</a></form>`,
+		html.EscapeString(siteText(r.Context(), "Confirm")), html.EscapeString(listPath(admin)), html.EscapeString(siteText(r.Context(), "Cancel")))
+	page(w, r, user, siteText(r.Context(), "Confirm action"), builder.String())
 }

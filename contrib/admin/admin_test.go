@@ -139,6 +139,9 @@ func newAdmin(t *testing.T) (http.Handler, *http.Cookie, context.Context) {
 	if _, err := connection.Exec(ctx, `CREATE TABLE custom_inline_parents (id INTEGER PRIMARY KEY, title TEXT NOT NULL)`); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := connection.Exec(ctx, `CREATE TABLE palette_items (id INTEGER PRIMARY KEY, name TEXT NOT NULL, body TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
 	if err := auth.Install(ctx, connection); err != nil {
 		t.Fatal(err)
 	}

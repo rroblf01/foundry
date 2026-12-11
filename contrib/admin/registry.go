@@ -57,6 +57,16 @@ type Options struct {
 	// add/change forms and contains ListEditable for changelist editing. When
 	// nil the standard ModelForm built from the options above is used.
 	Form func(fields []string) (Form, error)
+
+	// FieldOverrides customises widgets/attributes by schema field type
+	// ("TextField", "CharField", ...) or Go field name.
+	FieldOverrides map[string]FieldOverride
+}
+
+// FieldOverride customises one admin form field.
+type FieldOverride struct {
+	Attrs  map[string]string
+	Widget func(ctx context.Context, values []string, name, id string) string
 }
 
 // Fieldset is a named group of fields on the admin add/change form.
@@ -519,6 +529,28 @@ func Register[T any](options Options) error {
 		inner, err := forms.NewModelForm[T](formFields...)
 		if err != nil {
 			return nil, err
+		}
+		for _, formField := range inner.Fields() {
+			schemaField, ok := fieldByName(schema, formField.Name)
+			if !ok {
+				continue
+			}
+			override, ok := options.FieldOverrides[schemaField.Type]
+			if !ok {
+				override, ok = options.FieldOverrides[formField.Name]
+			}
+			if !ok {
+				continue
+			}
+			if formField.Attrs == nil {
+				formField.Attrs = make(map[string]string)
+			}
+			for key, value := range override.Attrs {
+				formField.Attrs[key] = value
+			}
+			if override.Widget != nil {
+				formField.Widget = override.Widget
+			}
 		}
 		for _, name := range rawIDs {
 			inner.SetFieldWidget(name, rawIDWidget)

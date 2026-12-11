@@ -1,8 +1,10 @@
 package admin
 
 import (
+	"context"
 	"strings"
 
+	"github.com/rroblf01/foundry/i18n"
 	"github.com/rroblf01/foundry/orm"
 )
 
@@ -19,6 +21,8 @@ type AdminSite struct {
 	// CSS and JS are injected into every admin page.
 	CSS string
 	JS  string
+	// Labels overrides admin UI strings. Missing keys fall back to i18n.
+	Labels map[string]string
 }
 
 // DefaultSite is the process-wide admin configuration.
@@ -48,4 +52,21 @@ func UnregisterModel[T any]() bool {
 		return false
 	}
 	return Unregister(schema.AppLabel, schema.Name)
+}
+
+// Text localises an admin UI string using Labels, then i18n, then the key.
+func (s AdminSite) Text(ctx context.Context, key string) string {
+	if s.Labels != nil {
+		if value := s.Labels[key]; value != "" {
+			return value
+		}
+	}
+	if translated := i18n.Gettext(ctx, key); translated != key {
+		return translated
+	}
+	return key
+}
+
+func siteText(ctx context.Context, key string) string {
+	return DefaultSite.Text(ctx, key)
 }

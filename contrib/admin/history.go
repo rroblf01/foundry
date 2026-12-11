@@ -172,7 +172,7 @@ func historyView(w http.ResponseWriter, r *web.Request) {
 	var builder strings.Builder
 	fmt.Fprintf(&builder, `<p>%s</p>`, html.EscapeString(fmt.Sprint(object)))
 	if len(entries) == 0 {
-		builder.WriteString(`<p class="muted">No history entries.</p>`)
+		fmt.Fprintf(&builder, `<p class="muted">%s</p>`, html.EscapeString(siteText(r.Context(), "No history entries.")))
 	} else {
 		builder.WriteString(`<table><thead><tr><th>When</th><th>User</th><th>Action</th><th>Message</th></tr></thead><tbody>`)
 		for _, entry := range entries {
@@ -184,8 +184,8 @@ func historyView(w http.ResponseWriter, r *web.Request) {
 		}
 		builder.WriteString(`</tbody></table>`)
 	}
-	fmt.Fprintf(&builder, `<p><a class="button secondary" href="/admin/%s/%s/%d/change/">Back to edit</a></p>`,
-		html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), id)
+	fmt.Fprintf(&builder, `<p><a class="button secondary" href="/admin/%s/%s/%d/change/">%s</a></p>`,
+		html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), id, html.EscapeString(siteText(r.Context(), "Back to edit")))
 	page(w, r, user, "History: "+admin.VerboseName, builder.String())
 }
 
@@ -199,7 +199,7 @@ func recentActions(ctx context.Context, user *auth.User, limit int) (string, err
 		return "", err
 	}
 	var builder strings.Builder
-	builder.WriteString(`<h2>Recent actions</h2>`)
+	fmt.Fprintf(&builder, `<h2>%s</h2>`, html.EscapeString(siteText(ctx, "Recent actions")))
 	visible := 0
 	var rows strings.Builder
 	for _, entry := range entries {
@@ -233,7 +233,7 @@ func recentActions(ctx context.Context, user *auth.User, limit int) (string, err
 		visible++
 	}
 	if visible == 0 {
-		builder.WriteString(`<p class="muted">No recent actions.</p>`)
+		fmt.Fprintf(&builder, `<p class="muted">%s</p>`, html.EscapeString(siteText(ctx, "No recent actions.")))
 		return builder.String(), nil
 	}
 	builder.WriteString(`<table><thead><tr><th>When</th><th>User</th><th>Action</th><th>Object</th><th>Message</th></tr></thead><tbody>`)
