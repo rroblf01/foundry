@@ -12,6 +12,13 @@ import (
 // this through migrations; the function keeps auth usable in tests and small
 // embedded deployments.
 func Install(ctx context.Context, connection db.DB) error {
+	if err := installTables(ctx, connection); err != nil {
+		return err
+	}
+	return SyncPermissions(ctx, connection)
+}
+
+func installTables(ctx context.Context, connection db.DB) error {
 	sqlite := strings.EqualFold(connection.Dialect().Name(), "sqlite")
 	id := "BIGSERIAL PRIMARY KEY"
 	boolType := "BOOLEAN"
@@ -46,6 +53,12 @@ func Install(ctx context.Context, connection db.DB) error {
 			app_label TEXT NOT NULL,
 			codename TEXT NOT NULL,
 			name TEXT NOT NULL
+		)`, id),
+		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS auth_content_type (
+			id %s,
+			app_label TEXT NOT NULL,
+			model TEXT NOT NULL,
+			UNIQUE (app_label, model)
 		)`, id),
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS auth_user_groups (
 			user_id %s NOT NULL,
