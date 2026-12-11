@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add email `Reply-To` and generated/custom `Message-ID` headers, plus strict
+  custom-header name/value validation with RFC 2047 encoding.
 - Add per-field file upload validation (`upload_to`, extensions, max size and
   image dimensions) and email attachments, `fail_silently`, and SMTP batch
   delivery over one connection.
