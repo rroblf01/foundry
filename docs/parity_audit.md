@@ -39,15 +39,16 @@ Implemented: `Create`, `Save`, `Delete`, `RefreshFromDB`, `All`, `First`,
 LOCKED), `Defer`, `Dates`, `Datetimes`, `Subquery`/`OuterRef`, `Case`/`When`,
 `Cast`, `Coalesce`, general `Func`, window functions (`ROW_NUMBER`, `RANK`,
 `DENSE_RANK`, `LAG`/`LEAD`, aggregates over partitions), `Trunc`,
-`AnnotateExpressions`, transactions/`Atomic`, raw SQL and QLookups for
-exact/in/isnull/comparisons/contains/starts/ends and selected related traversal.
+`AnnotateExpressions`, `Iterator`, regex/iregex and date-part lookups,
+`InBulkKeys` for composite keys, reverse relation helpers, nested
+`select_related`, M2M through models, transactions/`Atomic`, raw SQL and
+QLookups for exact/in/isnull/comparisons/contains/starts/ends and selected
+related traversal.
 
-Missing/divergent: `iterator`, `regex`/`iregex`, date-part lookups;
-`InBulk` only supports integer `int64` keys; custom/composite-key managers are
-not available through `InBulk`; reverse relation managers are limited;
-`select_related` does not support nested paths; M2M through/custom join models
-are not supported; database-level unique constraints are still ORM-enforced on
-SQLite; expression/update coverage is narrower than Django.
+Missing/divergent: `InBulk` itself remains int64-only (use `InBulkKeys` for
+composite keys); reverse managers are helper functions rather than generated
+methods; database-level unique constraints are still ORM-enforced on SQLite;
+expression/update coverage is narrower than Django.
 
 ## Migrations
 

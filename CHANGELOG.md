@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Complete Phase 1.3 query features: regex/iregex and date-part lookups,
+  iterators, composite-key `InBulkKeys`, reverse relation helpers, nested
+  `select_related` and M2M through models.
 - Add window expressions (`ROW_NUMBER`, `RANK`, `DENSE_RANK`, `LAG`/`LEAD`,
   partitioned aggregates) and date `Trunc`, with SQLite evaluation and
   PostgreSQL compilation/tests.
