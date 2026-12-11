@@ -129,10 +129,11 @@ backends, STARTTLS/implicit TLS/PLAIN auth, batch SMTP delivery over one
 connection, `fail_silently` through explicit options and settings, `Reply-To`
 and generated/custom `Message-ID` headers, strict custom-header name/value
 validation with RFC 2047 encoding, queue-backed asynchronous delivery with
-flush/close and error collection, templated sending, password-reset
+flush/close and error collection, templated sending with locale-aware
+`{% trans %}`/`translate` tags and `trans` filters, password-reset
 integration and settings.
 
-Missing/divergent: localized templates.
+Missing/divergent: none recorded for the current email scope.
 
 ## Cache
 
@@ -174,7 +175,8 @@ Implemented: password hashing, CSRF, session cookies, permission checks,
 safe redirects, system checks, test client, security middleware (HSTS,
 SSL redirect, nosniff, frame options, referrer policy and CSP),
 gettext-style i18n catalogs with automatic `.mo`/`.po` loading from
-`LocalePaths`, `makemessages` extraction (templates and Go AST) and
+`LocalePaths`, template `{% trans %}`/`{% translate %}` tags and `trans`
+filters, `makemessages` extraction (templates and Go AST) and
 `compilemessages`, locale negotiation middleware, localized
 date/time/number formatting, timezone utilities, Django-style test
 environments (`testcase`) with isolated SQLite/PostgreSQL schemas, automatic
@@ -187,6 +189,8 @@ built-in en/es/fr/de formats.
 
 ## Recently closed gaps
 
+- Email templates localize subjects/bodies with `{% trans %}` tags and
+  `trans` filters using the request/i18n locale.
 - Form and formset validation messages are localized through i18n catalogs,
   including formatted length/limit messages.
 - Model post-save signals carry context, alias and connection metadata; auth

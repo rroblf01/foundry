@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add locale-aware email templates with `{% trans %}`/`{% translate %}` tags
+  and `trans`/`translate` template filters driven by the request context.
 - Add queue-backed async email delivery with configurable workers/queue size,
   `Flush`, draining `Close`, cancellation and delivery-error collection.
 - Localize form and formset validation messages through i18n catalogs, with a

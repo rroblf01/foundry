@@ -33,12 +33,12 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] URLs, views, shortcuts, generic views, error pages and static serving
 - [x] Forms and ModelForm, formsets, multipart uploads with extension/size/image-dimension validation and per-field upload paths, disabled fields, localized validation, CSRF, sessions and messages
 - [x] FileField/ImageField with filesystem and in-memory storage
-- [x] Email: message encoding, attachments, Reply-To/Message-ID headers, console/SMTP/locmem backends, async queue delivery, SMTP connection reuse, fail-silently and templated sending
+- [x] Email: message encoding, attachments, Reply-To/Message-ID headers, console/SMTP/locmem backends, async queue delivery, SMTP connection reuse, fail-silently and locale-aware templated sending
 - [x] Cache: in-memory, file, database, memcached and redis backends with expiration, incr/decr and bulk APIs
 - [x] Response cache middleware/`PageCache` and cache-backed session store
 - [x] Middleware hooks: request short-circuit, response mutation and exception handling
 - [x] Security middleware: HSTS, SSL redirect, nosniff, frame/referrer/CSP headers
-- [x] i18n: auto-loaded PO/MO catalogs, plurals, locale middleware, translation helpers, makemessages and compilemessages
+- [x] i18n: auto-loaded PO/MO catalogs, plurals, template trans tags/filters, locale middleware, translation helpers, makemessages and compilemessages
 - [x] Localized date/time/number formats and `USE_TZ` timezone helpers
 - [x] HTTP test client with cookies, redirects, CSRF and session login
 - [x] System checks for settings, models, fields and admin registrations
