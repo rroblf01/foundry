@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add CLDR plural-category metadata with per-locale rules and gettext ordering,
+  and expand localized date/time/number format data to 22 locales.
 - Complete streaming middleware coverage: preserve `http.Hijacker`,
   `http.Pusher` and `io.ReaderFrom` through router/session wrappers, and treat
   protocol upgrades as streaming.

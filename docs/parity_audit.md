@@ -179,8 +179,9 @@ SSL redirect, nosniff, frame options, referrer policy and CSP),
 gettext-style i18n catalogs with automatic `.mo`/`.po` loading from
 `LocalePaths`, template `{% trans %}`/`{% translate %}` tags and `trans`
 filters, `makemessages` extraction (templates and Go AST) and
-`compilemessages`, locale negotiation middleware, localized
-date/time/number formatting, timezone utilities, Django-style test
+`compilemessages`, locale negotiation middleware, CLDR plural-category
+metadata with per-locale rules and gettext ordering, localized date/time/number
+formatting for 22 locales, timezone utilities, Django-style test
 environments (`testcase`) with isolated SQLite/PostgreSQL schemas, automatic
 model schema, fixture loading and transaction rollback, and Django-style
 request/response/exception middleware hooks plus `process_view` short-circuit
@@ -189,11 +190,15 @@ middleware for SSE/`text/event-stream`, protocol upgrades and
 `web.WithStreaming`, preserving `http.Flusher`, `http.Hijacker`, `http.Pusher`
 and `io.ReaderFrom` with session/cache bypass.
 
-Missing/divergent: full CLDR plural-form metadata and broader locale data
-beyond the built-in en/es/fr/de formats.
+Missing/divergent: format data for additional CLDR locales beyond the current
+built-in set.
 
 ## Recently closed gaps
 
+- i18n exposes CLDR plural categories and per-locale gettext ordering for
+  Arabic, Slavic, Baltic, Celtic, Semitic and Asian families; formats adds
+  locale data for 22 locales with localized months, weekdays, separators and
+  date/time patterns.
 - Auth can use a project-defined user model through `RegisterUserModel`:
   authentication, managers, password reset, session loading, commands and
   permission assignment route through the adapter while permissions and
