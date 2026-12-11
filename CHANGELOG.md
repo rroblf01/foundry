@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add abstract field inheritance via embedded structs and proxy models through
+  `Meta.ProxyOf`, sharing the base table without creating a new one.
 - Add `FilePathField` and `Meta.Managed`/`Meta.DbTablespace`; unmanaged models
   propagate through schema/migrations without creating database tables.
 - Add `Meta.constraints` (check/unique), `GetLatestBy`,

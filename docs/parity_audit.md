@@ -19,10 +19,10 @@ date/time fields, `DurationField`, `GenericIPAddressField`, `IPAddressField`,
 `db_default`, `auto_now`, `auto_now_add`, choices/`GetChoices`,
 `verbose_name`/`help_text`, `editable`, `db_index`, `unique_for_date/month/year`,
 `FilePathField`, model field validators (`Meta.Validators`), `Meta.Managed`,
-`Meta.DbTablespace` and relations/cascades.
+`Meta.DbTablespace`, embedded abstract field structs, `Meta.ProxyOf` proxy
+models and relations/cascades.
 
-Missing/divergent: abstract/proxy models and model inheritance; custom managers
-and model methods beyond the embedded API. `permissions`/`default_permissions` are declared in schema but
+Missing/divergent: custom managers and model methods beyond the embedded API. `permissions`/`default_permissions` are declared in schema but
 automatic permission creation still belongs to the auth phase.
 
 ## ORM
