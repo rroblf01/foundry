@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add admin inline permissions and `CustomInline` rendering/saving hooks, plus
+  field-value diffs in change history messages.
 - Complete Phase 1.3 query features: regex/iregex and date-part lookups,
   iterators, composite-key `InBulkKeys`, reverse relation helpers, nested
   `select_related` and M2M through models.
