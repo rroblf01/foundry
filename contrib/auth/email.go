@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/rroblf01/foundry/email"
+	"github.com/rroblf01/foundry/i18n"
 	"github.com/rroblf01/foundry/templates"
 )
 
@@ -12,13 +13,13 @@ import (
 // PasswordResetNotifier entirely.
 var (
 	PasswordResetEmailSubject = "Password reset on Foundry"
-	PasswordResetEmailText    = `You are receiving this email because you requested a password reset for your Foundry account.
+	PasswordResetEmailText    = `{% trans "You are receiving this email because you requested a password reset for your Foundry account." %}
 
-Open the following link to choose a new password:
+{% trans "Open the following link to choose a new password:" %}
 
 {{ url }}
 
-If you did not request this change, you can ignore this email.
+{% trans "If you did not request this change, you can ignore this email." %}
 `
 )
 
@@ -30,7 +31,7 @@ func SendPasswordResetEmail(ctx context.Context, user *User, resetURL string) er
 	}
 	return email.SendTemplated(ctx, email.TemplatedMessage{
 		To:      []string{user.Email},
-		Subject: PasswordResetEmailSubject,
+		Subject: i18n.Gettext(ctx, PasswordResetEmailSubject),
 		Text:    PasswordResetEmailText,
 		Context: templates.D{
 			"url":      resetURL,

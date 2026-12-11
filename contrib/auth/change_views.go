@@ -10,6 +10,7 @@ import (
 
 	"github.com/rroblf01/foundry/csrf"
 	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/i18n"
 	"github.com/rroblf01/foundry/orm"
 	"github.com/rroblf01/foundry/sessions"
 	"github.com/rroblf01/foundry/web"
@@ -46,13 +47,13 @@ func PasswordChangeView(w http.ResponseWriter, r *web.Request) {
 		password1 := r.PostFormValue("new_password1")
 		password2 := r.PostFormValue("new_password2")
 		if password1 != password2 {
-			renderPasswordChange(w, r, "The two password fields didn’t match.")
+			renderPasswordChange(w, r, i18n.Gettext(r.Context(), "The two password fields didn’t match."))
 			return
 		}
 		if err := ValidatePassword(password1, user); err != nil {
 			var validation *errs.ValidationError
 			if errors.As(err, &validation) {
-				renderPasswordChange(w, r, strings.Join(resetValidationMessages(validation), " "))
+				renderPasswordChange(w, r, strings.Join(resetValidationMessages(r.Context(), validation), " "))
 				return
 			}
 			web.ServerError(w, r, err)
