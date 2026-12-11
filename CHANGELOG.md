@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add auth HTTP group/permission management: list/create/edit groups,
+  permission listing and user group/direct-permission assignment with
+  codename checks.
 - Add `UserManager` normalization/lookup/creation helpers and
   `UserLoggedIn`, `UserLoggedOut` and `UserLoginFailed` auth signals.
 - Add `foundry.auth.EmailBackend` for email/password authentication and
