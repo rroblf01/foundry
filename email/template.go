@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/rroblf01/foundry/i18n"
 	"github.com/rroblf01/foundry/templates"
 )
 
@@ -27,6 +28,9 @@ type TemplatedMessage struct {
 // SendTemplated renders the templates and sends the resulting message.
 func SendTemplated(ctx context.Context, message TemplatedMessage) error {
 	engine := templates.New()
+	engine.Translate = func(msgid string) string {
+		return i18n.Gettext(ctx, msgid)
+	}
 	render := func(name, source string) (string, error) {
 		if source == "" {
 			return "", nil

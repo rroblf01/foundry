@@ -82,6 +82,11 @@ type urlNode struct {
 
 type csrfNode struct{ line int }
 
+type transNode struct {
+	value expr
+	line  int
+}
+
 type templateParser struct {
 	tokens []token
 	pos    int
@@ -227,6 +232,12 @@ func (p *templateParser) parseTag(name, rest string, line int) ([]node, error) {
 		return p.parseURL(rest, line)
 	case "csrf_token":
 		return []node{csrfNode{line: line}}, nil
+	case "trans", "translate":
+		value, err := parseValue(rest)
+		if err != nil {
+			return nil, fmt.Errorf("line %d: %w", line, err)
+		}
+		return []node{transNode{value: value, line: line}}, nil
 	case "load":
 		return nil, nil
 	case "comment", "raw", "verbatim":

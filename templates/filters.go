@@ -38,6 +38,12 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 		return safeString(text()), nil
 	case "escape", "force_escape":
 		return safeString(escapeHTML(text())), nil
+	case "trans", "translate":
+		translated := text()
+		if state.engine.Translate != nil {
+			translated = state.engine.Translate(translated)
+		}
+		return translated, nil
 	case "upper":
 		return strings.ToUpper(text()), nil
 	case "lower":

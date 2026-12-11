@@ -157,6 +157,20 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 		}
 		return writeValue(w, url, state.autoescape)
 
+	case transNode:
+		value, err := eval(typed.value, state, ctx)
+		if err != nil {
+			return fmt.Errorf("line %d: %w", typed.line, err)
+		}
+		text := ""
+		if value != nil {
+			text = fmt.Sprint(value)
+		}
+		if state.engine.Translate != nil {
+			text = state.engine.Translate(text)
+		}
+		return writeValue(w, text, state.autoescape)
+
 	case csrfNode:
 		token := ""
 		if value, ok := ctx.get("csrf_token"); ok {

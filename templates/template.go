@@ -32,6 +32,10 @@ type Engine struct {
 	// CSRFToken returns the token rendered by {% csrf_token %}.
 	CSRFToken func() string
 
+	// Translate localizes {% trans %} tags and the trans filter. When nil,
+	// message ids are rendered unchanged.
+	Translate func(msgid string) string
+
 	mu    sync.RWMutex
 	cache map[string]*Template
 }
