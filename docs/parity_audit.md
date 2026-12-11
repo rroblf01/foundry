@@ -21,10 +21,9 @@ date/time fields, `DurationField`, `GenericIPAddressField`, `IPAddressField`,
 model field validators (`Meta.Validators`) and relations/cascades.
 
 Missing/divergent: `FilePathField`; abstract/proxy models and model inheritance;
-`Meta.constraints` (CheckConstraint/UniqueConstraint),
-`permissions`/`default_permissions`, `get_latest_by`, `order_with_respect_to`,
 `managed`, `db_tablespace`; custom managers and model methods beyond the
-embedded API.
+embedded API. `permissions`/`default_permissions` are declared in schema but
+automatic permission creation still belongs to the auth phase.
 
 ## ORM
 

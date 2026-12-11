@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add `Meta.constraints` (check/unique), `GetLatestBy`,
+  `Permissions`/`DefaultPermissions` and `OrderWithRespectTo`, propagated to
+  schema and migration autodetection. Constraints are enforced on PostgreSQL
+  and preserved on SQLite; `Latest`/`Earliest` use `GetLatestBy` by default.
 - Add model field choices/`GetChoices`, `verbose_name`, `help_text`,
   `editable`, `db_index`, `db_default`, `unique_for_date/month/year` and
   `Meta.Validators`; ModelForm renders the metadata and enforces validators and
