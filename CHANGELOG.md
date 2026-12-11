@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `GroupByRollup`, `GroupByCube` and `GroupByGroupingSets` with SQLite and
+  PostgreSQL tests.
 - Add ordered-set percentile aggregates (`PERCENTILE_CONT`, `PERCENTILE_DISC`)
   with SQLite and PostgreSQL tests.
 - Add numeric `RANGE` window frame offsets with SQLite/PostgreSQL tests.

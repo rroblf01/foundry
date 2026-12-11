@@ -33,7 +33,8 @@ automatic permission creation still belongs to the auth phase.
 Implemented: `Create`, `Save`, `Delete`, `RefreshFromDB`, `All`, `First`,
 `Last`, `Get`, `Filter`, `Exclude`, `FilterQ`, `OrderBy`, `Limit`, `Offset`,
 `Distinct`, `Only`, `Values`, `ValuesList`, `Count`, `Exists`, `Update`,
-`Delete`, `GroupBy`, `Annotate`, `Aggregate`, `SelectRelated`,
+`Delete`, `GroupBy`, `GroupByRollup`, `GroupByCube`, `GroupByGroupingSets`,
+`Annotate`, `Aggregate`, `SelectRelated`,
 `PrefetchRelated`, `Using`, `GetOrCreate`, `UpdateOrCreate`, `InBulk`,
 `BulkUpdate`, `Latest`, `Earliest`, `SelectForUpdate` (with NOWAIT/SKIP
 LOCKED), `Defer`, `Dates`, `Datetimes`, `Subquery`/`OuterRef`, `Case`/`When`,
@@ -215,6 +216,9 @@ English.
 
 ## Recently closed gaps
 
+- ORM adds `GROUPING SETS`, `ROLLUP` and `CUBE` grouping through
+  `GroupByGroupingSets`, `GroupByRollup` and `GroupByCube`, with SQLite and
+  PostgreSQL tests.
 - ORM adds ordered-set percentile aggregates (`PERCENTILE_CONT` and
   `PERCENTILE_DISC`) with SQLite and PostgreSQL tests.
 - ORM adds numeric `RANGE` frame offsets such as `RANGE BETWEEN 10 PRECEDING
