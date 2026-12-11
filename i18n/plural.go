@@ -114,7 +114,7 @@ func PluralCategory(locale string, n int) string {
 		default:
 			return "other"
 		}
-	case "cy":
+	case "cy", "kw":
 		switch n {
 		case 0:
 			return "zero"
@@ -126,6 +126,17 @@ func PluralCategory(locale string, n int) string {
 			return "few"
 		case 6:
 			return "many"
+		default:
+			return "other"
+		}
+	case "gv":
+		switch {
+		case n == 1:
+			return "one"
+		case n == 2:
+			return "two"
+		case n >= 3 && n <= 10:
+			return "few"
 		default:
 			return "other"
 		}
@@ -163,13 +174,13 @@ func PluralCategory(locale string, n int) string {
 			return "one"
 		}
 		return "other"
-	case "hi", "bn", "gu", "pa", "am", "si":
+	case "hi", "bn", "gu", "pa", "am", "si", "ti", "ak":
 		if n == 0 || n == 1 {
 			return "one"
 		}
 		return "other"
 	case "ur", "ta", "te", "ml", "kn", "mr", "sw", "fil", "az", "kk", "ky", "uz", "ne", "ka", "hy",
-		"so", "ha", "zu", "xh", "st", "tn", "ny", "rw":
+		"so", "ha", "zu", "xh", "st", "tn", "ny", "rw", "om", "sn", "lg", "ee":
 		if n == 1 {
 			return "one"
 		}
@@ -208,6 +219,8 @@ var pluralOrders = map[string][]string{
 	"ga": {"one", "two", "few", "many", "other"},
 	"gd": {"one", "two", "few", "other"},
 	"cy": {"zero", "one", "two", "few", "many", "other"},
+	"kw": {"zero", "one", "two", "few", "many", "other"},
+	"gv": {"one", "two", "few", "other"},
 	"br": {"one", "two", "few", "many", "other"},
 	"mt": {"one", "few", "many", "other"},
 	"ja": {"other"},
