@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add scalar ORM expressions: correlated `Subquery`/`OuterRef`, `Case`/`When`,
+  `Cast`, `Coalesce`, general `Func` and `AnnotateExpressions`, with SQLite IR
+  execution and PostgreSQL SQL compilation/tests.
 - Add `orm.Manager[T]` for custom managers and model lifecycle hooks
   (`BeforeSave`, `AfterSave`, `BeforeDelete`, `AfterDelete`) plus model
   `Validate` integration in `orm.Validate`.
