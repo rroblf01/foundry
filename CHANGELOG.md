@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add middleware `process_view` hooks with route/handler metadata and
+  short-circuit responses, plus reverse-order template-response hooks that
+  can change template name, context, status and headers before rendering.
 - Add locale-aware email templates with `{% trans %}`/`{% translate %}` tags
   and `trans`/`translate` template filters driven by the request context.
 - Add queue-backed async email delivery with configurable workers/queue size,

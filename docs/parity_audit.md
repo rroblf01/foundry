@@ -181,14 +181,17 @@ filters, `makemessages` extraction (templates and Go AST) and
 date/time/number formatting, timezone utilities, Django-style test
 environments (`testcase`) with isolated SQLite/PostgreSQL schemas, automatic
 model schema, fixture loading and transaction rollback, and Django-style
-request/response/exception middleware hooks.
+request/response/exception middleware hooks plus `process_view` short-circuit
+hooks and template-response hooks around `views.Render`.
 
-Missing/divergent: `process_view`/template-response hooks, streaming-aware
-middleware, full CLDR plural-form metadata and broader locale data beyond the
-built-in en/es/fr/de formats.
+Missing/divergent: streaming-aware middleware, full CLDR plural-form metadata
+and broader locale data beyond the built-in en/es/fr/de formats.
 
 ## Recently closed gaps
 
+- Middleware supports `process_view` hooks with route/handler metadata and
+  short-circuit responses, plus reverse-order `process_template_response`
+  hooks that can change template name, context, status and headers.
 - Email templates localize subjects/bodies with `{% trans %}` tags and
   `trans` filters using the request/i18n locale.
 - Form and formset validation messages are localized through i18n catalogs,
