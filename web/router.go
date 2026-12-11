@@ -216,10 +216,31 @@ func (r *Router) ServeHTTP(w http.ResponseWriter, request *http.Request) {
 			group++
 		}
 		found := &Request{Request: request, Params: params}
+		if r.applyViewHooks(recorder, request, route, params) {
+			return
+		}
 		r.call(recorder, found, route.Handler)
 		return
 	}
 	r.call(recorder, &Request{Request: request, Params: map[string]string{}}, r.notFound())
+}
+
+func (r *Router) applyViewHooks(w http.ResponseWriter, request *http.Request, route *Route, params map[string]string) bool {
+	hooks := hooksFrom(request.Context())
+	if len(hooks) == 0 {
+		return false
+	}
+	info := ViewInfo{Handler: route.Handler, Params: params, Route: route}
+	for _, hook := range hooks {
+		if hook.View == nil {
+			continue
+		}
+		if response := hook.View(request, info); response != nil {
+			response.FlushTo(w)
+			return true
+		}
+	}
+	return false
 }
 
 func (r *Router) call(w *responseRecorder, request *Request, handler Handler) {

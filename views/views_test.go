@@ -180,3 +180,41 @@ func TestDetailView(t *testing.T) {
 		t.Errorf("missing status = %d", recorder.Code)
 	}
 }
+
+func TestRenderTemplateResponseHooks(t *testing.T) {
+	engine := testEngine(t)
+	if _, err := engine.Parse("page.html", `Hello {{ name }}`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := engine.Parse("other.html", `Other {{ name }}`); err != nil {
+		t.Fatal(err)
+	}
+	var order []string
+	inner := web.Hooks{TemplateResponse: func(_ *http.Request, response *web.TemplateResponse) *web.TemplateResponse {
+		order = append(order, "inner")
+		response.Name = "other.html"
+		response.Context["name"] = "Bob"
+		response.Status = http.StatusCreated
+		response.Headers.Set("X-Inner", "yes")
+		return response
+	}}
+	outer := web.Hooks{TemplateResponse: func(_ *http.Request, response *web.TemplateResponse) *web.TemplateResponse {
+		order = append(order, "outer")
+		response.Headers.Set("X-Outer", "yes")
+		return response
+	}}
+	router := web.Patterns(web.Path("/", func(w http.ResponseWriter, r *web.Request) {
+		Render(w, r, "page.html", templates.D{"name": "Alice"})
+	}))
+	recorder := httptest.NewRecorder()
+	outer.Process(inner.Process(router)).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
+	if recorder.Code != http.StatusCreated || recorder.Body.String() != "Other Bob" {
+		t.Fatalf("response = %d %q", recorder.Code, recorder.Body.String())
+	}
+	if recorder.Header().Get("X-Inner") != "yes" || recorder.Header().Get("X-Outer") != "yes" {
+		t.Fatalf("headers = %v", recorder.Header())
+	}
+	if strings.Join(order, ",") != "inner,outer" {
+		t.Fatalf("order = %v", order)
+	}
+}

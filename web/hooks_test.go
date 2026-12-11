@@ -110,3 +110,63 @@ func TestHooksPassThroughAndDefaultStatus(t *testing.T) {
 		t.Fatalf("response = %d %q", recorder.Code, recorder.Body.String())
 	}
 }
+
+func TestHooksProcessView(t *testing.T) {
+	var order []string
+	router := Patterns(Path("/items/<int:id>/", func(w http.ResponseWriter, r *Request) {
+		order = append(order, "handler")
+		fmt.Fprintf(w, "id=%s", r.Param("id"))
+	}, "item"))
+	outer := Hooks{View: func(request *http.Request, info ViewInfo) *HookResponse {
+		order = append(order, "outer")
+		if info.Params["id"] != "7" {
+			t.Errorf("params = %v", info.Params)
+		}
+		if info.Route == nil || info.Route.Name != "item" {
+			t.Errorf("route = %+v", info.Route)
+		}
+		if info.Handler == nil {
+			t.Error("handler is nil")
+		}
+		return nil
+	}}
+	inner := Hooks{View: func(*http.Request, ViewInfo) *HookResponse {
+		order = append(order, "inner")
+		return nil
+	}}
+	recorder := httptest.NewRecorder()
+	outer.Process(inner.Process(router)).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/items/7/", nil))
+	if recorder.Code != http.StatusOK || recorder.Body.String() != "id=7" {
+		t.Fatalf("response = %d %q", recorder.Code, recorder.Body.String())
+	}
+	if strings.Join(order, ",") != "outer,inner,handler" {
+		t.Fatalf("order = %v", order)
+	}
+}
+
+func TestHooksProcessViewShortCircuit(t *testing.T) {
+	handlerCalled := false
+	hooks := Hooks{
+		View: func(*http.Request, ViewInfo) *HookResponse {
+			response := NewHookResponse()
+			response.WriteHeader(http.StatusForbidden)
+			response.Write([]byte("blocked"))
+			return response
+		},
+		Response: func(_ *http.Request, response *HookResponse) {
+			response.Header().Set("X-Hook", "response")
+		},
+	}
+	router := Patterns(Path("/", func(http.ResponseWriter, *Request) { handlerCalled = true }))
+	recorder := httptest.NewRecorder()
+	hooks.Process(router).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
+	if handlerCalled {
+		t.Fatal("view ran after process_view short-circuit")
+	}
+	if recorder.Code != http.StatusForbidden || recorder.Body.String() != "blocked" {
+		t.Fatalf("response = %d %q", recorder.Code, recorder.Body.String())
+	}
+	if recorder.Header().Get("X-Hook") != "response" {
+		t.Fatalf("response hook did not run: %v", recorder.Header())
+	}
+}

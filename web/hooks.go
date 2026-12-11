@@ -2,6 +2,7 @@ package web
 
 import (
 	"bytes"
+	"context"
 	"net/http"
 )
 
@@ -69,14 +70,70 @@ func (r *HookResponse) FlushTo(w http.ResponseWriter) {
 // Hooks buffers the response so Response can modify status, headers and body.
 // Middleware that must stream or hijack connections should not use it.
 type Hooks struct {
-	Request   func(*http.Request) *HookResponse
-	Response  func(*http.Request, *HookResponse)
-	Exception func(*http.Request, any) *HookResponse
+	Request          func(*http.Request) *HookResponse
+	Response         func(*http.Request, *HookResponse)
+	Exception        func(*http.Request, any) *HookResponse
+	View             func(*http.Request, ViewInfo) *HookResponse
+	TemplateResponse func(*http.Request, *TemplateResponse) *TemplateResponse
+}
+
+// ViewInfo describes the resolved route passed to process_view hooks.
+type ViewInfo struct {
+	Handler Handler
+	Params  map[string]string
+	Route   *Route
+}
+
+// TemplateResponse is the metadata of a template rendered by views.Render.
+// process_template_response hooks may change its name, context, status and
+// headers before rendering.
+type TemplateResponse struct {
+	Name    string
+	Context map[string]any
+	Status  int
+	Headers http.Header
+}
+
+type hooksContextKey struct{}
+
+func withHooks(ctx context.Context, hooks Hooks) context.Context {
+	existing := hooksFrom(ctx)
+	next := make([]Hooks, len(existing), len(existing)+1)
+	copy(next, existing)
+	next = append(next, hooks)
+	return context.WithValue(ctx, hooksContextKey{}, next)
+}
+
+func hooksFrom(ctx context.Context) []Hooks {
+	if ctx == nil {
+		return nil
+	}
+	hooks, _ := ctx.Value(hooksContextKey{}).([]Hooks)
+	return hooks
+}
+
+// ApplyTemplateResponseHooks runs process_template_response hooks in reverse
+// middleware order, like Django.
+func ApplyTemplateResponseHooks(r *http.Request, response *TemplateResponse) *TemplateResponse {
+	if r == nil || response == nil {
+		return response
+	}
+	hooks := hooksFrom(r.Context())
+	for i := len(hooks) - 1; i >= 0; i-- {
+		if hooks[i].TemplateResponse == nil {
+			continue
+		}
+		if next := hooks[i].TemplateResponse(r, response); next != nil {
+			response = next
+		}
+	}
+	return response
 }
 
 // Process implements conf.Middleware.
 func (h Hooks) Process(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r = r.WithContext(withHooks(r.Context(), h))
 		if h.Request != nil {
 			if response := h.Request(r); response != nil {
 				if h.Response != nil {

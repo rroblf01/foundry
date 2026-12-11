@@ -35,12 +35,32 @@ func Render(w http.ResponseWriter, r *web.Request, name string, data templates.D
 	}
 	context["csrf_token"] = token
 	context["messages"] = messages.Get(r.Request)
+	response := web.ApplyTemplateResponseHooks(r.Request, &web.TemplateResponse{
+		Name: name, Context: map[string]any(context), Status: http.StatusOK,
+		Headers: make(http.Header),
+	})
+	if response == nil {
+		response = &web.TemplateResponse{
+			Name: name, Context: map[string]any(context), Status: http.StatusOK,
+			Headers: make(http.Header),
+		}
+	}
 	var buffer bytes.Buffer
-	if err := Engine.Render(&buffer, name, context); err != nil {
+	if err := Engine.Render(&buffer, response.Name, templates.D(response.Context)); err != nil {
 		web.ServerError(w, r, err)
 		return
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	for key, values := range response.Headers {
+		w.Header()[key] = append([]string(nil), values...)
+	}
+	if w.Header().Get("Content-Type") == "" {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	}
+	status := response.Status
+	if status == 0 {
+		status = http.StatusOK
+	}
+	w.WriteHeader(status)
 	_, _ = w.Write(buffer.Bytes())
 }
 
