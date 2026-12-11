@@ -306,7 +306,7 @@ const projectBaseTemplate = `<!DOCTYPE html>
 </html>
 `
 
-const projectREADME = "# {{project}}\n\nA Foundry project generated with `foundry startproject`.\n\n## Quick start\n\n```sh\ngo run . check\ngo run . migrate\ngo run . createsuperuser --username admin --email admin@example.com --password admin\ngo run . runserver\n```\n\nOpen http://127.0.0.1:8000/ for the blog, http://127.0.0.1:8000/admin/ for the admin and http://127.0.0.1:8000/blog/ for the sample application.\n\n## Layout\n\n```\nmain.go       management entry point (like manage.py)\nsettings.go   configuration\nurls.go       root URL patterns\nblog/         sample application (models, views, admin, migrations)\ntemplates/    project templates\n```\n\n## Development\n\n```sh\ngo run . makemigrations\ngo run . migrate\ngo run . shell\ngo run . showmigrations\n```\n"
+const projectREADME = "# {{project}}\n\nA Foundry project generated with `foundry startproject`.\n\n## Quick start\n\n```sh\ngo run . check\ngo run . migrate\ngo run . createsuperuser --username admin --email admin@example.com --password admin\ngo run . runserver\n```\n\nFor production, use `go run . serve --addr :8000` (optionally with `--tls-cert` and `--tls-key`).\n\nOpen http://127.0.0.1:8000/ for the blog, http://127.0.0.1:8000/admin/ for the admin and http://127.0.0.1:8000/blog/ for the sample application.\n\n## Layout\n\n```\nmain.go       management entry point (like manage.py)\nsettings.go   configuration\nurls.go       root URL patterns\nblog/         sample application (models, views, admin, migrations)\ntemplates/    project templates\n```\n\n## Development\n\n```sh\ngo run . makemigrations\ngo run . migrate\ngo run . shell\ngo run . showmigrations\n```\n"
 
 const blogApps = `package blog
 
