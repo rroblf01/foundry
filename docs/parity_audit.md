@@ -39,13 +39,16 @@ Implemented: `Create`, `Save`, `Delete`, `RefreshFromDB`, `All`, `First`,
 LOCKED), `Defer`, `Dates`, `Datetimes`, `Subquery`/`OuterRef`, `Case`/`When`,
 `Cast`, `Coalesce`, general `Func`, scalar functions (`SUBSTR`, `TRIM`,
 `LTRIM`/`RTRIM`, `REPLACE`, `CONCAT`, `ROUND`, `CEIL`/`FLOOR`, `POWER`, `MOD`,
-`NULLIF`, `GREATEST`/`LEAST`, `INITCAP`, `REVERSE`, `LPAD`/`RPAD`), window
+`NULLIF`, `GREATEST`/`LEAST`, `INITCAP`, `REVERSE`, `LPAD`/`RPAD`, `LEFT`/
+`RIGHT`, `REPEAT`, `STRPOS`, `ASCII`, `CHR`, `CONCAT_WS`, `SPLIT_PART`,
+`TRANSLATE`, `MD5`, `DATE_PART`, `DATE_TRUNC`), window
 functions (`ROW_NUMBER`, `RANK`, `DENSE_RANK`, `NTILE`, `LAG`/`LEAD`,
 `FIRST_VALUE`, `LAST_VALUE`, `NTH_VALUE`, `CUME_DIST`, `PERCENT_RANK`,
 `LAG`/`LEAD` defaults, statistical aggregates (`STDDEV`, `STDDEV_POP`,
-`STDDEV_SAMP`, `VARIANCE`, `VAR_POP`, `VAR_SAMP`), aggregates over
-partitions), `Trunc` for year/quarter/month/week/day/hour/minute/second and
-`Extract` including epoch/millisecond/microsecond,
+`STDDEV_SAMP`, `VARIANCE`, `VAR_POP`, `VAR_SAMP`), `ROWS`/`RANGE` window
+frames, aggregates over partitions), `Trunc` for
+year/quarter/month/week/day/hour/minute/second and `Extract` including
+epoch/millisecond/microsecond,
 `AnnotateExpressions`, `Iterator`, regex/iregex and date-part lookups,
 `InBulkKeys` for composite keys, reverse relation helpers, nested
 `select_related`, M2M through models, transactions/`Atomic`, raw SQL and
@@ -207,6 +210,9 @@ English.
 
 ## Recently closed gaps
 
+- ORM adds `LEFT`/`RIGHT`, `REPEAT`, `STRPOS`, `ASCII`, `CHR`, `CONCAT_WS`,
+  `SPLIT_PART`, `TRANSLATE`, `MD5`, `DATE_PART`, `DATE_TRUNC` and `ROWS`/
+  `RANGE` window frames with SQLite/PostgreSQL tests.
 - ORM adds statistical aggregates, `LAG`/`LEAD` default values, an `Extract`
   expression and epoch/millisecond/microsecond date parts with SQLite and
   PostgreSQL coverage.

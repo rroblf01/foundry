@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `LEFT`/`RIGHT`, `REPEAT`, `STRPOS`, `ASCII`, `CHR`, `CONCAT_WS`,
+  `SPLIT_PART`, `TRANSLATE`, `MD5`, `DATE_PART`, `DATE_TRUNC` and `ROWS`/`RANGE`
+  window frames with SQLite/PostgreSQL tests.
 - Add statistical aggregates (`STDDEV*`, `VARIANCE`, `VAR_*`), `LAG`/`LEAD`
   default values, an `Extract` expression and epoch/millisecond/microsecond
   date parts with SQLite/PostgreSQL tests.
