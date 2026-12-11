@@ -5,20 +5,24 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/rroblf01/foundry/db"
+	"github.com/rroblf01/foundry/orm"
 )
 
 // Install creates the auth tables when they do not exist. Projects normally do
 // this through migrations; the function keeps auth usable in tests and small
 // embedded deployments.
-func Install(ctx context.Context, connection db.DB) error {
+func Install(ctx context.Context, connection orm.DatabaseHandle) error {
 	if err := installTables(ctx, connection); err != nil {
 		return err
 	}
-	return SyncPermissions(ctx, connection)
+	if err := syncPermissions(ctx, connection); err != nil {
+		return err
+	}
+	ConnectPermissionSync()
+	return nil
 }
 
-func installTables(ctx context.Context, connection db.DB) error {
+func installTables(ctx context.Context, connection orm.DatabaseHandle) error {
 	sqlite := strings.EqualFold(connection.Dialect().Name(), "sqlite")
 	id := "BIGSERIAL PRIMARY KEY"
 	boolType := "BOOLEAN"

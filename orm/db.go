@@ -54,11 +54,18 @@ func contextWithTx(ctx context.Context, tx conn) context.Context {
 	return context.WithValue(ctx, txContextKey{}, tx)
 }
 
+// DatabaseHandle is the minimal connection surface the ORM needs: query
+// execution plus a dialect. Both db.DB pools and transactions satisfy it.
+type DatabaseHandle interface {
+	db.Querier
+	Dialect() db.Dialect
+}
+
 // WithDatabase binds a database handle to ctx. ORM calls using the derived
 // context run against that handle unless a transaction is also attached. It
 // allows tests and multi-tenant code to use several connections without
 // changing the process-wide default.
-func WithDatabase(ctx context.Context, handle db.DB) context.Context {
+func WithDatabase(ctx context.Context, handle DatabaseHandle) context.Context {
 	return context.WithValue(ctx, databaseContextKey{}, handle)
 }
 

@@ -181,7 +181,9 @@ func (m *ModelMeta) insertValue(ctx context.Context, value reflect.Value, alias 
 	if err := m.checkUnique(ctx, value, nil); err != nil {
 		return err
 	}
-	if err := sendSignal(&signals.PreSave, value, nil); err != nil {
+	if err := sendSignal(&signals.PreSave, value, map[string]any{
+		"context": ctx, "using": alias,
+	}); err != nil {
 		return err
 	}
 	columns, values, err := m.columnValues(value, false)
@@ -219,7 +221,9 @@ func (m *ModelMeta) insertValue(ctx context.Context, value reflect.Value, alias 
 	if err := callAfterSave(ctx, value); err != nil {
 		return err
 	}
-	return sendSignal(&signals.PostSave, value, map[string]any{"created": true})
+	return sendSignal(&signals.PostSave, value, map[string]any{
+		"created": true, "context": ctx, "using": alias, "connection": connection,
+	})
 }
 
 func (m *ModelMeta) updateValue(ctx context.Context, value reflect.Value, alias string) error {
@@ -233,7 +237,9 @@ func (m *ModelMeta) updateValue(ctx context.Context, value reflect.Value, alias 
 	if err := m.checkUnique(ctx, value, keys); err != nil {
 		return err
 	}
-	if err := sendSignal(&signals.PreSave, value, nil); err != nil {
+	if err := sendSignal(&signals.PreSave, value, map[string]any{
+		"context": ctx, "using": alias,
+	}); err != nil {
 		return err
 	}
 	columns, values, err := m.columnValues(value, true)
@@ -272,7 +278,9 @@ func (m *ModelMeta) updateValue(ctx context.Context, value reflect.Value, alias 
 	if err := callAfterSave(ctx, value); err != nil {
 		return err
 	}
-	return sendSignal(&signals.PostSave, value, map[string]any{"created": false})
+	return sendSignal(&signals.PostSave, value, map[string]any{
+		"created": false, "context": ctx, "using": alias, "connection": connection,
+	})
 }
 
 func (m *ModelMeta) deleteValue(ctx context.Context, value reflect.Value, alias string) error {
@@ -283,7 +291,9 @@ func (m *ModelMeta) deleteValue(ctx context.Context, value reflect.Value, alias 
 	if pkIsZeroTuple(keys) {
 		return fmt.Errorf("%w: %s has no primary key", errs.ErrDoesNotExist, m.GoType.Name())
 	}
-	if err := sendSignal(&signals.PreDelete, value, nil); err != nil {
+	if err := sendSignal(&signals.PreDelete, value, map[string]any{
+		"context": ctx, "using": alias,
+	}); err != nil {
 		return err
 	}
 	connection, err := database(ctx, alias)
@@ -315,7 +325,9 @@ func (m *ModelMeta) deleteValue(ctx context.Context, value reflect.Value, alias 
 	if err := callAfterDelete(ctx, value); err != nil {
 		return err
 	}
-	return sendSignal(&signals.PostDelete, value, nil)
+	return sendSignal(&signals.PostDelete, value, map[string]any{
+		"context": ctx, "using": alias, "connection": connection,
+	})
 }
 
 func sendSignal(signal *signals.Signal, value reflect.Value, kwargs map[string]any) error {

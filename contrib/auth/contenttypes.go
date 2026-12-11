@@ -33,11 +33,17 @@ func SyncPermissions(ctx context.Context, connection db.DB) error {
 	if connection == nil {
 		return errs.ImproperlyConfigured("auth: SyncPermissions needs a connection")
 	}
+	return syncPermissions(ctx, connection)
+}
+
+func syncPermissions(ctx context.Context, connection orm.DatabaseHandle) error {
+	if connection == nil {
+		return errs.ImproperlyConfigured("auth: SyncPermissions needs a connection")
+	}
+	ctx = orm.WithDatabase(ctx, connection)
 	if err := installTables(ctx, connection); err != nil {
 		return err
 	}
-	restore := orm.SetDatabase(connection)
-	defer restore()
 	for _, ops := range orm.Operations() {
 		appLabel := ops.AppLabel
 		modelName := strings.ToLower(ops.Name)
