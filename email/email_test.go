@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"net/mail"
 	"strings"
 	"testing"
 
@@ -136,10 +137,12 @@ func TestSendTemplated(t *testing.T) {
 	defer SetBackend(previous)
 
 	err := SendTemplated(context.Background(), TemplatedMessage{
-		To:      []string{"one@example.com"},
-		Subject: "Hello {{ name }}",
-		Text:    "Open {{ url }} for {{ name }}.",
-		Context: templates.D{"name": "Alice", "url": "https://example.com/reset"},
+		To:        []string{"one@example.com"},
+		ReplyTo:   []string{"support@example.com"},
+		MessageID: "<templated@example.com>",
+		Subject:   "Hello {{ name }}",
+		Text:      "Open {{ url }} for {{ name }}.",
+		Context:   templates.D{"name": "Alice", "url": "https://example.com/reset"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -153,6 +156,12 @@ func TestSendTemplated(t *testing.T) {
 	}
 	if message.Text != "Open https://example.com/reset for Alice." {
 		t.Errorf("text = %q", message.Text)
+	}
+	if len(message.ReplyTo) != 1 || message.ReplyTo[0] != "support@example.com" {
+		t.Errorf("reply-to = %v", message.ReplyTo)
+	}
+	if message.MessageID != "<templated@example.com>" {
+		t.Errorf("message id = %q", message.MessageID)
 	}
 }
 
@@ -268,5 +277,107 @@ func TestSendFailSilently(t *testing.T) {
 	t.Cleanup(func() { _ = conf.Configure(settings) })
 	if err := Send(context.Background(), message); err != nil {
 		t.Fatalf("settings FailSilently = %v", err)
+	}
+}
+
+func TestMessageIDAndReplyTo(t *testing.T) {
+	message := &Message{
+		From:      "sender@example.com",
+		To:        []string{"one@example.com"},
+		ReplyTo:   []string{"Support <support@example.com>", "ops@example.com"},
+		MessageID: "<custom-id@example.com>",
+		Subject:   "Headers",
+		Text:      "body",
+	}
+	encoded, err := message.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(encoded)
+	if !strings.Contains(text, "Reply-To: ") || !strings.Contains(text, "support@example.com") || !strings.Contains(text, "ops@example.com") {
+		t.Errorf("Reply-To missing:\n%s", text)
+	}
+	if !strings.Contains(text, "Message-ID: <custom-id@example.com>") {
+		t.Errorf("Message-ID missing:\n%s", text)
+	}
+
+	generated := &Message{From: "sender@example.com", To: []string{"one@example.com"}, Text: "body"}
+	encoded, err = generated.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := mail.ReadMessage(bytes.NewReader(encoded))
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := parsed.Header.Get("Message-ID")
+	if !strings.HasPrefix(id, "<") || !strings.HasSuffix(id, ">") || !strings.Contains(id, "@") {
+		t.Fatalf("generated Message-ID = %q", id)
+	}
+	if generated.MessageID != "" {
+		t.Fatalf("Encode mutated MessageID = %q", generated.MessageID)
+	}
+}
+
+func TestHeaderValidation(t *testing.T) {
+	base := func(headers map[string]string) *Message {
+		return &Message{From: "a@example.com", To: []string{"b@example.com"}, Text: "x", Headers: headers}
+	}
+	cases := []struct {
+		name    string
+		headers map[string]string
+	}{
+		{"space", map[string]string{"X Bad": "value"}},
+		{"colon", map[string]string{"X-Bad:": "value"}},
+		{"empty", map[string]string{"": "value"}},
+		{"leading space", map[string]string{" X-Test": "value"}},
+		{"reserved", map[string]string{"Subject": "override"}},
+		{"reserved case", map[string]string{"message-id": "<x@example.com>"}},
+		{"newline", map[string]string{"X-Test": "one\r\ntwo"}},
+		{"nul", map[string]string{"X-Test": "one\x00two"}},
+		{"control", map[string]string{"X-Test": "one\x01two"}},
+		{"invalid utf8", map[string]string{"X-Test": string([]byte{0xff})}},
+	}
+	for _, test := range cases {
+		if err := base(test.headers).Validate(); err == nil {
+			t.Errorf("%s: invalid header accepted", test.name)
+		}
+	}
+	if err := base(map[string]string{"X-Test": "café"}).Validate(); err != nil {
+		t.Fatalf("unicode header rejected: %v", err)
+	}
+	encoded, err := base(map[string]string{"X-Test": "café"}).Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(encoded), "X-Test: =?utf-8?") {
+		t.Errorf("unicode header not encoded:\n%s", encoded)
+	}
+	duplicate := base(map[string]string{"X-Test": "one", "x-test": "two"})
+	if err := duplicate.Validate(); err == nil {
+		t.Error("duplicate case-insensitive header accepted")
+	}
+}
+
+func TestReplyToAndMessageIDValidation(t *testing.T) {
+	base := func() *Message {
+		return &Message{From: "a@example.com", To: []string{"b@example.com"}, Text: "x"}
+	}
+	message := base()
+	message.ReplyTo = []string{"not an address"}
+	if err := message.Validate(); err == nil {
+		t.Error("invalid Reply-To accepted")
+	}
+	message = base()
+	message.ReplyTo = []string{" "}
+	if err := message.Validate(); err == nil {
+		t.Error("empty Reply-To accepted")
+	}
+	for _, id := range []string{"custom@example.com", "<>", "<a@b@c>", "<a b@example.com>", "<a@b>\r\n"} {
+		message = base()
+		message.MessageID = id
+		if err := message.Validate(); err == nil {
+			t.Errorf("invalid Message-ID %q accepted", id)
+		}
 	}
 }

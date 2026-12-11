@@ -11,15 +11,17 @@ import (
 // TemplatedMessage is a Message whose Subject, Text and HTML fields are
 // Foundry templates rendered with Context.
 type TemplatedMessage struct {
-	From    string
-	To      []string
-	Cc      []string
-	Bcc     []string
-	Subject string
-	Text    string
-	HTML    string
-	Headers map[string]string
-	Context templates.D
+	From      string
+	To        []string
+	Cc        []string
+	Bcc       []string
+	Subject   string
+	Text      string
+	HTML      string
+	Headers   map[string]string
+	ReplyTo   []string
+	MessageID string
+	Context   templates.D
 }
 
 // SendTemplated renders the templates and sends the resulting message.
@@ -48,14 +50,16 @@ func SendTemplated(ctx context.Context, message TemplatedMessage) error {
 		return err
 	}
 	return Send(ctx, &Message{
-		From:    message.From,
-		To:      append([]string(nil), message.To...),
-		Cc:      append([]string(nil), message.Cc...),
-		Bcc:     append([]string(nil), message.Bcc...),
-		Subject: subject,
-		Text:    text,
-		HTML:    htmlBody,
-		Headers: message.Headers,
+		From:      message.From,
+		To:        append([]string(nil), message.To...),
+		Cc:        append([]string(nil), message.Cc...),
+		Bcc:       append([]string(nil), message.Bcc...),
+		Subject:   subject,
+		Text:      text,
+		HTML:      htmlBody,
+		Headers:   message.Headers,
+		ReplyTo:   append([]string(nil), message.ReplyTo...),
+		MessageID: message.MessageID,
 	})
 }
 

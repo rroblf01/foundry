@@ -4,7 +4,9 @@ package email
 
 import (
 	"bytes"
+	"crypto/rand"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"mime"
@@ -12,9 +14,11 @@ import (
 	"mime/quotedprintable"
 	"net/mail"
 	"net/textproto"
+	"os"
 	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // DefaultFromEmail is used when a message does not set From.
@@ -29,14 +33,18 @@ type Attachment struct {
 
 // Message is an outgoing email.
 type Message struct {
-	From        string
-	To          []string
-	Cc          []string
-	Bcc         []string
-	Subject     string
-	Text        string
-	HTML        string
-	Headers     map[string]string
+	From    string
+	To      []string
+	Cc      []string
+	Bcc     []string
+	Subject string
+	Text    string
+	HTML    string
+	Headers map[string]string
+	ReplyTo []string
+	// MessageID sets the Message-ID header. When empty, Encode generates a
+	// unique value.
+	MessageID   string
 	Attachments []Attachment
 }
 
@@ -57,10 +65,27 @@ func (m *Message) Validate() error {
 	if m.Text == "" && m.HTML == "" {
 		return errors.New("email: message has no body")
 	}
+	seenHeaders := make(map[string]bool, len(m.Headers))
 	for header, value := range m.Headers {
-		if strings.ContainsAny(header, "\r\n:") || strings.ContainsAny(value, "\r\n") {
-			return fmt.Errorf("email: invalid header %q", header)
+		if err := validateHeader(header, value); err != nil {
+			return err
 		}
+		canonical := strings.ToLower(header)
+		if seenHeaders[canonical] {
+			return fmt.Errorf("email: duplicate header %q", header)
+		}
+		seenHeaders[canonical] = true
+	}
+	for _, address := range m.ReplyTo {
+		if strings.TrimSpace(address) == "" {
+			return errors.New("email: empty Reply-To address")
+		}
+		if _, err := mail.ParseAddress(address); err != nil {
+			return fmt.Errorf("email: invalid Reply-To address %q: %w", address, err)
+		}
+	}
+	if err := validateMessageID(m.MessageID); err != nil {
+		return err
 	}
 	for _, attachment := range m.Attachments {
 		if strings.TrimSpace(attachment.Filename) == "" ||
@@ -121,8 +146,20 @@ func (m *Message) Encode() ([]byte, error) {
 	} else {
 		writeHeader(&buffer, "To", to)
 	}
+	if len(m.ReplyTo) > 0 {
+		replyTo, err := formatAddresses(m.ReplyTo)
+		if err != nil {
+			return nil, err
+		}
+		writeHeader(&buffer, "Reply-To", replyTo)
+	}
 	writeHeader(&buffer, "Subject", encodeSubject(m.Subject))
 	writeHeader(&buffer, "Date", time.Now().Format(time.RFC1123Z))
+	messageID, err := m.messageID()
+	if err != nil {
+		return nil, err
+	}
+	writeHeader(&buffer, "Message-ID", messageID)
 	writeHeader(&buffer, "MIME-Version", "1.0")
 
 	headers := make([]string, 0, len(m.Headers))
@@ -131,7 +168,7 @@ func (m *Message) Encode() ([]byte, error) {
 	}
 	sort.Strings(headers)
 	for _, header := range headers {
-		writeHeader(&buffer, header, m.Headers[header])
+		writeHeader(&buffer, header, encodeHeaderValue(m.Headers[header]))
 	}
 
 	if len(m.Attachments) == 0 {
@@ -272,6 +309,87 @@ func writeQuotedPrintable(writer stringWriter, body string) error {
 		return err
 	}
 	return quoted.Close()
+}
+
+func validateHeader(name, value string) error {
+	if name == "" || name != strings.TrimSpace(name) || !validHeaderName(name) {
+		return fmt.Errorf("email: invalid header name %q", name)
+	}
+	if reservedHeader(name) {
+		return fmt.Errorf("email: header %q is managed by Message", name)
+	}
+	if !utf8.ValidString(value) {
+		return fmt.Errorf("email: header %q has invalid UTF-8", name)
+	}
+	for _, r := range value {
+		if r == '\r' || r == '\n' || r == 0 || (r < 0x20 && r != '\t') || r == 0x7f {
+			return fmt.Errorf("email: invalid header value for %q", name)
+		}
+	}
+	return nil
+}
+
+func validHeaderName(name string) bool {
+	for i := 0; i < len(name); i++ {
+		c := name[i]
+		if c < 33 || c > 126 || c == ':' {
+			return false
+		}
+	}
+	return true
+}
+
+func reservedHeader(name string) bool {
+	switch strings.ToLower(name) {
+	case "from", "to", "cc", "bcc", "subject", "date", "mime-version",
+		"content-type", "content-transfer-encoding", "reply-to", "message-id":
+		return true
+	}
+	return false
+}
+
+func encodeHeaderValue(value string) string {
+	for i := 0; i < len(value); i++ {
+		if value[i] < 0x20 || value[i] > 0x7e {
+			return mime.QEncoding.Encode("utf-8", value)
+		}
+	}
+	return value
+}
+
+func validateMessageID(id string) error {
+	if id == "" {
+		return nil
+	}
+	if !strings.HasPrefix(id, "<") || !strings.HasSuffix(id, ">") || len(id) < 4 {
+		return fmt.Errorf("email: invalid Message-ID %q", id)
+	}
+	inner := id[1 : len(id)-1]
+	if strings.ContainsAny(inner, "<> \t\r\n") || strings.Count(inner, "@") != 1 {
+		return fmt.Errorf("email: invalid Message-ID %q", id)
+	}
+	return nil
+}
+
+func (m *Message) messageID() (string, error) {
+	if m.MessageID != "" {
+		return m.MessageID, nil
+	}
+	host, err := os.Hostname()
+	if err != nil || strings.TrimSpace(host) == "" {
+		host = "localhost"
+	}
+	host = strings.Map(func(r rune) rune {
+		if r <= ' ' || r == '@' || r == '<' || r == '>' {
+			return -1
+		}
+		return r
+	}, host)
+	random := make([]byte, 16)
+	if _, err := rand.Read(random); err != nil {
+		return "", fmt.Errorf("email: generate Message-ID: %w", err)
+	}
+	return fmt.Sprintf("<%d.%d.%s@%s>", time.Now().UnixNano(), os.Getpid(), hex.EncodeToString(random), host), nil
 }
 
 func writeHeader(buffer *bytes.Buffer, name, value string) {
