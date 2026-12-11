@@ -697,3 +697,29 @@ func TestGroupingSetsPostgres(t *testing.T) {
 		t.Fatalf("explicit sets = %+v", sets)
 	}
 }
+
+func TestAggregateFilterPostgres(t *testing.T) {
+	pool := integrationPool(t)
+	resetUsers(t, pool)
+	ctx := context.Background()
+	for index, name := range []string{"filter-a", "filter-b", "filter-c"} {
+		user, err := CreateUser(ctx, name, name+"@example.com")
+		if err != nil {
+			t.Fatal(err)
+		}
+		user.Age = ptr(10 * (index + 1))
+		if err := Save(ctx, user); err != nil {
+			t.Fatal(err)
+		}
+	}
+	row, err := Objects[itUser]().Filter("Name__startswith", "filter-").Aggregate(ctx,
+		CountAgg("ID").Where(Q("Age__gte", 20)).As("adults"),
+		Sum("Age").Where(Q("Age__lt", 30)).As("young_sum"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if numberValue(t, row["adults"]) != 2 || numberValue(t, row["young_sum"]) != 30 {
+		t.Fatalf("filtered aggregate = %+v", row)
+	}
+}

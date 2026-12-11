@@ -494,7 +494,7 @@ func bindOuter(expr query.Expr, table string) query.Expr {
 	case query.Cast:
 		return query.Cast{Expr: bindOuter(e.Expr, table), Type: e.Type}
 	case query.Func:
-		return query.Func{Name: e.Name, Args: bindOuterAll(e.Args, table), Distinct: e.Distinct}
+		return query.Func{Name: e.Name, Args: bindOuterAll(e.Args, table), Distinct: e.Distinct, Filter: bindOuter(e.Filter, table)}
 	case query.Case:
 		result := query.Case{Else: bindOuter(e.Else, table)}
 		for _, when := range e.Whens {

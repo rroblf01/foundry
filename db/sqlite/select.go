@@ -519,6 +519,13 @@ func aggregateFunc(expr query.Expr) (query.Func, bool) {
 	return query.Func{}, false
 }
 
+func (e *selectEngine) filterRow(fn query.Func, row evalRow) (bool, error) {
+	if fn.Filter == nil {
+		return true, nil
+	}
+	return e.evalBool(fn.Filter, row)
+}
+
 func (e *selectEngine) aggregate(fn query.Func, rows []evalRow) (any, error) {
 	name := strings.ToUpper(fn.Name)
 	if name == "PERCENTILE_CONT" || name == "PERCENTILE_DISC" {
@@ -535,6 +542,13 @@ func (e *selectEngine) aggregate(fn query.Func, rows []evalRow) (any, error) {
 		}
 		values := make([]float64, 0, len(rows))
 		for _, row := range rows {
+			ok, err := e.filterRow(fn, row)
+			if err != nil {
+				return nil, err
+			}
+			if !ok {
+				continue
+			}
 			value, err := e.eval(fn.Args[1], row)
 			if err != nil {
 				return nil, err
@@ -567,6 +581,13 @@ func (e *selectEngine) aggregate(fn query.Func, rows []evalRow) (any, error) {
 		hasBit  bool
 	)
 	for _, row := range rows {
+		ok, err := e.filterRow(fn, row)
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			continue
+		}
 		value, err := e.eval(fn.Args[0], row)
 		if err != nil {
 			return nil, err
@@ -1225,6 +1246,13 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 				var count int64
 				var selected any
 				for _, i := range indices {
+					ok, err := e.filterRow(fn, rows[ordered[i]])
+					if err != nil {
+						return nil, err
+					}
+					if !ok {
+						continue
+					}
 					var value any
 					if len(fn.Args) == 1 {
 						if _, star := fn.Args[0].(query.Star); star {
@@ -1268,6 +1296,13 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 			case "STDDEV", "STDDEV_POP", "STDDEV_SAMP", "VARIANCE", "VAR_POP", "VAR_SAMP":
 				values := make([]float64, 0, len(indices))
 				for _, i := range indices {
+					ok, err := e.filterRow(fn, rows[ordered[i]])
+					if err != nil {
+						return nil, err
+					}
+					if !ok {
+						continue
+					}
 					value, err := e.eval(fn.Args[0], rows[ordered[i]])
 					if err != nil {
 						return nil, err
@@ -1280,6 +1315,13 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 			case "BOOL_AND", "BOOL_OR", "EVERY":
 				var bools []bool
 				for _, i := range indices {
+					ok, err := e.filterRow(fn, rows[ordered[i]])
+					if err != nil {
+						return nil, err
+					}
+					if !ok {
+						continue
+					}
 					value, err := e.eval(fn.Args[0], rows[ordered[i]])
 					if err != nil {
 						return nil, err
@@ -1305,6 +1347,13 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 				var result int64
 				has := false
 				for _, i := range indices {
+					ok, err := e.filterRow(fn, rows[ordered[i]])
+					if err != nil {
+						return nil, err
+					}
+					if !ok {
+						continue
+					}
 					value, err := e.eval(fn.Args[0], rows[ordered[i]])
 					if err != nil {
 						return nil, err
@@ -1340,6 +1389,13 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 				}
 				values := make([]float64, 0, len(indices))
 				for _, i := range indices {
+					ok, err := e.filterRow(fn, rows[ordered[i]])
+					if err != nil {
+						return nil, err
+					}
+					if !ok {
+						continue
+					}
 					value, err := e.eval(fn.Args[1], rows[ordered[i]])
 					if err != nil {
 						return nil, err

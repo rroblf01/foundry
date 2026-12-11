@@ -50,7 +50,7 @@ func qualify(expr query.Expr, table string) query.Expr {
 	case query.Cast:
 		return query.Cast{Expr: qualify(e.Expr, table), Type: e.Type}
 	case query.Func:
-		return query.Func{Name: e.Name, Args: qualifyAll(e.Args, table), Distinct: e.Distinct}
+		return query.Func{Name: e.Name, Args: qualifyAll(e.Args, table), Distinct: e.Distinct, Filter: qualify(e.Filter, table)}
 	case query.InSubquery:
 		return query.InSubquery{Expr: qualify(e.Expr, table), Query: e.Query, Not: e.Not}
 	case query.ScalarSubquery:

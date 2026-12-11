@@ -15,6 +15,13 @@ type Agg struct {
 	Field    string
 	Alias    string
 	Distinct bool
+	Filter   *QExpr
+}
+
+// Where attaches an aggregate FILTER (WHERE ...) condition.
+func (a Agg) Where(condition *QExpr) Agg {
+	a.Filter = condition
+	return a
 }
 
 // As renames the aggregate in the result map.
@@ -120,9 +127,18 @@ func (m *ModelMeta) aggregateExpr(aggregate Agg) (query.Expr, string, error) {
 	if aggregate.Alias != "" {
 		alias = aggregate.Alias
 	}
+	var filter query.Expr
+	if aggregate.Filter != nil {
+		built, err := aggregate.Filter.build(m)
+		if err != nil {
+			return nil, "", err
+		}
+		filter = qualify(built, m.Table)
+	}
 	return query.Func{
 		Name:     aggregate.Func,
 		Args:     args,
 		Distinct: aggregate.Distinct,
+		Filter:   filter,
 	}, alias, nil
 }

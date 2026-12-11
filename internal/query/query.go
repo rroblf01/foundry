@@ -221,6 +221,7 @@ type Func struct {
 	Name     string
 	Args     []Expr
 	Distinct bool
+	Filter   Expr
 }
 
 // Bin is a binary arithmetic or concatenation operator.

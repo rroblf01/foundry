@@ -475,6 +475,13 @@ func (c *compiler) expr(b *strings.Builder, expr Expr) error {
 			}
 		}
 		b.WriteString(")")
+		if e.Filter != nil {
+			b.WriteString(" FILTER (WHERE ")
+			if err := c.expr(b, e.Filter); err != nil {
+				return err
+			}
+			b.WriteString(")")
+		}
 		return nil
 	case Bin:
 		b.WriteString("(")

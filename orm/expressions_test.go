@@ -649,3 +649,30 @@ func TestGroupingSetsRollupCubeSQLite(t *testing.T) {
 		t.Fatalf("explicit sets = %+v", sets)
 	}
 }
+
+func TestAggregateFilterSQLite(t *testing.T) {
+	ctx, _ := exprFixture(t)
+	row, err := Objects[exprPost]().Aggregate(ctx,
+		CountAgg("ID").Where(Q("Views__gte", 10)).As("popular"),
+		Sum("Views").Where(Q("Views__lt", 20)).As("small"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if row["popular"] != int64(2) || row["small"] != int64(15) {
+		t.Fatalf("filtered aggregate = %+v", row)
+	}
+	grouped, err := Objects[exprPost]().GroupBy("Author").Annotate(ctx,
+		CountAgg("ID").Where(Q("Views__gte", 10)).As("popular"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	total := int64(0)
+	for _, group := range grouped {
+		total += group["popular"].(int64)
+	}
+	if total != 2 {
+		t.Fatalf("grouped filtered total = %d", total)
+	}
+}
