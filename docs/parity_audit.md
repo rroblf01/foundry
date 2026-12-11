@@ -78,11 +78,12 @@ localized month names and validation, raw-id relationship inputs, FK/M2M
 autocomplete widgets with a search endpoint, custom admin forms, inline
 permissions and custom inlines, permissions, actions, read-only/editable
 inlines, object history with field-value diffs, bulk-action history,
-permission-aware recent actions, `LogEntry`, multipart/file upload forms and a
-default `delete_selected` action.
+permission-aware recent actions, `LogEntry`, multipart/file upload forms,
+custom `AdminSite` title/header/index title/ordering, injected CSS/JS,
+register/unregister helpers and a default `delete_selected` action.
 
-Missing/divergent: custom form field palettes, admin CSS/JS and localization,
-custom `AdminSite` behavior, bulk-action confirmation pages.
+Missing/divergent: custom form field palettes, admin localization,
+bulk-action confirmation pages.
 
 ## Auth
 

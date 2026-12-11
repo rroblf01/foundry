@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add configurable `AdminSite` title, header, index title, ordering, CSS/JS and
+  register/unregister helpers.
 - Add a permission-aware recent-actions dashboard backed by `LogEntry`, with
   object links, actors, actions and change messages.
 - Add admin inline permissions and `CustomInline` rendering/saving hooks, plus
