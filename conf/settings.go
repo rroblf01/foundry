@@ -247,6 +247,13 @@ type Settings struct {
 	// An empty list selects foundry.auth.ModelBackend.
 	AuthenticationBackends []string
 
+	// PasswordResetRateLimit is the number of reset requests per email in the
+	// window. Zero selects the default of 5; negative disables the limiter.
+	PasswordResetRateLimit int
+	// PasswordResetRateWindow bounds the reset limiter window. Zero selects one
+	// hour.
+	PasswordResetRateWindow time.Duration
+
 	// CacheBackend selects "locmem", "file" or "database". The empty string
 	// selects locmem.
 	CacheBackend string
@@ -332,6 +339,12 @@ func (s *Settings) Normalize() error {
 
 	if s.LanguageCode == "" {
 		s.LanguageCode = "en-us"
+	}
+	if s.PasswordResetRateLimit == 0 {
+		s.PasswordResetRateLimit = 5
+	}
+	if s.PasswordResetRateWindow <= 0 {
+		s.PasswordResetRateWindow = time.Hour
 	}
 	for index, name := range s.AuthenticationBackends {
 		if strings.TrimSpace(name) == "" {

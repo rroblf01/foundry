@@ -149,4 +149,13 @@ func TestUserManagerPostgres(t *testing.T) {
 	if err != nil || found.ID != user.ID {
 		t.Fatalf("found = %+v, %v", found, err)
 	}
+	if authenticated, err := Authenticate(ctx, "PG Manager", "Pass1234!"); err != nil || authenticated == nil {
+		t.Fatalf("authenticate = %v, %v", authenticated, err)
+	}
+	if err := user.RefreshFromDB(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, offset := user.LastLogin.Zone(); user.LastLogin == nil || offset != 0 {
+		t.Fatalf("last login = %v", user.LastLogin)
+	}
 }

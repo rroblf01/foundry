@@ -78,6 +78,16 @@ func (u *User) CheckPassword(password string) bool {
 	return CheckPassword(u.Password, password)
 }
 
+// UpdateLastLogin stores the current UTC time and persists the user.
+func (u *User) UpdateLastLogin(ctx context.Context) error {
+	if u == nil || u.ID == 0 {
+		return errors.New("auth: UpdateLastLogin needs a saved user")
+	}
+	now := time.Now().UTC()
+	u.LastLogin = &now
+	return orm.Save(ctx, u)
+}
+
 // HasPerm reports whether the user has the permission codename, either
 // directly, through a group, or because they are a superuser.
 func (u *User) HasPerm(ctx context.Context, codename string) (bool, error) {
@@ -144,9 +154,7 @@ func authenticateModel(ctx context.Context, username, password string) (*User, e
 	if !user.IsActive || !user.CheckPassword(password) {
 		return nil, nil
 	}
-	now := time.Now().UTC()
-	user.LastLogin = &now
-	if err := orm.Save(ctx, user); err != nil {
+	if err := user.UpdateLastLogin(ctx); err != nil {
 		return nil, err
 	}
 	return user, nil

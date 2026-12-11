@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"strings"
-	"time"
 
 	"github.com/rroblf01/foundry/errs"
 	"github.com/rroblf01/foundry/orm"
@@ -33,9 +32,7 @@ func (EmailBackend) Authenticate(ctx context.Context, credentials Credentials) (
 	if !user.IsActive || !user.CheckPassword(credentials.Password) {
 		return nil, nil
 	}
-	now := time.Now().UTC()
-	user.LastLogin = &now
-	if err := orm.Save(ctx, user); err != nil {
+	if err := user.UpdateLastLogin(ctx); err != nil {
 		return nil, err
 	}
 	return user, nil

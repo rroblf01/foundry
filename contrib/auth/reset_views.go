@@ -26,6 +26,10 @@ func PasswordResetView(w http.ResponseWriter, r *web.Request) {
 		email := strings.TrimSpace(r.PostFormValue("email"))
 		user, token, err := RequestPasswordReset(r.Context(), email)
 		if err != nil {
+			if errors.Is(err, ErrPasswordResetRateLimited) {
+				renderResetDone(w, r)
+				return
+			}
 			web.ServerError(w, r, err)
 			return
 		}

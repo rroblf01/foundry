@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/rroblf01/foundry/conf"
@@ -22,9 +23,26 @@ import (
 // password reset token.
 var ErrInvalidPasswordResetToken = errors.New("auth: invalid or expired password reset token")
 
+// ErrPasswordResetRateLimited reports that an email exceeded its reset request
+// budget.
+var ErrPasswordResetRateLimited = errors.New("auth: too many password reset requests")
+
 // PasswordResetTimeout is how long a reset token stays valid. It mirrors
 // Django's PASSWORD_RESET_TIMEOUT (three days).
 var PasswordResetTimeout = 3 * 24 * time.Hour
+
+// PasswordResetRateLimit and PasswordResetRateWindow are fallbacks used when
+// settings are not configured. A negative limit disables rate limiting.
+var (
+	PasswordResetRateLimit  = 5
+	PasswordResetRateWindow = time.Hour
+)
+
+var (
+	resetRateMu       sync.Mutex
+	resetRateAttempts = make(map[string][]time.Time)
+	resetNow          = time.Now
+)
 
 // PasswordResetURL and PasswordResetConfirmURL are the default routes used by
 // PasswordResetView and PasswordResetLink. They match URLs mounted under
@@ -184,6 +202,10 @@ func findUserByIDQuery(ctx context.Context, id int64) (*User, error) {
 // token. It returns (nil, "", nil) for unknown or inactive accounts so callers
 // can show the same response and avoid account enumeration.
 func RequestPasswordReset(ctx context.Context, email string) (*User, string, error) {
+	email = NormalizeEmail(email)
+	if !allowPasswordReset(email) {
+		return nil, "", ErrPasswordResetRateLimited
+	}
 	user, err := FindUserByEmail(ctx, email)
 	if err != nil || user == nil {
 		return nil, "", err
@@ -193,6 +215,44 @@ func RequestPasswordReset(ctx context.Context, email string) (*User, string, err
 		return nil, "", err
 	}
 	return user, token, nil
+}
+
+func allowPasswordReset(email string) bool {
+	limit, window := resetRateConfig()
+	if limit < 0 || email == "" {
+		return true
+	}
+	now := resetNow()
+	resetRateMu.Lock()
+	defer resetRateMu.Unlock()
+	attempts := resetRateAttempts[email]
+	kept := attempts[:0]
+	for _, attempt := range attempts {
+		if now.Sub(attempt) < window {
+			kept = append(kept, attempt)
+		}
+	}
+	if len(kept) >= limit {
+		resetRateAttempts[email] = kept
+		return false
+	}
+	resetRateAttempts[email] = append(kept, now)
+	return true
+}
+
+func resetRateConfig() (int, time.Duration) {
+	if settings, ok := conf.Lookup(); ok {
+		return settings.PasswordResetRateLimit, settings.PasswordResetRateWindow
+	}
+	return PasswordResetRateLimit, PasswordResetRateWindow
+}
+
+// ResetPasswordResetLimiter clears the in-memory rate limiter. It is intended
+// for tests and embedding.
+func ResetPasswordResetLimiter() {
+	resetRateMu.Lock()
+	resetRateAttempts = make(map[string][]time.Time)
+	resetRateMu.Unlock()
 }
 
 // ResetPasswordByID validates token and the new password, then stores the new
