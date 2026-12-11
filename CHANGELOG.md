@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add boolean/bit aggregates (`BOOL_AND`, `BOOL_OR`, `EVERY`, `BIT_AND`,
+  `BIT_OR`) and decade/century/millennium/timezone date parts and truncation
+  with SQLite/PostgreSQL tests.
 - Add `LEFT`/`RIGHT`, `REPEAT`, `STRPOS`, `ASCII`, `CHR`, `CONCAT_WS`,
   `SPLIT_PART`, `TRANSLATE`, `MD5`, `DATE_PART`, `DATE_TRUNC` and `ROWS`/`RANGE`
   window frames with SQLite/PostgreSQL tests.

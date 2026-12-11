@@ -45,10 +45,11 @@ LOCKED), `Defer`, `Dates`, `Datetimes`, `Subquery`/`OuterRef`, `Case`/`When`,
 functions (`ROW_NUMBER`, `RANK`, `DENSE_RANK`, `NTILE`, `LAG`/`LEAD`,
 `FIRST_VALUE`, `LAST_VALUE`, `NTH_VALUE`, `CUME_DIST`, `PERCENT_RANK`,
 `LAG`/`LEAD` defaults, statistical aggregates (`STDDEV`, `STDDEV_POP`,
-`STDDEV_SAMP`, `VARIANCE`, `VAR_POP`, `VAR_SAMP`), `ROWS`/`RANGE` window
-frames, aggregates over partitions), `Trunc` for
-year/quarter/month/week/day/hour/minute/second and `Extract` including
-epoch/millisecond/microsecond,
+`STDDEV_SAMP`, `VARIANCE`, `VAR_POP`, `VAR_SAMP`, `BOOL_AND`, `BOOL_OR`,
+`EVERY`, `BIT_AND`, `BIT_OR`), `ROWS`/`RANGE` window frames, aggregates over
+partitions), `Trunc` for decade/century/millennium/year/quarter/month/week/
+day/hour/minute/second and `Extract` including timezone/epoch/millisecond/
+microsecond/decade/century/millennium,
 `AnnotateExpressions`, `Iterator`, regex/iregex and date-part lookups,
 `InBulkKeys` for composite keys, reverse relation helpers, nested
 `select_related`, M2M through models, transactions/`Atomic`, raw SQL and
@@ -210,6 +211,8 @@ English.
 
 ## Recently closed gaps
 
+- ORM adds boolean/bit aggregates and decade, century, millennium and timezone
+  date parts/truncation with SQLite and PostgreSQL coverage.
 - ORM adds `LEFT`/`RIGHT`, `REPEAT`, `STRPOS`, `ASCII`, `CHR`, `CONCAT_WS`,
   `SPLIT_PART`, `TRANSLATE`, `MD5`, `DATE_PART`, `DATE_TRUNC` and `ROWS`/
   `RANGE` window frames with SQLite/PostgreSQL tests.
