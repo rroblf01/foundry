@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add signal-triggered auth permission synchronization: model post-save
+  signals now carry context/alias/connection metadata and auth connects them
+  to idempotent content-type and permission creation.
 - Add form field `disabled` semantics: ignore submitted values, clean and
   render initial values, bypass required validation and emit the disabled
   attribute.

@@ -99,11 +99,12 @@ permission creation on `auth.Install`/`SyncPermissions`, `UserManager`
 helpers (`CreateUser`, `CreateUserValidated`, `CreateSuperuser`,
 `GetByUsername`, `GetByEmail`) and `UserLoggedIn`/`UserLoggedOut`/
 `UserLoginFailed` signals, HTTP group/permission management with user group and
-direct-permission assignment, password-reset rate limiting, and UTC
-`last_login` updates on successful login only.
+direct-permission assignment, password-reset rate limiting, UTC `last_login`
+updates on successful login only, and idempotent signal-triggered permission
+synchronization on model post-save.
 
-Missing/divergent: additional built-in backends; signal-triggered permission
-sync; custom user models; password-reset templates/localization.
+Missing/divergent: additional built-in backends; custom user models;
+password-reset templates/localization.
 
 ## Forms
 
@@ -184,6 +185,8 @@ built-in en/es/fr/de formats.
 
 ## Recently closed gaps
 
+- Model post-save signals carry context, alias and connection metadata; auth
+  connects them to idempotent content-type/permission synchronization.
 - Form fields support `disabled` semantics: submitted values are ignored,
   initial values are cleaned and rendered, required validation is bypassed
   and widgets include the disabled attribute.
