@@ -98,12 +98,12 @@ authentication, content types, and idempotent add/change/delete/view
 permission creation on `auth.Install`/`SyncPermissions`, `UserManager`
 helpers (`CreateUser`, `CreateUserValidated`, `CreateSuperuser`,
 `GetByUsername`, `GetByEmail`) and `UserLoggedIn`/`UserLoggedOut`/
-`UserLoginFailed` signals, plus HTTP group/permission management with user
-group and direct-permission assignment.
+`UserLoginFailed` signals, HTTP group/permission management with user group and
+direct-permission assignment, password-reset rate limiting, and UTC
+`last_login` updates on successful login only.
 
 Missing/divergent: additional built-in backends; signal-triggered permission
-sync; custom user models; password-reset templates/localization and
-rate-limiting; `last_login` update semantics beyond the basic path.
+sync; custom user models; password-reset templates/localization.
 
 ## Forms
 

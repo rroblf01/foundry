@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add password-reset rate limiting with configurable limit/window and
+  UTC `last_login` updates through `User.UpdateLastLogin` on successful
+  authentication only.
 - Add auth HTTP group/permission management: list/create/edit groups,
   permission listing and user group/direct-permission assignment with
   codename checks.
