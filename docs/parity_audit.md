@@ -92,14 +92,15 @@ Implemented: `User`/`Group`/`Permission`, PBKDF2 hashers, login/logout,
 session authentication, permissions, `createsuperuser`, password reset,
 password change and validators, `LoginRequired`/`PermissionRequired`, email
 notification hook, session auth hashes, invalidation of stored sessions on
-password reset, and a pluggable request-aware authentication backend chain
-with configurable order and session backend restoration.
+password reset, a pluggable request-aware authentication backend chain with
+configurable order and session backend restoration, email-based
+authentication, content types, and idempotent add/change/delete/view
+permission creation on `auth.Install`/`SyncPermissions`.
 
-Missing/divergent: email-based login helpers and additional built-in
-backends; automatic permission/content-type creation signals;
-user managers (`create_user`/`create_superuser` methods); custom user models;
-password-reset templates/localization and rate-limiting; `last_login` update
-semantics beyond the basic path; auth signals/groups management UI.
+Missing/divergent: additional built-in backends; signal-triggered permission
+sync; user managers (`create_user`/`create_superuser` methods); custom user
+models; password-reset templates/localization and rate-limiting; `last_login`
+update semantics beyond the basic path; auth signals/groups management UI.
 
 ## Forms
 

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `foundry.auth.EmailBackend` for email/password authentication and
+  automatic content-type plus add/change/delete/view permission creation via
+  `SyncPermissions`/`auth.Install`.
 - Add admin field overrides/palettes and `AdminSite` labels with i18n-backed
   localization for the main admin chrome.
 - Add admin bulk-action confirmation pages, optional action permissions and
