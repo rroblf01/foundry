@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add window expressions (`ROW_NUMBER`, `RANK`, `DENSE_RANK`, `LAG`/`LEAD`,
+  partitioned aggregates) and date `Trunc`, with SQLite evaluation and
+  PostgreSQL compilation/tests.
 - Add scalar ORM expressions: correlated `Subquery`/`OuterRef`, `Case`/`When`,
   `Cast`, `Coalesce`, general `Func` and `AnnotateExpressions`, with SQLite IR
   execution and PostgreSQL SQL compilation/tests.

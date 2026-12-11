@@ -37,12 +37,12 @@ Implemented: `Create`, `Save`, `Delete`, `RefreshFromDB`, `All`, `First`,
 `PrefetchRelated`, `Using`, `GetOrCreate`, `UpdateOrCreate`, `InBulk`,
 `BulkUpdate`, `Latest`, `Earliest`, `SelectForUpdate` (with NOWAIT/SKIP
 LOCKED), `Defer`, `Dates`, `Datetimes`, `Subquery`/`OuterRef`, `Case`/`When`,
-`Cast`, `Coalesce`, general `Func`, `AnnotateExpressions`, transactions/`Atomic`,
-raw SQL and QLookups for exact/in/isnull/comparisons/contains/starts/ends and
-selected related traversal.
+`Cast`, `Coalesce`, general `Func`, window functions (`ROW_NUMBER`, `RANK`,
+`DENSE_RANK`, `LAG`/`LEAD`, aggregates over partitions), `Trunc`,
+`AnnotateExpressions`, transactions/`Atomic`, raw SQL and QLookups for
+exact/in/isnull/comparisons/contains/starts/ends and selected related traversal.
 
-Missing/divergent: `iterator`, window functions, `Trunc`, `regex`/`iregex`,
-date-part lookups;
+Missing/divergent: `iterator`, `regex`/`iregex`, date-part lookups;
 `InBulk` only supports integer `int64` keys; custom/composite-key managers are
 not available through `InBulk`; reverse relation managers are limited;
 `select_related` does not support nested paths; M2M through/custom join models
