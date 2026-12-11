@@ -84,7 +84,7 @@ func loadUser(r *http.Request) *User {
 		}
 		user = loaded
 	}
-	if user == nil || !user.IsActive {
+	if user == nil {
 		return nil
 	}
 	hash, ok := session.Get(SessionHashKey)

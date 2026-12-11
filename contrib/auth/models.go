@@ -78,6 +78,17 @@ func (u *User) CheckPassword(password string) bool {
 	return CheckPassword(u.Password, password)
 }
 
+// SetUnusablePassword marks the account as unable to authenticate with a
+// password, mirroring Django's set_unusable_password.
+func (u *User) SetUnusablePassword() {
+	u.Password = "!"
+}
+
+// HasUsablePassword reports whether the user has a usable password hash.
+func (u *User) HasUsablePassword() bool {
+	return IsPasswordHash(u.Password)
+}
+
 // UpdateLastLogin stores the current UTC time and persists the user.
 func (u *User) UpdateLastLogin(ctx context.Context) error {
 	if u == nil || u.ID == 0 {
