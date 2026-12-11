@@ -153,3 +153,34 @@ func TestWindowFunctionsAndTruncSQLite(t *testing.T) {
 		t.Fatalf("trunc = %#v", byTitle["a2"]["month"])
 	}
 }
+
+func TestRegexAndDateLookupsSQLite(t *testing.T) {
+	ctx, _ := exprFixture(t)
+	if count, err := Objects[exprPost]().Filter("Title__regex", "^a[12]$").Count(ctx); err != nil || count != 2 {
+		t.Fatalf("regex count = %d, %v", count, err)
+	}
+	if count, err := Objects[exprPost]().Filter("Title__iregex", "^A1$").Count(ctx); err != nil || count != 1 {
+		t.Fatalf("iregex count = %d, %v", count, err)
+	}
+	cases := []struct {
+		lookup string
+		value  any
+		want   int64
+	}{
+		{"Created__month", 2, 2},
+		{"Created__hour", 10, 3},
+		{"Created__quarter", 1, 3},
+		{"Created__iso_year", 2026, 3},
+		{"Created__day_of_year", 10, 1},
+		{"Created__iso_week", 2, 1},
+	}
+	for _, test := range cases {
+		count, err := Objects[exprPost]().Filter(test.lookup, test.value).Count(ctx)
+		if err != nil || count != test.want {
+			t.Errorf("%s = %d, %v; want %d", test.lookup, count, err, test.want)
+		}
+	}
+	if count, err := Objects[exprPost]().Filter("Created__date", time.Date(2026, 2, 10, 0, 0, 0, 0, time.UTC)).Count(ctx); err != nil || count != 1 {
+		t.Errorf("date lookup = %d, %v", count, err)
+	}
+}

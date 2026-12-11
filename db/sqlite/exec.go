@@ -3,6 +3,7 @@ package sqlite
 import (
 	"fmt"
 	"math"
+	"regexp"
 	"strings"
 
 	foundrydb "github.com/rroblf01/foundry/db"
@@ -283,6 +284,23 @@ func compareValues(op string, left, right any) (bool, error) {
 		return equalValues(left, right), nil
 	case "<>", "!=":
 		return !equalValues(left, right), nil
+	case "~", "~*", "!~", "!~*":
+		text, ok1 := left.(string)
+		pattern, ok2 := right.(string)
+		if !ok1 || !ok2 {
+			return false, nil
+		}
+		if strings.HasSuffix(op, "*") {
+			pattern = "(?i)" + pattern
+		}
+		matched, err := regexp.MatchString(pattern, text)
+		if err != nil {
+			return false, err
+		}
+		if strings.HasPrefix(op, "!") {
+			return !matched, nil
+		}
+		return matched, nil
 	}
 	if left == nil || right == nil {
 		return false, nil

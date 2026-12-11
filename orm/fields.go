@@ -79,6 +79,7 @@ type fieldOptions struct {
 	indexDB        bool
 	onDelete       string
 	relatedName    string
+	through        string
 }
 
 func parseTag(tag string) (fieldOptions, error) {
@@ -218,6 +219,11 @@ func parseTag(tag string) (fieldOptions, error) {
 				return opts, errs.ImproperlyConfigured("related_name needs a value")
 			}
 			opts.relatedName = value
+		case "through":
+			if !hasValue || value == "" {
+				return opts, errs.ImproperlyConfigured("through needs a model name")
+			}
+			opts.through = value
 		default:
 			return opts, errs.ImproperlyConfigured("unknown tag option %q", key)
 		}

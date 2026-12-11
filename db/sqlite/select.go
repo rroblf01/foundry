@@ -1176,6 +1176,22 @@ func extractPart(part string, value any) (any, error) {
 		return int64(stamp.Minute()), nil
 	case "SECOND":
 		return int64(stamp.Second()), nil
+	case "WEEK":
+		_, week := stamp.ISOWeek()
+		return int64(week), nil
+	case "QUARTER":
+		return int64((int(stamp.Month())-1)/3 + 1), nil
+	case "ISOYEAR":
+		year, _ := stamp.ISOWeek()
+		return int64(year), nil
+	case "ISODOW":
+		day := int(stamp.Weekday())
+		if day == 0 {
+			day = 7
+		}
+		return int64(day), nil
+	case "DOY":
+		return int64(stamp.YearDay()), nil
 	}
 	return nil, fmt.Errorf("%w: EXTRACT(%s)", ErrNotSupported, part)
 }

@@ -247,6 +247,17 @@ func metaForType(t reflect.Type) (*ModelMeta, error) {
 	return meta, nil
 }
 
+func modelMetaByName(name string) *ModelMeta {
+	registryMu.RLock()
+	defer registryMu.RUnlock()
+	for _, meta := range registry {
+		if meta.GoType.Name() == name {
+			return meta
+		}
+	}
+	return nil
+}
+
 func lookupMeta(t reflect.Type) (*ModelMeta, bool) {
 	registryMu.RLock()
 	defer registryMu.RUnlock()
@@ -505,9 +516,34 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 				return nil, errs.ImproperlyConfigured(
 					"foundry: %s declares duplicate field %q", t.Name(), field.GoName)
 			}
-			field.Through = meta.Table + "_" + field.Column
-			field.OwnerColumn = snakeCase(t.Name()) + "_id"
-			field.TargetColumn = snakeCase(target.Name()) + "_id"
+			if opts.through != "" {
+				throughMeta := modelMetaByName(opts.through)
+				if throughMeta == nil {
+					return nil, errs.ImproperlyConfigured(
+						"foundry: %s.%s through model %q is not registered", t.Name(), structField.Name, opts.through)
+				}
+				for _, throughField := range throughMeta.Fields {
+					if throughField.Relation != ForeignKey && throughField.Relation != OneToOne {
+						continue
+					}
+					if throughField.Target == t {
+						field.OwnerColumn = throughField.Column
+					}
+					if throughField.Target == target {
+						field.TargetColumn = throughField.Column
+					}
+				}
+				if field.OwnerColumn == "" || field.TargetColumn == "" {
+					return nil, errs.ImproperlyConfigured(
+						"foundry: %s.%s through model %q needs foreign keys to both models",
+						t.Name(), structField.Name, opts.through)
+				}
+				field.Through = throughMeta.Table
+			} else {
+				field.Through = meta.Table + "_" + field.Column
+				field.OwnerColumn = snakeCase(t.Name()) + "_id"
+				field.TargetColumn = snakeCase(target.Name()) + "_id"
+			}
 			meta.M2M = append(meta.M2M, field)
 			meta.byGoName[field.GoName] = field
 			continue

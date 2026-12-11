@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"reflect"
+	"strings"
 
 	"github.com/rroblf01/foundry/db"
 	"github.com/rroblf01/foundry/errs"
@@ -11,10 +12,11 @@ import (
 )
 
 type relationPlan struct {
-	field *Field
-	meta  *ModelMeta
-	value reflect.Value
-	alias string
+	field  *Field
+	meta   *ModelMeta
+	value  reflect.Value
+	alias  string
+	parent int
 }
 
 func (qs *QuerySet[T]) relationPlans() ([]relationPlan, []query.Join, []query.SelectColumn, error) {
@@ -26,40 +28,57 @@ func (qs *QuerySet[T]) relationPlans() ([]relationPlan, []query.Join, []query.Se
 		joins   []query.Join
 		columns []query.SelectColumn
 	)
-	for i, name := range qs.selectRelated {
-		field := qs.meta.FieldFor(name)
-		if field == nil {
-			return nil, nil, nil, errs.ImproperlyConfigured(
-				"foundry: %s has no field %q", qs.meta.GoType.Name(), name)
-		}
-		if field.Relation != ForeignKey && field.Relation != OneToOne {
-			return nil, nil, nil, errs.ImproperlyConfigured(
-				"foundry: SelectRelated only supports foreign keys, %q is %s", name, field.Relation)
-		}
-		target, err := metaForType(field.Target)
-		if err != nil {
-			return nil, nil, nil, err
-		}
-		alias := fmt.Sprintf("r%d", i)
-		plans = append(plans, relationPlan{
-			field: field,
-			meta:  target,
-			value: reflect.New(target.GoType).Elem(),
-			alias: alias,
-		})
-		joins = append(joins, query.Join{
-			Type:  query.LeftJoin,
-			Table: query.Table{Name: target.Table, Alias: alias},
-			On: query.Cmp{
-				Op:    "=",
-				Left:  query.Column{Table: alias, Name: target.PK[0].Column},
-				Right: query.Column{Table: qs.meta.Table, Name: field.Column},
-			},
-		})
-		for _, targetField := range target.Fields {
-			columns = append(columns, query.SelectColumn{
-				Expr: query.Column{Table: alias, Name: targetField.Column},
+	var add func(meta *ModelMeta, path string, parent int) error
+	add = func(meta *ModelMeta, path string, parent int) error {
+		parts := strings.Split(path, ".")
+		current := meta
+		parentIndex := parent
+		for _, name := range parts {
+			field := current.FieldFor(name)
+			if field == nil {
+				return errs.ImproperlyConfigured(
+					"foundry: %s has no field %q in SelectRelated %q", current.GoType.Name(), name, path)
+			}
+			if field.Relation != ForeignKey && field.Relation != OneToOne {
+				return errs.ImproperlyConfigured(
+					"foundry: SelectRelated only supports foreign keys, %q is %s", name, field.Relation)
+			}
+			target, err := metaForType(field.Target)
+			if err != nil {
+				return err
+			}
+			alias := fmt.Sprintf("r%d", len(plans))
+			parentTable := current.Table
+			if parentIndex >= 0 {
+				parentTable = plans[parentIndex].alias
+			}
+			plans = append(plans, relationPlan{
+				field: field, meta: target,
+				value: reflect.New(target.GoType).Elem(),
+				alias: alias, parent: parentIndex,
 			})
+			joins = append(joins, query.Join{
+				Type:  query.LeftJoin,
+				Table: query.Table{Name: target.Table, Alias: alias},
+				On: query.Cmp{
+					Op:    "=",
+					Left:  query.Column{Table: alias, Name: target.PK[0].Column},
+					Right: query.Column{Table: parentTable, Name: field.Column},
+				},
+			})
+			for _, targetField := range target.Fields {
+				columns = append(columns, query.SelectColumn{
+					Expr: query.Column{Table: alias, Name: targetField.Column},
+				})
+			}
+			parentIndex = len(plans) - 1
+			current = target
+		}
+		return nil
+	}
+	for _, name := range qs.selectRelated {
+		if err := add(qs.meta, name, -1); err != nil {
+			return nil, nil, nil, err
 		}
 	}
 	return plans, joins, columns, nil
@@ -87,12 +106,16 @@ func (m *ModelMeta) scanJoined(rows db.Rows, value reflect.Value, fields []*Fiel
 		}
 	}
 	m.attach(value)
-	for _, plan := range plans {
+	for index, plan := range plans {
 		plan.meta.attach(plan.value)
 		if plan.meta.pkIsZeroValue(plan.value) {
 			continue // LEFT JOIN with no matching row
 		}
-		value.FieldByIndex(plan.field.Index).FieldByName("Value").Set(plan.value.Addr())
+		target := value
+		if plan.parent >= 0 && plan.parent < index {
+			target = plans[plan.parent].value
+		}
+		target.FieldByIndex(plan.field.Index).FieldByName("Value").Set(plan.value.Addr())
 	}
 	return nil
 }

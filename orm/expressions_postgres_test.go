@@ -91,3 +91,47 @@ func TestWindowAndTruncPostgres(t *testing.T) {
 		t.Fatalf("trunc = %#v", byName["win-alice"]["month"])
 	}
 }
+
+func TestRegexAndDateLookupsPostgres(t *testing.T) {
+	pool := integrationPool(t)
+	resetUsers(t, pool)
+	ctx := context.Background()
+	alice, err := CreateUser(ctx, "regex-alice", "regex-alice@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bob, err := CreateUser(ctx, "regex-bob", "regex-bob@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Objects[itUser]().Filter("ID", alice.ID).Update(ctx, "Created", time.Date(2026, 1, 10, 10, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Objects[itUser]().Filter("ID", bob.ID).Update(ctx, "Created", time.Date(2026, 2, 10, 10, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+	if count, err := Objects[itUser]().Filter("Name__regex", "^regex-(alice|bob)$").Count(ctx); err != nil || count != 2 {
+		t.Fatalf("regex = %d, %v", count, err)
+	}
+	if count, err := Objects[itUser]().Filter("Name__iregex", "^REGEX-ALICE$").Count(ctx); err != nil || count != 1 {
+		t.Fatalf("iregex = %d, %v", count, err)
+	}
+	cases := []struct {
+		lookup string
+		value  any
+		want   int64
+	}{
+		{"Created__month", 1, 1},
+		{"Created__quarter", 1, 2},
+		{"Created__iso_year", 2026, 2},
+		{"Created__day_of_year", 10, 1},
+		{"Created__iso_week", 2, 1},
+		{"Created__date", time.Date(2026, 2, 10, 0, 0, 0, 0, time.UTC), 1},
+	}
+	for _, test := range cases {
+		count, err := Objects[itUser]().Filter(test.lookup, test.value).Count(ctx)
+		if err != nil || count != test.want {
+			t.Errorf("%s = %d, %v; want %d", test.lookup, count, err, test.want)
+		}
+	}
+}

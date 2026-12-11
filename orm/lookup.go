@@ -261,14 +261,23 @@ func (m *ModelMeta) buildCondition(lookup string, value any) (query.Expr, error)
 		}
 		return query.Cmp{Op: operatorSQL, Left: column, Right: right}, nil
 
-	case "year", "month", "day":
+	case "year", "month", "day", "hour", "minute", "second", "week", "quarter", "iso_year", "iso_week", "day_of_year":
 		right, err := m.lookupValue(field, value)
 		if err != nil {
 			return nil, err
 		}
+		part := strings.ToUpper(operator)
+		switch operator {
+		case "iso_year":
+			part = "ISOYEAR"
+		case "iso_week":
+			part = "WEEK"
+		case "day_of_year":
+			part = "DOY"
+		}
 		return query.Cmp{
 			Op:    "=",
-			Left:  query.Extract{Part: strings.ToUpper(operator), Expr: column},
+			Left:  query.Extract{Part: part, Expr: column},
 			Right: right,
 		}, nil
 
@@ -292,6 +301,13 @@ func (m *ModelMeta) buildCondition(lookup string, value any) (query.Expr, error)
 		right, err := m.lookupValue(field, value)
 		if err != nil {
 			return nil, err
+		}
+		if stamp, ok := value.(time.Time); ok {
+			if operator == "date" {
+				right = query.Value{V: stamp.Format("2006-01-02")}
+			} else {
+				right = query.Value{V: stamp.Format("15:04:05.999999999")}
+			}
 		}
 		return query.Cmp{
 			Op:    "=",
