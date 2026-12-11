@@ -3,7 +3,9 @@
 ## Unreleased
 
 - Add CLDR plural-category metadata with per-locale rules and gettext ordering,
-  and expand localized date/time/number format data to 22 locales.
+  and expand localized date/time/number format data to 40 locales, including
+  Ukrainian, Bulgarian, Slovak, Norwegian, Catalan, Galician, Basque,
+  Afrikaans, Albanian, Serbian, Croatian and Estonian.
 - Complete streaming middleware coverage: preserve `http.Hijacker`,
   `http.Pusher` and `io.ReaderFrom` through router/session wrappers, and treat
   protocol upgrades as streaming.

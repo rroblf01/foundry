@@ -38,7 +38,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Response cache middleware/`PageCache` and cache-backed session store
 - [x] Middleware hooks: request short-circuit, response mutation, exception handling, process_view, template-response and streaming/SSE/upgrade-aware hooks with Flusher/Hijacker/Pusher/ReaderFrom
 - [x] Security middleware: HSTS, SSL redirect, nosniff, frame/referrer/CSP headers
-- [x] i18n: auto-loaded PO/MO catalogs, CLDR plural categories, 22-locale format data, template trans tags/filters, locale middleware, translation helpers, makemessages and compilemessages
+- [x] i18n: auto-loaded PO/MO catalogs, CLDR plural categories, 40-locale format data, template trans tags/filters, locale middleware, translation helpers, makemessages and compilemessages
 - [x] Localized date/time/number formats and `USE_TZ` timezone helpers
 - [x] HTTP test client with cookies, redirects, CSRF and session login
 - [x] System checks for settings, models, fields and admin registrations
