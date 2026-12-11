@@ -120,12 +120,12 @@ func changedFieldMessage(before, after map[string]any) string {
 	var changed []string
 	for name, value := range before {
 		if fmt.Sprint(value) != fmt.Sprint(after[name]) {
-			changed = append(changed, name)
+			changed = append(changed, fmt.Sprintf("%s (%v -> %v)", name, value, after[name]))
 		}
 	}
-	for name := range after {
+	for name, value := range after {
 		if _, ok := before[name]; !ok {
-			changed = append(changed, name)
+			changed = append(changed, fmt.Sprintf("%s (-> %v)", name, value))
 		}
 	}
 	if len(changed) == 0 {

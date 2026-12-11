@@ -38,6 +38,8 @@ func (adminNote) Meta() orm.Meta { return orm.Meta{TableName: "admin_notes"} }
 func init() {
 	_ = orm.TryRegister[adminItem]()
 	_ = orm.TryRegister[adminNote]()
+	noteInline := InlineFor[adminNote]("Item", "Body")
+	noteInline.Permission = "change_adminnote"
 	err := Register[adminItem](Options{
 		VerboseName:  "Items",
 		ListDisplay:  []string{"Name", "Active", "Created"},
@@ -45,7 +47,7 @@ func init() {
 		SearchFields: []string{"Name"},
 		Ordering:     []string{"ID"},
 		ListPerPage:  2,
-		Inlines:      []Inline{InlineFor[adminNote]("Item", "Body")},
+		Inlines:      []Inline{noteInline},
 	})
 	if err == nil {
 		_ = Register[adminNote](Options{
@@ -132,6 +134,9 @@ func newAdmin(t *testing.T) (http.Handler, *http.Cookie, context.Context) {
 		t.Fatal(err)
 	}
 	if _, err := connection.Exec(ctx, `CREATE TABLE custom_form_items (id INTEGER PRIMARY KEY, title TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := connection.Exec(ctx, `CREATE TABLE custom_inline_parents (id INTEGER PRIMARY KEY, title TEXT NOT NULL)`); err != nil {
 		t.Fatal(err)
 	}
 	if err := auth.Install(ctx, connection); err != nil {

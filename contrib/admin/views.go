@@ -352,7 +352,7 @@ func addView(w http.ResponseWriter, r *web.Request) {
 					return err
 				}
 				for _, inline := range admin.Options.Inlines {
-					if inline.editable {
+					if inline.editable && inlineAllowed(ctx, user, inline) {
 						if err := inline.save(ctx, r, id); err != nil {
 							return err
 						}
@@ -420,7 +420,7 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 					return err
 				}
 				for _, inline := range admin.Options.Inlines {
-					if inline.editable {
+					if inline.editable && inlineAllowed(ctx, user, inline) {
 						if err := inline.save(ctx, r, id); err != nil {
 							return err
 						}
@@ -523,7 +523,7 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 	}
 	builder.WriteString(renderedFields)
 	for _, inline := range admin.Options.Inlines {
-		if !inline.editable {
+		if !inline.editable || !inlineAllowed(r.Context(), user, inline) {
 			continue
 		}
 		rendered, err := inline.render(r, parentID)
@@ -538,7 +538,16 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 
 	if objectID != nil {
 		for _, inline := range admin.Options.Inlines {
-			if inline.editable {
+			if inline.editable || !inlineAllowed(r.Context(), user, inline) {
+				continue
+			}
+			if inline.render != nil {
+				rendered, err := inline.render(r, *objectID)
+				if err != nil {
+					web.ServerError(w, r, err)
+					return
+				}
+				builder.WriteString(rendered)
 				continue
 			}
 			rows, err := inline.list(r.Context(), *objectID)
@@ -668,4 +677,18 @@ func toInt64(value any) int64 {
 		return parsed
 	}
 	return 0
+}
+
+func inlineAllowed(ctx context.Context, user *auth.User, inline Inline) bool {
+	if inline.Permission == "" {
+		return true
+	}
+	if user == nil {
+		return false
+	}
+	if user.IsSuperuser {
+		return true
+	}
+	allowed, err := user.HasPerm(ctx, inline.Permission)
+	return err == nil && allowed
 }

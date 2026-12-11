@@ -150,3 +150,33 @@ func TestBulkActionHistoryRollsBack(t *testing.T) {
 		t.Fatalf("bulk action was not rolled back: %d, %v", count, err)
 	}
 }
+
+func TestHistoryDiffValues(t *testing.T) {
+	handler, cookie, ctx := newAdmin(t)
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := "/admin/" + schema.AppLabel + "/" + strings.ToLower(schema.Name) + "/"
+	add := do(handler, http.MethodPost, base+"add/", cookie, url.Values{"Name": {"Alpha"}, "Active": {"on"}})
+	if add.Code != http.StatusFound {
+		t.Fatalf("add = %d", add.Code)
+	}
+	item, err := orm.Objects[adminItem]().Filter("Name", "Alpha").First(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	change := do(handler, http.MethodPost, base+strconv.FormatInt(item.ID, 10)+"/change/", cookie,
+		url.Values{"Name": {"Beta"}, "Active": {"on"}})
+	if change.Code != http.StatusFound {
+		t.Fatalf("change = %d", change.Code)
+	}
+	entries, err := orm.Objects[LogEntry]().Filter("ObjectID", item.ID).OrderBy("-ID").All(ctx)
+	if err != nil || len(entries) == 0 {
+		t.Fatalf("entries = %+v, %v", entries, err)
+	}
+	message := entries[0].ChangeMessage
+	if !strings.Contains(message, `Name (Alpha -> Beta)`) {
+		t.Fatalf("diff = %q", message)
+	}
+}
