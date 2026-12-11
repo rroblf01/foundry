@@ -1,0 +1,183 @@
+package foundry
+
+import (
+	"context"
+	"crypto/tls"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/rroblf01/foundry/conf"
+	"github.com/rroblf01/foundry/internal/cli"
+	"github.com/rroblf01/foundry/web"
+)
+
+// ProductionOptions configures the production HTTP server.
+type ProductionOptions struct {
+	Addr              string
+	CertFile          string
+	KeyFile           string
+	ReadHeaderTimeout time.Duration
+	ReadTimeout       time.Duration
+	WriteTimeout      time.Duration
+	IdleTimeout       time.Duration
+	ShutdownTimeout   time.Duration
+
+	// Listener overrides Addr. It is used by tests and embedding.
+	Listener net.Listener
+}
+
+func (o ProductionOptions) withDefaults() ProductionOptions {
+	if o.Addr == "" {
+		o.Addr = ":8000"
+	}
+	if o.ReadHeaderTimeout <= 0 {
+		o.ReadHeaderTimeout = 5 * time.Second
+	}
+	if o.ReadTimeout <= 0 {
+		o.ReadTimeout = 30 * time.Second
+	}
+	// WriteTimeout stays zero by default so SSE and other streaming
+	// responses are not cut off.
+	if o.IdleTimeout <= 0 {
+		o.IdleTimeout = 120 * time.Second
+	}
+	if o.ShutdownTimeout <= 0 {
+		o.ShutdownTimeout = 10 * time.Second
+	}
+	return o
+}
+
+func init() {
+	cli.Register(cli.Command{
+		Name:    "serve",
+		Usage:   "serve [--addr addr:port] [--tls-cert file --tls-key file]",
+		Summary: "Start the production HTTP or HTTPS server.",
+		Run:     runServe,
+	})
+}
+
+func runServe(ctx context.Context, env *cli.Env, args []string) error {
+	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
+	flags.SetOutput(env.Err)
+	addr := flags.String("addr", ":8000", "listen address")
+	cert := flags.String("tls-cert", "", "TLS certificate file")
+	key := flags.String("tls-key", "", "TLS private key file")
+	readHeader := flags.Duration("read-header-timeout", 5*time.Second, "header read timeout")
+	readTimeout := flags.Duration("read-timeout", 30*time.Second, "request read timeout")
+	writeTimeout := flags.Duration("write-timeout", 0, "response write timeout (0 allows streaming)")
+	idleTimeout := flags.Duration("idle-timeout", 120*time.Second, "keep-alive idle timeout")
+	shutdownTimeout := flags.Duration("shutdown-timeout", 10*time.Second, "graceful shutdown timeout")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	if env.Settings.RootHandler == nil {
+		return errors.New("serve: Settings.RootHandler is not set")
+	}
+	return serveProduction(ctx, env.Settings, ProductionOptions{
+		Addr:              *addr,
+		CertFile:          *cert,
+		KeyFile:           *key,
+		ReadHeaderTimeout: *readHeader,
+		ReadTimeout:       *readTimeout,
+		WriteTimeout:      *writeTimeout,
+		IdleTimeout:       *idleTimeout,
+		ShutdownTimeout:   *shutdownTimeout,
+	}, env.Out)
+}
+
+func serveProduction(ctx context.Context, settings *conf.Settings, options ProductionOptions, out io.Writer) error {
+	options = options.withDefaults()
+	if (options.CertFile == "") != (options.KeyFile == "") {
+		return errors.New("serve: --tls-cert and --tls-key must be used together")
+	}
+	listener := options.Listener
+	if listener == nil {
+		opened, err := net.Listen("tcp", options.Addr)
+		if err != nil {
+			return err
+		}
+		listener = opened
+	}
+	server := newProductionServer(settings, options)
+	if out != nil {
+		scheme := "http"
+		if options.CertFile != "" {
+			scheme = "https"
+		}
+		fmt.Fprintf(out, "Serving at %s://%s/\n", scheme, listener.Addr())
+	}
+	signalCtx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	errCh := make(chan error, 1)
+	go func() {
+		if options.CertFile != "" {
+			errCh <- server.ServeTLS(listener, options.CertFile, options.KeyFile)
+			return
+		}
+		errCh <- server.Serve(listener)
+	}()
+	select {
+	case <-signalCtx.Done():
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), options.ShutdownTimeout)
+		defer cancel()
+		if err := server.Shutdown(shutdownCtx); err != nil {
+			return err
+		}
+		err := <-errCh
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return err
+	case err := <-errCh:
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return err
+	}
+}
+
+func newProductionServer(settings *conf.Settings, options ProductionOptions) *http.Server {
+	return &http.Server{
+		Addr:              options.Addr,
+		Handler:           productionHandler(settings),
+		ReadHeaderTimeout: options.ReadHeaderTimeout,
+		ReadTimeout:       options.ReadTimeout,
+		WriteTimeout:      options.WriteTimeout,
+		IdleTimeout:       options.IdleTimeout,
+		MaxHeaderBytes:    1 << 20,
+		TLSConfig: &tls.Config{
+			MinVersion: tls.VersionTLS12,
+		},
+	}
+}
+
+// productionHandler always mounts static files when StaticRoot is configured,
+// unlike the debug-only static mounting used by runserver.
+func productionHandler(settings *conf.Settings) http.Handler {
+	handler := settings.RootHandler
+	if handler == nil {
+		handler = http.NotFoundHandler()
+	}
+	if settings.StaticRoot != "" {
+		prefix := settings.StaticURL
+		if prefix == "" {
+			prefix = "/static/"
+		}
+		mux := http.NewServeMux()
+		mux.Handle(prefix, &web.StaticServer{Prefix: prefix, Root: settings.StaticRoot})
+		mux.Handle("/", handler)
+		handler = mux
+	}
+	for i := len(settings.Middleware) - 1; i >= 0; i-- {
+		handler = settings.Middleware[i].Process(handler)
+	}
+	return handler
+}

@@ -1,0 +1,224 @@
+package foundry
+
+import (
+	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
+	"io"
+	"math/big"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/rroblf01/foundry/conf"
+)
+
+func TestProductionHandlerServesStaticFiles(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "app.css"), []byte("body{color:red}"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	settings := &conf.Settings{
+		StaticRoot: root,
+		StaticURL:  "/static/",
+		RootHandler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Write([]byte("root"))
+		}),
+	}
+	handler := productionHandler(settings)
+
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/static/app.css", nil))
+	if recorder.Code != http.StatusOK || recorder.Body.String() != "body{color:red}" {
+		t.Fatalf("static = %d %q", recorder.Code, recorder.Body.String())
+	}
+	if contentType := recorder.Header().Get("Content-Type"); !strings.Contains(contentType, "text/css") {
+		t.Errorf("content type = %q", contentType)
+	}
+
+	recorder = httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
+	if recorder.Code != http.StatusOK || recorder.Body.String() != "root" {
+		t.Fatalf("root = %d %q", recorder.Code, recorder.Body.String())
+	}
+}
+
+func TestProductionServerConfiguration(t *testing.T) {
+	server := newProductionServer(&conf.Settings{RootHandler: http.NotFoundHandler()}, ProductionOptions{
+		Addr:              "127.0.0.1:9999",
+		ReadHeaderTimeout: 2 * time.Second,
+		ReadTimeout:       3 * time.Second,
+		WriteTimeout:      4 * time.Second,
+		IdleTimeout:       5 * time.Second,
+	})
+	if server.Addr != "127.0.0.1:9999" || server.ReadHeaderTimeout != 2*time.Second ||
+		server.ReadTimeout != 3*time.Second || server.WriteTimeout != 4*time.Second ||
+		server.IdleTimeout != 5*time.Second {
+		t.Fatalf("server config = %+v", server)
+	}
+	if server.TLSConfig == nil || server.TLSConfig.MinVersion != tls.VersionTLS12 {
+		t.Fatalf("TLS config = %+v", server.TLSConfig)
+	}
+	if server.MaxHeaderBytes != 1<<20 {
+		t.Fatalf("max header bytes = %d", server.MaxHeaderBytes)
+	}
+}
+
+func TestServeRequiresCertificatePair(t *testing.T) {
+	err := serveProduction(context.Background(), &conf.Settings{RootHandler: http.NotFoundHandler()}, ProductionOptions{
+		CertFile: "cert.pem",
+	}, io.Discard)
+	if err == nil {
+		t.Fatal("serve accepted a certificate without a key")
+	}
+}
+
+func TestProductionServerTLSAndShutdown(t *testing.T) {
+	certFile, keyFile := writeTestCertificate(t)
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() {
+		done <- serveProduction(ctx, &conf.Settings{
+			RootHandler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Write([]byte("secure"))
+			}),
+		}, ProductionOptions{
+			Listener: listener, CertFile: certFile, KeyFile: keyFile,
+			ShutdownTimeout: 2 * time.Second,
+		}, io.Discard)
+	}()
+	client := &http.Client{
+		Timeout: 2 * time.Second,
+		Transport: &http.Transport{TLSClientConfig: &tls.Config{
+			InsecureSkipVerify: true,
+		}},
+	}
+	url := "https://" + listener.Addr().String() + "/"
+	var body string
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		response, err := client.Get(url)
+		if err == nil {
+			data, readErr := io.ReadAll(response.Body)
+			response.Body.Close()
+			if readErr != nil {
+				t.Fatal(readErr)
+			}
+			body = string(data)
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("TLS server did not start: %v", err)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if body != "secure" {
+		t.Fatalf("body = %q", body)
+	}
+	cancel()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("shutdown = %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("server did not shut down")
+	}
+}
+
+func writeTestCertificate(t *testing.T) (string, string) {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	template := &x509.Certificate{
+		SerialNumber:          big.NewInt(1),
+		Subject:               pkix.Name{CommonName: "localhost"},
+		NotBefore:             time.Now().Add(-time.Hour),
+		NotAfter:              time.Now().Add(time.Hour),
+		KeyUsage:              x509.KeyUsageDigitalSignature | x509.KeyUsageKeyEncipherment,
+		ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+		BasicConstraintsValid: true,
+		DNSNames:              []string{"localhost"},
+		IPAddresses:           []net.IP{net.ParseIP("127.0.0.1")},
+	}
+	der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keyDER, err := x509.MarshalECPrivateKey(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	certFile := filepath.Join(dir, "cert.pem")
+	keyFile := filepath.Join(dir, "key.pem")
+	if err := os.WriteFile(certFile, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(keyFile, pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: keyDER}), 0600); err != nil {
+		t.Fatal(err)
+	}
+	return certFile, keyFile
+}
+
+func TestProductionServerPlainHTTP(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() {
+		done <- serveProduction(ctx, &conf.Settings{
+			RootHandler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Write([]byte("plain"))
+			}),
+		}, ProductionOptions{Listener: listener, ShutdownTimeout: 2 * time.Second}, io.Discard)
+	}()
+	client := &http.Client{Timeout: 2 * time.Second}
+	url := "http://" + listener.Addr().String() + "/"
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		response, err := client.Get(url)
+		if err == nil {
+			data, readErr := io.ReadAll(response.Body)
+			response.Body.Close()
+			if readErr != nil {
+				t.Fatal(readErr)
+			}
+			if string(data) != "plain" {
+				t.Fatalf("body = %q", data)
+			}
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("server did not start: %v", err)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	cancel()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("shutdown = %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("server did not shut down")
+	}
+}
