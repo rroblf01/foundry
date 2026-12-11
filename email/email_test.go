@@ -3,6 +3,7 @@ package email
 import (
 	"bytes"
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -196,4 +197,76 @@ func firstLine(text, prefix string) string {
 		}
 	}
 	return ""
+}
+
+func TestMessageAttachments(t *testing.T) {
+	message := &Message{
+		From:    "sender@example.com",
+		To:      []string{"one@example.com"},
+		Subject: "Attachment",
+		Text:    "body",
+		Attachments: []Attachment{
+			{Filename: "report.txt", ContentType: "text/plain", Data: []byte("hello attachment")},
+			{Filename: "data.bin", Data: []byte{0x00, 0x01, 0x02}},
+		},
+	}
+	encoded, err := message.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(encoded)
+	for _, want := range []string{
+		"multipart/mixed",
+		"filename=report.txt",
+		"filename=data.bin",
+		"application/octet-stream",
+		"Content-Transfer-Encoding: base64",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("encoded message missing %q:\n%s", want, text)
+		}
+	}
+	if !strings.Contains(text, "aGVsbG8gYXR0YWNobWVudA==") {
+		t.Errorf("attachment data not base64 encoded:\n%s", text)
+	}
+	if !strings.Contains(text, "body") {
+		t.Errorf("body missing:\n%s", text)
+	}
+	if err := (&Message{From: "a@example.com", To: []string{"b@example.com"}, Text: "x",
+		Attachments: []Attachment{{Filename: "bad\r\nname"}}}).Validate(); err == nil {
+		t.Error("invalid attachment filename accepted")
+	}
+}
+
+type failingBackend struct{ err error }
+
+func (b failingBackend) Send(context.Context, *Message) error { return b.err }
+
+func TestSendFailSilently(t *testing.T) {
+	previous := DefaultBackend
+	t.Cleanup(func() { SetBackend(previous) })
+	SetBackend(failingBackend{err: errors.New("smtp down")})
+	message := &Message{From: "a@example.com", To: []string{"b@example.com"}, Text: "x"}
+	if err := Send(context.Background(), message); err == nil {
+		t.Fatal("delivery error was not returned")
+	}
+	if err := SendWithOptions(context.Background(), message, SendOptions{FailSilently: true}); err != nil {
+		t.Fatalf("explicit FailSilently = %v", err)
+	}
+	if err := SendMailWithOptions(context.Background(), "subject", "text", "a@example.com", SendOptions{FailSilently: true}, "b@example.com"); err != nil {
+		t.Fatalf("SendMailWithOptions = %v", err)
+	}
+	settings := conf.Settings{
+		SecretKey: strings.Repeat("k", 32), Debug: true,
+		Databases:         map[string]conf.Database{"default": {Engine: conf.EngineSQLite, Name: ":memory:"}},
+		EmailFailSilently: true,
+	}
+	if err := conf.Configure(settings); err != nil {
+		t.Fatal(err)
+	}
+	settings.EmailFailSilently = false
+	t.Cleanup(func() { _ = conf.Configure(settings) })
+	if err := Send(context.Background(), message); err != nil {
+		t.Fatalf("settings FailSilently = %v", err)
+	}
 }

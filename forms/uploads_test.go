@@ -58,10 +58,12 @@ func multipartRequest(t *testing.T, fields map[string]string, uploads map[string
 	return request
 }
 
-func pngBytes(t *testing.T) []byte {
+func pngBytes(t *testing.T) []byte { return pngBytesSize(t, 1, 1) }
+
+func pngBytesSize(t *testing.T, width, height int) []byte {
 	t.Helper()
 	var buffer bytes.Buffer
-	picture := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	picture := image.NewRGBA(image.Rect(0, 0, width, height))
 	picture.Set(0, 0, color.RGBA{G: 255, A: 255})
 	if err := png.Encode(&buffer, picture); err != nil {
 		t.Fatal(err)
@@ -370,5 +372,86 @@ func TestModelFormSetSave(t *testing.T) {
 	})
 	if _, err := invalid.Save(ctx); err == nil {
 		t.Fatal("invalid model formset saved")
+	}
+}
+
+type validatedUploadItem struct {
+	orm.Model
+	Title      string `foundry:"CharField,max_length=100"`
+	Attachment string `foundry:"FileField,max_length=200,upload_to=docs,extensions=txt|md,max_size=10"`
+	Picture    string `foundry:"ImageField,max_length=200,upload_to=images,min_width=1,min_height=1,max_width=2,max_height=2"`
+}
+
+func (validatedUploadItem) Meta() orm.Meta { return orm.Meta{TableName: "validated_upload_items"} }
+
+func init() { _ = orm.TryRegister[validatedUploadItem]() }
+
+func TestUploadValidationAndPerFieldUploadTo(t *testing.T) {
+	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "validated_uploads.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	restore := orm.SetDatabase(connection)
+	defer restore()
+	ctx := context.Background()
+	if _, err := connection.Exec(ctx, `CREATE TABLE validated_upload_items (
+		id INTEGER PRIMARY KEY, title TEXT NOT NULL, attachment TEXT NOT NULL, picture TEXT NOT NULL
+	)`); err != nil {
+		t.Fatal(err)
+	}
+	form := func() *ModelForm[validatedUploadItem] {
+		f, err := NewModelForm[validatedUploadItem]()
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.Storage = files.NewInMemoryStorage()
+		return f
+	}
+
+	badExtension := form()
+	if err := badExtension.BindRequest(multipartRequest(t, map[string]string{"Title": "bad"},
+		map[string]uploadFile{"Attachment": {name: "report.pdf", content: []byte("x")}})); err != nil {
+		t.Fatal(err)
+	}
+	if badExtension.IsValid() || len(badExtension.Errors()["Attachment"]) == 0 {
+		t.Fatalf("bad extension accepted: %v", badExtension.Errors())
+	}
+	tooLarge := form()
+	if err := tooLarge.BindRequest(multipartRequest(t, map[string]string{"Title": "large"},
+		map[string]uploadFile{"Attachment": {name: "report.txt", content: []byte("12345678901")}})); err != nil {
+		t.Fatal(err)
+	}
+	if tooLarge.IsValid() {
+		t.Fatal("oversized file accepted")
+	}
+	badDimensions := form()
+	if err := badDimensions.BindRequest(multipartRequest(t, map[string]string{"Title": "image"},
+		map[string]uploadFile{
+			"Attachment": {name: "report.txt", content: []byte("ok")},
+			"Picture":    {name: "pic.png", content: pngBytesSize(t, 3, 3)},
+		})); err != nil {
+		t.Fatal(err)
+	}
+	if badDimensions.IsValid() {
+		t.Fatal("oversized image dimensions accepted")
+	}
+	badImage := form()
+	if err := badImage.BindRequest(multipartRequest(t, map[string]string{"Title": "image"},
+		map[string]uploadFile{
+			"Attachment": {name: "report.txt", content: []byte("ok")},
+			"Picture":    {name: "pic.png", content: pngBytes(t)},
+		})); err != nil {
+		t.Fatal(err)
+	}
+	if !badImage.IsValid() {
+		t.Fatalf("valid upload rejected: %v", badImage.Errors())
+	}
+	item := validatedUploadItem{}
+	if err := badImage.Save(ctx, &item); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(item.Attachment, "docs/report") || !strings.HasPrefix(item.Picture, "images/pic") {
+		t.Fatalf("upload paths = %q / %q", item.Attachment, item.Picture)
 	}
 }

@@ -243,6 +243,9 @@ type Settings struct {
 	// DefaultFromEmail is the sender used when a message has no From address.
 	DefaultFromEmail string
 
+	// EmailFailSilently suppresses email delivery errors.
+	EmailFailSilently bool
+
 	// AuthenticationBackends lists registered backend names, tried in order.
 	// An empty list selects foundry.auth.ModelBackend.
 	AuthenticationBackends []string

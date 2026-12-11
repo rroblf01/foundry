@@ -80,6 +80,13 @@ type fieldOptions struct {
 	onDelete       string
 	relatedName    string
 	through        string
+	uploadTo       string
+	extensions     []string
+	maxSize        int64
+	minWidth       int
+	minHeight      int
+	maxWidth       int
+	maxHeight      int
 }
 
 func parseTag(tag string) (fieldOptions, error) {
@@ -224,6 +231,46 @@ func parseTag(tag string) (fieldOptions, error) {
 				return opts, errs.ImproperlyConfigured("through needs a model name")
 			}
 			opts.through = value
+		case "upload_to":
+			if !hasValue || value == "" {
+				return opts, errs.ImproperlyConfigured("upload_to needs a value")
+			}
+			opts.uploadTo = value
+		case "extensions":
+			if !hasValue || value == "" {
+				return opts, errs.ImproperlyConfigured("extensions needs a value")
+			}
+			for _, extension := range strings.Split(value, "|") {
+				extension = strings.TrimSpace(extension)
+				if extension == "" {
+					continue
+				}
+				if !strings.HasPrefix(extension, ".") {
+					extension = "." + extension
+				}
+				opts.extensions = append(opts.extensions, strings.ToLower(extension))
+			}
+		case "max_size":
+			n, err := strconv.ParseInt(value, 10, 64)
+			if err != nil || n < 1 {
+				return opts, errs.ImproperlyConfigured("invalid max_size %q", value)
+			}
+			opts.maxSize = n
+		case "min_width", "min_height", "max_width", "max_height":
+			n, err := strconv.Atoi(value)
+			if err != nil || n < 1 {
+				return opts, errs.ImproperlyConfigured("invalid %s %q", key, value)
+			}
+			switch key {
+			case "min_width":
+				opts.minWidth = n
+			case "min_height":
+				opts.minHeight = n
+			case "max_width":
+				opts.maxWidth = n
+			case "max_height":
+				opts.maxHeight = n
+			}
 		default:
 			return opts, errs.ImproperlyConfigured("unknown tag option %q", key)
 		}

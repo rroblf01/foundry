@@ -157,8 +157,18 @@ func formFieldFor(schema orm.SchemaField) *Field {
 		field = IP(name, options...)
 	case "FileField":
 		field = File(name, options...)
+		field.UploadTo = schema.UploadTo
+		field.AllowedExtensions = append([]string(nil), schema.Extensions...)
+		field.MaxFileSize = schema.MaxFileSize
 	case "ImageField":
 		field = Image(name, options...)
+		field.UploadTo = schema.UploadTo
+		field.AllowedExtensions = append([]string(nil), schema.Extensions...)
+		field.MaxFileSize = schema.MaxFileSize
+		field.MinWidth = schema.MinWidth
+		field.MinHeight = schema.MinHeight
+		field.MaxWidth = schema.MaxWidth
+		field.MaxHeight = schema.MaxHeight
 	case "FilePathField":
 		field = Char(name, options...)
 	default:
@@ -219,7 +229,11 @@ func (f *ModelForm[T]) Save(ctx context.Context, model *T) error {
 			if storage == nil {
 				return fmt.Errorf("forms: no file storage configured for %s", name)
 			}
-			stored, err := uploaded.Save(storage, path.Join(f.UploadTo, uploaded.Filename))
+			prefix := f.UploadTo
+			if formField := f.field(name); formField != nil && formField.UploadTo != "" {
+				prefix = formField.UploadTo
+			}
+			stored, err := uploaded.Save(storage, path.Join(prefix, uploaded.Filename))
 			if err != nil {
 				return fmt.Errorf("forms: save %s: %w", name, err)
 			}

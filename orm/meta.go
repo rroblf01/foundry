@@ -136,6 +136,13 @@ type Field struct {
 	UniqueForMonth string
 	UniqueForYear  string
 	Validators     []Validator
+	UploadTo       string
+	Extensions     []string
+	MaxFileSize    int64
+	MinWidth       int
+	MinHeight      int
+	MaxWidth       int
+	MaxHeight      int
 
 	// Relation is empty for scalar columns, or ForeignKey, OneToOne or
 	// ManyToMany.
@@ -466,6 +473,13 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 				UniqueForDate:  opts.uniqueForDate,
 				UniqueForMonth: opts.uniqueForMonth,
 				UniqueForYear:  opts.uniqueForYear,
+				UploadTo:       opts.uploadTo,
+				Extensions:     append([]string(nil), opts.extensions...),
+				MaxFileSize:    opts.maxSize,
+				MinWidth:       opts.minWidth,
+				MinHeight:      opts.minHeight,
+				MaxWidth:       opts.maxWidth,
+				MaxHeight:      opts.maxHeight,
 			}
 			if field.Column == "" {
 				field.Column = snakeCase(structField.Name) + "_id"
@@ -508,6 +522,13 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 				UniqueForDate:  opts.uniqueForDate,
 				UniqueForMonth: opts.uniqueForMonth,
 				UniqueForYear:  opts.uniqueForYear,
+				UploadTo:       opts.uploadTo,
+				Extensions:     append([]string(nil), opts.extensions...),
+				MaxFileSize:    opts.maxSize,
+				MinWidth:       opts.minWidth,
+				MinHeight:      opts.minHeight,
+				MaxWidth:       opts.maxWidth,
+				MaxHeight:      opts.maxHeight,
 			}
 			if field.Column == "" {
 				field.Column = snakeCase(structField.Name)
@@ -589,6 +610,13 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 			UniqueForDate:  opts.uniqueForDate,
 			UniqueForMonth: opts.uniqueForMonth,
 			UniqueForYear:  opts.uniqueForYear,
+			UploadTo:       opts.uploadTo,
+			Extensions:     append([]string(nil), opts.extensions...),
+			MaxFileSize:    opts.maxSize,
+			MinWidth:       opts.minWidth,
+			MinHeight:      opts.minHeight,
+			MaxWidth:       opts.maxWidth,
+			MaxHeight:      opts.maxHeight,
 		}
 		if field.Column == "" {
 			field.Column = snakeCase(structField.Name)

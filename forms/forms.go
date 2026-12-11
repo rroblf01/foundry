@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"reflect"
 	"sort"
 	"strconv"
@@ -78,6 +79,18 @@ type Field struct {
 
 	// Validators run after the field has been cleaned.
 	Validators []Validator
+
+	// UploadTo overrides ModelForm.UploadTo for this field.
+	UploadTo string
+	// AllowedExtensions limits file names, e.g. []string{".png", ".jpg"}.
+	AllowedExtensions []string
+	// MaxFileSize limits uploads in bytes. Zero is unlimited.
+	MaxFileSize int64
+	// Image dimension bounds. Zero disables the corresponding check.
+	MinWidth  int
+	MinHeight int
+	MaxWidth  int
+	MaxHeight int
 }
 
 // Media lists stylesheet and script URLs used by widgets.
@@ -264,8 +277,31 @@ func (f *Field) cleanWithContext(ctx context.Context, raw []string, uploads ...*
 			return nil, ""
 		}
 		file := uploaded
-		if f.Type == TypeImage && !files.IsImage(file.Bytes()) {
-			return nil, "Upload a valid image. The file you uploaded was either not an image or a corrupted image."
+		if f.MaxFileSize > 0 && file.Size > f.MaxFileSize {
+			return nil, "File is too large."
+		}
+		if len(f.AllowedExtensions) > 0 {
+			extension := strings.ToLower(filepath.Ext(file.Filename))
+			allowed := false
+			for _, candidate := range f.AllowedExtensions {
+				if extension == strings.ToLower(candidate) {
+					allowed = true
+					break
+				}
+			}
+			if !allowed {
+				return nil, "File type is not allowed."
+			}
+		}
+		if f.Type == TypeImage {
+			width, height, _, err := files.ImageDimensions(file.Bytes())
+			if err != nil {
+				return nil, "Upload a valid image. The file you uploaded was either not an image or a corrupted image."
+			}
+			if (f.MinWidth > 0 && width < f.MinWidth) || (f.MinHeight > 0 && height < f.MinHeight) ||
+				(f.MaxWidth > 0 && width > f.MaxWidth) || (f.MaxHeight > 0 && height > f.MaxHeight) {
+				return nil, "Image dimensions are not allowed."
+			}
 		}
 		return file, ""
 	case TypeChar, TypeText, TypePassword, TypeChoice:

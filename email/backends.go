@@ -96,8 +96,22 @@ type SMTPBackend struct {
 
 // Send implements Backend.
 func (b *SMTPBackend) Send(ctx context.Context, message *Message) error {
+	return b.SendMessages(ctx, []*Message{message})
+}
+
+// BatchBackend delivers several messages over one backend session.
+type BatchBackend interface {
+	SendMessages(ctx context.Context, messages []*Message) error
+}
+
+// SendMessages delivers messages over a single SMTP connection, reusing the
+// greeting, TLS handshake and authentication.
+func (b *SMTPBackend) SendMessages(ctx context.Context, messages []*Message) error {
 	if strings.TrimSpace(b.Host) == "" {
 		return errors.New("email: SMTP host is required")
+	}
+	if len(messages) == 0 {
+		return nil
 	}
 	port := b.Port
 	if port == 0 {
@@ -150,6 +164,21 @@ func (b *SMTPBackend) Send(ctx context.Context, message *Message) error {
 			return fmt.Errorf("email: SMTP auth: %w", err)
 		}
 	}
+	for _, message := range messages {
+		if message == nil {
+			return errors.New("email: message is nil")
+		}
+		if err := sendSMTPMessage(client, message); err != nil {
+			return err
+		}
+	}
+	if err := client.Quit(); err != nil {
+		return fmt.Errorf("email: QUIT: %w", err)
+	}
+	return nil
+}
+
+func sendSMTPMessage(client *smtp.Client, message *Message) error {
 	sender, err := message.Sender()
 	if err != nil {
 		return err
@@ -182,9 +211,6 @@ func (b *SMTPBackend) Send(ctx context.Context, message *Message) error {
 	if err := writer.Close(); err != nil {
 		return fmt.Errorf("email: finish message: %w", err)
 	}
-	if err := client.Quit(); err != nil {
-		return fmt.Errorf("email: QUIT: %w", err)
-	}
 	return nil
 }
 
@@ -198,11 +224,37 @@ func SetBackend(backend Backend) {
 	DefaultBackend = backend
 }
 
+// SendOptions controls delivery behaviour.
+type SendOptions struct {
+	// FailSilently suppresses delivery errors.
+	FailSilently bool
+}
+
+// SendWithOptions is Send with explicit delivery options.
+func SendWithOptions(ctx context.Context, message *Message, options SendOptions) error {
+	err := Send(ctx, message)
+	if err != nil && options.FailSilently {
+		return nil
+	}
+	return err
+}
+
+// SendMailWithOptions is SendMail with explicit delivery options.
+func SendMailWithOptions(ctx context.Context, subject, text, from string, options SendOptions, to ...string) error {
+	return SendWithOptions(ctx, &Message{From: from, To: append([]string(nil), to...), Subject: subject, Text: text}, options)
+}
+
 // Send delivers message through DefaultBackend, filling in DefaultFromEmail
 // and a default subject when needed.
 func Send(ctx context.Context, message *Message) error {
-	if message == nil {
-		return errors.New("email: message is nil")
+	return SendMany(ctx, []*Message{message})
+}
+
+// SendMany delivers messages through DefaultBackend. Batch-capable backends
+// receive them in one session (SMTP reuses one connection).
+func SendMany(ctx context.Context, messages []*Message) error {
+	if len(messages) == 0 {
+		return nil
 	}
 	backend := DefaultBackend
 	if backend == nil {
@@ -212,14 +264,37 @@ func Send(ctx context.Context, message *Message) error {
 		}
 		backend = active
 	}
-	prepared := cloneMessage(message)
-	if strings.TrimSpace(prepared.From) == "" {
-		prepared.From = DefaultFrom()
+	prepared := make([]*Message, 0, len(messages))
+	for _, message := range messages {
+		if message == nil {
+			return errors.New("email: message is nil")
+		}
+		clone := cloneMessage(message)
+		if strings.TrimSpace(clone.From) == "" {
+			clone.From = DefaultFrom()
+		}
+		if strings.TrimSpace(clone.Subject) == "" {
+			clone.Subject = "(no subject)"
+		}
+		prepared = append(prepared, clone)
 	}
-	if strings.TrimSpace(prepared.Subject) == "" {
-		prepared.Subject = "(no subject)"
+	var err error
+	if batch, ok := backend.(BatchBackend); ok {
+		err = batch.SendMessages(ctx, prepared)
+	} else {
+		for _, message := range prepared {
+			if sendErr := backend.Send(ctx, message); sendErr != nil {
+				err = sendErr
+				break
+			}
+		}
 	}
-	return backend.Send(ctx, prepared)
+	if err != nil {
+		if settings, ok := conf.Lookup(); ok && settings.EmailFailSilently {
+			return nil
+		}
+	}
+	return err
 }
 
 // DefaultFrom returns the configured default sender, falling back to
@@ -288,6 +363,15 @@ func cloneMessage(message *Message) *Message {
 		clone.Headers = make(map[string]string, len(message.Headers))
 		for key, value := range message.Headers {
 			clone.Headers[key] = value
+		}
+	}
+	if len(message.Attachments) > 0 {
+		clone.Attachments = make([]Attachment, len(message.Attachments))
+		for i, attachment := range message.Attachments {
+			clone.Attachments[i] = Attachment{
+				Filename: attachment.Filename, ContentType: attachment.ContentType,
+				Data: append([]byte(nil), attachment.Data...),
+			}
 		}
 	}
 	return &clone

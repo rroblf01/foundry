@@ -31,6 +31,13 @@ type SchemaField struct {
 	UniqueForDate  string
 	UniqueForMonth string
 	UniqueForYear  string
+	UploadTo       string
+	Extensions     []string
+	MaxFileSize    int64
+	MinWidth       int
+	MinHeight      int
+	MaxWidth       int
+	MaxHeight      int
 
 	// TargetTable and TargetColumn describe a foreign key's target.
 	TargetTable  string
@@ -189,6 +196,13 @@ func schemaFieldFromWithPK(field *Field, composite bool) SchemaField {
 		UniqueForDate:  field.UniqueForDate,
 		UniqueForMonth: field.UniqueForMonth,
 		UniqueForYear:  field.UniqueForYear,
+		UploadTo:       field.UploadTo,
+		Extensions:     append([]string(nil), field.Extensions...),
+		MaxFileSize:    field.MaxFileSize,
+		MinWidth:       field.MinWidth,
+		MinHeight:      field.MinHeight,
+		MaxWidth:       field.MaxWidth,
+		MaxHeight:      field.MaxHeight,
 	}
 	if (field.Relation == ForeignKey || field.Relation == OneToOne) && field.Target != nil {
 		out.OnDelete = field.OnDelete

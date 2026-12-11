@@ -120,3 +120,36 @@ func serveFakeSMTP(connection net.Conn, messages chan<- string) {
 		}
 	}
 }
+
+func TestSMTPBackendReusesConnection(t *testing.T) {
+	host, port, messages := startFakeSMTP(t)
+	backend := &SMTPBackend{Host: host, Port: port, Timeout: 5 * time.Second}
+	collected := make(chan []string, 1)
+	go func() {
+		var received []string
+		for i := 0; i < 2; i++ {
+			select {
+			case raw := <-messages:
+				received = append(received, raw)
+			case <-time.After(5 * time.Second):
+				collected <- received
+				return
+			}
+		}
+		collected <- received
+	}()
+	err := backend.SendMessages(context.Background(), []*Message{
+		{From: "sender@example.com", To: []string{"one@example.com"}, Subject: "first", Text: "one"},
+		{From: "sender@example.com", To: []string{"two@example.com"}, Subject: "second", Text: "two"},
+	})
+	if err != nil {
+		t.Fatalf("send messages: %v", err)
+	}
+	received := <-collected
+	if len(received) != 2 {
+		t.Fatalf("received %d messages", len(received))
+	}
+	if !strings.Contains(received[0], "Subject: first") || !strings.Contains(received[1], "Subject: second") {
+		t.Fatalf("unexpected messages: %#v", received)
+	}
+}

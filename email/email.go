@@ -4,6 +4,7 @@ package email
 
 import (
 	"bytes"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"mime"
@@ -19,16 +20,24 @@ import (
 // DefaultFromEmail is used when a message does not set From.
 var DefaultFromEmail = "webmaster@localhost"
 
+// Attachment is one file attached to a message.
+type Attachment struct {
+	Filename    string
+	ContentType string
+	Data        []byte
+}
+
 // Message is an outgoing email.
 type Message struct {
-	From    string
-	To      []string
-	Cc      []string
-	Bcc     []string
-	Subject string
-	Text    string
-	HTML    string
-	Headers map[string]string
+	From        string
+	To          []string
+	Cc          []string
+	Bcc         []string
+	Subject     string
+	Text        string
+	HTML        string
+	Headers     map[string]string
+	Attachments []Attachment
 }
 
 // Validate checks that the message has a sender and at least one recipient.
@@ -51,6 +60,13 @@ func (m *Message) Validate() error {
 	for header, value := range m.Headers {
 		if strings.ContainsAny(header, "\r\n:") || strings.ContainsAny(value, "\r\n") {
 			return fmt.Errorf("email: invalid header %q", header)
+		}
+	}
+	for _, attachment := range m.Attachments {
+		if strings.TrimSpace(attachment.Filename) == "" ||
+			strings.ContainsAny(attachment.Filename, "\r\n") ||
+			strings.ContainsAny(attachment.ContentType, "\r\n") {
+			return errors.New("email: invalid attachment")
 		}
 	}
 	return nil
@@ -118,25 +134,59 @@ func (m *Message) Encode() ([]byte, error) {
 		writeHeader(&buffer, header, m.Headers[header])
 	}
 
-	switch {
-	case m.Text != "" && m.HTML != "":
-		if err := writeAlternative(&buffer, m.Text, m.HTML); err != nil {
+	if len(m.Attachments) == 0 {
+		switch {
+		case m.Text != "" && m.HTML != "":
+			if err := writeAlternative(&buffer, m.Text, m.HTML); err != nil {
+				return nil, err
+			}
+		case m.HTML != "":
+			writeHeader(&buffer, "Content-Type", `text/html; charset="utf-8"`)
+			writeHeader(&buffer, "Content-Transfer-Encoding", "quoted-printable")
+			buffer.WriteString("\r\n")
+			if err := writeQuotedPrintable(&buffer, m.HTML); err != nil {
+				return nil, err
+			}
+		default:
+			writeHeader(&buffer, "Content-Type", `text/plain; charset="utf-8"`)
+			writeHeader(&buffer, "Content-Transfer-Encoding", "quoted-printable")
+			buffer.WriteString("\r\n")
+			if err := writeQuotedPrintable(&buffer, m.Text); err != nil {
+				return nil, err
+			}
+		}
+		return buffer.Bytes(), nil
+	}
+
+	writer := multipart.NewWriter(&buffer)
+	writeHeader(&buffer, "Content-Type", `multipart/mixed; boundary="`+writer.Boundary()+`"`)
+	buffer.WriteString("\r\n")
+	if err := writeBodyPart(writer, m); err != nil {
+		return nil, err
+	}
+	for _, attachment := range m.Attachments {
+		contentType := attachment.ContentType
+		if contentType == "" {
+			contentType = "application/octet-stream"
+		}
+		header := textproto.MIMEHeader{}
+		header.Set("Content-Type", mime.FormatMediaType(contentType, map[string]string{"name": attachment.Filename}))
+		header.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": attachment.Filename}))
+		header.Set("Content-Transfer-Encoding", "base64")
+		part, err := writer.CreatePart(header)
+		if err != nil {
 			return nil, err
 		}
-	case m.HTML != "":
-		writeHeader(&buffer, "Content-Type", `text/html; charset="utf-8"`)
-		writeHeader(&buffer, "Content-Transfer-Encoding", "quoted-printable")
-		buffer.WriteString("\r\n")
-		if err := writeQuotedPrintable(&buffer, m.HTML); err != nil {
+		encoder := base64.NewEncoder(base64.StdEncoding, part)
+		if _, err := encoder.Write(attachment.Data); err != nil {
 			return nil, err
 		}
-	default:
-		writeHeader(&buffer, "Content-Type", `text/plain; charset="utf-8"`)
-		writeHeader(&buffer, "Content-Transfer-Encoding", "quoted-printable")
-		buffer.WriteString("\r\n")
-		if err := writeQuotedPrintable(&buffer, m.Text); err != nil {
+		if err := encoder.Close(); err != nil {
 			return nil, err
 		}
+	}
+	if err := writer.Close(); err != nil {
+		return nil, err
 	}
 	return buffer.Bytes(), nil
 }
@@ -148,6 +198,44 @@ func (m *Message) Sender() (string, error) {
 		return "", fmt.Errorf("email: invalid From address: %w", err)
 	}
 	return address.Address, nil
+}
+
+func writeBodyPart(writer *multipart.Writer, message *Message) error {
+	if message.Text != "" && message.HTML != "" {
+		var body bytes.Buffer
+		nested := multipart.NewWriter(&body)
+		header := textproto.MIMEHeader{}
+		header.Set("Content-Type", `multipart/alternative; boundary="`+nested.Boundary()+`"`)
+		part, err := writer.CreatePart(header)
+		if err != nil {
+			return err
+		}
+		if err := writePart(nested, `text/plain; charset="utf-8"`, message.Text); err != nil {
+			return err
+		}
+		if err := writePart(nested, `text/html; charset="utf-8"`, message.HTML); err != nil {
+			return err
+		}
+		if err := nested.Close(); err != nil {
+			return err
+		}
+		_, err = part.Write(body.Bytes())
+		return err
+	}
+	contentType := `text/plain; charset="utf-8"`
+	body := message.Text
+	if message.HTML != "" {
+		contentType = `text/html; charset="utf-8"`
+		body = message.HTML
+	}
+	header := textproto.MIMEHeader{}
+	header.Set("Content-Type", contentType)
+	header.Set("Content-Transfer-Encoding", "quoted-printable")
+	part, err := writer.CreatePart(header)
+	if err != nil {
+		return err
+	}
+	return writeQuotedPrintable(part, body)
 }
 
 func writeAlternative(buffer *bytes.Buffer, text, html string) error {
