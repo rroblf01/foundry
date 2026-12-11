@@ -371,6 +371,31 @@ func (s *DBStore) Delete(ctx context.Context, key string) error {
 	return err
 }
 
+// DeleteExpired removes sessions whose expiry is in the past and returns the
+// number of deleted rows.
+func (s *DBStore) DeleteExpired(ctx context.Context) (int64, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	restore := orm.SetDatabase(s.conn)
+	defer restore()
+	records, err := orm.Objects[sessionRecord]().All(ctx)
+	if err != nil {
+		return 0, err
+	}
+	now := time.Now()
+	var deleted int64
+	for _, record := range records {
+		if record.Expires.IsZero() || !record.Expires.Before(now) {
+			continue
+		}
+		if _, err := orm.Objects[sessionRecord]().Filter("ID", record.ID).Delete(ctx); err != nil {
+			return deleted, err
+		}
+		deleted++
+	}
+	return deleted, nil
+}
+
 // DeleteUserSessions deletes every stored session belonging to userID. It is
 // used by authentication after password changes and resets.
 func (s *DBStore) DeleteUserSessions(ctx context.Context, userID string) error {

@@ -3,10 +3,12 @@ package auth
 import (
 	"bufio"
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"strings"
 
+	"github.com/rroblf01/foundry/errs"
 	"github.com/rroblf01/foundry/internal/cli"
 	"github.com/rroblf01/foundry/orm"
 )
@@ -17,6 +19,12 @@ func init() {
 		Usage:   "createsuperuser [--username name] [--email address] [--password secret]",
 		Summary: "Create an admin user with superuser permissions.",
 		Run:     runCreateSuperuser,
+	})
+	cli.Register(cli.Command{
+		Name:    "changepassword",
+		Usage:   "changepassword [username] [--password secret]",
+		Summary: "Change a user's password.",
+		Run:     runChangePassword,
 	})
 }
 
@@ -72,6 +80,69 @@ func runCreateSuperuser(ctx context.Context, env *cli.Env, args []string) error 
 		return err
 	}
 	fmt.Fprintf(env.Out, "Superuser %s created.\n", user.Username)
+	return nil
+}
+
+func runChangePassword(ctx context.Context, env *cli.Env, args []string) error {
+	flags := flag.NewFlagSet("changepassword", flag.ContinueOnError)
+	flags.SetOutput(env.Err)
+	password := flags.String("password", "", "new password")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	username := ""
+	passwordValue := *password
+	for index, arg := range flags.Args() {
+		switch {
+		case strings.HasPrefix(arg, "--password="):
+			passwordValue = strings.TrimPrefix(arg, "--password=")
+		case arg == "--password" && index+1 < len(flags.Args()):
+			passwordValue = flags.Args()[index+1]
+		case !strings.HasPrefix(arg, "-") && username == "":
+			username = strings.TrimSpace(arg)
+		}
+	}
+	if env.In == nil {
+		return fmt.Errorf("changepassword: standard input is not available")
+	}
+	reader := bufio.NewReader(env.In)
+	if username == "" {
+		answer, err := prompt(reader, env, "Username: ")
+		if err != nil {
+			return err
+		}
+		username = answer
+	}
+	if username == "" {
+		return fmt.Errorf("changepassword: username is required")
+	}
+	if passwordValue == "" {
+		answer, err := prompt(reader, env, "New password: ")
+		if err != nil {
+			return err
+		}
+		passwordValue = answer
+	}
+	user, err := orm.Objects[User]().Filter("Username", username).First(ctx)
+	if err != nil {
+		if errors.Is(err, errs.ErrDoesNotExist) {
+			return fmt.Errorf("changepassword: user %q does not exist", username)
+		}
+		return err
+	}
+	if err := ValidatePassword(passwordValue, user); err != nil {
+		return err
+	}
+	if err := user.SetPassword(passwordValue); err != nil {
+		return err
+	}
+	if err := orm.Save(ctx, user); err != nil {
+		return err
+	}
+	if err := invalidateUserSessions(ctx, user.ID); err != nil {
+		return err
+	}
+	fmt.Fprintf(env.Out, "Password changed for %s.\n", username)
 	return nil
 }
 

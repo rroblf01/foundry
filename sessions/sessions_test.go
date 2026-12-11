@@ -236,3 +236,34 @@ func TestDBStoreDeleteUserSessionsPostgres(t *testing.T) {
 	}
 	assertUserSessionsDeleted(t, store, ctx)
 }
+
+func TestDBStoreDeleteExpired(t *testing.T) {
+	ctx := context.Background()
+	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "expired.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	store, err := NewDBStore(ctx, connection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.MaxAge = -time.Hour
+	if err := store.Save(ctx, "expired", map[string]any{"a": 1}); err != nil {
+		t.Fatal(err)
+	}
+	store.MaxAge = time.Hour
+	if err := store.Save(ctx, "valid", map[string]any{"a": 2}); err != nil {
+		t.Fatal(err)
+	}
+	count, err := store.DeleteExpired(ctx)
+	if err != nil || count != 1 {
+		t.Fatalf("deleted = %d, %v", count, err)
+	}
+	if _, found, err := store.Load(ctx, "expired"); err != nil || found {
+		t.Fatalf("expired survived: %v, %v", found, err)
+	}
+	if _, found, err := store.Load(ctx, "valid"); err != nil || !found {
+		t.Fatalf("valid removed: %v, %v", found, err)
+	}
+}

@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 	"net/http/httptest"
@@ -8,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/rroblf01/foundry/conf"
+	"github.com/rroblf01/foundry/internal/cli"
 	"github.com/rroblf01/foundry/orm"
 	"github.com/rroblf01/foundry/sessions"
 	"github.com/rroblf01/foundry/web"
@@ -216,5 +219,34 @@ func TestBackendSessionNameUsesRegistry(t *testing.T) {
 	loaded, err := LoadUser(ctx, backend, user.ID)
 	if err != nil || loaded == nil || loaded.Username != "plain" {
 		t.Fatalf("LoadUser = %+v, %v", loaded, err)
+	}
+}
+
+func TestChangePasswordCommand(t *testing.T) {
+	_, ctx := setup(t)
+	user, err := CreateUser(ctx, "cli-user", "", "OldPass123!")
+	if err != nil {
+		t.Fatal(err)
+	}
+	command, ok := cli.Lookup("changepassword")
+	if !ok {
+		t.Fatal("changepassword is not registered")
+	}
+	var out bytes.Buffer
+	env := &cli.Env{Settings: &conf.Settings{}, In: strings.NewReader(""), Out: &out, Err: &out}
+	if err := command.Run(ctx, env, []string{"cli-user", "--password=NewPass456!"}); err != nil {
+		t.Fatalf("changepassword: %v", err)
+	}
+	if err := user.RefreshFromDB(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if !user.CheckPassword("NewPass456!") {
+		t.Fatal("password was not changed")
+	}
+	if err := command.Run(ctx, env, []string{"cli-user", "--password=short"}); err == nil {
+		t.Fatal("weak password accepted")
+	}
+	if err := command.Run(ctx, env, []string{"missing", "--password=NewPass456!"}); err == nil {
+		t.Fatal("missing user accepted")
 	}
 }
