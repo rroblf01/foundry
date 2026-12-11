@@ -188,3 +188,56 @@ func historyView(w http.ResponseWriter, r *web.Request) {
 		html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), id)
 	page(w, r, user, "History: "+admin.VerboseName, builder.String())
 }
+
+// recentActions renders the latest history entries the user may view.
+func recentActions(ctx context.Context, user *auth.User, limit int) (string, error) {
+	if limit <= 0 {
+		limit = 10
+	}
+	entries, err := orm.Objects[LogEntry]().OrderBy("-ActionTime").Limit(int64(limit * 10)).All(ctx)
+	if err != nil {
+		return "", err
+	}
+	var builder strings.Builder
+	builder.WriteString(`<h2>Recent actions</h2>`)
+	visible := 0
+	var rows strings.Builder
+	for _, entry := range entries {
+		if visible >= limit {
+			break
+		}
+		admin, ok := Lookup(entry.AppLabel, strings.ToLower(entry.ModelName))
+		if !ok {
+			continue
+		}
+		if user == nil {
+			continue
+		}
+		if !user.IsSuperuser {
+			allowed, err := user.HasPerm(ctx, "view_"+strings.ToLower(admin.Name))
+			if err != nil || !allowed {
+				continue
+			}
+		}
+		object := html.EscapeString(entry.ObjectRepr)
+		if entry.ObjectID > 0 {
+			object = fmt.Sprintf(`<a href="/admin/%s/%s/%d/change/">%s</a>`,
+				html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), entry.ObjectID, object)
+		}
+		fmt.Fprintf(&rows, `<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>`,
+			html.EscapeString(entry.ActionTime.Format("2006-01-02 15:04:05")),
+			html.EscapeString(entry.Actor),
+			html.EscapeString(entry.Action),
+			object,
+			html.EscapeString(entry.ChangeMessage))
+		visible++
+	}
+	if visible == 0 {
+		builder.WriteString(`<p class="muted">No recent actions.</p>`)
+		return builder.String(), nil
+	}
+	builder.WriteString(`<table><thead><tr><th>When</th><th>User</th><th>Action</th><th>Object</th><th>Message</th></tr></thead><tbody>`)
+	builder.WriteString(rows.String())
+	builder.WriteString(`</tbody></table>`)
+	return builder.String(), nil
+}

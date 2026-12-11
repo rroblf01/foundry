@@ -96,6 +96,12 @@ func dashboard(w http.ResponseWriter, r *web.Request) {
 	if builder.Len() == 0 {
 		builder.WriteString(`<p class="muted">No models are registered.</p>`)
 	}
+	recent, err := recentActions(r.Context(), user, 10)
+	if err != nil {
+		web.ServerError(w, r, err)
+		return
+	}
+	builder.WriteString(recent)
 	page(w, r, user, "Dashboard", builder.String())
 }
 
