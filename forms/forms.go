@@ -72,7 +72,37 @@ type Field struct {
 
 	// Attrs adds HTML attributes such as class, style or placeholder.
 	Attrs map[string]string
+
+	// Media lists CSS and JavaScript assets required by the widget.
+	Media Media
+
+	// Validators run after the field has been cleaned.
+	Validators []Validator
 }
+
+// Media lists stylesheet and script URLs used by widgets.
+type Media struct {
+	CSS []string
+	JS  []string
+}
+
+// Empty reports whether the media has no assets.
+func (m Media) Empty() bool { return len(m.CSS) == 0 && len(m.JS) == 0 }
+
+// Render returns link and script tags for the media assets.
+func (m Media) Render() string {
+	var builder strings.Builder
+	for _, href := range m.CSS {
+		fmt.Fprintf(&builder, `<link rel="stylesheet" href="%s">`, html.EscapeString(href))
+	}
+	for _, src := range m.JS {
+		fmt.Fprintf(&builder, `<script src="%s"></script>`, html.EscapeString(src))
+	}
+	return builder.String()
+}
+
+// Validator checks a cleaned field value.
+type Validator func(value any) error
 
 // Option customises a field.
 type Option func(*Field)
@@ -94,6 +124,19 @@ func MinLength(length int) Option { return func(f *Field) { f.MinLength = length
 
 // Initial sets the initial value.
 func Initial(value any) Option { return func(f *Field) { f.Initial = value } }
+
+// WithMedia attaches CSS and JavaScript assets to a field.
+func WithMedia(css, js []string) Option {
+	return func(f *Field) {
+		f.Media.CSS = append(f.Media.CSS, css...)
+		f.Media.JS = append(f.Media.JS, js...)
+	}
+}
+
+// Validators attaches validators that run after cleaning.
+func Validators(validators ...Validator) Option {
+	return func(f *Field) { f.Validators = append(f.Validators, validators...) }
+}
 
 // Attrs adds HTML attributes to the rendered widget.
 func Attrs(values map[string]string) Option {
@@ -600,6 +643,14 @@ func (f *Form) validate() {
 	f.errors = make(map[string][]string)
 	for _, field := range f.fields {
 		value, message := field.cleanWithContext(f.ctx, f.values[field.Name], f.uploaded[field.Name]...)
+		if message == "" {
+			for _, validator := range field.Validators {
+				if err := validator(value); err != nil {
+					message = err.Error()
+					break
+				}
+			}
+		}
 		if message != "" {
 			f.errors[field.Name] = append(f.errors[field.Name], message)
 			continue
@@ -741,6 +792,28 @@ func (f *Form) fieldDiv(field *Field, classes string) string {
 	}
 	builder.WriteString(`</div>`)
 	return builder.String()
+}
+
+// Media merges the assets of every field.
+func (f *Form) Media() Media {
+	var media Media
+	seenCSS := make(map[string]bool)
+	seenJS := make(map[string]bool)
+	for _, field := range f.fields {
+		for _, href := range field.Media.CSS {
+			if !seenCSS[href] {
+				seenCSS[href] = true
+				media.CSS = append(media.CSS, href)
+			}
+		}
+		for _, src := range field.Media.JS {
+			if !seenJS[src] {
+				seenJS[src] = true
+				media.JS = append(media.JS, src)
+			}
+		}
+	}
+	return media
 }
 
 // String implements fmt.Stringer.

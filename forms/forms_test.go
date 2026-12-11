@@ -275,3 +275,32 @@ func TestDurationAndIPFields(t *testing.T) {
 		t.Fatalf("errors = %v", errors)
 	}
 }
+
+func TestFieldMediaAndValidators(t *testing.T) {
+	reject := func(value any) error {
+		if value == "bad" {
+			return errors.New("bad value")
+		}
+		return nil
+	}
+	form := New(
+		Char("name", WithMedia([]string{"/a.css", "/shared.css"}, []string{"/a.js"}), Validators(reject)),
+		Char("other", WithMedia([]string{"/shared.css"}, []string{"/b.js"})),
+	)
+	media := form.Media()
+	if len(media.CSS) != 2 || len(media.JS) != 2 {
+		t.Fatalf("media = %+v", media)
+	}
+	rendered := media.Render()
+	if !strings.Contains(rendered, `href="/a.css"`) || !strings.Contains(rendered, `<script src="/a.js"></script>`) {
+		t.Fatalf("media render = %q", rendered)
+	}
+	form.Bind(url.Values{"name": {"ok"}, "other": {"x"}})
+	if !form.IsValid() {
+		t.Fatalf("valid errors = %v", form.Errors())
+	}
+	form.Bind(url.Values{"name": {"bad"}, "other": {"x"}})
+	if messages := form.Errors()["name"]; len(messages) != 1 || messages[0] != "bad value" {
+		t.Fatalf("validator errors = %v", messages)
+	}
+}
