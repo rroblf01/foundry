@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add streaming-aware middleware: SSE/`text/event-stream` requests bypass
+  response buffering, preserve `http.Flusher`, save session cookies before the
+  first streamed write and skip response caching.
 - Make password-reset pages and emails overridable and localizable through
   i18n catalogs, including titles, labels, validation messages, subjects and
   bodies.

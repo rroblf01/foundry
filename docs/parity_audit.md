@@ -167,8 +167,8 @@ views, static server, sessions, CSRF, test client.
 Missing/divergent: SQLite `WITHOUT ROWID`, FTS, window functions and full
 constraint preservation for external schemas with non-rowid primary keys;
 PostgreSQL `COPY`, prepared-statement cache controls and full type coverage;
-production server/TLS/static serving; `ASGI`/streaming parity; some SQL
-functions/window/date operations.
+production server/TLS/static serving; `ASGI` parity and full
+streaming/hijack coverage; some SQL functions/window/date operations.
 
 ## Security, i18n and testing
 
@@ -183,13 +183,19 @@ date/time/number formatting, timezone utilities, Django-style test
 environments (`testcase`) with isolated SQLite/PostgreSQL schemas, automatic
 model schema, fixture loading and transaction rollback, and Django-style
 request/response/exception middleware hooks plus `process_view` short-circuit
-hooks and template-response hooks around `views.Render`.
+hooks, template-response hooks around `views.Render`, and streaming-aware
+middleware for SSE/`text/event-stream` with flush pass-through and
+session/cache bypass.
 
-Missing/divergent: streaming-aware middleware, full CLDR plural-form metadata
-and broader locale data beyond the built-in en/es/fr/de formats.
+Missing/divergent: full CLDR plural-form metadata and broader locale data
+beyond the built-in en/es/fr/de formats.
 
 ## Recently closed gaps
 
+- Middleware detects SSE/streaming requests (or `web.WithStreaming`) and
+  bypasses response buffering; hooks preserve `http.Flusher`, sessions save
+  cookies before the first streamed write, and the cache middleware skips
+  streaming responses.
 - Password reset pages and emails use overridable templates and i18n
   catalogs, including localized titles, labels, validation messages, email
   subjects and bodies.
