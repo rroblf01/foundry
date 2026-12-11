@@ -42,8 +42,10 @@ LOCKED), `Defer`, `Dates`, `Datetimes`, `Subquery`/`OuterRef`, `Case`/`When`,
 `NULLIF`, `GREATEST`/`LEAST`, `INITCAP`, `REVERSE`, `LPAD`/`RPAD`), window
 functions (`ROW_NUMBER`, `RANK`, `DENSE_RANK`, `NTILE`, `LAG`/`LEAD`,
 `FIRST_VALUE`, `LAST_VALUE`, `NTH_VALUE`, `CUME_DIST`, `PERCENT_RANK`,
-aggregates over partitions), `Trunc` for year/quarter/month/week/day/hour/
-minute/second,
+`LAG`/`LEAD` defaults, statistical aggregates (`STDDEV`, `STDDEV_POP`,
+`STDDEV_SAMP`, `VARIANCE`, `VAR_POP`, `VAR_SAMP`), aggregates over
+partitions), `Trunc` for year/quarter/month/week/day/hour/minute/second and
+`Extract` including epoch/millisecond/microsecond,
 `AnnotateExpressions`, `Iterator`, regex/iregex and date-part lookups,
 `InBulkKeys` for composite keys, reverse relation helpers, nested
 `select_related`, M2M through models, transactions/`Atomic`, raw SQL and
@@ -205,6 +207,9 @@ English.
 
 ## Recently closed gaps
 
+- ORM adds statistical aggregates, `LAG`/`LEAD` default values, an `Extract`
+  expression and epoch/millisecond/microsecond date parts with SQLite and
+  PostgreSQL coverage.
 - ORM adds common scalar string/numeric functions, NTILE/FIRST_VALUE/
   LAST_VALUE/NTH_VALUE/CUME_DIST/PERCENT_RANK windows, and quarter/week date
   truncation with SQLite and PostgreSQL coverage.

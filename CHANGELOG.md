@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add statistical aggregates (`STDDEV*`, `VARIANCE`, `VAR_*`), `LAG`/`LEAD`
+  default values, an `Extract` expression and epoch/millisecond/microsecond
+  date parts with SQLite/PostgreSQL tests.
 - Add scalar SQL functions (string, numeric, null/comparison helpers), extended
   window functions (NTILE, FIRST_VALUE, LAST_VALUE, NTH_VALUE, CUME_DIST,
   PERCENT_RANK) and quarter/week date truncation with SQLite/PostgreSQL tests.
