@@ -102,10 +102,11 @@ helpers (`CreateUser`, `CreateUserValidated`, `CreateSuperuser`,
 direct-permission assignment, password-reset rate limiting, UTC `last_login`
 updates on successful login only, idempotent signal-triggered permission
 synchronization on model post-save, built-in model/email/remote-user
-backends including allow-inactive variants and unusable passwords, and
-customizable, i18n-aware password-reset pages and emails.
+backends including allow-inactive variants and unusable passwords,
+customizable, i18n-aware password-reset pages and emails, and a
+`UserModelAdapter` registry for project-defined user tables and models.
 
-Missing/divergent: custom user models.
+Missing/divergent: none recorded for the current auth scope.
 
 ## Forms
 
@@ -192,6 +193,10 @@ beyond the built-in en/es/fr/de formats.
 
 ## Recently closed gaps
 
+- Auth can use a project-defined user model through `RegisterUserModel`:
+  authentication, managers, password reset, session loading, commands and
+  permission assignment route through the adapter while permissions and
+  groups keep using the returned user id.
 - Middleware detects SSE/streaming requests (or `web.WithStreaming`) and
   bypasses response buffering; hooks preserve `http.Flusher`, sessions save
   cookies before the first streamed write, and the cache middleware skips

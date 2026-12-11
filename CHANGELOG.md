@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `UserModelAdapter` and `RegisterUserModel` so authentication, managers,
+  password reset, sessions, commands and permission assignment can use a
+  project-defined user model and table.
 - Add streaming-aware middleware: SSE/`text/event-stream` requests bypass
   response buffering, preserve `http.Flusher`, save session cookies before the
   first streamed write and skip response caching.
