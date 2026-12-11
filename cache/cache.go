@@ -124,6 +124,32 @@ func BackendFromSettings(settings *conf.Settings) (Cache, error) {
 			c.DefaultTimeout = settings.CacheTimeout
 		}
 		return c, nil
+	case "memcached":
+		if len(settings.CacheServers) == 0 {
+			return nil, fmt.Errorf("cache: memcached requires CacheServers")
+		}
+		c := NewMemcachedCache(settings.CacheServers...)
+		c.Prefix = settings.CachePrefix
+		if settings.CacheVersion > 0 {
+			c.Version = settings.CacheVersion
+		}
+		if settings.CacheTimeout > 0 {
+			c.DefaultTimeout = settings.CacheTimeout
+		}
+		return c, nil
+	case "redis":
+		if len(settings.CacheServers) == 0 {
+			return nil, fmt.Errorf("cache: redis requires CacheServers")
+		}
+		c := NewRedisCache(settings.CacheServers...)
+		c.Prefix = settings.CachePrefix
+		if settings.CacheVersion > 0 {
+			c.Version = settings.CacheVersion
+		}
+		if settings.CacheTimeout > 0 {
+			c.DefaultTimeout = settings.CacheTimeout
+		}
+		return c, nil
 	case "database":
 		connection, err := orm.Connection(context.Background(), "default")
 		if err != nil {

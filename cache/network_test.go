@@ -1,0 +1,372 @@
+package cache
+
+import (
+	"bufio"
+	"context"
+	"fmt"
+	"io"
+	"net"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/rroblf01/foundry/conf"
+)
+
+type fakeItem struct {
+	value   []byte
+	expires time.Time
+}
+
+type fakeMemcached struct {
+	mu    sync.Mutex
+	items map[string]fakeItem
+}
+
+func startFakeMemcached(t *testing.T) (string, *fakeMemcached) {
+	t.Helper()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	state := &fakeMemcached{items: make(map[string]fakeItem)}
+	t.Cleanup(func() { _ = listener.Close() })
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			go state.serve(conn)
+		}
+	}()
+	return listener.Addr().String(), state
+}
+
+func (f *fakeMemcached) serve(conn net.Conn) {
+	defer conn.Close()
+	reader := bufio.NewReader(conn)
+	for {
+		line, err := reader.ReadString('\n')
+		if err != nil {
+			return
+		}
+		fields := strings.Fields(strings.TrimSpace(line))
+		if len(fields) == 0 {
+			continue
+		}
+		switch fields[0] {
+		case "get":
+			f.mu.Lock()
+			item, ok := f.items[fields[1]]
+			if ok && !item.expires.IsZero() && time.Now().After(item.expires) {
+				delete(f.items, fields[1])
+				ok = false
+			}
+			f.mu.Unlock()
+			if ok {
+				fmt.Fprintf(conn, "VALUE %s 0 %d\r\n", fields[1], len(item.value))
+				_, _ = conn.Write(item.value)
+				_, _ = io.WriteString(conn, "\r\nEND\r\n")
+			} else {
+				_, _ = io.WriteString(conn, "END\r\n")
+			}
+		case "set", "add":
+			if len(fields) < 5 {
+				_, _ = io.WriteString(conn, "CLIENT_ERROR bad command\r\n")
+				return
+			}
+			size, _ := strconv.Atoi(fields[4])
+			data := make([]byte, size+2)
+			if _, err := io.ReadFull(reader, data); err != nil {
+				return
+			}
+			exptime, _ := strconv.ParseInt(fields[3], 10, 64)
+			f.mu.Lock()
+			_, exists := f.items[fields[1]]
+			if fields[0] == "add" && exists {
+				f.mu.Unlock()
+				_, _ = io.WriteString(conn, "NOT_STORED\r\n")
+				continue
+			}
+			expires := time.Time{}
+			if exptime > 0 {
+				expires = time.Now().Add(time.Duration(exptime) * time.Second)
+			}
+			f.items[fields[1]] = fakeItem{value: append([]byte(nil), data[:size]...), expires: expires}
+			f.mu.Unlock()
+			_, _ = io.WriteString(conn, "STORED\r\n")
+		case "delete":
+			f.mu.Lock()
+			_, exists := f.items[fields[1]]
+			delete(f.items, fields[1])
+			f.mu.Unlock()
+			if exists {
+				_, _ = io.WriteString(conn, "DELETED\r\n")
+			} else {
+				_, _ = io.WriteString(conn, "NOT_FOUND\r\n")
+			}
+		case "touch":
+			f.mu.Lock()
+			item, exists := f.items[fields[1]]
+			if exists {
+				exptime, _ := strconv.ParseInt(fields[2], 10, 64)
+				if exptime > 0 {
+					item.expires = time.Now().Add(time.Duration(exptime) * time.Second)
+				} else {
+					item.expires = time.Time{}
+				}
+				f.items[fields[1]] = item
+			}
+			f.mu.Unlock()
+			if exists {
+				_, _ = io.WriteString(conn, "TOUCHED\r\n")
+			} else {
+				_, _ = io.WriteString(conn, "NOT_FOUND\r\n")
+			}
+		case "flush_all":
+			f.mu.Lock()
+			f.items = make(map[string]fakeItem)
+			f.mu.Unlock()
+			_, _ = io.WriteString(conn, "OK\r\n")
+		default:
+			_, _ = io.WriteString(conn, "ERROR\r\n")
+		}
+	}
+}
+
+func TestMemcachedCache(t *testing.T) {
+	address, _ := startFakeMemcached(t)
+	cache := NewMemcachedCache(address)
+	cache.Prefix = "site"
+	ctx := context.Background()
+	if err := cache.Set(ctx, "name", "alice", 0); err != nil {
+		t.Fatal(err)
+	}
+	if value, ok := cache.Get(ctx, "name"); !ok || value != "alice" {
+		t.Fatalf("get = %v, %v", value, ok)
+	}
+	if added, err := cache.Add(ctx, "name", "bob", 0); err != nil || added {
+		t.Fatalf("add existing = %v, %v", added, err)
+	}
+	if added, err := cache.Add(ctx, "other", 42, 0); err != nil || !added {
+		t.Fatalf("add missing = %v, %v", added, err)
+	}
+	if value, ok := cache.Get(ctx, "other"); !ok || value != 42 {
+		t.Fatalf("int value = %v, %v", value, ok)
+	}
+	if values, err := cache.GetMany(ctx, []string{"name", "other", "missing"}); err != nil || len(values) != 2 {
+		t.Fatalf("get many = %v, %v", values, err)
+	}
+	if value, err := cache.Incr(ctx, "counter", 3); err != nil || value != 3 {
+		t.Fatalf("incr missing = %d, %v", value, err)
+	}
+	if value, err := cache.Decr(ctx, "counter", 1); err != nil || value != 2 {
+		t.Fatalf("decr = %d, %v", value, err)
+	}
+	if !cache.Has(ctx, "counter") || !cache.Touch(ctx, "counter", time.Hour) {
+		t.Fatal("has/touch failed")
+	}
+	if err := cache.Delete(ctx, "name"); err != nil {
+		t.Fatal(err)
+	}
+	if cache.Has(ctx, "name") {
+		t.Fatal("delete left key")
+	}
+	if err := cache.Clear(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if cache.Has(ctx, "other") {
+		t.Fatal("clear left key")
+	}
+}
+
+type fakeRedis struct {
+	mu    sync.Mutex
+	items map[string]fakeItem
+}
+
+func startFakeRedis(t *testing.T) (string, *fakeRedis) {
+	t.Helper()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	state := &fakeRedis{items: make(map[string]fakeItem)}
+	t.Cleanup(func() { _ = listener.Close() })
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			go state.serve(conn)
+		}
+	}()
+	return listener.Addr().String(), state
+}
+
+func (f *fakeRedis) serve(conn net.Conn) {
+	defer conn.Close()
+	reader := bufio.NewReader(conn)
+	for {
+		value, err := readRESP(reader)
+		if err != nil {
+			return
+		}
+		parts, ok := value.([]any)
+		if !ok || len(parts) == 0 {
+			_, _ = io.WriteString(conn, "-ERR bad request\r\n")
+			continue
+		}
+		args := make([]string, len(parts))
+		for i, part := range parts {
+			switch typed := part.(type) {
+			case []byte:
+				args[i] = string(typed)
+			default:
+				args[i] = fmt.Sprint(typed)
+			}
+		}
+		command := strings.ToUpper(args[0])
+		f.mu.Lock()
+		switch command {
+		case "GET":
+			item, exists := f.items[args[1]]
+			if exists && !item.expires.IsZero() && time.Now().After(item.expires) {
+				delete(f.items, args[1])
+				exists = false
+			}
+			if exists {
+				fmt.Fprintf(conn, "$%d\r\n", len(item.value))
+				_, _ = conn.Write(item.value)
+				_, _ = io.WriteString(conn, "\r\n")
+			} else {
+				_, _ = io.WriteString(conn, "$-1\r\n")
+			}
+		case "SET":
+			nx := false
+			expires := time.Time{}
+			for i := 3; i < len(args); i++ {
+				switch strings.ToUpper(args[i]) {
+				case "NX":
+					nx = true
+				case "PX":
+					if i+1 < len(args) {
+						if ms, err := strconv.ParseInt(args[i+1], 10, 64); err == nil {
+							expires = time.Now().Add(time.Duration(ms) * time.Millisecond)
+						}
+						i++
+					}
+				}
+			}
+			if _, exists := f.items[args[1]]; nx && exists {
+				_, _ = io.WriteString(conn, "$-1\r\n")
+				break
+			}
+			f.items[args[1]] = fakeItem{value: []byte(args[2]), expires: expires}
+			_, _ = io.WriteString(conn, "+OK\r\n")
+		case "DEL":
+			count := 0
+			for _, key := range args[1:] {
+				if _, exists := f.items[key]; exists {
+					delete(f.items, key)
+					count++
+				}
+			}
+			fmt.Fprintf(conn, ":%d\r\n", count)
+		case "PEXPIRE", "PERSIST":
+			item, exists := f.items[args[1]]
+			if !exists {
+				_, _ = io.WriteString(conn, ":0\r\n")
+				break
+			}
+			if command == "PERSIST" {
+				item.expires = time.Time{}
+			} else if ms, err := strconv.ParseInt(args[2], 10, 64); err == nil {
+				item.expires = time.Now().Add(time.Duration(ms) * time.Millisecond)
+			}
+			f.items[args[1]] = item
+			_, _ = io.WriteString(conn, ":1\r\n")
+		case "FLUSHDB":
+			f.items = make(map[string]fakeItem)
+			_, _ = io.WriteString(conn, "+OK\r\n")
+		default:
+			_, _ = io.WriteString(conn, "-ERR unknown command\r\n")
+		}
+		f.mu.Unlock()
+	}
+}
+
+func TestRedisCache(t *testing.T) {
+	address, _ := startFakeRedis(t)
+	cache := NewRedisCache(address)
+	cache.Prefix = "site"
+	ctx := context.Background()
+	if err := cache.Set(ctx, "name", "alice", 0); err != nil {
+		t.Fatal(err)
+	}
+	if value, ok := cache.Get(ctx, "name"); !ok || value != "alice" {
+		t.Fatalf("get = %v, %v", value, ok)
+	}
+	if added, err := cache.Add(ctx, "name", "bob", 0); err != nil || added {
+		t.Fatalf("add existing = %v, %v", added, err)
+	}
+	if added, err := cache.Add(ctx, "other", 42, 0); err != nil || !added {
+		t.Fatalf("add missing = %v, %v", added, err)
+	}
+	if values, err := cache.GetMany(ctx, []string{"name", "other", "missing"}); err != nil || len(values) != 2 {
+		t.Fatalf("get many = %v, %v", values, err)
+	}
+	if value, err := cache.Incr(ctx, "counter", 3); err != nil || value != 3 {
+		t.Fatalf("incr missing = %d, %v", value, err)
+	}
+	if value, err := cache.Decr(ctx, "counter", 1); err != nil || value != 2 {
+		t.Fatalf("decr = %d, %v", value, err)
+	}
+	if !cache.Has(ctx, "counter") || !cache.Touch(ctx, "counter", time.Hour) {
+		t.Fatal("has/touch failed")
+	}
+	if err := cache.Delete(ctx, "name"); err != nil {
+		t.Fatal(err)
+	}
+	if cache.Has(ctx, "name") {
+		t.Fatal("delete left key")
+	}
+	if err := cache.Clear(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if cache.Has(ctx, "other") {
+		t.Fatal("clear left key")
+	}
+}
+
+func TestNetworkBackendsFromSettings(t *testing.T) {
+	memcached, _ := startFakeMemcached(t)
+	redisAddress, _ := startFakeRedis(t)
+	for _, test := range []struct {
+		backend string
+		address string
+	}{
+		{"memcached", memcached},
+		{"redis", redisAddress},
+	} {
+		settings := confSettings(test.backend, test.address)
+		cache, err := BackendFromSettings(&settings)
+		if err != nil {
+			t.Fatalf("%s: %v", test.backend, err)
+		}
+		if err := cache.Set(context.Background(), "x", "y", 0); err != nil {
+			t.Fatalf("%s set: %v", test.backend, err)
+		}
+		if value, ok := cache.Get(context.Background(), "x"); !ok || value != "y" {
+			t.Fatalf("%s get = %v, %v", test.backend, value, ok)
+		}
+	}
+}
+
+func confSettings(backend, address string) conf.Settings {
+	return conf.Settings{CacheBackend: backend, CacheServers: []string{address}}
+}
