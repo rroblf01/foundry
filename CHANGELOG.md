@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add form field `disabled` semantics: ignore submitted values, clean and
+  render initial values, bypass required validation and emit the disabled
+  attribute.
 - Add email `Reply-To` and generated/custom `Message-ID` headers, plus strict
   custom-header name/value validation with RFC 2047 encoding.
 - Add per-field file upload validation (`upload_to`, extensions, max size and

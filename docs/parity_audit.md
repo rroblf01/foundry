@@ -112,11 +112,12 @@ formsets/model formsets, management form, add/delete, multipart uploads,
 `FileField`/`ImageField`, file storage, admin multipart binding and enctype,
 plus `ModelChoiceField` and `ModelMultipleChoiceField` with queryset binding,
 validation, rendering and custom labels; HTML attributes, `has_changed`,
-duration/IP fields, widget media bundles, custom validators, ModelForm
-FK/OneToOne integration, M2M `save_m2m` and initial M2M loading for edit forms.
+duration/IP fields, widget media bundles, custom validators, disabled fields
+that ignore submitted values, use initial values, bypass required validation
+and render disabled, ModelForm FK/OneToOne integration, M2M `save_m2m` and
+initial M2M loading for edit forms.
 
-Missing/divergent: localized validation and form field `disabled` semantics
-beyond the current subset.
+Missing/divergent: localized validation.
 
 ## Email
 
@@ -183,6 +184,9 @@ built-in en/es/fr/de formats.
 
 ## Recently closed gaps
 
+- Form fields support `disabled` semantics: submitted values are ignored,
+  initial values are cleaned and rendered, required validation is bypassed
+  and widgets include the disabled attribute.
 - `FileField`/`ImageField` enforce per-field `upload_to`, extension lists,
   maximum size and image dimension bounds in model forms; files expose image
   dimensions.
