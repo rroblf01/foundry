@@ -122,4 +122,105 @@ func init() {
 		WeekdaysShort: []string{"P", "E", "T", "K", "N", "R", "L"},
 		AM:            "AM", PM: "PM", Midnight: "kesköö", Noon: "keskpäev",
 	}
+	locales["lt"] = Format{
+		Date: "Y F j", Time: "H:i", DateTime: "Y F j, H:i",
+		ShortDate: "Y-m-d", ShortDateTime: "Y-m-d H:i", FirstDayOfWeek: 1,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Months:        []string{"sausis", "vasaris", "kovas", "balandis", "gegužė", "birželis", "liepa", "rugpjūtis", "rugsėjis", "spalis", "lapkritis", "gruodis"},
+		MonthsShort:   []string{"saus.", "vas.", "kov.", "bal.", "geg.", "birž.", "liep.", "rugp.", "rugs.", "spal.", "lapkr.", "gruod."},
+		Weekdays:      []string{"sekmadienis", "pirmadienis", "antradienis", "trečiadienis", "ketvirtadienis", "penktadienis", "šeštadienis"},
+		WeekdaysShort: []string{"sekm.", "pirm.", "ant.", "treč.", "ketv.", "penkt.", "šešt."},
+		AM:            "AM", PM: "PM", Midnight: "vidurnaktis", Noon: "vidurdienis",
+	}
+	locales["lv"] = Format{
+		Date: "j. F Y", Time: "H:i", DateTime: "j. F Y, H:i",
+		ShortDate: "d.m.Y", ShortDateTime: "d.m.Y H:i", FirstDayOfWeek: 1,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Months:        []string{"janvāris", "februāris", "marts", "aprīlis", "maijs", "jūnijs", "jūlijs", "augusts", "septembris", "oktobris", "novembris", "decembris"},
+		MonthsShort:   []string{"janv.", "febr.", "marts", "apr.", "maijs", "jūn.", "jūl.", "aug.", "sept.", "okt.", "nov.", "dec."},
+		Weekdays:      []string{"svētdiena", "pirmdiena", "otrdiena", "trešdiena", "ceturtdiena", "piektdiena", "sestdiena"},
+		WeekdaysShort: []string{"svētd.", "pirmd.", "otrd.", "trešd.", "ceturtd.", "piektd.", "sestd."},
+		AM:            "AM", PM: "PM", Midnight: "pusnakts", Noon: "pusdienlaiks",
+	}
+	locales["sl"] = Format{
+		Date: "j. F Y", Time: "H:i", DateTime: "j. F Y, H:i",
+		ShortDate: "d. m. Y", ShortDateTime: "d. m. Y H:i", FirstDayOfWeek: 1,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Months:        []string{"januar", "februar", "marec", "april", "maj", "junij", "julij", "avgust", "september", "oktober", "november", "december"},
+		MonthsShort:   []string{"jan.", "feb.", "mar.", "apr.", "maj", "jun.", "jul.", "avg.", "sep.", "okt.", "nov.", "dec."},
+		Weekdays:      []string{"nedelja", "ponedeljek", "torek", "sreda", "četrtek", "petek", "sobota"},
+		WeekdaysShort: []string{"ned.", "pon.", "tor.", "sre.", "čet.", "pet.", "sob."},
+		AM:            "AM", PM: "PM", Midnight: "polnoč", Noon: "poldne",
+	}
+	locales["ga"] = Format{
+		Date: "j F Y", Time: "H:i", DateTime: "j F Y, H:i",
+		ShortDate: "d/m/Y", ShortDateTime: "d/m/Y H:i", FirstDayOfWeek: 1,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Months:        []string{"Eanáir", "Feabhra", "Márta", "Aibreán", "Bealtaine", "Meitheamh", "Iúil", "Lúnasa", "Meán Fómhair", "Deireadh Fómhair", "Samhain", "Nollaig"},
+		MonthsShort:   []string{"Ean.", "Feabh.", "Márta", "Aibr.", "Beal.", "Meith.", "Iúil", "Lún.", "MFómh", "DFómh", "Samh.", "Noll."},
+		Weekdays:      []string{"Dé Domhnaigh", "Dé Luain", "Dé Máirt", "Dé Céadaoin", "Déardaoin", "Dé hAoine", "Dé Sathairn"},
+		WeekdaysShort: []string{"Domh.", "Luan", "Máirt", "Céad.", "Déar.", "Aoine", "Sath."},
+		AM:            "AM", PM: "PM", Midnight: "meán oíche", Noon: "meán lae",
+	}
+	locales["cy"] = Format{
+		Date: "j F Y", Time: "H:i", DateTime: "j F Y, H:i",
+		ShortDate: "d/m/Y", ShortDateTime: "d/m/Y H:i", FirstDayOfWeek: 1,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Months:        []string{"Ionawr", "Chwefror", "Mawrth", "Ebrill", "Mai", "Mehefin", "Gorffennaf", "Awst", "Medi", "Hydref", "Tachwedd", "Rhagfyr"},
+		MonthsShort:   []string{"Ion.", "Chwef.", "Maw.", "Ebr.", "Mai", "Meh.", "Gorff.", "Awst", "Medi", "Hyd.", "Tach.", "Rhag."},
+		Weekdays:      []string{"Dydd Sul", "Dydd Llun", "Dydd Mawrth", "Dydd Mercher", "Dydd Iau", "Dydd Gwener", "Dydd Sadwrn"},
+		WeekdaysShort: []string{"Sul", "Llun", "Maw.", "Mer.", "Iau", "Gwe.", "Sad."},
+		AM:            "AM", PM: "PM", Midnight: "hanner nos", Noon: "hanner dydd",
+	}
+	locales["br"] = Format{
+		Date: "j F Y", Time: "H:i", DateTime: "j F Y, H:i",
+		ShortDate: "d/m/Y", ShortDateTime: "d/m/Y H:i", FirstDayOfWeek: 1,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Months:        []string{"Genver", "C'hwevrer", "Meurzh", "Ebrel", "Mae", "Mezheven", "Gouere", "Eost", "Gwengolo", "Here", "Du", "Kerzu"},
+		MonthsShort:   []string{"Gen.", "C'hwe.", "Meur.", "Ebr.", "Mae", "Mezh.", "Goue.", "Eost", "Gwen.", "Here", "Du", "Kzu."},
+		Weekdays:      []string{"Sul", "Lun", "Meurzh", "Merc'her", "Yaou", "Gwener", "Sadorn"},
+		WeekdaysShort: []string{"Sul", "Lun", "Meur.", "Mer.", "Yaou", "Gwe.", "Sad."},
+		AM:            "AM", PM: "PM", Midnight: "hanternoz", Noon: "kreisteiz",
+	}
+	locales["mt"] = Format{
+		Date: "j F Y", Time: "H:i", DateTime: "j F Y, H:i",
+		ShortDate: "d/m/Y", ShortDateTime: "d/m/Y H:i", FirstDayOfWeek: 0,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Months:        []string{"Jannar", "Frar", "Marzu", "April", "Mejju", "Ġunju", "Lulju", "Awwissu", "Settembru", "Ottubru", "Novembru", "Diċembru"},
+		MonthsShort:   []string{"Jan", "Fra", "Mar", "Apr", "Mej", "Ġun", "Lul", "Aww", "Set", "Ott", "Nov", "Diċ"},
+		Weekdays:      []string{"Il-Ħadd", "It-Tnejn", "It-Tlieta", "L-Erbgħa", "Il-Ħamis", "Il-Ġimgħa", "Is-Sibt"},
+		WeekdaysShort: []string{"Ħad", "Tne", "Tli", "Erb", "Ħam", "Ġim", "Sib"},
+		AM:            "AM", PM: "PM", Midnight: "nofsillejl", Noon: "nofsinhar",
+	}
+	locales["is"] = Format{
+		Date: "j. F Y", Time: "H:i", DateTime: "j. F Y, H:i",
+		ShortDate: "d.m.Y", ShortDateTime: "d.m.Y H:i", FirstDayOfWeek: 1,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Months:        []string{"janúar", "febrúar", "mars", "apríl", "maí", "júní", "júlí", "ágúst", "september", "október", "nóvember", "desember"},
+		MonthsShort:   []string{"jan.", "feb.", "mar.", "apr.", "maí", "jún.", "júl.", "ágú.", "sep.", "okt.", "nóv.", "des."},
+		Weekdays:      []string{"sunnudagur", "mánudagur", "þriðjudagur", "miðvikudagur", "fimmtudagur", "föstudagur", "laugardagur"},
+		WeekdaysShort: []string{"sun.", "mán.", "þri.", "mið.", "fim.", "fös.", "lau."},
+		AM:            "AM", PM: "PM", Midnight: "miðnætti", Noon: "hádegi",
+	}
+	locales["mk"] = Format{
+		Date: "j F Y", Time: "H:i", DateTime: "j F Y, H:i",
+		ShortDate: "d.m.Y", ShortDateTime: "d.m.Y H:i", FirstDayOfWeek: 1,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Months:        []string{"јануари", "февруари", "март", "април", "мај", "јуни", "јули", "август", "септември", "октомври", "ноември", "декември"},
+		MonthsShort:   []string{"јан.", "фев.", "мар.", "апр.", "мај", "јун.", "јул.", "авг.", "септ.", "окт.", "ноем.", "дек."},
+		Weekdays:      []string{"недела", "понеделник", "вторник", "среда", "четврток", "петок", "сабота"},
+		WeekdaysShort: []string{"нед.", "пон.", "вто.", "сре.", "чет.", "пет.", "саб."},
+		AM:            "AM", PM: "PM", Midnight: "полноќ", Noon: "пладне",
+	}
+	locales["be"] = Format{
+		Date: "j F Y", Time: "H:i", DateTime: "j F Y, H:i",
+		ShortDate: "d.m.Y", ShortDateTime: "d.m.Y H:i", FirstDayOfWeek: 1,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Months:        []string{"студзень", "люты", "сакавік", "красавік", "май", "чэрвень", "ліпень", "жнівень", "верасень", "кастрычнік", "лістапад", "снежань"},
+		MonthsShort:   []string{"сту", "лют", "сак", "кра", "май", "чэр", "ліп", "жні", "вер", "кас", "ліс", "сне"},
+		Weekdays:      []string{"нядзеля", "панядзелак", "аўторак", "серада", "чацвер", "пятніца", "субота"},
+		WeekdaysShort: []string{"нд", "пн", "аў", "ср", "чц", "пт", "сб"},
+		AM:            "AM", PM: "PM", Midnight: "поўнач", Noon: "поўдзень",
+	}
+
 }
