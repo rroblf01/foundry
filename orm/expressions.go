@@ -166,6 +166,16 @@ type FuncExpr struct {
 // Func builds a function call.
 func Func(name string, args ...any) FuncExpr { return FuncExpr{Name: name, Args: args} }
 
+// PercentileCont builds PERCENTILE_CONT(fraction) over field.
+func PercentileCont(fraction float64, field string) FuncExpr {
+	return Func("PERCENTILE_CONT", Cast(fraction, "DOUBLE PRECISION"), F(field))
+}
+
+// PercentileDisc builds PERCENTILE_DISC(fraction) over field.
+func PercentileDisc(fraction float64, field string) FuncExpr {
+	return Func("PERCENTILE_DISC", Cast(fraction, "DOUBLE PRECISION"), F(field))
+}
+
 func (f FuncExpr) buildExpr(meta *ModelMeta) (query.Expr, error) {
 	if f.Name == "" {
 		return nil, errs.ImproperlyConfigured("foundry: Func needs a name")

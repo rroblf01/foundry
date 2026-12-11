@@ -584,3 +584,23 @@ func TestRangeFrameOffsetsSQLite(t *testing.T) {
 		}
 	}
 }
+
+func TestPercentileAggregatesSQLite(t *testing.T) {
+	ctx, _ := exprFixture(t)
+	rows, err := Objects[exprPost]().AnnotateExpressions(ctx,
+		As(PercentileCont(0.5, "Views"), "cont_median"),
+		As(PercentileCont(0.25, "Views"), "cont_quarter"),
+		As(PercentileDisc(0.5, "Views"), "disc_median"),
+		As(PercentileDisc(0.25, "Views"), "disc_quarter"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := rows[0]
+	if row["cont_median"] != float64(10) || row["cont_quarter"] != float64(7.5) {
+		t.Fatalf("continuous percentiles = %+v", row)
+	}
+	if row["disc_median"] != float64(10) || row["disc_quarter"] != float64(5) {
+		t.Fatalf("discrete percentiles = %+v", row)
+	}
+}

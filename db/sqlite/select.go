@@ -454,7 +454,8 @@ func aggregateFunc(expr query.Expr) (query.Func, bool) {
 	case "COUNT", "SUM", "AVG", "MIN", "MAX",
 		"STDDEV", "STDDEV_POP", "STDDEV_SAMP",
 		"VARIANCE", "VAR_POP", "VAR_SAMP",
-		"BOOL_AND", "BOOL_OR", "EVERY", "BIT_AND", "BIT_OR":
+		"BOOL_AND", "BOOL_OR", "EVERY", "BIT_AND", "BIT_OR",
+		"PERCENTILE_CONT", "PERCENTILE_DISC":
 		return fn, true
 	}
 	return query.Func{}, false
@@ -462,6 +463,30 @@ func aggregateFunc(expr query.Expr) (query.Func, bool) {
 
 func (e *selectEngine) aggregate(fn query.Func, rows []evalRow) (any, error) {
 	name := strings.ToUpper(fn.Name)
+	if name == "PERCENTILE_CONT" || name == "PERCENTILE_DISC" {
+		if len(fn.Args) != 2 {
+			return nil, fmt.Errorf("%w: aggregate %s needs a fraction and a value", ErrNotSupported, name)
+		}
+		fraction := 0.5
+		if len(rows) > 0 {
+			if value, err := e.eval(fn.Args[0], rows[0]); err == nil {
+				if number, ok := numericValue(value); ok {
+					fraction = number
+				}
+			}
+		}
+		values := make([]float64, 0, len(rows))
+		for _, row := range rows {
+			value, err := e.eval(fn.Args[1], row)
+			if err != nil {
+				return nil, err
+			}
+			if number, ok := numericValue(value); ok {
+				values = append(values, number)
+			}
+		}
+		return percentileValue(name, fraction, values), nil
+	}
 	if name == "COUNT" && len(fn.Args) == 1 {
 		if _, ok := fn.Args[0].(query.Star); ok {
 			return int64(len(rows)), nil
@@ -593,6 +618,43 @@ func (e *selectEngine) aggregate(fn query.Func, rows []evalRow) (any, error) {
 		return bitInt, nil
 	}
 	return nil, fmt.Errorf("%w: aggregate %s", ErrNotSupported, name)
+}
+
+func percentileValue(name string, fraction float64, values []float64) any {
+	if len(values) == 0 {
+		return nil
+	}
+	sort.Float64s(values)
+	if fraction < 0 {
+		fraction = 0
+	}
+	if fraction > 1 {
+		fraction = 1
+	}
+	if name == "PERCENTILE_DISC" {
+		index := int(math.Ceil(fraction*float64(len(values)))) - 1
+		if index < 0 {
+			index = 0
+		}
+		if index >= len(values) {
+			index = len(values) - 1
+		}
+		return values[index]
+	}
+	position := fraction * float64(len(values)-1)
+	lower := int(math.Floor(position))
+	upper := int(math.Ceil(position))
+	if lower < 0 {
+		lower = 0
+	}
+	if upper >= len(values) {
+		upper = len(values) - 1
+	}
+	if lower == upper {
+		return values[lower]
+	}
+	weight := position - float64(lower)
+	return values[lower] + (values[upper]-values[lower])*weight
 }
 
 func statistic(name string, values []float64) any {
@@ -1208,6 +1270,27 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 				} else {
 					out[index] = result
 				}
+			case "PERCENTILE_CONT", "PERCENTILE_DISC":
+				if len(fn.Args) != 2 {
+					return nil, fmt.Errorf("%w: window %s needs a fraction and a value", ErrNotSupported, name)
+				}
+				fraction := 0.5
+				if value, err := e.eval(fn.Args[0], rows[index]); err == nil {
+					if number, ok := numericValue(value); ok {
+						fraction = number
+					}
+				}
+				values := make([]float64, 0, len(indices))
+				for _, i := range indices {
+					value, err := e.eval(fn.Args[1], rows[ordered[i]])
+					if err != nil {
+						return nil, err
+					}
+					if number, ok := numericValue(value); ok {
+						values = append(values, number)
+					}
+				}
+				out[index] = percentileValue(name, fraction, values)
 			default:
 				return nil, fmt.Errorf("%w: window function %s", ErrNotSupported, fn.Name)
 			}

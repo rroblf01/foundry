@@ -609,3 +609,35 @@ func TestRangeFrameOffsetsPostgres(t *testing.T) {
 		}
 	}
 }
+
+func TestPercentileAggregatesPostgres(t *testing.T) {
+	pool := integrationPool(t)
+	resetUsers(t, pool)
+	ctx := context.Background()
+	for index, name := range []string{"pct-a", "pct-b", "pct-c"} {
+		user, err := CreateUser(ctx, name, name+"@example.com")
+		if err != nil {
+			t.Fatal(err)
+		}
+		user.Age = ptr(10 * (index + 1))
+		if err := Save(ctx, user); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rows, err := Objects[itUser]().Filter("Name__startswith", "pct-").AnnotateExpressions(ctx,
+		As(PercentileCont(0.5, "Age"), "cont_median"),
+		As(PercentileCont(0.25, "Age"), "cont_quarter"),
+		As(PercentileDisc(0.5, "Age"), "disc_median"),
+		As(PercentileDisc(0.25, "Age"), "disc_quarter"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := rows[0]
+	if numberValue(t, row["cont_median"]) != 20 || numberValue(t, row["cont_quarter"]) != 15 {
+		t.Fatalf("continuous percentiles = %+v", row)
+	}
+	if numberValue(t, row["disc_median"]) != 20 || numberValue(t, row["disc_quarter"]) != 10 {
+		t.Fatalf("discrete percentiles = %+v", row)
+	}
+}
