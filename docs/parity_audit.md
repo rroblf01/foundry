@@ -75,13 +75,13 @@ classes/descriptions and read-only values, changelist `list_editable` with
 row-level validation/logging, `list_select_related` labels loaded in one
 query per relation, `date_hierarchy` year/month/day navigation with
 localized month names and validation, raw-id relationship inputs, FK/M2M
-autocomplete widgets with a search endpoint, permissions, actions,
-read-only/editable inlines, object history, bulk-action history, `LogEntry`,
-multipart/file upload forms and a default `delete_selected` action.
+autocomplete widgets with a search endpoint, custom admin forms, inline
+permissions and custom inlines, permissions, actions, read-only/editable
+inlines, object history with field-value diffs, bulk-action history,
+permission-aware recent actions, `LogEntry`, multipart/file upload forms and a
+default `delete_selected` action.
 
-Missing/divergent: custom admin forms and form fields,
-inline permission/custom inlines,
-history diff display, recent-actions dashboard, admin CSS/JS and localization,
+Missing/divergent: custom form field palettes, admin CSS/JS and localization,
 custom `AdminSite` behavior, bulk-action confirmation pages.
 
 ## Auth

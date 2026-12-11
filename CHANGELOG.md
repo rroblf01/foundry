@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a permission-aware recent-actions dashboard backed by `LogEntry`, with
+  object links, actors, actions and change messages.
 - Add admin inline permissions and `CustomInline` rendering/saving hooks, plus
   field-value diffs in change history messages.
 - Complete Phase 1.3 query features: regex/iregex and date-part lookups,
