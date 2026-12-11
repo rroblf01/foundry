@@ -559,3 +559,28 @@ func TestWindowExcludeAndGroupsSQLite(t *testing.T) {
 		t.Fatalf("groups = %v / %v / %v", byViews[5]["peer_sum"], byViews[10]["peer_sum"], byViews[20]["peer_sum"])
 	}
 }
+
+func TestRangeFrameOffsetsSQLite(t *testing.T) {
+	ctx, _ := exprFixture(t)
+	rows, err := Objects[exprPost]().AnnotateExpressions(ctx,
+		As(Func("ABS", F("Views")), "views"),
+		As(WindowFunc("SUM", F("Views")).OrderByWindow("Views").WithFrame("RANGE BETWEEN 1 PRECEDING AND 1 FOLLOWING"), "near"),
+		As(WindowFunc("SUM", F("Views")).OrderByWindow("Views").WithFrame("RANGE BETWEEN 5 PRECEDING AND CURRENT ROW"), "previous_five"),
+		As(WindowFunc("SUM", F("Views")).OrderByWindow("Views").WithFrame("RANGE BETWEEN CURRENT ROW AND 5 FOLLOWING"), "next_five"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byViews := make(map[int64]map[string]any)
+	for _, row := range rows {
+		byViews[int64(row["views"].(float64))] = row
+	}
+	wantNear := map[int64]float64{5: 5, 10: 10, 20: 20}
+	wantPrevious := map[int64]float64{5: 5, 10: 15, 20: 20}
+	wantNext := map[int64]float64{5: 15, 10: 10, 20: 20}
+	for views, row := range byViews {
+		if row["near"] != wantNear[views] || row["previous_five"] != wantPrevious[views] || row["next_five"] != wantNext[views] {
+			t.Errorf("views=%d row = %+v", views, row)
+		}
+	}
+}

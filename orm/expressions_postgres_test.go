@@ -574,3 +574,38 @@ func TestWindowExcludeAndGroupsPostgres(t *testing.T) {
 		}
 	}
 }
+
+func TestRangeFrameOffsetsPostgres(t *testing.T) {
+	pool := integrationPool(t)
+	resetUsers(t, pool)
+	ctx := context.Background()
+	for index, name := range []string{"range-a", "range-b", "range-c"} {
+		user, err := CreateUser(ctx, name, name+"@example.com")
+		if err != nil {
+			t.Fatal(err)
+		}
+		user.Age = ptr(10 * (index + 1))
+		if err := Save(ctx, user); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rows, err := Objects[itUser]().Filter("Name__startswith", "range-").OrderBy("Name").AnnotateExpressions(ctx,
+		As(Cast(F("Age"), "INTEGER"), "age"),
+		As(WindowFunc("SUM", F("Age")).OrderByWindow("Age").WithFrame("RANGE BETWEEN 10 PRECEDING AND CURRENT ROW"), "previous_ten"),
+		As(WindowFunc("SUM", F("Age")).OrderByWindow("Age").WithFrame("RANGE BETWEEN CURRENT ROW AND 10 FOLLOWING"), "next_ten"),
+		As(WindowFunc("SUM", F("Age")).OrderByWindow("Age").WithFrame("RANGE BETWEEN 1 PRECEDING AND 1 FOLLOWING"), "near"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantPrevious := []float64{10, 30, 50}
+	wantNext := []float64{30, 50, 30}
+	wantNear := []float64{10, 20, 30}
+	for index, row := range rows {
+		if numberValue(t, row["previous_ten"]) != wantPrevious[index] ||
+			numberValue(t, row["next_ten"]) != wantNext[index] ||
+			numberValue(t, row["near"]) != wantNear[index] {
+			t.Errorf("row %d = %+v", index, row)
+		}
+	}
+}

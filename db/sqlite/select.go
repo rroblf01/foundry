@@ -1261,7 +1261,12 @@ func windowFrameIndices(frame string, position int, ordered []int, orderValues [
 	}
 	mode, bounds, exclude := parseFrameSpec(frame)
 	orderedRows := len(orderValues) > 0 && len(orderValues[0]) > 0
-	if mode == "GROUPS" || (mode == "RANGE" && !strings.ContainsAny(bounds, "0123456789")) {
+	if mode == "RANGE" && strings.ContainsAny(bounds, "0123456789") {
+		if indices, ok := rangeFrameIndices(bounds, exclude, position, ordered, orderValues); ok {
+			return indices
+		}
+	}
+	if mode == "GROUPS" || mode == "RANGE" {
 		return groupFrameIndices(bounds, exclude, position, length, orderValues)
 	}
 	start, end := frameBounds(bounds, position, length, orderedRows)
@@ -1273,6 +1278,68 @@ func windowFrameIndices(frame string, position int, ordered []int, orderValues [
 		indices = append(indices, index)
 	}
 	return indices
+}
+
+func rangeFrameIndices(bounds, exclude string, position int, ordered []int, orderValues [][]any) ([]int, bool) {
+	if len(orderValues) == 0 || len(orderValues[0]) != 1 {
+		return nil, false
+	}
+	current, ok := numericValue(orderValues[position][0])
+	if !ok {
+		return nil, false
+	}
+	lower := math.Inf(-1)
+	upper := math.Inf(1)
+	if strings.HasPrefix(bounds, "BETWEEN") {
+		rest := strings.TrimSpace(strings.TrimPrefix(bounds, "BETWEEN"))
+		parts := strings.SplitN(rest, " AND ", 2)
+		if len(parts) != 2 {
+			return nil, false
+		}
+		lower = rangeBound(parts[0], current, true)
+		upper = rangeBound(parts[1], current, false)
+	} else {
+		lower = rangeBound(bounds, current, true)
+		upper = current
+	}
+	indices := make([]int, 0, len(ordered))
+	for index := 0; index < len(ordered); index++ {
+		value, ok := numericValue(orderValues[index][0])
+		if !ok || value < lower || value > upper {
+			continue
+		}
+		if frameExcluded(index, position, exclude, orderValues) {
+			continue
+		}
+		indices = append(indices, index)
+	}
+	return indices, true
+}
+
+func rangeBound(bound string, current float64, isStart bool) float64 {
+	switch strings.TrimSpace(bound) {
+	case "UNBOUNDED PRECEDING":
+		return math.Inf(-1)
+	case "CURRENT ROW":
+		return current
+	case "UNBOUNDED FOLLOWING":
+		return math.Inf(1)
+	}
+	fields := strings.Fields(bound)
+	if len(fields) == 2 {
+		if count, err := strconv.ParseFloat(fields[0], 64); err == nil {
+			switch fields[1] {
+			case "PRECEDING":
+				return current - count
+			case "FOLLOWING":
+				return current + count
+			}
+		}
+	}
+	if isStart {
+		return math.Inf(-1)
+	}
+	return math.Inf(1)
 }
 
 func groupFrameIndices(bounds, exclude string, position, length int, orderValues [][]any) []int {
