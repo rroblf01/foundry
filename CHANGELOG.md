@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Localize form and formset validation messages through i18n catalogs, with a
+  replaceable `forms.Translate` hook and context propagation in formsets.
 - Add signal-triggered auth permission synchronization: model post-save
   signals now carry context/alias/connection metadata and auth connects them
   to idempotent content-type and permission creation.

@@ -115,10 +115,11 @@ plus `ModelChoiceField` and `ModelMultipleChoiceField` with queryset binding,
 validation, rendering and custom labels; HTML attributes, `has_changed`,
 duration/IP fields, widget media bundles, custom validators, disabled fields
 that ignore submitted values, use initial values, bypass required validation
-and render disabled, ModelForm FK/OneToOne integration, M2M `save_m2m` and
-initial M2M loading for edit forms.
+and render disabled, localized field/formset validation through i18n catalogs
+(with a replaceable `Translate` hook), ModelForm FK/OneToOne integration, M2M
+`save_m2m` and initial M2M loading for edit forms.
 
-Missing/divergent: localized validation.
+Missing/divergent: none recorded for the current forms scope.
 
 ## Email
 
@@ -185,6 +186,8 @@ built-in en/es/fr/de formats.
 
 ## Recently closed gaps
 
+- Form and formset validation messages are localized through i18n catalogs,
+  including formatted length/limit messages.
 - Model post-save signals carry context, alias and connection metadata; auth
   connects them to idempotent content-type/permission synchronization.
 - Form fields support `disabled` semantics: submitted values are ignored,

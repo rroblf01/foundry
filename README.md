@@ -31,7 +31,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Migrations: operations IR, autodetector, codegen, executor, recorder and management commands
 - [x] Templates: inheritance, tags, filters, autoescape and loaders
 - [x] URLs, views, shortcuts, generic views, error pages and static serving
-- [x] Forms and ModelForm, formsets, multipart uploads with extension/size/image-dimension validation and per-field upload paths, disabled fields, CSRF, sessions and messages
+- [x] Forms and ModelForm, formsets, multipart uploads with extension/size/image-dimension validation and per-field upload paths, disabled fields, localized validation, CSRF, sessions and messages
 - [x] FileField/ImageField with filesystem and in-memory storage
 - [x] Email: message encoding, attachments, Reply-To/Message-ID headers, console/SMTP/locmem backends, SMTP connection reuse, fail-silently and templated sending
 - [x] Cache: in-memory, file, database, memcached and redis backends with expiration, incr/decr and bulk APIs
