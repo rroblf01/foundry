@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add ordered-set percentile aggregates (`PERCENTILE_CONT`, `PERCENTILE_DISC`)
+  with SQLite and PostgreSQL tests.
 - Add numeric `RANGE` window frame offsets with SQLite/PostgreSQL tests.
 - Add interval date arithmetic (`DateAdd`/`DateSub`) and `GROUPS`/`EXCLUDE`
   window frames with SQLite/PostgreSQL tests.

@@ -46,7 +46,8 @@ functions (`ROW_NUMBER`, `RANK`, `DENSE_RANK`, `NTILE`, `LAG`/`LEAD`,
 `FIRST_VALUE`, `LAST_VALUE`, `NTH_VALUE`, `CUME_DIST`, `PERCENT_RANK`,
 `LAG`/`LEAD` defaults, statistical aggregates (`STDDEV`, `STDDEV_POP`,
 `STDDEV_SAMP`, `VARIANCE`, `VAR_POP`, `VAR_SAMP`, `BOOL_AND`, `BOOL_OR`,
-`EVERY`, `BIT_AND`, `BIT_OR`), `ROWS`/`RANGE`/`GROUPS` window frames with
+`EVERY`, `BIT_AND`, `BIT_OR`, `PERCENTILE_CONT`, `PERCENTILE_DISC`),
+`ROWS`/`RANGE`/`GROUPS` window frames with
 numeric `RANGE` offsets and `EXCLUDE CURRENT ROW`/`GROUP`/`TIES`/`NO OTHERS`,
 aggregates over partitions),
 date arithmetic (`DateAdd`/`DateSub` for year/month/week/day/hour/minute/
@@ -214,6 +215,8 @@ English.
 
 ## Recently closed gaps
 
+- ORM adds ordered-set percentile aggregates (`PERCENTILE_CONT` and
+  `PERCENTILE_DISC`) with SQLite and PostgreSQL tests.
 - ORM adds numeric `RANGE` frame offsets such as `RANGE BETWEEN 10 PRECEDING
   AND CURRENT ROW`, with SQLite/PostgreSQL tests.
 - ORM adds interval date arithmetic (`DateAdd`/`DateSub`) and `GROUPS`/`EXCLUDE`
