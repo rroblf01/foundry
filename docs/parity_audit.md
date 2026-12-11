@@ -47,7 +47,8 @@ functions (`ROW_NUMBER`, `RANK`, `DENSE_RANK`, `NTILE`, `LAG`/`LEAD`,
 `LAG`/`LEAD` defaults, statistical aggregates (`STDDEV`, `STDDEV_POP`,
 `STDDEV_SAMP`, `VARIANCE`, `VAR_POP`, `VAR_SAMP`, `BOOL_AND`, `BOOL_OR`,
 `EVERY`, `BIT_AND`, `BIT_OR`), `ROWS`/`RANGE`/`GROUPS` window frames with
-`EXCLUDE CURRENT ROW`/`GROUP`/`TIES`/`NO OTHERS`, aggregates over partitions),
+numeric `RANGE` offsets and `EXCLUDE CURRENT ROW`/`GROUP`/`TIES`/`NO OTHERS`,
+aggregates over partitions),
 date arithmetic (`DateAdd`/`DateSub` for year/month/week/day/hour/minute/
 second), `Trunc` for decade/century/millennium/year/quarter/month/week/day/
 hour/minute/second and `Extract` including timezone/epoch/millisecond/
@@ -213,6 +214,8 @@ English.
 
 ## Recently closed gaps
 
+- ORM adds numeric `RANGE` frame offsets such as `RANGE BETWEEN 10 PRECEDING
+  AND CURRENT ROW`, with SQLite/PostgreSQL tests.
 - ORM adds interval date arithmetic (`DateAdd`/`DateSub`) and `GROUPS`/`EXCLUDE`
   window frames with SQLite/PostgreSQL tests.
 - ORM adds boolean/bit aggregates and decade, century, millennium and timezone

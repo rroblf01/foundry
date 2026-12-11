@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add numeric `RANGE` window frame offsets with SQLite/PostgreSQL tests.
 - Add interval date arithmetic (`DateAdd`/`DateSub`) and `GROUPS`/`EXCLUDE`
   window frames with SQLite/PostgreSQL tests.
 - Add boolean/bit aggregates (`BOOL_AND`, `BOOL_OR`, `EVERY`, `BIT_AND`,
