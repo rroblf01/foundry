@@ -207,6 +207,15 @@ func TestAdditionalLocaleFormats(t *testing.T) {
 		{"tn", "", "10 Sedimonthole 2026"},
 		{"ny", "", "10 Disembala 2026"},
 		{"rw", "", "10 Ukuboza 2026"},
+		{"hu", "", "2026. december 10."},
+		{"fa", "", "10 دسامبر 2026"},
+		{"bs", "", "10. decembar 2026."},
+		{"lb", "", "10. Dezember 2026"},
+		{"eo", "", "10 decembro 2026"},
+		{"fo", "", "10. desember 2026"},
+		{"se", "", "10 juovlamánnu 2026"},
+		{"gd", "", "10 An Dùbhlachd 2026"},
+		{"la", "", "10 December 2026"},
 	}
 	for _, test := range cases {
 		if got := DateFormat(sample, test.pattern, test.locale); got != test.want {
@@ -235,7 +244,7 @@ func TestAdditionalLocaleFormats(t *testing.T) {
 		t.Errorf("sl number = %q", got)
 	}
 	locales := SupportedLocales()
-	if len(locales) < 84 {
+	if len(locales) < 93 {
 		t.Fatalf("supported locales = %d", len(locales))
 	}
 	for i := 1; i < len(locales); i++ {
@@ -245,7 +254,8 @@ func TestAdditionalLocaleFormats(t *testing.T) {
 	}
 	for _, locale := range []string{"it", "pt", "nl", "sv", "pl", "ru", "ja", "zh", "ar", "tr", "hi", "ko", "da", "fi", "cs", "ro", "el", "he", "id", "vi", "th", "uk", "bg", "sk", "nb", "no", "ca", "gl", "eu", "af", "sq", "sr", "hr", "et", "lt", "lv", "sl", "ga", "cy", "br", "mt", "is", "mk", "be", "bn", "ur", "ta", "te", "ml", "kn", "gu", "mr", "pa", "sw", "ms", "fil",
 		"am", "az", "kk", "ky", "uz", "ne", "si", "km", "lo", "my", "ka", "hy",
-		"so", "yo", "ig", "ha", "zu", "xh", "st", "tn", "ny", "rw"} {
+		"so", "yo", "ig", "ha", "zu", "xh", "st", "tn", "ny", "rw",
+		"hu", "fa", "bs", "lb", "eo", "fo", "se", "gd", "la"} {
 		found := false
 		for _, candidate := range locales {
 			if candidate == locale {
