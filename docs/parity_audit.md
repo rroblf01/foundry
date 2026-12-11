@@ -160,9 +160,9 @@ functions/window/date operations.
 Implemented: password hashing, CSRF, session cookies, permission checks,
 safe redirects, system checks, test client, security middleware (HSTS,
 SSL redirect, nosniff, frame options, referrer policy and CSP),
-gettext-style i18n catalogs with `.po`/GNU `.mo` loading, `makemessages`
-extraction (templates and Go AST) and `compilemessages`, locale negotiation
-middleware, localized
+gettext-style i18n catalogs with automatic `.mo`/`.po` loading from
+`LocalePaths`, `makemessages` extraction (templates and Go AST) and
+`compilemessages`, locale negotiation middleware, localized
 date/time/number formatting, timezone utilities, Django-style test
 environments (`testcase`) with isolated SQLite/PostgreSQL schemas, automatic
 model schema, fixture loading and transaction rollback, and Django-style

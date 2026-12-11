@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Load `.mo`/`.po` catalogs automatically from `LocalePaths` during startup and
+  lazily on first translation, preferring compiled `.mo` files.
+- Pass the `ListEditable` field list to `Options.Form` so custom admin forms
+  also drive changelist editing.
 - Preserve PO headers, comments, flags, fuzzy state and obsolete `#~`
   entries through loading, writing and makemessages merging; fuzzy entries
   stay out of compiled MO catalogs.
