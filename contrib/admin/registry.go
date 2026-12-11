@@ -745,7 +745,34 @@ func Registered() []*ModelAdmin {
 		}
 		return out[i].Name < out[j].Name
 	})
-	return out
+	if len(DefaultSite.Ordering) == 0 {
+		return out
+	}
+	ordered := make([]*ModelAdmin, 0, len(out))
+	seen := make(map[string]bool, len(out))
+	for _, token := range DefaultSite.Ordering {
+		token = strings.ToLower(strings.TrimSpace(token))
+		if token == "" {
+			continue
+		}
+		for _, admin := range out {
+			key := strings.ToLower(admin.AppLabel) + "/" + strings.ToLower(admin.Name)
+			if seen[key] {
+				continue
+			}
+			if token == strings.ToLower(admin.AppLabel) || token == key {
+				ordered = append(ordered, admin)
+				seen[key] = true
+			}
+		}
+	}
+	for _, admin := range out {
+		key := strings.ToLower(admin.AppLabel) + "/" + strings.ToLower(admin.Name)
+		if !seen[key] {
+			ordered = append(ordered, admin)
+		}
+	}
+	return ordered
 }
 
 // Lookup finds a model admin by app label and lowercased model name.

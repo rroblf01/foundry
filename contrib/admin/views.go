@@ -53,13 +53,23 @@ width:100%;max-width:32rem;padding:.45rem;box-sizing:border-box}form.inline{disp
 
 func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body string) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	site := DefaultSite
+	siteTitle := site.Title
+	if siteTitle == "" {
+		siteTitle = "Foundry admin"
+	}
+	header := site.Header
+	if header == "" {
+		header = siteTitle
+	}
 	fmt.Fprintf(w, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
-<title>%s | Foundry admin</title><style>%s</style></head><body>
-<header><div><a href="/admin/"><strong>Foundry admin</strong></a></div>
+<title>%s | %s</title><style>%s%s</style></head><body>
+<header><div><a href="/admin/"><strong>%s</strong></a></div>
 <div>%s <form class="inline" method="post" action="/admin/logout/">%s<button class="button secondary" type="submit">Log out</button></form></div></header>
-<main><h1>%s</h1>%s</main></body></html>`,
-		html.EscapeString(title), layoutCSS, html.EscapeString(user.Username),
-		csrfField(r), html.EscapeString(title), body)
+<main><h1>%s</h1>%s</main>%s</body></html>`,
+		html.EscapeString(title), html.EscapeString(siteTitle), layoutCSS, site.CSS,
+		html.EscapeString(header), html.EscapeString(user.Username),
+		csrfField(r), html.EscapeString(title), body, site.JS)
 }
 
 func csrfField(r *web.Request) string {
@@ -102,7 +112,11 @@ func dashboard(w http.ResponseWriter, r *web.Request) {
 		return
 	}
 	builder.WriteString(recent)
-	page(w, r, user, "Dashboard", builder.String())
+	title := "Dashboard"
+	if DefaultSite.IndexTitle != "" {
+		title = DefaultSite.IndexTitle
+	}
+	page(w, r, user, title, builder.String())
 }
 
 func changelist(w http.ResponseWriter, r *web.Request) {
