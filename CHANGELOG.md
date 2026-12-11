@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Preserve PO headers, comments, flags, fuzzy state and obsolete `#~`
+  entries through loading, writing and makemessages merging; fuzzy entries
+  stay out of compiled MO catalogs.
+- Add widget `Media` bundles and custom field validators to forms.
 - Add custom admin forms through `Options.Form` and `admin.NewForm`, allowing
   custom rendering and validation around the standard model form.
 - Add `DurationField`, `GenericIPAddressField` and `IPAddressField` model/form

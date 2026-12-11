@@ -104,12 +104,12 @@ formsets/model formsets, management form, add/delete, multipart uploads,
 `FileField`/`ImageField`, file storage, admin multipart binding and enctype,
 plus `ModelChoiceField` and `ModelMultipleChoiceField` with queryset binding,
 validation, rendering and custom labels; HTML attributes, `has_changed`,
-duration/IP fields, ModelForm FK/OneToOne integration, M2M `save_m2m` and
-initial M2M loading for edit forms.
+duration/IP fields, widget media bundles, custom validators, ModelForm
+FK/OneToOne integration, M2M `save_m2m` and initial M2M loading for edit forms.
 
-Missing/divergent: widget media bundles, localized validation, file validation
-by extension/size, image dimensions, custom `upload_to` per field, form field
-`disabled` semantics beyond the current subset.
+Missing/divergent: localized validation, file validation by extension/size,
+image dimensions, custom `upload_to` per field, form field `disabled`
+semantics beyond the current subset.
 
 ## Email
 
