@@ -23,13 +23,14 @@ func (c *Catalog) WriteMO(w io.Writer) error {
 		original    string
 		translation string
 	}
-	entries := []entry{{
-		original: "",
-		translation: "Content-Type: text/plain; charset=UTF-8\n" +
-			"Language: " + c.Locale + "\n",
-	}}
+	header := c.Header
+	if header == "" {
+		header = "Content-Type: text/plain; charset=UTF-8\n" +
+			"Language: " + c.Locale + "\n"
+	}
+	entries := []entry{{original: "", translation: header}}
 	for _, translation := range c.Messages {
-		if translation.ID == "" {
+		if translation.ID == "" || translation.Fuzzy {
 			continue
 		}
 		original := translation.ID

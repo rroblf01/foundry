@@ -14,21 +14,33 @@ import (
 
 // Translation is one catalog entry.
 type Translation struct {
-	Context string
-	ID      string
-	Plural  string
-	Strings []string
+	Context  string
+	ID       string
+	Plural   string
+	Strings  []string
+	Comments []string
+	Flags    []string
+	Fuzzy    bool
 }
 
-// Catalog holds the translations of one locale.
+// Catalog holds the translations of one locale. Fuzzy entries stay in
+// Messages for round-tripping but are ignored by the translation helpers.
+// Obsolete entries are preserved separately.
 type Catalog struct {
-	Locale   string
-	Messages map[string]Translation
+	Locale         string
+	Messages       map[string]Translation
+	Obsolete       map[string]Translation
+	Header         string
+	HeaderComments []string
 }
 
 // NewCatalog returns an empty catalog.
 func NewCatalog(locale string) *Catalog {
-	return &Catalog{Locale: locale, Messages: make(map[string]Translation)}
+	return &Catalog{
+		Locale:   locale,
+		Messages: make(map[string]Translation),
+		Obsolete: make(map[string]Translation),
+	}
 }
 
 // LoadPO reads a gettext .po file into a catalog.
@@ -36,49 +48,54 @@ func LoadPO(locale string, reader io.Reader) (*Catalog, error) {
 	catalog := NewCatalog(locale)
 	scanner := bufio.NewScanner(reader)
 	var (
-		entry     Translation
-		field     string
-		pluralIdx int
-		hasEntry  bool
-		fuzzy     bool
+		entry      Translation
+		field      string
+		pluralIdx  int
+		hasEntry   bool
+		obsolete   bool
+		comments   []string
+		headerText string
 	)
 	flush := func() {
-		if !hasEntry || fuzzy || entry.ID == "" {
+		if !hasEntry {
+			comments = nil
 			entry = Translation{}
 			field = ""
 			pluralIdx = 0
-			hasEntry = false
-			fuzzy = false
+			obsolete = false
 			return
 		}
-		key := entry.ID
-		if entry.Context != "" {
-			key = entry.Context + "\x04" + entry.ID
+		entry.Comments = append([]string(nil), comments...)
+		if entry.ID == "" {
+			if !obsolete {
+				headerText = strings.Join(entry.Strings, "")
+				catalog.Header = headerText
+				catalog.HeaderComments = append([]string(nil), comments...)
+			}
+		} else {
+			key := entry.ID
+			if entry.Context != "" {
+				key = entry.Context + "\x04" + entry.ID
+			}
+			if obsolete {
+				catalog.Obsolete[key] = entry
+			} else {
+				catalog.Messages[key] = entry
+			}
 		}
-		catalog.Messages[key] = entry
 		entry = Translation{}
 		field = ""
 		pluralIdx = 0
 		hasEntry = false
-		fuzzy = false
+		obsolete = false
+		comments = nil
 	}
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		if line == "" {
-			flush()
-			continue
-		}
-		if strings.HasPrefix(line, "#") {
-			if strings.HasPrefix(line, "#,") && strings.Contains(strings.ToLower(line), "fuzzy") {
-				fuzzy = true
-			}
-			continue
-		}
+	handleField := func(line string) error {
 		switch {
 		case strings.HasPrefix(line, "msgctxt "):
 			value, err := poString(strings.TrimSpace(strings.TrimPrefix(line, "msgctxt ")))
 			if err != nil {
-				return nil, err
+				return err
 			}
 			entry.Context = value
 			hasEntry = true
@@ -86,14 +103,14 @@ func LoadPO(locale string, reader io.Reader) (*Catalog, error) {
 		case strings.HasPrefix(line, "msgid_plural "):
 			value, err := poString(strings.TrimSpace(strings.TrimPrefix(line, "msgid_plural ")))
 			if err != nil {
-				return nil, err
+				return err
 			}
 			entry.Plural = value
 			field = "msgid_plural"
 		case strings.HasPrefix(line, "msgid "):
 			value, err := poString(strings.TrimSpace(strings.TrimPrefix(line, "msgid ")))
 			if err != nil {
-				return nil, err
+				return err
 			}
 			entry.ID = value
 			hasEntry = true
@@ -101,15 +118,15 @@ func LoadPO(locale string, reader io.Reader) (*Catalog, error) {
 		case strings.HasPrefix(line, "msgstr["):
 			close := strings.IndexByte(line, ']')
 			if close < 0 {
-				return nil, fmt.Errorf("i18n: malformed plural msgstr %q", line)
+				return fmt.Errorf("i18n: malformed plural msgstr %q", line)
 			}
 			index, err := strconv.Atoi(line[len("msgstr["):close])
 			if err != nil || index < 0 {
-				return nil, fmt.Errorf("i18n: malformed plural index %q", line)
+				return fmt.Errorf("i18n: malformed plural index %q", line)
 			}
 			value, err := poString(strings.TrimSpace(line[close+1:]))
 			if err != nil {
-				return nil, err
+				return err
 			}
 			for len(entry.Strings) <= index {
 				entry.Strings = append(entry.Strings, "")
@@ -120,14 +137,14 @@ func LoadPO(locale string, reader io.Reader) (*Catalog, error) {
 		case strings.HasPrefix(line, "msgstr "):
 			value, err := poString(strings.TrimSpace(strings.TrimPrefix(line, "msgstr ")))
 			if err != nil {
-				return nil, err
+				return err
 			}
 			entry.Strings = []string{value}
 			field = "msgstr"
 		case strings.HasPrefix(line, "\""):
 			value, err := poString(line)
 			if err != nil {
-				return nil, err
+				return err
 			}
 			switch field {
 			case "msgctxt":
@@ -145,12 +162,65 @@ func LoadPO(locale string, reader io.Reader) (*Catalog, error) {
 				entry.Strings[pluralIdx] += value
 			}
 		}
+		return nil
+	}
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" {
+			flush()
+			continue
+		}
+		if strings.HasPrefix(line, "#~") {
+			obsolete = true
+			content := strings.TrimSpace(strings.TrimPrefix(line, "#~"))
+			if content == "" {
+				continue
+			}
+			if strings.HasPrefix(content, "#,") {
+				entry.Flags, entry.Fuzzy = parsePOFlags(strings.TrimPrefix(content, "#,"), entry.Flags, entry.Fuzzy)
+				continue
+			}
+			if strings.HasPrefix(content, "#") {
+				comments = append(comments, content)
+				continue
+			}
+			if err := handleField(content); err != nil {
+				return nil, err
+			}
+			continue
+		}
+		if strings.HasPrefix(line, "#") {
+			if strings.HasPrefix(line, "#,") {
+				entry.Flags, entry.Fuzzy = parsePOFlags(strings.TrimPrefix(line, "#,"), entry.Flags, entry.Fuzzy)
+				continue
+			}
+			comments = append(comments, line)
+			continue
+		}
+		if err := handleField(line); err != nil {
+			return nil, err
+		}
 	}
 	if err := scanner.Err(); err != nil {
 		return nil, err
 	}
 	flush()
 	return catalog, nil
+}
+
+func parsePOFlags(raw string, existing []string, fuzzy bool) ([]string, bool) {
+	for _, flag := range strings.Split(raw, ",") {
+		flag = strings.TrimSpace(flag)
+		if flag == "" {
+			continue
+		}
+		if flag == "fuzzy" {
+			fuzzy = true
+			continue
+		}
+		existing = append(existing, flag)
+	}
+	return existing, fuzzy
 }
 
 // LoadPOFile reads a .po file.
@@ -181,7 +251,7 @@ func (c *Catalog) Gettext(msgid string) string {
 		return msgid
 	}
 	entry, ok := c.Messages[msgid]
-	if !ok || len(entry.Strings) == 0 || entry.Strings[0] == "" {
+	if !ok || entry.Fuzzy || len(entry.Strings) == 0 || entry.Strings[0] == "" {
 		return msgid
 	}
 	return entry.Strings[0]
@@ -193,7 +263,7 @@ func (c *Catalog) GettextContext(context, msgid string) string {
 		return msgid
 	}
 	entry, ok := c.Messages[context+"\x04"+msgid]
-	if !ok || len(entry.Strings) == 0 || entry.Strings[0] == "" {
+	if !ok || entry.Fuzzy || len(entry.Strings) == 0 || entry.Strings[0] == "" {
 		return msgid
 	}
 	return entry.Strings[0]
@@ -208,7 +278,7 @@ func (c *Catalog) NGettext(msgid, plural string, n int) string {
 		return plural
 	}
 	entry, ok := c.Messages[msgid]
-	if !ok || len(entry.Strings) == 0 {
+	if !ok || entry.Fuzzy || len(entry.Strings) == 0 {
 		if n == 1 {
 			return msgid
 		}

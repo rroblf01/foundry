@@ -82,6 +82,8 @@ func runMakeMessages(ctx context.Context, env *cli.Env, args []string) error {
 			return err
 		}
 		merged := NewCatalog(locale)
+		merged.Header = catalog.Header
+		merged.HeaderComments = append([]string(nil), catalog.HeaderComments...)
 		keys := make([]string, 0, len(messages))
 		for key := range messages {
 			keys = append(keys, key)
@@ -90,9 +92,17 @@ func runMakeMessages(ctx context.Context, env *cli.Env, args []string) error {
 		for _, key := range keys {
 			message := messages[key]
 			if existing, ok := catalog.Messages[key]; ok {
-				message.Strings = existing.Strings
+				message = existing
+				if message.Plural == "" && messages[key].Plural != "" {
+					message.Plural = messages[key].Plural
+				}
 				if message.Plural != "" && len(message.Strings) < 2 {
 					message.Strings = append(message.Strings, make([]string, 2-len(message.Strings))...)
+				}
+			} else if existing, ok := catalog.Obsolete[key]; ok {
+				message = existing
+				if message.Plural == "" && messages[key].Plural != "" {
+					message.Plural = messages[key].Plural
 				}
 			} else if message.Plural != "" {
 				message.Strings = []string{"", ""}
@@ -101,11 +111,15 @@ func runMakeMessages(ctx context.Context, env *cli.Env, args []string) error {
 			}
 			merged.Messages[key] = message
 		}
-		// Keep existing entries that are no longer extracted so translations
-		// are never silently lost.
+		// Preserve entries that are no longer extracted as obsolete.
 		for key, message := range catalog.Messages {
 			if _, exists := merged.Messages[key]; !exists {
-				merged.Messages[key] = message
+				merged.Obsolete[key] = message
+			}
+		}
+		for key, message := range catalog.Obsolete {
+			if _, exists := merged.Messages[key]; !exists {
+				merged.Obsolete[key] = message
 			}
 		}
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {

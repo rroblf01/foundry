@@ -52,11 +52,16 @@ func writeExistingPO(t *testing.T, root string) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	po := `msgid "Hello"
+	po := `# keep this comment
+msgid "Hello"
 msgstr "Hola"
 
 msgid "Old"
 msgstr "Viejo"
+
+#, fuzzy
+msgid "Fuzzy old"
+msgstr "Antigua"
 `
 	if err := os.WriteFile(filepath.Join(dir, "messages.po"), []byte(po), 0o600); err != nil {
 		t.Fatal(err)
@@ -100,8 +105,17 @@ func TestMakeMessagesExtractsAndMerges(t *testing.T) {
 	if got := catalog.Gettext("Hello"); got != "Hola" {
 		t.Errorf("existing translation = %q", got)
 	}
-	if got := catalog.Gettext("Old"); got != "Viejo" {
-		t.Errorf("stale translation was lost: %q", got)
+	if got := catalog.Gettext("Old"); got != "Old" {
+		t.Errorf("stale translation stayed active: %q", got)
+	}
+	if old, ok := catalog.Obsolete["Old"]; !ok || old.Strings[0] != "Viejo" {
+		t.Errorf("stale translation was not preserved as obsolete: %+v", old)
+	}
+	if fuzzy, ok := catalog.Obsolete["Fuzzy old"]; !ok || !fuzzy.Fuzzy {
+		t.Errorf("fuzzy obsolete entry was lost: %+v", fuzzy)
+	}
+	if comments := catalog.Messages["Hello"].Comments; len(comments) == 0 || !strings.Contains(comments[0], "keep this comment") {
+		t.Errorf("comments were lost: %v", comments)
 	}
 	if got := catalog.GettextContext("button", "Open"); got != "Open" {
 		t.Errorf("context entry = %q", got)
@@ -128,6 +142,9 @@ func TestMakeMessagesExtractsAndMerges(t *testing.T) {
 	}
 	if !strings.Contains(string(all), `msgid "Hello %(name)s"`) {
 		t.Fatalf("PO file lacks interpolation entry:\n%s", all)
+	}
+	if !strings.Contains(string(all), "#~ msgid \"Old\"") || !strings.Contains(string(all), "#~ #, fuzzy") {
+		t.Fatalf("obsolete/fuzzy entries were not written:\n%s", all)
 	}
 }
 
