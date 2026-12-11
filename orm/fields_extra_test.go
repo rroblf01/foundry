@@ -55,6 +55,13 @@ type metadataModel struct {
 func (metadataModel) Meta() Meta {
 	return Meta{
 		TableName: "metadata_models",
+		Constraints: []Constraint{
+			{Name: "name_check", Check: "name <> ''"},
+			{Name: "name_created_unique", Fields: []string{"Name", "Created"}},
+		},
+		GetLatestBy:        "Created",
+		Permissions:        []Permission{{Codename: "export", Name: "Can export"}},
+		DefaultPermissions: []string{"add", "view"},
 		Validators: map[string][]Validator{
 			"Name": {func(value any) error {
 				if value == "bad" {
@@ -86,6 +93,14 @@ func TestFieldMetadataAndValidation(t *testing.T) {
 	}
 	if byName["Slug"].UniqueForDate != "Created" {
 		t.Fatalf("unique_for_date = %q", byName["Slug"].UniqueForDate)
+	}
+	if len(schema.Constraints) != 2 || schema.Constraints[0].Check == "" ||
+		len(schema.Constraints[1].Fields) != 2 || schema.Constraints[1].Fields[0] != "name" {
+		t.Fatalf("constraints = %+v", schema.Constraints)
+	}
+	if schema.GetLatestBy != "Created" || len(schema.Permissions) != 1 ||
+		!schema.DefaultPermissionsSet || len(schema.DefaultPermissions) != 2 {
+		t.Fatalf("options = %+v", schema)
 	}
 
 	ctx := context.Background()
@@ -121,5 +136,17 @@ func TestFieldMetadataAndValidation(t *testing.T) {
 	badName := &metadataModel{Status: "draft", Slug: "other", Created: time.Date(2026, 1, 2, 10, 0, 0, 0, time.UTC), Name: "bad"}
 	if err := Validate(ctx, badName); err == nil {
 		t.Fatal("custom validator accepted bad name")
+	}
+	later := &metadataModel{Status: "published", Slug: "later", Created: time.Date(2026, 2, 1, 10, 0, 0, 0, time.UTC), Name: "later"}
+	if err := Create(ctx, later); err != nil {
+		t.Fatal(err)
+	}
+	latest, err := Objects[metadataModel]().Latest(ctx)
+	if err != nil || latest.Name != "later" {
+		t.Fatalf("latest = %+v, %v", latest, err)
+	}
+	earliest, err := Objects[metadataModel]().Earliest(ctx)
+	if err != nil || earliest.Name != "ok" {
+		t.Fatalf("earliest = %+v, %v", earliest, err)
 	}
 }

@@ -77,6 +77,15 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 			UniqueTogether: append([][]string(nil), model.UniqueTogether...),
 			Indexes:        indexDefs(model.Indexes),
 		})
+		if model.OrderWithRespectTo != "" {
+			operations = append(operations, AlterOrderWithRespectTo{Model: model.Name, OrderWithRespectTo: model.OrderWithRespectTo})
+		}
+		for _, constraint := range model.Constraints {
+			operations = append(operations, AddConstraint{Model: model.Name, Constraint: constraintFromSchema(constraint)})
+		}
+		if options := modelOptions(model); len(options) > 0 {
+			operations = append(operations, AlterModelOptions{Model: model.Name, Options: options})
+		}
 	}
 	for _, model := range renamed {
 		operations = append(operations, RenameModel{
@@ -109,6 +118,14 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 			continue
 		}
 		operations = append(operations, indexDiff(old, model)...)
+		if model.OrderWithRespectTo != "" && old.OrderWithRespectTo != model.OrderWithRespectTo {
+			operations = append(operations, AlterOrderWithRespectTo{Model: model.Name, OrderWithRespectTo: model.OrderWithRespectTo})
+		}
+		operations = append(operations, constraintDiff(old, model)...)
+		options := modelOptions(model)
+		if (len(options) > 0 || len(old.Options) > 0) && !reflect.DeepEqual(old.Options, options) {
+			operations = append(operations, AlterModelOptions{Model: model.Name, Options: options})
+		}
 	}
 	for _, model := range removed {
 		operations = append(operations, DeleteModel{Name: model.Name})
@@ -285,4 +302,66 @@ func sameIndex(a IndexDef, b orm.SchemaIndex) bool {
 		}
 	}
 	return true
+}
+
+func constraintFromSchema(constraint orm.Constraint) Constraint {
+	if constraint.Check != "" {
+		return CheckConstraint{Name: constraint.Name, Check: constraint.Check}
+	}
+	return UniqueConstraint{Name: constraint.Name, Fields: append([]string(nil), constraint.Fields...)}
+}
+
+func constraintDiff(old *ModelState, current orm.SchemaModel) []Operation {
+	var operations []Operation
+	oldByName := make(map[string]ConstraintDef, len(old.Constraints))
+	for _, constraint := range old.Constraints {
+		oldByName[constraint.Name] = constraint
+	}
+	currentNames := make(map[string]bool, len(current.Constraints))
+	for _, constraint := range current.Constraints {
+		currentNames[constraint.Name] = true
+		existing, ok := oldByName[constraint.Name]
+		definition := constraintFromSchema(constraint)
+		if ok && sameConstraint(existing, definition) {
+			continue
+		}
+		if ok {
+			operations = append(operations, RemoveConstraint{Model: current.Name, Name: constraint.Name})
+		}
+		operations = append(operations, AddConstraint{Model: current.Name, Constraint: definition})
+	}
+	for _, constraint := range old.Constraints {
+		if !currentNames[constraint.Name] {
+			operations = append(operations, RemoveConstraint{Model: current.Name, Name: constraint.Name})
+		}
+	}
+	return operations
+}
+
+func sameConstraint(existing ConstraintDef, constraint Constraint) bool {
+	switch typed := constraint.(type) {
+	case CheckConstraint:
+		return existing.Type == "check" && existing.Check == typed.Check
+	case UniqueConstraint:
+		return existing.Type == "unique" && reflect.DeepEqual(existing.Fields, typed.Fields)
+	}
+	return false
+}
+
+func modelOptions(model orm.SchemaModel) map[string]any {
+	options := make(map[string]any)
+	if model.GetLatestBy != "" {
+		options["get_latest_by"] = model.GetLatestBy
+	}
+	if len(model.Permissions) > 0 {
+		values := make([]map[string]string, 0, len(model.Permissions))
+		for _, permission := range model.Permissions {
+			values = append(values, map[string]string{"codename": permission.Codename, "name": permission.Name})
+		}
+		options["permissions"] = values
+	}
+	if model.DefaultPermissionsSet {
+		options["default_permissions"] = append([]string(nil), model.DefaultPermissions...)
+	}
+	return options
 }

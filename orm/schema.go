@@ -40,14 +40,20 @@ type SchemaField struct {
 
 // SchemaModel is a serialisable description of a registered model.
 type SchemaModel struct {
-	Name           string
-	Table          string
-	AppLabel       string
-	Fields         []SchemaField
-	ManyToMany     []SchemaM2M
-	PrimaryKey     []string
-	UniqueTogether [][]string
-	Indexes        []SchemaIndex
+	Name                  string
+	Table                 string
+	AppLabel              string
+	Fields                []SchemaField
+	ManyToMany            []SchemaM2M
+	PrimaryKey            []string
+	UniqueTogether        [][]string
+	Indexes               []SchemaIndex
+	Constraints           []Constraint
+	GetLatestBy           string
+	Permissions           []Permission
+	DefaultPermissions    []string
+	DefaultPermissionsSet bool
+	OrderWithRespectTo    string
 }
 
 // SchemaM2M describes a many-to-many relation.
@@ -108,11 +114,17 @@ func SchemaFor[T any]() (SchemaModel, error) {
 
 func schemaFromMeta(meta *ModelMeta) SchemaModel {
 	model := SchemaModel{
-		Name:           meta.GoType.Name(),
-		Table:          meta.Table,
-		AppLabel:       meta.AppLabel,
-		UniqueTogether: append([][]string(nil), meta.UniqueTogether...),
-		Indexes:        schemaIndexes(meta.Indexes),
+		Name:                  meta.GoType.Name(),
+		Table:                 meta.Table,
+		AppLabel:              meta.AppLabel,
+		UniqueTogether:        append([][]string(nil), meta.UniqueTogether...),
+		Indexes:               schemaIndexes(meta.Indexes),
+		Constraints:           append([]Constraint(nil), meta.Constraints...),
+		GetLatestBy:           meta.GetLatestBy,
+		Permissions:           append([]Permission(nil), meta.Permissions...),
+		DefaultPermissions:    append([]string(nil), meta.DefaultPermissions...),
+		DefaultPermissionsSet: meta.DefaultPermissionsSet,
+		OrderWithRespectTo:    meta.OrderWithRespectTo,
 	}
 	if len(meta.PK) > 1 {
 		model.PrimaryKey = meta.pkColumns()

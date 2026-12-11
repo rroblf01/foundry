@@ -108,7 +108,11 @@ func (qs *QuerySet[T]) InBulk(ctx context.Context, ids []int64) (map[int64]*T, e
 }
 
 // Latest returns the object with the greatest value of field.
-func (qs *QuerySet[T]) Latest(ctx context.Context, field string) (*T, error) {
+func (qs *QuerySet[T]) Latest(ctx context.Context, fields ...string) (*T, error) {
+	field, err := qs.latestField(fields)
+	if err != nil {
+		return nil, err
+	}
 	items, err := qs.OrderBy("-" + field).Limit(1).All(ctx)
 	if err != nil {
 		return nil, err
@@ -120,7 +124,11 @@ func (qs *QuerySet[T]) Latest(ctx context.Context, field string) (*T, error) {
 }
 
 // Earliest returns the object with the smallest value of field.
-func (qs *QuerySet[T]) Earliest(ctx context.Context, field string) (*T, error) {
+func (qs *QuerySet[T]) Earliest(ctx context.Context, fields ...string) (*T, error) {
+	field, err := qs.latestField(fields)
+	if err != nil {
+		return nil, err
+	}
 	items, err := qs.OrderBy(field).Limit(1).All(ctx)
 	if err != nil {
 		return nil, err
@@ -129,6 +137,17 @@ func (qs *QuerySet[T]) Earliest(ctx context.Context, field string) (*T, error) {
 		return nil, fmt.Errorf("%w: %s has no rows", errs.ErrDoesNotExist, qs.meta.GoType.Name())
 	}
 	return &items[0], nil
+}
+
+func (qs *QuerySet[T]) latestField(fields []string) (string, error) {
+	if len(fields) > 0 && fields[0] != "" {
+		return fields[0], nil
+	}
+	if qs.meta.GetLatestBy != "" {
+		return qs.meta.GetLatestBy, nil
+	}
+	return "", errs.ImproperlyConfigured(
+		"foundry: %s has no Meta.GetLatestBy; pass a field", qs.meta.GoType.Name())
 }
 
 // BulkUpdate updates the given fields of every model. All models must be

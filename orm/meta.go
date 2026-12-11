@@ -49,6 +49,37 @@ type Meta struct {
 	// Validators maps Go field names to validators run by orm.Validate and
 	// ModelForm.
 	Validators map[string][]Validator
+
+	// Constraints declares check and unique database constraints.
+	Constraints []Constraint
+
+	// GetLatestBy names the default field used by Latest/Earliest.
+	GetLatestBy string
+
+	// Permissions adds custom permission codenames/names.
+	Permissions []Permission
+
+	// DefaultPermissions selects the default permission codenames. Nil means
+	// the standard add/change/delete/view set; an empty non-nil slice disables
+	// them.
+	DefaultPermissions []string
+
+	// OrderWithRespectTo names a relation field used for explicit ordering.
+	OrderWithRespectTo string
+}
+
+// Constraint is a check or unique database constraint. Fields contain Go field
+// names in Meta and column names in ModelMeta/SchemaModel.
+type Constraint struct {
+	Name   string
+	Check  string
+	Fields []string
+}
+
+// Permission describes a custom permission.
+type Permission struct {
+	Codename string
+	Name     string
 }
 
 // Validator checks a field value.
@@ -121,17 +152,23 @@ func (f *Field) GetChoices() []Choice {
 
 // ModelMeta is the compiled description of a model struct.
 type ModelMeta struct {
-	GoType         reflect.Type
-	Table          string
-	AppLabel       string
-	VerboseName    string
-	Fields         []*Field
-	M2M            []*Field
-	PK             []*Field
-	Ordering       []string
-	UniqueTogether [][]string
-	Indexes        []Index
-	NaturalKey     []string
+	GoType                reflect.Type
+	Table                 string
+	AppLabel              string
+	VerboseName           string
+	Fields                []*Field
+	M2M                   []*Field
+	PK                    []*Field
+	Ordering              []string
+	UniqueTogether        [][]string
+	Indexes               []Index
+	NaturalKey            []string
+	Constraints           []Constraint
+	GetLatestBy           string
+	Permissions           []Permission
+	DefaultPermissions    []string
+	DefaultPermissionsSet bool
+	OrderWithRespectTo    string
 
 	modelIndex  []int
 	modelOffset uintptr
@@ -253,14 +290,19 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 
 	options := modelOptions(t)
 	meta := &ModelMeta{
-		GoType:         t,
-		VerboseName:    options.VerboseName,
-		Ordering:       options.Ordering,
-		UniqueTogether: append([][]string(nil), options.UniqueTogether...),
-		modelIndex:     append([]int(nil), modelField.Index...),
-		modelOffset:    modelField.Offset,
-		byGoName:       make(map[string]*Field),
-		byColumn:       make(map[string]*Field),
+		GoType:                t,
+		VerboseName:           options.VerboseName,
+		Ordering:              options.Ordering,
+		UniqueTogether:        append([][]string(nil), options.UniqueTogether...),
+		GetLatestBy:           options.GetLatestBy,
+		Permissions:           append([]Permission(nil), options.Permissions...),
+		OrderWithRespectTo:    options.OrderWithRespectTo,
+		DefaultPermissions:    append([]string(nil), options.DefaultPermissions...),
+		DefaultPermissionsSet: options.DefaultPermissions != nil,
+		modelIndex:            append([]int(nil), modelField.Index...),
+		modelOffset:           modelField.Offset,
+		byGoName:              make(map[string]*Field),
+		byColumn:              make(map[string]*Field),
 	}
 
 	label := options.AppLabel
@@ -583,6 +625,47 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 				return nil, errs.ImproperlyConfigured(
 					"foundry: %s has no field %q in Meta.UniqueTogether", t.Name(), name)
 			}
+		}
+	}
+	for _, constraint := range options.Constraints {
+		if constraint.Name == "" {
+			return nil, errs.ImproperlyConfigured("foundry: %s declares a constraint without a name", t.Name())
+		}
+		converted := Constraint{Name: constraint.Name, Check: constraint.Check}
+		if constraint.Check == "" {
+			if len(constraint.Fields) == 0 {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: constraint %s on %s needs Check or Fields", constraint.Name, t.Name())
+			}
+			for _, name := range constraint.Fields {
+				field := meta.FieldFor(name)
+				if field == nil {
+					return nil, errs.ImproperlyConfigured(
+						"foundry: constraint %s on %s references unknown field %q", constraint.Name, t.Name(), name)
+				}
+				converted.Fields = append(converted.Fields, field.Column)
+			}
+		} else if len(constraint.Fields) > 0 {
+			return nil, errs.ImproperlyConfigured(
+				"foundry: constraint %s on %s cannot be both check and unique", constraint.Name, t.Name())
+		}
+		meta.Constraints = append(meta.Constraints, converted)
+	}
+	if meta.GetLatestBy != "" && meta.FieldFor(meta.GetLatestBy) == nil {
+		return nil, errs.ImproperlyConfigured(
+			"foundry: %s has no field %q in Meta.GetLatestBy", t.Name(), meta.GetLatestBy)
+	}
+	for _, permission := range meta.Permissions {
+		if permission.Codename == "" || permission.Name == "" {
+			return nil, errs.ImproperlyConfigured(
+				"foundry: %s declares a permission without codename or name", t.Name())
+		}
+	}
+	if meta.OrderWithRespectTo != "" {
+		field := meta.FieldFor(meta.OrderWithRespectTo)
+		if field == nil || (field.Type != ForeignKey && field.Type != OneToOne) {
+			return nil, errs.ImproperlyConfigured(
+				"foundry: %s OrderWithRespectTo must name a relation field", t.Name())
 		}
 	}
 	return meta, nil
