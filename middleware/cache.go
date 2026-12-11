@@ -9,6 +9,7 @@ import (
 
 	"github.com/rroblf01/foundry/cache"
 	"github.com/rroblf01/foundry/conf"
+	"github.com/rroblf01/foundry/web"
 )
 
 // CacheMiddleware stores successful GET/HEAD responses per URL. Responses
@@ -32,6 +33,10 @@ type cachedResponse struct {
 // Process implements conf.Middleware.
 func (m CacheMiddleware) Process(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if web.IsStreamingRequest(r) {
+			next.ServeHTTP(w, r)
+			return
+		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			next.ServeHTTP(w, r)
 			return

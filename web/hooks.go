@@ -75,6 +75,11 @@ type Hooks struct {
 	Exception        func(*http.Request, any) *HookResponse
 	View             func(*http.Request, ViewInfo) *HookResponse
 	TemplateResponse func(*http.Request, *TemplateResponse) *TemplateResponse
+
+	// Streaming disables response buffering so handlers can use
+	// http.Flusher/ResponseController and stream bodies. Response is skipped
+	// in streaming mode because the body is not captured.
+	Streaming bool
 }
 
 // ViewInfo describes the resolved route passed to process_view hooks.
@@ -134,6 +139,10 @@ func ApplyTemplateResponseHooks(r *http.Request, response *TemplateResponse) *Te
 func (h Hooks) Process(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		r = r.WithContext(withHooks(r.Context(), h))
+		if h.Streaming || IsStreamingRequest(r) {
+			h.serveStreaming(w, r, next)
+			return
+		}
 		if h.Request != nil {
 			if response := h.Request(r); response != nil {
 				if h.Response != nil {
@@ -172,4 +181,39 @@ func (h Hooks) Process(next http.Handler) http.Handler {
 		}
 		response.FlushTo(w)
 	})
+}
+
+func (h Hooks) serveStreaming(w http.ResponseWriter, r *http.Request, next http.Handler) {
+	if h.Request != nil {
+		if response := h.Request(r); response != nil {
+			if h.Response != nil {
+				h.Response(r, response)
+			}
+			response.FlushTo(w)
+			return
+		}
+	}
+	var (
+		recovered any
+		panicked  bool
+	)
+	func() {
+		defer func() {
+			if value := recover(); value != nil {
+				recovered = value
+				panicked = true
+			}
+		}()
+		next.ServeHTTP(w, r)
+	}()
+	if panicked {
+		if h.Exception == nil {
+			panic(recovered)
+		}
+		replacement := h.Exception(r, recovered)
+		if replacement == nil {
+			panic(recovered)
+		}
+		replacement.FlushTo(w)
+	}
 }

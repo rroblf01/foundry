@@ -267,3 +267,36 @@ func TestDBStoreDeleteExpired(t *testing.T) {
 		t.Fatalf("valid removed: %v, %v", found, err)
 	}
 }
+
+func TestStreamingSessionMiddleware(t *testing.T) {
+	manager := NewCookieManager("super-secret")
+	handler := manager.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		session := FromContext(r)
+		if session == nil {
+			t.Fatal("session missing from context")
+		}
+		session.Set("stream", "yes")
+		flusher, ok := w.(http.Flusher)
+		if !ok {
+			t.Error("streaming handler has no Flusher")
+			return
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.Write([]byte("one"))
+		flusher.Flush()
+		w.Write([]byte("two"))
+	}))
+	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	request.Header.Set("Accept", "text/event-stream")
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, request)
+	if recorder.Body.String() != "onetwo" {
+		t.Fatalf("body = %q", recorder.Body.String())
+	}
+	if !recorder.Flushed {
+		t.Fatal("flush was not forwarded")
+	}
+	if cookie := sessionCookie(recorder); cookie == nil {
+		t.Fatal("streaming response did not set a session cookie")
+	}
+}

@@ -170,3 +170,73 @@ func TestHooksProcessViewShortCircuit(t *testing.T) {
 		t.Fatalf("response hook did not run: %v", recorder.Header())
 	}
 }
+
+func TestHooksStreamingBypassesBuffer(t *testing.T) {
+	responseCalled := false
+	hooks := Hooks{
+		Streaming: true,
+		Response: func(*http.Request, *HookResponse) {
+			responseCalled = true
+		},
+	}
+	router := Patterns(Path("/", func(w http.ResponseWriter, r *Request) {
+		flusher, ok := w.(http.Flusher)
+		if !ok {
+			t.Error("streaming handler has no Flusher")
+			return
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.Write([]byte("one"))
+		flusher.Flush()
+		w.Write([]byte("two"))
+	}))
+	recorder := httptest.NewRecorder()
+	hooks.Process(router).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
+	if responseCalled {
+		t.Error("response hook ran for a streaming response")
+	}
+	if recorder.Body.String() != "onetwo" {
+		t.Fatalf("body = %q", recorder.Body.String())
+	}
+	if !recorder.Flushed {
+		t.Fatal("flush was not forwarded")
+	}
+}
+
+func TestHooksStreamingAutoDetectsEvents(t *testing.T) {
+	router := Patterns(Path("/", func(w http.ResponseWriter, r *Request) {
+		flusher, ok := w.(http.Flusher)
+		if !ok {
+			t.Error("streaming handler has no Flusher")
+			return
+		}
+		w.Write([]byte("event"))
+		flusher.Flush()
+	}))
+	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	request.Header.Set("Accept", "text/event-stream")
+	recorder := httptest.NewRecorder()
+	Hooks{}.Process(router).ServeHTTP(recorder, request)
+	if recorder.Body.String() != "event" || !recorder.Flushed {
+		t.Fatalf("response = %q flushed=%v", recorder.Body.String(), recorder.Flushed)
+	}
+}
+
+func TestHooksStreamingException(t *testing.T) {
+	hooks := Hooks{
+		Streaming: true,
+		Exception: func(*http.Request, any) *HookResponse {
+			response := NewHookResponse()
+			response.WriteHeader(http.StatusBadGateway)
+			response.Write([]byte("handled"))
+			return response
+		},
+	}
+	recorder := httptest.NewRecorder()
+	hooks.Process(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		panic("stream boom")
+	})).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
+	if recorder.Code != http.StatusBadGateway || recorder.Body.String() != "handled" {
+		t.Fatalf("response = %d %q", recorder.Code, recorder.Body.String())
+	}
+}

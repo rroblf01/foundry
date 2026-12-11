@@ -137,3 +137,25 @@ func TestCacheMiddlewareTimeout(t *testing.T) {
 		t.Fatalf("expired entry was used: %d calls", counter)
 	}
 }
+
+func TestCacheMiddlewareBypassesStreaming(t *testing.T) {
+	backend := cache.NewLocMemCache("")
+	calls := 0
+	handler := CacheMiddleware{Backend: backend, Timeout: -1}.Process(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.Write([]byte("data"))
+	}))
+	for i := 0; i < 2; i++ {
+		request := httptest.NewRequest(http.MethodGet, "http://example.com/events", nil)
+		request.Header.Set("Accept", "text/event-stream")
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, request)
+		if recorder.Body.String() != "data" {
+			t.Fatalf("body = %q", recorder.Body.String())
+		}
+	}
+	if calls != 2 {
+		t.Fatalf("streaming response was cached: calls = %d", calls)
+	}
+}

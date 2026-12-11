@@ -20,6 +20,7 @@ import (
 	"github.com/rroblf01/foundry/db"
 	"github.com/rroblf01/foundry/errs"
 	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/web"
 )
 
 // Store persists session data by key.
@@ -124,6 +125,17 @@ func (m *Manager) Middleware(next http.Handler) http.Handler {
 			return
 		}
 		request := r.WithContext(context.WithValue(r.Context(), sessionKey, session))
+		if web.IsStreamingRequest(r) {
+			proxy := &streamingProxy{
+				ResponseWriter: w, manager: m, request: r, session: session,
+				header: make(http.Header),
+			}
+			next.ServeHTTP(proxy, request)
+			if !proxy.wrote {
+				proxy.WriteHeader(http.StatusOK)
+			}
+			return
+		}
 		proxy := &responseProxy{header: make(http.Header)}
 		next.ServeHTTP(proxy, request)
 		if err := m.save(proxy.header, r, session); err != nil {
@@ -158,6 +170,49 @@ func (p *responseProxy) Write(data []byte) (int, error) {
 	}
 	return p.body.Write(data)
 }
+
+// streamingProxy writes through immediately so SSE and other streaming
+// responses keep working. The session cookie is saved before the first write.
+type streamingProxy struct {
+	http.ResponseWriter
+	manager *Manager
+	request *http.Request
+	session *Session
+	header  http.Header
+	wrote   bool
+}
+
+func (p *streamingProxy) Header() http.Header { return p.header }
+
+func (p *streamingProxy) WriteHeader(status int) {
+	if p.wrote {
+		return
+	}
+	p.wrote = true
+	_ = p.manager.save(p.header, p.request, p.session)
+	for key, values := range p.header {
+		p.ResponseWriter.Header()[key] = append([]string(nil), values...)
+	}
+	p.ResponseWriter.WriteHeader(status)
+}
+
+func (p *streamingProxy) Write(data []byte) (int, error) {
+	if !p.wrote {
+		p.WriteHeader(http.StatusOK)
+	}
+	return p.ResponseWriter.Write(data)
+}
+
+func (p *streamingProxy) Flush() {
+	if !p.wrote {
+		p.WriteHeader(http.StatusOK)
+	}
+	if flusher, ok := p.ResponseWriter.(http.Flusher); ok {
+		flusher.Flush()
+	}
+}
+
+func (p *streamingProxy) Unwrap() http.ResponseWriter { return p.ResponseWriter }
 
 func (p *responseProxy) flush(w http.ResponseWriter) {
 	for key, values := range p.header {
