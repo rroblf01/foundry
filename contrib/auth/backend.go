@@ -41,16 +41,20 @@ func LoginWithBackend(w http.ResponseWriter, r *web.Request, user *User, backend
 	session.Set(SessionKey, UserIDString(user.ID))
 	session.Set(SessionHashKey, SessionAuthHash(user))
 	session.Set(SessionBackendKey, backend)
-	return nil
+	return sendAuthSignal(&UserLoggedIn, user, map[string]any{
+		"request": r.Request, "backend": backend,
+	})
 }
 
 // Logout removes the authenticated user from the session.
 func Logout(w http.ResponseWriter, r *web.Request) {
+	user, _ := CurrentUser(r)
 	if session := sessions.FromContext(r.Request); session != nil {
 		session.Delete(SessionKey)
 		session.Delete(SessionHashKey)
 		session.Delete(SessionBackendKey)
 	}
+	_ = sendAuthSignal(&UserLoggedOut, user, map[string]any{"request": r.Request})
 }
 
 func loadUser(r *http.Request) *User {

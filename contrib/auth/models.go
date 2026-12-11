@@ -113,47 +113,17 @@ func (u *User) HasPerm(ctx context.Context, codename string) (bool, error) {
 
 // CreateUser creates an active user with a hashed password.
 func CreateUser(ctx context.Context, username, email, password string) (*User, error) {
-	if username == "" {
-		return nil, errors.New("auth: username is required")
-	}
-	exists, err := orm.Objects[User]().Filter("Username", username).Exists(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if exists {
-		return nil, errors.New("auth: username already exists")
-	}
-	user := &User{Username: username, Email: email, IsActive: true}
-	if err := user.SetPassword(password); err != nil {
-		return nil, err
-	}
-	if err := orm.Save(ctx, user); err != nil {
-		return nil, err
-	}
-	return user, nil
+	return Users.CreateUser(ctx, username, email, password)
 }
 
 // CreateUserValidated is CreateUser after running the password validators.
 func CreateUserValidated(ctx context.Context, username, email, password string) (*User, error) {
-	candidate := &User{Username: username, Email: email}
-	if err := ValidatePassword(password, candidate); err != nil {
-		return nil, err
-	}
-	return CreateUser(ctx, username, email, password)
+	return Users.CreateUserValidated(ctx, username, email, password)
 }
 
 // CreateSuperuser creates a user with staff and superuser flags.
 func CreateSuperuser(ctx context.Context, username, email, password string) (*User, error) {
-	user, err := CreateUser(ctx, username, email, password)
-	if err != nil {
-		return nil, err
-	}
-	user.IsStaff = true
-	user.IsSuperuser = true
-	if err := orm.Save(ctx, user); err != nil {
-		return nil, err
-	}
-	return user, nil
+	return Users.CreateSuperuser(ctx, username, email, password)
 }
 
 // Authenticate checks credentials and updates LastLogin.

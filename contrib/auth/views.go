@@ -37,6 +37,12 @@ func LoginView(w http.ResponseWriter, r *web.Request) {
 			return
 		}
 		if user == nil {
+			if err := sendAuthSignal(&UserLoginFailed, nil, map[string]any{
+				"request": r.Request, "username": username,
+			}); err != nil {
+				web.ServerError(w, r, err)
+				return
+			}
 			renderLogin(w, r, next, "Invalid username or password.")
 			return
 		}
