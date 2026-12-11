@@ -217,12 +217,12 @@ func (c *Catalog) NGettext(msgid, plural string, n int) string {
 	if len(entry.Strings) == 1 {
 		return entry.Strings[0]
 	}
-	index := 1
-	if n == 1 {
-		index = 0
-	}
+	index := pluralIndex(c.Locale, n)
 	if index >= len(entry.Strings) {
 		index = len(entry.Strings) - 1
+	}
+	if index < 0 {
+		index = 0
 	}
 	if entry.Strings[index] == "" {
 		if n == 1 {
@@ -269,6 +269,26 @@ func (b *Bundle) LoadPO(locale string, reader io.Reader) error {
 // LoadPOFile parses and registers a .po file.
 func (b *Bundle) LoadPOFile(locale, path string) error {
 	catalog, err := LoadPOFile(locale, path)
+	if err != nil {
+		return err
+	}
+	b.Add(catalog)
+	return nil
+}
+
+// LoadMO parses and registers a compiled catalog.
+func (b *Bundle) LoadMO(locale string, reader io.Reader) error {
+	catalog, err := LoadMO(locale, reader)
+	if err != nil {
+		return err
+	}
+	b.Add(catalog)
+	return nil
+}
+
+// LoadMOFile parses and registers a .mo file.
+func (b *Bundle) LoadMOFile(locale, path string) error {
+	catalog, err := LoadMOFile(locale, path)
 	if err != nil {
 		return err
 	}

@@ -145,3 +145,41 @@ func GettextWith(bundle *Bundle, ctx context.Context, msgid string) string {
 func NGettextWith(bundle *Bundle, ctx context.Context, msgid, plural string, n int) string {
 	return bundle.NTranslate(LocaleFrom(ctx), msgid, plural, n)
 }
+
+func TestPluralRules(t *testing.T) {
+	cases := []struct {
+		locale string
+		n      int
+		want   string
+	}{
+		{"en", 1, "one"},
+		{"en", 2, "other"},
+		{"fr", 0, "one"},
+		{"fr", 2, "other"},
+		{"ru", 1, "one"},
+		{"ru", 2, "few"},
+		{"ru", 5, "many"},
+		{"pl", 1, "one"},
+		{"pl", 3, "few"},
+		{"pl", 5, "many"},
+		{"ar", 0, "zero"},
+		{"ar", 1, "one"},
+		{"ar", 2, "two"},
+		{"ar", 5, "few"},
+		{"ar", 15, "many"},
+	}
+	for _, test := range cases {
+		catalog := NewCatalog(test.locale)
+		forms := []string{"one", "other"}
+		switch test.locale {
+		case "ru", "pl":
+			forms = []string{"one", "few", "many", "other"}
+		case "ar":
+			forms = []string{"zero", "one", "two", "few", "many", "other"}
+		}
+		catalog.Messages["item"] = Translation{ID: "item", Plural: "items", Strings: forms}
+		if got := catalog.NGettext("item", "items", test.n); got != test.want {
+			t.Errorf("%s/%d = %q, want %q", test.locale, test.n, got, test.want)
+		}
+	}
+}

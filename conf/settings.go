@@ -204,6 +204,10 @@ type Settings struct {
 	// LanguageCode is the default language, for example "en-us".
 	LanguageCode string
 
+	// LocalePaths lists directories containing <locale>/LC_MESSAGES/*.po and
+	// *.mo files. Commands fall back to "locale" when it is empty.
+	LocalePaths []string
+
 	// StaticURL is the URL prefix for static files. It defaults to "/static/".
 	StaticURL string
 
@@ -259,6 +263,10 @@ type Settings struct {
 	// table for the database cache.
 	CacheLocation string
 	CacheTable    string
+
+	// CacheServers lists memcached or redis addresses such as
+	// "127.0.0.1:11211".
+	CacheServers []string
 
 	// Security middleware options.
 	SecurityHSTSSeconds           int
