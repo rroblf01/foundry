@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add model field choices/`GetChoices`, `verbose_name`, `help_text`,
+  `editable`, `db_index`, `db_default`, `unique_for_date/month/year` and
+  `Meta.Validators`; ModelForm renders the metadata and enforces validators and
+  unique-for rules.
 - Load `.mo`/`.po` catalogs automatically from `LocalePaths` during startup and
   lazily on first translation, preferring compiled `.mo` files.
 - Pass the `ListEditable` field list to `Options.Form` so custom admin forms

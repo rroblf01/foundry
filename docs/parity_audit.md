@@ -16,13 +16,12 @@ date/time fields, `DurationField`, `GenericIPAddressField`, `IPAddressField`,
 `UUIDField`, `JSONField`, `BinaryField`, `FileField`, `ImageField`,
 `ForeignKey`, `OneToOne`, `ManyToMany`, `Meta.TableName`,
 `Ordering`, `UniqueTogether`, `Indexes`, `PrimaryKey`, `NaturalKey`, defaults,
-`auto_now`, `auto_now_add`, relations and cascades.
+`db_default`, `auto_now`, `auto_now_add`, choices/`GetChoices`,
+`verbose_name`/`help_text`, `editable`, `db_index`, `unique_for_date/month/year`,
+model field validators (`Meta.Validators`) and relations/cascades.
 
-Missing/divergent: `FilePathField`; field choices/`get_choices`; field
-validators; `db_default`;
-`verbose_name`/`help_text` on fields; `editable`; `unique_for_date/month/year`;
-`db_index` beyond the current `index` shorthand; abstract/proxy models and model
-inheritance; `Meta.constraints` (CheckConstraint/UniqueConstraint),
+Missing/divergent: `FilePathField`; abstract/proxy models and model inheritance;
+`Meta.constraints` (CheckConstraint/UniqueConstraint),
 `permissions`/`default_permissions`, `get_latest_by`, `order_with_respect_to`,
 `managed`, `db_tablespace`; custom managers and model methods beyond the
 embedded API.
