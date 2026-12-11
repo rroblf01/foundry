@@ -20,9 +20,12 @@ date/time fields, `DurationField`, `GenericIPAddressField`, `IPAddressField`,
 `verbose_name`/`help_text`, `editable`, `db_index`, `unique_for_date/month/year`,
 `FilePathField`, model field validators (`Meta.Validators`), `Meta.Managed`,
 `Meta.DbTablespace`, embedded abstract field structs, `Meta.ProxyOf` proxy
-models and relations/cascades.
+models, custom `Manager[T]` helpers, model lifecycle hooks
+(`BeforeSave`/`AfterSave`/`BeforeDelete`/`AfterDelete`) and model `Validate`
+hooks, plus relations/cascades.
 
-Missing/divergent: custom managers and model methods beyond the embedded API. `permissions`/`default_permissions` are declared in schema but
+Missing/divergent: none recorded in this area beyond Django-specific manager
+serialization semantics. `permissions`/`default_permissions` are declared in schema but
 automatic permission creation still belongs to the auth phase.
 
 ## ORM

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `orm.Manager[T]` for custom managers and model lifecycle hooks
+  (`BeforeSave`, `AfterSave`, `BeforeDelete`, `AfterDelete`) plus model
+  `Validate` integration in `orm.Validate`.
 - Add abstract field inheritance via embedded structs and proxy models through
   `Meta.ProxyOf`, sharing the base table without creating a new one.
 - Add `FilePathField` and `Meta.Managed`/`Meta.DbTablespace`; unmanaged models
