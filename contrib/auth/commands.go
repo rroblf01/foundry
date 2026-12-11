@@ -3,12 +3,10 @@ package auth
 import (
 	"bufio"
 	"context"
-	"errors"
 	"flag"
 	"fmt"
 	"strings"
 
-	"github.com/rroblf01/foundry/errs"
 	"github.com/rroblf01/foundry/internal/cli"
 	"github.com/rroblf01/foundry/orm"
 )
@@ -123,12 +121,12 @@ func runChangePassword(ctx context.Context, env *cli.Env, args []string) error {
 		}
 		passwordValue = answer
 	}
-	user, err := orm.Objects[User]().Filter("Username", username).First(ctx)
+	user, err := findUserByUsername(ctx, username)
 	if err != nil {
-		if errors.Is(err, errs.ErrDoesNotExist) {
-			return fmt.Errorf("changepassword: user %q does not exist", username)
-		}
 		return err
+	}
+	if user == nil {
+		return fmt.Errorf("changepassword: user %q does not exist", username)
 	}
 	if err := ValidatePassword(passwordValue, user); err != nil {
 		return err
@@ -136,7 +134,7 @@ func runChangePassword(ctx context.Context, env *cli.Env, args []string) error {
 	if err := user.SetPassword(passwordValue); err != nil {
 		return err
 	}
-	if err := orm.Save(ctx, user); err != nil {
+	if err := saveUserRecord(ctx, user); err != nil {
 		return err
 	}
 	if err := invalidateUserSessions(ctx, user.ID); err != nil {

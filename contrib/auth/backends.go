@@ -198,7 +198,7 @@ func LoadUser(ctx context.Context, backendName string, id int64) (*User, error) 
 }
 
 func findActiveUser(ctx context.Context, id int64) (*User, error) {
-	user, err := ormUserByID(ctx, id)
+	user, err := findUserByID(ctx, id)
 	if err != nil || user == nil {
 		return nil, err
 	}

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/errs"
 )
 
 // UserManager provides Django-style user creation helpers.
@@ -28,18 +28,18 @@ func (UserManager) CreateUser(ctx context.Context, username, email, password str
 	if username == "" {
 		return nil, errors.New("auth: username is required")
 	}
-	exists, err := orm.Objects[User]().Filter("Username", username).Exists(ctx)
+	existing, err := findUserByUsername(ctx, username)
 	if err != nil {
 		return nil, err
 	}
-	if exists {
+	if existing != nil {
 		return nil, errors.New("auth: username already exists")
 	}
 	user := &User{Username: username, Email: email, IsActive: true}
 	if err := user.SetPassword(password); err != nil {
 		return nil, err
 	}
-	if err := orm.Save(ctx, user); err != nil {
+	if err := createUserRecord(ctx, user); err != nil {
 		return nil, err
 	}
 	return user, nil
@@ -62,7 +62,7 @@ func (m UserManager) CreateSuperuser(ctx context.Context, username, email, passw
 	}
 	user.IsStaff = true
 	user.IsSuperuser = true
-	if err := orm.Save(ctx, user); err != nil {
+	if err := saveUserRecord(ctx, user); err != nil {
 		return nil, err
 	}
 	return user, nil
@@ -70,10 +70,24 @@ func (m UserManager) CreateSuperuser(ctx context.Context, username, email, passw
 
 // GetByUsername finds a user by normalized username.
 func (UserManager) GetByUsername(ctx context.Context, username string) (*User, error) {
-	return orm.Objects[User]().Filter("Username", NormalizeUsername(username)).First(ctx)
+	user, err := findUserByUsername(ctx, NormalizeUsername(username))
+	if err != nil {
+		return nil, err
+	}
+	if user == nil {
+		return nil, errs.ErrDoesNotExist
+	}
+	return user, nil
 }
 
 // GetByEmail finds a user by normalized email.
 func (UserManager) GetByEmail(ctx context.Context, email string) (*User, error) {
-	return orm.Objects[User]().Filter("Email", NormalizeEmail(email)).First(ctx)
+	user, err := findUserByEmailAddress(ctx, NormalizeEmail(email))
+	if err != nil {
+		return nil, err
+	}
+	if user == nil {
+		return nil, errs.ErrDoesNotExist
+	}
+	return user, nil
 }

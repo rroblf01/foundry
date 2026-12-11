@@ -150,13 +150,13 @@ func UserPermissionsView(w http.ResponseWriter, r *web.Request) {
 		web.NotFound(w, r)
 		return
 	}
-	target, err := orm.Objects[User]().Get(r.Context(), "ID", id)
+	target, err := findUserByID(r.Context(), id)
 	if err != nil {
-		if errorsIsNotFound(err) {
-			web.NotFound(w, r)
-			return
-		}
 		web.ServerError(w, r, err)
+		return
+	}
+	if target == nil {
+		web.NotFound(w, r)
 		return
 	}
 	if r.Method == http.MethodPost {

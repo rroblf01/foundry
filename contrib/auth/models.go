@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/rroblf01/foundry/errs"
 	"github.com/rroblf01/foundry/orm"
 )
 
@@ -96,7 +95,7 @@ func (u *User) UpdateLastLogin(ctx context.Context) error {
 	}
 	now := time.Now().UTC()
 	u.LastLogin = &now
-	return orm.Save(ctx, u)
+	return saveUserRecord(ctx, u)
 }
 
 // HasPerm reports whether the user has the permission codename, either
@@ -155,28 +154,17 @@ func Authenticate(ctx context.Context, username, password string) (*User, error)
 
 // authenticateModel is the database backend implementation.
 func authenticateModel(ctx context.Context, username, password string) (*User, error) {
-	user, err := orm.Objects[User]().Filter("Username", username).First(ctx)
+	user, err := findUserByUsername(ctx, username)
 	if err != nil {
-		if errors.Is(err, errs.ErrDoesNotExist) {
-			return nil, nil
-		}
 		return nil, err
+	}
+	if user == nil {
+		return nil, nil
 	}
 	if !user.IsActive || !user.CheckPassword(password) {
 		return nil, nil
 	}
 	if err := user.UpdateLastLogin(ctx); err != nil {
-		return nil, err
-	}
-	return user, nil
-}
-
-func ormUserByID(ctx context.Context, id int64) (*User, error) {
-	user, err := orm.Objects[User]().Filter("ID", id).First(ctx)
-	if err != nil {
-		if errors.Is(err, errs.ErrDoesNotExist) {
-			return nil, nil
-		}
 		return nil, err
 	}
 	return user, nil

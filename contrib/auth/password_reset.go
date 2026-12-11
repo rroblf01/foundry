@@ -15,8 +15,6 @@ import (
 	"time"
 
 	"github.com/rroblf01/foundry/conf"
-	"github.com/rroblf01/foundry/errs"
-	"github.com/rroblf01/foundry/orm"
 )
 
 // ErrInvalidPasswordResetToken reports a malformed, expired or already used
@@ -174,12 +172,12 @@ func FindUserByEmail(ctx context.Context, email string) (*User, error) {
 	if email == "" {
 		return nil, nil
 	}
-	user, err := orm.Objects[User]().Filter("Email__iexact", email).First(ctx)
+	user, err := findUserByEmailAddress(ctx, email)
 	if err != nil {
-		if errors.Is(err, errs.ErrDoesNotExist) {
-			return nil, nil
-		}
 		return nil, err
+	}
+	if user == nil {
+		return nil, nil
 	}
 	if !user.IsActive {
 		return nil, nil
@@ -188,14 +186,7 @@ func FindUserByEmail(ctx context.Context, email string) (*User, error) {
 }
 
 func findUserByIDQuery(ctx context.Context, id int64) (*User, error) {
-	user, err := orm.Objects[User]().Filter("ID", id).First(ctx)
-	if err != nil {
-		if errors.Is(err, errs.ErrDoesNotExist) {
-			return nil, nil
-		}
-		return nil, err
-	}
-	return user, nil
+	return findUserByID(ctx, id)
 }
 
 // RequestPasswordReset returns the active user matching email and a fresh
@@ -259,12 +250,12 @@ func ResetPasswordResetLimiter() {
 // hash. It returns ErrInvalidPasswordResetToken for unknown users or bad
 // tokens and a ValidationError when the password fails the validators.
 func ResetPasswordByID(ctx context.Context, userID int64, token, newPassword string) (*User, error) {
-	user, err := orm.Objects[User]().Filter("ID", userID).First(ctx)
+	user, err := findUserByID(ctx, userID)
 	if err != nil {
-		if errors.Is(err, errs.ErrDoesNotExist) {
-			return nil, ErrInvalidPasswordResetToken
-		}
 		return nil, err
+	}
+	if user == nil {
+		return nil, ErrInvalidPasswordResetToken
 	}
 	if !CheckPasswordResetToken(user, token) {
 		return nil, ErrInvalidPasswordResetToken
@@ -275,7 +266,7 @@ func ResetPasswordByID(ctx context.Context, userID int64, token, newPassword str
 	if err := user.SetPassword(newPassword); err != nil {
 		return nil, err
 	}
-	if err := orm.Save(ctx, user); err != nil {
+	if err := saveUserRecord(ctx, user); err != nil {
 		return nil, err
 	}
 	if err := invalidateUserSessions(ctx, user.ID); err != nil {

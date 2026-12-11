@@ -2,11 +2,7 @@ package auth
 
 import (
 	"context"
-	"errors"
 	"strings"
-
-	"github.com/rroblf01/foundry/errs"
-	"github.com/rroblf01/foundry/orm"
 )
 
 // EmailBackendName is the registry name of the email authentication backend.
@@ -48,12 +44,5 @@ func init() {
 }
 
 func ormObjectsUserByEmail(ctx context.Context, email string) (*User, error) {
-	user, err := orm.Objects[User]().Filter("Email__iexact", email).First(ctx)
-	if err != nil {
-		if errors.Is(err, errs.ErrDoesNotExist) {
-			return nil, nil
-		}
-		return nil, err
-	}
-	return user, nil
+	return findUserByEmailAddress(ctx, email)
 }

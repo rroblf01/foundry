@@ -2,12 +2,8 @@ package auth
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"strings"
-
-	"github.com/rroblf01/foundry/errs"
-	"github.com/rroblf01/foundry/orm"
 )
 
 // Built-in backend names.
@@ -30,12 +26,12 @@ func (AllowAllUsersModelBackend) BackendName() string { return AllowAllUsersMode
 
 // Authenticate implements Backend.
 func (AllowAllUsersModelBackend) Authenticate(ctx context.Context, credentials Credentials) (*User, error) {
-	user, err := orm.Objects[User]().Filter("Username", credentials.Username).First(ctx)
+	user, err := findUserByUsername(ctx, credentials.Username)
 	if err != nil {
-		if errors.Is(err, errs.ErrDoesNotExist) {
-			return nil, nil
-		}
 		return nil, err
+	}
+	if user == nil {
+		return nil, nil
 	}
 	if !user.CheckPassword(credentials.Password) {
 		return nil, nil
@@ -48,7 +44,7 @@ func (AllowAllUsersModelBackend) Authenticate(ctx context.Context, credentials C
 
 // GetUser implements UserLoader and does not filter inactive users.
 func (AllowAllUsersModelBackend) GetUser(ctx context.Context, id int64) (*User, error) {
-	return ormUserByID(ctx, id)
+	return findUserByID(ctx, id)
 }
 
 // RemoteUserBackend authenticates a user from a trusted request header. It
@@ -83,17 +79,17 @@ func (b RemoteUserBackend) authenticate(ctx context.Context, credentials Credent
 	if username == "" {
 		return nil, nil
 	}
-	user, err := orm.Objects[User]().Filter("Username", username).First(ctx)
+	user, err := findUserByUsername(ctx, username)
 	if err != nil {
-		if !errors.Is(err, errs.ErrDoesNotExist) {
-			return nil, err
-		}
+		return nil, err
+	}
+	if user == nil {
 		if !b.CreateUnknownUser {
 			return nil, nil
 		}
 		user = &User{Username: username, IsActive: true}
 		user.SetUnusablePassword()
-		if err := orm.Create(ctx, user); err != nil {
+		if err := createUserRecord(ctx, user); err != nil {
 			return nil, err
 		}
 	} else if !allowInactive && !user.IsActive {
@@ -129,7 +125,7 @@ func (b AllowAllUsersRemoteUserBackend) Authenticate(ctx context.Context, creden
 
 // GetUser implements UserLoader and does not filter inactive users.
 func (AllowAllUsersRemoteUserBackend) GetUser(ctx context.Context, id int64) (*User, error) {
-	return ormUserByID(ctx, id)
+	return findUserByID(ctx, id)
 }
 
 func remoteUsername(request *http.Request) string {
