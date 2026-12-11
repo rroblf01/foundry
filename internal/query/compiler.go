@@ -583,6 +583,80 @@ func (c *compiler) expr(b *strings.Builder, expr Expr) error {
 		}
 		b.WriteString(")")
 		return nil
+	case Window:
+		if err := c.expr(b, e.Expr); err != nil {
+			return err
+		}
+		b.WriteString(" OVER (")
+		if len(e.PartitionBy) > 0 {
+			b.WriteString("PARTITION BY ")
+			for i, part := range e.PartitionBy {
+				if i > 0 {
+					b.WriteString(", ")
+				}
+				if err := c.expr(b, part); err != nil {
+					return err
+				}
+			}
+		}
+		if len(e.OrderBy) > 0 {
+			if len(e.PartitionBy) > 0 {
+				b.WriteString(" ")
+			}
+			b.WriteString("ORDER BY ")
+			for i, order := range e.OrderBy {
+				if i > 0 {
+					b.WriteString(", ")
+				}
+				if err := c.expr(b, order.Expr); err != nil {
+					return err
+				}
+				if order.Desc {
+					b.WriteString(" DESC")
+				} else {
+					b.WriteString(" ASC")
+				}
+			}
+		}
+		if e.Frame != "" {
+			b.WriteString(" ")
+			b.WriteString(e.Frame)
+		}
+		b.WriteString(")")
+		return nil
+	case Trunc:
+		if strings.EqualFold(c.dialect.Name(), "sqlite") {
+			b.WriteString("strftime(")
+			switch strings.ToLower(e.Part) {
+			case "year":
+				b.WriteString("'%Y-01-01', ")
+			case "month":
+				b.WriteString("'%Y-%m-01', ")
+			case "day":
+				b.WriteString("'%Y-%m-%d', ")
+			case "hour":
+				b.WriteString("'%Y-%m-%d %H:00:00', ")
+			case "minute":
+				b.WriteString("'%Y-%m-%d %H:%M:00', ")
+			case "second":
+				b.WriteString("'%Y-%m-%d %H:%M:%S', ")
+			default:
+				return fmt.Errorf("query: unsupported Trunc part %q", e.Part)
+			}
+			if err := c.expr(b, e.Expr); err != nil {
+				return err
+			}
+			b.WriteString(")")
+			return nil
+		}
+		b.WriteString("DATE_TRUNC('")
+		b.WriteString(strings.ToLower(e.Part))
+		b.WriteString("', ")
+		if err := c.expr(b, e.Expr); err != nil {
+			return err
+		}
+		b.WriteString(")")
+		return nil
 	case Case:
 		b.WriteString("CASE")
 		for _, when := range e.Whens {

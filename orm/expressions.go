@@ -2,6 +2,7 @@ package orm
 
 import (
 	"context"
+	"strings"
 
 	"github.com/rroblf01/foundry/errs"
 	"github.com/rroblf01/foundry/internal/query"
@@ -178,6 +179,114 @@ func (f FuncExpr) buildExpr(meta *ModelMeta) (query.Expr, error) {
 		args = append(args, expr)
 	}
 	return query.Func{Name: f.Name, Args: args}, nil
+}
+
+// WindowExpr is a window function such as ROW_NUMBER or SUM.
+type WindowExpr struct {
+	Function  string
+	Args      []any
+	Partition []string
+	Order     []string
+	Frame     string
+}
+
+// WindowFunc builds a window function call.
+func WindowFunc(name string, args ...any) WindowExpr {
+	return WindowExpr{Function: name, Args: args}
+}
+
+// PartitionBy sets the window partition fields.
+func (w WindowExpr) PartitionBy(fields ...string) WindowExpr {
+	w.Partition = append([]string(nil), fields...)
+	return w
+}
+
+// OrderByWindow sets the window ordering fields (prefix with - for DESC).
+func (w WindowExpr) OrderByWindow(fields ...string) WindowExpr {
+	w.Order = append([]string(nil), fields...)
+	return w
+}
+
+// WithFrame sets an explicit SQL frame clause.
+func (w WindowExpr) WithFrame(frame string) WindowExpr {
+	w.Frame = frame
+	return w
+}
+
+// RowNumber builds ROW_NUMBER().
+func RowNumber() WindowExpr { return WindowFunc("ROW_NUMBER") }
+
+// Rank builds RANK().
+func Rank() WindowExpr { return WindowFunc("RANK") }
+
+// DenseRank builds DENSE_RANK().
+func DenseRank() WindowExpr { return WindowFunc("DENSE_RANK") }
+
+// Lag builds LAG(value, offset).
+func Lag(value any, offset int) WindowExpr { return WindowFunc("LAG", value, offset) }
+
+// Lead builds LEAD(value, offset).
+func Lead(value any, offset int) WindowExpr { return WindowFunc("LEAD", value, offset) }
+
+func (w WindowExpr) buildExpr(meta *ModelMeta) (query.Expr, error) {
+	if w.Function == "" {
+		return nil, errs.ImproperlyConfigured("foundry: WindowFunc needs a name")
+	}
+	args := make([]query.Expr, 0, len(w.Args))
+	for _, value := range w.Args {
+		expr, err := expressionValue(meta, value)
+		if err != nil {
+			return nil, err
+		}
+		args = append(args, expr)
+	}
+	result := query.Window{Expr: query.Func{Name: w.Function, Args: args}, Frame: w.Frame}
+	for _, name := range w.Partition {
+		column, err := meta.Column(name)
+		if err != nil {
+			return nil, err
+		}
+		result.PartitionBy = append(result.PartitionBy, column)
+	}
+	for _, name := range w.Order {
+		desc := strings.HasPrefix(name, "-")
+		name = strings.TrimPrefix(name, "-")
+		column, err := meta.Column(name)
+		if err != nil {
+			return nil, err
+		}
+		result.OrderBy = append(result.OrderBy, query.Order{Expr: column, Desc: desc})
+	}
+	return result, nil
+}
+
+// TruncExpr truncates a date/time field.
+type TruncExpr struct {
+	Field string
+	Kind  string
+}
+
+// Trunc builds a date truncation expression.
+func Trunc(field, kind string) TruncExpr { return TruncExpr{Field: field, Kind: kind} }
+
+// TruncYear truncates a field to its year.
+func TruncYear(field string) TruncExpr { return Trunc(field, "year") }
+
+// TruncMonth truncates a field to its month.
+func TruncMonth(field string) TruncExpr { return Trunc(field, "month") }
+
+// TruncDay truncates a field to its day.
+func TruncDay(field string) TruncExpr { return Trunc(field, "day") }
+
+func (t TruncExpr) buildExpr(meta *ModelMeta) (query.Expr, error) {
+	if t.Field == "" || t.Kind == "" {
+		return nil, errs.ImproperlyConfigured("foundry: Trunc needs a field and kind")
+	}
+	column, err := meta.Column(t.Field)
+	if err != nil {
+		return nil, err
+	}
+	return query.Trunc{Part: t.Kind, Expr: column}, nil
 }
 
 // NamedExpr is an expression with a result alias.

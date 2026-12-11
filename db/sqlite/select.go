@@ -181,10 +181,24 @@ func (e *selectEngine) run(stmt *query.Select) ([][]any, []string, error) {
 			entries = append(entries, selectEntry{values: values, order: order})
 		}
 	} else {
+		windows := make(map[int][]any)
+		for i, column := range stmt.Columns {
+			if window, ok := column.Expr.(query.Window); ok {
+				computed, err := e.windowValues(window, sources)
+				if err != nil {
+					return nil, nil, err
+				}
+				windows[i] = computed
+			}
+		}
 		entries = make([]selectEntry, 0, len(sources))
-		for _, row := range sources {
+		for rowIndex, row := range sources {
 			values := make([]any, len(stmt.Columns))
 			for i, column := range stmt.Columns {
+				if computed, ok := windows[i]; ok {
+					values[i] = computed[rowIndex]
+					continue
+				}
 				values[i], err = e.eval(column.Expr, row)
 				if err != nil {
 					return nil, nil, err
@@ -732,6 +746,18 @@ func (e *selectEngine) eval(expr query.Expr, row evalRow) (any, error) {
 		return castValue(typed.Type, value), nil
 	case query.Func:
 		return e.scalarFunc(typed, row)
+	case query.Trunc:
+		value, err := e.eval(typed.Expr, row)
+		if err != nil {
+			return nil, err
+		}
+		stamp, ok := timeValue(value)
+		if !ok {
+			return nil, nil
+		}
+		return truncatePart(stamp, typed.Part), nil
+	case query.Window:
+		return nil, fmt.Errorf("%w: window outside projection", ErrNotSupported)
 	case query.Case:
 		for _, when := range typed.Whens {
 			ok, err := e.evalBool(when.When, row)
@@ -762,6 +788,202 @@ func (e *selectEngine) eval(expr query.Expr, row evalRow) (any, error) {
 		return data[0][0], nil
 	}
 	return nil, fmt.Errorf("%w: expression %T", ErrNotSupported, expr)
+}
+
+func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any, error) {
+	fn, ok := window.Expr.(query.Func)
+	if !ok {
+		return nil, fmt.Errorf("%w: window expression %T", ErrNotSupported, window.Expr)
+	}
+	partitions := make(map[string][]int)
+	order := make([]int, 0, len(rows))
+	for index := range rows {
+		order = append(order, index)
+	}
+	if len(window.PartitionBy) > 0 {
+		partitions = make(map[string][]int)
+		for index, row := range rows {
+			values := make([]any, len(window.PartitionBy))
+			for i, part := range window.PartitionBy {
+				value, err := e.eval(part, row)
+				if err != nil {
+					return nil, err
+				}
+				values[i] = value
+			}
+			key := valuesKey(values)
+			partitions[key] = append(partitions[key], index)
+		}
+	} else {
+		partitions[""] = order
+	}
+	out := make([]any, len(rows))
+	for _, indices := range partitions {
+		ordered := append([]int(nil), indices...)
+		if len(window.OrderBy) > 0 {
+			var sortErr error
+			sort.SliceStable(ordered, func(i, j int) bool {
+				comparison, err := e.compareOrderRows(window.OrderBy, rows[ordered[i]], rows[ordered[j]])
+				if err != nil {
+					sortErr = err
+					return false
+				}
+				return comparison < 0
+			})
+			if sortErr != nil {
+				return nil, sortErr
+			}
+		}
+		orderValues := make([][]any, len(ordered))
+		for position, index := range ordered {
+			values := make([]any, len(window.OrderBy))
+			for i, term := range window.OrderBy {
+				value, err := e.eval(term.Expr, rows[index])
+				if err != nil {
+					return nil, err
+				}
+				values[i] = value
+			}
+			orderValues[position] = values
+		}
+		name := strings.ToUpper(fn.Name)
+		for position, index := range ordered {
+			switch name {
+			case "ROW_NUMBER":
+				out[index] = int64(position + 1)
+			case "RANK", "DENSE_RANK":
+				rank := 1
+				dense := 1
+				for i := 1; i <= position; i++ {
+					if valuesKey(orderValues[i]) != valuesKey(orderValues[i-1]) {
+						rank = i + 1
+						dense++
+					}
+				}
+				if name == "RANK" {
+					out[index] = int64(rank)
+				} else {
+					out[index] = int64(dense)
+				}
+			case "LAG", "LEAD":
+				offset := 1
+				if len(fn.Args) > 1 {
+					value, err := e.eval(fn.Args[1], rows[index])
+					if err == nil {
+						if number, ok := numericValue(value); ok {
+							offset = int(number)
+						}
+					}
+				}
+				target := position - offset
+				if name == "LEAD" {
+					target = position + offset
+				}
+				if len(fn.Args) == 0 || target < 0 || target >= len(ordered) {
+					out[index] = nil
+					continue
+				}
+				value, err := e.eval(fn.Args[0], rows[ordered[target]])
+				if err != nil {
+					return nil, err
+				}
+				out[index] = value
+			case "SUM", "AVG", "MIN", "MAX", "COUNT":
+				end := len(ordered)
+				if len(window.OrderBy) > 0 && (window.Frame == "" || strings.Contains(strings.ToUpper(window.Frame), "CURRENT ROW")) {
+					end = position + 1
+				}
+				var sum float64
+				var count int64
+				var selected any
+				for i := 0; i < end; i++ {
+					var value any
+					if len(fn.Args) == 1 {
+						if _, star := fn.Args[0].(query.Star); star {
+							value = int64(1)
+						} else {
+							var err error
+							value, err = e.eval(fn.Args[0], rows[ordered[i]])
+							if err != nil {
+								return nil, err
+							}
+						}
+					}
+					if value == nil {
+						continue
+					}
+					count++
+					if number, ok := numericValue(value); ok {
+						sum += number
+					}
+					if selected == nil {
+						selected = value
+					} else {
+						comparison, _ := compareValues("<", value, selected)
+						if (name == "MIN" && comparison) || (name == "MAX" && !comparison) {
+							selected = value
+						}
+					}
+				}
+				switch name {
+				case "SUM":
+					out[index] = sum
+				case "AVG":
+					if count > 0 {
+						out[index] = sum / float64(count)
+					}
+				case "MIN", "MAX":
+					out[index] = selected
+				case "COUNT":
+					out[index] = count
+				}
+			default:
+				return nil, fmt.Errorf("%w: window function %s", ErrNotSupported, fn.Name)
+			}
+		}
+	}
+	return out, nil
+}
+
+func (e *selectEngine) compareOrderRows(orders []query.Order, left, right evalRow) (int, error) {
+	for _, order := range orders {
+		l, err := e.eval(order.Expr, left)
+		if err != nil {
+			return 0, err
+		}
+		r, err := e.eval(order.Expr, right)
+		if err != nil {
+			return 0, err
+		}
+		comparison := compareOrder(l, r)
+		if comparison != 0 {
+			if order.Desc {
+				comparison = -comparison
+			}
+			return comparison, nil
+		}
+	}
+	return 0, nil
+}
+
+func truncatePart(value time.Time, part string) time.Time {
+	year, month, day := value.Date()
+	hour, minute, second := value.Clock()
+	switch strings.ToLower(part) {
+	case "year":
+		return time.Date(year, 1, 1, 0, 0, 0, 0, value.Location())
+	case "month":
+		return time.Date(year, month, 1, 0, 0, 0, 0, value.Location())
+	case "day":
+		return time.Date(year, month, day, 0, 0, 0, 0, value.Location())
+	case "hour":
+		return time.Date(year, month, day, hour, 0, 0, 0, value.Location())
+	case "minute":
+		return time.Date(year, month, day, hour, minute, 0, 0, value.Location())
+	case "second":
+		return time.Date(year, month, day, hour, minute, second, 0, value.Location())
+	}
+	return value
 }
 
 func (e *selectEngine) scalarFunc(fn query.Func, row evalRow) (any, error) {

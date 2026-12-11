@@ -55,6 +55,15 @@ func qualify(expr query.Expr, table string) query.Expr {
 		return query.InSubquery{Expr: qualify(e.Expr, table), Query: e.Query, Not: e.Not}
 	case query.ScalarSubquery:
 		return e
+	case query.Trunc:
+		return query.Trunc{Part: e.Part, Expr: qualify(e.Expr, table)}
+	case query.Window:
+		result := query.Window{Expr: qualify(e.Expr, table), Frame: e.Frame}
+		result.PartitionBy = qualifyAll(e.PartitionBy, table)
+		for _, order := range e.OrderBy {
+			result.OrderBy = append(result.OrderBy, query.Order{Expr: qualify(order.Expr, table), Desc: order.Desc})
+		}
+		return result
 	case query.Case:
 		result := query.Case{Else: qualify(e.Else, table)}
 		for _, when := range e.Whens {

@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"sort"
 	"testing"
+	"time"
 
 	"github.com/rroblf01/foundry/db/sqlite"
 )
@@ -18,9 +19,10 @@ func (exprAuthor) Meta() Meta { return Meta{TableName: "expr_authors", Ordering:
 
 type exprPost struct {
 	Model
-	Title  string         `foundry:"CharField,max_length=100"`
-	Views  int            `foundry:"IntegerField"`
-	Author FK[exprAuthor] `foundry:"ForeignKey,on_delete=CASCADE"`
+	Title   string         `foundry:"CharField,max_length=100"`
+	Views   int            `foundry:"IntegerField"`
+	Created time.Time      `foundry:"DateTimeField"`
+	Author  FK[exprAuthor] `foundry:"ForeignKey,on_delete=CASCADE"`
 }
 
 func (exprPost) Meta() Meta { return Meta{TableName: "expr_posts", Ordering: []string{"id"}} }
@@ -36,7 +38,7 @@ func exprFixture(t *testing.T) (context.Context, *sqlite.DB) {
 	t.Cleanup(func() { restore(); connection.Close() })
 	for _, statement := range []string{
 		`CREATE TABLE expr_authors (id INTEGER PRIMARY KEY, name TEXT NOT NULL)`,
-		`CREATE TABLE expr_posts (id INTEGER PRIMARY KEY, title TEXT NOT NULL, views INTEGER NOT NULL, author_id INTEGER NOT NULL)`,
+		`CREATE TABLE expr_posts (id INTEGER PRIMARY KEY, title TEXT NOT NULL, views INTEGER NOT NULL, created TEXT NOT NULL, author_id INTEGER NOT NULL)`,
 	} {
 		if _, err := connection.Exec(ctx, statement); err != nil {
 			t.Fatal(err)
@@ -56,9 +58,9 @@ func exprFixture(t *testing.T) (context.Context, *sqlite.DB) {
 		}
 	}
 	posts := []*exprPost{
-		{Title: "a1", Views: 5, Author: FK[exprAuthor]{Value: alice, ID: alice.ID}},
-		{Title: "a2", Views: 20, Author: FK[exprAuthor]{Value: alice, ID: alice.ID}},
-		{Title: "b1", Views: 10, Author: FK[exprAuthor]{Value: bob, ID: bob.ID}},
+		{Title: "a1", Views: 5, Created: time.Date(2026, 1, 10, 10, 0, 0, 0, time.UTC), Author: FK[exprAuthor]{Value: alice, ID: alice.ID}},
+		{Title: "a2", Views: 20, Created: time.Date(2026, 2, 10, 10, 0, 0, 0, time.UTC), Author: FK[exprAuthor]{Value: alice, ID: alice.ID}},
+		{Title: "b1", Views: 10, Created: time.Date(2026, 2, 20, 10, 0, 0, 0, time.UTC), Author: FK[exprAuthor]{Value: bob, ID: bob.ID}},
 	}
 	for _, post := range posts {
 		if err := Create(ctx, post); err != nil {
@@ -115,5 +117,39 @@ func TestSubqueryWithOuterRefSQLite(t *testing.T) {
 	sort.Slice(values, func(i, j int) bool { return values[i] < values[j] })
 	if values[0] != 10 || values[1] != 20 {
 		t.Fatalf("values = %v", values)
+	}
+}
+
+func TestWindowFunctionsAndTruncSQLite(t *testing.T) {
+	ctx, _ := exprFixture(t)
+	rows, err := Objects[exprPost]().AnnotateExpressions(ctx,
+		As(Cast(F("Title"), "TEXT"), "title"),
+		As(RowNumber().PartitionBy("Author").OrderByWindow("-Views"), "rn"),
+		As(WindowFunc("SUM", F("Views")).PartitionBy("Author"), "total"),
+		As(Lag(F("Views"), 1).PartitionBy("Author").OrderByWindow("Views"), "previous"),
+		As(Trunc("Created", "month"), "month"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 3 {
+		t.Fatalf("rows = %+v", rows)
+	}
+	byTitle := make(map[string]map[string]any)
+	for _, row := range rows {
+		byTitle[row["title"].(string)] = row
+	}
+	if byTitle["a2"]["rn"] != int64(1) || byTitle["a1"]["rn"] != int64(2) || byTitle["b1"]["rn"] != int64(1) {
+		t.Fatalf("row numbers = %+v", byTitle)
+	}
+	if byTitle["a1"]["total"] != float64(25) || byTitle["b1"]["total"] != float64(10) {
+		t.Fatalf("totals = %+v", byTitle)
+	}
+	if byTitle["a1"]["previous"] != nil || byTitle["a2"]["previous"] != int64(5) {
+		t.Fatalf("lag = %+v", byTitle)
+	}
+	month, ok := byTitle["a2"]["month"].(time.Time)
+	if !ok || month.Month() != time.February || month.Day() != 1 {
+		t.Fatalf("trunc = %#v", byTitle["a2"]["month"])
 	}
 }

@@ -317,6 +317,20 @@ type Case struct {
 	Else  Expr
 }
 
+// Window is a window function expression.
+type Window struct {
+	Expr        Expr
+	PartitionBy []Expr
+	OrderBy     []Order
+	Frame       string
+}
+
+// Trunc truncates a date/time expression to a part.
+type Trunc struct {
+	Part string
+	Expr Expr
+}
+
 func (OuterColumn) exprNode()    {}
 func (Column) exprNode()         {}
 func (Value) exprNode()          {}
@@ -337,6 +351,8 @@ func (Cast) exprNode()           {}
 func (InSubquery) exprNode()     {}
 func (ScalarSubquery) exprNode() {}
 func (Case) exprNode()           {}
+func (Window) exprNode()         {}
+func (Trunc) exprNode()          {}
 
 // Executor is implemented by backends that run the IR directly instead of
 // compiling it to SQL text. The SQLite engine uses this so that subqueries,

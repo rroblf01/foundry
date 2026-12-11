@@ -3,6 +3,7 @@ package orm
 import (
 	"context"
 	"testing"
+	"time"
 )
 
 func TestExpressionsPostgres(t *testing.T) {
@@ -50,5 +51,43 @@ func TestExpressionsPostgres(t *testing.T) {
 		if row["age_text"] == "" || row["upper"] == "" {
 			t.Fatalf("row = %+v", row)
 		}
+	}
+}
+
+func TestWindowAndTruncPostgres(t *testing.T) {
+	pool := integrationPool(t)
+	resetUsers(t, pool)
+	ctx := context.Background()
+	if _, err := CreateUser(ctx, "win-alice", "win-alice@example.com"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := CreateUser(ctx, "win-bob", "win-bob@example.com"); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := Objects[itUser]().AnnotateExpressions(ctx,
+		As(Func("LOWER", F("Name")), "name"),
+		As(RowNumber().PartitionBy("Active").OrderByWindow("Name"), "rn"),
+		As(WindowFunc("COUNT", F("ID")).PartitionBy("Active"), "total"),
+		As(Trunc("Created", "month"), "month"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 2 {
+		t.Fatalf("rows = %+v", rows)
+	}
+	byName := make(map[string]map[string]any)
+	for _, row := range rows {
+		byName[row["name"].(string)] = row
+	}
+	if byName["win-alice"]["rn"] != int64(1) || byName["win-bob"]["rn"] != int64(2) {
+		t.Fatalf("row numbers = %+v", byName)
+	}
+	if byName["win-alice"]["total"] != int64(2) {
+		t.Fatalf("total = %+v", byName["win-alice"])
+	}
+	month, ok := byName["win-alice"]["month"].(time.Time)
+	if !ok || month.Day() != 1 {
+		t.Fatalf("trunc = %#v", byName["win-alice"]["month"])
 	}
 }
