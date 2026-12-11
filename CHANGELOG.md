@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `UserManager` normalization/lookup/creation helpers and
+  `UserLoggedIn`, `UserLoggedOut` and `UserLoginFailed` auth signals.
 - Add `foundry.auth.EmailBackend` for email/password authentication and
   automatic content-type plus add/change/delete/view permission creation via
   `SyncPermissions`/`auth.Install`.

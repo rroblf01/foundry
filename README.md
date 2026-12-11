@@ -51,7 +51,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Initial M2M selections preserved in edit forms and admin
 - [x] Nested inline formsets with initial rows, editing and parent/child/grandchild saving
 - [x] Concrete Django-core parity audit in `docs/parity_audit.md`
-- [x] Authentication: user/group/permission models, content types, auto permissions, PBKDF2 hashers, pluggable/email backends, login/logout, createsuperuser and LoginRequired
+- [x] Authentication: user/group/permission models, content types, auto permissions, PBKDF2 hashers, pluggable/email backends, user managers, auth signals, login/logout, createsuperuser and LoginRequired
 - [x] Password validators and signed, expiring password reset links/views
 - [x] Password change view with current-password check and session rotation
 - [x] Session auth hashes: password changes/resets invalidate existing sessions

@@ -95,12 +95,15 @@ notification hook, session auth hashes, invalidation of stored sessions on
 password reset, a pluggable request-aware authentication backend chain with
 configurable order and session backend restoration, email-based
 authentication, content types, and idempotent add/change/delete/view
-permission creation on `auth.Install`/`SyncPermissions`.
+permission creation on `auth.Install`/`SyncPermissions`, `UserManager`
+helpers (`CreateUser`, `CreateUserValidated`, `CreateSuperuser`,
+`GetByUsername`, `GetByEmail`) and `UserLoggedIn`/`UserLoggedOut`/
+`UserLoginFailed` signals.
 
 Missing/divergent: additional built-in backends; signal-triggered permission
-sync; user managers (`create_user`/`create_superuser` methods); custom user
-models; password-reset templates/localization and rate-limiting; `last_login`
-update semantics beyond the basic path; auth signals/groups management UI.
+sync; custom user models; password-reset templates/localization and
+rate-limiting; `last_login` update semantics beyond the basic path; groups
+management UI.
 
 ## Forms
 
