@@ -1,0 +1,87 @@
+package i18n
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestPluralCategoriesByLocale(t *testing.T) {
+	cases := []struct {
+		locale string
+		n      int
+		want   string
+	}{
+		{"en", 1, "one"}, {"en", 2, "other"},
+		{"fr", 0, "one"}, {"fr", 2, "other"},
+		{"pt", 0, "one"}, {"pt", 2, "other"},
+		{"ru-RU", 1, "one"}, {"ru", 2, "few"}, {"ru", 5, "many"}, {"ru", 21, "one"},
+		{"pl", 1, "one"}, {"pl", 3, "few"}, {"pl", 5, "many"},
+		{"cs", 1, "one"}, {"cs", 3, "few"}, {"cs", 5, "other"},
+		{"sk", 2, "few"},
+		{"ar", 0, "zero"}, {"ar", 1, "one"}, {"ar", 2, "two"}, {"ar", 5, "few"}, {"ar", 15, "many"}, {"ar", 100, "other"},
+		{"lv", 0, "zero"}, {"lv", 1, "one"}, {"lv", 2, "other"}, {"lv", 11, "zero"}, {"lv", 21, "one"},
+		{"lt", 1, "one"}, {"lt", 2, "few"}, {"lt", 10, "other"}, {"lt", 21, "one"},
+		{"ro", 1, "one"}, {"ro", 0, "few"}, {"ro", 5, "few"}, {"ro", 20, "other"},
+		{"sl", 1, "one"}, {"sl", 2, "two"}, {"sl", 3, "few"}, {"sl", 5, "other"},
+		{"ga", 1, "one"}, {"ga", 2, "two"}, {"ga", 3, "few"}, {"ga", 7, "many"}, {"ga", 11, "other"},
+		{"cy", 0, "zero"}, {"cy", 1, "one"}, {"cy", 2, "two"}, {"cy", 3, "few"}, {"cy", 6, "many"}, {"cy", 4, "other"},
+		{"br", 1, "one"}, {"br", 2, "two"}, {"br", 3, "few"}, {"br", 1000000, "many"}, {"br", 5, "other"},
+		{"mk", 1, "one"}, {"mk", 21, "one"}, {"mk", 11, "other"},
+		{"is", 1, "one"}, {"is", 21, "one"}, {"is", 11, "other"},
+		{"mt", 1, "one"}, {"mt", 0, "few"}, {"mt", 5, "few"}, {"mt", 11, "many"}, {"mt", 20, "other"},
+		{"he", 1, "one"}, {"he", 2, "two"}, {"he", 3, "other"},
+		{"hi", 0, "one"}, {"hi", 1, "one"}, {"hi", 2, "other"},
+		{"ja", 1, "other"}, {"zh", 1, "other"}, {"ko", 2, "other"},
+		{"tr", 1, "one"}, {"tr", 2, "other"},
+		{"es", 1, "one"}, {"it", 2, "other"},
+	}
+	for _, test := range cases {
+		if got := PluralCategory(test.locale, test.n); got != test.want {
+			t.Errorf("PluralCategory(%q, %d) = %q, want %q", test.locale, test.n, got, test.want)
+		}
+	}
+}
+
+func TestPluralCategoryMetadata(t *testing.T) {
+	expected := map[string][]string{
+		"ar": {"zero", "one", "two", "few", "many", "other"},
+		"ru": {"one", "few", "many", "other"},
+		"cs": {"one", "few", "other"},
+		"ja": {"other"},
+		"en": {"one", "other"},
+	}
+	for locale, want := range expected {
+		got := PluralCategories(locale)
+		if strings.Join(got, ",") != strings.Join(want, ",") {
+			t.Errorf("PluralCategories(%q) = %v, want %v", locale, got, want)
+		}
+	}
+	got := PluralCategories("ru")
+	got[0] = "mutated"
+	if PluralCategories("ru")[0] != "one" {
+		t.Error("PluralCategories returned shared storage")
+	}
+}
+
+func TestNGettextUsesCLDRCategories(t *testing.T) {
+	cases := []struct {
+		locale string
+		n      int
+		forms  []string
+		want   string
+	}{
+		{"cs", 1, []string{"jeden", "několik", "ostatní"}, "jeden"},
+		{"cs", 3, []string{"jeden", "několik", "ostatní"}, "několik"},
+		{"cs", 8, []string{"jeden", "několik", "ostatní"}, "ostatní"},
+		{"ro", 0, []string{"unu", "câteva", "altele"}, "câteva"},
+		{"ro", 20, []string{"unu", "câteva", "altele"}, "altele"},
+		{"sl", 2, []string{"ena", "dve", "tri", "drugo"}, "dve"},
+	}
+	for _, test := range cases {
+		catalog := NewCatalog(test.locale)
+		catalog.Messages["item"] = Translation{ID: "item", Plural: "items", Strings: test.forms}
+		if got := catalog.NGettext("item", "items", test.n); got != test.want {
+			t.Errorf("%s/%d = %q, want %q", test.locale, test.n, got, test.want)
+		}
+	}
+}

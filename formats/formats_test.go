@@ -111,10 +111,79 @@ func TestDjangoLayout(t *testing.T) {
 	if got := sample.Format(layout); got != "2026-12-10 at 08:44" {
 		t.Fatalf("layout = %q -> %q", layout, got)
 	}
-	if locale := ForLocale("pt-BR"); locale.Date != locales["en"].Date {
+	if locale := ForLocale("pt-BR"); locale.Date != locales["pt"].Date {
+		t.Fatalf("pt-BR = %+v", locale)
+	}
+	if locale := ForLocale("xx-YY"); locale.Date != locales["en"].Date {
 		t.Fatalf("fallback = %+v", locale)
 	}
 	if locale := ForLocale("es-MX"); locale.Date != locales["es"].Date {
 		t.Fatalf("base language = %+v", locale)
+	}
+}
+
+func TestAdditionalLocaleFormats(t *testing.T) {
+	cases := []struct {
+		locale  string
+		pattern string
+		want    string
+	}{
+		{"it", "", "10 dicembre 2026"},
+		{"pt", "", "10 de dezembro de 2026"},
+		{"pt-BR", "", "10 de dezembro de 2026"},
+		{"nl", "", "10 december 2026"},
+		{"sv", "", "10 december 2026"},
+		{"pl", "", "10 grudzień 2026"},
+		{"ru", "", "10 декабрь 2026"},
+		{"ja", "", "2026年12月10日"},
+		{"zh", "", "2026年12月10日"},
+		{"ko", "", "2026년 12월 10일"},
+		{"ar", "", "10 ديسمبر 2026"},
+		{"tr", "", "10 Aralık 2026"},
+		{"hi", "", "10 दिसंबर 2026"},
+		{"da", "", "10. december 2026"},
+		{"fi", "", "10. joulukuu 2026"},
+		{"cs", "", "10. prosinec 2026"},
+		{"ro", "", "10 decembrie 2026"},
+		{"el", "", "10 Δεκεμβρίου 2026"},
+		{"he", "", "10 בדצמבר 2026"},
+		{"id", "", "10 Desember 2026"},
+		{"vi", "", "10 tháng 12 2026"},
+		{"th", "", "10 ธันวาคม 2026"},
+	}
+	for _, test := range cases {
+		if got := DateFormat(sample, test.pattern, test.locale); got != test.want {
+			t.Errorf("DateFormat(%q) = %q, want %q", test.locale, got, test.want)
+		}
+	}
+	if got := NumberFormat(1234567.891, 2, true, "it"); got != "1.234.567,89" {
+		t.Errorf("it number = %q", got)
+	}
+	if got := NumberFormat(1234567.891, 2, true, "ru"); got != "1 234 567,89" {
+		t.Errorf("ru number = %q", got)
+	}
+	if got := NumberFormat(1234567.891, 2, true, "ar"); got != "1٬234٬567٫89" {
+		t.Errorf("ar number = %q", got)
+	}
+	locales := SupportedLocales()
+	if len(locales) < 20 {
+		t.Fatalf("supported locales = %d", len(locales))
+	}
+	for i := 1; i < len(locales); i++ {
+		if locales[i-1] > locales[i] {
+			t.Fatalf("locales not sorted: %v", locales)
+		}
+	}
+	for _, locale := range []string{"it", "pt", "nl", "sv", "pl", "ru", "ja", "zh", "ar", "tr", "hi", "ko", "da", "fi", "cs", "ro", "el", "he", "id", "vi", "th"} {
+		found := false
+		for _, candidate := range locales {
+			if candidate == locale {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Errorf("locale %q missing", locale)
+		}
 	}
 }

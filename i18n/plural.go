@@ -2,80 +2,227 @@ package i18n
 
 import "strings"
 
-// pluralIndex returns the plural form index for a locale and count. It covers
-// the common one/two/few/many families used by gettext catalogs.
+// PluralCategory returns the CLDR plural category for an integer count in a
+// locale. Unknown locales use the one/other rule.
+func PluralCategory(locale string, n int) string {
+	base := pluralBase(locale)
+	switch base {
+	case "ar":
+		switch {
+		case n == 0:
+			return "zero"
+		case n == 1:
+			return "one"
+		case n == 2:
+			return "two"
+		case n%100 >= 3 && n%100 <= 10:
+			return "few"
+		case n%100 >= 11:
+			return "many"
+		default:
+			return "other"
+		}
+	case "ru", "uk", "be", "sr", "hr", "bs":
+		if n%10 == 1 && n%100 != 11 {
+			return "one"
+		}
+		if n%10 >= 2 && n%10 <= 4 && (n%100 < 12 || n%100 > 14) {
+			return "few"
+		}
+		return "many"
+	case "pl":
+		if n == 1 {
+			return "one"
+		}
+		if n%10 >= 2 && n%10 <= 4 && (n%100 < 12 || n%100 > 14) {
+			return "few"
+		}
+		return "many"
+	case "cs", "sk":
+		if n == 1 {
+			return "one"
+		}
+		if n >= 2 && n <= 4 {
+			return "few"
+		}
+		return "other"
+	case "lt":
+		if n%10 == 1 && n%100 != 11 {
+			return "one"
+		}
+		if n%10 >= 2 && (n%100 < 10 || n%100 >= 20) {
+			return "few"
+		}
+		return "other"
+	case "lv":
+		if n%10 == 0 || (n%100 >= 11 && n%100 <= 19) {
+			return "zero"
+		}
+		if n%10 == 1 && n%100 != 11 {
+			return "one"
+		}
+		return "other"
+	case "he":
+		switch n {
+		case 1:
+			return "one"
+		case 2:
+			return "two"
+		default:
+			return "other"
+		}
+	case "ro":
+		if n == 1 {
+			return "one"
+		}
+		if n == 0 || (n%100 >= 2 && n%100 <= 19) {
+			return "few"
+		}
+		return "other"
+	case "sl":
+		switch n % 100 {
+		case 1:
+			return "one"
+		case 2:
+			return "two"
+		case 3, 4:
+			return "few"
+		default:
+			return "other"
+		}
+	case "ga":
+		switch {
+		case n == 1:
+			return "one"
+		case n == 2:
+			return "two"
+		case n >= 3 && n <= 6:
+			return "few"
+		case n >= 7 && n <= 10:
+			return "many"
+		default:
+			return "other"
+		}
+	case "cy":
+		switch n {
+		case 0:
+			return "zero"
+		case 1:
+			return "one"
+		case 2:
+			return "two"
+		case 3:
+			return "few"
+		case 6:
+			return "many"
+		default:
+			return "other"
+		}
+	case "br":
+		switch {
+		case n == 1:
+			return "one"
+		case n == 2:
+			return "two"
+		case n == 3 || n == 4 || n == 9:
+			return "few"
+		case n == 1000000:
+			return "many"
+		default:
+			return "other"
+		}
+	case "mk", "is":
+		if n%10 == 1 && n%100 != 11 {
+			return "one"
+		}
+		return "other"
+	case "mt":
+		if n == 1 {
+			return "one"
+		}
+		if n == 0 || (n%100 >= 2 && n%100 <= 10) {
+			return "few"
+		}
+		if n%100 >= 11 && n%100 <= 19 {
+			return "many"
+		}
+		return "other"
+	case "fr", "pt":
+		if n == 0 || n == 1 {
+			return "one"
+		}
+		return "other"
+	case "hi":
+		if n == 0 || n == 1 {
+			return "one"
+		}
+		return "other"
+	case "ja", "zh", "ko", "vi", "th", "id":
+		return "other"
+	case "es", "it", "ca", "gl", "eu", "tr", "fa":
+		if n == 1 {
+			return "one"
+		}
+		return "other"
+	default:
+		if n == 1 {
+			return "one"
+		}
+		return "other"
+	}
+}
+
+var pluralOrders = map[string][]string{
+	"ar": {"zero", "one", "two", "few", "many", "other"},
+	"ru": {"one", "few", "many", "other"},
+	"uk": {"one", "few", "many", "other"},
+	"be": {"one", "few", "many", "other"},
+	"sr": {"one", "few", "many", "other"},
+	"hr": {"one", "few", "many", "other"},
+	"bs": {"one", "few", "many", "other"},
+	"pl": {"one", "few", "many", "other"},
+	"cs": {"one", "few", "other"},
+	"sk": {"one", "few", "other"},
+	"lt": {"one", "few", "other"},
+	"lv": {"zero", "one", "other"},
+	"he": {"one", "two", "other"},
+	"ro": {"one", "few", "other"},
+	"sl": {"one", "two", "few", "other"},
+	"ga": {"one", "two", "few", "many", "other"},
+	"cy": {"zero", "one", "two", "few", "many", "other"},
+	"br": {"one", "two", "few", "many", "other"},
+	"mt": {"one", "few", "many", "other"},
+	"ja": {"other"},
+	"zh": {"other"},
+	"ko": {"other"},
+	"vi": {"other"},
+	"th": {"other"},
+	"id": {"other"},
+}
+
+// PluralCategories returns the gettext plural-form order for locale.
+func PluralCategories(locale string) []string {
+	base := pluralBase(locale)
+	if order, ok := pluralOrders[base]; ok {
+		return append([]string(nil), order...)
+	}
+	return []string{"one", "other"}
+}
+
 func pluralIndex(locale string, n int) int {
+	category := PluralCategory(locale, n)
+	for index, candidate := range PluralCategories(locale) {
+		if candidate == category {
+			return index
+		}
+	}
+	return 0
+}
+
+func pluralBase(locale string) string {
 	locale = strings.ToLower(strings.ReplaceAll(strings.TrimSpace(locale), "_", "-"))
 	if index := strings.IndexByte(locale, '-'); index > 0 {
 		locale = locale[:index]
 	}
-	switch locale {
-	case "ja", "zh", "ko", "th", "vi", "id", "tr", "fa":
-		return 0
-	case "fr", "pt":
-		if n == 0 || n == 1 {
-			return 0
-		}
-		return 1
-	case "ru", "uk", "be", "sr", "hr", "bs":
-		if n%10 == 1 && n%100 != 11 {
-			return 0
-		}
-		if n%10 >= 2 && n%10 <= 4 && (n%100 < 12 || n%100 > 14) {
-			return 1
-		}
-		return 2
-	case "pl":
-		if n == 1 {
-			return 0
-		}
-		if n%10 >= 2 && n%10 <= 4 && (n%100 < 12 || n%100 > 14) {
-			return 1
-		}
-		return 2
-	case "cs", "sk":
-		if n == 1 {
-			return 0
-		}
-		if n >= 2 && n <= 4 {
-			return 1
-		}
-		return 2
-	case "ar":
-		switch {
-		case n == 0:
-			return 0
-		case n == 1:
-			return 1
-		case n == 2:
-			return 2
-		case n%100 >= 3 && n%100 <= 10:
-			return 3
-		case n%100 >= 11:
-			return 4
-		default:
-			return 5
-		}
-	case "lv":
-		if n%10 == 1 && n%100 != 11 {
-			return 0
-		}
-		if n != 0 {
-			return 1
-		}
-		return 2
-	case "lt":
-		if n%10 == 1 && n%100 != 11 {
-			return 0
-		}
-		if n%10 >= 2 && (n%100 < 10 || n%100 >= 20) {
-			return 1
-		}
-		return 2
-	default:
-		if n == 1 {
-			return 0
-		}
-		return 1
-	}
+	return locale
 }
