@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add per-field file upload validation (`upload_to`, extensions, max size and
+  image dimensions) and email attachments, `fail_silently`, and SMTP batch
+  delivery over one connection.
 - Add password-reset rate limiting with configurable limit/window and
   UTC `last_login` updates through `User.UpdateLastLogin` on successful
   authentication only.

@@ -115,19 +115,20 @@ validation, rendering and custom labels; HTML attributes, `has_changed`,
 duration/IP fields, widget media bundles, custom validators, ModelForm
 FK/OneToOne integration, M2M `save_m2m` and initial M2M loading for edit forms.
 
-Missing/divergent: localized validation, file validation by extension/size,
-image dimensions, custom `upload_to` per field, form field `disabled`
-semantics beyond the current subset.
+Missing/divergent: localized validation and form field `disabled` semantics
+beyond the current subset.
 
 ## Email
 
 Implemented: RFC 5322 encoding, text/HTML multipart, quoted-printable,
-console/SMTP/locmem backends, STARTTLS/implicit TLS/PLAIN auth, templated
+attachments (`multipart/mixed` with base64 parts), console/SMTP/locmem
+backends, STARTTLS/implicit TLS/PLAIN auth, batch SMTP delivery over one
+connection, `fail_silently` through explicit options and settings, templated
 sending, password-reset integration and settings.
 
-Missing/divergent: attachments, custom MIME headers validation beyond the
-current set, async/queued delivery, `fail_silently`, SMTP connection reuse,
-message IDs/`Reply-To` convenience APIs, localized templates.
+Missing/divergent: custom MIME header validation beyond the current set,
+async/queued delivery, message IDs/`Reply-To` convenience APIs, localized
+templates.
 
 ## Cache
 
@@ -182,6 +183,11 @@ built-in en/es/fr/de formats.
 
 ## Recently closed gaps
 
+- `FileField`/`ImageField` enforce per-field `upload_to`, extension lists,
+  maximum size and image dimension bounds in model forms; files expose image
+  dimensions.
+- Email messages support attachments and `fail_silently`, and SMTP batches
+  reuse one connection through `SendMessages`/`SendMany`.
 - SQLite external `UNIQUE` repair: explicit unique indexes are created for
   tables created by other tools, with autoindex cleanup for rowid tables.
 - Safe `INTEGER` primary-key changes: old rowid values are materialized and
