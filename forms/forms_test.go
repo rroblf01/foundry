@@ -304,3 +304,54 @@ func TestFieldMediaAndValidators(t *testing.T) {
 		t.Fatalf("validator errors = %v", messages)
 	}
 }
+
+type choiceUser struct {
+	orm.Model
+	Status string `foundry:"CharField,max_length=20,choices=draft:Draft|published:Published,verbose_name=State,help_text=Choose a state"`
+	Hidden string `foundry:"CharField,max_length=10,editable=false"`
+}
+
+func (choiceUser) Meta() orm.Meta { return orm.Meta{TableName: "choice_users"} }
+
+func TestModelFormChoicesAndMetadata(t *testing.T) {
+	ctx := context.Background()
+	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "choices.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	restore := orm.SetDatabase(connection)
+	defer restore()
+	if _, err := connection.Exec(ctx, `CREATE TABLE choice_users (id INTEGER PRIMARY KEY, status TEXT NOT NULL, hidden TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := orm.TryRegister[choiceUser](); err != nil {
+		t.Fatal(err)
+	}
+	form, err := NewModelForm[choiceUser]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	fields := form.Fields()
+	if len(fields) != 1 || fields[0].Name != "Status" || fields[0].Label != "State" || fields[0].Help == "" {
+		t.Fatalf("fields = %+v", fields)
+	}
+	if len(fields[0].Choices) != 2 || fields[0].Choices[1].Label != "Published" {
+		t.Fatalf("choices = %+v", fields[0].Choices)
+	}
+	if !strings.Contains(form.AsDiv(), `<option value="published">Published</option>`) {
+		t.Fatalf("rendered = %s", form.AsDiv())
+	}
+	form.Bind(url.Values{"Status": {"invalid"}})
+	if form.IsValid() || len(form.Errors()["Status"]) == 0 {
+		t.Fatalf("invalid choice accepted: %v", form.Errors())
+	}
+	form.Bind(url.Values{"Status": {"published"}})
+	user := choiceUser{}
+	if err := form.Save(ctx, &user); err != nil {
+		t.Fatal(err)
+	}
+	if user.Status != "published" || user.Hidden != "" {
+		t.Fatalf("user = %+v", user)
+	}
+}

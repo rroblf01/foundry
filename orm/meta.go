@@ -45,7 +45,14 @@ type Meta struct {
 	// NaturalKey lists scalar Go fields that uniquely identify a row for
 	// fixtures and external references.
 	NaturalKey []string
+
+	// Validators maps Go field names to validators run by orm.Validate and
+	// ModelForm.
+	Validators map[string][]Validator
 }
+
+// Validator checks a field value.
+type Validator func(value any) error
 
 // Index is a database index declaration.
 type Index struct {
@@ -80,6 +87,15 @@ type Field struct {
 	MaxLength  int
 	IndexDB    bool
 
+	Choices        []Choice
+	VerboseName    string
+	HelpText       string
+	Editable       bool
+	UniqueForDate  string
+	UniqueForMonth string
+	UniqueForYear  string
+	Validators     []Validator
+
 	// Relation is empty for scalar columns, or ForeignKey, OneToOne or
 	// ManyToMany.
 	Relation string
@@ -96,6 +112,11 @@ type Field struct {
 	Through      string
 	OwnerColumn  string
 	TargetColumn string
+}
+
+// GetChoices returns a copy of the field's choices.
+func (f *Field) GetChoices() []Choice {
+	return append([]Choice(nil), f.Choices...)
 }
 
 // ModelMeta is the compiled description of a model struct.
@@ -261,6 +282,7 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 		GoType:     reflect.TypeOf(int64(0)),
 		PrimaryKey: true,
 		Auto:       true,
+		Editable:   false,
 	}
 	var taggedPK *Field
 
@@ -304,19 +326,26 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 					"foundry: %s.%s has invalid on_delete %q", t.Name(), structField.Name, opts.onDelete)
 			}
 			field := &Field{
-				GoName:      structField.Name,
-				Column:      opts.column,
-				Type:        opts.typ,
-				SQLType:     "bigint",
-				Index:       []int{i},
-				GoType:      structField.Type,
-				Null:        opts.null,
-				Unique:      opts.unique || opts.typ == OneToOne,
-				Relation:    opts.typ,
-				Target:      target,
-				OnDelete:    opts.onDelete,
-				RelatedName: opts.relatedName,
-				IndexDB:     opts.indexDB,
+				GoName:         structField.Name,
+				Column:         opts.column,
+				Type:           opts.typ,
+				SQLType:        "bigint",
+				Index:          []int{i},
+				GoType:         structField.Type,
+				Null:           opts.null,
+				Unique:         opts.unique || opts.typ == OneToOne,
+				Relation:       opts.typ,
+				Target:         target,
+				OnDelete:       opts.onDelete,
+				RelatedName:    opts.relatedName,
+				IndexDB:        opts.indexDB,
+				Choices:        append([]Choice(nil), opts.choices...),
+				VerboseName:    opts.verboseName,
+				HelpText:       opts.helpText,
+				Editable:       opts.editable,
+				UniqueForDate:  opts.uniqueForDate,
+				UniqueForMonth: opts.uniqueForMonth,
+				UniqueForYear:  opts.uniqueForYear,
 			}
 			if field.Column == "" {
 				field.Column = snakeCase(structField.Name) + "_id"
@@ -345,14 +374,20 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 					"foundry: %s.%s must have type foundry.M2M[T]", t.Name(), structField.Name)
 			}
 			field := &Field{
-				GoName:      structField.Name,
-				Column:      opts.column,
-				Type:        ManyToMany,
-				Index:       []int{i},
-				GoType:      structField.Type,
-				Relation:    ManyToMany,
-				Target:      target,
-				RelatedName: opts.relatedName,
+				GoName:         structField.Name,
+				Column:         opts.column,
+				Type:           ManyToMany,
+				Index:          []int{i},
+				GoType:         structField.Type,
+				Relation:       ManyToMany,
+				Target:         target,
+				RelatedName:    opts.relatedName,
+				VerboseName:    opts.verboseName,
+				HelpText:       opts.helpText,
+				Editable:       opts.editable,
+				UniqueForDate:  opts.uniqueForDate,
+				UniqueForMonth: opts.uniqueForMonth,
+				UniqueForYear:  opts.uniqueForYear,
 			}
 			if field.Column == "" {
 				field.Column = snakeCase(structField.Name)
@@ -384,24 +419,31 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 				"foundry: primary key %s.%s cannot be null", t.Name(), structField.Name)
 		}
 		field := &Field{
-			GoName:     structField.Name,
-			Column:     opts.column,
-			Type:       opts.typ,
-			SQLType:    sqlType,
-			Index:      []int{i},
-			GoType:     structField.Type,
-			PrimaryKey: opts.primaryKey,
-			Auto:       opts.primaryKey && (opts.typ == AutoField || opts.typ == BigAutoField),
-			Null:       opts.null || structField.Type.Kind() == reflect.Pointer,
-			Unique:     opts.unique,
-			Blank:      opts.blank,
-			HasDefault: opts.hasDefault,
-			Default:    def,
-			DefaultNow: opts.defaultNow,
-			AutoNowAdd: opts.autoNowAdd,
-			AutoNow:    opts.autoNow,
-			MaxLength:  opts.maxLength,
-			IndexDB:    opts.indexDB,
+			GoName:         structField.Name,
+			Column:         opts.column,
+			Type:           opts.typ,
+			SQLType:        sqlType,
+			Index:          []int{i},
+			GoType:         structField.Type,
+			PrimaryKey:     opts.primaryKey,
+			Auto:           opts.primaryKey && (opts.typ == AutoField || opts.typ == BigAutoField),
+			Null:           opts.null || structField.Type.Kind() == reflect.Pointer,
+			Unique:         opts.unique,
+			Blank:          opts.blank,
+			HasDefault:     opts.hasDefault,
+			Default:        def,
+			DefaultNow:     opts.defaultNow,
+			AutoNowAdd:     opts.autoNowAdd,
+			AutoNow:        opts.autoNow,
+			MaxLength:      opts.maxLength,
+			IndexDB:        opts.indexDB,
+			Choices:        append([]Choice(nil), opts.choices...),
+			VerboseName:    opts.verboseName,
+			HelpText:       opts.helpText,
+			Editable:       opts.editable,
+			UniqueForDate:  opts.uniqueForDate,
+			UniqueForMonth: opts.uniqueForMonth,
+			UniqueForYear:  opts.uniqueForYear,
 		}
 		if field.Column == "" {
 			field.Column = snakeCase(structField.Name)
@@ -424,6 +466,30 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 		meta.Fields = append(meta.Fields, field)
 		meta.byGoName[field.GoName] = field
 		meta.byColumn[field.Column] = field
+	}
+	for _, field := range meta.Fields {
+		for _, reference := range []string{field.UniqueForDate, field.UniqueForMonth, field.UniqueForYear} {
+			if reference == "" {
+				continue
+			}
+			dateField := meta.FieldFor(reference)
+			if dateField == nil {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: %s.%s unique_for references unknown field %q", t.Name(), field.GoName, reference)
+			}
+			if dateField.Type != DateField && dateField.Type != DateTimeField {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: %s.%s unique_for field %q is not a date", t.Name(), field.GoName, reference)
+			}
+		}
+	}
+	for name, validators := range options.Validators {
+		field := meta.FieldFor(name)
+		if field == nil {
+			return nil, errs.ImproperlyConfigured(
+				"foundry: %s has no field %q in Meta.Validators", t.Name(), name)
+		}
+		field.Validators = append([]Validator(nil), validators...)
 	}
 	switch {
 	case len(options.PrimaryKey) > 0 && taggedPK != nil:

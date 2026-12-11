@@ -45,29 +45,43 @@ const (
 	ManyToMany                = "ManyToMany"
 )
 
+// Choice is one value/label pair for a field with choices.
+type Choice struct {
+	Value string
+	Label string
+}
+
 // fieldOptions is the parsed content of a foundry struct tag.
 type fieldOptions struct {
-	typ           string
-	maxLength     int
-	maxDigits     int
-	decimalPlaces int
-	null          bool
-	blank         bool
-	unique        bool
-	primaryKey    bool
-	autoNowAdd    bool
-	autoNow       bool
-	hasDefault    bool
-	defaultValue  string
-	defaultNow    bool
-	column        string
-	indexDB       bool
-	onDelete      string
-	relatedName   string
+	typ            string
+	choices        []Choice
+	verboseName    string
+	helpText       string
+	editable       bool
+	editableSet    bool
+	uniqueForDate  string
+	uniqueForMonth string
+	uniqueForYear  string
+	maxLength      int
+	maxDigits      int
+	decimalPlaces  int
+	null           bool
+	blank          bool
+	unique         bool
+	primaryKey     bool
+	autoNowAdd     bool
+	autoNow        bool
+	hasDefault     bool
+	defaultValue   string
+	defaultNow     bool
+	column         string
+	indexDB        bool
+	onDelete       string
+	relatedName    string
 }
 
 func parseTag(tag string) (fieldOptions, error) {
-	var opts fieldOptions
+	opts := fieldOptions{editable: true}
 	parts := strings.Split(tag, ",")
 	opts.typ = strings.TrimSpace(parts[0])
 	if opts.typ == "" {
@@ -121,6 +135,71 @@ func parseTag(tag string) (fieldOptions, error) {
 			if value == "now" {
 				opts.defaultNow = true
 			}
+		case "choices":
+			if !hasValue || value == "" {
+				return opts, errs.ImproperlyConfigured("choices needs a value")
+			}
+			for _, item := range strings.Split(value, "|") {
+				item = strings.TrimSpace(item)
+				if item == "" {
+					continue
+				}
+				choiceValue, label, hasLabel := strings.Cut(item, ":")
+				choiceValue = strings.TrimSpace(choiceValue)
+				label = strings.TrimSpace(label)
+				if !hasLabel || label == "" {
+					label = choiceValue
+				}
+				if choiceValue == "" {
+					return opts, errs.ImproperlyConfigured("choices contains an empty value")
+				}
+				opts.choices = append(opts.choices, Choice{Value: choiceValue, Label: label})
+			}
+		case "verbose_name":
+			if !hasValue || value == "" {
+				return opts, errs.ImproperlyConfigured("verbose_name needs a value")
+			}
+			opts.verboseName = value
+		case "help_text":
+			if !hasValue {
+				return opts, errs.ImproperlyConfigured("help_text needs a value")
+			}
+			opts.helpText = value
+		case "editable":
+			opts.editableSet = true
+			if !hasValue {
+				return opts, errs.ImproperlyConfigured("editable needs true or false")
+			}
+			opts.editable = strings.EqualFold(value, "true") || value == "1"
+		case "db_index":
+			if !hasValue {
+				return opts, errs.ImproperlyConfigured("db_index needs true or false")
+			}
+			opts.indexDB = strings.EqualFold(value, "true") || value == "1"
+		case "db_default":
+			if !hasValue {
+				return opts, errs.ImproperlyConfigured("db_default needs a value")
+			}
+			opts.hasDefault = true
+			opts.defaultValue = value
+			if value == "now" {
+				opts.defaultNow = true
+			}
+		case "unique_for_date":
+			if !hasValue || value == "" {
+				return opts, errs.ImproperlyConfigured("unique_for_date needs a field name")
+			}
+			opts.uniqueForDate = value
+		case "unique_for_month":
+			if !hasValue || value == "" {
+				return opts, errs.ImproperlyConfigured("unique_for_month needs a field name")
+			}
+			opts.uniqueForMonth = value
+		case "unique_for_year":
+			if !hasValue || value == "" {
+				return opts, errs.ImproperlyConfigured("unique_for_year needs a field name")
+			}
+			opts.uniqueForYear = value
 		case "column", "db_column":
 			if !hasValue || value == "" {
 				return opts, errs.ImproperlyConfigured("%s needs a value", key)

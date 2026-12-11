@@ -10,20 +10,27 @@ import (
 
 // SchemaField is a serialisable description of one model column.
 type SchemaField struct {
-	Name       string
-	Column     string
-	Type       string
-	SQLType    string
-	PrimaryKey bool
-	Auto       bool
-	Null       bool
-	Blank      bool
-	Unique     bool
-	HasDefault bool
-	Default    any
-	AutoNowAdd bool
-	AutoNow    bool
-	MaxLength  int
+	Name           string
+	Column         string
+	Type           string
+	SQLType        string
+	PrimaryKey     bool
+	Auto           bool
+	Null           bool
+	Blank          bool
+	Unique         bool
+	HasDefault     bool
+	Default        any
+	AutoNowAdd     bool
+	AutoNow        bool
+	MaxLength      int
+	Choices        []Choice
+	VerboseName    string
+	HelpText       string
+	Editable       bool
+	UniqueForDate  string
+	UniqueForMonth string
+	UniqueForYear  string
 
 	// TargetTable and TargetColumn describe a foreign key's target.
 	TargetTable  string
@@ -145,20 +152,27 @@ func schemaFieldFrom(field *Field) SchemaField {
 
 func schemaFieldFromWithPK(field *Field, composite bool) SchemaField {
 	out := SchemaField{
-		Name:       field.GoName,
-		Column:     field.Column,
-		Type:       field.Type,
-		SQLType:    field.SQLType,
-		PrimaryKey: field.PrimaryKey && !composite,
-		Auto:       field.Auto,
-		Null:       field.Null,
-		Blank:      field.Blank,
-		Unique:     field.Unique,
-		HasDefault: field.HasDefault,
-		Default:    field.Default,
-		AutoNowAdd: field.AutoNowAdd,
-		AutoNow:    field.AutoNow,
-		MaxLength:  field.MaxLength,
+		Name:           field.GoName,
+		Column:         field.Column,
+		Type:           field.Type,
+		SQLType:        field.SQLType,
+		PrimaryKey:     field.PrimaryKey && !composite,
+		Auto:           field.Auto,
+		Null:           field.Null,
+		Blank:          field.Blank,
+		Unique:         field.Unique,
+		HasDefault:     field.HasDefault,
+		Default:        field.Default,
+		AutoNowAdd:     field.AutoNowAdd,
+		AutoNow:        field.AutoNow,
+		MaxLength:      field.MaxLength,
+		Choices:        append([]Choice(nil), field.Choices...),
+		VerboseName:    field.VerboseName,
+		HelpText:       field.HelpText,
+		Editable:       field.Editable,
+		UniqueForDate:  field.UniqueForDate,
+		UniqueForMonth: field.UniqueForMonth,
+		UniqueForYear:  field.UniqueForYear,
 	}
 	if (field.Relation == ForeignKey || field.Relation == OneToOne) && field.Target != nil {
 		out.OnDelete = field.OnDelete

@@ -49,14 +49,30 @@ func NewModelForm[T any](include ...string) (*ModelForm[T], error) {
 	m2m := make(map[string]bool)
 	m2mTargets := make(map[string]*orm.Ops)
 	for _, schemaField := range schema.Fields {
-		if schemaField.PrimaryKey || schemaField.Auto || schemaField.AutoNowAdd || schemaField.AutoNow {
+		if schemaField.PrimaryKey || schemaField.Auto || schemaField.AutoNowAdd || schemaField.AutoNow || !schemaField.Editable {
 			continue
 		}
 		if len(allowed) > 0 && !allowed[schemaField.Name] {
 			continue
 		}
 		required := !schemaField.Null && !schemaField.Blank && !schemaField.HasDefault
-		options := []Option{Label(schemaField.Name)}
+		label := schemaField.VerboseName
+		if label == "" {
+			label = schemaField.Name
+		}
+		options := []Option{Label(label)}
+		if schemaField.HelpText != "" {
+			options = append(options, Help(schemaField.HelpText))
+		}
+		if len(schemaField.Choices) > 0 {
+			field := ChoiceField(schemaField.Name, options...)
+			for _, choice := range schemaField.Choices {
+				field.Choices = append(field.Choices, Choice{Value: choice.Value, Label: choice.Label})
+			}
+			field.Required = required
+			fields = append(fields, field)
+			continue
+		}
 		var field *Field
 		switch schemaField.Type {
 		case "ForeignKey", "OneToOne":
@@ -95,9 +111,27 @@ func NewModelForm[T any](include ...string) (*ModelForm[T], error) {
 }
 
 func formFieldFor(schema orm.SchemaField) *Field {
-	options := []Option{Label(schema.Name)}
+	if !schema.Editable {
+		return nil
+	}
+	label := schema.VerboseName
+	if label == "" {
+		label = schema.Name
+	}
+	options := []Option{Label(label)}
+	if schema.HelpText != "" {
+		options = append(options, Help(schema.HelpText))
+	}
 	required := !schema.Null && !schema.Blank && !schema.HasDefault
 	name := schema.Name
+	if len(schema.Choices) > 0 {
+		field := ChoiceField(name, options...)
+		for _, choice := range schema.Choices {
+			field.Choices = append(field.Choices, Choice{Value: choice.Value, Label: choice.Label})
+		}
+		field.Required = required
+		return field
+	}
 	var field *Field
 	switch schema.Type {
 	case "CharField", "SlugField", "URLField", "UUIDField":
@@ -196,6 +230,9 @@ func (f *ModelForm[T]) Save(ctx context.Context, model *T) error {
 		if err := db.AssignOne(target.Addr().Interface(), cleaned); err != nil {
 			return fmt.Errorf("forms: assign %s: %w", name, err)
 		}
+	}
+	if err := orm.Validate(ctx, model); err != nil {
+		return err
 	}
 	if err := orm.Save(ctx, model); err != nil {
 		return err
