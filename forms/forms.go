@@ -49,11 +49,14 @@ type Choice struct {
 
 // Field describes one form field.
 type Field struct {
-	Name      string
-	Label     string
-	Help      string
-	Type      string
-	Required  bool
+	Name     string
+	Label    string
+	Help     string
+	Type     string
+	Required bool
+	// Disabled fields ignore submitted values, use Initial and render a
+	// disabled widget. Required validation is bypassed.
+	Disabled  bool
 	MaxLength int
 	MinLength int
 	Choices   []Choice
@@ -128,6 +131,20 @@ func Help(text string) Option { return func(f *Field) { f.Help = text } }
 
 // Required marks the field as required.
 func Required() Option { return func(f *Field) { f.Required = true } }
+
+// Disabled marks the field as disabled: submitted values are ignored, Initial
+// is used, required validation is bypassed and the widget renders disabled.
+func Disabled() Option {
+	return func(f *Field) {
+		f.Disabled = true
+		if f.Attrs == nil {
+			f.Attrs = make(map[string]string)
+		}
+		if _, ok := f.Attrs["disabled"]; !ok {
+			f.Attrs["disabled"] = "disabled"
+		}
+	}
+}
 
 // MaxLength sets the maximum character length.
 func MaxLength(length int) Option { return func(f *Field) { f.MaxLength = length } }
@@ -253,6 +270,9 @@ func (f *Field) clean(raw []string, uploads ...*files.UploadedFile) (any, string
 }
 
 func (f *Field) cleanWithContext(ctx context.Context, raw []string, uploads ...*files.UploadedFile) (any, string) {
+	if f.Disabled {
+		return f.cleanDisabled(ctx)
+	}
 	value := ""
 	if len(raw) > 0 {
 		value = raw[0]
@@ -424,6 +444,92 @@ func (f *Field) cleanWithContext(ctx context.Context, raw []string, uploads ...*
 		return nil, "Enter a valid date and time."
 	}
 	return value, ""
+}
+
+func (f *Field) cleanDisabled(ctx context.Context) (any, string) {
+	if f.Initial == nil {
+		switch f.Type {
+		case TypeChar, TypeText, TypePassword, TypeEmail, TypeChoice, TypeIP:
+			return "", ""
+		case TypeBoolean:
+			return false, ""
+		default:
+			return nil, ""
+		}
+	}
+	if f.Type == TypeFile || f.Type == TypeImage {
+		return f.Initial, ""
+	}
+	copy := *f
+	copy.Disabled = false
+	copy.Required = false
+	copy.Validators = nil
+	return copy.cleanWithContext(ctx, f.initialValues())
+}
+
+func (f *Field) initialValues() []string {
+	initial := f.Initial
+	if initial == nil {
+		return nil
+	}
+	if f.Model != nil {
+		if pk, ok := singlePrimaryKey(f.Model); ok {
+			if f.Type == TypeModelMultiple {
+				value := reflect.ValueOf(initial)
+				if value.Kind() == reflect.Slice || value.Kind() == reflect.Array {
+					values := make([]string, 0, value.Len())
+					for i := 0; i < value.Len(); i++ {
+						values = append(values, modelChoiceValue(value.Index(i).Interface(), pk))
+					}
+					return values
+				}
+			}
+			return []string{modelChoiceValue(initial, pk)}
+		}
+	}
+	switch f.Type {
+	case TypeBoolean:
+		value := false
+		switch typed := initial.(type) {
+		case bool:
+			value = typed
+		case string:
+			value = typed == "on" || typed == "true" || typed == "1" || typed == "yes"
+		}
+		if value {
+			return []string{"true"}
+		}
+		return []string{""}
+	case TypeDate:
+		if value, ok := initialTime(initial); ok {
+			return []string{value.Format("2006-01-02")}
+		}
+	case TypeDateTime:
+		if value, ok := initialTime(initial); ok {
+			return []string{value.Format("2006-01-02T15:04")}
+		}
+	}
+	value := reflect.ValueOf(initial)
+	if value.Kind() == reflect.Slice || value.Kind() == reflect.Array {
+		values := make([]string, 0, value.Len())
+		for i := 0; i < value.Len(); i++ {
+			values = append(values, fmt.Sprint(value.Index(i).Interface()))
+		}
+		return values
+	}
+	return []string{fmt.Sprint(initial)}
+}
+
+func initialTime(initial any) (time.Time, bool) {
+	switch value := initial.(type) {
+	case time.Time:
+		return value, true
+	case *time.Time:
+		if value != nil {
+			return *value, true
+		}
+	}
+	return time.Time{}, false
 }
 
 func (f *Field) cleanModelChoice(ctx context.Context, raw []string) (any, string) {
@@ -741,6 +847,12 @@ func (f *Form) Value(name string) string {
 	if field == nil {
 		return ""
 	}
+	if field.Disabled {
+		if values := field.initialValues(); len(values) > 0 {
+			return values[0]
+		}
+		return ""
+	}
 	if f.bound {
 		if values, ok := f.values[name]; ok && len(values) > 0 {
 			return values[0]
@@ -754,6 +866,9 @@ func (f *Form) Value(name string) string {
 
 // Values returns all submitted values for a field, or its initial value.
 func (f *Form) Values(name string) []string {
+	if field := f.field(name); field != nil && field.Disabled {
+		return field.initialValues()
+	}
 	if f.bound {
 		return append([]string(nil), f.values[name]...)
 	}
@@ -874,7 +989,7 @@ func (f *Form) HasChanged(name string) bool {
 		return false
 	}
 	field := f.field(name)
-	if field == nil {
+	if field == nil || field.Disabled {
 		return false
 	}
 	submitted := ""
@@ -910,7 +1025,7 @@ func (f *Form) Changed() map[string]bool {
 }
 
 func renderAttrs(field *Field) string {
-	if len(field.Attrs) == 0 {
+	if len(field.Attrs) == 0 && !field.Disabled {
 		return ""
 	}
 	skip := map[string]bool{
@@ -919,6 +1034,9 @@ func renderAttrs(field *Field) string {
 	}
 	keys := make([]string, 0, len(field.Attrs))
 	for key := range field.Attrs {
+		if field.Disabled && strings.EqualFold(key, "disabled") {
+			continue
+		}
 		if !skip[strings.ToLower(key)] {
 			keys = append(keys, key)
 		}
@@ -927,6 +1045,9 @@ func renderAttrs(field *Field) string {
 	var builder strings.Builder
 	for _, key := range keys {
 		fmt.Fprintf(&builder, ` %s="%s"`, html.EscapeString(key), html.EscapeString(field.Attrs[key]))
+	}
+	if field.Disabled {
+		builder.WriteString(` disabled`)
 	}
 	return builder.String()
 }
