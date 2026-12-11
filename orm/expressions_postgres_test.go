@@ -3,6 +3,7 @@ package orm
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -215,5 +216,90 @@ func TestAdditionalFunctionsPostgres(t *testing.T) {
 	week, ok := rows[0]["week"].(time.Time)
 	if !ok || week.Weekday() != time.Monday || week.Day() != 5 {
 		t.Fatalf("week = %#v", rows[0]["week"])
+	}
+}
+
+func numberValue(t *testing.T, value any) float64 {
+	t.Helper()
+	number, err := strconv.ParseFloat(fmt.Sprint(value), 64)
+	if err != nil {
+		t.Fatalf("number %#v: %v", value, err)
+	}
+	return number
+}
+
+func TestStatisticalAndExtractPostgres(t *testing.T) {
+	pool := integrationPool(t)
+	resetUsers(t, pool)
+	ctx := context.Background()
+	alice, err := CreateUser(ctx, "stat-alice", "stat-alice@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	alice.Age = ptr(30)
+	if err := Save(ctx, alice); err != nil {
+		t.Fatal(err)
+	}
+	bob, err := CreateUser(ctx, "stat-bob", "stat-bob@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bob.Age = ptr(20)
+	if err := Save(ctx, bob); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Objects[itUser]().Filter("ID", alice.ID).Update(ctx, "Created", time.Date(2026, 1, 10, 10, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Objects[itUser]().Filter("ID", bob.ID).Update(ctx, "Created", time.Date(2026, 2, 10, 10, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := Objects[itUser]().Filter("ID__in", []int64{alice.ID, bob.ID}).AnnotateExpressions(ctx,
+		As(Func("STDDEV_POP", F("Age")), "stddev_pop"),
+		As(Func("VAR_POP", F("Age")), "var_pop"),
+		As(Func("STDDEV_SAMP", F("Age")), "stddev_samp"),
+		As(Func("VARIANCE", F("Age")), "variance"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 {
+		t.Fatalf("aggregate rows = %+v", rows)
+	}
+	if numberValue(t, rows[0]["stddev_pop"]) != 5 || numberValue(t, rows[0]["var_pop"]) != 25 {
+		t.Fatalf("population stats = %+v", rows[0])
+	}
+	if numberValue(t, rows[0]["variance"]) != 50 {
+		t.Fatalf("variance = %+v", rows[0])
+	}
+	sample := numberValue(t, rows[0]["stddev_samp"])
+	if sample < 7.07 || sample > 7.08 {
+		t.Fatalf("stddev_samp = %v", rows[0]["stddev_samp"])
+	}
+
+	rows, err = Objects[itUser]().Filter("ID__in", []int64{alice.ID, bob.ID}).OrderBy("Name").AnnotateExpressions(ctx,
+		As(Cast(F("Age"), "INTEGER"), "age"),
+		As(WindowFunc("STDDEV_POP", F("Age")), "stddev"),
+		As(WindowFunc("LAG", F("Age"), 1, 0).OrderByWindow("Name"), "previous"),
+		As(Extract("Created", "epoch"), "epoch"),
+		As(Extract("Created", "millisecond"), "millisecond"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 2 {
+		t.Fatalf("window rows = %+v", rows)
+	}
+	if numberValue(t, rows[0]["stddev"]) != 5 || numberValue(t, rows[1]["stddev"]) != 5 {
+		t.Fatalf("window stddev = %v / %v", rows[0]["stddev"], rows[1]["stddev"])
+	}
+	if numberValue(t, rows[0]["previous"]) != 0 || numberValue(t, rows[1]["previous"]) != 30 {
+		t.Fatalf("lag defaults = %v / %v", rows[0]["previous"], rows[1]["previous"])
+	}
+	if numberValue(t, rows[0]["epoch"]) != float64(time.Date(2026, 1, 10, 10, 0, 0, 0, time.UTC).Unix()) {
+		t.Fatalf("epoch = %#v", rows[0]["epoch"])
+	}
+	if numberValue(t, rows[0]["millisecond"]) != 0 {
+		t.Fatalf("millisecond = %#v", rows[0]["millisecond"])
 	}
 }

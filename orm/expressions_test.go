@@ -3,6 +3,7 @@ package orm
 import (
 	"context"
 	"fmt"
+	"math"
 	"path/filepath"
 	"sort"
 	"testing"
@@ -283,5 +284,82 @@ func TestAdditionalWindowAndTruncSQLite(t *testing.T) {
 	week, ok := rows[0]["week"].(time.Time)
 	if !ok || week.Weekday() != time.Monday || week.Day() != 5 {
 		t.Fatalf("week = %#v", rows[0]["week"])
+	}
+}
+
+func TestStatisticalAggregatesSQLite(t *testing.T) {
+	ctx, _ := exprFixture(t)
+	rows, err := Objects[exprPost]().AnnotateExpressions(ctx,
+		As(Func("STDDEV_POP", F("Views")), "stddev_pop"),
+		As(Func("VAR_POP", F("Views")), "var_pop"),
+		As(Func("STDDEV_SAMP", F("Views")), "stddev_samp"),
+		As(Func("VARIANCE", F("Views")), "variance"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 {
+		t.Fatalf("rows = %+v", rows)
+	}
+	row := rows[0]
+	if math.Abs(row["var_pop"].(float64)-38.88888888888889) > 1e-9 {
+		t.Errorf("var_pop = %v", row["var_pop"])
+	}
+	if math.Abs(row["stddev_pop"].(float64)-6.236095644623235) > 1e-9 {
+		t.Errorf("stddev_pop = %v", row["stddev_pop"])
+	}
+	if math.Abs(row["variance"].(float64)-58.333333333333336) > 1e-9 {
+		t.Errorf("variance = %v", row["variance"])
+	}
+	if math.Abs(row["stddev_samp"].(float64)-7.637626158259733) > 1e-9 {
+		t.Errorf("stddev_samp = %v", row["stddev_samp"])
+	}
+}
+
+func TestWindowStatisticsAndLagDefaultSQLite(t *testing.T) {
+	ctx, _ := exprFixture(t)
+	rows, err := Objects[exprPost]().AnnotateExpressions(ctx,
+		As(Func("ABS", F("Views")), "views"),
+		As(WindowFunc("STDDEV_POP", F("Views")).PartitionBy("Author"), "author_stddev"),
+		As(WindowFunc("LAG", F("Views"), 1, 0).OrderByWindow("Views"), "previous"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byViews := make(map[int64]map[string]any)
+	for _, row := range rows {
+		byViews[int64(row["views"].(float64))] = row
+	}
+	if byViews[5]["author_stddev"] != float64(7.5) || byViews[20]["author_stddev"] != float64(7.5) {
+		t.Fatalf("author stddev = %v / %v", byViews[5]["author_stddev"], byViews[20]["author_stddev"])
+	}
+	if byViews[10]["author_stddev"] != float64(0) {
+		t.Fatalf("single stddev = %v", byViews[10]["author_stddev"])
+	}
+	if byViews[5]["previous"] != int64(0) || byViews[10]["previous"] != int64(5) || byViews[20]["previous"] != int64(10) {
+		t.Fatalf("lag defaults = %#v (%T) / %#v (%T) / %#v (%T)", byViews[5]["previous"], byViews[5]["previous"], byViews[10]["previous"], byViews[10]["previous"], byViews[20]["previous"], byViews[20]["previous"])
+	}
+}
+
+func TestExtractDatePartsSQLite(t *testing.T) {
+	ctx, _ := exprFixture(t)
+	rows, err := Objects[exprPost]().OrderBy("ID").AnnotateExpressions(ctx,
+		As(Extract("Created", "epoch"), "epoch"),
+		As(Extract("Created", "millisecond"), "millisecond"),
+		As(Extract("Created", "microsecond"), "microsecond"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 3 {
+		t.Fatalf("rows = %+v", rows)
+	}
+	first := rows[0]
+	created := time.Date(2026, 1, 10, 10, 0, 0, 0, time.UTC)
+	if first["epoch"] != float64(created.Unix()) {
+		t.Errorf("epoch = %v", first["epoch"])
+	}
+	if first["millisecond"] != int64(0) || first["microsecond"] != int64(0) {
+		t.Errorf("subsecond = %v / %v", first["millisecond"], first["microsecond"])
 	}
 }

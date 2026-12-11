@@ -278,6 +278,26 @@ func (w WindowExpr) buildExpr(meta *ModelMeta) (query.Expr, error) {
 	return result, nil
 }
 
+// ExtractExpr reads a date/time part from a field.
+type ExtractExpr struct {
+	Field string
+	Part  string
+}
+
+// Extract reads part (year, month, epoch, ...) from field.
+func Extract(field, part string) ExtractExpr { return ExtractExpr{Field: field, Part: part} }
+
+func (e ExtractExpr) buildExpr(meta *ModelMeta) (query.Expr, error) {
+	if e.Field == "" || e.Part == "" {
+		return nil, errs.ImproperlyConfigured("foundry: Extract needs a field and part")
+	}
+	column, err := meta.Column(e.Field)
+	if err != nil {
+		return nil, err
+	}
+	return query.Extract{Part: strings.ToUpper(e.Part), Expr: column}, nil
+}
+
 // TruncExpr truncates a date/time field.
 type TruncExpr struct {
 	Field string

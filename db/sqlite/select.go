@@ -448,7 +448,9 @@ func aggregateFunc(expr query.Expr) (query.Func, bool) {
 		return query.Func{}, false
 	}
 	switch strings.ToUpper(fn.Name) {
-	case "COUNT", "SUM", "AVG", "MIN", "MAX":
+	case "COUNT", "SUM", "AVG", "MIN", "MAX",
+		"STDDEV", "STDDEV_POP", "STDDEV_SAMP",
+		"VARIANCE", "VAR_POP", "VAR_SAMP":
 		return fn, true
 	}
 	return query.Func{}, false
@@ -472,6 +474,7 @@ func (e *selectEngine) aggregate(fn query.Func, rows []evalRow) (any, error) {
 		allInts = true
 		best    any
 		hasBest bool
+		numbers []float64
 	)
 	for _, row := range rows {
 		value, err := e.eval(fn.Args[0], row)
@@ -500,6 +503,12 @@ func (e *selectEngine) aggregate(fn query.Func, rows []evalRow) (any, error) {
 			}
 			sumF += number
 			sumI += int64(number)
+		case "STDDEV", "STDDEV_POP", "STDDEV_SAMP", "VARIANCE", "VAR_POP", "VAR_SAMP":
+			number, ok := numericValue(value)
+			if !ok {
+				continue
+			}
+			numbers = append(numbers, number)
 		case "MIN", "MAX":
 			if !hasBest {
 				best, hasBest = value, true
@@ -532,8 +541,43 @@ func (e *selectEngine) aggregate(fn query.Func, rows []evalRow) (any, error) {
 			return nil, nil
 		}
 		return best, nil
+	case "STDDEV", "STDDEV_POP", "STDDEV_SAMP", "VARIANCE", "VAR_POP", "VAR_SAMP":
+		return statistic(name, numbers), nil
 	}
 	return nil, fmt.Errorf("%w: aggregate %s", ErrNotSupported, name)
+}
+
+func statistic(name string, values []float64) any {
+	if len(values) == 0 {
+		return nil
+	}
+	mean := 0.0
+	for _, value := range values {
+		mean += value
+	}
+	mean /= float64(len(values))
+	sum := 0.0
+	for _, value := range values {
+		delta := value - mean
+		sum += delta * delta
+	}
+	switch name {
+	case "VAR_POP":
+		return sum / float64(len(values))
+	case "STDDEV_POP":
+		return math.Sqrt(sum / float64(len(values)))
+	case "VAR_SAMP", "VARIANCE":
+		if len(values) < 2 {
+			return nil
+		}
+		return sum / float64(len(values)-1)
+	case "STDDEV_SAMP", "STDDEV":
+		if len(values) < 2 {
+			return nil
+		}
+		return math.Sqrt(sum / float64(len(values)-1))
+	}
+	return nil
 }
 
 func (e *selectEngine) orderValues(orders []query.Order, row evalRow) ([]any, error) {
@@ -962,7 +1006,22 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 					target = position + offset
 				}
 				if len(fn.Args) == 0 || target < 0 || target >= len(ordered) {
-					out[index] = nil
+					if len(fn.Args) >= 3 {
+						value, err := e.eval(fn.Args[2], rows[index])
+						if err != nil {
+							return nil, err
+						}
+						if number, ok := numericValue(value); ok {
+							if _, isFloat := value.(float64); isFloat {
+								value = number
+							} else {
+								value = int64(number)
+							}
+						}
+						out[index] = value
+					} else {
+						out[index] = nil
+					}
 					continue
 				}
 				value, err := e.eval(fn.Args[0], rows[ordered[target]])
@@ -1019,6 +1078,22 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 				case "COUNT":
 					out[index] = count
 				}
+			case "STDDEV", "STDDEV_POP", "STDDEV_SAMP", "VARIANCE", "VAR_POP", "VAR_SAMP":
+				end := len(ordered)
+				if len(window.OrderBy) > 0 && (window.Frame == "" || strings.Contains(strings.ToUpper(window.Frame), "CURRENT ROW")) {
+					end = position + 1
+				}
+				values := make([]float64, 0, end)
+				for i := 0; i < end; i++ {
+					value, err := e.eval(fn.Args[0], rows[ordered[i]])
+					if err != nil {
+						return nil, err
+					}
+					if number, ok := numericValue(value); ok {
+						values = append(values, number)
+					}
+				}
+				out[index] = statistic(name, values)
 			default:
 				return nil, fmt.Errorf("%w: window function %s", ErrNotSupported, fn.Name)
 			}
@@ -1497,6 +1572,12 @@ func extractPart(part string, value any) (any, error) {
 		return int64(day), nil
 	case "DOY":
 		return int64(stamp.YearDay()), nil
+	case "EPOCH":
+		return float64(stamp.Unix()) + float64(stamp.Nanosecond())/1e9, nil
+	case "MILLISECOND":
+		return int64(stamp.Second())*1000 + int64(stamp.Nanosecond())/1e6, nil
+	case "MICROSECOND":
+		return int64(stamp.Second())*1000000 + int64(stamp.Nanosecond())/1e3, nil
 	}
 	return nil, fmt.Errorf("%w: EXTRACT(%s)", ErrNotSupported, part)
 }
