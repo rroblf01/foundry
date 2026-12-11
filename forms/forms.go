@@ -18,8 +18,25 @@ import (
 	"unicode/utf8"
 
 	"github.com/rroblf01/foundry/files"
+	"github.com/rroblf01/foundry/i18n"
 	"github.com/rroblf01/foundry/orm"
 )
+
+// Translate localizes validation messages. It defaults to i18n.Gettext and
+// can be replaced by applications that need a different catalog or bundle.
+var Translate = func(ctx context.Context, msgid string) string {
+	return i18n.Gettext(ctx, msgid)
+}
+
+func translate(ctx context.Context, msgid string) string {
+	if Translate == nil {
+		return msgid
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return Translate(ctx, msgid)
+}
 
 // Field types.
 const (
@@ -292,13 +309,13 @@ func (f *Field) cleanWithContext(ctx context.Context, raw []string, uploads ...*
 				return f.Initial, ""
 			}
 			if f.Required {
-				return nil, "This field is required."
+				return nil, translate(ctx, "This field is required.")
 			}
 			return nil, ""
 		}
 		file := uploaded
 		if f.MaxFileSize > 0 && file.Size > f.MaxFileSize {
-			return nil, "File is too large."
+			return nil, translate(ctx, "File is too large.")
 		}
 		if len(f.AllowedExtensions) > 0 {
 			extension := strings.ToLower(filepath.Ext(file.Filename))
@@ -310,29 +327,29 @@ func (f *Field) cleanWithContext(ctx context.Context, raw []string, uploads ...*
 				}
 			}
 			if !allowed {
-				return nil, "File type is not allowed."
+				return nil, translate(ctx, "File type is not allowed.")
 			}
 		}
 		if f.Type == TypeImage {
 			width, height, _, err := files.ImageDimensions(file.Bytes())
 			if err != nil {
-				return nil, "Upload a valid image. The file you uploaded was either not an image or a corrupted image."
+				return nil, translate(ctx, "Upload a valid image. The file you uploaded was either not an image or a corrupted image.")
 			}
 			if (f.MinWidth > 0 && width < f.MinWidth) || (f.MinHeight > 0 && height < f.MinHeight) ||
 				(f.MaxWidth > 0 && width > f.MaxWidth) || (f.MaxHeight > 0 && height > f.MaxHeight) {
-				return nil, "Image dimensions are not allowed."
+				return nil, translate(ctx, "Image dimensions are not allowed.")
 			}
 		}
 		return file, ""
 	case TypeChar, TypeText, TypePassword, TypeChoice:
 		if f.Required && trimmed == "" {
-			return nil, "This field is required."
+			return nil, translate(ctx, "This field is required.")
 		}
 		if f.MinLength > 0 && utf8.RuneCountInString(trimmed) < f.MinLength {
-			return nil, fmt.Sprintf("Ensure this value has at least %d characters.", f.MinLength)
+			return nil, fmt.Sprintf(translate(ctx, "Ensure this value has at least %d characters."), f.MinLength)
 		}
 		if f.MaxLength > 0 && utf8.RuneCountInString(trimmed) > f.MaxLength {
-			return nil, fmt.Sprintf("Ensure this value has at most %d characters.", f.MaxLength)
+			return nil, fmt.Sprintf(translate(ctx, "Ensure this value has at most %d characters."), f.MaxLength)
 		}
 		if f.Type == TypeChoice && trimmed != "" {
 			found := false
@@ -343,7 +360,7 @@ func (f *Field) cleanWithContext(ctx context.Context, raw []string, uploads ...*
 				}
 			}
 			if !found {
-				return nil, "Select a valid choice."
+				return nil, translate(ctx, "Select a valid choice.")
 			}
 		}
 		if f.Type == TypeChar || f.Type == TypeText {
@@ -352,81 +369,81 @@ func (f *Field) cleanWithContext(ctx context.Context, raw []string, uploads ...*
 		return value, ""
 	case TypeEmail:
 		if f.Required && trimmed == "" {
-			return nil, "This field is required."
+			return nil, translate(ctx, "This field is required.")
 		}
 		if trimmed != "" && !emailPattern(trimmed) {
-			return nil, "Enter a valid email address."
+			return nil, translate(ctx, "Enter a valid email address.")
 		}
 		return trimmed, ""
 	case TypeInteger:
 		if trimmed == "" {
 			if f.Required {
-				return nil, "This field is required."
+				return nil, translate(ctx, "This field is required.")
 			}
 			return nil, ""
 		}
 		number, err := strconv.ParseInt(trimmed, 10, 64)
 		if err != nil {
-			return nil, "Enter a whole number."
+			return nil, translate(ctx, "Enter a whole number.")
 		}
 		return number, ""
 	case TypeFloat:
 		if trimmed == "" {
 			if f.Required {
-				return nil, "This field is required."
+				return nil, translate(ctx, "This field is required.")
 			}
 			return nil, ""
 		}
 		number, err := strconv.ParseFloat(trimmed, 64)
 		if err != nil {
-			return nil, "Enter a number."
+			return nil, translate(ctx, "Enter a number.")
 		}
 		return number, ""
 	case TypeBoolean:
 		checked := trimmed == "on" || trimmed == "true" || trimmed == "1" || trimmed == "yes"
 		if f.Required && !checked {
-			return nil, "This field is required."
+			return nil, translate(ctx, "This field is required.")
 		}
 		return checked, ""
 	case TypeDate:
 		if trimmed == "" {
 			if f.Required {
-				return nil, "This field is required."
+				return nil, translate(ctx, "This field is required.")
 			}
 			return nil, ""
 		}
 		value, err := time.Parse("2006-01-02", trimmed)
 		if err != nil {
-			return nil, "Enter a valid date."
+			return nil, translate(ctx, "Enter a valid date.")
 		}
 		return value, ""
 	case TypeDuration:
 		if trimmed == "" {
 			if f.Required {
-				return nil, "This field is required."
+				return nil, translate(ctx, "This field is required.")
 			}
 			return nil, ""
 		}
 		duration, err := time.ParseDuration(trimmed)
 		if err != nil {
-			return nil, "Enter a valid duration."
+			return nil, translate(ctx, "Enter a valid duration.")
 		}
 		return duration, ""
 	case TypeIP:
 		if trimmed == "" {
 			if f.Required {
-				return nil, "This field is required."
+				return nil, translate(ctx, "This field is required.")
 			}
 			return nil, ""
 		}
 		if net.ParseIP(trimmed) == nil {
-			return nil, "Enter a valid IP address."
+			return nil, translate(ctx, "Enter a valid IP address.")
 		}
 		return trimmed, ""
 	case TypeDateTime:
 		if trimmed == "" {
 			if f.Required {
-				return nil, "This field is required."
+				return nil, translate(ctx, "This field is required.")
 			}
 			return nil, ""
 		}
@@ -441,7 +458,7 @@ func (f *Field) cleanWithContext(ctx context.Context, raw []string, uploads ...*
 				return value, ""
 			}
 		}
-		return nil, "Enter a valid date and time."
+		return nil, translate(ctx, "Enter a valid date and time.")
 	}
 	return value, ""
 }
@@ -534,11 +551,11 @@ func initialTime(initial any) (time.Time, bool) {
 
 func (f *Field) cleanModelChoice(ctx context.Context, raw []string) (any, string) {
 	if f.Model == nil {
-		return nil, "This field is not configured."
+		return nil, translate(ctx, "This field is not configured.")
 	}
 	pk, ok := singlePrimaryKey(f.Model)
 	if !ok {
-		return nil, "This field cannot use a composite primary key."
+		return nil, translate(ctx, "This field cannot use a composite primary key.")
 	}
 	if f.Type == TypeModelMultiple {
 		var out []any
@@ -549,24 +566,24 @@ func (f *Field) cleanModelChoice(ctx context.Context, raw []string) (any, string
 			}
 			object, err := lookupModelChoice(ctx, f.Model, pk, value)
 			if err != nil {
-				return nil, "Select a valid choice. That choice is not one of the available choices."
+				return nil, translate(ctx, "Select a valid choice. That choice is not one of the available choices.")
 			}
 			out = append(out, object)
 		}
 		if len(out) == 0 && f.Required {
-			return nil, "This field is required."
+			return nil, translate(ctx, "This field is required.")
 		}
 		return out, ""
 	}
 	if len(raw) == 0 || strings.TrimSpace(raw[0]) == "" {
 		if f.Required {
-			return nil, "This field is required."
+			return nil, translate(ctx, "This field is required.")
 		}
 		return nil, ""
 	}
 	object, err := lookupModelChoice(ctx, f.Model, pk, strings.TrimSpace(raw[0]))
 	if err != nil {
-		return nil, "Select a valid choice. That choice is not one of the available choices."
+		return nil, translate(ctx, "Select a valid choice. That choice is not one of the available choices.")
 	}
 	return object, ""
 }

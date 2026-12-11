@@ -1,6 +1,7 @@
 package forms
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -29,6 +30,7 @@ type FormSet struct {
 	canDelete bool
 	bound     bool
 	errors    []string
+	ctx       context.Context
 }
 
 // NewFormSet creates count forms with the given prefix. factory must return a
@@ -125,6 +127,19 @@ func (fs *FormSet) AddForm() *Form {
 }
 
 // Bind attaches submitted values, expanding the prefixed management fields.
+// SetContext attaches the context used to localize validation messages.
+func (fs *FormSet) SetContext(ctx context.Context) *FormSet {
+	fs.ctx = ctx
+	return fs
+}
+
+func (fs *FormSet) context() context.Context {
+	if fs.ctx == nil {
+		return context.Background()
+	}
+	return fs.ctx
+}
+
 func (fs *FormSet) Bind(values url.Values) *FormSet {
 	if fs.beforeBind != nil {
 		fs.beforeBind()
@@ -149,6 +164,7 @@ func (fs *FormSet) BindFiles(uploaded map[int]map[string][]*files.UploadedFile) 
 
 // BindRequest parses urlencoded or multipart formset data.
 func (fs *FormSet) BindRequest(r *http.Request) error {
+	fs.ctx = r.Context()
 	contentType := strings.ToLower(r.Header.Get("Content-Type"))
 	if strings.HasPrefix(contentType, "multipart/form-data") {
 		if err := r.ParseMultipartForm(32 << 20); err != nil {
@@ -215,11 +231,11 @@ func (fs *FormSet) bind() {
 	fs.errors = nil
 	total, ok := fs.management("TOTAL_FORMS")
 	if !ok {
-		fs.errors = append(fs.errors, "ManagementForm data is missing or has been tampered with.")
+		fs.errors = append(fs.errors, translate(fs.context(), "ManagementForm data is missing or has been tampered with."))
 		total = len(fs.forms)
 	}
 	if total < 0 {
-		fs.errors = append(fs.errors, "TOTAL_FORMS cannot be negative.")
+		fs.errors = append(fs.errors, translate(fs.context(), "TOTAL_FORMS cannot be negative."))
 		total = 0
 	}
 	if max, ok := fs.management("MAX_NUM_FORMS"); ok {
@@ -229,20 +245,21 @@ func (fs *FormSet) bind() {
 		fs.minNum = min
 	}
 	if fs.maxNum >= 0 && total > fs.maxNum {
-		fs.errors = append(fs.errors, "Please submit at most "+strconv.Itoa(fs.maxNum)+" forms.")
+		fs.errors = append(fs.errors, fmt.Sprintf(translate(fs.context(), "Please submit at most %d forms."), fs.maxNum))
 		total = fs.maxNum
 	}
 	if min, ok := fs.management("INITIAL_FORMS"); ok {
 		fs.initial = min
 	}
 	if total < fs.minNum {
-		fs.errors = append(fs.errors, "Please submit at least "+strconv.Itoa(fs.minNum)+" forms.")
+		fs.errors = append(fs.errors, fmt.Sprintf(translate(fs.context(), "Please submit at least %d forms."), fs.minNum))
 	}
 
 	forms := make([]*Form, total)
 	deleted := make([]bool, total)
 	for i := 0; i < total; i++ {
 		form := fs.newForm(i)
+		form.SetContext(fs.context())
 		values := make(url.Values)
 		for _, field := range form.Fields() {
 			key := fs.indexedKey(i, field.Name)
