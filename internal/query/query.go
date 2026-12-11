@@ -64,6 +64,7 @@ type Select struct {
 	Joins           []Join
 	Where           Expr
 	GroupBy         []Expr
+	GroupingSets    [][]Expr
 	Having          Expr
 	OrderBy         []Order
 	Limit           *int64 // nil means no limit

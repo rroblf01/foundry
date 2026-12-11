@@ -162,7 +162,13 @@ func (e *selectEngine) run(stmt *query.Select) ([][]any, []string, error) {
 	grouped := len(stmt.GroupBy) > 0 || hasAggregate(stmt.Columns)
 	var entries []selectEntry
 	if grouped {
-		groups, err := e.groups(sources, stmt.GroupBy)
+		var groups []rowGroup
+		var err error
+		if len(stmt.GroupingSets) > 0 {
+			groups, err = e.groupingSets(sources, stmt.GroupingSets)
+		} else {
+			groups, err = e.groups(sources, stmt.GroupBy)
+		}
 		if err != nil {
 			return nil, nil, err
 		}
@@ -407,6 +413,58 @@ type rowGroup struct {
 	rows []evalRow
 	rep  evalRow
 	key  string
+}
+
+func (e *selectEngine) groupingSets(rows []evalRow, sets [][]query.Expr) ([]rowGroup, error) {
+	var out []rowGroup
+	for _, set := range sets {
+		index := make(map[string]int)
+		for _, row := range rows {
+			keys := make([]string, len(set))
+			for i, expr := range set {
+				value, err := e.eval(expr, row)
+				if err != nil {
+					return nil, err
+				}
+				keys[i] = valueKey(value)
+			}
+			key := strings.Join(keys, "|")
+			position, ok := index[key]
+			if !ok {
+				position = len(out)
+				index[key] = position
+				out = append(out, rowGroup{rep: maskRowForSet(row, set), key: key})
+			}
+			out[position].rows = append(out[position].rows, row)
+		}
+		if len(set) == 0 && len(rows) == 0 {
+			out = append(out, rowGroup{rep: newEvalRow(), key: ""})
+		}
+	}
+	return out, nil
+}
+
+func maskRowForSet(row evalRow, by []query.Expr) evalRow {
+	selected := make(map[string]bool, len(by)*2)
+	for _, expr := range by {
+		if column, ok := expr.(query.Column); ok {
+			selected[strings.ToLower(column.Name)] = true
+			if column.Table != "" {
+				selected[strings.ToLower(column.Table+"."+column.Name)] = true
+			}
+		}
+	}
+	out := row.clone()
+	for key := range out.values {
+		base := key
+		if index := strings.LastIndexByte(key, '.'); index >= 0 {
+			base = key[index+1:]
+		}
+		if !selected[key] && !selected[base] {
+			out.values[key] = nil
+		}
+	}
+	return out
 }
 
 func (e *selectEngine) groups(rows []evalRow, by []query.Expr) ([]rowGroup, error) {

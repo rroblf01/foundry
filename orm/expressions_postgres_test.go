@@ -641,3 +641,59 @@ func TestPercentileAggregatesPostgres(t *testing.T) {
 		t.Fatalf("discrete percentiles = %+v", row)
 	}
 }
+
+func TestGroupingSetsPostgres(t *testing.T) {
+	pool := integrationPool(t)
+	resetUsers(t, pool)
+	ctx := context.Background()
+	for index, name := range []string{"set-a", "set-b", "set-c", "set-d"} {
+		user, err := CreateUser(ctx, name, name+"@example.com")
+		if err != nil {
+			t.Fatal(err)
+		}
+		user.Active = index < 2
+		user.Age = ptr(10 + 10*(index%2))
+		if err := Save(ctx, user); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rollup, err := Objects[itUser]().Filter("Name__startswith", "set-").GroupByRollup("Active").Annotate(ctx, CountAgg("ID").As("users"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rollup) != 3 {
+		t.Fatalf("rollup = %+v", rollup)
+	}
+	foundTotal := false
+	for _, row := range rollup {
+		if row["active"] == nil && row["users"] == int64(4) {
+			foundTotal = true
+		}
+	}
+	if !foundTotal {
+		t.Fatalf("rollup total missing: %+v", rollup)
+	}
+	cube, err := Objects[itUser]().Filter("Name__startswith", "set-").GroupByCube("Active", "Age").Annotate(ctx, CountAgg("ID").As("users"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cube) != 9 {
+		t.Fatalf("cube rows = %d: %+v", len(cube), cube)
+	}
+	foundGrand := false
+	for _, row := range cube {
+		if row["active"] == nil && row["age"] == nil && row["users"] == int64(4) {
+			foundGrand = true
+		}
+	}
+	if !foundGrand {
+		t.Fatalf("cube grand total missing: %+v", cube)
+	}
+	sets, err := Objects[itUser]().Filter("Name__startswith", "set-").GroupByGroupingSets([]string{"Active"}, nil).Annotate(ctx, CountAgg("ID").As("users"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sets) != 3 {
+		t.Fatalf("explicit sets = %+v", sets)
+	}
+}

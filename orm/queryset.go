@@ -30,6 +30,7 @@ type QuerySet[T any] struct {
 	selectRelated   []string
 	prefetchNames   []string
 	groupBy         []*Field
+	groupingSets    [][]*Field
 	forUpdate       bool
 	forUpdateNoWait bool
 	forUpdateSkip   bool
@@ -51,6 +52,10 @@ func (qs *QuerySet[T]) Clone() *QuerySet[T] {
 	next.selectRelated = append([]string(nil), qs.selectRelated...)
 	next.prefetchNames = append([]string(nil), qs.prefetchNames...)
 	next.groupBy = append([]*Field(nil), qs.groupBy...)
+	next.groupingSets = make([][]*Field, len(qs.groupingSets))
+	for i, set := range qs.groupingSets {
+		next.groupingSets[i] = append([]*Field(nil), set...)
+	}
 	return &next
 }
 

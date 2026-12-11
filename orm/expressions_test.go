@@ -604,3 +604,48 @@ func TestPercentileAggregatesSQLite(t *testing.T) {
 		t.Fatalf("discrete percentiles = %+v", row)
 	}
 }
+
+func TestGroupingSetsRollupCubeSQLite(t *testing.T) {
+	ctx, _ := exprFixture(t)
+	rollup, err := Objects[exprPost]().GroupByRollup("Author").Annotate(ctx, CountAgg("ID").As("posts"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rollup) != 3 {
+		t.Fatalf("rollup = %+v", rollup)
+	}
+	foundTotal := false
+	for _, row := range rollup {
+		if row["author_id"] == nil && row["posts"] == int64(3) {
+			foundTotal = true
+		}
+	}
+	if !foundTotal {
+		t.Fatalf("rollup total row missing: %+v", rollup)
+	}
+
+	cube, err := Objects[exprPost]().GroupByCube("Author", "Views").Annotate(ctx, CountAgg("ID").As("posts"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cube) != 9 {
+		t.Fatalf("cube rows = %d: %+v", len(cube), cube)
+	}
+	foundGrandTotal := false
+	for _, row := range cube {
+		if row["author_id"] == nil && row["views"] == nil && row["posts"] == int64(3) {
+			foundGrandTotal = true
+		}
+	}
+	if !foundGrandTotal {
+		t.Fatalf("cube grand total missing: %+v", cube)
+	}
+
+	sets, err := Objects[exprPost]().GroupByGroupingSets([]string{"Author"}, nil).Annotate(ctx, CountAgg("ID").As("posts"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sets) != 3 {
+		t.Fatalf("explicit sets = %+v", sets)
+	}
+}

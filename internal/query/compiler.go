@@ -151,7 +151,25 @@ func (c *compiler) selectStmt(b *strings.Builder, s *Select) error {
 			return err
 		}
 	}
-	if len(s.GroupBy) > 0 {
+	if len(s.GroupingSets) > 0 {
+		b.WriteString(" GROUP BY GROUPING SETS (")
+		for setIndex, set := range s.GroupingSets {
+			if setIndex > 0 {
+				b.WriteString(", ")
+			}
+			b.WriteString("(")
+			for i, group := range set {
+				if i > 0 {
+					b.WriteString(", ")
+				}
+				if err := c.expr(b, group); err != nil {
+					return err
+				}
+			}
+			b.WriteString(")")
+		}
+		b.WriteString(")")
+	} else if len(s.GroupBy) > 0 {
 		b.WriteString(" GROUP BY ")
 		for i, group := range s.GroupBy {
 			if i > 0 {

@@ -390,15 +390,14 @@ func (qs *QuerySet[T]) AnnotateExpressions(ctx context.Context, expressions ...N
 	if err != nil {
 		return nil, err
 	}
-	columns := make([]query.SelectColumn, 0, len(qs.groupBy)+len(expressions))
-	keys := make([]string, 0, len(qs.groupBy)+len(expressions))
-	groupExprs := make([]query.Expr, 0, len(qs.groupBy))
-	for _, field := range qs.groupBy {
+	groupFields := qs.allGroupFields()
+	columns := make([]query.SelectColumn, 0, len(groupFields)+len(expressions))
+	keys := make([]string, 0, len(groupFields)+len(expressions))
+	for _, field := range groupFields {
 		columns = append(columns, query.SelectColumn{
 			Expr: query.Column{Table: qs.meta.Table, Name: field.Column}, Alias: field.Column,
 		})
 		keys = append(keys, field.Column)
-		groupExprs = append(groupExprs, query.Column{Table: qs.meta.Table, Name: field.Column})
 	}
 	for _, expression := range expressions {
 		if expression.Expression == nil || expression.Alias == "" {
@@ -413,9 +412,24 @@ func (qs *QuerySet[T]) AnnotateExpressions(ctx context.Context, expressions ...N
 	}
 	statement := qs.selectStatement(nil)
 	statement.Columns = columns
-	statement.GroupBy = groupExprs
+	if len(qs.groupingSets) > 0 {
+		statement.GroupingSets = make([][]query.Expr, 0, len(qs.groupingSets))
+		for _, set := range qs.groupingSets {
+			exprs := make([]query.Expr, 0, len(set))
+			for _, field := range set {
+				exprs = append(exprs, query.Column{Table: qs.meta.Table, Name: field.Column})
+			}
+			statement.GroupingSets = append(statement.GroupingSets, exprs)
+		}
+	} else {
+		groupExprs := make([]query.Expr, 0, len(qs.groupBy))
+		for _, field := range qs.groupBy {
+			groupExprs = append(groupExprs, query.Column{Table: qs.meta.Table, Name: field.Column})
+		}
+		statement.GroupBy = groupExprs
+	}
 	statement.OrderBy = nil
-	if len(groupExprs) == 0 {
+	if len(groupFields) == 0 {
 		statement.Limit = nil
 		statement.Offset = 0
 	} else {
