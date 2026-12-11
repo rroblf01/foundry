@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Make password-reset pages and emails overridable and localizable through
+  i18n catalogs, including titles, labels, validation messages, subjects and
+  bodies.
 - Add `AllowAllUsersModelBackend`, `RemoteUserBackend` and
   `AllowAllUsersRemoteUserBackend`, plus unusable-password helpers for
   users created from trusted headers.

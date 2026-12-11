@@ -101,11 +101,11 @@ helpers (`CreateUser`, `CreateUserValidated`, `CreateSuperuser`,
 `UserLoginFailed` signals, HTTP group/permission management with user group and
 direct-permission assignment, password-reset rate limiting, UTC `last_login`
 updates on successful login only, idempotent signal-triggered permission
-synchronization on model post-save, and built-in model/email/remote-user
-backends including allow-inactive variants and unusable passwords.
+synchronization on model post-save, built-in model/email/remote-user
+backends including allow-inactive variants and unusable passwords, and
+customizable, i18n-aware password-reset pages and emails.
 
-Missing/divergent: custom user models; password-reset
-templates/localization.
+Missing/divergent: custom user models.
 
 ## Forms
 
@@ -190,6 +190,9 @@ and broader locale data beyond the built-in en/es/fr/de formats.
 
 ## Recently closed gaps
 
+- Password reset pages and emails use overridable templates and i18n
+  catalogs, including localized titles, labels, validation messages, email
+  subjects and bodies.
 - Auth adds `AllowAllUsersModelBackend`, `RemoteUserBackend` and
   `AllowAllUsersRemoteUserBackend`, with header-based remote users, optional
   unknown-user creation and unusable-password support.
