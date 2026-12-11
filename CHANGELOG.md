@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add admin field overrides/palettes and `AdminSite` labels with i18n-backed
+  localization for the main admin chrome.
 - Add admin bulk-action confirmation pages, optional action permissions and
   require `delete_<model>` plus confirmation for `delete_selected`.
 - Add configurable `AdminSite` title, header, index title, ordering, CSS/JS and
