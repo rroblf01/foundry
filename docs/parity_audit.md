@@ -168,8 +168,8 @@ views, static server, sessions, CSRF, test client.
 Missing/divergent: SQLite `WITHOUT ROWID`, FTS, window functions and full
 constraint preservation for external schemas with non-rowid primary keys;
 PostgreSQL `COPY`, prepared-statement cache controls and full type coverage;
-production server/TLS/static serving; `ASGI` parity and full
-streaming/hijack coverage; some SQL functions/window/date operations.
+production server/TLS/static serving; `ASGI` parity; some SQL
+functions/window/date operations.
 
 ## Security, i18n and testing
 
@@ -185,8 +185,9 @@ environments (`testcase`) with isolated SQLite/PostgreSQL schemas, automatic
 model schema, fixture loading and transaction rollback, and Django-style
 request/response/exception middleware hooks plus `process_view` short-circuit
 hooks, template-response hooks around `views.Render`, and streaming-aware
-middleware for SSE/`text/event-stream` with flush pass-through and
-session/cache bypass.
+middleware for SSE/`text/event-stream`, protocol upgrades and
+`web.WithStreaming`, preserving `http.Flusher`, `http.Hijacker`, `http.Pusher`
+and `io.ReaderFrom` with session/cache bypass.
 
 Missing/divergent: full CLDR plural-form metadata and broader locale data
 beyond the built-in en/es/fr/de formats.
@@ -197,10 +198,9 @@ beyond the built-in en/es/fr/de formats.
   authentication, managers, password reset, session loading, commands and
   permission assignment route through the adapter while permissions and
   groups keep using the returned user id.
-- Middleware detects SSE/streaming requests (or `web.WithStreaming`) and
-  bypasses response buffering; hooks preserve `http.Flusher`, sessions save
-  cookies before the first streamed write, and the cache middleware skips
-  streaming responses.
+- Middleware detects SSE, upgrade and explicitly streaming requests, bypasses
+  response buffering, preserves `Flusher`/`Hijacker`/`Pusher`/`ReaderFrom`,
+  saves session cookies before the first streamed write and skips caching.
 - Password reset pages and emails use overridable templates and i18n
   catalogs, including localized titles, labels, validation messages, email
   subjects and bodies.

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Complete streaming middleware coverage: preserve `http.Hijacker`,
+  `http.Pusher` and `io.ReaderFrom` through router/session wrappers, and treat
+  protocol upgrades as streaming.
 - Add `UserModelAdapter` and `RegisterUserModel` so authentication, managers,
   password reset, sessions, commands and permission assignment can use a
   project-defined user model and table.
