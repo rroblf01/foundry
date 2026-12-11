@@ -80,10 +80,10 @@ permissions and custom inlines, permissions, actions, read-only/editable
 inlines, object history with field-value diffs, bulk-action history,
 permission-aware recent actions, `LogEntry`, multipart/file upload forms,
 custom `AdminSite` title/header/index title/ordering, injected CSS/JS,
-register/unregister helpers and a default `delete_selected` action.
+register/unregister helpers, permission-checked actions and confirmation pages
+for destructive bulk actions, plus a default `delete_selected` action.
 
-Missing/divergent: custom form field palettes, admin localization,
-bulk-action confirmation pages.
+Missing/divergent: custom form field palettes and admin localization.
 
 ## Auth
 

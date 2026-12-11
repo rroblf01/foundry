@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add admin bulk-action confirmation pages, optional action permissions and
+  require `delete_<model>` plus confirmation for `delete_selected`.
 - Add configurable `AdminSite` title, header, index title, ordering, CSS/JS and
   register/unregister helpers.
 - Add a permission-aware recent-actions dashboard backed by `LogEntry`, with
