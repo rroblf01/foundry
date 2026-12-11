@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add interval date arithmetic (`DateAdd`/`DateSub`) and `GROUPS`/`EXCLUDE`
+  window frames with SQLite/PostgreSQL tests.
 - Add boolean/bit aggregates (`BOOL_AND`, `BOOL_OR`, `EVERY`, `BIT_AND`,
   `BIT_OR`) and decade/century/millennium/timezone date parts and truncation
   with SQLite/PostgreSQL tests.
