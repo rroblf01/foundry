@@ -175,6 +175,9 @@ func (m *ModelMeta) insertValue(ctx context.Context, value reflect.Value, alias 
 	if err := m.prepareInsert(value); err != nil {
 		return err
 	}
+	if err := callBeforeSave(ctx, value); err != nil {
+		return err
+	}
 	if err := m.checkUnique(ctx, value, nil); err != nil {
 		return err
 	}
@@ -213,11 +216,17 @@ func (m *ModelMeta) insertValue(ctx context.Context, value reflect.Value, alias 
 		}
 	}
 	m.attach(value)
+	if err := callAfterSave(ctx, value); err != nil {
+		return err
+	}
 	return sendSignal(&signals.PostSave, value, map[string]any{"created": true})
 }
 
 func (m *ModelMeta) updateValue(ctx context.Context, value reflect.Value, alias string) error {
 	if err := m.prepareUpdate(value); err != nil {
+		return err
+	}
+	if err := callBeforeSave(ctx, value); err != nil {
 		return err
 	}
 	keys := m.pkValues(value)
@@ -260,10 +269,16 @@ func (m *ModelMeta) updateValue(ctx context.Context, value reflect.Value, alias 
 		return fmt.Errorf("%w: %s with %s", errs.ErrDoesNotExist, m.GoType.Name(), m.pkDescription(keys))
 	}
 	m.attach(value)
+	if err := callAfterSave(ctx, value); err != nil {
+		return err
+	}
 	return sendSignal(&signals.PostSave, value, map[string]any{"created": false})
 }
 
 func (m *ModelMeta) deleteValue(ctx context.Context, value reflect.Value, alias string) error {
+	if err := callBeforeDelete(ctx, value); err != nil {
+		return err
+	}
 	keys := m.pkValues(value)
 	if pkIsZeroTuple(keys) {
 		return fmt.Errorf("%w: %s has no primary key", errs.ErrDoesNotExist, m.GoType.Name())
@@ -295,6 +310,9 @@ func (m *ModelMeta) deleteValue(ctx context.Context, value reflect.Value, alias 
 		return fmt.Errorf("%w: %s with %s", errs.ErrDoesNotExist, m.GoType.Name(), m.pkDescription(keys))
 	}
 	if err := m.setPKValues(value, make([]any, len(m.PK))); err != nil {
+		return err
+	}
+	if err := callAfterDelete(ctx, value); err != nil {
 		return err
 	}
 	return sendSignal(&signals.PostDelete, value, nil)
@@ -514,4 +532,37 @@ func (m *ModelMeta) fieldValue(value reflect.Value, field *Field) (any, error) {
 		return encoded, nil
 	}
 	return target.Interface(), nil
+}
+
+type beforeSaver interface{ BeforeSave(context.Context) error }
+type afterSaver interface{ AfterSave(context.Context) error }
+type beforeDeleter interface{ BeforeDelete(context.Context) error }
+type afterDeleter interface{ AfterDelete(context.Context) error }
+
+func callBeforeSave(ctx context.Context, value reflect.Value) error {
+	if hook, ok := value.Addr().Interface().(beforeSaver); ok {
+		return hook.BeforeSave(ctx)
+	}
+	return nil
+}
+
+func callAfterSave(ctx context.Context, value reflect.Value) error {
+	if hook, ok := value.Addr().Interface().(afterSaver); ok {
+		return hook.AfterSave(ctx)
+	}
+	return nil
+}
+
+func callBeforeDelete(ctx context.Context, value reflect.Value) error {
+	if hook, ok := value.Addr().Interface().(beforeDeleter); ok {
+		return hook.BeforeDelete(ctx)
+	}
+	return nil
+}
+
+func callAfterDelete(ctx context.Context, value reflect.Value) error {
+	if hook, ok := value.Addr().Interface().(afterDeleter); ok {
+		return hook.AfterDelete(ctx)
+	}
+	return nil
 }

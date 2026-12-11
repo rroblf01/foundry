@@ -2,6 +2,7 @@ package orm
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"reflect"
 	"time"
@@ -18,6 +19,23 @@ func Validate(ctx context.Context, model any) error {
 		return err
 	}
 	validation := &errs.ValidationError{}
+	if hook, ok := value.Addr().Interface().(interface{ Validate(context.Context) error }); ok {
+		if err := hook.Validate(ctx); err != nil {
+			var modelValidation *errs.ValidationError
+			if errors.As(err, &modelValidation) {
+				for field, messages := range modelValidation.FieldMessages() {
+					for _, message := range messages {
+						validation.Add(field, "%s", message)
+					}
+				}
+				for _, message := range modelValidation.Messages() {
+					validation.Add("", "%s", message)
+				}
+			} else {
+				validation.Add("", "%s", err.Error())
+			}
+		}
+	}
 	for _, field := range meta.Fields {
 		fieldValue := value.FieldByIndex(field.Index)
 		for _, validator := range field.Validators {
