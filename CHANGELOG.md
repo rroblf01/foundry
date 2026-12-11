@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add scalar SQL functions (string, numeric, null/comparison helpers), extended
+  window functions (NTILE, FIRST_VALUE, LAST_VALUE, NTH_VALUE, CUME_DIST,
+  PERCENT_RANK) and quarter/week date truncation with SQLite/PostgreSQL tests.
 - Add a production `serve` command with TLS certificate/key flags, TLS 1.2
   minimum, configurable timeouts, graceful shutdown and static-file serving
   independent of debug mode.

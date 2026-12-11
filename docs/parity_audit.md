@@ -37,8 +37,13 @@ Implemented: `Create`, `Save`, `Delete`, `RefreshFromDB`, `All`, `First`,
 `PrefetchRelated`, `Using`, `GetOrCreate`, `UpdateOrCreate`, `InBulk`,
 `BulkUpdate`, `Latest`, `Earliest`, `SelectForUpdate` (with NOWAIT/SKIP
 LOCKED), `Defer`, `Dates`, `Datetimes`, `Subquery`/`OuterRef`, `Case`/`When`,
-`Cast`, `Coalesce`, general `Func`, window functions (`ROW_NUMBER`, `RANK`,
-`DENSE_RANK`, `LAG`/`LEAD`, aggregates over partitions), `Trunc`,
+`Cast`, `Coalesce`, general `Func`, scalar functions (`SUBSTR`, `TRIM`,
+`LTRIM`/`RTRIM`, `REPLACE`, `CONCAT`, `ROUND`, `CEIL`/`FLOOR`, `POWER`, `MOD`,
+`NULLIF`, `GREATEST`/`LEAST`, `INITCAP`, `REVERSE`, `LPAD`/`RPAD`), window
+functions (`ROW_NUMBER`, `RANK`, `DENSE_RANK`, `NTILE`, `LAG`/`LEAD`,
+`FIRST_VALUE`, `LAST_VALUE`, `NTH_VALUE`, `CUME_DIST`, `PERCENT_RANK`,
+aggregates over partitions), `Trunc` for year/quarter/month/week/day/hour/
+minute/second,
 `AnnotateExpressions`, `Iterator`, regex/iregex and date-part lookups,
 `InBulkKeys` for composite keys, reverse relation helpers, nested
 `select_related`, M2M through models, transactions/`Atomic`, raw SQL and
@@ -200,6 +205,9 @@ English.
 
 ## Recently closed gaps
 
+- ORM adds common scalar string/numeric functions, NTILE/FIRST_VALUE/
+  LAST_VALUE/NTH_VALUE/CUME_DIST/PERCENT_RANK windows, and quarter/week date
+  truncation with SQLite and PostgreSQL coverage.
 - `serve` provides a production HTTP/HTTPS server with certificate/key flags,
   TLS 1.2 minimum, read/header/idle timeouts, graceful shutdown and static-file
   serving independent of debug mode.
