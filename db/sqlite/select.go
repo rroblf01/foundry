@@ -3,9 +3,11 @@ package sqlite
 import (
 	"context"
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 
 	foundrydb "github.com/rroblf01/foundry/db"
 	"github.com/rroblf01/foundry/internal/query"
@@ -865,6 +867,86 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 				} else {
 					out[index] = int64(dense)
 				}
+			case "NTILE":
+				buckets := 1
+				if len(fn.Args) > 0 {
+					if value, err := e.eval(fn.Args[0], rows[index]); err == nil {
+						if number, ok := numericValue(value); ok && number > 0 {
+							buckets = int(number)
+						}
+					}
+				}
+				if buckets < 1 {
+					buckets = 1
+				}
+				out[index] = int64(position*buckets/len(ordered) + 1)
+			case "FIRST_VALUE":
+				if len(fn.Args) == 0 {
+					out[index] = nil
+					continue
+				}
+				value, err := e.eval(fn.Args[0], rows[ordered[0]])
+				if err != nil {
+					return nil, err
+				}
+				out[index] = value
+			case "LAST_VALUE":
+				if len(fn.Args) == 0 {
+					out[index] = nil
+					continue
+				}
+				target := len(ordered) - 1
+				if len(window.OrderBy) > 0 && (window.Frame == "" || strings.Contains(strings.ToUpper(window.Frame), "CURRENT ROW")) {
+					target = position
+				}
+				value, err := e.eval(fn.Args[0], rows[ordered[target]])
+				if err != nil {
+					return nil, err
+				}
+				out[index] = value
+			case "NTH_VALUE":
+				if len(fn.Args) < 2 {
+					out[index] = nil
+					continue
+				}
+				nth := 1
+				if value, err := e.eval(fn.Args[1], rows[index]); err == nil {
+					if number, ok := numericValue(value); ok {
+						nth = int(number)
+					}
+				}
+				target := nth - 1
+				if len(window.OrderBy) > 0 && (window.Frame == "" || strings.Contains(strings.ToUpper(window.Frame), "CURRENT ROW")) && target > position {
+					out[index] = nil
+					continue
+				}
+				if target < 0 || target >= len(ordered) {
+					out[index] = nil
+					continue
+				}
+				value, err := e.eval(fn.Args[0], rows[ordered[target]])
+				if err != nil {
+					return nil, err
+				}
+				out[index] = value
+			case "CUME_DIST":
+				peers := position + 1
+				for peers < len(ordered) && valuesKey(orderValues[peers]) == valuesKey(orderValues[position]) {
+					peers++
+				}
+				out[index] = float64(peers) / float64(len(ordered))
+			case "PERCENT_RANK":
+				rank := 1
+				for i := 1; i <= position; i++ {
+					if valuesKey(orderValues[i]) != valuesKey(orderValues[i-1]) {
+						rank = i + 1
+					}
+				}
+				if len(ordered) <= 1 {
+					out[index] = float64(0)
+				} else {
+					out[index] = float64(rank-1) / float64(len(ordered)-1)
+				}
 			case "LAG", "LEAD":
 				offset := 1
 				if len(fn.Args) > 1 {
@@ -972,6 +1054,15 @@ func truncatePart(value time.Time, part string) time.Time {
 	switch strings.ToLower(part) {
 	case "year":
 		return time.Date(year, 1, 1, 0, 0, 0, 0, value.Location())
+	case "quarter":
+		month := time.Month(((int(month)-1)/3)*3 + 1)
+		return time.Date(year, month, 1, 0, 0, 0, 0, value.Location())
+	case "week":
+		weekday := int(value.Weekday())
+		if weekday == 0 {
+			weekday = 7
+		}
+		return time.Date(year, month, day-(weekday-1), 0, 0, 0, 0, value.Location())
 	case "month":
 		return time.Date(year, month, 1, 0, 0, 0, 0, value.Location())
 	case "day":
@@ -1034,8 +1125,222 @@ func (e *selectEngine) scalarFunc(fn query.Func, row evalRow) (any, error) {
 				return number, nil
 			}
 		}
+	case "SUBSTR", "SUBSTRING":
+		if len(args) >= 2 {
+			text, ok := args[0].(string)
+			start, startOK := numericValue(args[1])
+			if ok && startOK {
+				runes := []rune(text)
+				index := int(start) - 1
+				if start < 0 {
+					index = len(runes) + int(start)
+				} else if start == 0 {
+					index = 0
+				}
+				if index < 0 {
+					index = 0
+				}
+				end := len(runes)
+				if len(args) >= 3 {
+					if length, lengthOK := numericValue(args[2]); lengthOK {
+						end = index + int(length)
+					}
+				}
+				if index > len(runes) {
+					index = len(runes)
+				}
+				if end > len(runes) {
+					end = len(runes)
+				}
+				if end < index {
+					end = index
+				}
+				return string(runes[index:end]), nil
+			}
+		}
+	case "TRIM":
+		if len(args) == 1 {
+			if text, ok := args[0].(string); ok {
+				return strings.TrimSpace(text), nil
+			}
+		}
+	case "LTRIM", "RTRIM":
+		if len(args) >= 1 {
+			if text, ok := args[0].(string); ok {
+				cutset := " \t\r\n"
+				if len(args) >= 2 {
+					if chars, ok := args[1].(string); ok {
+						cutset = chars
+					}
+				}
+				if name == "LTRIM" {
+					return strings.TrimLeft(text, cutset), nil
+				}
+				return strings.TrimRight(text, cutset), nil
+			}
+		}
+	case "REPLACE":
+		if len(args) == 3 {
+			text, ok1 := args[0].(string)
+			old, ok2 := args[1].(string)
+			replacement, ok3 := args[2].(string)
+			if ok1 && ok2 && ok3 {
+				return strings.ReplaceAll(text, old, replacement), nil
+			}
+		}
+	case "CONCAT":
+		var builder strings.Builder
+		for _, arg := range args {
+			if arg != nil {
+				builder.WriteString(fmt.Sprint(arg))
+			}
+		}
+		return builder.String(), nil
+	case "ROUND":
+		if len(args) >= 1 {
+			if number, ok := numericValue(args[0]); ok {
+				places := 0
+				if len(args) >= 2 {
+					if value, ok := numericValue(args[1]); ok {
+						places = int(value)
+					}
+				}
+				scale := math.Pow10(places)
+				return math.Round(number*scale) / scale, nil
+			}
+		}
+	case "CEIL", "CEILING":
+		if len(args) == 1 {
+			if number, ok := numericValue(args[0]); ok {
+				return math.Ceil(number), nil
+			}
+		}
+	case "FLOOR":
+		if len(args) == 1 {
+			if number, ok := numericValue(args[0]); ok {
+				return math.Floor(number), nil
+			}
+		}
+	case "POWER", "POW":
+		if len(args) == 2 {
+			base, ok1 := numericValue(args[0])
+			exponent, ok2 := numericValue(args[1])
+			if ok1 && ok2 {
+				return math.Pow(base, exponent), nil
+			}
+		}
+	case "MOD":
+		if len(args) == 2 {
+			left, ok1 := numericValue(args[0])
+			right, ok2 := numericValue(args[1])
+			if ok1 && ok2 {
+				if right == 0 {
+					return nil, nil
+				}
+				return math.Mod(left, right), nil
+			}
+		}
+	case "NULLIF":
+		if len(args) == 2 && equalValues(args[0], args[1]) {
+			return nil, nil
+		}
+		if len(args) >= 1 {
+			return args[0], nil
+		}
+	case "GREATEST", "LEAST":
+		var selected any
+		for _, arg := range args {
+			if arg == nil {
+				continue
+			}
+			if selected == nil {
+				selected = arg
+				continue
+			}
+			greater, err := compareValues(">", arg, selected)
+			if err != nil {
+				return nil, err
+			}
+			if (name == "GREATEST" && greater) || (name == "LEAST" && !greater && !equalValues(arg, selected)) {
+				selected = arg
+			}
+		}
+		return selected, nil
+	case "INITCAP":
+		if len(args) == 1 {
+			if text, ok := args[0].(string); ok {
+				return initcap(text), nil
+			}
+		}
+	case "REVERSE":
+		if len(args) == 1 {
+			if text, ok := args[0].(string); ok {
+				runes := []rune(text)
+				for i, j := 0, len(runes)-1; i < j; i, j = i+1, j-1 {
+					runes[i], runes[j] = runes[j], runes[i]
+				}
+				return string(runes), nil
+			}
+		}
+	case "LPAD", "RPAD":
+		if len(args) >= 2 {
+			text, ok := args[0].(string)
+			length, lengthOK := numericValue(args[1])
+			if ok && lengthOK {
+				pad := " "
+				if len(args) >= 3 {
+					if value, ok := args[2].(string); ok && value != "" {
+						pad = value
+					}
+				}
+				return padString(text, int(length), pad, name == "LPAD"), nil
+			}
+		}
 	}
 	return nil, fmt.Errorf("%w: function %s", ErrNotSupported, name)
+}
+
+func initcap(value string) string {
+	var builder strings.Builder
+	start := true
+	for _, r := range value {
+		if unicode.IsSpace(r) {
+			start = true
+			builder.WriteRune(r)
+			continue
+		}
+		if start {
+			builder.WriteRune(unicode.ToUpper(r))
+			start = false
+		} else {
+			builder.WriteRune(unicode.ToLower(r))
+		}
+	}
+	return builder.String()
+}
+
+func padString(value string, length int, pad string, left bool) string {
+	runes := []rune(value)
+	if length <= 0 {
+		return ""
+	}
+	if len(runes) >= length {
+		return string(runes[:length])
+	}
+	padRunes := []rune(pad)
+	if len(padRunes) == 0 {
+		return value
+	}
+	missing := length - len(runes)
+	padding := make([]rune, 0, missing)
+	for len(padding) < missing {
+		padding = append(padding, padRunes...)
+	}
+	padding = padding[:missing]
+	if left {
+		return string(padding) + value
+	}
+	return value + string(padding)
 }
 
 func arithmetic(op string, left, right any) (any, error) {

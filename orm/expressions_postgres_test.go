@@ -2,6 +2,7 @@ package orm
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 )
@@ -133,5 +134,86 @@ func TestRegexAndDateLookupsPostgres(t *testing.T) {
 		if err != nil || count != test.want {
 			t.Errorf("%s = %d, %v; want %d", test.lookup, count, err, test.want)
 		}
+	}
+}
+
+func TestAdditionalFunctionsPostgres(t *testing.T) {
+	pool := integrationPool(t)
+	resetUsers(t, pool)
+	ctx := context.Background()
+	alice, err := CreateUser(ctx, "func-alice", "func-alice@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	alice.Age = ptr(30)
+	if err := Save(ctx, alice); err != nil {
+		t.Fatal(err)
+	}
+	bob, err := CreateUser(ctx, "func-bob", "func-bob@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bob.Age = ptr(20)
+	if err := Save(ctx, bob); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Objects[itUser]().Filter("ID", alice.ID).Update(ctx, "Created", time.Date(2026, 1, 10, 10, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Objects[itUser]().Filter("ID", bob.ID).Update(ctx, "Created", time.Date(2026, 2, 10, 10, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := Objects[itUser]().Filter("ID__in", []int64{alice.ID, bob.ID}).OrderBy("Name").AnnotateExpressions(ctx,
+		As(Func("SUBSTR", F("Name"), 1, 5), "sub"),
+		As(Func("REPLACE", F("Name"), "func-", ""), "replaced"),
+		As(Func("CONCAT", F("Name"), Cast("!", "TEXT")), "concat"),
+		As(Func("POWER", Cast(F("Age"), "DOUBLE PRECISION"), Cast(2, "DOUBLE PRECISION")), "power"),
+		As(Func("GREATEST", F("Age"), Cast(25, "INTEGER")), "greatest"),
+		As(NTile(2).OrderByWindow("Name"), "tile"),
+		As(FirstValue(F("Name")).OrderByWindow("Name"), "first"),
+		As(LastValue(F("Name")).OrderByWindow("Name"), "last"),
+		As(NthValue(F("Name"), 2).OrderByWindow("Name"), "nth"),
+		As(CumeDist().OrderByWindow("Name"), "cume"),
+		As(PercentRank().OrderByWindow("Name"), "percent"),
+		As(Trunc("Created", "quarter"), "quarter"),
+		As(Trunc("Created", "week"), "week"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 2 {
+		t.Fatalf("rows = %+v", rows)
+	}
+	if rows[0]["sub"] != "func-" || rows[0]["replaced"] != "alice" || rows[0]["concat"] != "func-alice!" {
+		t.Fatalf("strings = %+v", rows[0])
+	}
+	if fmt.Sprint(rows[0]["power"]) != "900" || fmt.Sprint(rows[1]["power"]) != "400" {
+		t.Fatalf("power = %v / %v", rows[0]["power"], rows[1]["power"])
+	}
+	if fmt.Sprint(rows[0]["greatest"]) != "30" || fmt.Sprint(rows[1]["greatest"]) != "25" {
+		t.Fatalf("greatest = %v / %v", rows[0]["greatest"], rows[1]["greatest"])
+	}
+	if rows[0]["tile"] != int64(1) || rows[1]["tile"] != int64(2) {
+		t.Fatalf("tiles = %v / %v", rows[0]["tile"], rows[1]["tile"])
+	}
+	if rows[0]["first"] != "func-alice" || rows[0]["last"] != "func-alice" || rows[1]["last"] != "func-bob" {
+		t.Fatalf("values = %+v / %+v", rows[0], rows[1])
+	}
+	if rows[0]["nth"] != nil || rows[1]["nth"] != "func-bob" {
+		t.Fatalf("nth = %v / %v", rows[0]["nth"], rows[1]["nth"])
+	}
+	if fmt.Sprint(rows[0]["cume"]) != "0.5" || fmt.Sprint(rows[1]["cume"]) != "1" {
+		t.Fatalf("cume = %v / %v", rows[0]["cume"], rows[1]["cume"])
+	}
+	if fmt.Sprint(rows[0]["percent"]) != "0" || fmt.Sprint(rows[1]["percent"]) != "1" {
+		t.Fatalf("percent = %v / %v", rows[0]["percent"], rows[1]["percent"])
+	}
+	quarter, ok := rows[0]["quarter"].(time.Time)
+	if !ok || quarter.Month() != time.January || quarter.Day() != 1 {
+		t.Fatalf("quarter = %#v", rows[0]["quarter"])
+	}
+	week, ok := rows[0]["week"].(time.Time)
+	if !ok || week.Weekday() != time.Monday || week.Day() != 5 {
+		t.Fatalf("week = %#v", rows[0]["week"])
 	}
 }

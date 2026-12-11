@@ -228,6 +228,24 @@ func Lag(value any, offset int) WindowExpr { return WindowFunc("LAG", value, off
 // Lead builds LEAD(value, offset).
 func Lead(value any, offset int) WindowExpr { return WindowFunc("LEAD", value, offset) }
 
+// NTile builds NTILE(buckets).
+func NTile(buckets int) WindowExpr { return WindowFunc("NTILE", buckets) }
+
+// FirstValue builds FIRST_VALUE(value).
+func FirstValue(value any) WindowExpr { return WindowFunc("FIRST_VALUE", value) }
+
+// LastValue builds LAST_VALUE(value).
+func LastValue(value any) WindowExpr { return WindowFunc("LAST_VALUE", value) }
+
+// NthValue builds NTH_VALUE(value, n).
+func NthValue(value any, n int) WindowExpr { return WindowFunc("NTH_VALUE", value, n) }
+
+// CumeDist builds CUME_DIST().
+func CumeDist() WindowExpr { return WindowFunc("CUME_DIST") }
+
+// PercentRank builds PERCENT_RANK().
+func PercentRank() WindowExpr { return WindowFunc("PERCENT_RANK") }
+
 func (w WindowExpr) buildExpr(meta *ModelMeta) (query.Expr, error) {
 	if w.Function == "" {
 		return nil, errs.ImproperlyConfigured("foundry: WindowFunc needs a name")

@@ -2,6 +2,7 @@ package orm
 
 import (
 	"context"
+	"fmt"
 	"path/filepath"
 	"sort"
 	"testing"
@@ -182,5 +183,105 @@ func TestRegexAndDateLookupsSQLite(t *testing.T) {
 	}
 	if count, err := Objects[exprPost]().Filter("Created__date", time.Date(2026, 2, 10, 0, 0, 0, 0, time.UTC)).Count(ctx); err != nil || count != 1 {
 		t.Errorf("date lookup = %d, %v", count, err)
+	}
+}
+
+func TestScalarFunctionsSQLite(t *testing.T) {
+	ctx, _ := exprFixture(t)
+	rows, err := Objects[exprPost]().OrderBy("Views").AnnotateExpressions(ctx,
+		As(Func("SUBSTR", F("Title"), 1, 1), "initial"),
+		As(Func("REPLACE", F("Title"), "a", "x"), "replaced"),
+		As(Func("CONCAT", F("Title"), "-", F("Views")), "concat"),
+		As(Func("ROUND", F("Views"), 0), "rounded"),
+		As(Func("POWER", F("Views"), 2), "power"),
+		As(Func("MOD", F("Views"), 3), "mod"),
+		As(Func("NULLIF", F("Views"), 10), "nullif"),
+		As(Func("GREATEST", F("Views"), 10), "greatest"),
+		As(Func("LEAST", F("Views"), 10), "least"),
+		As(Func("INITCAP", F("Title")), "initcap"),
+		As(Func("REVERSE", F("Title")), "reverse"),
+		As(Func("LPAD", F("Title"), 4, "x"), "lpad"),
+		As(Func("RPAD", F("Title"), 4, "x"), "rpad"),
+		As(Func("TRIM", F("Title")), "trim"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 3 {
+		t.Fatalf("rows = %+v", rows)
+	}
+	byTitle := make(map[string]map[string]any)
+	for _, row := range rows {
+		byTitle[fmt.Sprint(row["concat"])[:2]] = row
+	}
+	first := byTitle["a1"]
+	if first["initial"] != "a" || first["replaced"] != "x1" || first["concat"] != "a1-5" {
+		t.Fatalf("string functions = %+v", first)
+	}
+	if fmt.Sprint(first["rounded"]) != "5" || fmt.Sprint(first["power"]) != "25" || fmt.Sprint(first["mod"]) != "2" {
+		t.Fatalf("numeric functions = %+v", first)
+	}
+	if first["nullif"] != int64(5) || fmt.Sprint(first["greatest"]) != "10" || fmt.Sprint(first["least"]) != "5" {
+		t.Fatalf("comparison functions = %+v", first)
+	}
+	if first["initcap"] != "A1" || first["reverse"] != "1a" || first["lpad"] != "xxa1" || first["rpad"] != "a1xx" || first["trim"] != "a1" {
+		t.Fatalf("text functions = %+v", first)
+	}
+	if byTitle["b1"]["nullif"] != nil {
+		t.Fatalf("nullif = %+v", byTitle["b1"])
+	}
+}
+
+func TestAdditionalWindowAndTruncSQLite(t *testing.T) {
+	ctx, _ := exprFixture(t)
+	rows, err := Objects[exprPost]().OrderBy("Views").AnnotateExpressions(ctx,
+		As(Func("ABS", F("Views")), "views"),
+		As(NTile(2).OrderByWindow("Views"), "tile"),
+		As(FirstValue(F("Views")).OrderByWindow("Views"), "first"),
+		As(LastValue(F("Views")).OrderByWindow("Views"), "last"),
+		As(NthValue(F("Views"), 2).OrderByWindow("Views"), "nth"),
+		As(CumeDist().OrderByWindow("Views"), "cume"),
+		As(PercentRank().OrderByWindow("Views"), "percent"),
+		As(Trunc("Created", "quarter"), "quarter"),
+		As(Trunc("Created", "week"), "week"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 3 {
+		t.Fatalf("rows = %+v", rows)
+	}
+	byViews := make(map[int64]map[string]any)
+	for _, row := range rows {
+		byViews[int64(row["views"].(float64))] = row
+	}
+	for views, want := range map[int64]struct {
+		tile    int64
+		nth     any
+		cume    float64
+		percent float64
+	}{
+		5:  {1, nil, 1.0 / 3.0, 0},
+		10: {1, int64(10), 2.0 / 3.0, 0.5},
+		20: {2, int64(10), 1, 1},
+	} {
+		row := byViews[views]
+		if row["tile"] != want.tile || row["first"] != int64(5) || row["last"] != views {
+			t.Errorf("window views=%d = %+v", views, row)
+		}
+		if row["nth"] != want.nth {
+			t.Errorf("nth views=%d = %#v", views, row["nth"])
+		}
+		if row["cume"] != want.cume || row["percent"] != want.percent {
+			t.Errorf("distribution views=%d = %+v", views, row)
+		}
+	}
+	quarter, ok := rows[0]["quarter"].(time.Time)
+	if !ok || quarter.Month() != time.January || quarter.Day() != 1 {
+		t.Fatalf("quarter = %#v", rows[0]["quarter"])
+	}
+	week, ok := rows[0]["week"].(time.Time)
+	if !ok || week.Weekday() != time.Monday || week.Day() != 5 {
+		t.Fatalf("week = %#v", rows[0]["week"])
 	}
 }
