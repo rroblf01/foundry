@@ -437,3 +437,69 @@ func TestWindowFramesSQLite(t *testing.T) {
 		}
 	}
 }
+
+func TestBooleanBitAggregatesAndDatePartsSQLite(t *testing.T) {
+	ctx, _ := exprFixture(t)
+	rows, err := Objects[exprPost]().AnnotateExpressions(ctx,
+		As(Func("BOOL_AND", 1), "all_true"),
+		As(Func("BOOL_OR", 0), "all_false"),
+		As(Func("BIT_AND", F("Views")), "bit_and"),
+		As(Func("BIT_OR", F("Views")), "bit_or"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 {
+		t.Fatalf("rows = %+v", rows)
+	}
+	row := rows[0]
+	if row["all_true"] != true || row["all_false"] != false {
+		t.Fatalf("boolean aggregates = %+v", row)
+	}
+	if row["bit_and"] != int64(0) || row["bit_or"] != int64(31) {
+		t.Fatalf("bit aggregates = %+v", row)
+	}
+	dateRows, err := Objects[exprPost]().OrderBy("ID").AnnotateExpressions(ctx,
+		As(Extract("Created", "timezone"), "timezone"),
+		As(Extract("Created", "decade"), "decade"),
+		As(Extract("Created", "century"), "century"),
+		As(Extract("Created", "millennium"), "millennium"),
+		As(Trunc("Created", "decade"), "decade_start"),
+		As(Trunc("Created", "century"), "century_start"),
+		As(Trunc("Created", "millennium"), "millennium_start"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dateRow := dateRows[0]
+	if dateRow["timezone"] != int64(0) || dateRow["decade"] != int64(202) || dateRow["century"] != int64(21) || dateRow["millennium"] != int64(3) {
+		t.Fatalf("date parts = %+v", dateRow)
+	}
+	for key, want := range map[string]time.Time{
+		"decade_start":     time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC),
+		"century_start":    time.Date(2001, 1, 1, 0, 0, 0, 0, time.UTC),
+		"millennium_start": time.Date(2001, 1, 1, 0, 0, 0, 0, time.UTC),
+	} {
+		got, ok := dateRow[key].(time.Time)
+		if !ok || !got.Equal(want) {
+			t.Errorf("%s = %#v", key, dateRow[key])
+		}
+	}
+}
+
+func TestBooleanBitWindowSQLite(t *testing.T) {
+	ctx, _ := exprFixture(t)
+	rows, err := Objects[exprPost]().AnnotateExpressions(ctx,
+		As(Func("ABS", F("Views")), "views"),
+		As(WindowFunc("BOOL_AND", 1), "all_true"),
+		As(WindowFunc("BIT_OR", F("Views")), "bit_or"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range rows {
+		if row["all_true"] != true || row["bit_or"] != int64(31) {
+			t.Fatalf("window row = %+v", row)
+		}
+	}
+}

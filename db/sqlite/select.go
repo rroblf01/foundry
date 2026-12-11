@@ -453,7 +453,8 @@ func aggregateFunc(expr query.Expr) (query.Func, bool) {
 	switch strings.ToUpper(fn.Name) {
 	case "COUNT", "SUM", "AVG", "MIN", "MAX",
 		"STDDEV", "STDDEV_POP", "STDDEV_SAMP",
-		"VARIANCE", "VAR_POP", "VAR_SAMP":
+		"VARIANCE", "VAR_POP", "VAR_SAMP",
+		"BOOL_AND", "BOOL_OR", "EVERY", "BIT_AND", "BIT_OR":
 		return fn, true
 	}
 	return query.Func{}, false
@@ -478,6 +479,9 @@ func (e *selectEngine) aggregate(fn query.Func, rows []evalRow) (any, error) {
 		best    any
 		hasBest bool
 		numbers []float64
+		bools   []bool
+		bitInt  int64
+		hasBit  bool
 	)
 	for _, row := range rows {
 		value, err := e.eval(fn.Args[0], row)
@@ -512,6 +516,22 @@ func (e *selectEngine) aggregate(fn query.Func, rows []evalRow) (any, error) {
 				continue
 			}
 			numbers = append(numbers, number)
+		case "BOOL_AND", "BOOL_OR", "EVERY":
+			bools = append(bools, truthy(value))
+		case "BIT_AND", "BIT_OR":
+			number, ok := numericValue(value)
+			if !ok {
+				continue
+			}
+			current := int64(number)
+			if !hasBit {
+				bitInt = current
+				hasBit = true
+			} else if name == "BIT_AND" {
+				bitInt &= current
+			} else {
+				bitInt |= current
+			}
 		case "MIN", "MAX":
 			if !hasBest {
 				best, hasBest = value, true
@@ -546,6 +566,31 @@ func (e *selectEngine) aggregate(fn query.Func, rows []evalRow) (any, error) {
 		return best, nil
 	case "STDDEV", "STDDEV_POP", "STDDEV_SAMP", "VARIANCE", "VAR_POP", "VAR_SAMP":
 		return statistic(name, numbers), nil
+	case "BOOL_AND", "EVERY":
+		if len(bools) == 0 {
+			return nil, nil
+		}
+		for _, value := range bools {
+			if !value {
+				return false, nil
+			}
+		}
+		return true, nil
+	case "BOOL_OR":
+		if len(bools) == 0 {
+			return nil, nil
+		}
+		for _, value := range bools {
+			if value {
+				return true, nil
+			}
+		}
+		return false, nil
+	case "BIT_AND", "BIT_OR":
+		if !hasBit {
+			return nil, nil
+		}
+		return bitInt, nil
 	}
 	return nil, fmt.Errorf("%w: aggregate %s", ErrNotSupported, name)
 }
@@ -1082,6 +1127,57 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 					}
 				}
 				out[index] = statistic(name, values)
+			case "BOOL_AND", "BOOL_OR", "EVERY":
+				var bools []bool
+				for i := start; i <= end; i++ {
+					value, err := e.eval(fn.Args[0], rows[ordered[i]])
+					if err != nil {
+						return nil, err
+					}
+					if value != nil {
+						bools = append(bools, truthy(value))
+					}
+				}
+				if len(bools) == 0 {
+					out[index] = nil
+					continue
+				}
+				result := name != "BOOL_OR"
+				for _, value := range bools {
+					if name == "BOOL_OR" {
+						result = result || value
+					} else {
+						result = result && value
+					}
+				}
+				out[index] = result
+			case "BIT_AND", "BIT_OR":
+				var result int64
+				has := false
+				for i := start; i <= end; i++ {
+					value, err := e.eval(fn.Args[0], rows[ordered[i]])
+					if err != nil {
+						return nil, err
+					}
+					number, ok := numericValue(value)
+					if !ok {
+						continue
+					}
+					current := int64(number)
+					if !has {
+						result = current
+						has = true
+					} else if name == "BIT_AND" {
+						result &= current
+					} else {
+						result |= current
+					}
+				}
+				if !has {
+					out[index] = nil
+				} else {
+					out[index] = result
+				}
 			default:
 				return nil, fmt.Errorf("%w: window function %s", ErrNotSupported, fn.Name)
 			}
@@ -1186,6 +1282,12 @@ func truncatePart(value time.Time, part string) time.Time {
 	switch strings.ToLower(part) {
 	case "year":
 		return time.Date(year, 1, 1, 0, 0, 0, 0, value.Location())
+	case "decade":
+		return time.Date((year/10)*10, 1, 1, 0, 0, 0, 0, value.Location())
+	case "century":
+		return time.Date(((year-1)/100)*100+1, 1, 1, 0, 0, 0, 0, value.Location())
+	case "millennium":
+		return time.Date(((year-1)/1000)*1000+1, 1, 1, 0, 0, 0, 0, value.Location())
 	case "quarter":
 		month := time.Month(((int(month)-1)/3)*3 + 1)
 		return time.Date(year, month, 1, 0, 0, 0, 0, value.Location())
@@ -1774,6 +1876,15 @@ func extractPart(part string, value any) (any, error) {
 		return int64(stamp.Second())*1000 + int64(stamp.Nanosecond())/1e6, nil
 	case "MICROSECOND":
 		return int64(stamp.Second())*1000000 + int64(stamp.Nanosecond())/1e3, nil
+	case "TIMEZONE":
+		_, offset := stamp.Zone()
+		return int64(offset), nil
+	case "DECADE":
+		return int64(stamp.Year() / 10), nil
+	case "CENTURY":
+		return int64((stamp.Year()-1)/100 + 1), nil
+	case "MILLENNIUM":
+		return int64((stamp.Year()-1)/1000 + 1), nil
 	}
 	return nil, fmt.Errorf("%w: EXTRACT(%s)", ErrNotSupported, part)
 }

@@ -409,3 +409,89 @@ func TestAdditionalScalarAndFramesPostgres(t *testing.T) {
 		}
 	}
 }
+
+func TestBooleanBitAndDatePartsPostgres(t *testing.T) {
+	pool := integrationPool(t)
+	resetUsers(t, pool)
+	ctx := context.Background()
+	alice, err := CreateUser(ctx, "bool-alice", "bool-alice@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	alice.Age = ptr(10)
+	alice.Active = true
+	if err := Save(ctx, alice); err != nil {
+		t.Fatal(err)
+	}
+	bob, err := CreateUser(ctx, "bool-bob", "bool-bob@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bob.Age = ptr(20)
+	bob.Active = false
+	if err := Save(ctx, bob); err != nil {
+		t.Fatal(err)
+	}
+	carol, err := CreateUser(ctx, "bool-carol", "bool-carol@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	carol.Age = ptr(30)
+	carol.Active = true
+	if err := Save(ctx, carol); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Objects[itUser]().Filter("ID__in", []int64{alice.ID, bob.ID, carol.ID}).Update(ctx, "Created", time.Date(2026, 1, 10, 10, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := Objects[itUser]().Filter("ID__in", []int64{alice.ID, bob.ID, carol.ID}).AnnotateExpressions(ctx,
+		As(Func("BOOL_AND", F("Active")), "all_true"),
+		As(Func("BOOL_OR", F("Active")), "any_true"),
+		As(Func("BIT_AND", F("Age")), "bit_and"),
+		As(Func("BIT_OR", F("Age")), "bit_or"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 {
+		t.Fatalf("aggregate rows = %+v", rows)
+	}
+	if rows[0]["all_true"] != false || rows[0]["any_true"] != true {
+		t.Fatalf("boolean aggregates = %+v", rows[0])
+	}
+	if numberValue(t, rows[0]["bit_and"]) != 0 || numberValue(t, rows[0]["bit_or"]) != 30 {
+		t.Fatalf("bit aggregates = %+v", rows[0])
+	}
+	rows, err = Objects[itUser]().Filter("ID__in", []int64{alice.ID, bob.ID, carol.ID}).AnnotateExpressions(ctx,
+		As(WindowFunc("BIT_OR", F("Age")), "window_bit_or"),
+		As(Extract("Created", "timezone"), "timezone"),
+		As(Extract("Created", "decade"), "decade"),
+		As(Extract("Created", "century"), "century"),
+		As(Extract("Created", "millennium"), "millennium"),
+		As(Trunc("Created", "decade"), "decade_start"),
+		As(Trunc("Created", "century"), "century_start"),
+		As(Trunc("Created", "millennium"), "millennium_start"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range rows {
+		if numberValue(t, row["window_bit_or"]) != 30 {
+			t.Fatalf("window bit_or = %+v", row)
+		}
+		if numberValue(t, row["timezone"]) != 0 || numberValue(t, row["decade"]) != 202 ||
+			numberValue(t, row["century"]) != 21 || numberValue(t, row["millennium"]) != 3 {
+			t.Fatalf("date parts = %+v", row)
+		}
+		for key, want := range map[string]time.Time{
+			"decade_start":     time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC),
+			"century_start":    time.Date(2001, 1, 1, 0, 0, 0, 0, time.UTC),
+			"millennium_start": time.Date(2001, 1, 1, 0, 0, 0, 0, time.UTC),
+		} {
+			got, ok := row[key].(time.Time)
+			if !ok || !got.Equal(want) {
+				t.Errorf("%s = %#v", key, row[key])
+			}
+		}
+	}
+}

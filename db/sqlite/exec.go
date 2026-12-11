@@ -237,17 +237,17 @@ func evalSQLExpr(expr sqlExpr, row map[string]any, args []any) (any, error) {
 }
 
 func truthy(value any) bool {
-	switch typed := value.(type) {
-	case nil:
+	if value == nil {
 		return false
+	}
+	switch typed := value.(type) {
 	case bool:
 		return typed
-	case int64:
-		return typed != 0
-	case float64:
-		return typed != 0
 	case string:
 		return typed != ""
+	}
+	if number, ok := numericValue(value); ok {
+		return number != 0
 	}
 	return false
 }
