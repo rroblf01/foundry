@@ -316,6 +316,14 @@ func TestActions(t *testing.T) {
 		"action":    {"delete_selected"},
 		"_selected": {strconv.FormatInt(first.ID, 10), strconv.FormatInt(second.ID, 10)},
 	}
+	confirmation := do(handler, http.MethodPost, "/admin/admin/adminitem/", cookie, action)
+	if confirmation.Code != http.StatusOK || !strings.Contains(confirmation.Body.String(), "Confirm") {
+		t.Fatalf("confirmation = %d: %s", confirmation.Code, confirmation.Body.String())
+	}
+	if count, err := orm.Objects[adminItem]().Count(ctx); err != nil || count != 2 {
+		t.Fatalf("confirmation deleted rows: %d, %v", count, err)
+	}
+	action.Set("confirm", "yes")
 	recorder := do(handler, http.MethodPost, "/admin/admin/adminitem/", cookie, action)
 	if recorder.Code != http.StatusFound {
 		t.Fatalf("action status = %d: %s", recorder.Code, recorder.Body.String())
@@ -328,6 +336,7 @@ func TestActions(t *testing.T) {
 
 func TestPermissions(t *testing.T) {
 	handler, _, ctx := newAdmin(t)
+	item := createItem(t, ctx, "Permission item", true)
 	staff, err := auth.CreateUser(ctx, "staff", "", "pw")
 	if err != nil {
 		t.Fatal(err)
@@ -353,6 +362,17 @@ func TestPermissions(t *testing.T) {
 	allowed := do(handler, http.MethodGet, "/admin/admin/adminitem/", staffCookie, nil)
 	if allowed.Code != http.StatusOK {
 		t.Errorf("staff with permission = %d", allowed.Code)
+	}
+	deniedAction := do(handler, http.MethodPost, "/admin/admin/adminitem/", staffCookie, url.Values{
+		"action":    {"delete_selected"},
+		"confirm":   {"yes"},
+		"_selected": {strconv.FormatInt(item.ID, 10)},
+	})
+	if deniedAction.Code != http.StatusForbidden {
+		t.Fatalf("staff without delete permission = %d", deniedAction.Code)
+	}
+	if count, err := orm.Objects[adminItem]().Filter("ID", item.ID).Count(ctx); err != nil || count != 1 {
+		t.Fatalf("unauthorized action deleted the item: %d, %v", count, err)
 	}
 
 	anonymous := do(handler, http.MethodGet, "/admin/admin/adminitem/", nil, nil)

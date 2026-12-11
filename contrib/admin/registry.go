@@ -87,6 +87,12 @@ type Action struct {
 	// LogMessage overrides the history message. It defaults to Label.
 	LogMessage string
 
+	// RequiresConfirmation shows an intermediate confirmation page.
+	RequiresConfirmation bool
+
+	// Permission is an optional codename required to run the action.
+	Permission string
+
 	Run func(ctx context.Context, ids []int64) error
 }
 
@@ -701,10 +707,12 @@ func Register[T any](options Options) error {
 	}
 
 	admin.Options.Actions = append([]Action{{
-		Name:      "delete_selected",
-		Label:     "Delete selected",
-		LogAction: "delete",
-		Run:       admin.deleteIDs,
+		Name:                 "delete_selected",
+		Label:                "Delete selected",
+		LogAction:            "delete",
+		RequiresConfirmation: true,
+		Permission:           "delete_" + strings.ToLower(schema.Name),
+		Run:                  admin.deleteIDs,
 	}}, options.Actions...)
 	registry[key] = admin
 	return nil

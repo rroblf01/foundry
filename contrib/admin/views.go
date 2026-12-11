@@ -161,6 +161,14 @@ func changelist(w http.ResponseWriter, r *web.Request) {
 			web.BadRequest(w, r, "Unknown action.")
 			return
 		}
+		if !actionAllowed(r.Context(), user, *action) {
+			web.PermissionDenied(w, r)
+			return
+		}
+		if len(selected) > 0 && action.RequiresConfirmation && r.PostFormValue("confirm") != "yes" {
+			renderActionConfirmation(w, r, admin, user, *action, selected)
+			return
+		}
 		if len(selected) > 0 {
 			err := orm.Atomic(r.Context(), func(ctx context.Context) error {
 				if err := action.Run(ctx, selected); err != nil {
@@ -711,4 +719,42 @@ func inlineAllowed(ctx context.Context, user *auth.User, inline Inline) bool {
 	}
 	allowed, err := user.HasPerm(ctx, inline.Permission)
 	return err == nil && allowed
+}
+
+func actionAllowed(ctx context.Context, user *auth.User, action Action) bool {
+	if action.Permission == "" {
+		return true
+	}
+	if user == nil {
+		return false
+	}
+	if user.IsSuperuser {
+		return true
+	}
+	allowed, err := user.HasPerm(ctx, action.Permission)
+	return err == nil && allowed
+}
+
+func renderActionConfirmation(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *auth.User, action Action, ids []int64) {
+	var builder strings.Builder
+	label := action.Label
+	if label == "" {
+		label = action.Name
+	}
+	fmt.Fprintf(&builder, `<p>Are you sure you want to run <strong>%s</strong> on %d object(s)?</p>`,
+		html.EscapeString(label), len(ids))
+	builder.WriteString(`<ul>`)
+	for _, id := range ids {
+		fmt.Fprintf(&builder, `<li>%s</li>`, html.EscapeString(objectRepr(admin, id)))
+	}
+	builder.WriteString(`</ul>`)
+	fmt.Fprintf(&builder, `<form method="post" action="%s">%s`, html.EscapeString(listPath(admin)), csrfField(r))
+	fmt.Fprintf(&builder, `<input type="hidden" name="action" value="%s"><input type="hidden" name="confirm" value="yes">`,
+		html.EscapeString(action.Name))
+	for _, id := range ids {
+		fmt.Fprintf(&builder, `<input type="hidden" name="_selected" value="%d">`, id)
+	}
+	fmt.Fprintf(&builder, `<button class="button" type="submit">Confirm</button> <a class="button secondary" href="%s">Cancel</a></form>`,
+		html.EscapeString(listPath(admin)))
+	page(w, r, user, "Confirm action", builder.String())
 }

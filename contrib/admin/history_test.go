@@ -100,6 +100,7 @@ func TestBulkActionHistory(t *testing.T) {
 	base := "/admin/" + schema.AppLabel + "/" + strings.ToLower(schema.Name) + "/"
 	response := do(handler, http.MethodPost, base, cookie, url.Values{
 		"action":    {"delete_selected"},
+		"confirm":   {"yes"},
 		"_selected": {strconv.FormatInt(first.ID, 10), strconv.FormatInt(second.ID, 10)},
 	})
 	if response.Code != http.StatusFound {
@@ -141,6 +142,7 @@ func TestBulkActionHistoryRollsBack(t *testing.T) {
 	base := "/admin/" + schema.AppLabel + "/" + strings.ToLower(schema.Name) + "/"
 	response := do(handler, http.MethodPost, base, cookie, url.Values{
 		"action":    {"delete_selected"},
+		"confirm":   {"yes"},
 		"_selected": {strconv.FormatInt(first.ID, 10), strconv.FormatInt(second.ID, 10)},
 	})
 	if response.Code != http.StatusInternalServerError {
