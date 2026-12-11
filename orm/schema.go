@@ -127,7 +127,7 @@ func schemaFromMeta(meta *ModelMeta) SchemaModel {
 		DefaultPermissions:    append([]string(nil), meta.DefaultPermissions...),
 		DefaultPermissionsSet: meta.DefaultPermissionsSet,
 		OrderWithRespectTo:    meta.OrderWithRespectTo,
-		Unmanaged:             !meta.Managed,
+		Unmanaged:             !meta.Managed || meta.Proxy,
 		DbTablespace:          meta.DbTablespace,
 	}
 	if len(meta.PK) > 1 {

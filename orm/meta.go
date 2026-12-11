@@ -72,6 +72,10 @@ type Meta struct {
 
 	// DbTablespace records the PostgreSQL tablespace name.
 	DbTablespace string
+
+	// ProxyOf names another model whose table this model shares. Proxy
+	// models do not create their own tables.
+	ProxyOf string
 }
 
 // Constraint is a check or unique database constraint. Fields contain Go field
@@ -177,6 +181,7 @@ type ModelMeta struct {
 	OrderWithRespectTo    string
 	Managed               bool
 	DbTablespace          string
+	Proxy                 bool
 
 	modelIndex  []int
 	modelOffset uintptr
@@ -265,6 +270,45 @@ func metaFor[T any]() (*ModelMeta, error) {
 	return meta, nil
 }
 
+type embeddedField struct {
+	field reflect.StructField
+	index []int
+}
+
+func collectFields(t reflect.Type, prefix []int, out *[]embeddedField) error {
+	modelType := reflect.TypeOf(Model{})
+	for i := 0; i < t.NumField(); i++ {
+		field := t.Field(i)
+		if field.Anonymous && field.Type == modelType {
+			continue
+		}
+		tag := field.Tag.Get("foundry")
+		if field.Anonymous && tag == "" && field.Type.Kind() == reflect.Struct {
+			if err := collectFields(field.Type, append(append([]int(nil), prefix...), i), out); err != nil {
+				return err
+			}
+			continue
+		}
+		if field.PkgPath != "" {
+			continue
+		}
+		if field.Anonymous && tag == "" && field.Type.Kind() == reflect.Struct {
+			if err := collectFields(field.Type, append(append([]int(nil), prefix...), i), out); err != nil {
+				return err
+			}
+			continue
+		}
+		if tag == "-" {
+			continue
+		}
+		*out = append(*out, embeddedField{
+			field: field,
+			index: append(append([]int(nil), prefix...), i),
+		})
+	}
+	return nil
+}
+
 func buildMeta(t reflect.Type) (*ModelMeta, error) {
 	if t.Kind() != reflect.Struct {
 		return nil, errs.ImproperlyConfigured("foundry: model %s must be a struct", t)
@@ -309,6 +353,7 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 		DefaultPermissionsSet: options.DefaultPermissions != nil,
 		Managed:               true,
 		DbTablespace:          options.DbTablespace,
+		Proxy:                 options.ProxyOf != "",
 		modelIndex:            append([]int(nil), modelField.Index...),
 		modelOffset:           modelField.Offset,
 		byGoName:              make(map[string]*Field),
@@ -324,6 +369,22 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 	if meta.Table == "" {
 		meta.Table = label + "_" + snakeCase(t.Name())
 	}
+	if options.ProxyOf != "" {
+		registryMu.RLock()
+		var base *ModelMeta
+		for _, candidate := range registry {
+			if candidate.GoType.Name() == options.ProxyOf {
+				base = candidate
+				break
+			}
+		}
+		registryMu.RUnlock()
+		if base == nil {
+			return nil, errs.ImproperlyConfigured(
+				"foundry: %s ProxyOf references unknown model %q", t.Name(), options.ProxyOf)
+		}
+		meta.Table = base.Table
+	}
 
 	defaultPK := &Field{
 		GoName:     "ID",
@@ -337,19 +398,15 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 		Editable:   false,
 	}
 	var taggedPK *Field
+	var embedded []embeddedField
+	if err := collectFields(t, nil, &embedded); err != nil {
+		return nil, err
+	}
 
-	for i := 0; i < t.NumField(); i++ {
-		if i == modelFieldIndex {
-			continue
-		}
-		structField := t.Field(i)
-		if structField.PkgPath != "" {
-			continue // unexported
-		}
+	for _, ref := range embedded {
+		structField := ref.field
+		index := ref.index
 		tag := structField.Tag.Get("foundry")
-		if tag == "-" {
-			continue
-		}
 		if tag == "" {
 			return nil, errs.ImproperlyConfigured(
 				"foundry: field %s.%s has no foundry tag (use `foundry:\"-\"` to ignore it)",
@@ -382,7 +439,7 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 				Column:         opts.column,
 				Type:           opts.typ,
 				SQLType:        "bigint",
-				Index:          []int{i},
+				Index:          index,
 				GoType:         structField.Type,
 				Null:           opts.null,
 				Unique:         opts.unique || opts.typ == OneToOne,
@@ -429,7 +486,7 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 				GoName:         structField.Name,
 				Column:         opts.column,
 				Type:           ManyToMany,
-				Index:          []int{i},
+				Index:          index,
 				GoType:         structField.Type,
 				Relation:       ManyToMany,
 				Target:         target,
@@ -475,7 +532,7 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 			Column:         opts.column,
 			Type:           opts.typ,
 			SQLType:        sqlType,
-			Index:          []int{i},
+			Index:          index,
 			GoType:         structField.Type,
 			PrimaryKey:     opts.primaryKey,
 			Auto:           opts.primaryKey && (opts.typ == AutoField || opts.typ == BigAutoField),
