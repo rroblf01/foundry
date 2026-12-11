@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `FilePathField` and `Meta.Managed`/`Meta.DbTablespace`; unmanaged models
+  propagate through schema/migrations without creating database tables.
 - Add `Meta.constraints` (check/unique), `GetLatestBy`,
   `Permissions`/`DefaultPermissions` and `OrderWithRespectTo`, propagated to
   schema and migration autodetection. Constraints are enforced on PostgreSQL
