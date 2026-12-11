@@ -128,10 +128,11 @@ attachments (`multipart/mixed` with base64 parts), console/SMTP/locmem
 backends, STARTTLS/implicit TLS/PLAIN auth, batch SMTP delivery over one
 connection, `fail_silently` through explicit options and settings, `Reply-To`
 and generated/custom `Message-ID` headers, strict custom-header name/value
-validation with RFC 2047 encoding, templated sending, password-reset
+validation with RFC 2047 encoding, queue-backed asynchronous delivery with
+flush/close and error collection, templated sending, password-reset
 integration and settings.
 
-Missing/divergent: async/queued delivery and localized templates.
+Missing/divergent: localized templates.
 
 ## Cache
 
@@ -196,6 +197,9 @@ built-in en/es/fr/de formats.
 - `FileField`/`ImageField` enforce per-field `upload_to`, extension lists,
   maximum size and image dimension bounds in model forms; files expose image
   dimensions.
+- Email supports queue-backed asynchronous delivery through `AsyncBackend`,
+  with configurable workers/queue size, `Flush`, draining `Close` and error
+  collection.
 - Email messages support attachments, `fail_silently`, `Reply-To`,
   generated/custom `Message-ID` headers and strict custom-header validation;
   SMTP batches reuse one connection through `SendMessages`/`SendMany`.

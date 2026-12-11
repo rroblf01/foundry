@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add queue-backed async email delivery with configurable workers/queue size,
+  `Flush`, draining `Close`, cancellation and delivery-error collection.
 - Localize form and formset validation messages through i18n catalogs, with a
   replaceable `forms.Translate` hook and context propagation in formsets.
 - Add signal-triggered auth permission synchronization: model post-save
