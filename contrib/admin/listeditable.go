@@ -65,7 +65,7 @@ func (admin *ModelAdmin) saveListEditable(r *web.Request, user *auth.User) ([]st
 
 	type pendingEdit struct {
 		id     int64
-		form   adminForm
+		form   Form
 		object any
 		before map[string]any
 	}

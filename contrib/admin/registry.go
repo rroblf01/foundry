@@ -53,6 +53,9 @@ type Options struct {
 	// AutocompleteFields lists FK/M2M fields rendered with a searchable
 	// autocomplete widget backed by the related admin's SearchFields.
 	AutocompleteFields []string
+	// Form optionally supplies a custom admin form. When nil the standard
+	// ModelForm built from the options above is used.
+	Form func() (Form, error)
 }
 
 // Fieldset is a named group of fields on the admin add/change form.
@@ -142,7 +145,9 @@ func InlineFor[T any](parentField string, fields ...string) Inline {
 	}
 }
 
-type adminForm interface {
+// Form is the interface used by admin add/change views. Custom forms can wrap
+// a form returned by NewForm and override rendering or validation.
+type Form interface {
 	Bind(values url.Values)
 	BindRequest(request *http.Request) error
 	Enctype() string
@@ -204,6 +209,16 @@ func (m *modelForm[T]) SaveExisting(ctx context.Context, model any) error {
 	return m.inner.Save(ctx, typed)
 }
 
+// NewForm returns the standard model-backed admin form for T. Custom forms can
+// wrap it to add rendering or validation.
+func NewForm[T any](include ...string) (Form, error) {
+	inner, err := forms.NewModelForm[T](include...)
+	if err != nil {
+		return nil, err
+	}
+	return &modelForm[T]{inner: inner}, nil
+}
+
 type listQuery struct {
 	Search    string
 	Filters   map[string]string
@@ -233,8 +248,8 @@ type ModelAdmin struct {
 	get           func(ctx context.Context, id int64) (any, error)
 	rowValues     func(ctx context.Context, id int64) (map[string]any, error)
 	newModel      func() any
-	newForm       func() (adminForm, error)
-	newListForm   func() (adminForm, error)
+	newForm       func() (Form, error)
+	newListForm   func() (Form, error)
 	dateHierarchy func(ctx context.Context, query listQuery) (*DateHierarchy, error)
 	deleteIDs     func(ctx context.Context, ids []int64) error
 }
@@ -466,7 +481,7 @@ func Register[T any](options Options) error {
 	for _, relation := range schema.ManyToMany {
 		multiple[relation.Name] = true
 	}
-	admin.newForm = func() (adminForm, error) {
+	defaultForm := func() (Form, error) {
 		inner, err := forms.NewModelForm[T](formFields...)
 		if err != nil {
 			return nil, err
@@ -483,7 +498,12 @@ func Register[T any](options Options) error {
 		}
 		return &modelForm[T]{inner: inner}, nil
 	}
-	admin.newListForm = func() (adminForm, error) {
+	if options.Form != nil {
+		admin.newForm = options.Form
+	} else {
+		admin.newForm = defaultForm
+	}
+	admin.newListForm = func() (Form, error) {
 		inner, err := forms.NewModelForm[T](options.ListEditable...)
 		if err != nil {
 			return nil, err

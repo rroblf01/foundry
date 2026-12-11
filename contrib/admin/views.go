@@ -489,7 +489,7 @@ func deleteView(w http.ResponseWriter, r *web.Request) {
 	page(w, r, user, "Delete "+admin.VerboseName, builder.String())
 }
 
-func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *auth.User, form adminForm, title string, objectID *int64) {
+func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *auth.User, form Form, title string, objectID *int64) {
 	var builder strings.Builder
 	if len(form.Errors()[""]) > 0 {
 		builder.WriteString(`<ul class="errors">`)

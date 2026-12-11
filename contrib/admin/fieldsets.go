@@ -8,7 +8,7 @@ import (
 )
 
 // renderFields renders the configured fieldsets or the flat field list.
-func (admin *ModelAdmin) renderFields(ctx context.Context, form adminForm, objectID *int64) (string, error) {
+func (admin *ModelAdmin) renderFields(ctx context.Context, form Form, objectID *int64) (string, error) {
 	loader := &readonlyLoader{admin: admin, ctx: ctx, objectID: objectID}
 	if len(admin.Options.Fieldsets) == 0 {
 		return admin.renderFlatFields(form, loader)
@@ -43,7 +43,7 @@ func (admin *ModelAdmin) renderFields(ctx context.Context, form adminForm, objec
 	return builder.String(), nil
 }
 
-func (admin *ModelAdmin) renderFlatFields(form adminForm, loader *readonlyLoader) (string, error) {
+func (admin *ModelAdmin) renderFlatFields(form Form, loader *readonlyLoader) (string, error) {
 	var builder strings.Builder
 	if len(admin.Options.Fields) > 0 {
 		for _, name := range admin.fieldOrder {
@@ -70,7 +70,7 @@ func (admin *ModelAdmin) renderFlatFields(form adminForm, loader *readonlyLoader
 	return builder.String(), nil
 }
 
-func (admin *ModelAdmin) renderField(form adminForm, loader *readonlyLoader, field Field) (string, error) {
+func (admin *ModelAdmin) renderField(form Form, loader *readonlyLoader, field Field) (string, error) {
 	rendered, ok := form.FieldDivWith(field.Name, field.Classes)
 	if !ok {
 		value, err := loader.value(field.Name)
@@ -108,7 +108,7 @@ func (l *readonlyLoader) value(name string) (any, error) {
 	return l.values[name], nil
 }
 
-func writeNonFieldErrors(builder *strings.Builder, form adminForm) {
+func writeNonFieldErrors(builder *strings.Builder, form Form) {
 	for _, message := range form.Errors()[""] {
 		fmt.Fprintf(builder, `<ul class="errorlist nonfield"><li>%s</li></ul>`, html.EscapeString(message))
 	}

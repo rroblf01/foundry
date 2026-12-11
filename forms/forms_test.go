@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/rroblf01/foundry/db/sqlite"
 	"github.com/rroblf01/foundry/errs"
@@ -224,5 +225,53 @@ func TestUnboundFormHasNoErrors(t *testing.T) {
 	form.Bind(url.Values{})
 	if errors := form.Errors(); len(errors["name"]) == 0 {
 		t.Fatal("bound empty form did not report a required error")
+	}
+}
+
+func TestFieldAttrsAndChanged(t *testing.T) {
+	name := Char("name", Label("Name"), Initial("Alice"), Attrs(map[string]string{
+		"class": "wide", "placeholder": "Your name", "id": "ignored",
+	}))
+	active := Boolean("active", Label("Active"), Initial(true))
+	form := New(name, active)
+	html := form.AsDiv()
+	if !strings.Contains(html, `class="wide"`) || !strings.Contains(html, `placeholder="Your name"`) {
+		t.Fatalf("attrs missing:\n%s", html)
+	}
+	if strings.Contains(html, `id="ignored"`) {
+		t.Error("reserved id attribute was overridden")
+	}
+	if form.HasChanged("name") {
+		t.Error("unbound form reports a change")
+	}
+	form.Bind(url.Values{"name": {"Alice"}, "active": {"on"}})
+	if form.HasChanged("name") || form.HasChanged("active") {
+		t.Fatalf("unchanged form reports %v", form.Changed())
+	}
+	form.Bind(url.Values{"name": {"Bob"}})
+	if !form.HasChanged("name") || !form.HasChanged("active") {
+		t.Fatalf("changes = %v", form.Changed())
+	}
+	if _, ok := form.Changed()["active"]; !ok {
+		t.Fatal("unchecked boolean was not reported")
+	}
+}
+
+func TestDurationAndIPFields(t *testing.T) {
+	form := New(Duration("duration", Required()), IP("ip", Required()))
+	form.Bind(url.Values{"duration": {"1h30m"}, "ip": {"2001:db8::1"}})
+	if !form.IsValid() {
+		t.Fatalf("errors = %v", form.Errors())
+	}
+	if got := form.CleanedData()["duration"]; got != 90*time.Minute {
+		t.Fatalf("duration = %v", got)
+	}
+	if got := form.CleanedData()["ip"]; got != "2001:db8::1" {
+		t.Fatalf("ip = %v", got)
+	}
+	form.Bind(url.Values{"duration": {"soon"}, "ip": {"999.1.1.1"}})
+	errors := form.Errors()
+	if len(errors["duration"]) == 0 || len(errors["ip"]) == 0 {
+		t.Fatalf("errors = %v", errors)
 	}
 }

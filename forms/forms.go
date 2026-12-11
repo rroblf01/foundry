@@ -6,9 +6,11 @@ import (
 	"context"
 	"fmt"
 	"html"
+	"net"
 	"net/http"
 	"net/url"
 	"reflect"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -29,6 +31,8 @@ const (
 	TypeBoolean       = "boolean"
 	TypeDate          = "date"
 	TypeDateTime      = "datetime"
+	TypeDuration      = "duration"
+	TypeIP            = "ip"
 	TypeChoice        = "choice"
 	TypeFile          = "file"
 	TypeImage         = "image"
@@ -65,6 +69,9 @@ type Field struct {
 	// Widget overrides the default HTML input. It receives the rendering
 	// context, submitted or initial values and the HTML name/id.
 	Widget func(ctx context.Context, values []string, name, id string) string
+
+	// Attrs adds HTML attributes such as class, style or placeholder.
+	Attrs map[string]string
 }
 
 // Option customises a field.
@@ -87,6 +94,18 @@ func MinLength(length int) Option { return func(f *Field) { f.MinLength = length
 
 // Initial sets the initial value.
 func Initial(value any) Option { return func(f *Field) { f.Initial = value } }
+
+// Attrs adds HTML attributes to the rendered widget.
+func Attrs(values map[string]string) Option {
+	return func(f *Field) {
+		if f.Attrs == nil {
+			f.Attrs = make(map[string]string)
+		}
+		for key, value := range values {
+			f.Attrs[key] = value
+		}
+	}
+}
 
 // Options sets the choices of a select field.
 func Options(choices ...Choice) Option {
@@ -129,6 +148,12 @@ func Boolean(name string, opts ...Option) *Field { return newField(TypeBoolean, 
 
 // Date is a date input.
 func Date(name string, opts ...Option) *Field { return newField(TypeDate, name, opts...) }
+
+// Duration is a duration input such as "1h30m".
+func Duration(name string, opts ...Option) *Field { return newField(TypeDuration, name, opts...) }
+
+// IP is an IPv4/IPv6 address input.
+func IP(name string, opts ...Option) *Field { return newField(TypeIP, name, opts...) }
 
 // DateTime is a datetime-local input.
 func DateTime(name string, opts ...Option) *Field {
@@ -276,6 +301,29 @@ func (f *Field) cleanWithContext(ctx context.Context, raw []string, uploads ...*
 			return nil, "Enter a valid date."
 		}
 		return value, ""
+	case TypeDuration:
+		if trimmed == "" {
+			if f.Required {
+				return nil, "This field is required."
+			}
+			return nil, ""
+		}
+		duration, err := time.ParseDuration(trimmed)
+		if err != nil {
+			return nil, "Enter a valid duration."
+		}
+		return duration, ""
+	case TypeIP:
+		if trimmed == "" {
+			if f.Required {
+				return nil, "This field is required."
+			}
+			return nil, ""
+		}
+		if net.ParseIP(trimmed) == nil {
+			return nil, "Enter a valid IP address."
+		}
+		return trimmed, ""
 	case TypeDateTime:
 		if trimmed == "" {
 			if f.Required {
@@ -712,6 +760,68 @@ func (f *Form) htmlID(name string) string {
 	return "id_" + f.prefix + "-" + name
 }
 
+func (f *Form) HasChanged(name string) bool {
+	if !f.bound {
+		return false
+	}
+	field := f.field(name)
+	if field == nil {
+		return false
+	}
+	submitted := ""
+	if values := f.values[name]; len(values) > 0 {
+		submitted = values[0]
+	}
+	if field.Type == TypeBoolean {
+		initial := false
+		switch typed := field.Initial.(type) {
+		case bool:
+			initial = typed
+		case string:
+			initial = typed == "on" || typed == "true" || typed == "1"
+		}
+		current := submitted == "on" || submitted == "true" || submitted == "1"
+		return initial != current
+	}
+	return fmt.Sprint(field.Initial) != submitted
+}
+
+// Changed reports which bound fields differ from their initial values.
+func (f *Form) Changed() map[string]bool {
+	out := make(map[string]bool)
+	if !f.bound {
+		return out
+	}
+	for _, field := range f.fields {
+		if f.HasChanged(field.Name) {
+			out[field.Name] = true
+		}
+	}
+	return out
+}
+
+func renderAttrs(field *Field) string {
+	if len(field.Attrs) == 0 {
+		return ""
+	}
+	skip := map[string]bool{
+		"id": true, "name": true, "type": true, "value": true,
+		"checked": true, "selected": true, "multiple": true,
+	}
+	keys := make([]string, 0, len(field.Attrs))
+	for key := range field.Attrs {
+		if !skip[strings.ToLower(key)] {
+			keys = append(keys, key)
+		}
+	}
+	sort.Strings(keys)
+	var builder strings.Builder
+	for _, key := range keys {
+		fmt.Fprintf(&builder, ` %s="%s"`, html.EscapeString(key), html.EscapeString(field.Attrs[key]))
+	}
+	return builder.String()
+}
+
 func renderWidget(field *Field, values []string, name, id string, ctx context.Context) string {
 	if field.Widget != nil {
 		return field.Widget(ctx, values, name, id)
@@ -729,7 +839,7 @@ func renderWidget(field *Field, values []string, name, id string, ctx context.Co
 			multiple = " multiple"
 		}
 		var builder strings.Builder
-		fmt.Fprintf(&builder, `<select id="%s" name="%s"%s>`, id, name, multiple)
+		fmt.Fprintf(&builder, `<select id="%s" name="%s"%s%s>`, id, name, multiple, renderAttrs(field))
 		for _, option := range options {
 			selected := ""
 			for _, candidate := range values {
@@ -750,20 +860,20 @@ func renderWidget(field *Field, values []string, name, id string, ctx context.Co
 		} else if field.Accept != "" {
 			accept = ` accept="` + html.EscapeString(field.Accept) + `"`
 		}
-		return fmt.Sprintf(`<input type="file" id="%s" name="%s"%s>`, id, name, accept)
+		return fmt.Sprintf(`<input type="file" id="%s" name="%s"%s%s>`, id, name, accept, renderAttrs(field))
 	}
 	switch field.Type {
 	case TypeText:
-		return fmt.Sprintf(`<textarea id="%s" name="%s" rows="10" cols="40">%s</textarea>`, id, name, escaped)
+		return fmt.Sprintf(`<textarea id="%s" name="%s" rows="10" cols="40"%s>%s</textarea>`, id, name, renderAttrs(field), escaped)
 	case TypeBoolean:
 		checked := ""
 		if value == "on" || value == "true" || value == "1" || value == "yes" {
 			checked = " checked"
 		}
-		return fmt.Sprintf(`<input type="checkbox" id="%s" name="%s"%s>`, id, name, checked)
+		return fmt.Sprintf(`<input type="checkbox" id="%s" name="%s"%s%s>`, id, name, checked, renderAttrs(field))
 	case TypeChoice:
 		var builder strings.Builder
-		fmt.Fprintf(&builder, `<select id="%s" name="%s">`, id, name)
+		fmt.Fprintf(&builder, `<select id="%s" name="%s"%s>`, id, name, renderAttrs(field))
 		for _, choice := range field.Choices {
 			selected := ""
 			if choice.Value == value {
@@ -775,7 +885,7 @@ func renderWidget(field *Field, values []string, name, id string, ctx context.Co
 		builder.WriteString(`</select>`)
 		return builder.String()
 	case TypePassword:
-		return fmt.Sprintf(`<input type="password" id="%s" name="%s">`, id, name)
+		return fmt.Sprintf(`<input type="password" id="%s" name="%s"%s>`, id, name, renderAttrs(field))
 	}
 	inputType := "text"
 	switch field.Type {
@@ -789,6 +899,10 @@ func renderWidget(field *Field, values []string, name, id string, ctx context.Co
 		inputType = "date"
 	case TypeDateTime:
 		inputType = "datetime-local"
+	case TypeDuration:
+		inputType = "text"
+	case TypeIP:
+		inputType = "text"
 	}
 	step := ""
 	if field.Type == TypeFloat {
@@ -798,6 +912,6 @@ func renderWidget(field *Field, values []string, name, id string, ctx context.Co
 	if field.MaxLength > 0 {
 		maxLength = fmt.Sprintf(` maxlength="%d"`, field.MaxLength)
 	}
-	return fmt.Sprintf(`<input type="%s" id="%s" name="%s" value="%s"%s%s>`,
-		inputType, id, name, escaped, maxLength, step)
+	return fmt.Sprintf(`<input type="%s" id="%s" name="%s" value="%s"%s%s%s>`,
+		inputType, id, name, escaped, maxLength, step, renderAttrs(field))
 }
