@@ -240,3 +240,15 @@ func TestHooksStreamingException(t *testing.T) {
 		t.Fatalf("response = %d %q", recorder.Code, recorder.Body.String())
 	}
 }
+
+func TestIsStreamingRequestUpgrade(t *testing.T) {
+	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	request.Header.Set("Connection", "Upgrade")
+	request.Header.Set("Upgrade", "websocket")
+	if !IsStreamingRequest(request) {
+		t.Fatal("upgrade request not detected as streaming")
+	}
+	if IsStreamingRequest(httptest.NewRequest(http.MethodGet, "/", nil)) {
+		t.Fatal("plain request detected as streaming")
+	}
+}

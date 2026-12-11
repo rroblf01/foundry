@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -130,7 +131,7 @@ func (m *Manager) Middleware(next http.Handler) http.Handler {
 				ResponseWriter: w, manager: m, request: r, session: session,
 				header: make(http.Header),
 			}
-			next.ServeHTTP(proxy, request)
+			next.ServeHTTP(web.WrapResponseWriterFor(proxy, w), request)
 			if !proxy.wrote {
 				proxy.WriteHeader(http.StatusOK)
 			}
@@ -212,7 +213,19 @@ func (p *streamingProxy) Flush() {
 	}
 }
 
+func (p *streamingProxy) ReadFrom(reader io.Reader) (int64, error) {
+	if !p.wrote {
+		p.WriteHeader(http.StatusOK)
+	}
+	if source, ok := p.ResponseWriter.(io.ReaderFrom); ok {
+		return source.ReadFrom(reader)
+	}
+	return io.Copy(streamingWriterOnly{p}, reader)
+}
+
 func (p *streamingProxy) Unwrap() http.ResponseWriter { return p.ResponseWriter }
+
+type streamingWriterOnly struct{ io.Writer }
 
 func (p *responseProxy) flush(w http.ResponseWriter) {
 	for key, values := range p.header {

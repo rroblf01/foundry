@@ -2,6 +2,7 @@ package web
 
 import (
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -219,10 +220,10 @@ func (r *Router) ServeHTTP(w http.ResponseWriter, request *http.Request) {
 		if r.applyViewHooks(recorder, request, route, params) {
 			return
 		}
-		r.call(recorder, found, route.Handler)
+		r.call(WrapResponseWriterFor(recorder, w), recorder, found, route.Handler)
 		return
 	}
-	r.call(recorder, &Request{Request: request, Params: map[string]string{}}, r.notFound())
+	r.call(WrapResponseWriterFor(recorder, w), recorder, &Request{Request: request, Params: map[string]string{}}, r.notFound())
 }
 
 func (r *Router) applyViewHooks(w http.ResponseWriter, request *http.Request, route *Route, params map[string]string) bool {
@@ -243,17 +244,17 @@ func (r *Router) applyViewHooks(w http.ResponseWriter, request *http.Request, ro
 	return false
 }
 
-func (r *Router) call(w *responseRecorder, request *Request, handler Handler) {
+func (r *Router) call(w http.ResponseWriter, recorder *responseRecorder, request *Request, handler Handler) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			if w.wrote {
+			if recorder.wrote {
 				return
 			}
 			if r.Debug {
-				debugPanic(w, request, recovered)
+				debugPanic(recorder, request, recovered)
 				return
 			}
-			serverError(w, request, fmt.Errorf("%v", recovered), false)
+			serverError(recorder, request, fmt.Errorf("%v", recovered), false)
 		}
 	}()
 	handler(w, request)
@@ -377,5 +378,18 @@ func (r *responseRecorder) Flush() {
 	}
 }
 
+// ReadFrom streams a reader through Write so status and headers stay tracked.
+func (r *responseRecorder) ReadFrom(reader io.Reader) (int64, error) {
+	if !r.wrote {
+		r.WriteHeader(http.StatusOK)
+	}
+	if source, ok := r.ResponseWriter.(io.ReaderFrom); ok {
+		return source.ReadFrom(reader)
+	}
+	return io.Copy(writerOnly{r}, reader)
+}
+
 // Unwrap exposes the underlying writer to http.ResponseController.
 func (r *responseRecorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
+
+type writerOnly struct{ io.Writer }

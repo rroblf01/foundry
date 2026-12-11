@@ -1,12 +1,17 @@
 package sessions
 
 import (
+	"bufio"
 	"context"
+	"errors"
 	"fmt"
+	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -298,5 +303,70 @@ func TestStreamingSessionMiddleware(t *testing.T) {
 	}
 	if cookie := sessionCookie(recorder); cookie == nil {
 		t.Fatal("streaming response did not set a session cookie")
+	}
+}
+
+type streamingCapabilityWriter struct {
+	http.ResponseWriter
+	hijacked bool
+	pushed   string
+	readFrom bool
+}
+
+func (w *streamingCapabilityWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	w.hijacked = true
+	return nil, nil, errors.New("hijack test")
+}
+
+func (w *streamingCapabilityWriter) Push(target string, _ *http.PushOptions) error {
+	w.pushed = target
+	return nil
+}
+
+func (w *streamingCapabilityWriter) ReadFrom(reader io.Reader) (int64, error) {
+	w.readFrom = true
+	return io.Copy(w.ResponseWriter, reader)
+}
+
+func TestStreamingSessionPreservesWriterCapabilities(t *testing.T) {
+	manager := NewCookieManager("super-secret")
+	handler := manager.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hijacker, ok := w.(http.Hijacker)
+		if !ok {
+			t.Error("Hijacker missing")
+		}
+		pusher, ok := w.(http.Pusher)
+		if !ok {
+			t.Error("Pusher missing")
+		}
+		readerFrom, ok := w.(io.ReaderFrom)
+		if !ok {
+			t.Error("ReaderFrom missing")
+		}
+		if hijacker != nil {
+			if _, _, err := hijacker.Hijack(); err == nil {
+				t.Error("Hijack did not forward")
+			}
+		}
+		if pusher != nil {
+			if err := pusher.Push("/app.js", nil); err != nil {
+				t.Error(err)
+			}
+		}
+		if readerFrom != nil {
+			if _, err := readerFrom.ReadFrom(strings.NewReader("body")); err != nil {
+				t.Error(err)
+			}
+		}
+	}))
+	writer := &streamingCapabilityWriter{ResponseWriter: httptest.NewRecorder()}
+	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	request.Header.Set("Accept", "text/event-stream")
+	handler.ServeHTTP(writer, request)
+	if !writer.hijacked || writer.pushed != "/app.js" || !writer.readFrom {
+		t.Fatalf("capabilities = hijack:%v push:%q readFrom:%v", writer.hijacked, writer.pushed, writer.readFrom)
+	}
+	if recorder, ok := writer.ResponseWriter.(*httptest.ResponseRecorder); ok && recorder.Body.String() != "body" {
+		t.Fatalf("body = %q", recorder.Body.String())
 	}
 }

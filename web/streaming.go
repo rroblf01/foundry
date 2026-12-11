@@ -23,5 +23,11 @@ func IsStreamingRequest(r *http.Request) bool {
 	if streaming, ok := r.Context().Value(streamingContextKey{}).(bool); ok && streaming {
 		return true
 	}
-	return strings.Contains(strings.ToLower(r.Header.Get("Accept")), "text/event-stream")
+	if strings.Contains(strings.ToLower(r.Header.Get("Accept")), "text/event-stream") {
+		return true
+	}
+	if r.Header.Get("Upgrade") != "" || strings.Contains(strings.ToLower(r.Header.Get("Connection")), "upgrade") {
+		return true
+	}
+	return false
 }
