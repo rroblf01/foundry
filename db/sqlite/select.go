@@ -2,9 +2,12 @@ package sqlite
 
 import (
 	"context"
+	"crypto/md5"
+	"encoding/hex"
 	"fmt"
 	"math"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -894,6 +897,7 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 		}
 		name := strings.ToUpper(fn.Name)
 		for position, index := range ordered {
+			start, end := frameBounds(window.Frame, position, len(ordered), len(window.OrderBy) > 0)
 			switch name {
 			case "ROW_NUMBER":
 				out[index] = int64(position + 1)
@@ -929,7 +933,7 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 					out[index] = nil
 					continue
 				}
-				value, err := e.eval(fn.Args[0], rows[ordered[0]])
+				value, err := e.eval(fn.Args[0], rows[ordered[start]])
 				if err != nil {
 					return nil, err
 				}
@@ -939,11 +943,7 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 					out[index] = nil
 					continue
 				}
-				target := len(ordered) - 1
-				if len(window.OrderBy) > 0 && (window.Frame == "" || strings.Contains(strings.ToUpper(window.Frame), "CURRENT ROW")) {
-					target = position
-				}
-				value, err := e.eval(fn.Args[0], rows[ordered[target]])
+				value, err := e.eval(fn.Args[0], rows[ordered[end]])
 				if err != nil {
 					return nil, err
 				}
@@ -959,12 +959,8 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 						nth = int(number)
 					}
 				}
-				target := nth - 1
-				if len(window.OrderBy) > 0 && (window.Frame == "" || strings.Contains(strings.ToUpper(window.Frame), "CURRENT ROW")) && target > position {
-					out[index] = nil
-					continue
-				}
-				if target < 0 || target >= len(ordered) {
+				target := start + nth - 1
+				if target < start || target > end {
 					out[index] = nil
 					continue
 				}
@@ -1030,14 +1026,10 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 				}
 				out[index] = value
 			case "SUM", "AVG", "MIN", "MAX", "COUNT":
-				end := len(ordered)
-				if len(window.OrderBy) > 0 && (window.Frame == "" || strings.Contains(strings.ToUpper(window.Frame), "CURRENT ROW")) {
-					end = position + 1
-				}
 				var sum float64
 				var count int64
 				var selected any
-				for i := 0; i < end; i++ {
+				for i := start; i <= end; i++ {
 					var value any
 					if len(fn.Args) == 1 {
 						if _, star := fn.Args[0].(query.Star); star {
@@ -1079,12 +1071,8 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 					out[index] = count
 				}
 			case "STDDEV", "STDDEV_POP", "STDDEV_SAMP", "VARIANCE", "VAR_POP", "VAR_SAMP":
-				end := len(ordered)
-				if len(window.OrderBy) > 0 && (window.Frame == "" || strings.Contains(strings.ToUpper(window.Frame), "CURRENT ROW")) {
-					end = position + 1
-				}
-				values := make([]float64, 0, end)
-				for i := 0; i < end; i++ {
+				values := make([]float64, 0, end-start+1)
+				for i := start; i <= end; i++ {
 					value, err := e.eval(fn.Args[0], rows[ordered[i]])
 					if err != nil {
 						return nil, err
@@ -1121,6 +1109,75 @@ func (e *selectEngine) compareOrderRows(orders []query.Order, left, right evalRo
 		}
 	}
 	return 0, nil
+}
+
+func frameBounds(frame string, position, length int, ordered bool) (int, int) {
+	if length == 0 {
+		return 0, -1
+	}
+	start, end := 0, length-1
+	if strings.TrimSpace(frame) == "" {
+		if ordered {
+			end = position
+		}
+		return clampFrame(start, end, length)
+	}
+	upper := strings.ToUpper(strings.TrimSpace(frame))
+	upper = strings.TrimSpace(strings.TrimPrefix(upper, "ROWS"))
+	upper = strings.TrimSpace(strings.TrimPrefix(upper, "RANGE"))
+	if strings.HasPrefix(upper, "BETWEEN") {
+		rest := strings.TrimSpace(strings.TrimPrefix(upper, "BETWEEN"))
+		parts := strings.SplitN(rest, " AND ", 2)
+		if len(parts) == 2 {
+			start = frameBound(parts[0], position, length)
+			end = frameBound(parts[1], position, length)
+			return clampFrame(start, end, length)
+		}
+	}
+	if upper != "" {
+		start = frameBound(upper, position, length)
+		end = position
+	}
+	return clampFrame(start, end, length)
+}
+
+func frameBound(bound string, position, length int) int {
+	switch strings.TrimSpace(bound) {
+	case "UNBOUNDED PRECEDING":
+		return 0
+	case "CURRENT ROW":
+		return position
+	case "UNBOUNDED FOLLOWING":
+		return length - 1
+	}
+	fields := strings.Fields(bound)
+	if len(fields) == 2 {
+		if count, err := strconv.Atoi(fields[0]); err == nil {
+			switch fields[1] {
+			case "PRECEDING":
+				return position - count
+			case "FOLLOWING":
+				return position + count
+			}
+		}
+	}
+	return position
+}
+
+func clampFrame(start, end, length int) (int, int) {
+	if length <= 0 {
+		return 0, -1
+	}
+	if start < 0 {
+		start = 0
+	}
+	if end >= length {
+		end = length - 1
+	}
+	if start > end {
+		start = end
+	}
+	return start, end
 }
 
 func truncatePart(value time.Time, part string) time.Time {
@@ -1371,6 +1428,123 @@ func (e *selectEngine) scalarFunc(fn query.Func, row evalRow) (any, error) {
 				return padString(text, int(length), pad, name == "LPAD"), nil
 			}
 		}
+	case "LEFT", "RIGHT":
+		if len(args) == 2 {
+			text, ok := args[0].(string)
+			count, countOK := numericValue(args[1])
+			if ok && countOK {
+				runes := []rune(text)
+				n := int(count)
+				if n < 0 {
+					n = 0
+				}
+				if n > len(runes) {
+					n = len(runes)
+				}
+				if name == "LEFT" {
+					return string(runes[:n]), nil
+				}
+				return string(runes[len(runes)-n:]), nil
+			}
+		}
+	case "REPEAT":
+		if len(args) == 2 {
+			text, ok := args[0].(string)
+			count, countOK := numericValue(args[1])
+			if ok && countOK {
+				n := int(count)
+				if n <= 0 {
+					return "", nil
+				}
+				return strings.Repeat(text, n), nil
+			}
+		}
+	case "STRPOS":
+		if len(args) == 2 {
+			text, ok1 := args[0].(string)
+			needle, ok2 := args[1].(string)
+			if ok1 && ok2 {
+				return int64(strings.Index(text, needle) + 1), nil
+			}
+		}
+	case "ASCII":
+		if len(args) == 1 {
+			if text, ok := args[0].(string); ok {
+				if text == "" {
+					return int64(0), nil
+				}
+				return int64([]rune(text)[0]), nil
+			}
+		}
+	case "CHR":
+		if len(args) == 1 {
+			if number, ok := numericValue(args[0]); ok {
+				return string(rune(int(number))), nil
+			}
+		}
+	case "CONCAT_WS":
+		if len(args) >= 1 {
+			separator, _ := args[0].(string)
+			parts := make([]string, 0, len(args)-1)
+			for _, arg := range args[1:] {
+				if arg != nil {
+					parts = append(parts, fmt.Sprint(arg))
+				}
+			}
+			return strings.Join(parts, separator), nil
+		}
+	case "SPLIT_PART":
+		if len(args) == 3 {
+			text, ok1 := args[0].(string)
+			separator, ok2 := args[1].(string)
+			index, ok3 := numericValue(args[2])
+			if ok1 && ok2 && ok3 {
+				if separator == "" {
+					if int(index) == 1 {
+						return text, nil
+					}
+					return "", nil
+				}
+				parts := strings.Split(text, separator)
+				position := int(index) - 1
+				if position < 0 || position >= len(parts) {
+					return "", nil
+				}
+				return parts[position], nil
+			}
+		}
+	case "TRANSLATE":
+		if len(args) == 3 {
+			text, ok1 := args[0].(string)
+			from, ok2 := args[1].(string)
+			to, ok3 := args[2].(string)
+			if ok1 && ok2 && ok3 {
+				return translateString(text, from, to), nil
+			}
+		}
+	case "MD5":
+		if len(args) == 1 {
+			if text, ok := args[0].(string); ok {
+				sum := md5.Sum([]byte(text))
+				return hex.EncodeToString(sum[:]), nil
+			}
+		}
+	case "DATE_PART":
+		if len(args) == 2 {
+			part, ok := args[0].(string)
+			if ok {
+				return extractPart(part, args[1])
+			}
+		}
+	case "DATE_TRUNC":
+		if len(args) == 2 {
+			part, ok := args[0].(string)
+			if ok {
+				if stamp, ok := timeValue(args[1]); ok {
+					return truncatePart(stamp, part), nil
+				}
+			}
+		}
 	}
 	return nil, fmt.Errorf("%w: function %s", ErrNotSupported, name)
 }
@@ -1389,6 +1563,28 @@ func initcap(value string) string {
 			start = false
 		} else {
 			builder.WriteRune(unicode.ToLower(r))
+		}
+	}
+	return builder.String()
+}
+
+func translateString(value, from, to string) string {
+	fromRunes := []rune(from)
+	toRunes := []rune(to)
+	replacements := make(map[rune]string, len(fromRunes))
+	for index, r := range fromRunes {
+		if index < len(toRunes) {
+			replacements[r] = string(toRunes[index])
+		} else {
+			replacements[r] = ""
+		}
+	}
+	var builder strings.Builder
+	for _, r := range value {
+		if replacement, ok := replacements[r]; ok {
+			builder.WriteString(replacement)
+		} else {
+			builder.WriteRune(r)
 		}
 	}
 	return builder.String()

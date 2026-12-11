@@ -303,3 +303,109 @@ func TestStatisticalAndExtractPostgres(t *testing.T) {
 		t.Fatalf("millisecond = %#v", rows[0]["millisecond"])
 	}
 }
+
+func TestAdditionalScalarAndFramesPostgres(t *testing.T) {
+	pool := integrationPool(t)
+	resetUsers(t, pool)
+	ctx := context.Background()
+	alice, err := CreateUser(ctx, "frame-alice", "frame-alice@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	alice.Age = ptr(10)
+	if err := Save(ctx, alice); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Objects[itUser]().Filter("ID", alice.ID).Update(ctx, "Created", time.Date(2026, 1, 10, 10, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+	bob, err := CreateUser(ctx, "frame-bob", "frame-bob@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bob.Age = ptr(20)
+	if err := Save(ctx, bob); err != nil {
+		t.Fatal(err)
+	}
+	carol, err := CreateUser(ctx, "frame-carol", "frame-carol@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	carol.Age = ptr(30)
+	if err := Save(ctx, carol); err != nil {
+		t.Fatal(err)
+	}
+
+	rows, err := Objects[itUser]().Filter("ID", alice.ID).AnnotateExpressions(ctx,
+		As(Func("LEFT", F("Name"), Cast(5, "INTEGER")), "left"),
+		As(Func("RIGHT", F("Name"), Cast(5, "INTEGER")), "right"),
+		As(Func("REPEAT", Cast("x", "TEXT"), Cast(3, "INTEGER")), "repeat"),
+		As(Func("STRPOS", F("Name"), Cast("-", "TEXT")), "pos"),
+		As(Func("CONCAT_WS", Cast("-", "TEXT"), F("Name"), Cast("z", "TEXT")), "ws"),
+		As(Func("SPLIT_PART", F("Name"), Cast("-", "TEXT"), Cast(2, "INTEGER")), "split"),
+		As(Func("TRANSLATE", Cast("abc", "TEXT"), Cast("abc", "TEXT"), Cast("xyz", "TEXT")), "translate"),
+		As(Func("ASCII", Cast("A", "TEXT")), "ascii"),
+		As(Func("CHR", Cast(65, "INTEGER")), "chr"),
+		As(Func("MD5", Cast("abc", "TEXT")), "md5"),
+		As(Func("DATE_PART", Cast("year", "TEXT"), F("Created")), "year"),
+		As(Func("DATE_TRUNC", Cast("quarter", "TEXT"), F("Created")), "quarter"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 {
+		t.Fatalf("scalar rows = %+v", rows)
+	}
+	row := rows[0]
+	if row["left"] != "frame" || row["right"] != "alice" || row["repeat"] != "xxx" {
+		t.Fatalf("string functions = %+v", row)
+	}
+	if numberValue(t, row["pos"]) != 6 || row["ws"] != "frame-alice-z" || row["split"] != "alice" {
+		t.Fatalf("search functions = %+v", row)
+	}
+	if row["translate"] != "xyz" || numberValue(t, row["ascii"]) != 65 || row["chr"] != "A" {
+		t.Fatalf("character functions = %+v", row)
+	}
+	if row["md5"] != "900150983cd24fb0d6963f7d28e17f72" {
+		t.Fatalf("md5 = %v", row["md5"])
+	}
+	if numberValue(t, row["year"]) != 2026 {
+		t.Fatalf("year = %v", row["year"])
+	}
+	quarter, ok := row["quarter"].(time.Time)
+	if !ok || quarter.Month() != time.January || quarter.Day() != 1 {
+		t.Fatalf("quarter = %#v", row["quarter"])
+	}
+
+	rows, err = Objects[itUser]().Filter("ID__in", []int64{alice.ID, bob.ID, carol.ID}).OrderBy("Name").AnnotateExpressions(ctx,
+		As(Cast(F("Age"), "INTEGER"), "age"),
+		As(WindowFunc("SUM", F("Age")).OrderByWindow("Name").WithFrame("ROWS BETWEEN 1 PRECEDING AND CURRENT ROW"), "rolling"),
+		As(FirstValue(F("Age")).OrderByWindow("Name").WithFrame("ROWS BETWEEN 1 PRECEDING AND CURRENT ROW"), "first"),
+		As(LastValue(F("Age")).OrderByWindow("Name").WithFrame("ROWS BETWEEN 1 PRECEDING AND CURRENT ROW"), "last"),
+		As(NthValue(F("Age"), 2).OrderByWindow("Name").WithFrame("ROWS BETWEEN 1 PRECEDING AND CURRENT ROW"), "nth"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 3 {
+		t.Fatalf("frame rows = %+v", rows)
+	}
+	wantRolling := []float64{10, 30, 50}
+	wantFirst := []float64{10, 10, 20}
+	wantNth := []any{nil, float64(20), float64(30)}
+	for index, row := range rows {
+		if numberValue(t, row["rolling"]) != wantRolling[index] || numberValue(t, row["first"]) != wantFirst[index] {
+			t.Errorf("frame row %d = %+v", index, row)
+		}
+		if numberValue(t, row["last"]) != float64((index+1)*10) {
+			t.Errorf("last row %d = %+v", index, row)
+		}
+		if wantNth[index] == nil {
+			if row["nth"] != nil {
+				t.Errorf("nth row %d = %#v", index, row["nth"])
+			}
+		} else if numberValue(t, row["nth"]) != wantNth[index].(float64) {
+			t.Errorf("nth row %d = %#v", index, row["nth"])
+		}
+	}
+}

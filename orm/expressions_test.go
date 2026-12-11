@@ -363,3 +363,77 @@ func TestExtractDatePartsSQLite(t *testing.T) {
 		t.Errorf("subsecond = %v / %v", first["millisecond"], first["microsecond"])
 	}
 }
+
+func TestAdditionalScalarFunctionsSQLite(t *testing.T) {
+	ctx, _ := exprFixture(t)
+	rows, err := Objects[exprPost]().OrderBy("ID").AnnotateExpressions(ctx,
+		As(Func("LEFT", F("Title"), 1), "left"),
+		As(Func("RIGHT", F("Title"), 1), "right"),
+		As(Func("REPEAT", "x", 3), "repeat"),
+		As(Func("STRPOS", F("Title"), "1"), "pos"),
+		As(Func("CONCAT_WS", "-", F("Title"), "z"), "ws"),
+		As(Func("SPLIT_PART", "a1-b2", "-", 2), "split"),
+		As(Func("TRANSLATE", "abc", "abc", "xyz"), "translate"),
+		As(Func("ASCII", "A"), "ascii"),
+		As(Func("CHR", 65), "chr"),
+		As(Func("MD5", "abc"), "md5"),
+		As(Func("DATE_PART", "year", F("Created")), "year"),
+		As(Func("DATE_TRUNC", "quarter", F("Created")), "quarter"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 3 {
+		t.Fatalf("rows = %+v", rows)
+	}
+	row := rows[0]
+	if row["left"] != "a" || row["right"] != "1" || row["repeat"] != "xxx" {
+		t.Fatalf("string functions = %+v", row)
+	}
+	if row["pos"] != int64(2) || row["ws"] != "a1-z" || row["split"] != "b2" {
+		t.Fatalf("search functions = %+v", row)
+	}
+	if row["translate"] != "xyz" || row["ascii"] != int64(65) || row["chr"] != "A" {
+		t.Fatalf("character functions = %+v", row)
+	}
+	if row["md5"] != "900150983cd24fb0d6963f7d28e17f72" {
+		t.Fatalf("md5 = %v", row["md5"])
+	}
+	if row["year"] != int64(2026) {
+		t.Fatalf("year = %v", row["year"])
+	}
+	quarter, ok := row["quarter"].(time.Time)
+	if !ok || quarter.Month() != time.January || quarter.Day() != 1 {
+		t.Fatalf("quarter = %#v", row["quarter"])
+	}
+}
+
+func TestWindowFramesSQLite(t *testing.T) {
+	ctx, _ := exprFixture(t)
+	rows, err := Objects[exprPost]().AnnotateExpressions(ctx,
+		As(Func("ABS", F("Views")), "views"),
+		As(WindowFunc("SUM", F("Views")).OrderByWindow("Views").WithFrame("ROWS BETWEEN 1 PRECEDING AND CURRENT ROW"), "rolling"),
+		As(FirstValue(F("Views")).OrderByWindow("Views").WithFrame("ROWS BETWEEN 1 PRECEDING AND CURRENT ROW"), "first"),
+		As(LastValue(F("Views")).OrderByWindow("Views").WithFrame("ROWS BETWEEN 1 PRECEDING AND CURRENT ROW"), "last"),
+		As(NthValue(F("Views"), 2).OrderByWindow("Views").WithFrame("ROWS BETWEEN 1 PRECEDING AND CURRENT ROW"), "nth"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byViews := make(map[int64]map[string]any)
+	for _, row := range rows {
+		byViews[int64(row["views"].(float64))] = row
+	}
+	wantRolling := map[int64]float64{5: 5, 10: 15, 20: 30}
+	wantFirst := map[int64]int64{5: 5, 10: 5, 20: 10}
+	wantNth := map[int64]any{5: nil, 10: int64(10), 20: int64(20)}
+	for views, want := range wantRolling {
+		row := byViews[views]
+		if row["rolling"] != want || row["first"] != wantFirst[views] || row["last"] != views {
+			t.Errorf("frame views=%d = %+v", views, row)
+		}
+		if row["nth"] != wantNth[views] {
+			t.Errorf("nth views=%d = %#v", views, row["nth"])
+		}
+	}
+}
