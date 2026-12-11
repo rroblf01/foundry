@@ -53,6 +53,16 @@ func qualify(expr query.Expr, table string) query.Expr {
 		return query.Func{Name: e.Name, Args: qualifyAll(e.Args, table), Distinct: e.Distinct}
 	case query.InSubquery:
 		return query.InSubquery{Expr: qualify(e.Expr, table), Query: e.Query, Not: e.Not}
+	case query.ScalarSubquery:
+		return e
+	case query.Case:
+		result := query.Case{Else: qualify(e.Else, table)}
+		for _, when := range e.Whens {
+			result.Whens = append(result.Whens, query.CaseWhen{
+				When: qualify(when.When, table), Then: qualify(when.Then, table),
+			})
+		}
+		return result
 	default:
 		return expr
 	}

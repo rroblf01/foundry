@@ -399,6 +399,9 @@ func (c *compiler) identList(b *strings.Builder, names []string) {
 
 func (c *compiler) expr(b *strings.Builder, expr Expr) error {
 	switch e := expr.(type) {
+	case OuterColumn:
+		b.WriteString(c.quote(e.Name))
+		return nil
 	case Column:
 		if e.Table != "" {
 			b.WriteString(c.quote(e.Table))
@@ -572,6 +575,33 @@ func (c *compiler) expr(b *strings.Builder, expr Expr) error {
 		b.WriteString(" AS ")
 		b.WriteString(e.Type)
 		b.WriteString(")")
+		return nil
+	case ScalarSubquery:
+		b.WriteString("(")
+		if err := c.selectStmt(b, e.Query); err != nil {
+			return err
+		}
+		b.WriteString(")")
+		return nil
+	case Case:
+		b.WriteString("CASE")
+		for _, when := range e.Whens {
+			b.WriteString(" WHEN ")
+			if err := c.expr(b, when.When); err != nil {
+				return err
+			}
+			b.WriteString(" THEN ")
+			if err := c.expr(b, when.Then); err != nil {
+				return err
+			}
+		}
+		if e.Else != nil {
+			b.WriteString(" ELSE ")
+			if err := c.expr(b, e.Else); err != nil {
+				return err
+			}
+		}
+		b.WriteString(" END")
 		return nil
 	case InSubquery:
 		b.WriteString("(")

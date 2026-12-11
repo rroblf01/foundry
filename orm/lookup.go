@@ -312,6 +312,8 @@ func valueExpr(meta *ModelMeta, value any) (query.Expr, error) {
 		return meta.Column(typed.Name)
 	case *FExpr:
 		return typed.build(meta)
+	case Expr:
+		return typed.buildExpr(meta)
 	}
 	return query.Value{V: value}, nil
 }
@@ -332,6 +334,8 @@ func (m *ModelMeta) lookupValue(field *Field, value any) (query.Expr, error) {
 		return column, nil
 	case *FExpr:
 		return typed.build(m)
+	case Expr:
+		return typed.buildExpr(m)
 	}
 	normalized, err := normalizeValue(field, value)
 	if err != nil {
@@ -407,6 +411,13 @@ func (m *ModelMeta) foreignKeyCondition(field *Field, rest []string, value any) 
 		return nil, err
 	}
 	if len(rest) == 0 {
+		if expression, ok := value.(Expr); ok {
+			right, err := expression.buildExpr(m)
+			if err != nil {
+				return nil, err
+			}
+			return query.Cmp{Op: "=", Left: column, Right: right}, nil
+		}
 		id, err := relationID(value)
 		if err != nil {
 			return nil, err

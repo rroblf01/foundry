@@ -188,6 +188,11 @@ func (*RenameColumn) statementNode() {}
 func (*AlterColumn) statementNode()  {}
 func (*DropColumn) statementNode()   {}
 
+// OuterColumn is a correlated reference resolved when a subquery is built.
+type OuterColumn struct {
+	Name string
+}
+
 // Column references a column, optionally qualified with a table or alias.
 type Column struct {
 	Table string
@@ -295,23 +300,43 @@ type InSubquery struct {
 	Not   bool
 }
 
-func (Column) exprNode()     {}
-func (Value) exprNode()      {}
-func (Raw) exprNode()        {}
-func (Star) exprNode()       {}
-func (Func) exprNode()       {}
-func (Bin) exprNode()        {}
-func (Not) exprNode()        {}
-func (And) exprNode()        {}
-func (Or) exprNode()         {}
-func (Cmp) exprNode()        {}
-func (IsNull) exprNode()     {}
-func (In) exprNode()         {}
-func (Between) exprNode()    {}
-func (Like) exprNode()       {}
-func (Extract) exprNode()    {}
-func (Cast) exprNode()       {}
-func (InSubquery) exprNode() {}
+// ScalarSubquery projects one value from a subquery.
+type ScalarSubquery struct {
+	Query *Select
+}
+
+// CaseWhen is one WHEN/THEN pair.
+type CaseWhen struct {
+	When Expr
+	Then Expr
+}
+
+// Case is a CASE expression.
+type Case struct {
+	Whens []CaseWhen
+	Else  Expr
+}
+
+func (OuterColumn) exprNode()    {}
+func (Column) exprNode()         {}
+func (Value) exprNode()          {}
+func (Raw) exprNode()            {}
+func (Star) exprNode()           {}
+func (Func) exprNode()           {}
+func (Bin) exprNode()            {}
+func (Not) exprNode()            {}
+func (And) exprNode()            {}
+func (Or) exprNode()             {}
+func (Cmp) exprNode()            {}
+func (IsNull) exprNode()         {}
+func (In) exprNode()             {}
+func (Between) exprNode()        {}
+func (Like) exprNode()           {}
+func (Extract) exprNode()        {}
+func (Cast) exprNode()           {}
+func (InSubquery) exprNode()     {}
+func (ScalarSubquery) exprNode() {}
+func (Case) exprNode()           {}
 
 // Executor is implemented by backends that run the IR directly instead of
 // compiling it to SQL text. The SQLite engine uses this so that subqueries,

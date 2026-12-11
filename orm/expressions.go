@@ -1,0 +1,322 @@
+package orm
+
+import (
+	"context"
+
+	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/internal/query"
+)
+
+// Expr is a scalar SQL expression usable in filters and annotations.
+type Expr interface {
+	buildExpr(meta *ModelMeta) (query.Expr, error)
+}
+
+// OuterRef references a column from the outer query inside a Subquery. The
+// name is a database column name, not a Go field name.
+type OuterRef struct{ Column string }
+
+func (o OuterRef) buildExpr(*ModelMeta) (query.Expr, error) {
+	if o.Column == "" {
+		return nil, errs.ImproperlyConfigured("foundry: OuterRef needs a column")
+	}
+	return query.OuterColumn{Name: o.Column}, nil
+}
+
+// Subquery projects one field from another queryset. It is a scalar subquery
+// and must return at most one row.
+type Subquery[T any] struct {
+	Query *QuerySet[T]
+	Field string
+}
+
+func (s Subquery[T]) buildExpr(outer *ModelMeta) (query.Expr, error) {
+	if s.Query == nil || s.Query.meta == nil {
+		return nil, errs.ImproperlyConfigured("foundry: Subquery needs a queryset")
+	}
+	if s.Query.err != nil {
+		return nil, s.Query.err
+	}
+	fieldName := s.Field
+	if fieldName == "" {
+		if len(s.Query.meta.PK) != 1 {
+			return nil, errs.ImproperlyConfigured("foundry: Subquery needs an explicit field for a composite key")
+		}
+		fieldName = s.Query.meta.PK[0].GoName
+	}
+	field := s.Query.meta.FieldFor(fieldName)
+	if field == nil {
+		return nil, errs.ImproperlyConfigured("foundry: %s has no field %q", s.Query.meta.GoType.Name(), fieldName)
+	}
+	statement := s.Query.selectStatement([]*Field{field})
+	if statement.Limit == nil {
+		limit := int64(1)
+		statement.Limit = &limit
+	}
+	statement.Distinct = false
+	statement.Where = bindOuter(statement.Where, outer.Table)
+	return query.ScalarSubquery{Query: statement}, nil
+}
+
+// WhenClause is one CASE WHEN condition.
+type WhenClause struct {
+	Condition *QExpr
+	Then      any
+}
+
+// When builds a CASE WHEN condition.
+func When(condition *QExpr, then any) WhenClause {
+	return WhenClause{Condition: condition, Then: then}
+}
+
+// CaseExpr is a CASE expression.
+type CaseExpr struct {
+	Whens []WhenClause
+	Else  any
+}
+
+// Case builds a CASE expression.
+func Case(whens ...WhenClause) CaseExpr {
+	return CaseExpr{Whens: whens}
+}
+
+// Otherwise sets the ELSE value.
+func (c CaseExpr) Otherwise(value any) CaseExpr {
+	c.Else = value
+	return c
+}
+
+func (c CaseExpr) buildExpr(meta *ModelMeta) (query.Expr, error) {
+	if len(c.Whens) == 0 {
+		return nil, errs.ImproperlyConfigured("foundry: Case needs at least one When")
+	}
+	result := query.Case{}
+	for _, when := range c.Whens {
+		if when.Condition == nil {
+			return nil, errs.ImproperlyConfigured("foundry: When needs a condition")
+		}
+		condition, err := when.Condition.build(meta)
+		if err != nil {
+			return nil, err
+		}
+		then, err := expressionValue(meta, when.Then)
+		if err != nil {
+			return nil, err
+		}
+		result.Whens = append(result.Whens, query.CaseWhen{When: condition, Then: then})
+	}
+	if c.Else != nil {
+		value, err := expressionValue(meta, c.Else)
+		if err != nil {
+			return nil, err
+		}
+		result.Else = value
+	}
+	return result, nil
+}
+
+// CastExpr converts a value to a SQL type.
+type CastExpr struct {
+	Value any
+	Type  string
+}
+
+// Cast builds a CAST expression.
+func Cast(value any, sqlType string) CastExpr { return CastExpr{Value: value, Type: sqlType} }
+
+func (c CastExpr) buildExpr(meta *ModelMeta) (query.Expr, error) {
+	if c.Type == "" {
+		return nil, errs.ImproperlyConfigured("foundry: Cast needs a SQL type")
+	}
+	value, err := expressionValue(meta, c.Value)
+	if err != nil {
+		return nil, err
+	}
+	return query.Cast{Expr: value, Type: c.Type}, nil
+}
+
+// CoalesceExpr returns the first non-NULL value.
+type CoalesceExpr struct{ Values []any }
+
+// Coalesce builds COALESCE(values...).
+func Coalesce(values ...any) CoalesceExpr { return CoalesceExpr{Values: values} }
+
+func (c CoalesceExpr) buildExpr(meta *ModelMeta) (query.Expr, error) {
+	if len(c.Values) == 0 {
+		return nil, errs.ImproperlyConfigured("foundry: Coalesce needs at least one value")
+	}
+	args := make([]query.Expr, 0, len(c.Values))
+	for _, value := range c.Values {
+		expr, err := expressionValue(meta, value)
+		if err != nil {
+			return nil, err
+		}
+		args = append(args, expr)
+	}
+	return query.Func{Name: "COALESCE", Args: args}, nil
+}
+
+// FuncExpr is a general SQL function call.
+type FuncExpr struct {
+	Name string
+	Args []any
+}
+
+// Func builds a function call.
+func Func(name string, args ...any) FuncExpr { return FuncExpr{Name: name, Args: args} }
+
+func (f FuncExpr) buildExpr(meta *ModelMeta) (query.Expr, error) {
+	if f.Name == "" {
+		return nil, errs.ImproperlyConfigured("foundry: Func needs a name")
+	}
+	args := make([]query.Expr, 0, len(f.Args))
+	for _, value := range f.Args {
+		expr, err := expressionValue(meta, value)
+		if err != nil {
+			return nil, err
+		}
+		args = append(args, expr)
+	}
+	return query.Func{Name: f.Name, Args: args}, nil
+}
+
+// NamedExpr is an expression with a result alias.
+type NamedExpr struct {
+	Expression Expr
+	Alias      string
+}
+
+// As names an expression.
+func As(expression Expr, alias string) NamedExpr {
+	return NamedExpr{Expression: expression, Alias: alias}
+}
+
+// AnnotateExpressions projects scalar expressions, optionally grouped by the
+// fields selected with GroupBy.
+func (qs *QuerySet[T]) AnnotateExpressions(ctx context.Context, expressions ...NamedExpr) ([]map[string]any, error) {
+	if qs.err != nil {
+		return nil, qs.err
+	}
+	if len(expressions) == 0 {
+		return nil, errs.ImproperlyConfigured("foundry: AnnotateExpressions needs at least one expression")
+	}
+	connection, err := database(ctx, qs.alias)
+	if err != nil {
+		return nil, err
+	}
+	columns := make([]query.SelectColumn, 0, len(qs.groupBy)+len(expressions))
+	keys := make([]string, 0, len(qs.groupBy)+len(expressions))
+	groupExprs := make([]query.Expr, 0, len(qs.groupBy))
+	for _, field := range qs.groupBy {
+		columns = append(columns, query.SelectColumn{
+			Expr: query.Column{Table: qs.meta.Table, Name: field.Column}, Alias: field.Column,
+		})
+		keys = append(keys, field.Column)
+		groupExprs = append(groupExprs, query.Column{Table: qs.meta.Table, Name: field.Column})
+	}
+	for _, expression := range expressions {
+		if expression.Expression == nil || expression.Alias == "" {
+			return nil, errs.ImproperlyConfigured("foundry: annotated expression needs a value and alias")
+		}
+		built, err := expression.Expression.buildExpr(qs.meta)
+		if err != nil {
+			return nil, err
+		}
+		columns = append(columns, query.SelectColumn{Expr: qualify(built, qs.meta.Table), Alias: expression.Alias})
+		keys = append(keys, expression.Alias)
+	}
+	statement := qs.selectStatement(nil)
+	statement.Columns = columns
+	statement.GroupBy = groupExprs
+	statement.OrderBy = nil
+	if len(groupExprs) == 0 {
+		statement.Limit = nil
+		statement.Offset = 0
+	} else {
+		statement.Limit = qs.limit
+		statement.Offset = qs.offset
+	}
+	statement.Distinct = false
+	rows, err := runSelect(ctx, connection, statement)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []map[string]any
+	for rows.Next() {
+		values := make([]any, len(keys))
+		destinations := make([]any, len(keys))
+		for i := range values {
+			destinations[i] = &values[i]
+		}
+		if err := rows.Scan(destinations...); err != nil {
+			return nil, err
+		}
+		record := make(map[string]any, len(keys))
+		for i, key := range keys {
+			record[key] = values[i]
+		}
+		out = append(out, record)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if out == nil {
+		return []map[string]any{}, nil
+	}
+	return out, nil
+}
+
+func bindOuter(expr query.Expr, table string) query.Expr {
+	switch e := expr.(type) {
+	case query.OuterColumn:
+		return query.Column{Table: table, Name: e.Name}
+	case query.And:
+		return query.And{Exprs: bindOuterAll(e.Exprs, table)}
+	case query.Or:
+		return query.Or{Exprs: bindOuterAll(e.Exprs, table)}
+	case query.Not:
+		return query.Not{Expr: bindOuter(e.Expr, table)}
+	case query.Cmp:
+		return query.Cmp{Op: e.Op, Left: bindOuter(e.Left, table), Right: bindOuter(e.Right, table)}
+	case query.Bin:
+		return query.Bin{Op: e.Op, Left: bindOuter(e.Left, table), Right: bindOuter(e.Right, table)}
+	case query.IsNull:
+		return query.IsNull{Expr: bindOuter(e.Expr, table), Not: e.Not}
+	case query.In:
+		return query.In{Expr: bindOuter(e.Expr, table), Values: bindOuterAll(e.Values, table), Not: e.Not}
+	case query.Between:
+		return query.Between{Expr: bindOuter(e.Expr, table), Low: bindOuter(e.Low, table), High: bindOuter(e.High, table), Not: e.Not}
+	case query.Like:
+		return query.Like{Expr: bindOuter(e.Expr, table), Pattern: bindOuter(e.Pattern, table), Not: e.Not, Insensitive: e.Insensitive, Escape: e.Escape}
+	case query.Extract:
+		return query.Extract{Part: e.Part, Expr: bindOuter(e.Expr, table)}
+	case query.Cast:
+		return query.Cast{Expr: bindOuter(e.Expr, table), Type: e.Type}
+	case query.Func:
+		return query.Func{Name: e.Name, Args: bindOuterAll(e.Args, table), Distinct: e.Distinct}
+	case query.Case:
+		result := query.Case{Else: bindOuter(e.Else, table)}
+		for _, when := range e.Whens {
+			result.Whens = append(result.Whens, query.CaseWhen{When: bindOuter(when.When, table), Then: bindOuter(when.Then, table)})
+		}
+		return result
+	default:
+		return expr
+	}
+}
+
+func bindOuterAll(exprs []query.Expr, table string) []query.Expr {
+	out := make([]query.Expr, len(exprs))
+	for i, expr := range exprs {
+		out[i] = bindOuter(expr, table)
+	}
+	return out
+}
+
+func expressionValue(meta *ModelMeta, value any) (query.Expr, error) {
+	if expression, ok := value.(Expr); ok {
+		return expression.buildExpr(meta)
+	}
+	return valueExpr(meta, value)
+}

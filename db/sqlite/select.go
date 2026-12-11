@@ -116,6 +116,7 @@ type selectEngine struct {
 	db    *DB
 	ctx   context.Context
 	depth int
+	outer []evalRow
 }
 
 type selectEntry struct {
@@ -546,11 +547,30 @@ func (e *selectEngine) eval(expr query.Expr, row evalRow) (any, error) {
 	switch typed := expr.(type) {
 	case nil:
 		return nil, nil
-	case query.Column:
-		if typed.Table != "" {
-			return row.get(typed.Table + "." + typed.Name), nil
+	case query.OuterColumn:
+		for i := len(e.outer) - 1; i >= 0; i-- {
+			if e.outer[i].has(typed.Name) {
+				return e.outer[i].get(typed.Name), nil
+			}
 		}
-		return row.get(typed.Name), nil
+		return nil, nil
+	case query.Column:
+		key := typed.Name
+		if typed.Table != "" {
+			key = typed.Table + "." + typed.Name
+		}
+		if row.has(key) {
+			return row.get(key), nil
+		}
+		for i := len(e.outer) - 1; i >= 0; i-- {
+			if e.outer[i].has(key) {
+				return e.outer[i].get(key), nil
+			}
+			if typed.Table != "" && e.outer[i].has(typed.Name) {
+				return e.outer[i].get(typed.Name), nil
+			}
+		}
+		return nil, nil
 	case query.Value:
 		return typed.V, nil
 	case query.Star:
@@ -712,6 +732,34 @@ func (e *selectEngine) eval(expr query.Expr, row evalRow) (any, error) {
 		return castValue(typed.Type, value), nil
 	case query.Func:
 		return e.scalarFunc(typed, row)
+	case query.Case:
+		for _, when := range typed.Whens {
+			ok, err := e.evalBool(when.When, row)
+			if err != nil {
+				return nil, err
+			}
+			if ok {
+				return e.eval(when.Then, row)
+			}
+		}
+		if typed.Else != nil {
+			return e.eval(typed.Else, row)
+		}
+		return nil, nil
+	case query.ScalarSubquery:
+		if typed.Query == nil {
+			return nil, fmt.Errorf("%w: empty scalar subquery", ErrNotSupported)
+		}
+		e.outer = append(e.outer, row)
+		data, _, err := e.run(typed.Query)
+		e.outer = e.outer[:len(e.outer)-1]
+		if err != nil {
+			return nil, err
+		}
+		if len(data) == 0 || len(data[0]) == 0 {
+			return nil, nil
+		}
+		return data[0][0], nil
 	}
 	return nil, fmt.Errorf("%w: expression %T", ErrNotSupported, expr)
 }
