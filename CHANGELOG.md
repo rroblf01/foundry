@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add a production `serve` command with TLS certificate/key flags, TLS 1.2
+  minimum, configurable timeouts, graceful shutdown and static-file serving
+  independent of debug mode.
 - Add CLDR plural-category metadata with per-locale rules and gettext ordering,
   and expand localized date/time/number format data to 50 locales, including
   Lithuanian, Latvian, Slovenian, Irish, Welsh, Breton, Maltese, Icelandic,

@@ -36,6 +36,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Email: message encoding, attachments, Reply-To/Message-ID headers, console/SMTP/locmem backends, async queue delivery, SMTP connection reuse, fail-silently and locale-aware templated sending
 - [x] Cache: in-memory, file, database, memcached and redis backends with expiration, incr/decr and bulk APIs
 - [x] Response cache middleware/`PageCache` and cache-backed session store
+- [x] Production `serve` command with TLS, graceful shutdown, timeouts and static files
 - [x] Middleware hooks: request short-circuit, response mutation, exception handling, process_view, template-response and streaming/SSE/upgrade-aware hooks with Flusher/Hijacker/Pusher/ReaderFrom
 - [x] Security middleware: HSTS, SSL redirect, nosniff, frame/referrer/CSP headers
 - [x] i18n: auto-loaded PO/MO catalogs, CLDR plural categories, 50-locale format data, template trans tags/filters, locale middleware, translation helpers, makemessages and compilemessages
