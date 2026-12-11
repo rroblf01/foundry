@@ -12,9 +12,9 @@
   minimum, configurable timeouts, graceful shutdown and static-file serving
   independent of debug mode.
 - Add CLDR plural-category metadata with per-locale rules and gettext ordering,
-  and expand localized date/time/number format data to 74 locales, including
-  Amharic, Azerbaijani, Kazakh, Kyrgyz, Uzbek, Nepali, Sinhala, Khmer, Lao,
-  Burmese, Georgian and Armenian alongside the earlier locale additions.
+  and expand localized date/time/number format data to 84 locales, including
+  Somali, Yoruba, Igbo, Hausa, Zulu, Xhosa, Southern Sotho, Tswana, Chichewa
+  and Kinyarwanda alongside the earlier locale additions.
 - Complete streaming middleware coverage: preserve `http.Hijacker`,
   `http.Pusher` and `io.ReaderFrom` through router/session wrappers, and treat
   protocol upgrades as streaming.
