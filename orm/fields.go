@@ -32,6 +32,9 @@ const (
 	DateField                 = "DateField"
 	DateTimeField             = "DateTimeField"
 	TimeField                 = "TimeField"
+	DurationField             = "DurationField"
+	GenericIPAddressField     = "GenericIPAddressField"
+	IPAddressField            = "IPAddressField"
 	UUIDField                 = "UUIDField"
 	JSONField                 = "JSONField"
 	BinaryField               = "BinaryField"
@@ -192,6 +195,12 @@ func sqlTypeFor(opts fieldOptions) (string, error) {
 		return "timestamp with time zone", nil
 	case TimeField:
 		return "time", nil
+	case DurationField:
+		return "bigint", nil
+	case GenericIPAddressField:
+		return "varchar(39)", nil
+	case IPAddressField:
+		return "varchar(15)", nil
 	case UUIDField:
 		return "uuid", nil
 	case JSONField:
@@ -216,7 +225,8 @@ func validateGoType(opts fieldOptions, t reflect.Type) error {
 	switch opts.typ {
 	case ForeignKey, OneToOne, ManyToMany:
 		return nil
-	case CharField, TextField, SlugField, EmailField, URLField, UUIDField, FileField, ImageField:
+	case CharField, TextField, SlugField, EmailField, URLField, UUIDField, FileField, ImageField,
+		GenericIPAddressField, IPAddressField:
 		if base.Kind() != reflect.String {
 			return fmt.Errorf("%s needs a string field, got %s", opts.typ, t)
 		}
@@ -245,6 +255,10 @@ func validateGoType(opts fieldOptions, t reflect.Type) error {
 	case DateField, DateTimeField, TimeField:
 		if base != reflect.TypeOf(time.Time{}) {
 			return fmt.Errorf("%s needs a time.Time field, got %s", opts.typ, t)
+		}
+	case DurationField:
+		if base != reflect.TypeOf(time.Duration(0)) {
+			return fmt.Errorf("DurationField needs a time.Duration field, got %s", t)
 		}
 	case BinaryField:
 		if base.Kind() != reflect.Slice || base.Elem().Kind() != reflect.Uint8 {

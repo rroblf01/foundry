@@ -323,3 +323,57 @@ func TestIntegrationORMTransactionParticipation(t *testing.T) {
 }
 
 var _ db.DB = (*postgres.Pool)(nil)
+
+func TestIntegrationSelectForUpdatePostgres(t *testing.T) {
+	pool := integrationPool(t)
+	resetUsers(t, pool)
+	ctx := context.Background()
+	user, err := CreateUser(ctx, "locked", "locked@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tx1, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx1.Rollback(context.Background())
+	ctx1 := WithTx(ctx, tx1)
+	locked, err := Objects[itUser]().SelectForUpdate().Get(ctx1, "ID", user.ID)
+	if err != nil || locked.Name != "locked" {
+		t.Fatalf("lock = %+v, %v", locked, err)
+	}
+
+	tx2, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx2.Rollback(context.Background())
+	ctx2 := WithTx(ctx, tx2)
+	lockCtx, cancel := context.WithTimeout(ctx2, 2*time.Second)
+	defer cancel()
+	if _, err := Objects[itUser]().SelectForUpdateNowait().Get(lockCtx, "ID", user.ID); err == nil {
+		t.Fatal("NOWAIT acquired a row locked by another transaction")
+	}
+
+	tx3, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx3.Rollback(context.Background())
+	skipCtx := WithTx(ctx, tx3)
+	items, err := Objects[itUser]().SelectForUpdateSkipLocked().All(skipCtx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 0 {
+		t.Fatalf("SKIP LOCKED returned locked rows: %+v", items)
+	}
+}
+
+func CreateUser(ctx context.Context, name, email string) (*itUser, error) {
+	user := &itUser{Name: name, Email: email, Bio: "locked"}
+	if err := Create(ctx, user); err != nil {
+		return nil, err
+	}
+	return user, nil
+}

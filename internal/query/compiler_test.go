@@ -232,3 +232,33 @@ func (noReturningDialect) SupportsReturning() bool  { return false }
 func (noReturningDialect) LikeOperator(bool) string { return "LIKE" }
 
 var _ db.Dialect = questionDialect{}
+
+type postgresDialect struct{ questionDialect }
+
+func (postgresDialect) Name() string { return "postgres" }
+
+func TestSelectForUpdate(t *testing.T) {
+	statement := &Select{From: Table{Name: "users"}, ForUpdate: true}
+	sql, _, err := Compile(postgresDialect{}, statement)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sql != `SELECT * FROM "users" FOR UPDATE` {
+		t.Fatalf("sql = %q", sql)
+	}
+	statement.ForUpdateNoWait = true
+	sql, _, _ = Compile(postgresDialect{}, statement)
+	if !strings.HasSuffix(sql, " FOR UPDATE NOWAIT") {
+		t.Fatalf("nowait sql = %q", sql)
+	}
+	statement.ForUpdateNoWait = false
+	statement.ForUpdateSkip = true
+	sql, _, _ = Compile(postgresDialect{}, statement)
+	if !strings.HasSuffix(sql, " FOR UPDATE SKIP LOCKED") {
+		t.Fatalf("skip locked sql = %q", sql)
+	}
+	sql, _, _ = Compile(questionDialect{}, statement)
+	if strings.Contains(sql, "FOR UPDATE") {
+		t.Fatalf("sqlite sql = %q", sql)
+	}
+}

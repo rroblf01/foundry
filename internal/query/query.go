@@ -58,16 +58,19 @@ type Join struct {
 
 // Select reads rows.
 type Select struct {
-	Distinct bool
-	Columns  []SelectColumn
-	From     Table
-	Joins    []Join
-	Where    Expr
-	GroupBy  []Expr
-	Having   Expr
-	OrderBy  []Order
-	Limit    *int64 // nil means no limit
-	Offset   int64
+	Distinct        bool
+	Columns         []SelectColumn
+	From            Table
+	Joins           []Join
+	Where           Expr
+	GroupBy         []Expr
+	Having          Expr
+	OrderBy         []Order
+	Limit           *int64 // nil means no limit
+	Offset          int64
+	ForUpdate       bool
+	ForUpdateNoWait bool
+	ForUpdateSkip   bool
 }
 
 // Assignment sets a column in an UPDATE.

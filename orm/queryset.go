@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"reflect"
+	"sort"
 	"strings"
+	"time"
 
 	"github.com/rroblf01/foundry/errs"
 	"github.com/rroblf01/foundry/internal/query"
@@ -25,9 +27,12 @@ type QuerySet[T any] struct {
 	alias       string
 	err         error
 
-	selectRelated []string
-	prefetchNames []string
-	groupBy       []*Field
+	selectRelated   []string
+	prefetchNames   []string
+	groupBy         []*Field
+	forUpdate       bool
+	forUpdateNoWait bool
+	forUpdateSkip   bool
 }
 
 // Objects returns the base queryset for a model.
@@ -188,6 +193,61 @@ func (qs *QuerySet[T]) Only(names ...string) *QuerySet[T] {
 func (qs *QuerySet[T]) SelectRelated(names ...string) *QuerySet[T] {
 	next := qs.Clone()
 	next.selectRelated = append(next.selectRelated, names...)
+	return next
+}
+
+// SelectForUpdate locks the selected rows with FOR UPDATE on PostgreSQL.
+// SQLite has no row locks and treats it as a no-op.
+func (qs *QuerySet[T]) SelectForUpdate() *QuerySet[T] {
+	next := qs.Clone()
+	next.forUpdate = true
+	return next
+}
+
+// SelectForUpdateNowait adds NOWAIT to FOR UPDATE.
+func (qs *QuerySet[T]) SelectForUpdateNowait() *QuerySet[T] {
+	next := qs.SelectForUpdate()
+	next.forUpdateNoWait = true
+	return next
+}
+
+// SelectForUpdateSkipLocked adds SKIP LOCKED to FOR UPDATE.
+func (qs *QuerySet[T]) SelectForUpdateSkipLocked() *QuerySet[T] {
+	next := qs.SelectForUpdate()
+	next.forUpdateSkip = true
+	return next
+}
+
+// Defer removes fields from the SELECT list. The primary key is always kept.
+func (qs *QuerySet[T]) Defer(names ...string) *QuerySet[T] {
+	next := qs.Clone()
+	if next.err != nil {
+		return next
+	}
+	excluded := make(map[string]bool, len(names))
+	for _, name := range names {
+		field := next.meta.FieldFor(name)
+		if field == nil {
+			next.err = errs.ImproperlyConfigured("foundry: %s has no field %q", next.meta.GoType.Name(), name)
+			return next
+		}
+		excluded[field.GoName] = true
+	}
+	base := next.only
+	if len(base) == 0 {
+		base = next.meta.Fields
+	}
+	fields := make([]*Field, 0, len(base))
+	for _, field := range base {
+		if excluded[field.GoName] && !field.PrimaryKey {
+			continue
+		}
+		fields = append(fields, field)
+	}
+	if len(fields) == 0 {
+		fields = append(fields, next.meta.Fields[0])
+	}
+	next.only = fields
 	return next
 }
 
@@ -513,12 +573,15 @@ func (qs *QuerySet[T]) Create(ctx context.Context, model *T) error {
 
 func (qs *QuerySet[T]) selectStatement(fields []*Field) *query.Select {
 	statement := &query.Select{
-		Distinct: qs.distinct,
-		From:     query.Table{Name: qs.meta.Table},
-		Where:    andAll(qs.conditions),
-		OrderBy:  qs.effectiveOrder(),
-		Limit:    qs.limit,
-		Offset:   qs.offset,
+		Distinct:        qs.distinct,
+		From:            query.Table{Name: qs.meta.Table},
+		Where:           andAll(qs.conditions),
+		OrderBy:         qs.effectiveOrder(),
+		Limit:           qs.limit,
+		Offset:          qs.offset,
+		ForUpdate:       qs.forUpdate,
+		ForUpdateNoWait: qs.forUpdateNoWait,
+		ForUpdateSkip:   qs.forUpdateSkip,
 	}
 	for _, field := range fields {
 		statement.Columns = append(statement.Columns, query.SelectColumn{
@@ -600,4 +663,103 @@ func andAll(exprs []query.Expr) query.Expr {
 	default:
 		return query.And{Exprs: exprs}
 	}
+}
+
+// Dates returns the distinct dates of field truncated to kind ("year",
+// "month", "day" or "week"), sorted ascending. It reads matching values and
+// truncates them in Go.
+func (qs *QuerySet[T]) Dates(ctx context.Context, field, kind string) ([]time.Time, error) {
+	return qs.truncatedValues(ctx, field, kind, false)
+}
+
+// Datetimes is Dates with additional "hour", "minute" and "second" kinds.
+func (qs *QuerySet[T]) Datetimes(ctx context.Context, field, kind string) ([]time.Time, error) {
+	return qs.truncatedValues(ctx, field, kind, true)
+}
+
+func (qs *QuerySet[T]) truncatedValues(ctx context.Context, field, kind string, withTime bool) ([]time.Time, error) {
+	modelField := qs.meta.FieldFor(field)
+	if modelField == nil {
+		return nil, errs.ImproperlyConfigured("foundry: %s has no field %q", qs.meta.GoType.Name(), field)
+	}
+	if modelField.Type != "DateField" && modelField.Type != "DateTimeField" {
+		return nil, errs.ImproperlyConfigured("foundry: %s.%s is not a date field", qs.meta.GoType.Name(), field)
+	}
+	kinds := map[string]bool{"year": true, "month": true, "day": true, "week": true}
+	if withTime {
+		kinds["hour"], kinds["minute"], kinds["second"] = true, true, true
+	}
+	if !kinds[kind] {
+		return nil, errs.ImproperlyConfigured("foundry: invalid date truncation %q", kind)
+	}
+	rows, err := qs.Values(ctx, field)
+	if err != nil {
+		return nil, err
+	}
+	seen := make(map[time.Time]bool)
+	var out []time.Time
+	for _, row := range rows {
+		stamp, ok := timeValue(row[modelField.Column])
+		if !ok {
+			continue
+		}
+		truncated := truncateTime(stamp, kind)
+		if seen[truncated] {
+			continue
+		}
+		seen[truncated] = true
+		out = append(out, truncated)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Before(out[j]) })
+	return out, nil
+}
+
+func timeValue(value any) (time.Time, bool) {
+	switch typed := value.(type) {
+	case time.Time:
+		return typed, true
+	case string:
+		for _, layout := range []string{
+			"2006-01-02 15:04:05.999999999Z07:00",
+			"2006-01-02 15:04:05Z07:00",
+			time.RFC3339Nano,
+			"2006-01-02 15:04:05.999999999",
+			"2006-01-02 15:04:05",
+			"2006-01-02",
+		} {
+			if stamp, err := time.Parse(layout, typed); err == nil {
+				return stamp, true
+			}
+		}
+	case []byte:
+		return timeValue(string(typed))
+	}
+	return time.Time{}, false
+}
+
+func truncateTime(value time.Time, kind string) time.Time {
+	year, month, day := value.Date()
+	hour, minute, second := value.Clock()
+	switch kind {
+	case "year":
+		return time.Date(year, 1, 1, 0, 0, 0, 0, value.Location())
+	case "month":
+		return time.Date(year, month, 1, 0, 0, 0, 0, value.Location())
+	case "week":
+		weekday := int(value.Weekday())
+		if weekday == 0 {
+			weekday = 7
+		}
+		start := value.AddDate(0, 0, -(weekday - 1))
+		return time.Date(start.Year(), start.Month(), start.Day(), 0, 0, 0, 0, value.Location())
+	case "day":
+		return time.Date(year, month, day, 0, 0, 0, 0, value.Location())
+	case "hour":
+		return time.Date(year, month, day, hour, 0, 0, 0, value.Location())
+	case "minute":
+		return time.Date(year, month, day, hour, minute, 0, 0, value.Location())
+	case "second":
+		return time.Date(year, month, day, hour, minute, second, 0, value.Location())
+	}
+	return value
 }

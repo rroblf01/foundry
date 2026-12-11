@@ -192,6 +192,14 @@ func (c *compiler) selectStmt(b *strings.Builder, s *Select) error {
 		b.WriteString(" OFFSET ")
 		b.WriteString(strconv.FormatInt(s.Offset, 10))
 	}
+	if s.ForUpdate && !strings.EqualFold(c.dialect.Name(), "sqlite") {
+		b.WriteString(" FOR UPDATE")
+		if s.ForUpdateNoWait {
+			b.WriteString(" NOWAIT")
+		} else if s.ForUpdateSkip {
+			b.WriteString(" SKIP LOCKED")
+		}
+	}
 	return nil
 }
 

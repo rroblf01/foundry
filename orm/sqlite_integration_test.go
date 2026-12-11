@@ -3,6 +3,7 @@ package orm
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -270,4 +271,68 @@ func querySQLiteFile(t *testing.T, path, query string) string {
 		t.Fatalf("sqlite3: %v\n%s", err, output)
 	}
 	return strings.TrimSpace(string(output))
+}
+
+func TestDeferAndSelectForUpdateSQLite(t *testing.T) {
+	connection, _ := sqliteFixture(t)
+	ctx := context.Background()
+	author := &sqAuthor{Name: "deferred"}
+	if err := Create(ctx, author); err != nil {
+		t.Fatal(err)
+	}
+	items, err := Objects[sqAuthor]().Defer("Age").Filter("ID", author.ID).All(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 || items[0].Name != "deferred" || items[0].Age != nil {
+		t.Fatalf("deferred = %+v", items)
+	}
+	locked, err := Objects[sqAuthor]().SelectForUpdate().Filter("ID", author.ID).All(ctx)
+	if err != nil || len(locked) != 1 || locked[0].Name != "deferred" {
+		t.Fatalf("select for update = %+v, %v", locked, err)
+	}
+	if _, err := Objects[sqAuthor]().Defer("Missing").All(ctx); err == nil {
+		t.Fatal("unknown deferred field accepted")
+	}
+	_ = connection
+}
+
+func TestDatesAndDatetimes(t *testing.T) {
+	_, _ = sqliteFixture(t)
+	ctx := context.Background()
+	dates := []time.Time{
+		time.Date(2025, 1, 15, 10, 20, 0, 0, time.UTC),
+		time.Date(2025, 2, 1, 8, 0, 0, 0, time.UTC),
+		time.Date(2025, 2, 1, 12, 0, 0, 0, time.UTC),
+	}
+	for index, stamp := range dates {
+		author := &sqAuthor{Name: fmt.Sprintf("date-%d", index)}
+		if err := Create(ctx, author); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Objects[sqAuthor]().Filter("ID", author.ID).Update(ctx, "Created", stamp); err != nil {
+			t.Fatal(err)
+		}
+	}
+	months, err := Objects[sqAuthor]().Dates(ctx, "Created", "month")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(months) != 2 || !months[0].Equal(time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)) ||
+		!months[1].Equal(time.Date(2025, 2, 1, 0, 0, 0, 0, time.UTC)) {
+		t.Fatalf("months = %v", months)
+	}
+	hours, err := Objects[sqAuthor]().Datetimes(ctx, "Created", "hour")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(hours) != 3 {
+		t.Fatalf("hours = %v", hours)
+	}
+	if _, err := Objects[sqAuthor]().Dates(ctx, "Created", "hour"); err == nil {
+		t.Fatal("Dates accepted an hour truncation")
+	}
+	if _, err := Objects[sqAuthor]().Datetimes(ctx, "Name", "day"); err == nil {
+		t.Fatal("Datetimes accepted a non-date field")
+	}
 }
