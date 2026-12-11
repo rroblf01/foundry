@@ -57,6 +57,8 @@ func qualify(expr query.Expr, table string) query.Expr {
 		return e
 	case query.Trunc:
 		return query.Trunc{Part: e.Part, Expr: qualify(e.Expr, table)}
+	case query.DateAdd:
+		return query.DateAdd{Expr: qualify(e.Expr, table), Amount: e.Amount, Unit: e.Unit, Subtract: e.Subtract}
 	case query.Window:
 		result := query.Window{Expr: qualify(e.Expr, table), Frame: e.Frame}
 		result.PartitionBy = qualifyAll(e.PartitionBy, table)

@@ -331,6 +331,14 @@ type Trunc struct {
 	Expr Expr
 }
 
+// DateAdd adds or subtracts an interval from a date/time expression.
+type DateAdd struct {
+	Expr     Expr
+	Amount   int
+	Unit     string
+	Subtract bool
+}
+
 func (OuterColumn) exprNode()    {}
 func (Column) exprNode()         {}
 func (Value) exprNode()          {}
@@ -353,6 +361,7 @@ func (ScalarSubquery) exprNode() {}
 func (Case) exprNode()           {}
 func (Window) exprNode()         {}
 func (Trunc) exprNode()          {}
+func (DateAdd) exprNode()        {}
 
 // Executor is implemented by backends that run the IR directly instead of
 // compiling it to SQL text. The SQLite engine uses this so that subqueries,

@@ -495,3 +495,82 @@ func TestBooleanBitAndDatePartsPostgres(t *testing.T) {
 		}
 	}
 }
+
+func TestDateArithmeticPostgres(t *testing.T) {
+	pool := integrationPool(t)
+	resetUsers(t, pool)
+	ctx := context.Background()
+	alice, err := CreateUser(ctx, "date-alice", "date-alice@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Objects[itUser]().Filter("ID", alice.ID).Update(ctx, "Created", time.Date(2026, 1, 10, 10, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := Objects[itUser]().Filter("ID", alice.ID).AnnotateExpressions(ctx,
+		As(DateAdd("Created", 1, "month"), "next_month"),
+		As(DateSub("Created", 2, "day"), "two_days_before"),
+		As(DateAdd("Created", 2, "week"), "two_weeks"),
+		As(DateAdd("Created", 3, "hour"), "three_hours"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := rows[0]
+	for key, want := range map[string]time.Time{
+		"next_month":      time.Date(2026, 2, 10, 10, 0, 0, 0, time.UTC),
+		"two_days_before": time.Date(2026, 1, 8, 10, 0, 0, 0, time.UTC),
+		"two_weeks":       time.Date(2026, 1, 24, 10, 0, 0, 0, time.UTC),
+		"three_hours":     time.Date(2026, 1, 10, 13, 0, 0, 0, time.UTC),
+	} {
+		got, ok := row[key].(time.Time)
+		if !ok || !got.Equal(want) {
+			t.Errorf("%s = %#v, want %v", key, row[key], want)
+		}
+	}
+}
+
+func TestWindowExcludeAndGroupsPostgres(t *testing.T) {
+	pool := integrationPool(t)
+	resetUsers(t, pool)
+	ctx := context.Background()
+	for index, name := range []string{"group-a", "group-b", "group-c"} {
+		user, err := CreateUser(ctx, name, name+"@example.com")
+		if err != nil {
+			t.Fatal(err)
+		}
+		age := 10
+		if index == 2 {
+			age = 20
+		}
+		user.Age = ptr(age)
+		if err := Save(ctx, user); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rows, err := Objects[itUser]().Filter("Name__startswith", "group-").OrderBy("Name").AnnotateExpressions(ctx,
+		As(Cast(F("Age"), "INTEGER"), "age"),
+		As(WindowFunc("SUM", F("Age")).OrderByWindow("Name").WithFrame("ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE CURRENT ROW"), "without_current"),
+		As(WindowFunc("SUM", F("Age")).OrderByWindow("Age").WithFrame("ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE GROUP"), "without_group"),
+		As(WindowFunc("SUM", F("Age")).OrderByWindow("Age").WithFrame("ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE TIES"), "without_ties"),
+		As(WindowFunc("SUM", F("Age")).OrderByWindow("Age").WithFrame("GROUPS BETWEEN CURRENT ROW AND CURRENT ROW"), "peer_sum"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 3 {
+		t.Fatalf("rows = %+v", rows)
+	}
+	wantCurrent := []float64{30, 30, 20}
+	wantGroup := []float64{20, 20, 20}
+	wantTies := []float64{30, 30, 40}
+	wantPeer := []float64{20, 20, 20}
+	for index, row := range rows {
+		if numberValue(t, row["without_current"]) != wantCurrent[index] ||
+			numberValue(t, row["without_group"]) != wantGroup[index] ||
+			numberValue(t, row["without_ties"]) != wantTies[index] ||
+			numberValue(t, row["peer_sum"]) != wantPeer[index] {
+			t.Errorf("row %d = %+v", index, row)
+		}
+	}
+}

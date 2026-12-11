@@ -840,6 +840,37 @@ func (e *selectEngine) eval(expr query.Expr, row evalRow) (any, error) {
 		return castValue(typed.Type, value), nil
 	case query.Func:
 		return e.scalarFunc(typed, row)
+	case query.DateAdd:
+		value, err := e.eval(typed.Expr, row)
+		if err != nil {
+			return nil, err
+		}
+		stamp, ok := timeValue(value)
+		if !ok {
+			return nil, nil
+		}
+		amount := typed.Amount
+		if typed.Subtract {
+			amount = -amount
+		}
+		switch strings.ToLower(typed.Unit) {
+		case "year":
+			return stamp.AddDate(amount, 0, 0), nil
+		case "month":
+			return stamp.AddDate(0, amount, 0), nil
+		case "week":
+			return stamp.AddDate(0, 0, amount*7), nil
+		case "day":
+			return stamp.AddDate(0, 0, amount), nil
+		case "hour":
+			return stamp.Add(time.Duration(amount) * time.Hour), nil
+		case "minute":
+			return stamp.Add(time.Duration(amount) * time.Minute), nil
+		case "second":
+			return stamp.Add(time.Duration(amount) * time.Second), nil
+		default:
+			return nil, fmt.Errorf("%w: DateAdd unit %s", ErrNotSupported, typed.Unit)
+		}
 	case query.Trunc:
 		value, err := e.eval(typed.Expr, row)
 		if err != nil {
@@ -942,7 +973,7 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 		}
 		name := strings.ToUpper(fn.Name)
 		for position, index := range ordered {
-			start, end := frameBounds(window.Frame, position, len(ordered), len(window.OrderBy) > 0)
+			indices := windowFrameIndices(window.Frame, position, ordered, orderValues)
 			switch name {
 			case "ROW_NUMBER":
 				out[index] = int64(position + 1)
@@ -974,21 +1005,21 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 				}
 				out[index] = int64(position*buckets/len(ordered) + 1)
 			case "FIRST_VALUE":
-				if len(fn.Args) == 0 {
+				if len(fn.Args) == 0 || len(indices) == 0 {
 					out[index] = nil
 					continue
 				}
-				value, err := e.eval(fn.Args[0], rows[ordered[start]])
+				value, err := e.eval(fn.Args[0], rows[ordered[indices[0]]])
 				if err != nil {
 					return nil, err
 				}
 				out[index] = value
 			case "LAST_VALUE":
-				if len(fn.Args) == 0 {
+				if len(fn.Args) == 0 || len(indices) == 0 {
 					out[index] = nil
 					continue
 				}
-				value, err := e.eval(fn.Args[0], rows[ordered[end]])
+				value, err := e.eval(fn.Args[0], rows[ordered[indices[len(indices)-1]]])
 				if err != nil {
 					return nil, err
 				}
@@ -1004,12 +1035,11 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 						nth = int(number)
 					}
 				}
-				target := start + nth - 1
-				if target < start || target > end {
+				if nth < 1 || nth > len(indices) {
 					out[index] = nil
 					continue
 				}
-				value, err := e.eval(fn.Args[0], rows[ordered[target]])
+				value, err := e.eval(fn.Args[0], rows[ordered[indices[nth-1]]])
 				if err != nil {
 					return nil, err
 				}
@@ -1074,7 +1104,7 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 				var sum float64
 				var count int64
 				var selected any
-				for i := start; i <= end; i++ {
+				for _, i := range indices {
 					var value any
 					if len(fn.Args) == 1 {
 						if _, star := fn.Args[0].(query.Star); star {
@@ -1116,8 +1146,8 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 					out[index] = count
 				}
 			case "STDDEV", "STDDEV_POP", "STDDEV_SAMP", "VARIANCE", "VAR_POP", "VAR_SAMP":
-				values := make([]float64, 0, end-start+1)
-				for i := start; i <= end; i++ {
+				values := make([]float64, 0, len(indices))
+				for _, i := range indices {
 					value, err := e.eval(fn.Args[0], rows[ordered[i]])
 					if err != nil {
 						return nil, err
@@ -1129,7 +1159,7 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 				out[index] = statistic(name, values)
 			case "BOOL_AND", "BOOL_OR", "EVERY":
 				var bools []bool
-				for i := start; i <= end; i++ {
+				for _, i := range indices {
 					value, err := e.eval(fn.Args[0], rows[ordered[i]])
 					if err != nil {
 						return nil, err
@@ -1154,7 +1184,7 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 			case "BIT_AND", "BIT_OR":
 				var result int64
 				has := false
-				for i := start; i <= end; i++ {
+				for _, i := range indices {
 					value, err := e.eval(fn.Args[0], rows[ordered[i]])
 					if err != nil {
 						return nil, err
@@ -1205,6 +1235,158 @@ func (e *selectEngine) compareOrderRows(orders []query.Order, left, right evalRo
 		}
 	}
 	return 0, nil
+}
+
+func parseFrameSpec(frame string) (mode, bounds, exclude string) {
+	upper := strings.ToUpper(strings.TrimSpace(frame))
+	if index := strings.Index(upper, " EXCLUDE "); index >= 0 {
+		exclude = strings.TrimSpace(upper[index+len(" EXCLUDE "):])
+		upper = strings.TrimSpace(upper[:index])
+	}
+	fields := strings.Fields(upper)
+	if len(fields) > 0 {
+		switch fields[0] {
+		case "ROWS", "RANGE", "GROUPS":
+			mode = fields[0]
+			upper = strings.TrimSpace(strings.TrimPrefix(upper, fields[0]))
+		}
+	}
+	return mode, upper, exclude
+}
+
+func windowFrameIndices(frame string, position int, ordered []int, orderValues [][]any) []int {
+	length := len(ordered)
+	if length == 0 {
+		return nil
+	}
+	mode, bounds, exclude := parseFrameSpec(frame)
+	orderedRows := len(orderValues) > 0 && len(orderValues[0]) > 0
+	if mode == "GROUPS" || (mode == "RANGE" && !strings.ContainsAny(bounds, "0123456789")) {
+		return groupFrameIndices(bounds, exclude, position, length, orderValues)
+	}
+	start, end := frameBounds(bounds, position, length, orderedRows)
+	indices := make([]int, 0, end-start+1)
+	for index := start; index <= end; index++ {
+		if frameExcluded(index, position, exclude, orderValues) {
+			continue
+		}
+		indices = append(indices, index)
+	}
+	return indices
+}
+
+func groupFrameIndices(bounds, exclude string, position, length int, orderValues [][]any) []int {
+	groupOf := make([]int, length)
+	group := 0
+	for index := 0; index < length; index++ {
+		if index > 0 && valuesKey(orderValues[index]) != valuesKey(orderValues[index-1]) {
+			group++
+		}
+		groupOf[index] = group
+	}
+	groupStarts := make([]int, group+1)
+	groupEnds := make([]int, group+1)
+	for index := range groupStarts {
+		groupStarts[index] = -1
+	}
+	for index := 0; index < length; index++ {
+		g := groupOf[index]
+		if groupStarts[g] < 0 {
+			groupStarts[g] = index
+		}
+		groupEnds[g] = index
+	}
+	currentGroup := groupOf[position]
+	start := 0
+	end := length - 1
+	if strings.TrimSpace(bounds) == "" {
+		end = groupEnds[position]
+	} else if strings.HasPrefix(bounds, "BETWEEN") {
+		rest := strings.TrimSpace(strings.TrimPrefix(bounds, "BETWEEN"))
+		parts := strings.SplitN(rest, " AND ", 2)
+		if len(parts) == 2 {
+			start = groupBound(parts[0], currentGroup, groupStarts, groupEnds, length, true)
+			end = groupBound(parts[1], currentGroup, groupStarts, groupEnds, length, false)
+		}
+	} else {
+		start = groupBound(bounds, currentGroup, groupStarts, groupEnds, length, true)
+		end = groupEnds[position]
+	}
+	if start < 0 {
+		start = 0
+	}
+	if end >= length {
+		end = length - 1
+	}
+	if start > end {
+		return nil
+	}
+	indices := make([]int, 0, end-start+1)
+	for index := start; index <= end; index++ {
+		if frameExcluded(index, position, exclude, orderValues) {
+			continue
+		}
+		indices = append(indices, index)
+	}
+	return indices
+}
+
+func groupBound(bound string, current int, starts, ends []int, length int, isStart bool) int {
+	switch strings.TrimSpace(bound) {
+	case "UNBOUNDED PRECEDING":
+		return 0
+	case "CURRENT ROW":
+		if isStart {
+			return starts[current]
+		}
+		return ends[current]
+	case "UNBOUNDED FOLLOWING":
+		return length - 1
+	}
+	fields := strings.Fields(bound)
+	if len(fields) == 2 {
+		if count, err := strconv.Atoi(fields[0]); err == nil {
+			target := current
+			switch fields[1] {
+			case "PRECEDING":
+				target -= count
+			case "FOLLOWING":
+				target += count
+			default:
+				return 0
+			}
+			if target < 0 {
+				return 0
+			}
+			if target >= len(starts) {
+				return length - 1
+			}
+			// Find the group index at that row and use its start/end.
+			groupIndex := target
+			if groupIndex >= length {
+				groupIndex = length - 1
+			}
+			if isStart {
+				return starts[groupIndex]
+			}
+			return ends[groupIndex]
+		}
+	}
+	return 0
+}
+
+func frameExcluded(index, position int, exclude string, orderValues [][]any) bool {
+	switch strings.TrimSpace(exclude) {
+	case "CURRENT ROW":
+		return index == position
+	case "GROUP":
+		return valuesKey(orderValues[index]) == valuesKey(orderValues[position])
+	case "TIES":
+		return index != position && valuesKey(orderValues[index]) == valuesKey(orderValues[position])
+	case "NO OTHERS", "":
+		return false
+	}
+	return false
 }
 
 func frameBounds(frame string, position, length int, ordered bool) (int, int) {

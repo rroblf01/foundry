@@ -624,6 +624,35 @@ func (c *compiler) expr(b *strings.Builder, expr Expr) error {
 		}
 		b.WriteString(")")
 		return nil
+	case DateAdd:
+		signed := e.Amount
+		if e.Subtract {
+			signed = -signed
+		}
+		unit := strings.ToLower(strings.TrimSpace(e.Unit))
+		switch unit {
+		case "year", "month", "day", "hour", "minute", "second", "week":
+		default:
+			return fmt.Errorf("query: unsupported DateAdd unit %q", e.Unit)
+		}
+		if strings.EqualFold(c.dialect.Name(), "sqlite") {
+			b.WriteString("datetime(")
+			if err := c.expr(b, e.Expr); err != nil {
+				return err
+			}
+			if unit == "week" {
+				signed *= 7
+				unit = "day"
+			}
+			fmt.Fprintf(b, ", '%d %s')", signed, unit)
+			return nil
+		}
+		b.WriteString("(")
+		if err := c.expr(b, e.Expr); err != nil {
+			return err
+		}
+		fmt.Fprintf(b, " + INTERVAL '%d %s')", signed, unit)
+		return nil
 	case Trunc:
 		if strings.EqualFold(c.dialect.Name(), "sqlite") {
 			b.WriteString("strftime(")

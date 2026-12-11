@@ -298,6 +298,35 @@ func (e ExtractExpr) buildExpr(meta *ModelMeta) (query.Expr, error) {
 	return query.Extract{Part: strings.ToUpper(e.Part), Expr: column}, nil
 }
 
+// DateAddExpr adds or subtracts an interval from a date/time field.
+type DateAddExpr struct {
+	Field    string
+	Amount   int
+	Unit     string
+	Subtract bool
+}
+
+// DateAdd adds amount units to field.
+func DateAdd(field string, amount int, unit string) DateAddExpr {
+	return DateAddExpr{Field: field, Amount: amount, Unit: unit}
+}
+
+// DateSub subtracts amount units from field.
+func DateSub(field string, amount int, unit string) DateAddExpr {
+	return DateAddExpr{Field: field, Amount: amount, Unit: unit, Subtract: true}
+}
+
+func (d DateAddExpr) buildExpr(meta *ModelMeta) (query.Expr, error) {
+	if d.Field == "" || d.Unit == "" {
+		return nil, errs.ImproperlyConfigured("foundry: DateAdd needs a field and unit")
+	}
+	column, err := meta.Column(d.Field)
+	if err != nil {
+		return nil, err
+	}
+	return query.DateAdd{Expr: column, Amount: d.Amount, Unit: d.Unit, Subtract: d.Subtract}, nil
+}
+
 // TruncExpr truncates a date/time field.
 type TruncExpr struct {
 	Field string

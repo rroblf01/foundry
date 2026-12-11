@@ -503,3 +503,59 @@ func TestBooleanBitWindowSQLite(t *testing.T) {
 		}
 	}
 }
+
+func TestDateArithmeticSQLite(t *testing.T) {
+	ctx, _ := exprFixture(t)
+	rows, err := Objects[exprPost]().OrderBy("ID").AnnotateExpressions(ctx,
+		As(DateAdd("Created", 1, "month"), "next_month"),
+		As(DateSub("Created", 2, "day"), "two_days_before"),
+		As(DateAdd("Created", 2, "week"), "two_weeks"),
+		As(DateAdd("Created", 3, "hour"), "three_hours"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := rows[0]
+	for key, want := range map[string]time.Time{
+		"next_month":      time.Date(2026, 2, 10, 10, 0, 0, 0, time.UTC),
+		"two_days_before": time.Date(2026, 1, 8, 10, 0, 0, 0, time.UTC),
+		"two_weeks":       time.Date(2026, 1, 24, 10, 0, 0, 0, time.UTC),
+		"three_hours":     time.Date(2026, 1, 10, 13, 0, 0, 0, time.UTC),
+	} {
+		got, ok := row[key].(time.Time)
+		if !ok || !got.Equal(want) {
+			t.Errorf("%s = %#v, want %v", key, row[key], want)
+		}
+	}
+}
+
+func TestWindowExcludeAndGroupsSQLite(t *testing.T) {
+	ctx, _ := exprFixture(t)
+	rows, err := Objects[exprPost]().AnnotateExpressions(ctx,
+		As(Func("ABS", F("Views")), "views"),
+		As(Cast(F("Author"), "INTEGER"), "author"),
+		As(WindowFunc("SUM", F("Views")).OrderByWindow("Views").WithFrame("ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE CURRENT ROW"), "without_current"),
+		As(WindowFunc("SUM", F("Views")).OrderByWindow("Author").WithFrame("ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE GROUP"), "without_group"),
+		As(WindowFunc("SUM", F("Views")).OrderByWindow("Author").WithFrame("ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE TIES"), "without_ties"),
+		As(WindowFunc("SUM", F("Views")).OrderByWindow("Author").WithFrame("GROUPS BETWEEN CURRENT ROW AND CURRENT ROW"), "peer_sum"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byViews := make(map[int64]map[string]any)
+	for _, row := range rows {
+		byViews[int64(row["views"].(float64))] = row
+	}
+	if byViews[5]["without_current"] != float64(30) || byViews[10]["without_current"] != float64(25) || byViews[20]["without_current"] != float64(15) {
+		t.Fatalf("exclude current = %v / %v / %v", byViews[5]["without_current"], byViews[10]["without_current"], byViews[20]["without_current"])
+	}
+	if byViews[5]["without_group"] != float64(10) || byViews[20]["without_group"] != float64(10) {
+		t.Fatalf("exclude group = %v / %v", byViews[5]["without_group"], byViews[20]["without_group"])
+	}
+	if byViews[5]["without_ties"] != float64(15) || byViews[20]["without_ties"] != float64(30) {
+		t.Fatalf("exclude ties = %v / %v", byViews[5]["without_ties"], byViews[20]["without_ties"])
+	}
+	if byViews[5]["peer_sum"] != float64(25) || byViews[20]["peer_sum"] != float64(25) || byViews[10]["peer_sum"] != float64(10) {
+		t.Fatalf("groups = %v / %v / %v", byViews[5]["peer_sum"], byViews[10]["peer_sum"], byViews[20]["peer_sum"])
+	}
+}
