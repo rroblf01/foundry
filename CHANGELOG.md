@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `AllowAllUsersModelBackend`, `RemoteUserBackend` and
+  `AllowAllUsersRemoteUserBackend`, plus unusable-password helpers for
+  users created from trusted headers.
 - Add middleware `process_view` hooks with route/handler metadata and
   short-circuit responses, plus reverse-order template-response hooks that
   can change template name, context, status and headers before rendering.

@@ -100,11 +100,12 @@ helpers (`CreateUser`, `CreateUserValidated`, `CreateSuperuser`,
 `GetByUsername`, `GetByEmail`) and `UserLoggedIn`/`UserLoggedOut`/
 `UserLoginFailed` signals, HTTP group/permission management with user group and
 direct-permission assignment, password-reset rate limiting, UTC `last_login`
-updates on successful login only, and idempotent signal-triggered permission
-synchronization on model post-save.
+updates on successful login only, idempotent signal-triggered permission
+synchronization on model post-save, and built-in model/email/remote-user
+backends including allow-inactive variants and unusable passwords.
 
-Missing/divergent: additional built-in backends; custom user models;
-password-reset templates/localization.
+Missing/divergent: custom user models; password-reset
+templates/localization.
 
 ## Forms
 
@@ -189,6 +190,9 @@ and broader locale data beyond the built-in en/es/fr/de formats.
 
 ## Recently closed gaps
 
+- Auth adds `AllowAllUsersModelBackend`, `RemoteUserBackend` and
+  `AllowAllUsersRemoteUserBackend`, with header-based remote users, optional
+  unknown-user creation and unusable-password support.
 - Middleware supports `process_view` hooks with route/handler metadata and
   short-circuit responses, plus reverse-order `process_template_response`
   hooks that can change template name, context, status and headers.
