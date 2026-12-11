@@ -223,4 +223,125 @@ func init() {
 		AM:            "AM", PM: "PM", Midnight: "поўнач", Noon: "поўдзень",
 	}
 
+	locales["bn"] = Format{
+		Date: "j F Y", Time: "H:i", DateTime: "j F Y, H:i",
+		ShortDate: "d/m/Y", ShortDateTime: "d/m/Y H:i", FirstDayOfWeek: 0,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Months:        []string{"জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"},
+		MonthsShort:   []string{"জানু", "ফেব", "মার্চ", "এপ্রি", "মে", "জুন", "জুলা", "আগ", "সেপ্ট", "অক্টো", "নভে", "ডিসে"},
+		Weekdays:      []string{"রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"},
+		WeekdaysShort: []string{"রবি", "সোম", "মঙ্গল", "বুধ", "বৃহ", "শুক্র", "শনি"},
+		AM:            "পূর্বাহ্ণ", PM: "অপরাহ্ণ", Midnight: "মধ্যরাত", Noon: "দুপুর",
+	}
+	locales["ur"] = Format{
+		Date: "j F Y", Time: "H:i", DateTime: "j F Y, H:i",
+		ShortDate: "d/m/Y", ShortDateTime: "d/m/Y H:i", FirstDayOfWeek: 1,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Months:        []string{"جنوری", "فروری", "مارچ", "اپریل", "مئی", "جون", "جولائی", "اگست", "ستمبر", "اکتوبر", "نومبر", "دسمبر"},
+		MonthsShort:   []string{"جنوری", "فروری", "مارچ", "اپریل", "مئی", "جون", "جولائی", "اگست", "ستمبر", "اکتوبر", "نومبر", "دسمبر"},
+		Weekdays:      []string{"اتوار", "پیر", "منگل", "بدھ", "جمعرات", "جمعہ", "ہفتہ"},
+		WeekdaysShort: []string{"اتوار", "پیر", "منگل", "بدھ", "جمعرات", "جمعہ", "ہفتہ"},
+		AM:            "صبح", PM: "شام", Midnight: "آدھی رات", Noon: "دوپہر",
+	}
+	locales["ta"] = Format{
+		Date: "j F Y", Time: "H:i", DateTime: "j F Y, H:i",
+		ShortDate: "d/m/Y", ShortDateTime: "d/m/Y H:i", FirstDayOfWeek: 0,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Months:        []string{"ஜனவரி", "பிப்ரவரி", "மார்ச்", "ஏப்ரல்", "மே", "ஜூன்", "ஜூலை", "ஆகஸ்ட்", "செப்டம்பர்", "அக்டோபர்", "நவம்பர்", "டிசம்பர்"},
+		MonthsShort:   []string{"ஜன.", "பிப்.", "மார்.", "ஏப்.", "மே", "ஜூன்", "ஜூலை", "ஆக.", "செப்.", "அக்.", "நவ.", "டிச."},
+		Weekdays:      []string{"ஞாயிறு", "திங்கள்", "செவ்வாய்", "புதன்", "வியாழன்", "வெள்ளி", "சனி"},
+		WeekdaysShort: []string{"ஞாயி.", "திங்.", "செவ்.", "புத.", "வியா.", "வெள்.", "சனி"},
+		AM:            "மு.ப.", PM: "பி.ப.", Midnight: "நள்ளிரவு", Noon: "நண்பகல்",
+	}
+	locales["te"] = Format{
+		Date: "j F Y", Time: "H:i", DateTime: "j F Y, H:i",
+		ShortDate: "d/m/Y", ShortDateTime: "d/m/Y H:i", FirstDayOfWeek: 0,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Months:        []string{"జనవరి", "ఫిబ్రవరి", "మార్చి", "ఏప్రిల్", "మే", "జూన్", "జూలై", "ఆగస్టు", "సెప్టెంబర్", "అక్టోబర్", "నవంబర్", "డిసెంబర్"},
+		MonthsShort:   []string{"జన.", "ఫిబ్ర.", "మార్చి", "ఏప్రి.", "మే", "జూన్", "జూలై", "ఆగ.", "సెప్టెం.", "అక్టో.", "నవం.", "డిసెం."},
+		Weekdays:      []string{"ఆదివారం", "సోమవారం", "మంగళవారం", "బుధవారం", "గురువారం", "శుక్రవారం", "శనివారం"},
+		WeekdaysShort: []string{"ఆది", "సోమ", "మంగళ", "బుధ", "గురు", "శుక్ర", "శని"},
+		AM:            "ఉదయం", PM: "సాయంత్రం", Midnight: "అర్ధరాత్రి", Noon: "మధ్యాహ్నం",
+	}
+	locales["ml"] = Format{
+		Date: "j F Y", Time: "H:i", DateTime: "j F Y, H:i",
+		ShortDate: "d/m/Y", ShortDateTime: "d/m/Y H:i", FirstDayOfWeek: 0,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Months:        []string{"ജനുവരി", "ഫെബ്രുവരി", "മാർച്ച്", "ഏപ്രിൽ", "മേയ്", "ജൂൺ", "ജൂലൈ", "ഓഗസ്റ്റ്", "സെപ്റ്റംബർ", "ഒക്ടോബർ", "നവംബർ", "ഡിസംബർ"},
+		MonthsShort:   []string{"ജനു.", "ഫെബ്രു.", "മാർ.", "ഏപ്രി.", "മേയ്", "ജൂൺ", "ജൂലൈ", "ഓഗ.", "സെപ്റ്റം.", "ഒക്ടോ.", "നവം.", "ഡിസം."},
+		Weekdays:      []string{"ഞായറാഴ്ച", "തിങ്കളാഴ്ച", "ചൊവ്വാഴ്ച", "ബുധനാഴ്ച", "വ്യാഴാഴ്ച", "വെള്ളിയാഴ്ച", "ശനിയാഴ്ച"},
+		WeekdaysShort: []string{"ഞായർ", "തിങ്കൾ", "ചൊവ്വ", "ബുധൻ", "വ്യാഴം", "വെള്ളി", "ശനി"},
+		AM:            "രാവിലെ", PM: "വൈകുന്നേരം", Midnight: "അർദ്ധരാത്രി", Noon: "ഉച്ചയ്ക്ക്",
+	}
+	locales["kn"] = Format{
+		Date: "j F Y", Time: "H:i", DateTime: "j F Y, H:i",
+		ShortDate: "d/m/Y", ShortDateTime: "d/m/Y H:i", FirstDayOfWeek: 0,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Months:        []string{"ಜನವರಿ", "ಫೆಬ್ರವರಿ", "ಮಾರ್ಚ್", "ಏಪ್ರಿಲ್", "ಮೇ", "ಜೂನ್", "ಜುಲೈ", "ಆಗಸ್ಟ್", "ಸೆಪ್ಟೆಂಬರ್", "ಅಕ್ಟೋಬರ್", "ನವೆಂಬರ್", "ಡಿಸೆಂಬರ್"},
+		MonthsShort:   []string{"ಜನ.", "ಫೆಬ್ರ.", "ಮಾರ್ಚ್", "ಏಪ್ರಿ.", "ಮೇ", "ಜೂನ್", "ಜುಲೈ", "ಆಗ.", "ಸೆಪ್ಟೆಂ.", "ಅಕ್ಟೋ.", "ನವೆಂ.", "ಡಿಸೆಂ."},
+		Weekdays:      []string{"ಭಾನುವಾರ", "ಸೋಮವಾರ", "ಮಂಗಳವಾರ", "ಬುಧವಾರ", "ಗುರುವಾರ", "ಶುಕ್ರವಾರ", "ಶನಿವಾರ"},
+		WeekdaysShort: []string{"ಭಾನು", "ಸೋಮ", "ಮಂಗಳ", "ಬುಧ", "ಗುರು", "ಶುಕ್ರ", "ಶನಿ"},
+		AM:            "ಪೂರ್ವಾಹ್ನ", PM: "ಅಪರಾಹ್ನ", Midnight: "ಮಧ್ಯರಾತ್ರಿ", Noon: "ಮಧ್ಯಾಹ್ನ",
+	}
+	locales["gu"] = Format{
+		Date: "j F Y", Time: "H:i", DateTime: "j F Y, H:i",
+		ShortDate: "d/m/Y", ShortDateTime: "d/m/Y H:i", FirstDayOfWeek: 0,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Months:        []string{"જાન્યુઆરી", "ફેબ્રુઆરી", "માર્ચ", "એપ્રિલ", "મે", "જૂન", "જુલાઈ", "ઑગસ્ટ", "સપ્ટેમ્બર", "ઑક્ટોબર", "નવેમ્બર", "ડિસેમ્બર"},
+		MonthsShort:   []string{"જાન્યુ.", "ફેબ્રુ.", "માર્ચ", "એપ્રિ.", "મે", "જૂન", "જુલા.", "ઑગ.", "સપ્ટે.", "ઑક્ટો.", "નવે.", "ડિસે."},
+		Weekdays:      []string{"રવિવાર", "સોમવાર", "મંગળવાર", "બુધવાર", "ગુરુવાર", "શુક્રવાર", "શનિવાર"},
+		WeekdaysShort: []string{"રવિ", "સોમ", "મંગળ", "બુધ", "ગુરુ", "શુક્ર", "શનિ"},
+		AM:            "પૂર્વ મધ્યાહ્ન", PM: "ઉત્તર મધ્યાહ્ન", Midnight: "મધ્યરાત્રિ", Noon: "બપોર",
+	}
+	locales["mr"] = Format{
+		Date: "j F Y", Time: "H:i", DateTime: "j F Y, H:i",
+		ShortDate: "d/m/Y", ShortDateTime: "d/m/Y H:i", FirstDayOfWeek: 0,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Months:        []string{"जानेवारी", "फेब्रुवारी", "मार्च", "एप्रिल", "मे", "जून", "जुलै", "ऑगस्ट", "सप्टेंबर", "ऑक्टोबर", "नोव्हेंबर", "डिसेंबर"},
+		MonthsShort:   []string{"जाने.", "फेब्रु.", "मार्च", "एप्रि.", "मे", "जून", "जुलै", "ऑग.", "सप्टें.", "ऑक्टो.", "नोव्हें.", "डिसें."},
+		Weekdays:      []string{"रविवार", "सोमवार", "मंगळवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार"},
+		WeekdaysShort: []string{"रवि", "सोम", "मंगळ", "बुध", "गुरु", "शुक्र", "शनि"},
+		AM:            "म.पू.", PM: "म.उ.", Midnight: "मध्यरात्र", Noon: "दुपार",
+	}
+	locales["pa"] = Format{
+		Date: "j F Y", Time: "H:i", DateTime: "j F Y, H:i",
+		ShortDate: "d/m/Y", ShortDateTime: "d/m/Y H:i", FirstDayOfWeek: 0,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Months:        []string{"ਜਨਵਰੀ", "ਫ਼ਰਵਰੀ", "ਮਾਰਚ", "ਅਪ੍ਰੈਲ", "ਮਈ", "ਜੂਨ", "ਜੁਲਾਈ", "ਅਗਸਤ", "ਸਤੰਬਰ", "ਅਕਤੂਬਰ", "ਨਵੰਬਰ", "ਦਸੰਬਰ"},
+		MonthsShort:   []string{"ਜਨ.", "ਫ਼ਰ.", "ਮਾਰਚ", "ਅਪ੍ਰੈ.", "ਮਈ", "ਜੂਨ", "ਜੁਲਾ.", "ਅਗ.", "ਸਤੰ.", "ਅਕਤੂ.", "ਨਵੰ.", "ਦਸੰ."},
+		Weekdays:      []string{"ਐਤਵਾਰ", "ਸੋਮਵਾਰ", "ਮੰਗਲਵਾਰ", "ਬੁੱਧਵਾਰ", "ਵੀਰਵਾਰ", "ਸ਼ੁੱਕਰਵਾਰ", "ਸ਼ਨਿੱਚਰਵਾਰ"},
+		WeekdaysShort: []string{"ਐਤ", "ਸੋਮ", "ਮੰਗਲ", "ਬੁੱਧ", "ਵੀਰ", "ਸ਼ੁੱਕਰ", "ਸ਼ਨਿੱਚਰ"},
+		AM:            "ਸਵੇਰੇ", PM: "ਸ਼ਾਮ", Midnight: "ਅੱਧੀ ਰਾਤ", Noon: "ਦੁਪਹਿਰ",
+	}
+	locales["sw"] = Format{
+		Date: "j F Y", Time: "H:i", DateTime: "j F Y, H:i",
+		ShortDate: "d/m/Y", ShortDateTime: "d/m/Y H:i", FirstDayOfWeek: 0,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Months:        []string{"Januari", "Februari", "Machi", "Aprili", "Mei", "Juni", "Julai", "Agosti", "Septemba", "Oktoba", "Novemba", "Desemba"},
+		MonthsShort:   []string{"Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ago", "Sep", "Okt", "Nov", "Des"},
+		Weekdays:      []string{"Jumapili", "Jumatatu", "Jumanne", "Jumatano", "Alhamisi", "Ijumaa", "Jumamosi"},
+		WeekdaysShort: []string{"Jpi", "Jtt", "Jnn", "Jtn", "Alh", "Iju", "Jms"},
+		AM:            "AM", PM: "PM", Midnight: "usiku wa manane", Noon: "adhuhuri",
+	}
+	locales["ms"] = Format{
+		Date: "j F Y", Time: "H:i", DateTime: "j F Y, H:i",
+		ShortDate: "d/m/Y", ShortDateTime: "d/m/Y H:i", FirstDayOfWeek: 0,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Months:        []string{"Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember"},
+		MonthsShort:   []string{"Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogos", "Sep", "Okt", "Nov", "Dis"},
+		Weekdays:      []string{"Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"},
+		WeekdaysShort: []string{"Ahd", "Isn", "Sel", "Rab", "Kha", "Jum", "Sab"},
+		AM:            "PG", PM: "PTG", Midnight: "tengah malam", Noon: "tengah hari",
+	}
+	locales["fil"] = Format{
+		Date: "j F Y", Time: "H:i", DateTime: "j F Y, H:i",
+		ShortDate: "d/m/Y", ShortDateTime: "d/m/Y H:i", FirstDayOfWeek: 0,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Months:        []string{"Enero", "Pebrero", "Marso", "Abril", "Mayo", "Hunyo", "Hulyo", "Agosto", "Setyembre", "Oktubre", "Nobyembre", "Disyembre"},
+		MonthsShort:   []string{"Ene", "Peb", "Mar", "Abr", "May", "Hun", "Hul", "Ago", "Set", "Okt", "Nob", "Dis"},
+		Weekdays:      []string{"Linggo", "Lunes", "Martes", "Miyerkules", "Huwebes", "Biyernes", "Sabado"},
+		WeekdaysShort: []string{"Lin", "Lun", "Mar", "Miy", "Huw", "Biy", "Sab"},
+		AM:            "AM", PM: "PM", Midnight: "hatinggabi", Noon: "tanghali",
+	}
+
 }

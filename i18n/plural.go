@@ -152,12 +152,17 @@ func PluralCategory(locale string, n int) string {
 			return "one"
 		}
 		return "other"
-	case "hi":
+	case "hi", "bn", "gu", "pa":
 		if n == 0 || n == 1 {
 			return "one"
 		}
 		return "other"
-	case "ja", "zh", "ko", "vi", "th", "id":
+	case "ur", "ta", "te", "ml", "kn", "mr", "sw", "fil":
+		if n == 1 {
+			return "one"
+		}
+		return "other"
+	case "ja", "zh", "ko", "vi", "th", "id", "ms":
 		return "other"
 	case "es", "it", "ca", "gl", "eu", "tr", "fa":
 		if n == 1 {
@@ -198,6 +203,7 @@ var pluralOrders = map[string][]string{
 	"vi": {"other"},
 	"th": {"other"},
 	"id": {"other"},
+	"ms": {"other"},
 }
 
 // PluralCategories returns the gettext plural-form order for locale.
