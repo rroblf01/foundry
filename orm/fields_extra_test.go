@@ -14,6 +14,7 @@ type extraFieldModel struct {
 	Model
 	Wait time.Duration `foundry:"DurationField"`
 	IP   string        `foundry:"GenericIPAddressField"`
+	Path string        `foundry:"FilePathField"`
 }
 
 func (extraFieldModel) Meta() Meta { return Meta{TableName: "extra_field_models"} }
@@ -35,7 +36,8 @@ func TestDurationAndIPSchema(t *testing.T) {
 	for _, field := range schema.Fields {
 		byName[field.Name] = field
 	}
-	if byName["Wait"].SQLType != "bigint" || byName["IP"].SQLType != "varchar(39)" {
+	if byName["Wait"].SQLType != "bigint" || byName["IP"].SQLType != "varchar(39)" ||
+		byName["Path"].SQLType != "varchar(255)" {
 		t.Fatalf("schema = %+v", byName)
 	}
 	if err := TryRegister[badDurationModel](); err == nil {
@@ -62,6 +64,8 @@ func (metadataModel) Meta() Meta {
 		GetLatestBy:        "Created",
 		Permissions:        []Permission{{Codename: "export", Name: "Can export"}},
 		DefaultPermissions: []string{"add", "view"},
+		Managed:            boolPtr(false),
+		DbTablespace:       "fast",
 		Validators: map[string][]Validator{
 			"Name": {func(value any) error {
 				if value == "bad" {
@@ -99,7 +103,8 @@ func TestFieldMetadataAndValidation(t *testing.T) {
 		t.Fatalf("constraints = %+v", schema.Constraints)
 	}
 	if schema.GetLatestBy != "Created" || len(schema.Permissions) != 1 ||
-		!schema.DefaultPermissionsSet || len(schema.DefaultPermissions) != 2 {
+		!schema.DefaultPermissionsSet || len(schema.DefaultPermissions) != 2 ||
+		!schema.Unmanaged || schema.DbTablespace != "fast" {
 		t.Fatalf("options = %+v", schema)
 	}
 
@@ -150,3 +155,5 @@ func TestFieldMetadataAndValidation(t *testing.T) {
 		t.Fatalf("earliest = %+v, %v", earliest, err)
 	}
 }
+
+func boolPtr(value bool) *bool { return &value }

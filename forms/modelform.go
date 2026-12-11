@@ -159,6 +159,8 @@ func formFieldFor(schema orm.SchemaField) *Field {
 		field = File(name, options...)
 	case "ImageField":
 		field = Image(name, options...)
+	case "FilePathField":
+		field = Char(name, options...)
 	default:
 		return nil
 	}

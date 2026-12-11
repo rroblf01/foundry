@@ -91,6 +91,7 @@ type CreateModel struct {
 	PrimaryKey     []string
 	UniqueTogether [][]string
 	Indexes        []IndexDef
+	Unmanaged      bool
 }
 
 func (op CreateModel) Describe() string { return "CreateModel " + op.Name }

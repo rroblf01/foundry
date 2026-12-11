@@ -76,12 +76,15 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 			PrimaryKey:     append([]string(nil), model.PrimaryKey...),
 			UniqueTogether: append([][]string(nil), model.UniqueTogether...),
 			Indexes:        indexDefs(model.Indexes),
+			Unmanaged:      model.Unmanaged,
 		})
-		if model.OrderWithRespectTo != "" {
+		if !model.Unmanaged && model.OrderWithRespectTo != "" {
 			operations = append(operations, AlterOrderWithRespectTo{Model: model.Name, OrderWithRespectTo: model.OrderWithRespectTo})
 		}
-		for _, constraint := range model.Constraints {
-			operations = append(operations, AddConstraint{Model: model.Name, Constraint: constraintFromSchema(constraint)})
+		if !model.Unmanaged {
+			for _, constraint := range model.Constraints {
+				operations = append(operations, AddConstraint{Model: model.Name, Constraint: constraintFromSchema(constraint)})
+			}
 		}
 		if options := modelOptions(model); len(options) > 0 {
 			operations = append(operations, AlterModelOptions{Model: model.Name, Options: options})
@@ -362,6 +365,12 @@ func modelOptions(model orm.SchemaModel) map[string]any {
 	}
 	if model.DefaultPermissionsSet {
 		options["default_permissions"] = append([]string(nil), model.DefaultPermissions...)
+	}
+	if model.Unmanaged {
+		options["managed"] = false
+	}
+	if model.DbTablespace != "" {
+		options["db_tablespace"] = model.DbTablespace
 	}
 	return options
 }

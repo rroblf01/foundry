@@ -138,3 +138,43 @@ func TestApplyMetaOptionsAndConstraintsPostgres(t *testing.T) {
 		t.Fatal("PostgreSQL unique constraint was not enforced")
 	}
 }
+
+func TestUnmanagedModelAndTablespaceMetadata(t *testing.T) {
+	unmanaged := orm.SchemaModel{
+		Name: "MetaUnmanaged", Table: "meta_unmanaged", AppLabel: "meta",
+		Fields: []orm.SchemaField{
+			{Name: "ID", Column: "id", Type: "BigAutoField", SQLType: "bigserial", PrimaryKey: true, Auto: true},
+			{Name: "Name", Column: "name", Type: "CharField", SQLType: "varchar(100)"},
+		},
+		Unmanaged:    true,
+		DbTablespace: "fast",
+	}
+	operations := Detect([]orm.SchemaModel{unmanaged}, NewState())
+	created := false
+	options := false
+	for _, operation := range operations {
+		switch typed := operation.(type) {
+		case CreateModel:
+			created = typed.Unmanaged
+		case AlterModelOptions:
+			options = typed.Options["managed"] == false && typed.Options["db_tablespace"] == "fast"
+		}
+	}
+	if !created || !options {
+		t.Fatalf("operations = %#v", operations)
+	}
+
+	ctx := context.Background()
+	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "unmanaged.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	migration := &Migration{App: "meta_unmanaged", Name: "0001_initial", Operations: operations}
+	if _, err := Apply(ctx, connection, []*Migration{migration}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := connection.Table("meta_unmanaged"); ok {
+		t.Fatal("unmanaged model created a database table")
+	}
+}

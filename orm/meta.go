@@ -66,6 +66,12 @@ type Meta struct {
 
 	// OrderWithRespectTo names a relation field used for explicit ordering.
 	OrderWithRespectTo string
+
+	// Managed controls whether migrations create the table. Nil means true.
+	Managed *bool
+
+	// DbTablespace records the PostgreSQL tablespace name.
+	DbTablespace string
 }
 
 // Constraint is a check or unique database constraint. Fields contain Go field
@@ -169,6 +175,8 @@ type ModelMeta struct {
 	DefaultPermissions    []string
 	DefaultPermissionsSet bool
 	OrderWithRespectTo    string
+	Managed               bool
+	DbTablespace          string
 
 	modelIndex  []int
 	modelOffset uintptr
@@ -299,6 +307,8 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 		OrderWithRespectTo:    options.OrderWithRespectTo,
 		DefaultPermissions:    append([]string(nil), options.DefaultPermissions...),
 		DefaultPermissionsSet: options.DefaultPermissions != nil,
+		Managed:               true,
+		DbTablespace:          options.DbTablespace,
 		modelIndex:            append([]int(nil), modelField.Index...),
 		modelOffset:           modelField.Offset,
 		byGoName:              make(map[string]*Field),
@@ -660,6 +670,9 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 			return nil, errs.ImproperlyConfigured(
 				"foundry: %s declares a permission without codename or name", t.Name())
 		}
+	}
+	if options.Managed != nil {
+		meta.Managed = *options.Managed
 	}
 	if meta.OrderWithRespectTo != "" {
 		field := meta.FieldFor(meta.OrderWithRespectTo)

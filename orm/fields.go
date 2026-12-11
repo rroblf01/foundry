@@ -40,6 +40,7 @@ const (
 	BinaryField               = "BinaryField"
 	FileField                 = "FileField"
 	ImageField                = "ImageField"
+	FilePathField             = "FilePathField"
 	ForeignKey                = "ForeignKey"
 	OneToOne                  = "OneToOne"
 	ManyToMany                = "ManyToMany"
@@ -288,6 +289,8 @@ func sqlTypeFor(opts fieldOptions) (string, error) {
 		return "bytea", nil
 	case FileField, ImageField:
 		return fmt.Sprintf("varchar(%d)", maxLen(100)), nil
+	case FilePathField:
+		return fmt.Sprintf("varchar(%d)", maxLen(255)), nil
 	case ForeignKey, OneToOne:
 		return "bigint", nil
 	default:
@@ -305,7 +308,7 @@ func validateGoType(opts fieldOptions, t reflect.Type) error {
 	case ForeignKey, OneToOne, ManyToMany:
 		return nil
 	case CharField, TextField, SlugField, EmailField, URLField, UUIDField, FileField, ImageField,
-		GenericIPAddressField, IPAddressField:
+		FilePathField, GenericIPAddressField, IPAddressField:
 		if base.Kind() != reflect.String {
 			return fmt.Errorf("%s needs a string field, got %s", opts.typ, t)
 		}

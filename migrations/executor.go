@@ -108,6 +108,9 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 
 	switch op := operation.(type) {
 	case CreateModel:
+		if op.Unmanaged {
+			return nil
+		}
 		columns := make([]query.ColumnDef, 0, len(op.Fields))
 		for _, field := range op.Fields {
 			def := query.ColumnDef{

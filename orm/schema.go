@@ -54,6 +54,8 @@ type SchemaModel struct {
 	DefaultPermissions    []string
 	DefaultPermissionsSet bool
 	OrderWithRespectTo    string
+	Unmanaged             bool
+	DbTablespace          string
 }
 
 // SchemaM2M describes a many-to-many relation.
@@ -125,6 +127,8 @@ func schemaFromMeta(meta *ModelMeta) SchemaModel {
 		DefaultPermissions:    append([]string(nil), meta.DefaultPermissions...),
 		DefaultPermissionsSet: meta.DefaultPermissionsSet,
 		OrderWithRespectTo:    meta.OrderWithRespectTo,
+		Unmanaged:             !meta.Managed,
+		DbTablespace:          meta.DbTablespace,
 	}
 	if len(meta.PK) > 1 {
 		model.PrimaryKey = meta.pkColumns()

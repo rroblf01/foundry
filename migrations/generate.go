@@ -124,6 +124,9 @@ func operationLiteral(operation Operation) (string, error) {
 		if len(op.Indexes) > 0 {
 			body += ", Indexes: " + indexDefsLiteral(op.Indexes)
 		}
+		if op.Unmanaged {
+			body += ", Unmanaged: true"
+		}
 		return body + "}", nil
 	case DeleteModel:
 		return fmt.Sprintf("migrations.DeleteModel{Name: %q}", op.Name), nil
