@@ -47,6 +47,10 @@ func TestPluralCategoriesByLocale(t *testing.T) {
 		{"ml", 1, "one"}, {"kn", 2, "other"},
 		{"gu", 0, "one"}, {"mr", 1, "one"}, {"pa", 1, "one"},
 		{"sw", 2, "other"}, {"ms", 1, "other"}, {"fil", 1, "one"},
+		{"am", 0, "one"}, {"az", 1, "one"}, {"kk", 2, "other"},
+		{"ky", 1, "one"}, {"uz", 2, "other"}, {"ne", 1, "one"},
+		{"si", 0, "one"}, {"km", 1, "other"}, {"lo", 2, "other"},
+		{"my", 1, "other"}, {"ka", 1, "one"}, {"hy", 2, "other"},
 	}
 	for _, test := range cases {
 		if got := PluralCategory(test.locale, test.n); got != test.want {
