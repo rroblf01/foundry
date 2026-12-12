@@ -50,6 +50,9 @@
 - Add an admin changelist benchmark and include it in the CI smoke test.
 - Improve admin accessibility with column scopes and ARIA labels.
 - Add `LogAddition`, `LogChange` and `LogDeletion` admin hooks.
+- Add nested JSON lookups (`Data__key__nested`) for SQLite and PostgreSQL.
+- Add PostgreSQL `LISTEN`/`NOTIFY` support with a dedicated listener
+  connection.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

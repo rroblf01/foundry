@@ -154,6 +154,21 @@ func (m *ModelMeta) buildCondition(lookup string, value any) (query.Expr, error)
 	if field.Relation == ManyToMany {
 		return m.manyToManyCondition(field, parts[1:], value)
 	}
+	if field.Type == JSONField && len(parts) > 1 {
+		operator := ""
+		pathEnd := len(parts)
+		if isLookupOperator(parts[len(parts)-1]) {
+			operator = parts[len(parts)-1]
+			pathEnd--
+		}
+		if pathEnd > 1 {
+			extracted := query.JSONExtract{
+				Expr: query.Column{Name: field.Column},
+				Path: append([]string(nil), parts[1:pathEnd]...),
+			}
+			return m.buildJSONCondition(extracted, operator, value)
+		}
+	}
 	if len(parts) > 2 {
 		return nil, errs.ImproperlyConfigured("foundry: nested lookup %q is not supported yet", lookup)
 	}
@@ -316,6 +331,96 @@ func (m *ModelMeta) buildCondition(lookup string, value any) (query.Expr, error)
 		}, nil
 	}
 	return nil, errs.ImproperlyConfigured("foundry: unsupported lookup %q", operator)
+}
+
+func isLookupOperator(operator string) bool {
+	switch operator {
+	case "", "exact", "iexact", "contains", "icontains", "startswith", "istartswith",
+		"endswith", "iendswith", "in", "gt", "gte", "lt", "lte", "range", "isnull",
+		"regex", "iregex", "year", "month", "day", "hour", "minute", "second",
+		"week", "quarter", "iso_year", "iso_week", "day_of_year", "week_day",
+		"date", "time":
+		return true
+	}
+	return false
+}
+
+func jsonText(value any) string {
+	if value == nil {
+		return ""
+	}
+	if text, ok := value.(string); ok {
+		return text
+	}
+	return fmt.Sprint(value)
+}
+
+func (m *ModelMeta) buildJSONCondition(extracted query.Expr, operator string, value any) (query.Expr, error) {
+	switch operator {
+	case "", "exact":
+		if value == nil {
+			return query.IsNull{Expr: extracted}, nil
+		}
+		return query.Cmp{Op: "=", Left: extracted, Right: query.Value{V: jsonText(value)}}, nil
+	case "iexact":
+		pattern := escapeLike(jsonText(value))
+		return query.Like{Expr: extracted, Pattern: query.Value{V: pattern}, Insensitive: true, Escape: `\`}, nil
+	case "contains", "icontains", "startswith", "istartswith", "endswith", "iendswith":
+		pattern := escapeLike(jsonText(value))
+		switch operator {
+		case "contains", "icontains":
+			pattern = "%" + pattern + "%"
+		case "startswith", "istartswith":
+			pattern += "%"
+		default:
+			pattern = "%" + pattern
+		}
+		return query.Like{
+			Expr:        extracted,
+			Pattern:     query.Value{V: pattern},
+			Insensitive: strings.HasPrefix(operator, "i"),
+			Escape:      `\`,
+		}, nil
+	case "in":
+		values, err := sliceValues(value)
+		if err != nil {
+			return nil, err
+		}
+		exprs := make([]query.Expr, 0, len(values))
+		for _, item := range values {
+			exprs = append(exprs, query.Value{V: jsonText(item)})
+		}
+		return query.In{Expr: extracted, Values: exprs}, nil
+	case "gt", "gte", "lt", "lte":
+		operatorSQL := map[string]string{"gt": ">", "gte": ">=", "lt": "<", "lte": "<="}[operator]
+		return query.Cmp{Op: operatorSQL, Left: extracted, Right: query.Value{V: jsonText(value)}}, nil
+	case "range":
+		values, err := sliceValues(value)
+		if err != nil {
+			return nil, err
+		}
+		if len(values) != 2 {
+			return nil, errs.ImproperlyConfigured("foundry: range lookup needs two values, got %d", len(values))
+		}
+		return query.Between{
+			Expr: extracted,
+			Low:  query.Value{V: jsonText(values[0])},
+			High: query.Value{V: jsonText(values[1])},
+		}, nil
+	case "isnull":
+		flag, ok := value.(bool)
+		if !ok {
+			return nil, errs.ImproperlyConfigured("foundry: isnull expects a bool, got %T", value)
+		}
+		return query.IsNull{Expr: extracted, Not: !flag}, nil
+	case "regex", "iregex":
+		operatorSQL := "~"
+		if operator == "iregex" {
+			operatorSQL = "~*"
+		}
+		return query.Cmp{Op: operatorSQL, Left: extracted, Right: query.Value{V: jsonText(value)}}, nil
+	}
+	return nil, errs.ImproperlyConfigured("foundry: unsupported JSON lookup %q", operator)
 }
 
 // lookupValue turns a filter value into an IR expression, honouring F

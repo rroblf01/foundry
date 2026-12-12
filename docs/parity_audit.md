@@ -69,7 +69,8 @@ date arithmetic (`DateAdd`/`DateSub` for year/month/week/day/hour/minute/
 second), `Trunc` for decade/century/millennium/year/quarter/month/week/day/
 hour/minute/second and `Extract` including timezone/epoch/millisecond/
 microsecond/decade/century/millennium,
-`AnnotateExpressions`, `Iterator`, regex/iregex and date-part lookups,
+`AnnotateExpressions`, `Iterator`, regex/iregex, date-part lookups and nested
+JSON path lookups,
 `InBulkKeys` for composite keys, reverse relation helpers, nested
 `select_related`, M2M through models, transactions/`Atomic`, raw SQL and
 QLookups for exact/in/isnull/comparisons/contains/starts/ends and selected
@@ -252,8 +253,8 @@ runtime.
 - SQLite window-function SQL (ROW_NUMBER, RANK, DENSE_RANK, aggregates,
   partitions, ordering and frames) is validated against the sqlite3 oracle,
   including NULLS ordering.
-- PostgreSQL adds text and binary `COPY ... FROM STDIN`/`TO STDOUT` with
-  transaction support, a per-connection prepared-statement cache, core type
+- PostgreSQL adds text and binary `COPY ... FROM STDIN`/`TO STDOUT`,
+  `LISTEN`/`NOTIFY`, with transaction support, a per-connection prepared-statement cache, core type
   coverage for arrays, networks, UUID, date/time, JSON and bytea, and
   catalog-resolved support for hstore, citext and ltree.
 - SQLite reads and rewrites `WITHOUT ROWID` primary tables, including
