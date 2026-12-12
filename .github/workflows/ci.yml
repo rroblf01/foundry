@@ -28,7 +28,7 @@ jobs:
       - name: Coverage
         run: go test -cover ./... > /tmp/coverage.txt && tail -20 /tmp/coverage.txt
       - name: Benchmarks smoke test
-        run: go test ./benchmarks -bench . -benchtime=1x
+        run: go test ./benchmarks ./contrib/admin -bench . -benchtime=1x
 
   fuzz:
     runs-on: ubuntu-latest

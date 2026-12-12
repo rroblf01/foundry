@@ -47,6 +47,7 @@
 - Support multiple assignment in the interactive shell.
 - Reverse `AlterOrderWithRespectTo` during migration unapply.
 - Add metrics and panic-recovery middleware.
+- Add an admin changelist benchmark and include it in the CI smoke test.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.
