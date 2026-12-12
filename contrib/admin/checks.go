@@ -384,6 +384,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s lists %q in SortableBy but not in ListDisplay.",
 						registered.Name, name)})
 			}
+			if !fields[name] {
+				out = append(out, checks.Check{ID: "admin.E243", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s lists non-field column %q in SortableBy.",
+						registered.Name, name)})
+			}
 		}
 		for _, name := range sortedMapKeys(registered.Options.DisplayLabels) {
 			if !displayNames[name] {
@@ -651,6 +656,10 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 				Message: fmt.Sprintf("Admin %s cannot specify both Fields and Exclude.", registered.Name)})
 		}
 		for _, fieldset := range registered.Options.Fieldsets {
+			if fieldset.Name != "" && strings.TrimSpace(fieldset.Name) == "" {
+				out = append(out, checks.Check{ID: "admin.E244", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s has a whitespace-only fieldset name.", registered.Name)})
+			}
 			if fieldset.Name != "" && fieldsetNames[fieldset.Name] {
 				out = append(out, checks.Check{ID: "admin.E160", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s repeats fieldset name %q.", registered.Name, fieldset.Name)})
@@ -661,6 +670,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s has a fieldset with no fields.", registered.Name)})
 			}
 			for _, field := range fieldset.Fields {
+				if field.Name != "" && strings.TrimSpace(field.Name) == "" {
+					out = append(out, checks.Check{ID: "admin.E245", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s has a whitespace-only fieldset field name.",
+							registered.Name)})
+				}
 				checkFields([]string{field.Name}, "Fieldsets", "admin.E007")
 				if containsString(registered.Options.Exclude, field.Name) {
 					out = append(out, checks.Check{ID: "admin.E171", Level: checks.Error,

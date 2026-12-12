@@ -133,7 +133,8 @@
   entries outside `ListDisplay`, plus `E237`-`E239` for unmatched
   `FieldOverrides` keys and negative page sizes.
 - Add admin checks `E240`-`E242` for empty, unknown and many-to-many
-  `Ordering` entries.
+  `Ordering` entries, plus `E243`-`E245` for sortable callables and
+  whitespace-only fieldset names/fields.
 - Generalise PostGIS polygon union to non-rectilinear outlines with an
   arbitrary number of boundary crossings by stitching outside boundary arcs.
 - Support holes in the general union: untouched holes are preserved, covered

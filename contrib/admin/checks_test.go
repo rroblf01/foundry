@@ -440,3 +440,36 @@ func TestAdminOrderingChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminSortableFieldsetChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[checkLeaf]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checksortablefieldset"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Name", "Ghost"},
+			SortableBy:  []string{"Ghost"},
+			Fieldsets: []Fieldset{{
+				Name:   "  ",
+				Fields: []Field{{Name: "  "}},
+			}},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E243", "admin.E244", "admin.E245"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}
