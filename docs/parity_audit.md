@@ -224,8 +224,9 @@ runtime.
 - SQLite window-function SQL (ROW_NUMBER, RANK, DENSE_RANK, aggregates,
   partitions, ordering and frames) is validated against the sqlite3 oracle,
   including NULLS ordering.
-- PostgreSQL adds `COPY ... FROM STDIN`/`TO STDOUT` with transaction support
-  and a per-connection prepared-statement cache.
+- PostgreSQL adds `COPY ... FROM STDIN`/`TO STDOUT` with transaction support,
+  a per-connection prepared-statement cache and core type coverage for arrays,
+  networks, UUID, date/time, JSON and bytea.
 - SQLite reads and rewrites `WITHOUT ROWID` primary tables, including
   crash-safe root updates and secondary-index maintenance.
 - External-schema rewrites preserve column/table CHECK and UNIQUE constraints,
