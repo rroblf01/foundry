@@ -22,6 +22,16 @@ type contextKey struct{}
 
 var tokenKey contextKey
 
+var secureCookies bool
+
+// SetSecure forces the Secure attribute on CSRF cookies regardless of the
+// request transport. It is normally set from Settings.CSRFCookieSecure.
+func SetSecure(secure bool) { secureCookies = secure }
+
+func secureRequest(r *http.Request) bool {
+	return secureCookies || r.TLS != nil
+}
+
 // Generate returns a fresh CSRF token.
 func Generate() (string, error) {
 	var raw [32]byte
@@ -73,7 +83,7 @@ func Protect(next http.Handler) http.Handler {
 				return
 			}
 			token = generated
-			SetCookie(w, token, r.TLS != nil)
+			SetCookie(w, token, secureRequest(r))
 		}
 		request := r.WithContext(context.WithValue(r.Context(), tokenKey, token))
 

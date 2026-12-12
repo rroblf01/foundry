@@ -91,3 +91,15 @@ func TestGenerate(t *testing.T) {
 		t.Errorf("tokens = %q, %q", first, second)
 	}
 }
+
+func TestSetSecureForcesCookieAttribute(t *testing.T) {
+	SetSecure(true)
+	defer SetSecure(false)
+	handler := Protect(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
+	cookies := recorder.Result().Cookies()
+	if len(cookies) == 0 || !cookies[0].Secure {
+		t.Fatalf("cookies = %+v", cookies)
+	}
+}

@@ -57,6 +57,22 @@ func deployChecks(_ context.Context, settings *conf.Settings) []Check {
 			Hint:    "Enable SecurityHSTSIncludeSubdomains.",
 		})
 	}
+	if !settings.SessionCookieSecure {
+		results = append(results, Check{
+			ID:      "security.W012",
+			Level:   Warning,
+			Message: "SESSION_COOKIE_SECURE is not set to True.",
+			Hint:    "Enable SessionCookieSecure in production.",
+		})
+	}
+	if !settings.CSRFCookieSecure {
+		results = append(results, Check{
+			ID:      "security.W016",
+			Level:   Warning,
+			Message: "CSRF_COOKIE_SECURE is not set to True.",
+			Hint:    "Enable CSRFCookieSecure in production.",
+		})
+	}
 	if !settings.SecuritySSLRedirect {
 		results = append(results, Check{
 			ID:      "security.W008",

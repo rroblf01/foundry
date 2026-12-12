@@ -16,6 +16,9 @@ type CSRF struct{}
 
 // Process implements conf.Middleware.
 func (CSRF) Process(next http.Handler) http.Handler {
+	if settings, ok := conf.Lookup(); ok {
+		csrf.SetSecure(settings.CSRFCookieSecure)
+	}
 	return csrf.Protect(next)
 }
 

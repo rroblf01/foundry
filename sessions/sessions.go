@@ -18,6 +18,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/rroblf01/foundry/conf"
+
 	"github.com/rroblf01/foundry/db"
 	"github.com/rroblf01/foundry/errs"
 	"github.com/rroblf01/foundry/orm"
@@ -94,20 +96,28 @@ type Manager struct {
 
 // NewManager returns a manager for a store.
 func NewManager(store Store) *Manager {
-	return &Manager{
+	manager := &Manager{
 		Store:      store,
 		CookieName: "sessionid",
 		MaxAge:     30 * 24 * time.Hour,
 	}
+	if settings, ok := conf.Lookup(); ok {
+		manager.Secure = settings.SessionCookieSecure
+	}
+	return manager
 }
 
 // NewCookieManager returns a signed-cookie session manager.
 func NewCookieManager(secret string) *Manager {
-	return &Manager{
+	manager := &Manager{
 		CookieName: "sessionid",
 		MaxAge:     30 * 24 * time.Hour,
 		codec:      &cookieCodec{secret: []byte(secret)},
 	}
+	if settings, ok := conf.Lookup(); ok {
+		manager.Secure = settings.SessionCookieSecure
+	}
+	return manager
 }
 
 // Process implements conf.Middleware.

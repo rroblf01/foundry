@@ -149,7 +149,7 @@ func TestDeployChecks(t *testing.T) {
 	for _, result := range results {
 		ids[result.ID] = true
 	}
-	for _, want := range []string{"security.W018", "security.W009", "security.W020", "security.W004", "security.W008", "security.W021"} {
+	for _, want := range []string{"security.W018", "security.W009", "security.W020", "security.W004", "security.W008", "security.W012", "security.W016", "security.W021"} {
 		if !ids[want] {
 			t.Errorf("missing %s in %v", want, results)
 		}
@@ -161,6 +161,8 @@ func TestDeployChecks(t *testing.T) {
 		SecurityHSTSIncludeSubdomains: true,
 		SecuritySSLRedirect:           true,
 		SecurityContentSecurityPolicy: "default-src 'self'",
+		SessionCookieSecure:           true,
+		CSRFCookieSecure:              true,
 	}
 	if results := deployChecks(context.Background(), hardened); len(results) != 0 {
 		t.Fatalf("hardened settings produced %v", results)

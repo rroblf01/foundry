@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rroblf01/foundry/conf"
 	"github.com/rroblf01/foundry/db/postgres"
 	"github.com/rroblf01/foundry/db/sqlite"
 )
@@ -368,5 +369,27 @@ func TestStreamingSessionPreservesWriterCapabilities(t *testing.T) {
 	}
 	if recorder, ok := writer.ResponseWriter.(*httptest.ResponseRecorder); ok && recorder.Body.String() != "body" {
 		t.Fatalf("body = %q", recorder.Body.String())
+	}
+}
+
+func TestManagerReadsSecureCookieSetting(t *testing.T) {
+	previous, ok := conf.Lookup()
+	if ok {
+		defer func() { _ = conf.Configure(*previous) }()
+	} else {
+		defer conf.Reset()
+	}
+	if err := conf.Configure(conf.Settings{
+		SecretKey: strings.Repeat("a", 32), Debug: true,
+		Databases:           map[string]conf.Database{"default": {Engine: conf.EngineSQLite, Path: ":memory:"}},
+		SessionCookieSecure: true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if manager := NewManager(nil); !manager.Secure {
+		t.Fatal("NewManager ignored SessionCookieSecure")
+	}
+	if manager := NewCookieManager("secret"); !manager.Secure {
+		t.Fatal("NewCookieManager ignored SessionCookieSecure")
 	}
 }

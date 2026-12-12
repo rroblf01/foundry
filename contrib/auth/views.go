@@ -29,6 +29,10 @@ func LoginView(w http.ResponseWriter, r *web.Request) {
 		}
 		username := r.PostFormValue("username")
 		password := r.PostFormValue("password")
+		if !allowLoginAttempt(r.Request, username) {
+			renderLogin(w, r, next, "Too many login attempts. Try again later.")
+			return
+		}
 		user, backend, err := AuthenticateCredentials(r.Context(), Credentials{
 			Username: username, Password: password, Request: r.Request,
 		})
@@ -37,6 +41,7 @@ func LoginView(w http.ResponseWriter, r *web.Request) {
 			return
 		}
 		if user == nil {
+			recordLoginFailure(r.Request, username)
 			if err := sendAuthSignal(&UserLoginFailed, nil, map[string]any{
 				"request": r.Request, "username": username,
 			}); err != nil {
@@ -46,6 +51,7 @@ func LoginView(w http.ResponseWriter, r *web.Request) {
 			renderLogin(w, r, next, "Invalid username or password.")
 			return
 		}
+		resetLoginAttempts(r.Request, username)
 		if err := LoginWithBackend(w, r, user, backend); err != nil {
 			web.ServerError(w, r, err)
 			return

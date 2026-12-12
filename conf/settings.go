@@ -250,6 +250,20 @@ type Settings struct {
 	// An empty list selects foundry.auth.ModelBackend.
 	AuthenticationBackends []string
 
+	// SessionCookieSecure marks the session cookie Secure. It is independent
+	// of Debug and should be true in production behind TLS.
+	SessionCookieSecure bool
+
+	// CSRFCookieSecure marks the CSRF cookie Secure.
+	CSRFCookieSecure bool
+
+	// LoginRateLimit is the number of failed login attempts per user/IP in
+	// LoginRateWindow. Zero disables the limiter.
+	LoginRateLimit int
+	// LoginRateWindow bounds the login limiter window. Zero selects one
+	// minute.
+	LoginRateWindow time.Duration
+
 	// PasswordResetRateLimit is the number of reset requests per email in the
 	// window. Zero selects the default of 5; negative disables the limiter.
 	PasswordResetRateLimit int
@@ -400,6 +414,9 @@ func (s *Settings) Normalize() error {
 	}
 	if s.CacheTable == "" {
 		s.CacheTable = "foundry_cache"
+	}
+	if s.LoginRateLimit > 0 && s.LoginRateWindow <= 0 {
+		s.LoginRateWindow = time.Minute
 	}
 	if s.Debug && len(s.AllowedHosts) == 0 {
 		s.AllowedHosts = []string{"localhost", "127.0.0.1", "[::1]"}
