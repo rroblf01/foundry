@@ -75,6 +75,8 @@
 - Add SQLite `VACUUM` (schema/data/index/trigger/view-preserving rebuild) and
   `ANALYZE` with `sqlite_stat1` statistics.
 - Add explicit PostgreSQL query cancellation through `Pool.Cancel`.
+- Parse PostGIS MultiPoint, MultiLineString, MultiPolygon and
+  GeometryCollection EWKB, and add admin checks `E162`/`E163`.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

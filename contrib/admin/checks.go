@@ -76,6 +76,23 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 		checkDuplicates(registered.Options.RadioFields, "RadioFields", "admin.E157")
 		checkDuplicates(registered.Options.ListDisplayLinks, "ListDisplayLinks", "admin.E158")
 		checkDuplicates(registered.Options.SortableBy, "SortableBy", "admin.E159")
+		overlap := func(first, second []string, firstOption, secondOption, id string) {
+			values := make(map[string]bool, len(first))
+			for _, name := range first {
+				values[name] = true
+			}
+			for _, name := range second {
+				if values[name] {
+					out = append(out, checks.Check{ID: id, Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s lists %q in both %s and %s.",
+							registered.Name, name, firstOption, secondOption)})
+				}
+			}
+		}
+		overlap(registered.Options.FilterHorizontal, registered.Options.FilterVertical,
+			"FilterHorizontal", "FilterVertical", "admin.E162")
+		overlap(registered.Options.RawIdFields, registered.Options.AutocompleteFields,
+			"RawIdFields", "AutocompleteFields", "admin.E163")
 		relations := make(map[string]orm.SchemaField, len(model.Fields))
 		for _, field := range model.Fields {
 			relations[field.Name] = field

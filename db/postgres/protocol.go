@@ -427,6 +427,7 @@ type Geometry struct {
 	SRID   int32
 	Kind   string
 	Points [][]Point
+	Parts  []Geometry
 }
 
 // String renders the hex EWKB expected by PostGIS.
@@ -441,25 +442,36 @@ func decodeGeometry(text string) (Geometry, error) {
 	if err != nil {
 		return Geometry{}, fmt.Errorf("postgres: invalid geometry hex: %w", err)
 	}
-	if len(data) < 5 {
-		return Geometry{}, fmt.Errorf("postgres: geometry is too short")
+	geometry, _, err := parseGeometryAt(data, 0)
+	if err != nil {
+		return Geometry{}, err
 	}
-	geometry := Geometry{EWKB: data}
+	geometry.EWKB = data
+	return geometry, nil
+}
+
+func parseGeometryAt(data []byte, offset int) (Geometry, int, error) {
+	start := offset
+	if len(data) < offset+5 {
+		return Geometry{}, 0, fmt.Errorf("postgres: geometry is too short")
+	}
+	geometry := Geometry{}
 	get32 := binary.LittleEndian.Uint32
 	get64 := binary.LittleEndian.Uint64
-	if data[0] == 0 {
+	if data[offset] == 0 {
 		get32 = binary.BigEndian.Uint32
 		get64 = binary.BigEndian.Uint64
 	}
-	rawKind := get32(data[1:5])
+	offset++
+	rawKind := get32(data[offset : offset+4])
+	offset += 4
 	hasSRID := rawKind&0x20000000 != 0
 	hasZ := rawKind&0x80000000 != 0
 	hasM := rawKind&0x40000000 != 0
 	kind := rawKind &^ uint32(0x20000000|0x80000000|0x40000000)
-	offset := 5
 	if hasSRID {
 		if len(data) < offset+4 {
-			return Geometry{}, fmt.Errorf("postgres: truncated geometry SRID")
+			return Geometry{}, 0, fmt.Errorf("postgres: truncated geometry SRID")
 		}
 		geometry.SRID = int32(get32(data[offset : offset+4]))
 		offset += 4
@@ -483,24 +495,24 @@ func decodeGeometry(text string) (Geometry, error) {
 	case 1:
 		point, ok := readPoint()
 		if !ok {
-			return Geometry{}, fmt.Errorf("postgres: truncated point geometry")
+			return Geometry{}, 0, fmt.Errorf("postgres: truncated point geometry")
 		}
 		geometry.Kind = "Point"
 		geometry.Points = [][]Point{{point}}
 	case 2:
 		if len(data) < offset+4 {
-			return Geometry{}, fmt.Errorf("postgres: truncated linestring geometry")
+			return Geometry{}, 0, fmt.Errorf("postgres: truncated linestring geometry")
 		}
 		count := int(get32(data[offset : offset+4]))
 		offset += 4
 		if count < 0 || count > len(data)/8 {
-			return Geometry{}, fmt.Errorf("postgres: invalid linestring point count")
+			return Geometry{}, 0, fmt.Errorf("postgres: invalid linestring point count")
 		}
 		line := make([]Point, 0, count)
 		for i := 0; i < count; i++ {
 			point, ok := readPoint()
 			if !ok {
-				return Geometry{}, fmt.Errorf("postgres: truncated linestring point")
+				return Geometry{}, 0, fmt.Errorf("postgres: truncated linestring point")
 			}
 			line = append(line, point)
 		}
@@ -508,37 +520,66 @@ func decodeGeometry(text string) (Geometry, error) {
 		geometry.Points = [][]Point{line}
 	case 3:
 		if len(data) < offset+4 {
-			return Geometry{}, fmt.Errorf("postgres: truncated polygon geometry")
+			return Geometry{}, 0, fmt.Errorf("postgres: truncated polygon geometry")
 		}
 		rings := int(get32(data[offset : offset+4]))
 		offset += 4
 		if rings < 0 || rings > len(data)/4 {
-			return Geometry{}, fmt.Errorf("postgres: invalid polygon ring count")
+			return Geometry{}, 0, fmt.Errorf("postgres: invalid polygon ring count")
 		}
 		geometry.Kind = "Polygon"
 		for r := 0; r < rings; r++ {
 			if len(data) < offset+4 {
-				return Geometry{}, fmt.Errorf("postgres: truncated polygon ring")
+				return Geometry{}, 0, fmt.Errorf("postgres: truncated polygon ring")
 			}
 			count := int(get32(data[offset : offset+4]))
 			offset += 4
 			if count < 0 || count > len(data)/8 {
-				return Geometry{}, fmt.Errorf("postgres: invalid polygon point count")
+				return Geometry{}, 0, fmt.Errorf("postgres: invalid polygon point count")
 			}
 			ring := make([]Point, 0, count)
 			for i := 0; i < count; i++ {
 				point, ok := readPoint()
 				if !ok {
-					return Geometry{}, fmt.Errorf("postgres: truncated polygon point")
+					return Geometry{}, 0, fmt.Errorf("postgres: truncated polygon point")
 				}
 				ring = append(ring, point)
 			}
 			geometry.Points = append(geometry.Points, ring)
 		}
+	case 4, 5, 6, 7:
+		if len(data) < offset+4 {
+			return Geometry{}, 0, fmt.Errorf("postgres: truncated multi-geometry")
+		}
+		count := int(get32(data[offset : offset+4]))
+		offset += 4
+		if count < 0 || count > len(data)/5 {
+			return Geometry{}, 0, fmt.Errorf("postgres: invalid multi-geometry count")
+		}
+		switch kind {
+		case 4:
+			geometry.Kind = "MultiPoint"
+		case 5:
+			geometry.Kind = "MultiLineString"
+		case 6:
+			geometry.Kind = "MultiPolygon"
+		default:
+			geometry.Kind = "GeometryCollection"
+		}
+		for i := 0; i < count; i++ {
+			part, next, err := parseGeometryAt(data, offset)
+			if err != nil {
+				return Geometry{}, 0, err
+			}
+			offset = next
+			geometry.Parts = append(geometry.Parts, part)
+		}
 	default:
 		geometry.Kind = "Unknown"
+		offset = len(data)
 	}
-	return geometry, nil
+	geometry.EWKB = data[start:offset]
+	return geometry, offset, nil
 }
 
 // Vector is the pgvector text representation.

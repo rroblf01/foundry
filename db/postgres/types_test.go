@@ -295,6 +295,16 @@ func TestGeometryTextCodec(t *testing.T) {
 		line.Points[0][1].X != 3 || line.Points[0][1].Y != 4 {
 		t.Fatalf("line = %#v", line)
 	}
+	multiHex := "0104000000020000000101000000000000000000F03F0000000000000040010100000000000000000008400000000000001040"
+	multiValue, err := decodeTextAs(0, typeInfo{name: "geometry"}, []byte(multiHex), nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	multi := multiValue.(Geometry)
+	if multi.Kind != "MultiPoint" || len(multi.Parts) != 2 || multi.Parts[1].Kind != "Point" ||
+		multi.Parts[1].Points[0][0].X != 3 || multi.Parts[1].Points[0][0].Y != 4 {
+		t.Fatalf("multi = %#v", multi)
+	}
 	encoded, err := encodeText(geometry)
 	if err != nil {
 		t.Fatal(err)
