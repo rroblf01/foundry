@@ -93,3 +93,27 @@ func TestTracingMiddleware(t *testing.T) {
 		t.Fatalf("finished = %d", finished)
 	}
 }
+
+func TestMetricsRegistryExporter(t *testing.T) {
+	registry := NewMetricsRegistry()
+	handler := Metrics{Observe: registry.Observe}.Process(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/missing" {
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/ok", nil))
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/ok", nil))
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/missing", nil))
+	recorder := httptest.NewRecorder()
+	registry.Handler().ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+	body := recorder.Body.String()
+	for _, want := range []string{
+		`foundry_http_requests_total{method="GET",path="/ok",status="200"} 2`,
+		`foundry_http_requests_total{method="GET",path="/missing",status="404"} 1`,
+		"# TYPE foundry_http_requests_total counter",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("metrics missing %q:\n%s", want, body)
+		}
+	}
+}
