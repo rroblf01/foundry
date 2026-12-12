@@ -42,6 +42,7 @@
 - CI now runs PostgreSQL integration tests, coverage, benchmark smoke tests
   and short fuzzing runs.
 - Add SQLite parser and record-decoder fuzz targets.
+- Add PostgreSQL binary `COPY ... FROM STDIN` helpers and typed value encoder.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

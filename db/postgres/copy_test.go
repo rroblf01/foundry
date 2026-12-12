@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestCopyFromAndTo(t *testing.T) {
@@ -95,5 +96,60 @@ func TestCopyInsideTransaction(t *testing.T) {
 	rows.Close()
 	if name != "inside" {
 		t.Fatalf("name = %q", name)
+	}
+}
+
+func TestCopyFromBinary(t *testing.T) {
+	pool := requireDB(t)
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, `DROP TABLE IF EXISTS foundry_copy_binary_test`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `CREATE TABLE foundry_copy_binary_test (
+		id BIGINT PRIMARY KEY,
+		name TEXT,
+		payload BYTEA,
+		active BOOLEAN,
+		score DOUBLE PRECISION,
+		stamp TIMESTAMPTZ
+	)`); err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Exec(context.Background(), `DROP TABLE IF EXISTS foundry_copy_binary_test`)
+	stamp := time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC)
+	affected, err := pool.CopyFromBinary(ctx, "foundry_copy_binary_test",
+		[]string{"id", "name", "payload", "active", "score", "stamp"},
+		[][]any{
+			{int64(1), "alice", []byte{0x01, 0x02}, true, 1.5, stamp},
+			{int64(2), "bob", nil, false, -2.25, stamp.Add(time.Hour)},
+		})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if affected != 2 {
+		t.Fatalf("affected = %d", affected)
+	}
+	rows, err := pool.Query(ctx, `SELECT id, name, payload, active, score FROM foundry_copy_binary_test ORDER BY id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var names []string
+	for rows.Next() {
+		var id int64
+		var name string
+		var payload []byte
+		var active bool
+		var score float64
+		if err := rows.Scan(&id, &name, &payload, &active, &score); err != nil {
+			t.Fatal(err)
+		}
+		names = append(names, name)
+		if id == 1 && (len(payload) != 2 || payload[0] != 1 || !active || score != 1.5) {
+			t.Fatalf("row 1 = %d %q %v %v %v", id, name, payload, active, score)
+		}
+	}
+	if len(names) != 2 || names[0] != "alice" || names[1] != "bob" {
+		t.Fatalf("names = %v", names)
 	}
 }
