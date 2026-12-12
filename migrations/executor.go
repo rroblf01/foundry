@@ -24,8 +24,12 @@ func Apply(ctx context.Context, connection db.DB, all []*Migration) ([]string, e
 	}
 	state := NewState()
 	var newlyApplied []string
+	ordered, err := orderMigrations(all, applied)
+	if err != nil {
+		return nil, err
+	}
 
-	for _, migration := range all {
+	for _, migration := range ordered {
 		key := migrationKey(migration.App, migration.Name)
 		if applied[key] {
 			if err := state.Apply(migration.Operations); err != nil {
@@ -66,9 +70,16 @@ func Apply(ctx context.Context, connection db.DB, all []*Migration) ([]string, e
 }
 
 func applyMigration(ctx context.Context, connection db.DB, migration *Migration, state *State) error {
-	tx, err := connection.Begin(ctx)
-	if err != nil {
-		return err
+	atomic := migration.Atomic == nil || *migration.Atomic
+	var tx db.Tx
+	if atomic {
+		opened, err := connection.Begin(ctx)
+		if err != nil {
+			return err
+		}
+		tx = opened
+	} else {
+		tx = directTx{DB: connection}
 	}
 	for _, operation := range migration.Operations {
 		if err := applyOperation(ctx, tx, operation, state); err != nil {
@@ -80,10 +91,83 @@ func applyMigration(ctx context.Context, connection db.DB, migration *Migration,
 			return err
 		}
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("%s.%s: %w", migration.App, migration.Name, err)
+	if atomic {
+		if err := tx.Commit(ctx); err != nil {
+			return fmt.Errorf("%s.%s: %w", migration.App, migration.Name, err)
+		}
+	} else if err := tx.Commit(ctx); err != nil {
+		return err
 	}
 	return nil
+}
+
+type directTx struct{ db.DB }
+
+func (directTx) Commit(context.Context) error   { return nil }
+func (directTx) Rollback(context.Context) error { return nil }
+
+func orderMigrations(all []*Migration, applied map[string]bool) ([]*Migration, error) {
+	byKey := make(map[string]*Migration, len(all))
+	aliases := make(map[string]string)
+	for _, migration := range all {
+		key := migrationKey(migration.App, migration.Name)
+		byKey[key] = migration
+		for _, replaced := range migration.Replaces {
+			aliases[replaced] = key
+		}
+	}
+	state := make(map[string]int, len(all))
+	ordered := make([]*Migration, 0, len(all))
+	var visit func(string) error
+	visit = func(key string) error {
+		if target, ok := aliases[key]; ok {
+			key = target
+		}
+		if state[key] == 2 {
+			return nil
+		}
+		if state[key] == 1 {
+			return fmt.Errorf("migrations: dependency cycle at %s", key)
+		}
+		migration, ok := byKey[key]
+		if !ok {
+			if applied[key] {
+				return nil
+			}
+			return fmt.Errorf("migrations: missing dependency %s", key)
+		}
+		state[key] = 1
+		for _, dependency := range migration.Dependencies {
+			dependencyKey := migrationKey(dependency.App, dependency.Name)
+			if dependency.Name == "__first__" {
+				first := ""
+				for candidate := range byKey {
+					if strings.HasPrefix(candidate, dependency.App+".") && (first == "" || candidate < first) {
+						first = candidate
+					}
+				}
+				if first == "" {
+					if applied[dependencyKey] {
+						continue
+					}
+					return fmt.Errorf("migrations: missing dependency %s", dependencyKey)
+				}
+				dependencyKey = first
+			}
+			if err := visit(dependencyKey); err != nil {
+				return err
+			}
+		}
+		state[key] = 2
+		ordered = append(ordered, migration)
+		return nil
+	}
+	for _, migration := range all {
+		if err := visit(migrationKey(migration.App, migration.Name)); err != nil {
+			return nil, err
+		}
+	}
+	return ordered, nil
 }
 
 // sqliteAlterer is optionally implemented by the SQLite transaction. It allows

@@ -740,6 +740,10 @@ type Migration struct {
 	Dependencies []Dependency
 	Operations   []Operation
 	Replaces     []string
+
+	// Atomic controls whether the migration runs in one transaction. A nil
+	// value keeps the default (atomic).
+	Atomic *bool
 }
 
 var (

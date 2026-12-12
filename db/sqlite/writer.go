@@ -136,7 +136,7 @@ func (db *DB) rollbackWrite() error {
 	if err := journal.rollback(db.p); err != nil {
 		return err
 	}
-	return nil
+	return db.reloadSchema()
 }
 
 // journalPage records the original contents of a page the first time it is
