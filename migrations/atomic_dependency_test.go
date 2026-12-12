@@ -62,12 +62,12 @@ func TestMigrationDependencyCycle(t *testing.T) {
 	first := &Migration{
 		App: "dep", Name: "0001_a",
 		Dependencies: []Dependency{{App: "dep", Name: "0002_b"}},
-		Operations:   []Operation{RunSQL{SQL: `SELECT 1`}},
+		Operations:   []Operation{RunPython{Forward: func(context.Context) error { return nil }}},
 	}
 	second := &Migration{
 		App: "dep", Name: "0002_b",
 		Dependencies: []Dependency{{App: "dep", Name: "0001_a"}},
-		Operations:   []Operation{RunSQL{SQL: `SELECT 1`}},
+		Operations:   []Operation{RunPython{Forward: func(context.Context) error { return nil }}},
 	}
 	if _, err := Apply(context.Background(), connection, []*Migration{first, second}); err == nil {
 		t.Fatal("dependency cycle accepted")
@@ -104,5 +104,36 @@ func TestMigrationAtomicControl(t *testing.T) {
 	}
 	if _, ok := nonAtomicConnection.Table("non_atomic_table"); !ok {
 		t.Fatal("non-atomic migration was rolled back")
+	}
+}
+
+func TestMigrationConflictDetection(t *testing.T) {
+	connection := sqliteMigrationDB(t)
+	root := &Migration{App: "conflict", Name: "0001_root", Operations: []Operation{RunPython{Forward: func(context.Context) error { return nil }}}}
+	branchA := &Migration{
+		App: "conflict", Name: "0002_a",
+		Dependencies: []Dependency{{App: "conflict", Name: "0001_root"}},
+		Operations:   []Operation{RunPython{Forward: func(context.Context) error { return nil }}},
+	}
+	branchB := &Migration{
+		App: "conflict", Name: "0003_b",
+		Dependencies: []Dependency{{App: "conflict", Name: "0001_root"}},
+		Operations:   []Operation{RunPython{Forward: func(context.Context) error { return nil }}},
+	}
+	if _, err := Apply(context.Background(), connection, []*Migration{root, branchA, branchB}); err == nil ||
+		!strings.Contains(err.Error(), "conflicting leaf migrations") {
+		t.Fatalf("conflict error = %v", err)
+	}
+
+	merge := &Migration{
+		App: "conflict", Name: "0004_merge",
+		Dependencies: []Dependency{
+			{App: "conflict", Name: "0002_a"},
+			{App: "conflict", Name: "0003_b"},
+		},
+		Operations: []Operation{RunPython{Forward: func(context.Context) error { return nil }}},
+	}
+	if _, err := Apply(context.Background(), connection, []*Migration{root, branchA, branchB, merge}); err != nil {
+		t.Fatalf("merge: %v", err)
 	}
 }

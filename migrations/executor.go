@@ -22,6 +22,9 @@ func Apply(ctx context.Context, connection db.DB, all []*Migration) ([]string, e
 	if err != nil {
 		return nil, err
 	}
+	if err := checkMigrationConflicts(all); err != nil {
+		return nil, err
+	}
 	state := NewState()
 	var newlyApplied []string
 	ordered, err := orderMigrations(all, applied)
@@ -105,6 +108,71 @@ type directTx struct{ db.DB }
 
 func (directTx) Commit(context.Context) error   { return nil }
 func (directTx) Rollback(context.Context) error { return nil }
+
+func checkMigrationConflicts(all []*Migration) error {
+	byApp := make(map[string][]*Migration)
+	for _, migration := range all {
+		byApp[migration.App] = append(byApp[migration.App], migration)
+	}
+	for app, migrations := range byApp {
+		hasDependencies := false
+		referenced := make(map[string]bool)
+		for _, migration := range migrations {
+			if len(migration.Dependencies) > 0 {
+				hasDependencies = true
+			}
+			for _, dependency := range migration.Dependencies {
+				if dependency.App == app {
+					referenced[migrationKey(app, dependency.Name)] = true
+				}
+			}
+		}
+		if !hasDependencies {
+			continue
+		}
+		var leaves []*Migration
+		for _, migration := range migrations {
+			if !referenced[migrationKey(app, migration.Name)] {
+				leaves = append(leaves, migration)
+			}
+		}
+		if len(leaves) <= 1 {
+			continue
+		}
+		leafKeys := make(map[string]bool, len(leaves))
+		for _, leaf := range leaves {
+			leafKeys[migrationKey(app, leaf.Name)] = true
+		}
+		merged := false
+		for _, migration := range migrations {
+			dependencies := make(map[string]bool)
+			for _, dependency := range migration.Dependencies {
+				if dependency.App == app {
+					dependencies[migrationKey(app, dependency.Name)] = true
+				}
+			}
+			allLeaves := true
+			for key := range leafKeys {
+				if !dependencies[key] {
+					allLeaves = false
+					break
+				}
+			}
+			if allLeaves {
+				merged = true
+				break
+			}
+		}
+		if !merged {
+			names := make([]string, len(leaves))
+			for i, leaf := range leaves {
+				names[i] = leaf.Name
+			}
+			return fmt.Errorf("migrations: conflicting leaf migrations in %s: %s (create a merge with makemigrations --merge)", app, strings.Join(names, ", "))
+		}
+	}
+	return nil
+}
 
 func orderMigrations(all []*Migration, applied map[string]bool) ([]*Migration, error) {
 	byKey := make(map[string]*Migration, len(all))
