@@ -133,6 +133,9 @@
   entries outside `ListDisplay`.
 - Generalise PostGIS polygon union to non-rectilinear outlines with an
   arbitrary number of boundary crossings by stitching outside boundary arcs.
+- Support holes in the general union: untouched holes are preserved, covered
+  holes are filled, and shared edges or single touching vertices are merged
+  without spurious seams.
 
 ## 0.2.0 - 2026-12-12
 

@@ -607,3 +607,101 @@ func TestGeometryUnionNonRectilinearMultipleIntersections(t *testing.T) {
 		t.Fatal("union filled the concavity between the square and the diamond")
 	}
 }
+
+func TestGeometryUnionWithHoles(t *testing.T) {
+	holed := Geometry{Kind: "Polygon", Points: [][]Point{
+		{{X: 0, Y: 0}, {X: 0, Y: 4}, {X: 4, Y: 4}, {X: 4, Y: 0}, {X: 0, Y: 0}},
+		{{X: 1, Y: 1}, {X: 1, Y: 3}, {X: 3, Y: 3}, {X: 3, Y: 1}, {X: 1, Y: 1}},
+	}}
+	extension := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: 3.5, Y: 0.5}, {X: 3.5, Y: 2.5}, {X: 5, Y: 2.5}, {X: 5, Y: 0.5}, {X: 3.5, Y: 0.5},
+	}}}
+	union, err := holed.Union(extension)
+	if err != nil {
+		t.Fatalf("union with holes: %v", err)
+	}
+	if union.Kind != "Polygon" || len(union.Points) != 2 {
+		t.Fatalf("union = %#v, want a polygon with one hole", union)
+	}
+	if math.Abs(union.Area()-14) > 1e-9 {
+		t.Fatalf("union area = %v, want 14", union.Area())
+	}
+	if union.Contains(Geometry{Kind: "Point", Points: [][]Point{{{X: 2, Y: 2}}}}) {
+		t.Fatal("union filled the untouched hole")
+	}
+	for _, point := range []Point{{X: 0.5, Y: 0.5}, {X: 4.5, Y: 1.5}} {
+		if !union.Contains(Geometry{Kind: "Point", Points: [][]Point{{point}}}) {
+			t.Fatalf("union misses %+v: %+v", point, union.Points)
+		}
+	}
+}
+
+func TestGeometryUnionFillsHole(t *testing.T) {
+	holed := Geometry{Kind: "Polygon", Points: [][]Point{
+		{{X: 0, Y: 0}, {X: 0, Y: 4}, {X: 4, Y: 4}, {X: 4, Y: 0}, {X: 0, Y: 0}},
+		{{X: 1, Y: 1}, {X: 1, Y: 3}, {X: 3, Y: 3}, {X: 3, Y: 1}, {X: 1, Y: 1}},
+	}}
+	filler := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: 0.5, Y: 0.5}, {X: 0.5, Y: 3.5}, {X: 4.5, Y: 3.5}, {X: 4.5, Y: 0.5}, {X: 0.5, Y: 0.5},
+	}}}
+	union, err := holed.Union(filler)
+	if err != nil {
+		t.Fatalf("union filling hole: %v", err)
+	}
+	if union.Kind != "Polygon" || len(union.Points) != 1 {
+		t.Fatalf("union = %#v, want a polygon without holes", union)
+	}
+	if math.Abs(union.Area()-17.5) > 1e-9 {
+		t.Fatalf("union area = %v, want 17.5", union.Area())
+	}
+	for _, point := range []Point{{X: 2, Y: 2}, {X: 4.4, Y: 2}, {X: 0.5, Y: 0.5}} {
+		if !union.Contains(Geometry{Kind: "Point", Points: [][]Point{{point}}}) {
+			t.Fatalf("union misses %+v", point)
+		}
+	}
+}
+
+func TestGeometryUnionSharedEdge(t *testing.T) {
+	above := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: 0, Y: 0}, {X: 2, Y: 0}, {X: 1, Y: 1}, {X: 0, Y: 0},
+	}}}
+	below := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: 0, Y: 0}, {X: 2, Y: 0}, {X: 1, Y: -1}, {X: 0, Y: 0},
+	}}}
+	union, err := above.Union(below)
+	if err != nil {
+		t.Fatalf("shared edge union: %v", err)
+	}
+	if union.Kind != "Polygon" || math.Abs(union.Area()-2) > 1e-9 {
+		t.Fatalf("union = %#v, want a polygon of area 2", union)
+	}
+	for _, point := range []Point{{X: 1, Y: 0.5}, {X: 1, Y: -0.5}} {
+		if !union.Contains(Geometry{Kind: "Point", Points: [][]Point{{point}}}) {
+			t.Fatalf("union misses %+v", point)
+		}
+	}
+}
+
+func TestGeometryUnionTouchingVertex(t *testing.T) {
+	square := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: 0, Y: 0}, {X: 0, Y: 2}, {X: 2, Y: 2}, {X: 2, Y: 0}, {X: 0, Y: 0},
+	}}}
+	triangle := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: 1, Y: 2}, {X: 2, Y: 3}, {X: 0, Y: 3}, {X: 1, Y: 2},
+	}}}
+	union, err := square.Union(triangle)
+	if err != nil {
+		t.Fatalf("touching vertex union: %v", err)
+	}
+	if union.Kind != "MultiPolygon" || len(union.Parts) != 2 {
+		t.Fatalf("union = %#v, want a two-part multipolygon", union)
+	}
+	if math.Abs(union.Area()-5) > 1e-9 {
+		t.Fatalf("union area = %v, want 5", union.Area())
+	}
+	for _, point := range []Point{{X: 0.5, Y: 1}, {X: 1, Y: 2.5}} {
+		if !union.Contains(Geometry{Kind: "Point", Points: [][]Point{{point}}}) {
+			t.Fatalf("union misses %+v", point)
+		}
+	}
+}
