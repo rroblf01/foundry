@@ -80,6 +80,16 @@ func setValue(dst reflect.Value, src any) error {
 			return nil
 		}
 		sv := reflect.ValueOf(src)
+		if dst.Kind() == reflect.Slice && dst.Type().Elem().Kind() != reflect.Uint8 && sv.Kind() == reflect.Slice {
+			out := reflect.MakeSlice(dst.Type(), sv.Len(), sv.Len())
+			for i := 0; i < sv.Len(); i++ {
+				if err := setValue(out.Index(i), sv.Index(i).Interface()); err != nil {
+					return err
+				}
+			}
+			dst.Set(out)
+			return nil
+		}
 		if sv.Type().AssignableTo(dst.Type()) {
 			dst.Set(sv)
 			return nil
@@ -143,6 +153,16 @@ func setValue(dst reflect.Value, src any) error {
 		}
 	}
 
+	if dst.Kind() == reflect.Slice && dst.Type().Elem().Kind() != reflect.Uint8 && sv.Kind() == reflect.Slice {
+		out := reflect.MakeSlice(dst.Type(), sv.Len(), sv.Len())
+		for i := 0; i < sv.Len(); i++ {
+			if err := setValue(out.Index(i), sv.Index(i).Interface()); err != nil {
+				return err
+			}
+		}
+		dst.Set(out)
+		return nil
+	}
 	if sv.Type().AssignableTo(dst.Type()) {
 		dst.Set(sv)
 		return nil

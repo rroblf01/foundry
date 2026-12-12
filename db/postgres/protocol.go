@@ -37,6 +37,27 @@ const (
 	oidNumeric     = 1700
 	oidUUID        = 2950
 	oidJSONB       = 3802
+	oidInet        = 869
+	oidCIDR        = 650
+
+	oidBoolArray        = 1000
+	oidByteaArray       = 1001
+	oidInt2Array        = 1005
+	oidInt4Array        = 1007
+	oidTextArray        = 1009
+	oidVarcharArray     = 1015
+	oidInt8Array        = 1016
+	oidFloat4Array      = 1021
+	oidFloat8Array      = 1022
+	oidUUIDArray        = 2951
+	oidJSONArray        = 199
+	oidJSONBArray       = 3807
+	oidDateArray        = 1182
+	oidTimestampArray   = 1115
+	oidTimestamptzArray = 1185
+	oidNumericArray     = 1231
+	oidInetArray        = 1041
+	oidCIDRArray        = 651
 )
 
 // field is one entry of a RowDescription message.
@@ -178,11 +199,128 @@ func decodeText(oid uint32, raw []byte) (any, error) {
 		return db.ParseTime(s)
 	case oidTime, oidInterval:
 		return s, nil
+	case oidJSON, oidJSONB:
+		return []byte(s), nil
+	case oidUUID:
+		return s, nil
+	case oidInet, oidCIDR:
+		return s, nil
+	case oidBoolArray:
+		return decodeArray(s, oidBool)
+	case oidByteaArray:
+		return decodeArray(s, oidBytea)
+	case oidInt2Array:
+		return decodeArray(s, oidInt2)
+	case oidInt4Array:
+		return decodeArray(s, oidInt4)
+	case oidInt8Array:
+		return decodeArray(s, oidInt8)
+	case oidTextArray:
+		return decodeArray(s, oidText)
+	case oidVarcharArray:
+		return decodeArray(s, oidVarchar)
+	case oidFloat4Array:
+		return decodeArray(s, oidFloat4)
+	case oidFloat8Array:
+		return decodeArray(s, oidFloat8)
+	case oidUUIDArray:
+		return decodeArray(s, oidUUID)
+	case oidJSONArray:
+		return decodeArray(s, oidJSON)
+	case oidJSONBArray:
+		return decodeArray(s, oidJSONB)
+	case oidDateArray:
+		return decodeArray(s, oidDate)
+	case oidTimestampArray:
+		return decodeArray(s, oidTimestamp)
+	case oidTimestamptzArray:
+		return decodeArray(s, oidTimestamptz)
+	case oidNumericArray:
+		return decodeArray(s, oidNumeric)
+	case oidInetArray:
+		return decodeArray(s, oidInet)
+	case oidCIDRArray:
+		return decodeArray(s, oidCIDR)
 	default:
 		// text, varchar, char, uuid, json/jsonb, name, unknown and everything
 		// else are returned as strings.
 		return s, nil
 	}
+}
+
+func decodeArray(text string, elementOID uint32) ([]any, error) {
+	text = strings.TrimSpace(text)
+	if len(text) < 2 || text[0] != '{' || text[len(text)-1] != '}' {
+		return nil, fmt.Errorf("postgres: invalid array literal")
+	}
+	body := text[1 : len(text)-1]
+	if strings.TrimSpace(body) == "" {
+		return []any{}, nil
+	}
+	var raw []any
+	for len(body) > 0 {
+		body = strings.TrimLeft(body, " ")
+		if len(body) == 0 {
+			break
+		}
+		if body[0] == '"' {
+			body = body[1:]
+			var builder strings.Builder
+			closed := false
+			for len(body) > 0 {
+				c := body[0]
+				body = body[1:]
+				switch c {
+				case '\\':
+					if len(body) > 0 {
+						builder.WriteByte(body[0])
+						body = body[1:]
+					}
+				case '"':
+					closed = true
+				default:
+					builder.WriteByte(c)
+				}
+				if closed {
+					break
+				}
+			}
+			if !closed {
+				return nil, fmt.Errorf("postgres: unterminated array element")
+			}
+			raw = append(raw, builder.String())
+		} else {
+			end := 0
+			for end < len(body) && body[end] != ',' {
+				end++
+			}
+			value := strings.TrimSpace(body[:end])
+			body = body[end:]
+			if strings.EqualFold(value, "NULL") {
+				raw = append(raw, nil)
+			} else {
+				raw = append(raw, value)
+			}
+		}
+		if len(body) > 0 {
+			if body[0] != ',' {
+				return nil, fmt.Errorf("postgres: malformed array literal")
+			}
+			body = body[1:]
+		}
+	}
+	out := make([]any, len(raw))
+	for i, value := range raw {
+		if value == nil {
+			continue
+		}
+		decoded, err := decodeText(elementOID, []byte(value.(string)))
+		if err != nil {
+			return nil, err
+		}
+		out[i] = decoded
+	}
+	return out, nil
 }
 
 func decodeHex(s string) ([]byte, error) {
@@ -292,6 +430,8 @@ func encodeText(v any) ([]byte, error) {
 		return []byte("f"), nil
 	case time.Time:
 		return []byte(x.Format("2006-01-02 15:04:05.999999999Z07:00")), nil
+	case [16]byte:
+		return []byte(fmt.Sprintf("%x-%x-%x-%x-%x", x[0:4], x[4:6], x[6:8], x[8:10], x[10:16])), nil
 	case int:
 		return []byte(strconv.FormatInt(int64(x), 10)), nil
 	case int8:
@@ -344,12 +484,46 @@ func encodeText(v any) ([]byte, error) {
 		return []byte(strconv.FormatFloat(rv.Float(), 'g', -1, 32)), nil
 	case reflect.Float64:
 		return []byte(strconv.FormatFloat(rv.Float(), 'g', -1, 64)), nil
-	case reflect.Slice:
+	case reflect.Slice, reflect.Array:
 		if rv.Type().Elem().Kind() == reflect.Uint8 {
 			return rv.Bytes(), nil
 		}
+		return encodeArray(rv)
 	}
 	return nil, fmt.Errorf("postgres: cannot encode %T as a query parameter", v)
+}
+
+func encodeArray(rv reflect.Value) ([]byte, error) {
+	parts := make([]string, 0, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		element := rv.Index(i)
+		if element.Kind() == reflect.Interface && element.IsNil() {
+			parts = append(parts, "NULL")
+			continue
+		}
+		if element.Kind() == reflect.Pointer && element.IsNil() {
+			parts = append(parts, "NULL")
+			continue
+		}
+		if element.Kind() == reflect.Pointer {
+			element = element.Elem()
+		}
+		encoded, err := encodeText(element.Interface())
+		if err != nil {
+			return nil, err
+		}
+		parts = append(parts, quoteArrayElement(string(encoded)))
+	}
+	return []byte("{" + strings.Join(parts, ",") + "}"), nil
+}
+
+func quoteArrayElement(value string) string {
+	if value == "" || strings.EqualFold(value, "NULL") || strings.ContainsAny(value, ",\"{} \t\r\n") {
+		value = strings.ReplaceAll(value, "\\", "\\\\")
+		value = strings.ReplaceAll(value, "\"", "\\\"")
+		return `"` + value + `"`
+	}
+	return value
 }
 
 // extractCommandTag strips the trailing NUL from a CommandComplete payload.
