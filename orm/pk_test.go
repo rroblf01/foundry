@@ -250,3 +250,51 @@ func TestPrimaryKeyDefinitionErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestInBulkByStringKeys(t *testing.T) {
+	openPKDatabase(t, `CREATE TABLE pk_string_items (slug TEXT PRIMARY KEY, name TEXT NOT NULL)`)
+	ctx := context.Background()
+	for _, item := range []pkStringItem{{Slug: "a", Name: "Alpha"}, {Slug: "b", Name: "Beta"}, {Slug: "c", Name: "Gamma"}} {
+		item := item
+		if err := Create(ctx, &item); err != nil {
+			t.Fatal(err)
+		}
+	}
+	loaded, err := InBulkBy[pkStringItem](ctx, []string{"a", "c", "missing"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(loaded) != 2 || loaded["a"] == nil || loaded["a"].Name != "Alpha" ||
+		loaded["c"] == nil || loaded["c"].Name != "Gamma" {
+		t.Fatalf("loaded = %#v", loaded)
+	}
+	if _, ok := loaded["missing"]; ok {
+		t.Fatal("missing key returned a row")
+	}
+}
+
+func TestInBulkByIntKeys(t *testing.T) {
+	openPKDatabase(t, `CREATE TABLE pk_auto_items (code INTEGER PRIMARY KEY, name TEXT NOT NULL)`)
+	ctx := context.Background()
+	for _, name := range []string{"one", "two", "three"} {
+		item := pkAutoItem{Name: name}
+		if err := Create(ctx, &item); err != nil {
+			t.Fatal(err)
+		}
+	}
+	loaded, err := InBulkBy[pkAutoItem](ctx, []int{1, 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(loaded) != 2 || loaded[1] == nil || loaded[1].Name != "one" ||
+		loaded[3] == nil || loaded[3].Name != "three" {
+		t.Fatalf("loaded = %#v", loaded)
+	}
+}
+
+func TestInBulkByCompositeRejected(t *testing.T) {
+	openPKDatabase(t)
+	if _, err := InBulkBy[pkCompositeItem](context.Background(), []string{"a"}); err == nil {
+		t.Fatal("composite primary key should be rejected")
+	}
+}
