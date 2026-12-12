@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Complete SQLite `AlterField` metadata updates for type, nullability and
+  defaults while preserving existing column constraints; cover SQLite and
+  PostgreSQL.
 - Add migration dependency ordering with missing-dependency/cycle detection and
   per-migration atomic controls; SQLite rollbacks now refresh the schema cache.
 - Preserve external-schema CHECK/UNIQUE constraints, defaults, foreign keys,

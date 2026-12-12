@@ -83,8 +83,7 @@ autodetection, code generation, recorder, `makemigrations`, `migrate`,
 `showmigrations`, `sqlmigrate`, PostgreSQL/SQLite execution.
 
 Missing/divergent: advanced conflict detection across independent branches;
-`AlterField` does not update every possible database constraint/default on
-SQLite; `RunPython` is code-only (not generated into migration files); squash
+`RunPython` is code-only (not generated into migration files); squash
 replacement handling is basic for partially applied schemas.
 
 ## Admin
@@ -314,6 +313,9 @@ runtime.
   PostgreSQL/SQLite execution.
 - Migration dependencies are topologically ordered with missing-dependency and
   cycle detection, and migrations support per-migration atomic controls.
+- SQLite `AlterField` updates type, nullability and defaults while preserving
+  existing CHECK/COLLATE/generated constraints; PostgreSQL reflects the same
+  column metadata.
 - `makemigrations --empty`, `--merge` and `--squash` are implemented;
   squashed migrations use `RegisterReplacing` and hide replaced migrations.
 - `ModelChoiceField`/`ModelMultipleChoiceField` are implemented, including
