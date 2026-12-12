@@ -6,13 +6,18 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"time"
 )
 
 // StaticServer serves development static files under a URL prefix.
 type StaticServer struct {
 	Prefix string
 	Root   string
+
+	// MaxAge, when positive, sets Cache-Control max-age for served files.
+	MaxAge time.Duration
 }
 
 func (s *StaticServer) matches(requestPath string) bool {
@@ -60,6 +65,9 @@ func (s *StaticServer) ServeHTTP(w http.ResponseWriter, request *http.Request) {
 	}
 	if contentType := mime.TypeByExtension(filepath.Ext(full)); contentType != "" {
 		w.Header().Set("Content-Type", contentType)
+	}
+	if s.MaxAge > 0 {
+		w.Header().Set("Cache-Control", "public, max-age="+strconv.Itoa(int(s.MaxAge.Seconds())))
 	}
 	file, err := os.Open(full)
 	if err != nil {

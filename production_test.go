@@ -35,12 +35,15 @@ func TestProductionHandlerServesStaticFiles(t *testing.T) {
 			w.Write([]byte("root"))
 		}),
 	}
-	handler := productionHandler(settings)
+	handler := productionHandler(settings, ProductionOptions{StaticMaxAge: time.Hour})
 
 	recorder := httptest.NewRecorder()
 	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/static/app.css", nil))
 	if recorder.Code != http.StatusOK || recorder.Body.String() != "body{color:red}" {
 		t.Fatalf("static = %d %q", recorder.Code, recorder.Body.String())
+	}
+	if cacheControl := recorder.Header().Get("Cache-Control"); cacheControl != "public, max-age=3600" {
+		t.Errorf("cache control = %q", cacheControl)
 	}
 	if contentType := recorder.Header().Get("Content-Type"); !strings.Contains(contentType, "text/css") {
 		t.Errorf("content type = %q", contentType)
@@ -220,5 +223,24 @@ func TestProductionServerPlainHTTP(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("server did not shut down")
+	}
+}
+
+func TestProductionBodyLimit(t *testing.T) {
+	options := ProductionOptions{MaxBodyBytes: 8}.withDefaults()
+	handler := limitRequestBody(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, err := io.ReadAll(r.Body); err != nil {
+			w.WriteHeader(http.StatusRequestEntityTooLarge)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	}), options.MaxBodyBytes)
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/", strings.NewReader("way too many bytes")))
+	if recorder.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("status = %d", recorder.Code)
+	}
+	if options.MaxBodyBytes != 8 {
+		t.Fatalf("explicit limit overwritten: %d", options.MaxBodyBytes)
 	}
 }

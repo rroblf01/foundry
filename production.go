@@ -30,6 +30,13 @@ type ProductionOptions struct {
 	IdleTimeout       time.Duration
 	ShutdownTimeout   time.Duration
 
+	// MaxBodyBytes limits request bodies. Zero selects 10 MiB.
+	MaxBodyBytes int64
+
+	// StaticMaxAge sets Cache-Control max-age for static files. Zero disables
+	// the header.
+	StaticMaxAge time.Duration
+
 	// Listener overrides Addr. It is used by tests and embedding.
 	Listener net.Listener
 }
@@ -51,6 +58,9 @@ func (o ProductionOptions) withDefaults() ProductionOptions {
 	}
 	if o.ShutdownTimeout <= 0 {
 		o.ShutdownTimeout = 10 * time.Second
+	}
+	if o.MaxBodyBytes <= 0 {
+		o.MaxBodyBytes = 10 << 20
 	}
 	return o
 }
@@ -75,6 +85,8 @@ func runServe(ctx context.Context, env *cli.Env, args []string) error {
 	writeTimeout := flags.Duration("write-timeout", 0, "response write timeout (0 allows streaming)")
 	idleTimeout := flags.Duration("idle-timeout", 120*time.Second, "keep-alive idle timeout")
 	shutdownTimeout := flags.Duration("shutdown-timeout", 10*time.Second, "graceful shutdown timeout")
+	maxBody := flags.Int64("max-body-bytes", 10<<20, "maximum request body size")
+	staticMaxAge := flags.Duration("static-max-age", time.Hour, "Cache-Control max-age for static files")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -90,6 +102,8 @@ func runServe(ctx context.Context, env *cli.Env, args []string) error {
 		WriteTimeout:      *writeTimeout,
 		IdleTimeout:       *idleTimeout,
 		ShutdownTimeout:   *shutdownTimeout,
+		MaxBodyBytes:      *maxBody,
+		StaticMaxAge:      *staticMaxAge,
 	}, env.Out)
 }
 
@@ -145,9 +159,13 @@ func serveProduction(ctx context.Context, settings *conf.Settings, options Produ
 }
 
 func newProductionServer(settings *conf.Settings, options ProductionOptions) *http.Server {
+	handler := productionHandler(settings, options)
+	if options.MaxBodyBytes > 0 {
+		handler = limitRequestBody(handler, options.MaxBodyBytes)
+	}
 	return &http.Server{
 		Addr:              options.Addr,
-		Handler:           productionHandler(settings),
+		Handler:           handler,
 		ReadHeaderTimeout: options.ReadHeaderTimeout,
 		ReadTimeout:       options.ReadTimeout,
 		WriteTimeout:      options.WriteTimeout,
@@ -159,9 +177,18 @@ func newProductionServer(settings *conf.Settings, options ProductionOptions) *ht
 	}
 }
 
+func limitRequestBody(next http.Handler, max int64) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Body != nil {
+			r.Body = http.MaxBytesReader(w, r.Body, max)
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // productionHandler always mounts static files when StaticRoot is configured,
 // unlike the debug-only static mounting used by runserver.
-func productionHandler(settings *conf.Settings) http.Handler {
+func productionHandler(settings *conf.Settings, options ProductionOptions) http.Handler {
 	handler := settings.RootHandler
 	if handler == nil {
 		handler = http.NotFoundHandler()
@@ -172,7 +199,7 @@ func productionHandler(settings *conf.Settings) http.Handler {
 			prefix = "/static/"
 		}
 		mux := http.NewServeMux()
-		mux.Handle(prefix, &web.StaticServer{Prefix: prefix, Root: settings.StaticRoot})
+		mux.Handle(prefix, &web.StaticServer{Prefix: prefix, Root: settings.StaticRoot, MaxAge: options.StaticMaxAge})
 		mux.Handle("/", handler)
 		handler = mux
 	}
