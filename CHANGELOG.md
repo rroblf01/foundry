@@ -82,7 +82,10 @@
 - Add an admin skip link, main landmark, focus styling and accessibility
   structure tests.
 - Add admin checks `E164`/`E165` for editable/link and read-only/prepopulated
-  conflicts.
+  conflicts, plus `E166`-`E172` for non-editable/relation list editing,
+  non-M2M filter widgets and Fields/Fieldsets/Exclude conflicts.
+- Expand HTTP-level admin accessibility coverage and document it in
+  `docs/testing.md`.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

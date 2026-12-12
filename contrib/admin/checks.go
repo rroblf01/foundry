@@ -245,7 +245,23 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 						registered.Name, action.Name)})
 			}
 		}
+		m2mFields := make(map[string]bool, len(model.ManyToMany))
+		for _, relation := range model.ManyToMany {
+			m2mFields[relation.Name] = true
+		}
 		for _, name := range registered.Options.ListEditable {
+			if field, ok := relations[name]; ok {
+				if field.PrimaryKey || field.Auto || field.AutoNow || field.AutoNowAdd {
+					out = append(out, checks.Check{ID: "admin.E166", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s lists non-editable field %q in ListEditable.",
+							registered.Name, name)})
+				}
+				if field.Type == "ForeignKey" || field.Type == "OneToOne" || field.Type == "ManyToMany" {
+					out = append(out, checks.Check{ID: "admin.E167", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s lists relation %q in ListEditable.",
+							registered.Name, name)})
+				}
+			}
 			if !displayNames[name] {
 				out = append(out, checks.Check{ID: "admin.E122", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s lists %q in ListEditable but not in ListDisplay.",
@@ -259,6 +275,21 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 		}
 		fieldsetFields := make(map[string]bool)
 		fieldsetNames := make(map[string]bool)
+		for _, name := range append(append([]string(nil), registered.Options.FilterHorizontal...), registered.Options.FilterVertical...) {
+			if !m2mFields[name] {
+				out = append(out, checks.Check{ID: "admin.E168", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s lists non-M2M field %q in a filter widget.",
+						registered.Name, name)})
+			}
+		}
+		if len(registered.Options.Fields) > 0 && len(registered.Options.Fieldsets) > 0 {
+			out = append(out, checks.Check{ID: "admin.E169", Level: checks.Error,
+				Message: fmt.Sprintf("Admin %s cannot specify both Fields and Fieldsets.", registered.Name)})
+		}
+		if len(registered.Options.Fields) > 0 && len(registered.Options.Exclude) > 0 {
+			out = append(out, checks.Check{ID: "admin.E170", Level: checks.Error,
+				Message: fmt.Sprintf("Admin %s cannot specify both Fields and Exclude.", registered.Name)})
+		}
 		for _, fieldset := range registered.Options.Fieldsets {
 			if fieldset.Name != "" && fieldsetNames[fieldset.Name] {
 				out = append(out, checks.Check{ID: "admin.E160", Level: checks.Error,
@@ -267,6 +298,16 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			fieldsetNames[fieldset.Name] = true
 			for _, field := range fieldset.Fields {
 				checkFields([]string{field.Name}, "Fieldsets", "admin.E007")
+				if containsString(registered.Options.Exclude, field.Name) {
+					out = append(out, checks.Check{ID: "admin.E171", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s lists excluded field %q in Fieldsets.",
+							registered.Name, field.Name)})
+				}
+				if containsString(registered.Options.Fields, field.Name) {
+					out = append(out, checks.Check{ID: "admin.E172", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s lists field %q in both Fields and Fieldsets.",
+							registered.Name, field.Name)})
+				}
 				if fieldsetFields[field.Name] {
 					out = append(out, checks.Check{ID: "admin.E142", Level: checks.Error,
 						Message: fmt.Sprintf("Admin %s repeats field %q across fieldsets.", registered.Name, field.Name)})
@@ -321,4 +362,13 @@ func validActionName(name string) bool {
 		return false
 	}
 	return name != ""
+}
+
+func containsString(values []string, want string) bool {
+	for _, value := range values {
+		if value == want {
+			return true
+		}
+	}
+	return false
 }

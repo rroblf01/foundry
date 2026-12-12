@@ -39,7 +39,7 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 			Fields:             []string{"Name", "Name"},
 			Exclude:            []string{"Name", "Name"},
 			ReadOnlyFields:     []string{"Name", "Name", "Note"},
-			ListEditable:       []string{"Name", "Name"},
+			ListEditable:       []string{"Name", "Name", "ID"},
 			ListSelectRelated:  []string{"Name", "Name"},
 			RawIdFields:        []string{"Name", "Name"},
 			AutocompleteFields: []string{"Name", "Name"},
@@ -69,9 +69,39 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 	for _, want := range []string{"admin.E133", "admin.E134", "admin.E135", "admin.E136", "admin.E138", "admin.E139", "admin.E140", "admin.E141", "admin.E142", "admin.E143", "admin.E144", "admin.E145",
 		"admin.E146", "admin.E147", "admin.E148", "admin.E149", "admin.E150", "admin.E151",
 		"admin.E152", "admin.E153", "admin.E154", "admin.E155", "admin.E156", "admin.E157",
-		"admin.E158", "admin.E159", "admin.E160", "admin.E161", "admin.E162", "admin.E163", "admin.E164", "admin.E165"} {
+		"admin.E158", "admin.E159", "admin.E160", "admin.E161", "admin.E162", "admin.E163", "admin.E164", "admin.E165", "admin.E166", "admin.E168",
+		"admin.E169", "admin.E170", "admin.E171", "admin.E172"} {
 		if !ids[want] {
 			t.Errorf("missing %s in %v", want, results)
 		}
+	}
+}
+
+func TestAdminRelationListEditableCheck(t *testing.T) {
+	schema, err := orm.SchemaFor[adminNote]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checknotelisteditable"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay:  []string{"Body"},
+			ListEditable: []string{"Item"},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	found := false
+	for _, result := range results {
+		if result.ID == "admin.E167" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("missing admin.E167 in %v", results)
 	}
 }

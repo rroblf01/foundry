@@ -67,3 +67,20 @@ A release is ready when all of the following hold:
 5. `go.mod` has no dependencies (`TestNoExternalDependencies`).
 6. `docs/parity_audit.md`, `README.md` and `CHANGELOG.md` describe the release.
 7. No ambiguous `TODO` or stale "not supported" notes remain in documentation.
+
+## Admin accessibility checks
+
+Foundry does not add a browser-automation dependency. The documented
+alternative is HTTP-level structural accessibility testing in
+`contrib/admin/accessibility_test.go`. It covers the dashboard, changelist,
+add/change forms, delete confirmation, object history and bulk-action
+confirmation, asserting:
+
+- the `lang` attribute and skip link,
+- the `main` landmark,
+- column `scope` attributes,
+- `aria-label` values for search, actions and row selection,
+- `<label for>` associations for form fields.
+
+Visual and keyboard checks that require a real browser remain a manual
+pre-release step and are not part of the zero-dependency test suite.

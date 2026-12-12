@@ -2,10 +2,12 @@ package admin
 
 import (
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/rroblf01/foundry/contrib/auth"
 	"github.com/rroblf01/foundry/orm"
 )
 
@@ -42,6 +44,48 @@ func TestAdminAccessibilityStructure(t *testing.T) {
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("changelist missing %q", want)
+		}
+	}
+
+	add := do(handler, http.MethodGet, base+"add/", cookie, nil)
+	body = add.Body.String()
+	for _, want := range []string{`class="skip-link" href="#main"`, `<main id="main"`, `<label for="id_Name">`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("add form missing %q", want)
+		}
+	}
+
+	deletePage := do(handler, http.MethodGet, base+strconv.FormatInt(item.ID, 10)+"/delete/", cookie, nil)
+	body = deletePage.Body.String()
+	for _, want := range []string{`class="skip-link" href="#main"`, `<main id="main"`, "Are you sure"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("delete page missing %q", want)
+		}
+	}
+
+	user, err := orm.Objects[auth.User]().Filter("Username", "root").First(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	admin, ok := Lookup("admin", "adminitem")
+	if !ok {
+		t.Fatal("adminItem not registered")
+	}
+	if err := recordLog(ctx, user, admin, "add", item.ID, "Accessible", ""); err != nil {
+		t.Fatal(err)
+	}
+	history := do(handler, http.MethodGet, base+strconv.FormatInt(item.ID, 10)+"/history/", cookie, nil)
+	if !strings.Contains(history.Body.String(), `<th scope="col">When</th>`) {
+		t.Errorf("history table missing column scope")
+	}
+
+	confirmation := do(handler, http.MethodPost, base, cookie, url.Values{
+		"action": {"delete_selected"}, "_selected": {strconv.FormatInt(item.ID, 10)},
+	})
+	body = confirmation.Body.String()
+	for _, want := range []string{`class="skip-link" href="#main"`, `<main id="main"`, "Confirm"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("confirmation page missing %q", want)
 		}
 	}
 
