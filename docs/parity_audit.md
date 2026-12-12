@@ -367,6 +367,7 @@ runtime.
   migration-created tables, covered by raw-insert tests.
 - SQLite accepts raw `CREATE TABLE ... WITHOUT ROWID` and supports
   `ON DELETE SET DEFAULT`.
+- Admin supports `ViewOnSite`, response hooks and custom change messages.
 - Cache-backed sessions support bulk invalidation through a generation counter.
 - `makemigrations --empty`, `--merge` and `--squash` are implemented;
   squashed migrations use `RegisterReplacing` and hide replaced migrations.

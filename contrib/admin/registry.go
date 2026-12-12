@@ -97,6 +97,19 @@ type Options struct {
 	// ("TextField", "CharField", ...) or Go field name.
 	FieldOverrides map[string]FieldOverride
 
+	// ViewOnSite returns a public URL for a saved object. When nil no link is
+	// rendered.
+	ViewOnSite func(object any) string
+	// Response hooks can override the redirect after a successful add,
+	// change or delete. The bool reports whether the hook handled the
+	// response.
+	ResponseAdd    func(ctx context.Context, object any) (string, bool, error)
+	ResponseChange func(ctx context.Context, object any) (string, bool, error)
+	ResponseDelete func(ctx context.Context, object any) (string, bool, error)
+	// ChangeMessage builds the history message for a change. When nil the
+	// default field diff is used.
+	ChangeMessage func(before, after map[string]any) string
+
 	// Permission hooks override the default codename checks. A nil hook falls
 	// back to the auth permission system. Superusers bypass hooks.
 	HasViewPermission   func(ctx context.Context, user *auth.User, object any) bool

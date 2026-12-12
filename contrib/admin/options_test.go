@@ -387,3 +387,79 @@ func TestInlineStylesAndDisplayHelpers(t *testing.T) {
 		t.Fatalf("display value = %q", got)
 	}
 }
+
+func TestResponseViewOnSiteAndChangeMessageHooks(t *testing.T) {
+	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "responsehooks.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	restore := orm.SetDatabase(connection)
+	defer restore()
+	ctx := context.Background()
+	if _, err := connection.Exec(ctx, `CREATE TABLE admin_option_items (id INTEGER PRIMARY KEY, name TEXT NOT NULL, note TEXT)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := auth.Install(ctx, connection); err != nil {
+		t.Fatal(err)
+	}
+	if err := Install(ctx, connection); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := auth.CreateSuperuser(ctx, "root", "root@example.com", "pw"); err != nil {
+		t.Fatal(err)
+	}
+	item := adminOptionItem{Name: "Original"}
+	if err := orm.Create(ctx, &item); err != nil {
+		t.Fatal(err)
+	}
+	site := NewSite("Hooks")
+	site.BasePath = "/hooks/"
+	if err := RegisterOn[adminOptionItem](site, Options{
+		VerboseName: "Option items",
+		ListDisplay: []string{"Name"},
+		ViewOnSite: func(object any) string {
+			return "/site/" + object.(*adminOptionItem).Name
+		},
+		ResponseAdd: func(context.Context, any) (string, bool, error) {
+			return "/added/", true, nil
+		},
+		ResponseChange: func(context.Context, any) (string, bool, error) {
+			return "/changed/", true, nil
+		},
+		ChangeMessage: func(map[string]any, map[string]any) string {
+			return "custom diff"
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	store, err := sessions.NewDBStore(ctx, connection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	manager := sessions.NewManager(store)
+	router := web.Include("hooks/", site.URLs())
+	handler := manager.Middleware(auth.Middleware(router))
+	cookie := loginAt(t, handler, "/hooks/login/", "root", "pw")
+	schema, _ := orm.SchemaFor[adminOptionItem]()
+	base := "/hooks/" + schema.AppLabel + "/" + strings.ToLower(schema.Name) + "/"
+	change := request(handler, http.MethodGet, base+strconv.FormatInt(item.ID, 10)+"/change/", cookie)
+	if change.Code != http.StatusOK || !strings.Contains(change.Body.String(), `href="/site/Original"`) {
+		t.Fatalf("view on site = %d: %s", change.Code, change.Body.String())
+	}
+	added := requestWithForm(handler, base+"add/", cookie, "Name=New&Note=")
+	if added.Code != http.StatusFound || added.Header().Get("Location") != "/added/" {
+		t.Fatalf("response add = %d %q", added.Code, added.Header().Get("Location"))
+	}
+	changed := requestWithForm(handler, base+strconv.FormatInt(item.ID, 10)+"/change/", cookie, "Name=Updated&Note=")
+	if changed.Code != http.StatusFound || changed.Header().Get("Location") != "/changed/" {
+		t.Fatalf("response change = %d %q", changed.Code, changed.Header().Get("Location"))
+	}
+	entry, err := orm.Objects[LogEntry]().Filter("ObjectID", item.ID).Filter("Action", "change").OrderBy("-ActionTime").First(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if entry.ChangeMessage != "custom diff" {
+		t.Fatalf("change message = %q", entry.ChangeMessage)
+	}
+}

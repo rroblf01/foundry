@@ -466,11 +466,13 @@ func addView(w http.ResponseWriter, r *web.Request) {
 			return
 		}
 		if form.IsValid() {
+			var createdObject any
 			err := orm.Atomic(r.Context(), func(ctx context.Context) error {
 				created, err := form.SaveNew(ctx)
 				if err != nil {
 					return err
 				}
+				createdObject = created
 				id, err := adminObjectID(created)
 				if err != nil {
 					return err
@@ -492,6 +494,17 @@ func addView(w http.ResponseWriter, r *web.Request) {
 				}
 				web.ServerError(w, r, err)
 				return
+			}
+			if admin.Options.ResponseAdd != nil {
+				target, handled, err := admin.Options.ResponseAdd(r.Context(), createdObject)
+				if err != nil {
+					web.ServerError(w, r, err)
+					return
+				}
+				if handled {
+					http.Redirect(w, r.Request, target, http.StatusFound)
+					return
+				}
 			}
 			http.Redirect(w, r.Request, listPath(admin), http.StatusFound)
 			return
@@ -581,8 +594,11 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 				if err != nil {
 					return err
 				}
-				return recordLog(ctx, user, admin, "change", id,
-					objectRepr(admin, id), changedFieldMessage(beforeValues, after))
+				message := changedFieldMessage(beforeValues, after)
+				if admin.Options.ChangeMessage != nil {
+					message = admin.Options.ChangeMessage(beforeValues, after)
+				}
+				return recordLog(ctx, user, admin, "change", id, objectRepr(admin, id), message)
 			})
 			if err != nil {
 				var validation *errs.ValidationError
@@ -597,6 +613,17 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 				http.Redirect(w, r.Request, fmt.Sprintf("%s%s/%s/%d/change/", admin.Site.Prefix(),
 					admin.AppLabel, strings.ToLower(admin.Name), newID), http.StatusFound)
 				return
+			}
+			if admin.Options.ResponseChange != nil {
+				target, handled, err := admin.Options.ResponseChange(r.Context(), object)
+				if err != nil {
+					web.ServerError(w, r, err)
+					return
+				}
+				if handled {
+					http.Redirect(w, r.Request, target, http.StatusFound)
+					return
+				}
 			}
 			http.Redirect(w, r.Request, listPath(admin), http.StatusFound)
 			return
@@ -642,6 +669,17 @@ func deleteView(w http.ResponseWriter, r *web.Request) {
 			web.ServerError(w, r, err)
 			return
 		}
+		if admin.Options.ResponseDelete != nil {
+			target, handled, err := admin.Options.ResponseDelete(r.Context(), object)
+			if err != nil {
+				web.ServerError(w, r, err)
+				return
+			}
+			if handled {
+				http.Redirect(w, r.Request, target, http.StatusFound)
+				return
+			}
+		}
 		http.Redirect(w, r.Request, listPath(admin), http.StatusFound)
 		return
 	}
@@ -671,6 +709,14 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 	if objectID != nil {
 		fmt.Fprintf(&builder, `<p><a class="button secondary" href="%s%s/%s/%d/history/">%s</a></p>`,
 			html.EscapeString(prefix), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), *objectID, html.EscapeString(siteText(r.Context(), "History")))
+		if admin.Options.ViewOnSite != nil {
+			if object, err := admin.get(r.Context(), *objectID); err == nil {
+				if target := admin.Options.ViewOnSite(object); target != "" {
+					fmt.Fprintf(&builder, `<p><a class="button secondary" href="%s">%s</a></p>`,
+						html.EscapeString(target), html.EscapeString(siteText(r.Context(), "View on site")))
+				}
+			}
+		}
 	}
 	enctype := form.Enctype()
 	for _, inline := range admin.Options.Inlines {

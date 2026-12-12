@@ -25,6 +25,8 @@
   helpers and admin label/display helpers.
 - Parse and execute `CREATE TABLE ... WITHOUT ROWID` directly, and support
   `ON DELETE SET DEFAULT` foreign-key actions.
+- Add admin `ViewOnSite`, response add/change/delete hooks and a custom change
+  message hook.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.
