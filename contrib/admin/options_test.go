@@ -415,6 +415,7 @@ func TestResponseViewOnSiteAndChangeMessageHooks(t *testing.T) {
 	}
 	site := NewSite("Hooks")
 	site.BasePath = "/hooks/"
+	var notices []string
 	if err := RegisterOn[adminOptionItem](site, Options{
 		VerboseName: "Option items",
 		ListDisplay: []string{"Name"},
@@ -429,6 +430,9 @@ func TestResponseViewOnSiteAndChangeMessageHooks(t *testing.T) {
 		},
 		ChangeMessage: func(map[string]any, map[string]any) string {
 			return "custom diff"
+		},
+		MessageUser: func(_ *web.Request, _ *auth.User, _, text string) {
+			notices = append(notices, text)
 		},
 	}); err != nil {
 		t.Fatal(err)
@@ -451,9 +455,15 @@ func TestResponseViewOnSiteAndChangeMessageHooks(t *testing.T) {
 	if added.Code != http.StatusFound || added.Header().Get("Location") != "/added/" {
 		t.Fatalf("response add = %d %q", added.Code, added.Header().Get("Location"))
 	}
+	if len(notices) != 1 || !strings.Contains(notices[0], "added") {
+		t.Fatalf("add notices = %v", notices)
+	}
 	changed := requestWithForm(handler, base+strconv.FormatInt(item.ID, 10)+"/change/", cookie, "Name=Updated&Note=")
 	if changed.Code != http.StatusFound || changed.Header().Get("Location") != "/changed/" {
 		t.Fatalf("response change = %d %q", changed.Code, changed.Header().Get("Location"))
+	}
+	if len(notices) != 2 || !strings.Contains(notices[1], "changed") {
+		t.Fatalf("change notices = %v", notices)
 	}
 	entry, err := orm.Objects[LogEntry]().Filter("ObjectID", item.ID).Filter("Action", "change").OrderBy("-ActionTime").First(ctx)
 	if err != nil {

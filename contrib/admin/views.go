@@ -15,6 +15,7 @@ import (
 	"github.com/rroblf01/foundry/contrib/auth"
 	"github.com/rroblf01/foundry/csrf"
 	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/messages"
 	"github.com/rroblf01/foundry/orm"
 	"github.com/rroblf01/foundry/web"
 )
@@ -81,12 +82,26 @@ func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body st
 <title>%s | %s</title><style>%s%s</style></head><body>
 <header><div><a href="%s"><strong>%s</strong></a></div>
 <div><a href="%shistory/">%s</a> %s <form class="inline" method="post" action="%slogout/">%s<button class="button secondary" type="submit">%s</button></form></div></header>
-<main><h1>%s</h1>%s</main>%s</body></html>`,
+<main><h1>%s</h1>%s%s</main>%s</body></html>`,
 		html.EscapeString(title), html.EscapeString(siteTitle), layoutCSS, site.CSS,
 		html.EscapeString(site.Prefix()), html.EscapeString(header),
 		html.EscapeString(site.Prefix()), html.EscapeString(site.Text(r.Context(), "History")),
 		html.EscapeString(user.Username), html.EscapeString(site.Prefix()),
-		csrfField(r), html.EscapeString(site.Text(r.Context(), "Log out")), html.EscapeString(title), body, site.JS)
+		csrfField(r), html.EscapeString(site.Text(r.Context(), "Log out")), html.EscapeString(title), renderMessages(r), body, site.JS)
+}
+
+func renderMessages(r *web.Request) string {
+	items := messages.Get(r.Request)
+	if len(items) == 0 {
+		return ""
+	}
+	var builder strings.Builder
+	builder.WriteString(`<ul class="messages">`)
+	for _, item := range items {
+		fmt.Fprintf(&builder, `<li class="message %s">%s</li>`, html.EscapeString(item.Level), html.EscapeString(item.Text))
+	}
+	builder.WriteString(`</ul>`)
+	return builder.String()
 }
 
 func csrfField(r *web.Request) string {
@@ -209,6 +224,7 @@ func changelist(w http.ResponseWriter, r *web.Request) {
 				web.ServerError(w, r, err)
 				return
 			}
+			admin.messageUser(r, user, messages.Success, action.Label+" was applied successfully.")
 		}
 		http.Redirect(w, r.Request, listURL(r, 1), http.StatusFound)
 		return
@@ -495,6 +511,7 @@ func addView(w http.ResponseWriter, r *web.Request) {
 				web.ServerError(w, r, err)
 				return
 			}
+			admin.messageUser(r, user, messages.Success, "The "+admin.VerboseName+" was added successfully.")
 			if admin.Options.ResponseAdd != nil {
 				target, handled, err := admin.Options.ResponseAdd(r.Context(), createdObject)
 				if err != nil {
@@ -614,6 +631,7 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 					admin.AppLabel, strings.ToLower(admin.Name), newID), http.StatusFound)
 				return
 			}
+			admin.messageUser(r, user, messages.Success, "The "+admin.VerboseName+" was changed successfully.")
 			if admin.Options.ResponseChange != nil {
 				target, handled, err := admin.Options.ResponseChange(r.Context(), object)
 				if err != nil {
@@ -669,6 +687,7 @@ func deleteView(w http.ResponseWriter, r *web.Request) {
 			web.ServerError(w, r, err)
 			return
 		}
+		admin.messageUser(r, user, messages.Success, "The "+admin.VerboseName+" was deleted successfully.")
 		if admin.Options.ResponseDelete != nil {
 			target, handled, err := admin.Options.ResponseDelete(r.Context(), object)
 			if err != nil {

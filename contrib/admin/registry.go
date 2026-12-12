@@ -109,6 +109,9 @@ type Options struct {
 	// ChangeMessage builds the history message for a change. When nil the
 	// default field diff is used.
 	ChangeMessage func(before, after map[string]any) string
+	// MessageUser overrides how success notifications are delivered. When nil
+	// they go through the messages middleware.
+	MessageUser func(r *web.Request, user *auth.User, level, text string)
 
 	// Permission hooks override the default codename checks. A nil hook falls
 	// back to the auth permission system. Superusers bypass hooks.

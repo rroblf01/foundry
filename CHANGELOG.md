@@ -27,6 +27,8 @@
   `ON DELETE SET DEFAULT` foreign-key actions.
 - Add admin `ViewOnSite`, response add/change/delete hooks and a custom change
   message hook.
+- Add admin success notifications through the messages middleware, with a
+  `MessageUser` override hook.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.
