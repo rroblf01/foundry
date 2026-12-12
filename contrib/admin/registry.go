@@ -30,6 +30,11 @@ type Options struct {
 	// SortableBy limits sortable changelist columns. Empty means every
 	// ListDisplay column is sortable.
 	SortableBy []string
+	// DisplayLabels overrides changelist header labels by field name.
+	DisplayLabels map[string]string
+	// DisplayFuncs customises how a changelist cell is rendered. They receive
+	// the raw column value.
+	DisplayFuncs map[string]func(ctx context.Context, value any) string
 	// ActionsOnTop and ActionsOnBottom control where the bulk-action controls
 	// appear. With both false the controls stay at the bottom, preserving the
 	// original layout.
@@ -65,6 +70,10 @@ type Options struct {
 	DateHierarchy string
 	// RadioFields renders choice fields as radio buttons instead of a select.
 	RadioFields []string
+	// FilterHorizontal and FilterVertical render many-to-many fields as a
+	// multi-select list instead of the compact default select.
+	FilterHorizontal []string
+	FilterVertical   []string
 	// PrepopulatedFields fills a target field from source fields as the user
 	// types. Keys and values are Go field names.
 	PrepopulatedFields map[string][]string
@@ -549,6 +558,27 @@ func RegisterOn[T any](site *AdminSite, options Options) error {
 			return fmt.Errorf("admin: SortableBy field %q on %s must also be in ListDisplay", name, schema.Name)
 		}
 	}
+	multipleRelations := make(map[string]bool, len(schema.ManyToMany))
+	for _, relation := range schema.ManyToMany {
+		multipleRelations[relation.Name] = true
+	}
+	for _, group := range [][]string{options.FilterHorizontal, options.FilterVertical} {
+		for _, name := range group {
+			if !multipleRelations[name] {
+				return fmt.Errorf("admin: filter widget field %q on %s is not a many-to-many relation", name, schema.Name)
+			}
+		}
+	}
+	for name := range options.DisplayLabels {
+		if !displaySet[name] {
+			return fmt.Errorf("admin: DisplayLabels field %q on %s must also be in ListDisplay", name, schema.Name)
+		}
+	}
+	for name := range options.DisplayFuncs {
+		if !displaySet[name] {
+			return fmt.Errorf("admin: DisplayFuncs field %q on %s must also be in ListDisplay", name, schema.Name)
+		}
+	}
 	if len(options.ListDisplayLinks) == 0 && len(options.ListDisplay) > 0 {
 		options.ListDisplayLinks = []string{options.ListDisplay[0]}
 	}
@@ -650,6 +680,24 @@ func RegisterOn[T any](site *AdminSite, options Options) error {
 			inner.SetFieldWidget(name, func(_ context.Context, values []string, htmlName, id string) string {
 				return radioWidget(schemaField, values, htmlName, id)
 			})
+		}
+		for _, group := range []struct {
+			names    []string
+			vertical bool
+		}{
+			{options.FilterHorizontal, false},
+			{options.FilterVertical, true},
+		} {
+			for _, name := range group.names {
+				formField := findFormField(inner, name)
+				if formField == nil {
+					continue
+				}
+				vertical := group.vertical
+				inner.SetFieldWidget(name, func(ctx context.Context, values []string, htmlName, id string) string {
+					return filterSelectWidget(formField.ModelOptions(ctx), values, htmlName, id, vertical)
+				})
+			}
 		}
 		return &modelForm[T]{inner: inner}, nil
 	}
@@ -836,6 +884,15 @@ func RegisterOn[T any](site *AdminSite, options Options) error {
 		Run:                  admin.deleteIDs,
 	}}, options.Actions...)
 	site.store(key, admin)
+	return nil
+}
+
+func findFormField[T any](form *forms.ModelForm[T], name string) *forms.Field {
+	for _, field := range form.Fields() {
+		if field.Name == name {
+			return field
+		}
+	}
 	return nil
 }
 

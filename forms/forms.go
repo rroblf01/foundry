@@ -614,6 +614,11 @@ func lookupModelChoice(ctx context.Context, ops *orm.Ops, pk orm.SchemaField, ra
 	return ops.NewQuery().Filter(pk.Name, value).First(ctx)
 }
 
+// ModelOptions returns the selectable values for a model-backed field.
+func (f *Field) ModelOptions(ctx context.Context) []Choice {
+	return f.modelOptions(ctx)
+}
+
 func (f *Field) modelOptions(ctx context.Context) []Choice {
 	if f.Model == nil {
 		return nil

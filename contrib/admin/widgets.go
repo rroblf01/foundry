@@ -1,10 +1,12 @@
 package admin
 
 import (
+	"fmt"
 	"html"
 	"strconv"
 	"strings"
 
+	"github.com/rroblf01/foundry/forms"
 	"github.com/rroblf01/foundry/orm"
 	"github.com/rroblf01/foundry/web"
 )
@@ -37,6 +39,40 @@ func radioWidget(field orm.SchemaField, values []string, name, id string) string
 		builder.WriteString(`</label>`)
 	}
 	builder.WriteString(`</div>`)
+	return builder.String()
+}
+
+func filterSelectWidget(choices []forms.Choice, values []string, name, id string, vertical bool) string {
+	selected := make(map[string]bool, len(values))
+	for _, value := range values {
+		selected[value] = true
+	}
+	size := 10
+	if len(choices) > 0 && len(choices) < size {
+		size = len(choices)
+	}
+	if size < 4 {
+		size = 4
+	}
+	class := "filter-horizontal"
+	if vertical {
+		class = "filter-vertical"
+	}
+	var builder strings.Builder
+	fmt.Fprintf(&builder, `<select id="%s" name="%s" multiple class="%s" size="%d">`,
+		html.EscapeString(id), html.EscapeString(name), class, size)
+	for _, choice := range choices {
+		builder.WriteString(`<option value="`)
+		builder.WriteString(html.EscapeString(choice.Value))
+		builder.WriteString(`"`)
+		if selected[choice.Value] {
+			builder.WriteString(` selected`)
+		}
+		builder.WriteString(`>`)
+		builder.WriteString(html.EscapeString(choice.Label))
+		builder.WriteString(`</option>`)
+	}
+	builder.WriteString(`</select>`)
 	return builder.String()
 }
 

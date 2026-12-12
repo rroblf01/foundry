@@ -2,9 +2,11 @@ package admin
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -62,6 +64,12 @@ func TestListDisplayLinksAndEmptyValueDisplay(t *testing.T) {
 		EmptyValueDisplay: "—",
 		ActionsOnTop:      true,
 		SortableBy:        []string{"Name"},
+		DisplayLabels:     map[string]string{"Name": "Title"},
+		DisplayFuncs: map[string]func(context.Context, any) string{
+			"Name": func(_ context.Context, value any) string {
+				return strings.ToUpper(fmt.Sprint(value))
+			},
+		},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -89,11 +97,14 @@ func TestListDisplayLinksAndEmptyValueDisplay(t *testing.T) {
 		t.Fatalf("changelist = %d: %s", list.Code, list.Body.String())
 	}
 	body := list.Body.String()
-	if !strings.Contains(body, `<a href="/options/admin/adminoptionitem/1/change/">Alpha</a>`) {
+	if !strings.Contains(body, `<a href="/options/admin/adminoptionitem/1/change/">ALPHA</a>`) {
 		t.Errorf("linked first column missing:\n%s", body)
 	}
-	if !strings.Contains(body, `<a href="/options/admin/adminoptionitem/2/change/">Beta</a>`) {
+	if !strings.Contains(body, `<a href="/options/admin/adminoptionitem/2/change/">BETA</a>`) {
 		t.Errorf("linked first column missing for the second row:\n%s", body)
+	}
+	if !strings.Contains(body, `?o=1">Title</a>`) {
+		t.Errorf("display label missing:\n%s", body)
 	}
 	if strings.Contains(body, `<a href="/options/admin/adminoptionitem/1/change/">—</a>`) {
 		t.Errorf("non-linked Note column is a link:\n%s", body)
@@ -285,5 +296,33 @@ func TestCollapsibleFieldsetsAndReadonlyDisplay(t *testing.T) {
 	readonly := admin.readonlyField(Field{Name: "Note"}, nil)
 	if !strings.Contains(readonly, "—") {
 		t.Fatalf("readonly empty display = %s", readonly)
+	}
+}
+
+func TestFilterHorizontalWidget(t *testing.T) {
+	_, _, ctx := newAdmin(t)
+	tag := adminTag{Name: "go"}
+	if err := orm.Create(ctx, &tag); err != nil {
+		t.Fatal(err)
+	}
+	site := NewSite("Filters UI")
+	if err := RegisterOn[adminPost](site, Options{
+		ListDisplay:      []string{"Title"},
+		FilterHorizontal: []string{"Tags"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	admin, ok := site.Lookup("admin", "adminpost")
+	if !ok {
+		t.Fatal("model not registered")
+	}
+	form, err := admin.newForm()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rendered, ok := form.FieldDiv("Tags")
+	if !ok || !strings.Contains(rendered, `multiple`) || !strings.Contains(rendered, `filter-horizontal`) ||
+		!strings.Contains(rendered, `value="`+strconv.FormatInt(tag.ID, 10)+`"`) {
+		t.Fatalf("filter widget = %s", rendered)
 	}
 }

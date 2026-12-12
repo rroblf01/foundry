@@ -326,8 +326,14 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 		sortable[name] = true
 	}
 	for i, name := range display {
+		label := name
+		if custom := admin.Options.DisplayLabels[name]; custom != "" {
+			label = custom
+		} else if field, ok := schemaFields[name]; ok && field.VerboseName != "" {
+			label = field.VerboseName
+		}
 		if len(sortable) > 0 && !sortable[name] {
-			fmt.Fprintf(&builder, `<th>%s</th>`, html.EscapeString(name))
+			fmt.Fprintf(&builder, `<th>%s</th>`, html.EscapeString(label))
 			continue
 		}
 		next := strconv.Itoa(i + 1)
@@ -338,7 +344,7 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 		}
 		link := copyValues(query)
 		link.Set("o", next)
-		fmt.Fprintf(&builder, `<th><a href="?%s">%s</a></th>`, link.Encode(), html.EscapeString(name))
+		fmt.Fprintf(&builder, `<th><a href="?%s">%s</a></th>`, link.Encode(), html.EscapeString(label))
 	}
 	builder.WriteString(`</tr></thead><tbody>`)
 	for _, row := range rows {
@@ -348,13 +354,16 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 			fmt.Fprintf(&builder, `<input type="hidden" name="%s%d_presence" value="1">`, listEditablePrefix, id)
 		}
 		for i, name := range display {
-			value := displayValue(row[name])
+			value := admin.displayValue(row[name])
 			if labels := relatedLabels[name]; labels != nil {
 				if id := toInt64(row[name]); id > 0 {
 					if label, ok := labels[id]; ok {
 						value = label
 					}
 				}
+			}
+			if custom := admin.Options.DisplayFuncs[name]; custom != nil {
+				value = custom(r.Context(), row[name])
 			}
 			if editable[name] && i > 0 {
 				field := schemaFields[name]

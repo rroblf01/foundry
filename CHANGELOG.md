@@ -11,6 +11,8 @@
   fieldsets, typed boolean/choice filters and `ListMaxShowAll`.
 - Add admin checks for list links, sortable columns, radio fields,
   prepopulated fields and actions.
+- Add admin list display labels/callables and horizontal/vertical many-to-many
+  filter widgets; expose `forms.Field.ModelOptions`.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.
