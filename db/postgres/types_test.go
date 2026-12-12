@@ -465,3 +465,54 @@ func TestGeometryDistanceAndIntersects(t *testing.T) {
 		t.Fatalf("empty distance = %v", empty.Distance(left))
 	}
 }
+
+func TestGeometryTransformAndBooleanOps(t *testing.T) {
+	square := func(minX, minY, maxX, maxY float64) Geometry {
+		return Geometry{Kind: "Polygon", Points: [][]Point{{
+			{X: minX, Y: minY}, {X: minX, Y: maxY}, {X: maxX, Y: maxY}, {X: maxX, Y: minY}, {X: minX, Y: minY},
+		}}}
+	}
+	world := Geometry{SRID: 4326, Kind: "Point", Points: [][]Point{{{X: 180, Y: 0}}}}
+	mercator, err := world.TransformSRID(3857)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mercator.SRID != 3857 || math.Abs(mercator.Points[0][0].X-20037508.342789244) > 1e-6 || mercator.Points[0][0].Y != 0 {
+		t.Fatalf("mercator = %#v", mercator.Points)
+	}
+	roundTrip, err := mercator.TransformSRID(4326)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(roundTrip.Points[0][0].X-180) > 1e-9 || math.Abs(roundTrip.Points[0][0].Y) > 1e-9 {
+		t.Fatalf("round trip = %#v", roundTrip.Points)
+	}
+	if _, err := world.TransformSRID(27700); err == nil {
+		t.Fatal("unsupported SRID transform succeeded")
+	}
+
+	small := square(0, 0, 1, 1)
+	big := square(0, 0, 2, 2)
+	union, err := small.Union(big)
+	if err != nil || !union.Contains(small) || union.Area() != 4 {
+		t.Fatalf("contained union = %+v, %v", union, err)
+	}
+	left := square(0, 0, 2, 2)
+	right := square(4, 0, 6, 2)
+	union, err = left.Union(right)
+	if err != nil || union.Kind != "MultiPolygon" || len(union.Parts) != 2 {
+		t.Fatalf("disjoint union = %+v, %v", union, err)
+	}
+	overlap := square(1, 1, 3, 3)
+	if _, err := left.Union(overlap); err == nil {
+		t.Fatal("partial overlap union succeeded")
+	}
+	intersection, err := left.Intersection(overlap)
+	if err != nil || intersection.Kind != "Polygon" || math.Abs(intersection.Area()-1) > 1e-9 {
+		t.Fatalf("intersection = %+v, %v", intersection, err)
+	}
+	empty, err := left.Intersection(right)
+	if err != nil || !empty.IsEmpty() {
+		t.Fatalf("disjoint intersection = %+v, %v", empty, err)
+	}
+}
