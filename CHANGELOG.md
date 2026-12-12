@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `FILTER (WHERE ...)` support on window aggregates and the ordered-set
+  `MODE` aggregate with SQLite/PostgreSQL tests.
 - Add aggregate `FILTER (WHERE ...)` support through `Agg.Where`, with
   SQLite/PostgreSQL tests.
 - Add `GroupByRollup`, `GroupByCube` and `GroupByGroupingSets` with SQLite and
