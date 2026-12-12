@@ -9,12 +9,17 @@ import (
 
 // renderFields renders the configured fieldsets or the flat field list.
 func (admin *ModelAdmin) renderFields(ctx context.Context, form Form, objectID *int64) (string, error) {
+	return admin.renderFieldsWith(ctx, form, objectID, admin.Options.Fieldsets)
+}
+
+// renderFieldsWith renders an explicit fieldset list, used by GetFieldsets.
+func (admin *ModelAdmin) renderFieldsWith(ctx context.Context, form Form, objectID *int64, fieldsets []Fieldset) (string, error) {
 	loader := &readonlyLoader{admin: admin, ctx: ctx, objectID: objectID}
-	if len(admin.Options.Fieldsets) == 0 {
+	if len(fieldsets) == 0 {
 		return admin.renderFlatFields(form, loader)
 	}
 	var builder strings.Builder
-	for _, fieldset := range admin.Options.Fieldsets {
+	for _, fieldset := range fieldsets {
 		collapsible := strings.Contains(strings.ToLower(fieldset.Classes), "collapse")
 		if collapsible {
 			builder.WriteString(`<details class="module aligned`)

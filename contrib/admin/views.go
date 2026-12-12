@@ -482,7 +482,7 @@ func addView(w http.ResponseWriter, r *web.Request) {
 	if !ok {
 		return
 	}
-	form, err := admin.newForm()
+	form, err := admin.formFor(r.Context(), nil)
 	if err != nil {
 		web.ServerError(w, r, err)
 		return
@@ -504,7 +504,7 @@ func addView(w http.ResponseWriter, r *web.Request) {
 				if err != nil {
 					return err
 				}
-				for _, inline := range admin.Options.Inlines {
+				for _, inline := range admin.inlineInstances(ctx, created) {
 					if inline.editable && inlineAllowed(ctx, user, inline) {
 						if err := inline.save(ctx, r, id); err != nil {
 							return err
@@ -567,7 +567,7 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 		web.PermissionDenied(w, r)
 		return
 	}
-	form, err := admin.newForm()
+	form, err := admin.formFor(r.Context(), object)
 	if err != nil {
 		web.ServerError(w, r, err)
 		return
@@ -599,7 +599,7 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 					if err != nil {
 						return err
 					}
-					for _, inline := range admin.Options.Inlines {
+					for _, inline := range admin.inlineInstances(ctx, created) {
 						if inline.editable && inlineAllowed(ctx, user, inline) {
 							if err := inline.save(ctx, r, newID); err != nil {
 								return err
@@ -611,7 +611,7 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 				if err := form.SaveExisting(ctx, object); err != nil {
 					return err
 				}
-				for _, inline := range admin.Options.Inlines {
+				for _, inline := range admin.inlineInstances(ctx, object) {
 					if inline.editable && inlineAllowed(ctx, user, inline) {
 						if err := inline.save(ctx, r, id); err != nil {
 							return err
@@ -721,6 +721,13 @@ func deleteView(w http.ResponseWriter, r *web.Request) {
 }
 
 func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *auth.User, form Form, title string, objectID *int64) {
+	var object any
+	if objectID != nil {
+		if loaded, err := admin.get(r.Context(), *objectID); err == nil {
+			object = loaded
+		}
+	}
+	inlines := admin.inlineInstances(r.Context(), object)
 	var builder strings.Builder
 	if len(form.Errors()[""]) > 0 {
 		builder.WriteString(`<ul class="errors">`)
@@ -739,17 +746,15 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 	if objectID != nil {
 		fmt.Fprintf(&builder, `<p><a class="button secondary" href="%s%s/%s/%d/history/">%s</a></p>`,
 			html.EscapeString(prefix), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), *objectID, html.EscapeString(siteText(r.Context(), "History")))
-		if admin.Options.ViewOnSite != nil {
-			if object, err := admin.get(r.Context(), *objectID); err == nil {
-				if target := admin.Options.ViewOnSite(object); target != "" {
-					fmt.Fprintf(&builder, `<p><a class="button secondary" href="%s">%s</a></p>`,
-						html.EscapeString(target), html.EscapeString(siteText(r.Context(), "View on site")))
-				}
+		if admin.Options.ViewOnSite != nil && object != nil {
+			if target := admin.Options.ViewOnSite(object); target != "" {
+				fmt.Fprintf(&builder, `<p><a class="button secondary" href="%s">%s</a></p>`,
+					html.EscapeString(target), html.EscapeString(siteText(r.Context(), "View on site")))
 			}
 		}
 	}
 	enctype := form.Enctype()
-	for _, inline := range admin.Options.Inlines {
+	for _, inline := range inlines {
 		if inline.enctype == "multipart/form-data" {
 			enctype = "multipart/form-data"
 		}
@@ -759,13 +764,13 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 	if admin.Options.SaveOnTop {
 		builder.WriteString(admin.saveButtons(r, objectID))
 	}
-	renderedFields, err := admin.renderFields(r.Context(), form, objectID)
+	renderedFields, err := admin.renderFieldsWith(r.Context(), form, objectID, admin.fieldsetsFor(r.Context(), object))
 	if err != nil {
 		web.ServerError(w, r, err)
 		return
 	}
 	builder.WriteString(renderedFields)
-	for _, inline := range admin.Options.Inlines {
+	for _, inline := range inlines {
 		if !inline.editable || !inlineAllowed(r.Context(), user, inline) {
 			continue
 		}
@@ -781,7 +786,7 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 	builder.WriteString(`</form>`)
 
 	if objectID != nil {
-		for _, inline := range admin.Options.Inlines {
+		for _, inline := range inlines {
 			if inline.editable || !inlineAllowed(r.Context(), user, inline) {
 				continue
 			}

@@ -113,6 +113,15 @@ type Options struct {
 	// they go through the messages middleware.
 	MessageUser func(r *web.Request, user *auth.User, level, text string)
 
+	// Dynamic hooks. They receive the current object (nil on add pages).
+	GetFields          func(ctx context.Context, object any) []string
+	GetFieldsets       func(ctx context.Context, object any) []Fieldset
+	GetForm            func(ctx context.Context, object any) (Form, error)
+	GetInlineInstances func(ctx context.Context, object any) []Inline
+	// GetFormsets is an alias for GetInlineInstances, named after Django's
+	// hook for familiarity.
+	GetFormsets func(ctx context.Context, object any) []Inline
+
 	// Permission hooks override the default codename checks. A nil hook falls
 	// back to the auth permission system. Superusers bypass hooks.
 	HasViewPermission   func(ctx context.Context, user *auth.User, object any) bool
@@ -371,6 +380,7 @@ type ModelAdmin struct {
 	rowValues     func(ctx context.Context, id int64) (map[string]any, error)
 	newModel      func() any
 	newForm       func() (Form, error)
+	newFormFor    func(ctx context.Context, object any) (Form, error)
 	newListForm   func() (Form, error)
 	dateHierarchy func(ctx context.Context, query listQuery) (*DateHierarchy, error)
 	deleteIDs     func(ctx context.Context, ids []int64) error
@@ -698,8 +708,8 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 	for _, relation := range schema.ManyToMany {
 		multiple[relation.Name] = true
 	}
-	defaultForm := func() (Form, error) {
-		inner, err := forms.NewModelForm[T](formFields...)
+	buildForm := func(includeFields []string) (Form, error) {
+		inner, err := forms.NewModelForm[T](includeFields...)
 		if err != nil {
 			return nil, err
 		}
@@ -761,14 +771,34 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 		}
 		return &modelForm[T]{inner: inner}, nil
 	}
+	defaultForm := func() (Form, error) { return buildForm(formFields) }
 	if options.Form != nil {
 		custom := options.Form
 		admin.newForm = func() (Form, error) { return custom(nil) }
+		admin.newFormFor = func(ctx context.Context, object any) (Form, error) {
+			if options.GetForm != nil {
+				return options.GetForm(ctx, object)
+			}
+			return custom(nil)
+		}
 		admin.newListForm = func() (Form, error) {
 			return custom(append([]string(nil), options.ListEditable...))
 		}
 	} else {
 		admin.newForm = defaultForm
+		admin.newFormFor = func(ctx context.Context, object any) (Form, error) {
+			if options.GetForm != nil {
+				return options.GetForm(ctx, object)
+			}
+			fields := formFields
+			if options.GetFields != nil {
+				fields = options.GetFields(ctx, object)
+				if len(fields) == 0 {
+					fields = []string{"__foundry_no_fields__"}
+				}
+			}
+			return buildForm(fields)
+		}
 		admin.newListForm = func() (Form, error) {
 			inner, err := forms.NewModelForm[T](options.ListEditable...)
 			if err != nil {
