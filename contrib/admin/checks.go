@@ -195,7 +195,23 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 						registered.Name, name)})
 			}
 		}
+		for _, name := range registered.Options.ListEditable {
+			for _, link := range registered.Options.ListDisplayLinks {
+				if name == link {
+					out = append(out, checks.Check{ID: "admin.E164", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s lists %q in both ListEditable and ListDisplayLinks.",
+							registered.Name, name)})
+				}
+			}
+		}
 		for target, sources := range registered.Options.PrepopulatedFields {
+			for _, readonly := range registered.Options.ReadOnlyFields {
+				if target == readonly {
+					out = append(out, checks.Check{ID: "admin.E165", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s prepopulates read-only field %q.",
+							registered.Name, target)})
+				}
+			}
 			if _, ok := relations[target]; !ok {
 				out = append(out, checks.Check{ID: "admin.E136", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s prepopulates unknown field %q.", registered.Name, target)})
