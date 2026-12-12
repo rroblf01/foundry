@@ -78,6 +78,7 @@
 - Parse PostGIS MultiPoint, MultiLineString, MultiPolygon and
   GeometryCollection EWKB, and add admin checks `E162`/`E163`.
 - Expose PostGIS Z/M coordinates and dimension flags on `Geometry`/`Point`.
+- Add Pashto, Sindhi and Central Kurdish CLDR format data (104 locales).
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.
