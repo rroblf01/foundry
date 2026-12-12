@@ -391,7 +391,11 @@ func RegisterOn[T any](site *AdminSite, options Options) error {
 	if err := validate(options.ListFilter, "ListFilter"); err != nil {
 		return err
 	}
-	if err := validate(options.SearchFields, "SearchFields"); err != nil {
+	searchNames := make([]string, len(options.SearchFields))
+	for i, token := range options.SearchFields {
+		searchNames[i] = searchFieldName(token)
+	}
+	if err := validate(searchNames, "SearchFields"); err != nil {
 		return err
 	}
 	if err := validate(options.Fields, "Fields"); err != nil {
@@ -761,8 +765,8 @@ func RegisterOn[T any](site *AdminSite, options Options) error {
 		term := strings.TrimSpace(query.Search)
 		if term != "" && len(options.SearchFields) > 0 {
 			var condition *orm.QExpr
-			for _, name := range options.SearchFields {
-				part := orm.Q(name+"__icontains", term)
+			for _, token := range options.SearchFields {
+				part := searchCondition(token, term)
 				if condition == nil {
 					condition = part
 				} else {
@@ -913,6 +917,30 @@ func findFormField[T any](form *forms.ModelForm[T], name string) *forms.Field {
 		}
 	}
 	return nil
+}
+
+func searchFieldName(token string) string {
+	if len(token) > 0 {
+		switch token[0] {
+		case '=', '^', '@':
+			return token[1:]
+		}
+	}
+	return token
+}
+
+func searchCondition(token, term string) *orm.QExpr {
+	name := searchFieldName(token)
+	suffix := "__icontains"
+	if len(token) > 0 {
+		switch token[0] {
+		case '=':
+			suffix = ""
+		case '^':
+			suffix = "__istartswith"
+		}
+	}
+	return orm.Q(name+suffix, term)
 }
 
 func filterValue(field orm.SchemaField, raw string) (any, error) {

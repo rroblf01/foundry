@@ -326,3 +326,34 @@ func TestFilterHorizontalWidget(t *testing.T) {
 		t.Fatalf("filter widget = %s", rendered)
 	}
 }
+
+func TestSearchFieldOperators(t *testing.T) {
+	_, _, ctx := newAdmin(t)
+	for _, name := range []string{"Alpha", "Alpine", "Beta"} {
+		createItem(t, ctx, name, true)
+	}
+	site := NewSite("Search")
+	if err := RegisterOn[adminItem](site, Options{
+		ListDisplay:  []string{"Name"},
+		SearchFields: []string{"^Name"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	admin, ok := site.Lookup("admin", "adminitem")
+	if !ok {
+		t.Fatal("model not registered")
+	}
+	rows, total, err := admin.listRows(ctx, listQuery{Search: "Al", Limit: 10, Columns: []string{"Name"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 2 || len(rows) != 2 {
+		t.Fatalf("startswith search = %d rows, %d total", len(rows), total)
+	}
+	if rows, total, err := admin.listRows(ctx, listQuery{Search: "Alpha", Limit: 10, Columns: []string{"Name"}}); err != nil || total != 1 || len(rows) != 1 {
+		t.Fatalf("exact startswith = %d, %d, %v", len(rows), total, err)
+	}
+	if _, total, err := admin.listRows(ctx, listQuery{Search: "=Al", Limit: 10, Columns: []string{"Name"}}); err != nil || total != 0 {
+		t.Fatalf("literal search with prefix = %d, %v", total, err)
+	}
+}

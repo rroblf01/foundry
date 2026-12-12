@@ -120,7 +120,8 @@ registries, namespaces and base paths; `list_display_links`,
 `actions_on_top`/`actions_on_bottom`, typed boolean/choice filters, radio
 widgets, prepopulated fields, `save_as`/`save_on_top`, collapsible fieldsets,
 display labels/callables, horizontal/vertical many-to-many widgets and inline
-`Extra`/`MinNum`/`MaxNum`/`CanDelete`/`ShowChangeLink` options.
+`Extra`/`MinNum`/`MaxNum`/`CanDelete`/`ShowChangeLink` options and search
+operators (`=`, `^`, `@`).
 
 Missing/divergent: the Admin 2.0 roadmap in `docs/roadmap.md` tracks the
 remaining `ModelAdmin` surface, typed list filters, full inline options,

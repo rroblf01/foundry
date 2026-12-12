@@ -41,7 +41,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 		}
 		checkFields(registered.Options.ListDisplay, "ListDisplay", "admin.E002")
 		checkFields(registered.Options.ListFilter, "ListFilter", "admin.E003")
-		checkFields(registered.Options.SearchFields, "SearchFields", "admin.E004")
+		searchNames := make([]string, len(registered.Options.SearchFields))
+		for i, token := range registered.Options.SearchFields {
+			searchNames[i] = searchFieldName(token)
+		}
+		checkFields(searchNames, "SearchFields", "admin.E004")
 		checkFields(registered.Options.Fields, "Fields", "admin.E008")
 		checkFields(registered.Options.Exclude, "Exclude", "admin.E009")
 		checkFields(registered.Options.ReadOnlyFields, "ReadOnlyFields", "admin.E010")
