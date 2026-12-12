@@ -72,6 +72,8 @@
 - Validate admin action names with check `admin.E161`.
 - Parse PostGIS Point, LineString and Polygon EWKB into structured geometry
   values.
+- Add SQLite `VACUUM` (schema/data/index/trigger/view-preserving rebuild) and
+  `ANALYZE` with `sqlite_stat1` statistics.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

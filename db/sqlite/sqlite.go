@@ -284,13 +284,20 @@ func (db *DB) loadSchema() error {
 // createEmptyDatabase writes a fresh, empty SQLite database with the default
 // 4096-byte page size.
 func createEmptyDatabase(path string) error {
-	const pageSize = 4096
+	return createEmptyDatabaseSize(path, 4096, 0)
+}
+
+func createEmptyDatabaseSize(path string, pageSize, reserved int) error {
 	page := make([]byte, pageSize)
 	copy(page[0:16], fileMagic)
-	put16(page[16:18], pageSize)
+	if pageSize == 65536 {
+		put16(page[16:18], 1)
+	} else {
+		put16(page[16:18], uint16(pageSize))
+	}
 	page[18] = 1 // legacy rollback journal
 	page[19] = 1
-	page[20] = 0
+	page[20] = byte(reserved)
 	page[21] = 64
 	page[22] = 32
 	page[23] = 32
@@ -306,7 +313,7 @@ func createEmptyDatabase(path string) error {
 	const base = headerSize
 	page[base] = pageLeafTable
 	put16(page[base+3:], 0)
-	put16(page[base+5:], pageSize)
+	put16(page[base+5:], uint16(pageSize))
 
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_TRUNC|os.O_RDWR, 0o600)
 	if err != nil {
