@@ -333,6 +333,12 @@ func sanitizedCreateTable(name string, columns []Column, primaryKey []string) st
 		for _, check := range column.Checks {
 			part += " " + check
 		}
+		if column.Collate != "" {
+			part += " COLLATE " + column.Collate
+		}
+		if column.GeneratedSQL != "" {
+			part += " " + column.GeneratedSQL
+		}
 		if column.References != nil {
 			part += " REFERENCES " + quoteIdent(column.References.Table)
 			if column.References.Column != "" {

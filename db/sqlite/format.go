@@ -319,6 +319,8 @@ func parseColumns(createSQL string) ([]Column, error) {
 		column.NotNull, column.Unique, column.DefaultSQL = columnOptions(rest)
 		column.References = parseReferenceSQL(rest)
 		column.Checks = columnChecks(rest)
+		column.Collate = columnCollate(rest)
+		column.GeneratedSQL = columnGenerated(rest)
 		if index := strings.Index(strings.ToUpper(column.DeclType),
 			" PRIMARY"); index >= 0 {
 			column.DeclType = strings.TrimSpace(column.DeclType[:index])
@@ -333,6 +335,82 @@ func parseColumns(createSQL string) ([]Column, error) {
 
 // splitTopLevel splits a comma-separated list, respecting parentheses and
 // quoted identifiers.
+func columnCollate(definition string) string {
+	upper := strings.ToUpper(definition)
+	index := strings.Index(upper, "COLLATE")
+	if index < 0 || index > 0 && isIdentifierByte(definition[index-1]) {
+		return ""
+	}
+	rest := strings.TrimSpace(definition[index+len("COLLATE"):])
+	name, _ := parseIdentifier(rest)
+	return name
+}
+
+func columnGenerated(definition string) string {
+	upper := strings.ToUpper(definition)
+	start := -1
+	if index := strings.Index(upper, "GENERATED"); index >= 0 && (index == 0 || !isIdentifierByte(definition[index-1])) {
+		start = index
+	} else if index := strings.Index(upper, "AS"); index >= 0 && (index == 0 || !isIdentifierByte(definition[index-1])) {
+		start = index
+	}
+	if start < 0 {
+		return ""
+	}
+	rest := strings.TrimSpace(definition[start:])
+	asIndex := strings.Index(strings.ToUpper(rest), "AS")
+	if asIndex < 0 {
+		return ""
+	}
+	after := strings.TrimSpace(rest[asIndex+len("AS"):])
+	if !strings.HasPrefix(after, "(") {
+		return ""
+	}
+	depth := 0
+	single, double := false, false
+	end := -1
+	for i := 0; i < len(after); i++ {
+		c := after[i]
+		switch {
+		case single:
+			if c == '\'' {
+				single = false
+			}
+		case double:
+			if c == '"' {
+				double = false
+			}
+		case c == '\'':
+			single = true
+		case c == '"':
+			double = true
+		case c == '(':
+			depth++
+		case c == ')':
+			depth--
+			if depth == 0 {
+				end = i
+			}
+		}
+		if end >= 0 {
+			break
+		}
+	}
+	if end < 0 {
+		return ""
+	}
+	expression := after[:end+1]
+	remainder := strings.TrimSpace(after[end+1:])
+	upperRemainder := strings.ToUpper(remainder)
+	switch {
+	case strings.HasPrefix(upperRemainder, "STORED"):
+		expression += " STORED"
+	case strings.HasPrefix(upperRemainder, "VIRTUAL"):
+		expression += " VIRTUAL"
+	}
+	return rest[:asIndex] + "AS " + expression
+}
+
 func columnChecks(definition string) []string {
 	upper := strings.ToUpper(definition)
 	var checks []string

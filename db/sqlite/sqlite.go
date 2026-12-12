@@ -58,6 +58,12 @@ type Column struct {
 
 	// Checks holds raw column-level CHECK constraints.
 	Checks []string
+
+	// Collate is the column COLLATE clause, if any.
+	Collate string
+
+	// GeneratedSQL is the raw GENERATED/AS column expression, if any.
+	GeneratedSQL string
 }
 
 // DB is an open SQLite database file. The current implementation is a reader:
