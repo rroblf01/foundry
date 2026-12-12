@@ -22,7 +22,7 @@ func BenchmarkAdminChangelist(b *testing.B) {
 		`CREATE TABLE admin_items (id INTEGER PRIMARY KEY, name TEXT NOT NULL, active INTEGER NOT NULL, created TEXT NOT NULL)`); err != nil {
 		b.Fatal(err)
 	}
-	items := make([]adminItem, 1000)
+	items := make([]adminItem, 10000)
 	for i := range items {
 		items[i].Name = "item"
 		items[i].Active = i%2 == 0
@@ -44,7 +44,7 @@ func BenchmarkAdminChangelist(b *testing.B) {
 		if err != nil {
 			b.Fatal(err)
 		}
-		if total != 1000 || len(rows) != 50 {
+		if total != 10000 || len(rows) != 50 {
 			b.Fatalf("rows = %d, total = %d", len(rows), total)
 		}
 	}

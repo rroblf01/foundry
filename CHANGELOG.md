@@ -53,6 +53,8 @@
 - Add nested JSON lookups (`Data__key__nested`) for SQLite and PostgreSQL.
 - Add PostgreSQL `LISTEN`/`NOTIFY` support with a dedicated listener
   connection.
+- Add admin checks for repeated list columns, duplicate inlines and unnamed
+  actions; raise the changelist benchmark to 10000 rows.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

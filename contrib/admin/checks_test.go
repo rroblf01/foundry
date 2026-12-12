@@ -30,7 +30,7 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 		Key:    key,
 		Schema: schema,
 		Options: Options{
-			ListDisplay:        []string{"Name"},
+			ListDisplay:        []string{"Name", "Name"},
 			ListDisplayLinks:   []string{"Note"},
 			SortableBy:         []string{"Note"},
 			RadioFields:        []string{"Name"},
@@ -39,8 +39,9 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 				{Name: "dup", Label: "First", Run: func(context.Context, []int64) error { return nil }},
 				{Name: "dup", Label: "Second", Run: func(context.Context, []int64) error { return nil }},
 				{Name: "broken"},
+				{Name: "   "},
 			},
-			Inlines: []Inline{{Label: "bad", Extra: -1, MinNum: 3, MaxNum: 2}},
+			Inlines: []Inline{{Label: "bad", Extra: -1, MinNum: 3, MaxNum: 2}, {Label: "bad"}},
 			Fieldsets: []Fieldset{
 				{Name: "One", Fields: []Field{{Name: "Name"}}},
 				{Name: "Two", Fields: []Field{{Name: "Name"}}},
@@ -53,7 +54,7 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 	for _, result := range results {
 		ids[result.ID] = true
 	}
-	for _, want := range []string{"admin.E133", "admin.E134", "admin.E135", "admin.E136", "admin.E138", "admin.E139", "admin.E140", "admin.E141", "admin.E142"} {
+	for _, want := range []string{"admin.E133", "admin.E134", "admin.E135", "admin.E136", "admin.E138", "admin.E139", "admin.E140", "admin.E141", "admin.E142", "admin.E143", "admin.E144", "admin.E145"} {
 		if !ids[want] {
 			t.Errorf("missing %s in %v", want, results)
 		}

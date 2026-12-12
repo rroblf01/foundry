@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/rroblf01/foundry/checks"
 	"github.com/rroblf01/foundry/conf"
@@ -125,6 +126,10 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 		}
 		displayNames := make(map[string]bool, len(registered.Options.ListDisplay))
 		for _, name := range registered.Options.ListDisplay {
+			if displayNames[name] {
+				out = append(out, checks.Check{ID: "admin.E143", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s repeats %q in ListDisplay.", registered.Name, name)})
+			}
 			displayNames[name] = true
 		}
 		for _, name := range registered.Options.ListDisplayLinks {
@@ -170,6 +175,10 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 						registered.Name, action.Name)})
 			}
 			actionNames[action.Name] = true
+			if strings.TrimSpace(action.Name) == "" {
+				out = append(out, checks.Check{ID: "admin.E145", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s registers an action without a name.", registered.Name)})
+			}
 			if action.Label == "" || action.Run == nil {
 				out = append(out, checks.Check{ID: "admin.E139", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s action %q needs a label and a Run function.",
@@ -199,7 +208,17 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 				fieldsetFields[field.Name] = true
 			}
 		}
+		inlineKeys := make(map[string]bool)
 		for _, inline := range registered.Options.Inlines {
+			key := inline.Label
+			if inline.schema.Table != "" {
+				key = inline.schema.Table
+			}
+			if key != "" && inlineKeys[key] {
+				out = append(out, checks.Check{ID: "admin.E144", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s registers inline %q more than once.", registered.Name, key)})
+			}
+			inlineKeys[key] = true
 			if inline.Extra < 0 {
 				out = append(out, checks.Check{ID: "admin.E140", Level: checks.Error,
 					Message: fmt.Sprintf("Inline %s on %s has a negative Extra.", inline.Label, registered.Name)})
