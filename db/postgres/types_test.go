@@ -430,6 +430,18 @@ func TestGeometryTopology(t *testing.T) {
 	if !holed.Contains(Geometry{Kind: "Point", Points: [][]Point{{{X: 0.5, Y: 0.5}}}}) {
 		t.Fatal("point in shell was not contained")
 	}
+	insideHole := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: 1.5, Y: 1.5}, {X: 1.5, Y: 2.5}, {X: 2.5, Y: 2.5}, {X: 2.5, Y: 1.5}, {X: 1.5, Y: 1.5},
+	}}}
+	if result, err := holed.Intersection(insideHole); err != nil || !result.IsEmpty() {
+		t.Fatalf("intersection in hole = %+v, %v", result, err)
+	}
+	partialHole := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: 0.5, Y: 0.5}, {X: 0.5, Y: 1.5}, {X: 1.5, Y: 1.5}, {X: 1.5, Y: 0.5}, {X: 0.5, Y: 0.5},
+	}}}
+	if _, err := holed.Intersection(partialHole); err == nil {
+		t.Fatal("partial hole intersection succeeded")
+	}
 }
 
 func TestGeometryDistanceAndIntersects(t *testing.T) {

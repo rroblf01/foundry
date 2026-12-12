@@ -31,6 +31,10 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 		for _, field := range model.Fields {
 			fields[field.Name] = true
 		}
+		relations := make(map[string]orm.SchemaField, len(model.Fields))
+		for _, field := range model.Fields {
+			relations[field.Name] = field
+		}
 		checkFields := func(names []string, option string, id string) {
 			for _, name := range names {
 				if !fields[name] {
@@ -69,6 +73,14 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 		}
 		checkDuplicates(registered.Options.SearchFields, "SearchFields", "admin.E147")
 		for _, token := range registered.Options.SearchFields {
+			name := searchFieldName(token)
+			if field, ok := relations[name]; ok &&
+				(field.Type == "ForeignKey" || field.Type == "OneToOne" || field.Type == "ManyToMany") &&
+				!strings.Contains(name, "__") {
+				out = append(out, checks.Check{ID: "admin.E204", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s searches relation %q without a nested field.",
+						registered.Name, name)})
+			}
 			trimmed := strings.TrimSpace(token)
 			if strings.TrimSpace(searchFieldName(token)) == "" {
 				out = append(out, checks.Check{ID: "admin.E178", Level: checks.Error,
@@ -129,10 +141,6 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			"RadioFields", "filter widgets", "admin.E187")
 		overlap(registered.Options.AutocompleteFields, append(append([]string(nil), registered.Options.FilterHorizontal...), registered.Options.FilterVertical...),
 			"AutocompleteFields", "filter widgets", "admin.E189")
-		relations := make(map[string]orm.SchemaField, len(model.Fields))
-		for _, field := range model.Fields {
-			relations[field.Name] = field
-		}
 		for _, name := range registered.Options.ListSelectRelated {
 			if field, ok := relations[name]; ok && field.TargetTable == "" {
 				out = append(out, checks.Check{ID: "admin.E125", Level: checks.Error,
@@ -245,6 +253,14 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 				out = append(out, checks.Check{ID: "admin.E193", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s prepopulates editable-in-list field %q.",
 						registered.Name, target)})
+			}
+			if target == "" {
+				out = append(out, checks.Check{ID: "admin.E206", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s has a PrepopulatedFields entry without a target.", registered.Name)})
+			}
+			if len(sources) == 0 {
+				out = append(out, checks.Check{ID: "admin.E205", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s prepopulates %q without sources.", registered.Name, target)})
 			}
 			seenSources := make(map[string]bool, len(sources))
 			for _, source := range sources {

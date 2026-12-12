@@ -107,6 +107,10 @@
   sources and whitespace-only labels, plus `E201`-`E203` for exclude/readonly
   conflicts, malformed searches and empty log messages.
 - Improve PostGIS distance to use segment-to-segment geometry.
+- Add admin checks `E204`-`E206` for relation search fields, empty
+  prepopulated sources and empty targets.
+- Reject partial polygon-hole intersections explicitly while returning empty
+  for geometries fully inside holes.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

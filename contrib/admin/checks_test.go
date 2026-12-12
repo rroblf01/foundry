@@ -36,7 +36,7 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 			SortableBy:         []string{"Note", "Note"},
 			RadioFields:        []string{"Name", "Name"},
 			ListFilter:         []string{"Name", "Name", ""},
-			SearchFields:       []string{"Name", "Name", "", "-Name", "Name__"},
+			SearchFields:       []string{"Name", "Name", "", "-Name", "Name__", "Name"},
 			Fields:             []string{"Name", "Name"},
 			Exclude:            []string{"Name", "Name", "Note"},
 			ReadOnlyFields:     []string{"Name", "Name", "Note"},
@@ -46,7 +46,7 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 			AutocompleteFields: []string{"Name", "Name"},
 			FilterHorizontal:   []string{"Name", "Name"},
 			FilterVertical:     []string{"Name", "Name"},
-			PrepopulatedFields: map[string][]string{"Missing": {"Name"}, "Note": {"Name"}, "ID": {"Name"}, "Name": {"Name", "Name"}},
+			PrepopulatedFields: map[string][]string{"Missing": {"Name"}, "Note": {"Name"}, "ID": {"Name"}, "Name": {"Name", "Name"}, "": {"Name"}, "Note2": {}},
 			Actions: []Action{
 				{Name: "dup", Label: "First", Run: func(context.Context, []int64) error { return nil }},
 				{Name: "dup", Label: "Second", Run: func(context.Context, []int64) error { return nil }},
@@ -83,7 +83,8 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 		"admin.E177", "admin.E178", "admin.E179", "admin.E180", "admin.E181", "admin.E182",
 		"admin.E183", "admin.E184", "admin.E185", "admin.E187", "admin.E189",
 		"admin.E190", "admin.E191", "admin.E192", "admin.E193", "admin.E194", "admin.E195", "admin.E196",
-		"admin.E197", "admin.E198", "admin.E199", "admin.E200", "admin.E201", "admin.E202", "admin.E203"} {
+		"admin.E197", "admin.E198", "admin.E199", "admin.E200", "admin.E201", "admin.E202", "admin.E203",
+		"admin.E205", "admin.E206"} {
 		if !ids[want] {
 			t.Errorf("missing %s in %v", want, results)
 		}
@@ -116,5 +117,34 @@ func TestAdminRelationListEditableCheck(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("missing admin.E167 in %v", results)
+	}
+}
+
+func TestAdminRelationSearchFieldCheck(t *testing.T) {
+	schema, err := orm.SchemaFor[adminNote]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checknoterelationsearch"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay:  []string{"Body"},
+			SearchFields: []string{"Item"},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	found := false
+	for _, result := range results {
+		if result.ID == "admin.E204" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("missing admin.E204 in %v", results)
 	}
 }
