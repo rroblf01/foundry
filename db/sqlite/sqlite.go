@@ -31,6 +31,7 @@ type Reference struct {
 	Table    string
 	Column   string
 	OnDelete string
+	OnUpdate string
 }
 
 // Column is one column of a CREATE TABLE statement.

@@ -1083,7 +1083,7 @@ func referenceFromTokens(tokens []token) *Reference {
 		if i+1 >= len(tokens) || tokens[i+1].kind != tokIdent {
 			return nil
 		}
-		reference := &Reference{Table: tokens[i+1].text, OnDelete: "NO ACTION"}
+		reference := &Reference{Table: tokens[i+1].text, OnDelete: "NO ACTION", OnUpdate: "NO ACTION"}
 		j := i + 2
 		if j < len(tokens) && tokens[j].kind == tokPunct && tokens[j].text == "(" {
 			if j+1 < len(tokens) && tokens[j+1].kind == tokIdent {
@@ -1091,20 +1091,27 @@ func referenceFromTokens(tokens []token) *Reference {
 			}
 			j += 3
 		}
-		for ; j+1 < len(tokens); j++ {
-			if tokens[j].kind == tokIdent && strings.EqualFold(tokens[j].text, "ON") &&
-				tokens[j+1].kind == tokIdent && strings.EqualFold(tokens[j+1].text, "DELETE") {
-				j += 2
-				if j < len(tokens) && tokens[j].kind == tokIdent {
-					action := strings.ToUpper(tokens[j].text)
-					if action == "SET" && j+1 < len(tokens) && tokens[j+1].kind == tokIdent {
-						action += " " + strings.ToUpper(tokens[j+1].text)
-					} else if action == "NO" && j+1 < len(tokens) && tokens[j+1].kind == tokIdent {
-						action += " " + strings.ToUpper(tokens[j+1].text)
-					}
-					reference.OnDelete = action
+		for ; j < len(tokens); j++ {
+			if tokens[j].kind != tokIdent || !strings.EqualFold(tokens[j].text, "ON") || j+2 >= len(tokens) {
+				continue
+			}
+			kind := strings.ToUpper(tokens[j+1].text)
+			if kind != "DELETE" && kind != "UPDATE" {
+				continue
+			}
+			action := ""
+			if tokens[j+2].kind == tokIdent {
+				action = strings.ToUpper(tokens[j+2].text)
+				if action == "SET" && j+3 < len(tokens) && tokens[j+3].kind == tokIdent {
+					action += " " + strings.ToUpper(tokens[j+3].text)
+				} else if action == "NO" && j+3 < len(tokens) && tokens[j+3].kind == tokIdent {
+					action += " " + strings.ToUpper(tokens[j+3].text)
 				}
-				break
+			}
+			if kind == "DELETE" {
+				reference.OnDelete = action
+			} else {
+				reference.OnUpdate = action
 			}
 		}
 		return reference

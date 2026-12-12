@@ -529,7 +529,7 @@ func parseReferenceSQL(definition string) *Reference {
 	if table == "" {
 		return nil
 	}
-	reference := &Reference{Table: table, OnDelete: "NO ACTION"}
+	reference := &Reference{Table: table, OnDelete: "NO ACTION", OnUpdate: "NO ACTION"}
 	remainder = strings.TrimSpace(remainder)
 	if strings.HasPrefix(remainder, "(") {
 		inside := remainder[1:]
@@ -540,23 +540,28 @@ func parseReferenceSQL(definition string) *Reference {
 		}
 	}
 	upper = strings.ToUpper(remainder)
-	if onDelete := strings.Index(upper, "ON DELETE"); onDelete >= 0 {
-		action := strings.TrimSpace(remainder[onDelete+len("ON DELETE"):])
-		upperAction := strings.ToUpper(action)
-		switch {
-		case strings.HasPrefix(upperAction, "SET NULL"):
-			reference.OnDelete = "SET NULL"
-		case strings.HasPrefix(upperAction, "SET DEFAULT"):
-			reference.OnDelete = "SET DEFAULT"
-		case strings.HasPrefix(upperAction, "CASCADE"):
-			reference.OnDelete = "CASCADE"
-		case strings.HasPrefix(upperAction, "RESTRICT"):
-			reference.OnDelete = "RESTRICT"
-		case strings.HasPrefix(upperAction, "NO ACTION"):
-			reference.OnDelete = "NO ACTION"
-		}
-	}
+	reference.OnDelete = referenceAction(remainder, upper, "ON DELETE")
+	reference.OnUpdate = referenceAction(remainder, upper, "ON UPDATE")
 	return reference
+}
+
+func referenceAction(definition, upper, keyword string) string {
+	index := strings.Index(upper, keyword)
+	if index < 0 {
+		return "NO ACTION"
+	}
+	action := strings.ToUpper(strings.TrimSpace(definition[index+len(keyword):]))
+	switch {
+	case strings.HasPrefix(action, "SET NULL"):
+		return "SET NULL"
+	case strings.HasPrefix(action, "SET DEFAULT"):
+		return "SET DEFAULT"
+	case strings.HasPrefix(action, "CASCADE"):
+		return "CASCADE"
+	case strings.HasPrefix(action, "RESTRICT"):
+		return "RESTRICT"
+	}
+	return "NO ACTION"
 }
 
 // columnDeclType extracts the declared type from a column definition, stopping

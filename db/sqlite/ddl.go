@@ -368,6 +368,9 @@ func sanitizedCreateTable(name string, columns []Column, primaryKey []string) st
 				action = "NO ACTION"
 			}
 			part += " ON DELETE " + action
+			if column.References.OnUpdate != "" {
+				part += " ON UPDATE " + column.References.OnUpdate
+			}
 		}
 		parts = append(parts, part)
 	}

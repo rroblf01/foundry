@@ -193,3 +193,89 @@ func TestAlterColumnReference(t *testing.T) {
 		t.Fatalf("reference not re-added: %+v", columns[position])
 	}
 }
+
+func TestForeignKeyUpdateActions(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "foreign_update.db")
+	db, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx := context.Background()
+	for _, statement := range []string{
+		`CREATE TABLE parents (id TEXT PRIMARY KEY, name TEXT) WITHOUT ROWID`,
+		`CREATE TABLE cascade_children (id INTEGER PRIMARY KEY, parent_id TEXT REFERENCES parents (id) ON UPDATE CASCADE)`,
+		`CREATE TABLE null_children (id INTEGER PRIMARY KEY, parent_id TEXT REFERENCES parents (id) ON UPDATE SET NULL)`,
+		`CREATE TABLE default_children (id INTEGER PRIMARY KEY, parent_id TEXT DEFAULT 'p2' REFERENCES parents (id) ON UPDATE SET DEFAULT)`,
+		`CREATE TABLE restrict_children (id INTEGER PRIMARY KEY, parent_id TEXT REFERENCES parents (id) ON UPDATE RESTRICT)`,
+	} {
+		if _, err := db.Exec(ctx, statement); err != nil {
+			t.Fatalf("schema: %v", err)
+		}
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO parents (id, name) VALUES ('p1', 'one'), ('p2', 'two')`); err != nil {
+		t.Fatal(err)
+	}
+	for _, statement := range []string{
+		`INSERT INTO cascade_children (id, parent_id) VALUES (1, 'p1')`,
+		`INSERT INTO null_children (id, parent_id) VALUES (1, 'p1')`,
+		`INSERT INTO default_children (id, parent_id) VALUES (1, 'p1')`,
+		`INSERT INTO restrict_children (id, parent_id) VALUES (1, 'p2')`,
+	} {
+		if _, err := db.Exec(ctx, statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := db.Exec(ctx, `UPDATE parents SET id = 'p1x' WHERE id = 'p1'`); err != nil {
+		t.Fatalf("cascade update: %v", err)
+	}
+	cascade, err := db.loadRawRows("cascade_children")
+	if err != nil || len(cascade) != 1 || fmt.Sprint(cascade[0].values[1]) != "p1x" {
+		t.Fatalf("cascade = %+v, %v", cascade, err)
+	}
+	nullRows, err := db.loadRawRows("null_children")
+	if err != nil || len(nullRows) != 1 || nullRows[0].values[1] != nil {
+		t.Fatalf("set null = %+v, %v", nullRows, err)
+	}
+	defaultRows, err := db.loadRawRows("default_children")
+	if err != nil || len(defaultRows) != 1 || fmt.Sprint(defaultRows[0].values[1]) != "p2" {
+		t.Fatalf("set default = %+v, %v", defaultRows, err)
+	}
+	if _, err := db.Exec(ctx, `UPDATE parents SET id = 'p2x' WHERE id = 'p2'`); !errors.Is(err, ErrConstraint) {
+		t.Fatalf("restrict update error = %v", err)
+	}
+	if rows, err := db.loadRawRows("parents"); err != nil || len(rows) != 2 || fmt.Sprint(rows[1].values[0]) != "p2" {
+		t.Fatalf("parents after restrict = %+v, %v", rows, err)
+	}
+	if err := db.AlterColumnType(ctx, "cascade_children", "parent_id", "TEXT"); err != nil {
+		t.Fatalf("alter: %v", err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	output := querySQL(t, path, `PRAGMA integrity_check; SELECT count(*) FROM pragma_foreign_key_check; SELECT sql FROM sqlite_master WHERE name='cascade_children'`)
+	if !strings.Contains(output, "ok\n") || !strings.Contains(output, "\n0\n") || !strings.Contains(strings.ToUpper(output), "ON UPDATE CASCADE") {
+		t.Fatalf("oracle = %q", output)
+	}
+}
+
+func TestForeignKeyUpdateSelfReferenceUnsupported(t *testing.T) {
+	db, err := Open(filepath.Join(t.TempDir(), "self_update.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx := context.Background()
+	if _, err := db.Exec(ctx, `CREATE TABLE nodes (
+		id TEXT PRIMARY KEY,
+		parent_id TEXT REFERENCES nodes (id) ON UPDATE CASCADE
+	) WITHOUT ROWID`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO nodes (id, parent_id) VALUES ('a', NULL), ('b', 'a')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `UPDATE nodes SET id = 'a2' WHERE id = 'a'`); !errors.Is(err, ErrNotSupported) {
+		t.Fatalf("self-referential update error = %v", err)
+	}
+}

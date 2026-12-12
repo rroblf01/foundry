@@ -135,6 +135,7 @@ func (db *DB) updateRows(table string, sets []assignment, where func(rowid int64
 		if !ok {
 			continue
 		}
+		oldValues := append([]any(nil), effective...)
 		rowMap := make(map[string]any, len(columns))
 		for index, column := range columns {
 			if index < len(effective) {
@@ -158,6 +159,9 @@ func (db *DB) updateRows(table string, sets []assignment, where func(rowid int64
 			changed[set.column] = true
 		}
 		if err := db.validateReferences(table, columns, rows[i].values, changed); err != nil {
+			return 0, err
+		}
+		if err := db.cascadeUpdates(table, columns, oldValues, effectiveValues(rows[i].values, ipk, rows[i].rowid), changed); err != nil {
 			return 0, err
 		}
 		affected++
@@ -564,6 +568,89 @@ func (db *DB) validateReferencesWithRows(table string, columns []Column, values 
 		if !found {
 			return fmt.Errorf("%w: %s.%s references missing %s row %v",
 				ErrConstraint, table, column.Name, parent.Name, key)
+		}
+	}
+	return nil
+}
+
+func (db *DB) cascadeUpdates(table string, parentColumns []Column, oldValues, newValues []any, changed map[int]bool) error {
+	if len(changed) == 0 {
+		return nil
+	}
+	for _, entry := range db.Tables() {
+		childTable := entry.Name
+		childColumns, err := db.Columns(childTable)
+		if err != nil {
+			return err
+		}
+		for childIndex, column := range childColumns {
+			reference := column.References
+			if reference == nil || !strings.EqualFold(reference.Table, table) {
+				continue
+			}
+			parentIndex := -1
+			if reference.Column != "" {
+				parentIndex = findColumn(parentColumns, reference.Column)
+			} else {
+				for i, parentColumn := range parentColumns {
+					if parentColumn.PrimaryKey {
+						parentIndex = i
+						break
+					}
+				}
+			}
+			if parentIndex < 0 || !changed[parentIndex] {
+				continue
+			}
+			if childTable == table {
+				return fmt.Errorf("%w: ON UPDATE actions on self-referential table %s", ErrNotSupported, table)
+			}
+			oldValue := oldValues[parentIndex]
+			newValue := newValues[parentIndex]
+			if sameKeyValue(oldValue, newValue) {
+				continue
+			}
+			rows, err := db.loadRawRows(childTable)
+			if err != nil {
+				return err
+			}
+			matched := make(map[int64]bool)
+			for _, row := range rows {
+				if childIndex < len(row.values) && sameKeyValue(row.values[childIndex], oldValue) {
+					matched[row.rowid] = true
+				}
+			}
+			if len(matched) == 0 {
+				continue
+			}
+			action := strings.ToUpper(strings.TrimSpace(reference.OnUpdate))
+			var replacement any
+			switch action {
+			case "CASCADE":
+				replacement = newValue
+			case "SET NULL":
+				replacement = nil
+			case "SET DEFAULT":
+				value, ok := defaultValueFromSQL(column.DefaultSQL)
+				if !ok {
+					return fmt.Errorf("%w: ON UPDATE SET DEFAULT without a default for %s.%s",
+						ErrConstraint, childTable, column.Name)
+				}
+				replacement = value
+			case "", "NO ACTION", "RESTRICT":
+				return fmt.Errorf("%w: cannot update %s row referenced by %s.%s",
+					ErrConstraint, table, childTable, column.Name)
+			default:
+				return fmt.Errorf("%w: ON UPDATE %s", ErrNotSupported, action)
+			}
+			for i := range rows {
+				if matched[rows[i].rowid] {
+					rows[i].values[childIndex] = replacement
+				}
+			}
+			if err := db.writeRows(childTable, rows); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
