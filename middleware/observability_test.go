@@ -77,3 +77,19 @@ func TestRecoverer(t *testing.T) {
 		t.Fatalf("recoverer = %d, %v", recorder.Code, logged)
 	}
 }
+
+func TestTracingMiddleware(t *testing.T) {
+	var finished int
+	handler := Tracing{Start: func(ctx context.Context, r *http.Request) (context.Context, func(int)) {
+		return context.WithValue(ctx, requestIDKey{}, "trace"), func(status int) { finished = status }
+	}}.Process(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if RequestIDFromContext(r.Context()) != "trace" {
+			t.Error("trace context missing")
+		}
+		w.WriteHeader(http.StatusTeapot)
+	}))
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
+	if finished != http.StatusTeapot {
+		t.Fatalf("finished = %d", finished)
+	}
+}
