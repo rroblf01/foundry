@@ -286,6 +286,18 @@ func (db *DB) buildIndex(info indexInfo, rows []tableRow, oldPages map[uint32]bo
 			return fmt.Errorf("%w: %s has no column %s", ErrNoSuchTable, info.Table, name)
 		}
 	}
+	withoutRowID := db.withoutRowID(info.Table)
+	var keyPositions []int
+	if withoutRowID {
+		for i, column := range columns {
+			if column.PrimaryKey {
+				keyPositions = append(keyPositions, i)
+			}
+		}
+		if len(keyPositions) == 0 {
+			return fmt.Errorf("%w: WITHOUT ROWID table %s has no primary key", ErrInvalidFormat, info.Table)
+		}
+	}
 	entries := make([]indexEntry, 0, len(rows))
 	seen := make(map[string]struct{}, len(rows))
 	for _, row := range rows {
@@ -317,7 +329,17 @@ func (db *DB) buildIndex(info indexInfo, rows []tableRow, oldPages map[uint32]bo
 			}
 			seen[signature] = struct{}{}
 		}
-		key = append(key, row.rowid)
+		if withoutRowID {
+			for _, position := range keyPositions {
+				var value any
+				if position < len(values) {
+					value = values[position]
+				}
+				key = append(key, value)
+			}
+		} else {
+			key = append(key, row.rowid)
+		}
 		payload, err := encodeRecord(key)
 		if err != nil {
 			return err

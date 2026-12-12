@@ -376,6 +376,7 @@ func TestWithoutRowIDRead(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "kv.db")
 	runSQL(t, path,
 		`CREATE TABLE kv (k TEXT PRIMARY KEY, v TEXT) WITHOUT ROWID`,
+		`CREATE INDEX kv_v ON kv (v)`,
 		`INSERT INTO kv (k, v) VALUES ('a', 'one'), ('b', 'two')`,
 	)
 	db, err := Open(path)
@@ -430,10 +431,13 @@ func TestWithoutRowIDRead(t *testing.T) {
 	if byKey["b"] != "TWO" || byKey["c"] != "three" {
 		t.Fatalf("rows after writes = %+v", rows)
 	}
+	if err := db.CreateIndex(ctx, "kv", "kv_kv", []string{"k", "v"}, false); err != nil {
+		t.Fatalf("create secondary index: %v", err)
+	}
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if output := querySQL(t, path, `PRAGMA integrity_check; SELECT k, v FROM kv ORDER BY k`); output != "ok\nb|TWO\nc|three" {
+	if output := querySQL(t, path, `PRAGMA integrity_check; SELECT k, v FROM kv ORDER BY k; SELECT v FROM kv INDEXED BY kv_v WHERE v = 'TWO'; SELECT v FROM kv INDEXED BY kv_kv WHERE k = 'c'`); output != "ok\nb|TWO\nc|three\nTWO\nthree" {
 		t.Fatalf("oracle output = %q", output)
 	}
 }

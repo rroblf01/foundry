@@ -136,6 +136,9 @@ func (db *DB) rebuildWithoutRowID(table string, rows []tableRow) error {
 	if err := db.setTableRoot(table, root); err != nil {
 		return err
 	}
+	if err := db.rebuildTableIndexes(table, rows); err != nil {
+		return err
+	}
 	for page := range oldPages {
 		if page == root {
 			continue
