@@ -159,3 +159,40 @@ func TestIntegrationExtensionTypes(t *testing.T) {
 		t.Fatalf("hstore array = %#v", tags)
 	}
 }
+
+func TestIntegrationUnknownTypeFallsBackToText(t *testing.T) {
+	pool := requireDB(t)
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, `DROP TABLE IF EXISTS foundry_enum_types`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `DROP TYPE IF EXISTS foundry_mood`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `CREATE TYPE foundry_mood AS ENUM ('happy', 'sad')`); err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Exec(context.Background(), `DROP TYPE IF EXISTS foundry_mood`)
+	if _, err := pool.Exec(ctx, `CREATE TABLE foundry_enum_types (id INTEGER PRIMARY KEY, mood foundry_mood)`); err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Exec(context.Background(), `DROP TABLE IF EXISTS foundry_enum_types`)
+	if _, err := pool.Exec(ctx, `INSERT INTO foundry_enum_types (id, mood) VALUES (1, 'happy')`); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := pool.Query(ctx, `SELECT mood FROM foundry_enum_types`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	if !rows.Next() {
+		t.Fatal("enum row missing")
+	}
+	var mood string
+	if err := rows.Scan(&mood); err != nil {
+		t.Fatal(err)
+	}
+	if mood != "happy" {
+		t.Fatalf("mood = %q", mood)
+	}
+}
