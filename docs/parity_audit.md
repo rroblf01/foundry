@@ -82,9 +82,8 @@ Implemented: `CreateModel`, `DeleteModel`, `AddField`, `RemoveField`,
 autodetection, code generation, recorder, `makemigrations`, `migrate`,
 `showmigrations`, `sqlmigrate`, PostgreSQL/SQLite execution.
 
-Missing/divergent: advanced conflict detection across independent branches;
-`RunPython` is code-only (not generated into migration files); squash
-replacement handling is basic for partially applied schemas.
+Missing/divergent: `RunPython` is code-only (not generated into migration
+files); squash replacement handling is basic for partially applied schemas.
 
 ## Admin
 
@@ -316,6 +315,10 @@ runtime.
 - SQLite `AlterField` updates type, nullability and defaults while preserving
   existing CHECK/COLLATE/generated constraints; PostgreSQL reflects the same
   column metadata.
+- Migration conflict detection rejects multiple unreconciled leaf migrations
+  and accepts explicit merge migrations.
+- SQLite FTS is formally closed as out of scope: it is a virtual-table module,
+  not part of the core B-tree engine.
 - `makemigrations --empty`, `--merge` and `--squash` are implemented;
   squashed migrations use `RegisterReplacing` and hide replaced migrations.
 - `ModelChoiceField`/`ModelMultipleChoiceField` are implemented, including

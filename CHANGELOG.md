@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add migration conflict detection for multiple unreconciled leaves and formal
+  closure of FTS as out of scope for the core SQLite B-tree engine.
 - Complete SQLite `AlterField` metadata updates for type, nullability and
   defaults while preserving existing column constraints; cover SQLite and
   PostgreSQL.
