@@ -62,7 +62,7 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 				{Name: "logspace", Label: "Log space", LogAction: "change", LogMessage: "   ", Run: func(context.Context, []int64) error { return nil }},
 				{Name: "del", Label: "Delete", LogAction: "delete", Run: func(context.Context, []int64) error { return nil }},
 			},
-			Inlines: []Inline{{Label: "bad", Extra: -1, MinNum: 3, MaxNum: 2}, {Label: "bad"}, {Label: "negative", MinNum: -1, MaxNum: -1}, {Label: "empty", editable: true}, {Label: "badperm", Permission: "bad perm"}, {Label: "   "}},
+			Inlines: []Inline{{Label: "bad", Extra: -1, MinNum: 3, MaxNum: 2}, {Label: "bad"}, {Label: "negative", MinNum: -1, MaxNum: -1}, {Label: "empty", editable: true}, {Label: "badperm", Permission: "bad perm"}, {Label: "   "}, {Label: "many", Extra: 5, MaxNum: 2}},
 			Fieldsets: []Fieldset{
 				{Name: "Dup", Fields: []Field{{Name: "Name"}}},
 				{Name: "Dup", Fields: []Field{{Name: "Name"}}},
@@ -136,6 +136,7 @@ func TestAdminRelationSearchFieldCheck(t *testing.T) {
 			ListDisplay:        []string{"Body"},
 			SearchFields:       []string{"Item", "Item__Missing", "Item__Name__Deep"},
 			ListFilter:         []string{"Body"},
+			ListEditable:       []string{"Body"},
 			PrepopulatedFields: map[string][]string{"Body": {"Item"}},
 		},
 	})
@@ -145,7 +146,7 @@ func TestAdminRelationSearchFieldCheck(t *testing.T) {
 	for _, result := range results {
 		ids[result.ID] = true
 	}
-	for _, want := range []string{"admin.E204", "admin.E207", "admin.E208", "admin.E210", "admin.E212"} {
+	for _, want := range []string{"admin.E204", "admin.E207", "admin.E208", "admin.E210", "admin.E212", "admin.E218"} {
 		if !ids[want] {
 			t.Errorf("missing %s in %v", want, results)
 		}

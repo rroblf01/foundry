@@ -3,6 +3,7 @@ package postgres
 import (
 	"fmt"
 	"math"
+	"sort"
 )
 
 const earthRadius = 6378137.0
@@ -91,6 +92,9 @@ func (g Geometry) Union(other Geometry) (Geometry, error) {
 	if g.Intersects(other) {
 		if g.Kind == "Polygon" && other.Kind == "Polygon" {
 			if merged, ok := unionPolygons(g, other); ok {
+				return merged, nil
+			}
+			if merged, ok := unionRectangles(g, other); ok {
 				return merged, nil
 			}
 		}
@@ -432,4 +436,153 @@ func hasPoint(points []Point, candidate Point) bool {
 
 func samePoint(first, second Point) bool {
 	return math.Abs(first.X-second.X) < 1e-9 && math.Abs(first.Y-second.Y) < 1e-9
+}
+
+type rectangle struct {
+	minX float64
+	minY float64
+	maxX float64
+	maxY float64
+}
+
+func rectangleOf(geometry Geometry) (rectangle, bool) {
+	if geometry.Kind != "Polygon" || len(geometry.Points) != 1 {
+		return rectangle{}, false
+	}
+	points := geometry.Points[0]
+	if len(points) == 5 && samePoint(points[0], points[4]) {
+		points = points[:4]
+	}
+	if len(points) != 4 {
+		return rectangle{}, false
+	}
+	rect := rectangle{minX: points[0].X, minY: points[0].Y, maxX: points[0].X, maxY: points[0].Y}
+	for _, point := range points[1:] {
+		if point.X < rect.minX {
+			rect.minX = point.X
+		}
+		if point.X > rect.maxX {
+			rect.maxX = point.X
+		}
+		if point.Y < rect.minY {
+			rect.minY = point.Y
+		}
+		if point.Y > rect.maxY {
+			rect.maxY = point.Y
+		}
+	}
+	for i := range points {
+		next := points[(i+1)%len(points)]
+		if points[i].X != next.X && points[i].Y != next.Y {
+			return rectangle{}, false
+		}
+	}
+	return rect, true
+}
+
+func insideRectangle(rect rectangle, x, y float64) bool {
+	return x >= rect.minX-1e-9 && x <= rect.maxX+1e-9 && y >= rect.minY-1e-9 && y <= rect.maxY+1e-9
+}
+
+func unionRectangles(first, second Geometry) (Geometry, bool) {
+	left, ok := rectangleOf(first)
+	if !ok {
+		return Geometry{}, false
+	}
+	right, ok := rectangleOf(second)
+	if !ok {
+		return Geometry{}, false
+	}
+	xs := uniqueSorted([]float64{left.minX, left.maxX, right.minX, right.maxX})
+	ys := uniqueSorted([]float64{left.minY, left.maxY, right.minY, right.maxY})
+	inside := make(map[string]bool)
+	for i := 0; i+1 < len(xs); i++ {
+		for j := 0; j+1 < len(ys); j++ {
+			centerX := (xs[i] + xs[i+1]) / 2
+			centerY := (ys[j] + ys[j+1]) / 2
+			if insideRectangle(left, centerX, centerY) || insideRectangle(right, centerX, centerY) {
+				inside[fmt.Sprintf("%d,%d", i, j)] = true
+			}
+		}
+	}
+	points := make(map[string]Point)
+	edges := make(map[string]string)
+	addEdge := func(a, b Point) {
+		aKey := pointKey(a)
+		points[aKey] = a
+		points[pointKey(b)] = b
+		edges[aKey] = pointKey(b)
+	}
+	for i := 0; i+1 < len(xs); i++ {
+		for j := 0; j+1 < len(ys); j++ {
+			if !inside[fmt.Sprintf("%d,%d", i, j)] {
+				continue
+			}
+			x0, x1 := xs[i], xs[i+1]
+			y0, y1 := ys[j], ys[j+1]
+			if !inside[fmt.Sprintf("%d,%d", i, j-1)] {
+				addEdge(Point{X: x0, Y: y0}, Point{X: x1, Y: y0})
+			}
+			if !inside[fmt.Sprintf("%d,%d", i+1, j)] {
+				addEdge(Point{X: x1, Y: y0}, Point{X: x1, Y: y1})
+			}
+			if !inside[fmt.Sprintf("%d,%d", i, j+1)] {
+				addEdge(Point{X: x1, Y: y1}, Point{X: x0, Y: y1})
+			}
+			if !inside[fmt.Sprintf("%d,%d", i-1, j)] {
+				addEdge(Point{X: x0, Y: y1}, Point{X: x0, Y: y0})
+			}
+		}
+	}
+	var loops [][]Point
+	for len(edges) > 0 {
+		var start string
+		for key := range edges {
+			start = key
+			break
+		}
+		loop := []Point{points[start]}
+		current := start
+		for {
+			next, ok := edges[current]
+			if !ok {
+				break
+			}
+			delete(edges, current)
+			current = next
+			loop = append(loop, points[current])
+			if current == start {
+				break
+			}
+		}
+		if len(loop) >= 4 {
+			loops = append(loops, loop)
+		}
+	}
+	if len(loops) == 0 {
+		return Geometry{}, false
+	}
+	if len(loops) == 1 {
+		return Geometry{Kind: "Polygon", SRID: first.SRID, Points: loops}, true
+	}
+	parts := make([]Geometry, len(loops))
+	for i, loop := range loops {
+		parts[i] = Geometry{Kind: "Polygon", SRID: first.SRID, Points: [][]Point{loop}}
+	}
+	return Geometry{Kind: "MultiPolygon", SRID: first.SRID, Parts: parts}, true
+}
+
+func uniqueSorted(values []float64) []float64 {
+	sort.Float64s(values)
+	out := values[:0]
+	for _, value := range values {
+		if len(out) == 0 || math.Abs(out[len(out)-1]-value) > 1e-9 {
+			out = append(out, value)
+		}
+	}
+	return out
+}
+
+func pointKey(point Point) string {
+	return fmt.Sprintf("%.9f,%.9f", point.X, point.Y)
 }

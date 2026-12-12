@@ -552,3 +552,16 @@ func TestGeometryNonConvexUnion(t *testing.T) {
 		t.Fatalf("non-convex union = %+v, %v", union, err)
 	}
 }
+
+func TestGeometryUnionMultipleIntersections(t *testing.T) {
+	vertical := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: 0, Y: 0}, {X: 0, Y: 3}, {X: 1, Y: 3}, {X: 1, Y: 0}, {X: 0, Y: 0},
+	}}}
+	horizontal := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: -1, Y: 1}, {X: -1, Y: 2}, {X: 2, Y: 2}, {X: 2, Y: 1}, {X: -1, Y: 1},
+	}}}
+	union, err := vertical.Union(horizontal)
+	if err != nil || union.Kind != "Polygon" || math.Abs(union.Area()-5) > 1e-9 {
+		t.Fatalf("multiple intersection union = %+v, %v", union, err)
+	}
+}

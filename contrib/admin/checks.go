@@ -173,6 +173,8 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			"RawIdFields", "ReadOnlyFields", "admin.E215")
 		overlap(registered.Options.AutocompleteFields, registered.Options.ReadOnlyFields,
 			"AutocompleteFields", "ReadOnlyFields", "admin.E216")
+		overlap(registered.Options.AutocompleteFields, registered.Options.RadioFields,
+			"AutocompleteFields", "RadioFields", "admin.E220")
 		for _, name := range registered.Options.ListSelectRelated {
 			if field, ok := relations[name]; ok && field.TargetTable == "" {
 				out = append(out, checks.Check{ID: "admin.E125", Level: checks.Error,
@@ -280,7 +282,29 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 				}
 			}
 		}
+		formFields := make(map[string]bool)
+		switch {
+		case len(registered.Options.Fieldsets) > 0:
+			for _, fieldset := range registered.Options.Fieldsets {
+				for _, field := range fieldset.Fields {
+					formFields[field.Name] = true
+				}
+			}
+		case len(registered.Options.Fields) > 0:
+			for _, name := range registered.Options.Fields {
+				formFields[name] = true
+			}
+		default:
+			for _, field := range model.Fields {
+				formFields[field.Name] = true
+			}
+		}
 		for target, sources := range registered.Options.PrepopulatedFields {
+			if target != "" && !formFields[target] {
+				out = append(out, checks.Check{ID: "admin.E217", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s prepopulates field %q outside the form.",
+						registered.Name, target)})
+			}
 			if containsString(registered.Options.ListEditable, target) {
 				out = append(out, checks.Check{ID: "admin.E193", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s prepopulates editable-in-list field %q.",
@@ -418,6 +442,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			m2mFields[relation.Name] = true
 		}
 		for _, name := range registered.Options.ListEditable {
+			if field, ok := relations[name]; ok && field.Type == "TextField" {
+				out = append(out, checks.Check{ID: "admin.E218", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s edits TextField %q in the changelist.",
+						registered.Name, name)})
+			}
 			if containsString(registered.Options.ReadOnlyFields, name) {
 				out = append(out, checks.Check{ID: "admin.E177", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s lists read-only field %q in ListEditable.",
@@ -511,6 +540,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			if inline.editable && len(inline.fields) == 0 && inline.render == nil && inline.save == nil {
 				out = append(out, checks.Check{ID: "admin.E181", Level: checks.Error,
 					Message: fmt.Sprintf("Editable inline %s on %s has no fields.", inline.Label, registered.Name)})
+			}
+			if inline.MaxNum > 0 && inline.Extra > inline.MaxNum {
+				out = append(out, checks.Check{ID: "admin.E219", Level: checks.Warning,
+					Message: fmt.Sprintf("Inline %s on %s renders more extra rows than MaxNum.",
+						inline.Label, registered.Name)})
 			}
 			if inline.Extra < 0 {
 				out = append(out, checks.Check{ID: "admin.E140", Level: checks.Error,
