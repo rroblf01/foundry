@@ -174,6 +174,9 @@ func (c *RedisCache) Get(ctx context.Context, key string) (any, bool) {
 	}
 	value, err := decodeValue(data)
 	if err != nil {
+		if number, parseErr := strconv.ParseInt(strings.TrimSpace(string(data)), 10, 64); parseErr == nil {
+			return number, true
+		}
 		return nil, false
 	}
 	return value, true
@@ -287,17 +290,16 @@ func (c *RedisCache) Decr(ctx context.Context, key string, delta int64) (int64, 
 }
 
 func (c *RedisCache) increment(ctx context.Context, key string, delta int64) (int64, error) {
-	current := int64(0)
-	if value, ok := c.Get(ctx, key); ok {
-		number, err := integerValue(value)
-		if err != nil {
-			return 0, err
+	response, err := c.command(ctx, key, "INCRBY", c.MakeKey(key), delta)
+	if err != nil {
+		if strings.Contains(err.Error(), "not an integer") || strings.Contains(err.Error(), "value is not an integer") {
+			return 0, ErrNotInteger
 		}
-		current = number
-	}
-	value := current + delta
-	if err := c.Set(ctx, key, value, 0); err != nil {
 		return 0, err
+	}
+	value, ok := response.(int64)
+	if !ok {
+		return 0, fmt.Errorf("cache: unexpected redis increment response %v", response)
 	}
 	return value, nil
 }

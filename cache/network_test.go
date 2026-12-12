@@ -126,6 +126,37 @@ func (f *fakeMemcached) serve(conn net.Conn) {
 			} else {
 				_, _ = io.WriteString(conn, "NOT_FOUND\r\n")
 			}
+		case "incr", "decr":
+			if len(fields) < 3 {
+				_, _ = io.WriteString(conn, "CLIENT_ERROR bad command\r\n")
+				return
+			}
+			amount, _ := strconv.ParseInt(fields[2], 10, 64)
+			f.mu.Lock()
+			item, exists := f.items[fields[1]]
+			if !exists {
+				f.mu.Unlock()
+				_, _ = io.WriteString(conn, "NOT_FOUND\r\n")
+				continue
+			}
+			number, err := strconv.ParseInt(strings.TrimSpace(string(item.value)), 10, 64)
+			if err != nil {
+				f.mu.Unlock()
+				_, _ = io.WriteString(conn, "CLIENT_ERROR cannot increment or decrement non-numeric value\r\n")
+				continue
+			}
+			if fields[0] == "incr" {
+				number += amount
+			} else {
+				number -= amount
+				if number < 0 {
+					number = 0
+				}
+			}
+			item.value = []byte(strconv.FormatInt(number, 10))
+			f.items[fields[1]] = item
+			f.mu.Unlock()
+			fmt.Fprintf(conn, "%d\r\n", number)
 		case "flush_all":
 			f.mu.Lock()
 			f.items = make(map[string]fakeItem)
@@ -290,6 +321,29 @@ func (f *fakeRedis) serve(conn net.Conn) {
 			}
 			f.items[args[1]] = item
 			_, _ = io.WriteString(conn, ":1\r\n")
+		case "INCRBY", "DECRBY":
+			amount, err := strconv.ParseInt(args[2], 10, 64)
+			if err != nil {
+				_, _ = io.WriteString(conn, "-ERR value is not an integer or out of range\r\n")
+				break
+			}
+			item, exists := f.items[args[1]]
+			number := int64(0)
+			if exists {
+				if parsed, parseErr := strconv.ParseInt(strings.TrimSpace(string(item.value)), 10, 64); parseErr == nil {
+					number = parsed
+				} else {
+					_, _ = io.WriteString(conn, "-ERR value is not an integer or out of range\r\n")
+					break
+				}
+			}
+			if command == "INCRBY" {
+				number += amount
+			} else {
+				number -= amount
+			}
+			f.items[args[1]] = fakeItem{value: []byte(strconv.FormatInt(number, 10)), expires: item.expires}
+			fmt.Fprintf(conn, ":%d\r\n", number)
 		case "FLUSHDB":
 			f.items = make(map[string]fakeItem)
 			_, _ = io.WriteString(conn, "+OK\r\n")

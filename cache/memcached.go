@@ -94,6 +94,9 @@ func (c *MemcachedCache) Get(ctx context.Context, key string) (any, bool) {
 	}
 	value, err := decodeValue(data)
 	if err != nil {
+		if number, parseErr := strconv.ParseInt(strings.TrimSpace(string(data)), 10, 64); parseErr == nil {
+			return number, true
+		}
 		return nil, false
 	}
 	return value, true
@@ -274,19 +277,80 @@ func (c *MemcachedCache) Decr(ctx context.Context, key string, delta int64) (int
 }
 
 func (c *MemcachedCache) increment(ctx context.Context, key string, delta int64) (int64, error) {
-	current := int64(0)
-	if value, ok := c.Get(ctx, key); ok {
-		number, err := integerValue(value)
+	command := "incr"
+	amount := delta
+	if delta < 0 {
+		command = "decr"
+		amount = -delta
+	}
+	response, err := c.counter(ctx, c.MakeKey(key), command, amount)
+	if err != nil {
+		return 0, err
+	}
+	if response == "NOT_FOUND" {
+		added, err := c.addRaw(ctx, c.MakeKey(key), delta)
 		if err != nil {
 			return 0, err
 		}
-		current = number
+		if added {
+			return delta, nil
+		}
+		response, err = c.counter(ctx, c.MakeKey(key), command, amount)
+		if err != nil {
+			return 0, err
+		}
 	}
-	value := current + delta
-	if err := c.Set(ctx, key, value, 0); err != nil {
-		return 0, err
+	if strings.HasPrefix(response, "CLIENT_ERROR") || strings.HasPrefix(response, "ERROR") {
+		return 0, ErrNotInteger
+	}
+	value, err := strconv.ParseInt(strings.TrimSpace(response), 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("cache: unexpected memcached increment response %q", response)
 	}
 	return value, nil
+}
+
+func (c *MemcachedCache) counter(ctx context.Context, key, command string, delta int64) (string, error) {
+	conn, err := c.dial(ctx, key)
+	if err != nil {
+		return "", err
+	}
+	defer conn.Close()
+	if _, err := fmt.Fprintf(conn, "%s %s %d\r\n", command, key, delta); err != nil {
+		return "", err
+	}
+	line, err := bufio.NewReader(conn).ReadString('\n')
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(line), nil
+}
+
+func (c *MemcachedCache) addRaw(ctx context.Context, key string, value int64) (bool, error) {
+	data := []byte(strconv.FormatInt(value, 10))
+	conn, err := c.dial(ctx, key)
+	if err != nil {
+		return false, err
+	}
+	defer conn.Close()
+	if _, err := fmt.Fprintf(conn, "add %s 0 0 %d\r\n", key, len(data)); err != nil {
+		return false, err
+	}
+	if _, err := conn.Write(append(data, '\r', '\n')); err != nil {
+		return false, err
+	}
+	line, err := bufio.NewReader(conn).ReadString('\n')
+	if err != nil {
+		return false, err
+	}
+	switch strings.TrimSpace(line) {
+	case "STORED":
+		return true, nil
+	case "NOT_STORED":
+		return false, nil
+	default:
+		return false, fmt.Errorf("cache: memcached add returned %q", strings.TrimSpace(line))
+	}
 }
 
 // Clear implements Cache.
