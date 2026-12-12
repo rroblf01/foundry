@@ -79,7 +79,9 @@ func TestMakeMigrationsSquashAndFlags(t *testing.T) {
 	Register("squashapp", "0001_one", []Operation{AddIndex{
 		Model: "M", Index: IndexDef{Name: "one", Fields: []string{"id"}},
 	}})
-	Register("squashapp", "0002_two", []Operation{RemoveIndex{Model: "M", Name: "one"}})
+	Register("squashapp", "0002_two", []Operation{AddIndex{
+		Model: "M", Index: IndexDef{Name: "two", Fields: []string{"id"}},
+	}})
 	var out bytes.Buffer
 	env := &cli.Env{Out: &out}
 	if err := runMakeMigrations(context.Background(), env, []string{"--squash", "squashapp"}); err != nil {
@@ -90,7 +92,7 @@ func TestMakeMigrationsSquashAndFlags(t *testing.T) {
 		t.Fatalf("files = %v, %v", files, err)
 	}
 	data, _ := os.ReadFile(filepath.Join(dir, "migrations", files[0].Name()))
-	if !strings.Contains(string(data), "AddIndex") || !strings.Contains(string(data), "RemoveIndex") {
+	if strings.Count(string(data), "AddIndex") != 2 {
 		t.Fatalf("squashed migration:\n%s", data)
 	}
 	if _, err := parseMakeMigrations([]string{"--empty", "--merge"}); err == nil {

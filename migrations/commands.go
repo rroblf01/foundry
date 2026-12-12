@@ -80,7 +80,7 @@ func runMakeMigrations(ctx context.Context, env *cli.Env, args []string) error {
 			}
 			mode = "merge"
 		case options.squash:
-			operations = SquashOperations(app.Label)
+			operations = SquashOperationsWith(app.Label, !options.noOptimize)
 			if len(operations) == 0 {
 				fmt.Fprintf(env.Out, "No migrations to squash in %s\n", app.Label)
 				continue
@@ -155,13 +155,14 @@ func runMakeMigrations(ctx context.Context, env *cli.Env, args []string) error {
 }
 
 type makeMigrationsOptions struct {
-	apps      []string
-	empty     bool
-	runPython bool
-	merge     bool
-	squash    bool
-	check     bool
-	name      string
+	apps       []string
+	empty      bool
+	runPython  bool
+	merge      bool
+	squash     bool
+	noOptimize bool
+	check      bool
+	name       string
 }
 
 func parseMakeMigrations(args []string) (makeMigrationsOptions, error) {
@@ -177,6 +178,8 @@ func parseMakeMigrations(args []string) (makeMigrationsOptions, error) {
 			options.merge = true
 		case arg == "--squash":
 			options.squash = true
+		case arg == "--no-optimize":
+			options.noOptimize = true
 		case arg == "--check":
 			options.check = true
 		case arg == "--name" || arg == "-n":
@@ -210,10 +213,20 @@ func parseMakeMigrations(args []string) (makeMigrationsOptions, error) {
 
 func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
 	plan := false
-	for _, arg := range args {
+	unapplyApp := ""
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
 		switch {
 		case arg == "--plan":
 			plan = true
+		case arg == "--unapply":
+			if i+1 >= len(args) {
+				return fmt.Errorf("--unapply needs an application label")
+			}
+			i++
+			unapplyApp = args[i]
+		case strings.HasPrefix(arg, "--unapply="):
+			unapplyApp = strings.TrimPrefix(arg, "--unapply=")
 		case strings.HasPrefix(arg, "-"):
 			return fmt.Errorf("unknown migrate argument %q", arg)
 		default:
@@ -223,6 +236,21 @@ func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
 	connection, err := orm.Connection(ctx, "default")
 	if err != nil {
 		return err
+	}
+	if unapplyApp != "" {
+		if plan {
+			return fmt.Errorf("migrate: --unapply and --plan are mutually exclusive")
+		}
+		name, err := Unapply(ctx, connection, All(), unapplyApp)
+		if err != nil {
+			return err
+		}
+		if name == "" {
+			fmt.Fprintf(env.Out, "No applied migrations for %s.\n", unapplyApp)
+			return nil
+		}
+		fmt.Fprintf(env.Out, "Unapplied %s\n", name)
+		return nil
 	}
 	if plan {
 		if err := ensureRecorder(ctx, connection); err != nil {

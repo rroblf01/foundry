@@ -87,3 +87,16 @@ func record(ctx context.Context, connection db.DB, app, name string) error {
 	}
 	return nil
 }
+
+func unrecord(ctx context.Context, connection db.DB, app, name string) error {
+	restore := orm.SetDatabase(connection)
+	defer restore()
+	_, err := orm.Objects[appliedRecord]().
+		Filter("App", app).
+		Filter("Name", name).
+		Delete(ctx)
+	if err != nil {
+		return fmt.Errorf("migrations: unrecord %s.%s: %w", app, name, err)
+	}
+	return nil
+}

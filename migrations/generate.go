@@ -81,6 +81,10 @@ func GenerateRunPythonStub(app, name string) ([]byte, error) {
 	builder.WriteString("\t\t\t\t// TODO: implement this data migration.\n")
 	builder.WriteString("\t\t\t\treturn nil\n")
 	builder.WriteString("\t\t\t},\n")
+	builder.WriteString("\t\t\tBackward: func(ctx context.Context) error {\n")
+	builder.WriteString("\t\t\t\t// TODO: undo this data migration.\n")
+	builder.WriteString("\t\t\t\treturn nil\n")
+	builder.WriteString("\t\t\t},\n")
 	builder.WriteString("\t\t},\n")
 	builder.WriteString("\t})\n}\n")
 	formatted, err := format.Source([]byte(builder.String()))
@@ -365,9 +369,57 @@ func LeafMigrations(app string) []*Migration {
 
 // SquashOperations concatenates the operations of an application in order.
 func SquashOperations(app string) []Operation {
+	return SquashOperationsWith(app, true)
+}
+
+// SquashOperationsWith concatenates an application's migrations. When optimize
+// is false, no-op operation pairs are preserved.
+func SquashOperationsWith(app string, optimize bool) []Operation {
 	var operations []Operation
 	for _, migration := range ForApp(app) {
-		operations = append(operations, migration.Operations...)
+		for _, operation := range migration.Operations {
+			if runPython, ok := operation.(RunPython); ok && runPython.Elidable {
+				continue
+			}
+			operations = append(operations, operation)
+		}
 	}
-	return operations
+	if !optimize {
+		return operations
+	}
+	return optimizeOperations(operations)
+}
+
+// optimizeOperations removes operation pairs whose net effect is a no-op.
+func optimizeOperations(operations []Operation) []Operation {
+	out := append([]Operation(nil), operations...)
+	for i := 0; i < len(out); i++ {
+		switch first := out[i].(type) {
+		case AddField:
+			for j := i + 1; j < len(out); j++ {
+				if removed, ok := out[j].(RemoveField); ok && removed.Model == first.Model && removed.Field == first.Field.Name {
+					next := make([]Operation, 0, len(out)-2)
+					next = append(next, out[:i]...)
+					next = append(next, out[i+1:j]...)
+					next = append(next, out[j+1:]...)
+					out = next
+					i--
+					break
+				}
+			}
+		case AddIndex:
+			for j := i + 1; j < len(out); j++ {
+				if removed, ok := out[j].(RemoveIndex); ok && removed.Model == first.Model && removed.Name == first.Index.Name {
+					next := make([]Operation, 0, len(out)-2)
+					next = append(next, out[:i]...)
+					next = append(next, out[i+1:j]...)
+					next = append(next, out[j+1:]...)
+					out = next
+					i--
+					break
+				}
+			}
+		}
+	}
+	return out
 }
