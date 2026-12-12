@@ -356,7 +356,6 @@ func TestGeometryZAndM(t *testing.T) {
 	if pointZ.Dimensions() != 3 || pointM.Dimensions() != 3 || pointZM.Dimensions() != 4 {
 		t.Fatalf("dimensions = %d/%d/%d", pointZ.Dimensions(), pointM.Dimensions(), pointZM.Dimensions())
 	}
-
 	multiZ := decode("0104000080010000000101000080000000000000F03F00000000000000400000000000000840")
 	if multiZ.Kind != "MultiPoint" || !multiZ.HasZ || len(multiZ.Parts) != 1 {
 		t.Fatalf("multiZ = %#v", multiZ)
@@ -364,5 +363,8 @@ func TestGeometryZAndM(t *testing.T) {
 	part := multiZ.Parts[0]
 	if part.Kind != "Point" || !part.HasZ || part.Points[0][0].Z != 3 {
 		t.Fatalf("multiZ part = %#v", part)
+	}
+	if pointZ.Code != 1 || pointZM.Code != 1 || multiZ.Code != 4 {
+		t.Fatalf("codes = %d/%d/%d", pointZ.Code, pointZM.Code, multiZ.Code)
 	}
 }

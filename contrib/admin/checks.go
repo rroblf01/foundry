@@ -52,7 +52,17 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 		}
 		checkFields(registered.Options.ListDisplay, "ListDisplay", "admin.E002")
 		checkDuplicates(registered.Options.ListFilter, "ListFilter", "admin.E146")
+		for _, name := range registered.Options.ListFilter {
+			if strings.TrimSpace(name) == "" {
+				out = append(out, checks.Check{ID: "admin.E183", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s has an empty ListFilter entry.", registered.Name)})
+			}
+		}
 		checkFields(registered.Options.ListFilter, "ListFilter", "admin.E003")
+		if strings.Contains(registered.Options.DateHierarchy, "__") {
+			out = append(out, checks.Check{ID: "admin.E184", Level: checks.Error,
+				Message: fmt.Sprintf("Admin %s DateHierarchy must be a direct field name.", registered.Name)})
+		}
 		searchNames := make([]string, len(registered.Options.SearchFields))
 		for i, token := range registered.Options.SearchFields {
 			searchNames[i] = searchFieldName(token)
@@ -99,6 +109,10 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			"FilterHorizontal", "FilterVertical", "admin.E162")
 		overlap(registered.Options.RawIdFields, registered.Options.AutocompleteFields,
 			"RawIdFields", "AutocompleteFields", "admin.E163")
+		overlap(registered.Options.RadioFields, append(append([]string(nil), registered.Options.FilterHorizontal...), registered.Options.FilterVertical...),
+			"RadioFields", "filter widgets", "admin.E187")
+		overlap(registered.Options.AutocompleteFields, append(append([]string(nil), registered.Options.FilterHorizontal...), registered.Options.FilterVertical...),
+			"AutocompleteFields", "filter widgets", "admin.E189")
 		relations := make(map[string]orm.SchemaField, len(model.Fields))
 		for _, field := range model.Fields {
 			relations[field.Name] = field
@@ -251,6 +265,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 						Message: fmt.Sprintf("Admin %s repeats action label %q.", registered.Name, action.Label)})
 				}
 				actionLabels[action.Label] = true
+			}
+			if action.BatchSize < 0 {
+				out = append(out, checks.Check{ID: "admin.E185", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s action %q has a negative BatchSize.",
+						registered.Name, action.Name)})
 			}
 			if action.LogAction != "" && action.LogAction != "add" && action.LogAction != "change" && action.LogAction != "delete" {
 				out = append(out, checks.Check{ID: "admin.E182", Level: checks.Error,

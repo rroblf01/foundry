@@ -428,6 +428,7 @@ type Point struct {
 type Geometry struct {
 	EWKB   []byte
 	SRID   int32
+	Code   uint32
 	Kind   string
 	HasZ   bool
 	HasM   bool
@@ -523,6 +524,7 @@ func parseGeometryAt(data []byte, offset int) (Geometry, int, error) {
 	hasZ := rawKind&0x80000000 != 0
 	hasM := rawKind&0x40000000 != 0
 	kind := rawKind &^ uint32(0x20000000|0x80000000|0x40000000)
+	geometry.Code = kind
 	geometry.HasZ = hasZ
 	geometry.HasM = hasM
 	if hasSRID {

@@ -31,10 +31,11 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 		Schema: schema,
 		Options: Options{
 			ListDisplay:        []string{"Name", "Name"},
+			DateHierarchy:      "Name__x",
 			ListDisplayLinks:   []string{"Name", "Note", "Name"},
 			SortableBy:         []string{"Note", "Note"},
 			RadioFields:        []string{"Name", "Name"},
-			ListFilter:         []string{"Name", "Name"},
+			ListFilter:         []string{"Name", "Name", ""},
 			SearchFields:       []string{"Name", "Name", ""},
 			Fields:             []string{"Name", "Name"},
 			Exclude:            []string{"Name", "Name", "Note"},
@@ -55,6 +56,7 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 				{Name: "label1", Label: "Same", Run: func(context.Context, []int64) error { return nil }},
 				{Name: "label2", Label: "Same", Run: func(context.Context, []int64) error { return nil }},
 				{Name: "badlog", Label: "Bad log", LogAction: "bogus", Run: func(context.Context, []int64) error { return nil }},
+				{Name: "batch", Label: "Batch", BatchSize: -1, Run: func(context.Context, []int64) error { return nil }},
 			},
 			Inlines: []Inline{{Label: "bad", Extra: -1, MinNum: 3, MaxNum: 2}, {Label: "bad"}, {Label: "negative", MinNum: -1, MaxNum: -1}, {Label: "empty", editable: true}},
 			Fieldsets: []Fieldset{
@@ -74,7 +76,8 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 		"admin.E152", "admin.E153", "admin.E154", "admin.E155", "admin.E156", "admin.E157",
 		"admin.E158", "admin.E159", "admin.E160", "admin.E161", "admin.E162", "admin.E163", "admin.E164", "admin.E165", "admin.E166", "admin.E168",
 		"admin.E169", "admin.E170", "admin.E171", "admin.E172", "admin.E173", "admin.E175",
-		"admin.E177", "admin.E178", "admin.E179", "admin.E180", "admin.E181", "admin.E182"} {
+		"admin.E177", "admin.E178", "admin.E179", "admin.E180", "admin.E181", "admin.E182",
+		"admin.E183", "admin.E184", "admin.E185", "admin.E187", "admin.E189"} {
 		if !ids[want] {
 			t.Errorf("missing %s in %v", want, results)
 		}
