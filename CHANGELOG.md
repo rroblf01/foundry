@@ -3,7 +3,8 @@
 ## Unreleased
 
 - Add PostgreSQL `COPY FROM STDIN`/`COPY TO STDOUT` with transaction support.
-- Add SQLite `WITHOUT ROWID` primary-table reads and rewrites.
+- Add SQLite `WITHOUT ROWID` primary-table reads/rewrites and secondary-index
+  maintenance.
 - Add portable math SQL functions and runtime CLDR locale registration,
   completing the documented Phase 5 portable scope.
 - Add `FILTER (WHERE ...)` support on window aggregates and the ordered-set
