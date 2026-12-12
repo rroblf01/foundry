@@ -257,7 +257,7 @@ runtime.
   partitions, ordering and frames) is validated against the sqlite3 oracle,
   including NULLS ordering.
 - PostgreSQL adds text and binary `COPY ... FROM STDIN`/`TO STDOUT`,
-  `LISTEN`/`NOTIFY`, with transaction support, a per-connection prepared-statement cache, core type
+  `LISTEN`/`NOTIFY`, query cancellation, with transaction support, a per-connection prepared-statement cache, core type
   coverage for arrays, networks, UUID, date/time, JSON and bytea, and
   catalog-resolved support for hstore, citext and ltree.
 - SQLite reads and rewrites `WITHOUT ROWID` primary tables, including

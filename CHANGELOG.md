@@ -74,6 +74,7 @@
   values.
 - Add SQLite `VACUUM` (schema/data/index/trigger/view-preserving rebuild) and
   `ANALYZE` with `sqlite_stat1` statistics.
+- Add explicit PostgreSQL query cancellation through `Pool.Cancel`.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.
