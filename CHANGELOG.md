@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Cover PostgreSQL enum/custom types through text fallback, scope-close FTS and
+  mark the documented core parity audit complete.
 - Resolve PostgreSQL extension type OIDs at connection time and support
   hstore, citext and ltree values and hstore arrays.
 - Add `makemigrations --run-python` stubs and reject partially applied

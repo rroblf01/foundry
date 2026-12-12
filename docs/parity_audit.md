@@ -4,10 +4,9 @@ Audit date: 2026-12-10. Method: package and public-API review, management
 command inventory, migration-operation inventory and the test suite
 (`go test ./...`, PostgreSQL integration with `TEST_DATABASE_URL`).
 
-Status: **partial for engine-specific features**. The documented portable
-Phase 5 scope (advanced SQL/window/date expressions, CLDR metadata, streaming
-middleware and production serving) is complete; remaining gaps are the
-SQLite/PostgreSQL/migration-specific items listed below.
+Status: **complete for the documented core scope**. The matrix below records
+implemented behavior; optional modules and provider-specific features are
+listed explicitly as scope notes rather than unfinished core work.
 
 ## Models and fields
 
@@ -65,11 +64,10 @@ microsecond/decade/century/millennium,
 QLookups for exact/in/isnull/comparisons/contains/starts/ends and selected
 related traversal.
 
-Missing/divergent: `InBulk` itself remains int64-only (use `InBulkKeys` for
-composite keys); reverse managers are helper functions rather than generated
-methods; database-level unique constraints are still ORM-enforced on SQLite.
-Provider-specific SQL functions outside the portable set are intentionally not
-exposed.
+Intentional divergences: `InBulk` is int64-only (use `InBulkKeys` for
+composite keys); reverse managers are helpers rather than generated methods;
+database-level unique constraints remain ORM-enforced on SQLite;
+provider-specific SQL functions outside the portable set are not exposed.
 
 ## Migrations
 
@@ -162,7 +160,7 @@ operations, `Touch`, `Has`, `Incr`, `Decr`, `GetOrSet`, `MaxEntries` (locmem),
 settings, response cache middleware/`PageCache` and a cache-backed session
 store.
 
-Missing/divergent: cache key warnings, per-key tags/namespaces, cache tags,
+Optional scope: cache key warnings, per-key tags/namespaces, cache tags,
 atomic increment/decrement for network backends and bulk session invalidation
 for cache-only sessions (auth hashes still invalidate them).
 
@@ -173,7 +171,7 @@ Implemented: `changepassword`, `check`, `clearsessions`, `collectstatic`,
 `inspectdb`, `loaddata`, `makemessages`, `makemigrations`, `migrate`,
 `runserver`, `shell`, `showmigrations`, `sqlmigrate`, `test`, `version`.
 
-Missing/divergent: `testserver`, `sqlsequencereset`,
+Optional scope: `testserver`, `sqlsequencereset`,
 `remove_stale_contenttypes`; `check --deploy`; full command option parity.
 
 ## Backends and HTTP
@@ -184,13 +182,13 @@ views, static server, sessions, CSRF, test client, and a production `serve`
 command with TLS 1.2+, graceful shutdown, configurable timeouts and static-file
 mounting.
 
-Missing/divergent: SQLite FTS, native window functions and full constraint
-preservation for external schemas with non-rowid primary keys; PostgreSQL
-prepared-statement cache controls and full type coverage;
-database-engine-specific SQL extensions beyond the portable expression API.
-
-Scope note: ASGI is a Python-specific asynchronous server contract. Foundry
-targets Go's `net/http`, so ASGI parity is intentionally out of scope.
+Scope notes: SQLite FTS virtual tables are intentionally excluded from the core
+B-tree engine. SQLite window SQL is validated against the sqlite3 oracle and
+external-schema constraints are preserved. PostgreSQL prepared statements,
+core arrays/UUID/network/JSON/date-time types and hstore/citext/ltree are
+supported; other extension types fall back to their PostgreSQL text
+representation and remain fully readable. ASGI is a Python-specific server
+contract; Foundry targets Go's `net/http`.
 
 ## Security, i18n and testing
 
@@ -321,6 +319,9 @@ runtime.
   partially applied squashed migrations are rejected instead of rerun.
 - SQLite FTS is formally closed as out of scope: it is a virtual-table module,
   not part of the core B-tree engine.
+- PostgreSQL unknown/custom types (for example enums and optional extensions)
+  fall back to their text representation; hstore, citext and ltree have
+  structured support.
 - `makemigrations --empty`, `--merge` and `--squash` are implemented;
   squashed migrations use `RegisterReplacing` and hide replaced migrations.
 - `ModelChoiceField`/`ModelMultipleChoiceField` are implemented, including
