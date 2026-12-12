@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/md5"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"math"
 	"sort"
@@ -1009,6 +1010,12 @@ func (e *selectEngine) eval(expr query.Expr, row evalRow) (any, error) {
 			return nil, err
 		}
 		return extractPart(typed.Part, value)
+	case query.JSONExtract:
+		value, err := e.eval(typed.Expr, row)
+		if err != nil {
+			return nil, err
+		}
+		return jsonExtractValue(value, typed.Path)
 	case query.Cast:
 		value, err := e.eval(typed.Expr, row)
 		if err != nil {
@@ -2506,4 +2513,52 @@ func castValue(target string, value any) any {
 		}
 	}
 	return value
+}
+
+func jsonExtractValue(value any, path []string) (any, error) {
+	var data []byte
+	switch typed := value.(type) {
+	case nil:
+		return nil, nil
+	case string:
+		data = []byte(typed)
+	case []byte:
+		data = typed
+	default:
+		return nil, nil
+	}
+	var decoded any
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		return nil, nil
+	}
+	current := decoded
+	for _, part := range path {
+		switch typed := current.(type) {
+		case map[string]any:
+			current = typed[part]
+		case []any:
+			index, err := strconv.Atoi(part)
+			if err != nil || index < 0 || index >= len(typed) {
+				return nil, nil
+			}
+			current = typed[index]
+		default:
+			return nil, nil
+		}
+	}
+	switch typed := current.(type) {
+	case nil:
+		return nil, nil
+	case string:
+		return typed, nil
+	case bool:
+		if typed {
+			return "true", nil
+		}
+		return "false", nil
+	case float64:
+		return strconv.FormatFloat(typed, 'f', -1, 64), nil
+	default:
+		return fmt.Sprint(typed), nil
+	}
 }

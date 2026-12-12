@@ -628,6 +628,34 @@ func (c *compiler) expr(b *strings.Builder, expr Expr) error {
 		b.WriteString(e.Type)
 		b.WriteString(")")
 		return nil
+	case JSONExtract:
+		if strings.EqualFold(c.dialect.Name(), "sqlite") {
+			b.WriteString("json_extract(")
+			if err := c.expr(b, e.Expr); err != nil {
+				return err
+			}
+			b.WriteString(", ")
+			path := "$"
+			for _, part := range e.Path {
+				path += "." + part
+			}
+			b.WriteString(c.placeholder(path))
+			b.WriteString(")")
+			return nil
+		}
+		b.WriteString("(")
+		if err := c.expr(b, e.Expr); err != nil {
+			return err
+		}
+		b.WriteString(" #>> ARRAY[")
+		for i, part := range e.Path {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			b.WriteString(c.placeholder(part))
+		}
+		b.WriteString("]::text[])")
+		return nil
 	case ScalarSubquery:
 		b.WriteString("(")
 		if err := c.selectStmt(b, e.Query); err != nil {

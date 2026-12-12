@@ -297,6 +297,12 @@ type Cast struct {
 	Type string
 }
 
+// JSONExtract reads a nested JSON value as text.
+type JSONExtract struct {
+	Expr Expr
+	Path []string
+}
+
 // InSubquery tests membership using a subquery.
 type InSubquery struct {
 	Expr  Expr
@@ -360,6 +366,7 @@ func (Between) exprNode()        {}
 func (Like) exprNode()           {}
 func (Extract) exprNode()        {}
 func (Cast) exprNode()           {}
+func (JSONExtract) exprNode()    {}
 func (InSubquery) exprNode()     {}
 func (ScalarSubquery) exprNode() {}
 func (Case) exprNode()           {}
