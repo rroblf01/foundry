@@ -705,3 +705,48 @@ func TestGeometryUnionTouchingVertex(t *testing.T) {
 		}
 	}
 }
+
+func TestGeometryUnionPartialCollinearOverlap(t *testing.T) {
+	upper := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: 0, Y: 0}, {X: 4, Y: 0}, {X: 4, Y: 2}, {X: 0, Y: 2}, {X: 0, Y: 0},
+	}}}
+	lower := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: 1, Y: 0}, {X: 3, Y: 0}, {X: 3.5, Y: -2}, {X: 0.5, Y: -2}, {X: 1, Y: 0},
+	}}}
+	union, err := upper.Union(lower)
+	if err != nil {
+		t.Fatalf("partial collinear union: %v", err)
+	}
+	if union.Kind != "Polygon" || len(union.Points) != 1 {
+		t.Fatalf("union = %#v, want a single polygon", union)
+	}
+	if math.Abs(union.Area()-13) > 1e-9 {
+		t.Fatalf("union area = %v, want 13", union.Area())
+	}
+	for _, point := range []Point{{X: 0.5, Y: 1}, {X: 2, Y: -1}, {X: 3.2, Y: -1}} {
+		if !union.Contains(Geometry{Kind: "Point", Points: [][]Point{{point}}}) {
+			t.Fatalf("union misses %+v: %+v", point, union.Points)
+		}
+	}
+}
+
+func TestGeometryUnionTJunction(t *testing.T) {
+	square := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: 0, Y: 0}, {X: 2, Y: 0}, {X: 2, Y: 2}, {X: 0, Y: 2}, {X: 0, Y: 0},
+	}}}
+	triangle := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: 1, Y: 0}, {X: 0.5, Y: -1}, {X: 1.8, Y: 1}, {X: 1, Y: 0},
+	}}}
+	union, err := square.Union(triangle)
+	if err != nil {
+		t.Fatalf("t-junction union: %v", err)
+	}
+	if union.Kind != "Polygon" || math.Abs(union.Area()-4.075) > 1e-9 {
+		t.Fatalf("union = %#v, want a polygon of area 4.075", union)
+	}
+	for _, point := range []Point{{X: 1.05, Y: -0.1}, {X: 0.5, Y: 1}, {X: 1.5, Y: 0.5}} {
+		if !union.Contains(Geometry{Kind: "Point", Points: [][]Point{{point}}}) {
+			t.Fatalf("union misses %+v: %+v", point, union.Points)
+		}
+	}
+}

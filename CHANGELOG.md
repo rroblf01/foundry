@@ -136,6 +136,9 @@
 - Support holes in the general union: untouched holes are preserved, covered
   holes are filled, and shared edges or single touching vertices are merged
   without spurious seams.
+- Split union boundaries at vertices lying on the other polygon's edges, so
+  partial collinear overlaps and real T-junction crossings produce the correct
+  outline.
 
 ## 0.2.0 - 2026-12-12
 

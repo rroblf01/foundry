@@ -338,6 +338,42 @@ func unionGeneralPolygons(first, second Geometry) (Geometry, bool) {
 			}
 		}
 	}
+	for ringA := range ringsA {
+		for i := range ringsA[ringA] {
+			a1 := ringsA[ringA][i]
+			a2 := ringsA[ringA][(i+1)%len(ringsA[ringA])]
+			for ringB := range ringsB {
+				for _, vertex := range ringsB[ringB] {
+					if samePoint(vertex, a1) || samePoint(vertex, a2) || !pointOnSegment(vertex, a1, a2) {
+						continue
+					}
+					t := segmentParameter(vertex, a1, a2)
+					if t <= 1e-9 || t >= 1-1e-9 {
+						continue
+					}
+					cutsA = append(cutsA, cut{ring: ringA, edge: i, t: t, point: vertex})
+				}
+			}
+		}
+	}
+	for ringB := range ringsB {
+		for j := range ringsB[ringB] {
+			b1 := ringsB[ringB][j]
+			b2 := ringsB[ringB][(j+1)%len(ringsB[ringB])]
+			for ringA := range ringsA {
+				for _, vertex := range ringsA[ringA] {
+					if samePoint(vertex, b1) || samePoint(vertex, b2) || !pointOnSegment(vertex, b1, b2) {
+						continue
+					}
+					t := segmentParameter(vertex, b1, b2)
+					if t <= 1e-9 || t >= 1-1e-9 {
+						continue
+					}
+					cutsB = append(cutsB, cut{ring: ringB, edge: j, t: t, point: vertex})
+				}
+			}
+		}
+	}
 	type segment struct{ start, end Point }
 	split := func(rings [][]Point, cuts []cut) [][]segment {
 		out := make([][]segment, len(rings))
