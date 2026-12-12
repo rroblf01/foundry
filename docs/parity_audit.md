@@ -82,11 +82,10 @@ Implemented: `CreateModel`, `DeleteModel`, `AddField`, `RemoveField`,
 autodetection, code generation, recorder, `makemigrations`, `migrate`,
 `showmigrations`, `sqlmigrate`, PostgreSQL/SQLite execution.
 
-Missing/divergent: per-migration atomic controls; full dependency graph/
-conflict detection; `AlterField` does not update every possible database
-constraint/default on SQLite; `RunPython` is code-only (not generated into
-migration files); squash replacement handling is basic for partially applied
-schemas.
+Missing/divergent: advanced conflict detection across independent branches;
+`AlterField` does not update every possible database constraint/default on
+SQLite; `RunPython` is code-only (not generated into migration files); squash
+replacement handling is basic for partially applied schemas.
 
 ## Admin
 
@@ -313,6 +312,8 @@ runtime.
   `AlterModelOptions`, `AlterOrderWithRespectTo` and
   `SeparateDatabaseAndState` are implemented with state replay and
   PostgreSQL/SQLite execution.
+- Migration dependencies are topologically ordered with missing-dependency and
+  cycle detection, and migrations support per-migration atomic controls.
 - `makemigrations --empty`, `--merge` and `--squash` are implemented;
   squashed migrations use `RegisterReplacing` and hide replaced migrations.
 - `ModelChoiceField`/`ModelMultipleChoiceField` are implemented, including

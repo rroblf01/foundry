@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add migration dependency ordering with missing-dependency/cycle detection and
+  per-migration atomic controls; SQLite rollbacks now refresh the schema cache.
 - Preserve external-schema CHECK/UNIQUE constraints, defaults, foreign keys,
   references, COLLATE clauses, generated columns and WITHOUT ROWID clauses
   during SQLite table rewrites.
