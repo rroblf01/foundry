@@ -95,6 +95,9 @@
 - Expose the PostGIS geometry type code and topological helpers (`IsEmpty`,
   `IsCollection`, `Is3D`, `NumGeometries`, `NumPoints`).
 - Add Malagasy, Maori, Samoan and Tongan CLDR format data (108 locales).
+- Add admin checks `E190`-`E192` for search prefixes and prepopulated
+  source/exclude/read-only conflicts.
+- Add PostGIS `Area`, `Length` and `Contains` helpers.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

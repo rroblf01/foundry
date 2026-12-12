@@ -380,3 +380,53 @@ func TestGeometryZAndM(t *testing.T) {
 		t.Fatal("zero geometry is not empty")
 	}
 }
+
+func TestGeometryTopology(t *testing.T) {
+	square := Geometry{
+		Kind: "Polygon",
+		Points: [][]Point{{
+			{X: 0, Y: 0}, {X: 0, Y: 2}, {X: 2, Y: 2}, {X: 2, Y: 0}, {X: 0, Y: 0},
+		}},
+	}
+	if square.Area() != 4 || square.Length() != 8 {
+		t.Fatalf("square area/length = %v/%v", square.Area(), square.Length())
+	}
+	inside := Geometry{Kind: "Point", Points: [][]Point{{{X: 1, Y: 1}}}}
+	outside := Geometry{Kind: "Point", Points: [][]Point{{{X: 3, Y: 3}}}}
+	if !square.Contains(inside) || square.Contains(outside) {
+		t.Fatal("polygon containment is wrong")
+	}
+	line := Geometry{Kind: "LineString", Points: [][]Point{{{X: 0, Y: 0}, {X: 3, Y: 4}}}}
+	if line.Length() != 5 {
+		t.Fatalf("line length = %v", line.Length())
+	}
+	second := square
+	for i := range second.Points {
+		for j := range second.Points[i] {
+			second.Points[i][j].X += 10
+		}
+	}
+	multi := Geometry{Kind: "MultiPolygon", Parts: []Geometry{square, second}}
+	if multi.Area() != 8 || multi.Length() != 16 {
+		t.Fatalf("multi area/length = %v/%v", multi.Area(), multi.Length())
+	}
+	if !multi.Contains(Geometry{Kind: "Point", Points: [][]Point{{{X: 11, Y: 1}}}}) {
+		t.Fatal("multi polygon containment failed")
+	}
+	holed := Geometry{
+		Kind: "Polygon",
+		Points: [][]Point{
+			{{X: 0, Y: 0}, {X: 0, Y: 4}, {X: 4, Y: 4}, {X: 4, Y: 0}, {X: 0, Y: 0}},
+			{{X: 1, Y: 1}, {X: 1, Y: 3}, {X: 3, Y: 3}, {X: 3, Y: 1}, {X: 1, Y: 1}},
+		},
+	}
+	if holed.Area() != 12 {
+		t.Fatalf("holed area = %v", holed.Area())
+	}
+	if holed.Contains(Geometry{Kind: "Point", Points: [][]Point{{{X: 2, Y: 2}}}}) {
+		t.Fatal("point in hole was contained")
+	}
+	if !holed.Contains(Geometry{Kind: "Point", Points: [][]Point{{{X: 0.5, Y: 0.5}}}}) {
+		t.Fatal("point in shell was not contained")
+	}
+}

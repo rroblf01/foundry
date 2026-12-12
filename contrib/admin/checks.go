@@ -69,9 +69,14 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 		}
 		checkDuplicates(registered.Options.SearchFields, "SearchFields", "admin.E147")
 		for _, token := range registered.Options.SearchFields {
+			trimmed := strings.TrimSpace(token)
 			if strings.TrimSpace(searchFieldName(token)) == "" {
 				out = append(out, checks.Check{ID: "admin.E178", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s has an empty SearchFields entry.", registered.Name)})
+			} else if trimmed != "" && strings.ContainsAny(trimmed[:1], "-!~+$?%") {
+				out = append(out, checks.Check{ID: "admin.E190", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s uses an invalid SearchFields prefix in %q.",
+						registered.Name, token)})
 			}
 		}
 		checkFields(searchNames, "SearchFields", "admin.E004")
@@ -225,6 +230,18 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			}
 		}
 		for target, sources := range registered.Options.PrepopulatedFields {
+			for _, source := range sources {
+				if containsString(registered.Options.Exclude, source) {
+					out = append(out, checks.Check{ID: "admin.E191", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s prepopulates from excluded field %q.",
+							registered.Name, source)})
+				}
+				if containsString(registered.Options.ReadOnlyFields, source) {
+					out = append(out, checks.Check{ID: "admin.E192", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s prepopulates from read-only field %q.",
+							registered.Name, source)})
+				}
+			}
 			if field, ok := relations[target]; ok {
 				if field.TargetTable != "" || !isPrepopulatedTarget(field.Type) {
 					out = append(out, checks.Check{ID: "admin.E173", Level: checks.Error,

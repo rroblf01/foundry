@@ -222,8 +222,8 @@ external-schema constraints are preserved. PostgreSQL prepared statements,
 core arrays/UUID/network/JSON/date-time types, hstore/citext/ltree and
 pgvector `Vector` and PostGIS `Geometry` values (EWKB/SRID with Point,
 MultiPoint, MultiLineString, MultiPolygon and GeometryCollection parsing with
-Z/M coordinates, type codes, dimensions, bounding boxes and basic topological
-metadata) are supported; the full `pg_type` catalog is loaded per connection and
+Z/M coordinates, type codes, dimensions, bounding boxes, area/length and
+basic containment) are supported; the full `pg_type` catalog is loaded per connection and
 `Config.TypeDecoders` accepts custom decoders by type name. Other extension
 types fall back to their PostgreSQL text representation and remain readable. ASGI is a Python-specific server
 contract; Foundry targets Go's `net/http`.

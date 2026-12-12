@@ -439,6 +439,175 @@ type Geometry struct {
 // String renders the hex EWKB expected by PostGIS.
 func (g Geometry) String() string { return hex.EncodeToString(g.EWKB) }
 
+// Area returns the polygon area in coordinate units. Lines and points return
+// zero; multipolygons and collections sum their parts.
+func (g Geometry) Area() float64 {
+	switch g.Kind {
+	case "Polygon":
+		return polygonArea(g.Points)
+	case "MultiPolygon", "GeometryCollection":
+		area := 0.0
+		for _, part := range g.Parts {
+			area += part.Area()
+		}
+		return area
+	}
+	return 0
+}
+
+// Length returns the line length or polygon perimeter. Points return zero.
+func (g Geometry) Length() float64 {
+	switch g.Kind {
+	case "LineString":
+		if len(g.Points) == 1 {
+			return lineLength(g.Points[0])
+		}
+	case "Polygon":
+		length := 0.0
+		for _, ring := range g.Points {
+			length += ringLength(ring)
+		}
+		return length
+	case "MultiLineString", "MultiPolygon", "GeometryCollection":
+		length := 0.0
+		for _, part := range g.Parts {
+			length += part.Length()
+		}
+		return length
+	}
+	return 0
+}
+
+// Contains reports whether every coordinate of other lies inside g. It is
+// exact for points inside polygons and vertex-based for larger geometries.
+func (g Geometry) Contains(other Geometry) bool {
+	if g.IsEmpty() || other.IsEmpty() {
+		return false
+	}
+	points := other.allPoints()
+	if len(points) == 0 {
+		return false
+	}
+	switch g.Kind {
+	case "Point":
+		if other.Kind != "Point" || len(points) != 1 {
+			return false
+		}
+		origin := g.Points[0][0]
+		return points[0].X == origin.X && points[0].Y == origin.Y
+	case "Polygon":
+		for _, point := range points {
+			if !g.containsPoint(point) {
+				return false
+			}
+		}
+		return true
+	case "MultiPolygon", "GeometryCollection":
+		for _, point := range points {
+			found := false
+			for _, part := range g.Parts {
+				if part.containsPoint(point) || part.Contains(Geometry{Kind: "Point", Points: [][]Point{{point}}}) {
+					found = true
+					break
+				}
+			}
+			if !found {
+				return false
+			}
+		}
+		return true
+	}
+	return false
+}
+
+func (g Geometry) allPoints() []Point {
+	var points []Point
+	for _, ring := range g.Points {
+		points = append(points, ring...)
+	}
+	for _, part := range g.Parts {
+		points = append(points, part.allPoints()...)
+	}
+	return points
+}
+
+func (g Geometry) containsPoint(point Point) bool {
+	if g.Kind != "Polygon" || len(g.Points) == 0 {
+		return false
+	}
+	if !ringContains(g.Points[0], point) {
+		return false
+	}
+	for _, hole := range g.Points[1:] {
+		if ringContains(hole, point) {
+			return false
+		}
+	}
+	return true
+}
+
+func ringContains(ring []Point, point Point) bool {
+	inside := false
+	for i, j := 0, len(ring)-1; i < len(ring); j, i = i, i+1 {
+		xi, yi := ring[i].X, ring[i].Y
+		xj, yj := ring[j].X, ring[j].Y
+		if (yi > point.Y) != (yj > point.Y) &&
+			point.X < (xj-xi)*(point.Y-yi)/(yj-yi)+xi {
+			inside = !inside
+		}
+	}
+	return inside
+}
+
+func polygonArea(rings [][]Point) float64 {
+	if len(rings) == 0 {
+		return 0
+	}
+	area := math.Abs(signedArea(rings[0]))
+	for _, hole := range rings[1:] {
+		area -= math.Abs(signedArea(hole))
+	}
+	if area < 0 {
+		return 0
+	}
+	return area
+}
+
+func signedArea(ring []Point) float64 {
+	if len(ring) < 3 {
+		return 0
+	}
+	sum := 0.0
+	for i := range ring {
+		next := (i + 1) % len(ring)
+		sum += ring[i].X*ring[next].Y - ring[next].X*ring[i].Y
+	}
+	return sum / 2
+}
+
+func lineLength(line []Point) float64 {
+	length := 0.0
+	for i := 0; i+1 < len(line); i++ {
+		length += math.Hypot(line[i+1].X-line[i].X, line[i+1].Y-line[i].Y)
+	}
+	return length
+}
+
+func ringLength(ring []Point) float64 {
+	length := 0.0
+	for i := 0; i+1 < len(ring); i++ {
+		dx := ring[i+1].X - ring[i].X
+		dy := ring[i+1].Y - ring[i].Y
+		length += math.Hypot(dx, dy)
+	}
+	if len(ring) > 2 {
+		dx := ring[0].X - ring[len(ring)-1].X
+		dy := ring[0].Y - ring[len(ring)-1].Y
+		length += math.Hypot(dx, dy)
+	}
+	return length
+}
+
 // IsEmpty reports whether the geometry has no parsed coordinates.
 func (g Geometry) IsEmpty() bool {
 	if len(g.Parts) > 0 {

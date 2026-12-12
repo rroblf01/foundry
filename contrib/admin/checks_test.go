@@ -36,7 +36,7 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 			SortableBy:         []string{"Note", "Note"},
 			RadioFields:        []string{"Name", "Name"},
 			ListFilter:         []string{"Name", "Name", ""},
-			SearchFields:       []string{"Name", "Name", ""},
+			SearchFields:       []string{"Name", "Name", "", "-Name"},
 			Fields:             []string{"Name", "Name"},
 			Exclude:            []string{"Name", "Name", "Note"},
 			ReadOnlyFields:     []string{"Name", "Name", "Note"},
@@ -77,7 +77,8 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 		"admin.E158", "admin.E159", "admin.E160", "admin.E161", "admin.E162", "admin.E163", "admin.E164", "admin.E165", "admin.E166", "admin.E168",
 		"admin.E169", "admin.E170", "admin.E171", "admin.E172", "admin.E173", "admin.E175",
 		"admin.E177", "admin.E178", "admin.E179", "admin.E180", "admin.E181", "admin.E182",
-		"admin.E183", "admin.E184", "admin.E185", "admin.E187", "admin.E189"} {
+		"admin.E183", "admin.E184", "admin.E185", "admin.E187", "admin.E189",
+		"admin.E190", "admin.E191", "admin.E192"} {
 		if !ids[want] {
 			t.Errorf("missing %s in %v", want, results)
 		}
