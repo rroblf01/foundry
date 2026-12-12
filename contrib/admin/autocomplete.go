@@ -17,8 +17,12 @@ import (
 // validation and saving are unchanged.
 func (admin *ModelAdmin) autocompleteWidget(ctx context.Context, fieldName string, multiple bool, values []string, name, id string) string {
 	target := admin.targetAdmin(fieldName)
-	url := fmt.Sprintf("/admin/autocomplete/?app=%s&model=%s&field=%s",
-		html.EscapeString(admin.AppLabel), html.EscapeString(strings.ToLower(admin.Name)),
+	prefix := "/admin/"
+	if admin.Site != nil {
+		prefix = admin.Site.Prefix()
+	}
+	url := fmt.Sprintf("%sautocomplete/?app=%s&model=%s&field=%s",
+		prefix, html.EscapeString(admin.AppLabel), html.EscapeString(strings.ToLower(admin.Name)),
 		html.EscapeString(fieldName))
 	rootID := id + "_autocomplete"
 	listID := id + "_options"
@@ -76,7 +80,11 @@ func (admin *ModelAdmin) targetAdmin(fieldName string) *ModelAdmin {
 	if table == "" {
 		return nil
 	}
-	for _, candidate := range Registered() {
+	site := admin.Site
+	if site == nil {
+		site = DefaultSite
+	}
+	for _, candidate := range site.Registered() {
 		if candidate.Schema.Table == table {
 			return candidate
 		}
@@ -125,7 +133,7 @@ func autocompleteView(w http.ResponseWriter, r *web.Request) {
 		return
 	}
 	query := r.URL.Query()
-	source, found := Lookup(query.Get("app"), query.Get("model"))
+	source, found := siteFrom(r.Context()).Lookup(query.Get("app"), query.Get("model"))
 	if !found {
 		web.NotFound(w, r)
 		return

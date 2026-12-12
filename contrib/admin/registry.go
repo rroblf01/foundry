@@ -20,14 +20,27 @@ import (
 
 // Options configures how a model appears in the admin.
 type Options struct {
-	VerboseName  string
-	ListDisplay  []string
-	ListFilter   []string
-	SearchFields []string
-	Ordering     []string
-	ListPerPage  int
-	Actions      []Action
-	Inlines      []Inline
+	VerboseName string
+	ListDisplay []string
+	// ListDisplayLinks names the changelist columns that link to the change
+	// page. It defaults to the first ListDisplay column.
+	ListDisplayLinks []string
+	// EmptyValueDisplay replaces the default "-" for empty changelist values.
+	EmptyValueDisplay string
+	// SortableBy limits sortable changelist columns. Empty means every
+	// ListDisplay column is sortable.
+	SortableBy []string
+	// ActionsOnTop and ActionsOnBottom control where the bulk-action controls
+	// appear. With both false the controls stay at the bottom, preserving the
+	// original layout.
+	ActionsOnTop    bool
+	ActionsOnBottom bool
+	ListFilter      []string
+	SearchFields    []string
+	Ordering        []string
+	ListPerPage     int
+	Actions         []Action
+	Inlines         []Inline
 	// Fieldsets groups the change/add form. When non-empty it replaces the
 	// default single block of form fields.
 	Fieldsets []Fieldset
@@ -278,6 +291,8 @@ type listQuery struct {
 
 // ModelAdmin is one registered model.
 type ModelAdmin struct {
+	// Site is the admin site that owns this registration.
+	Site        *AdminSite
 	AppLabel    string
 	Name        string
 	Key         string
@@ -298,17 +313,24 @@ type ModelAdmin struct {
 	deleteIDs     func(ctx context.Context, ids []int64) error
 }
 
-var registry = map[string]*ModelAdmin{}
-
-// Register adds a model to the admin. Options names refer to Go field names.
+// Register adds a model to the default admin site. Options names refer to Go
+// field names.
 func Register[T any](options Options) error {
+	return RegisterOn[T](DefaultSite, options)
+}
+
+// RegisterOn adds a model to a specific admin site.
+func RegisterOn[T any](site *AdminSite, options Options) error {
+	if site == nil {
+		site = DefaultSite
+	}
 	schema, err := orm.SchemaFor[T]()
 	if err != nil {
 		return err
 	}
 	label := strings.ToLower(schema.Name)
 	key := schema.AppLabel + "/" + label
-	if _, exists := registry[key]; exists {
+	if _, exists := site.lookupKey(key); exists {
 		return fmt.Errorf("admin: model %s is already registered", key)
 	}
 	fields := make(map[string]orm.SchemaField, len(schema.Fields))
@@ -324,6 +346,12 @@ func Register[T any](options Options) error {
 		return nil
 	}
 	if err := validate(options.ListDisplay, "ListDisplay"); err != nil {
+		return err
+	}
+	if err := validate(options.ListDisplayLinks, "ListDisplayLinks"); err != nil {
+		return err
+	}
+	if err := validate(options.SortableBy, "SortableBy"); err != nil {
 		return err
 	}
 	if err := validate(options.ListFilter, "ListFilter"); err != nil {
@@ -476,6 +504,26 @@ func Register[T any](options Options) error {
 			}
 		}
 	}
+	displaySet := make(map[string]bool, len(options.ListDisplay))
+	for _, name := range options.ListDisplay {
+		displaySet[name] = true
+	}
+	for _, name := range options.ListDisplayLinks {
+		if !displaySet[name] {
+			return fmt.Errorf("admin: ListDisplayLinks field %q on %s must also be in ListDisplay", name, schema.Name)
+		}
+	}
+	for _, name := range options.SortableBy {
+		if !displaySet[name] {
+			return fmt.Errorf("admin: SortableBy field %q on %s must also be in ListDisplay", name, schema.Name)
+		}
+	}
+	if len(options.ListDisplayLinks) == 0 && len(options.ListDisplay) > 0 {
+		options.ListDisplayLinks = []string{options.ListDisplay[0]}
+	}
+	if options.EmptyValueDisplay == "" {
+		options.EmptyValueDisplay = "-"
+	}
 	for _, name := range options.ListEditable {
 		field, ok := fields[name]
 		if !ok {
@@ -509,6 +557,7 @@ func Register[T any](options Options) error {
 	}
 
 	admin := &ModelAdmin{
+		Site:        site,
 		AppLabel:    schema.AppLabel,
 		Name:        schema.Name,
 		Key:         key,
@@ -746,7 +795,7 @@ func Register[T any](options Options) error {
 		Permission:           "delete_" + strings.ToLower(schema.Name),
 		Run:                  admin.deleteIDs,
 	}}, options.Actions...)
-	registry[key] = admin
+	site.store(key, admin)
 	return nil
 }
 
@@ -773,52 +822,25 @@ func filterValue(field orm.SchemaField, raw string) (any, error) {
 	return raw, nil
 }
 
-// Registered returns every admin sorted by app and model name.
+// Registered returns every admin in the default site sorted by app and model
+// name.
 func Registered() []*ModelAdmin {
-	out := make([]*ModelAdmin, 0, len(registry))
-	for _, admin := range registry {
-		out = append(out, admin)
-	}
+	return DefaultSite.Registered()
+}
+
+func sortAdmins(out []*ModelAdmin) {
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].AppLabel != out[j].AppLabel {
 			return out[i].AppLabel < out[j].AppLabel
 		}
 		return out[i].Name < out[j].Name
 	})
-	if len(DefaultSite.Ordering) == 0 {
-		return out
-	}
-	ordered := make([]*ModelAdmin, 0, len(out))
-	seen := make(map[string]bool, len(out))
-	for _, token := range DefaultSite.Ordering {
-		token = strings.ToLower(strings.TrimSpace(token))
-		if token == "" {
-			continue
-		}
-		for _, admin := range out {
-			key := strings.ToLower(admin.AppLabel) + "/" + strings.ToLower(admin.Name)
-			if seen[key] {
-				continue
-			}
-			if token == strings.ToLower(admin.AppLabel) || token == key {
-				ordered = append(ordered, admin)
-				seen[key] = true
-			}
-		}
-	}
-	for _, admin := range out {
-		key := strings.ToLower(admin.AppLabel) + "/" + strings.ToLower(admin.Name)
-		if !seen[key] {
-			ordered = append(ordered, admin)
-		}
-	}
-	return ordered
 }
 
-// Lookup finds a model admin by app label and lowercased model name.
+// Lookup finds a model admin in the default site by app label and lowercased
+// model name.
 func Lookup(app, model string) (*ModelAdmin, bool) {
-	admin, ok := registry[strings.ToLower(app)+"/"+strings.ToLower(model)]
-	return admin, ok
+	return DefaultSite.Lookup(app, model)
 }
 
 // Field returns a schema field by Go name.
@@ -831,8 +853,8 @@ func (a *ModelAdmin) Field(name string) (orm.SchemaField, bool) {
 	return orm.SchemaField{}, false
 }
 
-// Reset clears the registry. It is meant for tests.
-func Reset() { registry = map[string]*ModelAdmin{} }
+// Reset clears the default site registry. It is meant for tests.
+func Reset() { DefaultSite.Reset() }
 
 // primaryKeyName returns the Go field name of a model's single primary key.
 func primaryKeyName(schema orm.SchemaModel) string {

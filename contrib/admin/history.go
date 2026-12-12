@@ -184,8 +184,9 @@ func historyView(w http.ResponseWriter, r *web.Request) {
 		}
 		builder.WriteString(`</tbody></table>`)
 	}
-	fmt.Fprintf(&builder, `<p><a class="button secondary" href="/admin/%s/%s/%d/change/">%s</a></p>`,
-		html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), id, html.EscapeString(siteText(r.Context(), "Back to edit")))
+	fmt.Fprintf(&builder, `<p><a class="button secondary" href="%s%s/%s/%d/change/">%s</a></p>`,
+		html.EscapeString(admin.Site.Prefix()), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), id,
+		html.EscapeString(siteText(r.Context(), "Back to edit")))
 	page(w, r, user, "History: "+admin.VerboseName, builder.String())
 }
 
@@ -206,7 +207,7 @@ func recentActions(ctx context.Context, user *auth.User, limit int) (string, err
 		if visible >= limit {
 			break
 		}
-		admin, ok := Lookup(entry.AppLabel, strings.ToLower(entry.ModelName))
+		admin, ok := siteFrom(ctx).Lookup(entry.AppLabel, strings.ToLower(entry.ModelName))
 		if !ok {
 			continue
 		}
@@ -221,8 +222,9 @@ func recentActions(ctx context.Context, user *auth.User, limit int) (string, err
 		}
 		object := html.EscapeString(entry.ObjectRepr)
 		if entry.ObjectID > 0 {
-			object = fmt.Sprintf(`<a href="/admin/%s/%s/%d/change/">%s</a>`,
-				html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), entry.ObjectID, object)
+			object = fmt.Sprintf(`<a href="%s%s/%s/%d/change/">%s</a>`,
+				html.EscapeString(admin.Site.Prefix()), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name),
+				entry.ObjectID, object)
 		}
 		fmt.Fprintf(&rows, `<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>`,
 			html.EscapeString(entry.ActionTime.Format("2006-01-02 15:04:05")),

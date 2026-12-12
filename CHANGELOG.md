@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add independent admin sites with isolated registries, route namespaces and
+  base paths while keeping the package-level default-site API.
+- Add admin `ListDisplayLinks`, `EmptyValueDisplay`, `SortableBy` and
+  `ActionsOnTop`/`ActionsOnBottom`.
+- Add `docs/roadmap.md` with the complete Foundry 1.0 and Admin 2.0 plan.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

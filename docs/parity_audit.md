@@ -114,7 +114,13 @@ register/unregister helpers, field overrides/palettes, admin labels and i18n
 translation, permission-checked actions and confirmation pages for destructive
 bulk actions, plus a default `delete_selected` action.
 
-Missing/divergent: none recorded for the current admin scope.
+Implemented additionally: independent `AdminSite` instances with their own
+registries, namespaces and base paths; `list_display_links`,
+`empty_value_display`, `sortable_by` and `actions_on_top`/`actions_on_bottom`.
+
+Missing/divergent: the Admin 2.0 roadmap in `docs/roadmap.md` tracks the
+remaining `ModelAdmin` surface, typed list filters, full inline options,
+admin checks, theming, accessibility and performance work.
 
 ## Auth
 

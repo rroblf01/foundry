@@ -19,25 +19,39 @@ import (
 	"github.com/rroblf01/foundry/web"
 )
 
-// URLs returns the admin URL configuration. Mount it under /admin/ with
-// web.Include("admin/", admin.URLs()).
+// URLs returns the default site's admin URL configuration. Mount it under
+// /admin/ with web.Include("admin/", admin.URLs()).
 func URLs() *web.Router {
-	auth.LoginURL = "/admin/login/"
+	return DefaultSite.URLs()
+}
+
+// URLs returns this site's admin URL configuration. Handlers resolve the site
+// from the request, so several sites can be mounted at different prefixes.
+func (s *AdminSite) URLs() *web.Router {
+	auth.LoginURL = s.Prefix() + "login/"
+	ns := s.NamespaceName()
 	return web.Patterns(
-		web.Path("", dashboard, "admin:index"),
-		web.Path("login/", func(w http.ResponseWriter, r *web.Request) {
+		web.Path("", s.bind(dashboard), ns+":index"),
+		web.Path("login/", s.bind(func(w http.ResponseWriter, r *web.Request) {
 			auth.LoginView(w, r)
-		}, "admin:login"),
-		web.Path("autocomplete/", autocompleteView, "admin:autocomplete"),
-		web.Path("logout/", func(w http.ResponseWriter, r *web.Request) {
+		}), ns+":login"),
+		web.Path("autocomplete/", s.bind(autocompleteView), ns+":autocomplete"),
+		web.Path("logout/", s.bind(func(w http.ResponseWriter, r *web.Request) {
 			auth.LogoutView(w, r)
-		}, "admin:logout"),
-		web.Path("<app>/<model>/", changelist, "admin:changelist"),
-		web.Path("<app>/<model>/add/", addView, "admin:add"),
-		web.Path("<app>/<model>/<int:id>/change/", changeView, "admin:change"),
-		web.Path("<app>/<model>/<int:id>/delete/", deleteView, "admin:delete"),
-		web.Path("<app>/<model>/<int:id>/history/", historyView, "admin:history"),
+		}), ns+":logout"),
+		web.Path("<app>/<model>/", s.bind(changelist), ns+":changelist"),
+		web.Path("<app>/<model>/add/", s.bind(addView), ns+":add"),
+		web.Path("<app>/<model>/<int:id>/change/", s.bind(changeView), ns+":change"),
+		web.Path("<app>/<model>/<int:id>/delete/", s.bind(deleteView), ns+":delete"),
+		web.Path("<app>/<model>/<int:id>/history/", s.bind(historyView), ns+":history"),
 	)
+}
+
+func (s *AdminSite) bind(handler web.Handler) web.Handler {
+	return func(w http.ResponseWriter, r *web.Request) {
+		r.Request = r.Request.WithContext(withSite(r.Context(), s))
+		handler(w, r)
+	}
 }
 
 const layoutCSS = `body{font-family:system-ui,sans-serif;margin:0;background:#f4f5f7;color:#1d2327}
@@ -53,7 +67,7 @@ width:100%;max-width:32rem;padding:.45rem;box-sizing:border-box}form.inline{disp
 
 func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body string) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	site := DefaultSite
+	site := siteFrom(r.Context())
 	siteTitle := site.Title
 	if siteTitle == "" {
 		siteTitle = "Foundry admin"
@@ -64,11 +78,12 @@ func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body st
 	}
 	fmt.Fprintf(w, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <title>%s | %s</title><style>%s%s</style></head><body>
-<header><div><a href="/admin/"><strong>%s</strong></a></div>
-<div>%s <form class="inline" method="post" action="/admin/logout/">%s<button class="button secondary" type="submit">%s</button></form></div></header>
+<header><div><a href="%s"><strong>%s</strong></a></div>
+<div>%s <form class="inline" method="post" action="%slogout/">%s<button class="button secondary" type="submit">%s</button></form></div></header>
 <main><h1>%s</h1>%s</main>%s</body></html>`,
 		html.EscapeString(title), html.EscapeString(siteTitle), layoutCSS, site.CSS,
-		html.EscapeString(header), html.EscapeString(user.Username),
+		html.EscapeString(site.Prefix()), html.EscapeString(header),
+		html.EscapeString(user.Username), html.EscapeString(site.Prefix()),
 		csrfField(r), html.EscapeString(site.Text(r.Context(), "Log out")), html.EscapeString(title), body, site.JS)
 }
 
@@ -86,9 +101,11 @@ func dashboard(w http.ResponseWriter, r *web.Request) {
 		return
 	}
 	var builder strings.Builder
+	site := siteFrom(r.Context())
+	prefix := site.Prefix()
 	apps := map[string][]*ModelAdmin{}
 	var labels []string
-	for _, admin := range Registered() {
+	for _, admin := range site.Registered() {
 		if _, exists := apps[admin.AppLabel]; !exists {
 			labels = append(labels, admin.AppLabel)
 		}
@@ -97,9 +114,9 @@ func dashboard(w http.ResponseWriter, r *web.Request) {
 	for _, label := range labels {
 		fmt.Fprintf(&builder, "<h2>%s</h2><table><tbody>", html.EscapeString(label))
 		for _, admin := range apps[label] {
-			fmt.Fprintf(&builder, `<tr><td><a href="/admin/%s/%s/">%s</a></td><td><a class="button" href="/admin/%s/%s/add/">%s</a></td></tr>`,
-				html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), html.EscapeString(admin.VerboseName),
-				html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), html.EscapeString(siteText(r.Context(), "Add")))
+			fmt.Fprintf(&builder, `<tr><td><a href="%s%s/%s/">%s</a></td><td><a class="button" href="%s%s/%s/add/">%s</a></td></tr>`,
+				html.EscapeString(prefix), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), html.EscapeString(admin.VerboseName),
+				html.EscapeString(prefix), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), html.EscapeString(siteText(r.Context(), "Add")))
 		}
 		builder.WriteString("</tbody></table>")
 	}
@@ -113,8 +130,8 @@ func dashboard(w http.ResponseWriter, r *web.Request) {
 	}
 	builder.WriteString(recent)
 	title := siteText(r.Context(), "Dashboard")
-	if DefaultSite.IndexTitle != "" {
-		title = DefaultSite.IndexTitle
+	if site.IndexTitle != "" {
+		title = site.IndexTitle
 	}
 	page(w, r, user, title, builder.String())
 }
@@ -256,6 +273,10 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	for _, name := range admin.Options.ListEditable {
 		editable[name] = true
 	}
+	linked := make(map[string]bool, len(admin.Options.ListDisplayLinks))
+	for _, name := range admin.Options.ListDisplayLinks {
+		linked[name] = true
+	}
 	schemaFields := make(map[string]orm.SchemaField, len(admin.Schema.Fields))
 	for _, field := range admin.Schema.Fields {
 		schemaFields[field.Name] = field
@@ -281,8 +302,21 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	fmt.Fprintf(&builder, `<p class="muted">%d object(s)</p>`, total)
 	builder.WriteString(`<form method="post">`)
 	builder.WriteString(csrfField(r))
+	showTop := admin.Options.ActionsOnTop
+	showBottom := admin.Options.ActionsOnBottom || !admin.Options.ActionsOnTop
+	if showTop {
+		builder.WriteString(admin.renderActions(r, false))
+	}
 	builder.WriteString(`<table><thead><tr><th></th>`)
+	sortable := make(map[string]bool, len(admin.Options.SortableBy))
+	for _, name := range admin.Options.SortableBy {
+		sortable[name] = true
+	}
 	for i, name := range display {
+		if len(sortable) > 0 && !sortable[name] {
+			fmt.Fprintf(&builder, `<th>%s</th>`, html.EscapeString(name))
+			continue
+		}
 		next := strconv.Itoa(i + 1)
 		if raw := query.Get("o"); raw == strconv.Itoa(i+1) {
 			next = "-" + strconv.Itoa(i+1)
@@ -320,26 +354,21 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 				builder.WriteString(`<td>`)
 				builder.WriteString(listEditableInput(id, name, field, inputValue))
 				builder.WriteString(`</td>`)
-			} else if i == 0 {
-				fmt.Fprintf(&builder, `<td><a href="/admin/%s/%s/%d/change/">%s</a></td>`,
-					html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), id, html.EscapeString(value))
+			} else if linked[name] {
+				fmt.Fprintf(&builder, `<td><a href="%s%s/%s/%d/change/">%s</a></td>`,
+					html.EscapeString(admin.Site.Prefix()),
+					html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), id, html.EscapeString(admin.displayValue(value)))
 			} else {
-				fmt.Fprintf(&builder, `<td>%s</td>`, html.EscapeString(value))
+				fmt.Fprintf(&builder, `<td>%s</td>`, html.EscapeString(admin.displayValue(value)))
 			}
 		}
 		builder.WriteString(`</tr>`)
 	}
 	builder.WriteString(`</tbody></table>`)
-	builder.WriteString(`<div class="actions"><select name="action">`)
-	for _, action := range admin.Options.Actions {
-		fmt.Fprintf(&builder, `<option value="%s">%s</option>`, html.EscapeString(action.Name), html.EscapeString(action.Label))
+	if showBottom {
+		builder.WriteString(admin.renderActions(r, true))
 	}
-	builder.WriteString(`</select><button class="button" type="submit">Go</button>`)
-	if len(admin.Options.ListEditable) > 0 {
-		fmt.Fprintf(&builder, `<button class="button" type="submit" name="_save" value="Save">%s</button>`, html.EscapeString(siteText(r.Context(), "Save")))
-	}
-	fmt.Fprintf(&builder, `<a class="button" href="/admin/%s/%s/add/">%s</a></div></form>`,
-		html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), html.EscapeString(siteText(r.Context(), "Add")))
+	builder.WriteString(`</form>`)
 
 	builder.WriteString(`<div class="pagination">`)
 	if pageNumber > 1 {
@@ -352,6 +381,25 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	builder.WriteString(`</div>`)
 
 	page(w, r, user, admin.VerboseName, builder.String())
+}
+
+func (admin *ModelAdmin) renderActions(r *web.Request, includeAdd bool) string {
+	var builder strings.Builder
+	builder.WriteString(`<div class="actions"><select name="action">`)
+	for _, action := range admin.Options.Actions {
+		fmt.Fprintf(&builder, `<option value="%s">%s</option>`, html.EscapeString(action.Name), html.EscapeString(action.Label))
+	}
+	builder.WriteString(`</select><button class="button" type="submit">Go</button>`)
+	if len(admin.Options.ListEditable) > 0 {
+		fmt.Fprintf(&builder, `<button class="button" type="submit" name="_save" value="Save">%s</button>`, html.EscapeString(siteText(r.Context(), "Save")))
+	}
+	if includeAdd {
+		fmt.Fprintf(&builder, `<a class="button" href="%s%s/%s/add/">%s</a>`,
+			html.EscapeString(admin.Site.Prefix()), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name),
+			html.EscapeString(siteText(r.Context(), "Add")))
+	}
+	builder.WriteString(`</div>`)
+	return builder.String()
 }
 
 func addView(w http.ResponseWriter, r *web.Request) {
@@ -526,15 +574,16 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 		}
 		builder.WriteString(`</ul>`)
 	}
-	action := "/admin/" + admin.AppLabel + "/" + strings.ToLower(admin.Name) + "/add/"
+	prefix := admin.Site.Prefix()
+	action := prefix + admin.AppLabel + "/" + strings.ToLower(admin.Name) + "/add/"
 	parentID := int64(0)
 	if objectID != nil {
 		parentID = *objectID
-		action = fmt.Sprintf("/admin/%s/%s/%d/change/", admin.AppLabel, strings.ToLower(admin.Name), *objectID)
+		action = fmt.Sprintf("%s%s/%s/%d/change/", prefix, admin.AppLabel, strings.ToLower(admin.Name), *objectID)
 	}
 	if objectID != nil {
-		fmt.Fprintf(&builder, `<p><a class="button secondary" href="/admin/%s/%s/%d/history/">%s</a></p>`,
-			html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), *objectID, html.EscapeString(siteText(r.Context(), "History")))
+		fmt.Fprintf(&builder, `<p><a class="button secondary" href="%s%s/%s/%d/history/">%s</a></p>`,
+			html.EscapeString(prefix), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), *objectID, html.EscapeString(siteText(r.Context(), "History")))
 	}
 	enctype := form.Enctype()
 	for _, inline := range admin.Options.Inlines {
@@ -634,7 +683,7 @@ func requireModel(w http.ResponseWriter, r *web.Request, action string) (*ModelA
 	if !ok {
 		return nil, nil, false
 	}
-	admin, found := Lookup(r.Param("app"), r.Param("model"))
+	admin, found := siteFrom(r.Context()).Lookup(r.Param("app"), r.Param("model"))
 	if !found {
 		web.NotFound(w, r)
 		return nil, nil, false
@@ -658,7 +707,11 @@ func redirectLogin(w http.ResponseWriter, r *web.Request) {
 }
 
 func listPath(admin *ModelAdmin) string {
-	return "/admin/" + admin.AppLabel + "/" + strings.ToLower(admin.Name) + "/"
+	prefix := "/admin/"
+	if admin.Site != nil {
+		prefix = admin.Site.Prefix()
+	}
+	return prefix + admin.AppLabel + "/" + strings.ToLower(admin.Name) + "/"
 }
 
 func listURL(r *web.Request, page int) string {
@@ -673,6 +726,14 @@ func copyValues(values url.Values) url.Values {
 		out[key] = append([]string(nil), items...)
 	}
 	return out
+}
+
+func (admin *ModelAdmin) displayValue(value any) string {
+	text := displayValue(value)
+	if text == "-" && admin.Options.EmptyValueDisplay != "" {
+		return admin.Options.EmptyValueDisplay
+	}
+	return text
 }
 
 func displayValue(value any) string {

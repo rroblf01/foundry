@@ -1,0 +1,285 @@
+# Foundry 1.0 roadmap
+
+This document is the working plan for the next major Foundry releases. It
+covers the administrative interface in depth, the remaining database-engine
+gaps, platform work and the release criteria for `v1.0.0`.
+
+The current release (`v0.2.0`) closes the documented core scope. Everything
+below is either admin depth, engine hardening, or platform work required before
+freezing the public API.
+
+---
+
+# Phase A — Admin 2.0
+
+## A1. Multi-site architecture
+
+Current state: the admin registry is a package-level map and `DefaultSite` is
+process-wide configuration.
+
+Target:
+
+- `AdminSite` owns its registry.
+- `NewSite(title)` creates an independent site.
+- `RegisterOn[T](site, options)` registers into a site; `Register[T]` keeps
+  using `DefaultSite`.
+- `Site.URLs()` returns handlers bound to that site and its base path.
+- `Site.Registered`, `Site.Lookup`, `Site.Unregister`, `Site.Reset`.
+- `BasePath` controls the mount prefix (`/admin/` by default).
+- Dashboard, changelist, model views, history, autocomplete and actions resolve
+  the site from the request context, not from a global.
+- `DefaultSite` remains a drop-in replacement for existing projects.
+
+Acceptance:
+
+- Two sites can serve different registries in the same process.
+- Existing `Register`, `URLs`, `SetSite`, `Unregister` keep working.
+- Tests cover registration isolation and dashboard isolation.
+
+## A2. Full `ModelAdmin` surface
+
+Options to add:
+
+- `ListDisplayLinks`, `ListMaxShowAll`, `ShowFullResultCount`, `SortableBy`.
+- `EmptyValueDisplay` globally and per column.
+- `ListDisplay` callables with short description, ordering field, boolean
+  rendering and empty value.
+- Typed list filters: all-values, related, choices, boolean, date, custom.
+- `SearchFields` operators (`=`, `^`, `@`, `__`).
+- `SaveAs`, `SaveOnTop`, `SaveAsNew`, `ShowSave*`, `ShowDelete`, `ShowClose`.
+- `PrepopulatedFields`, `FilterHorizontal`, `FilterVertical`, `RadioFields`.
+- `ViewOnSite`.
+- `GetQueryset`, `GetSearchResults`, `GetListDisplay`, `GetListFilter`,
+  `GetSearchFields`, `GetOrdering`, `GetReadonlyFields`, `GetFields`,
+  `GetFieldsets`, `GetInlineInstances`, `GetForm`, `GetFormsets`.
+- `ResponseAdd/Change/Delete`, `MessageUser`, `LogAddition/Change/Deletion`,
+  `ConstructChangeMessage`.
+- `HasView/Add/Change/DeletePermission` and object-level hooks.
+
+## A3. Forms, widgets and fieldsets
+
+- `FormfieldForForeignKey`, `FormfieldForManyToMany`,
+  `FormfieldForChoiceField`, `FormfieldForDbField`.
+- `FormfieldOverrides` by type and field.
+- Read-only field helpers: `LabelForField`, `DisplayForField`,
+  `DisplayForValue`.
+- Widgets: admin date/time, split datetime, file, autocomplete,
+  filtered multi-select and raw-id.
+- Fieldset `collapse`, `wide`, `extrapretty` and `tab` classes.
+- `prepopulated_fields` JavaScript without external dependencies.
+
+## A4. Inlines
+
+- `TabularInline` and `StackedInline` types.
+- `extra`, `min_num`, `max_num`, `can_delete`, `can_delete_extra`.
+- `show_change_link`, `fk_name`, custom formset.
+- `get_extra`, `get_max_num`, `get_min_num`, `get_queryset`.
+- Per-inline `formfield_for_*`.
+- Per-inline add/change/delete permissions.
+- Read-only inlines.
+- Nested inlines as a documented Foundry extension.
+- Validation, deletion and limits for every row.
+
+## A5. Actions and history
+
+- `ActionFunc` helper with description and permissions.
+- `ActionsOnTop`, `ActionsOnBottom`, selection counter.
+- `GetActions`, `GetAction`, confirmation, dry-run and logging.
+- Batched execution for large selections.
+- History with structured diffs, per-object and global views, filters.
+- Optional revert from history using stored snapshots.
+- Audit entries for bulk actions.
+
+## A6. Admin checks
+
+Cover the full `admin.E*` family: list display/links/editable, filters,
+search, ordering, fields/fieldsets, readonly, raw-id, autocomplete,
+filter-horizontal/vertical, radio fields, date hierarchy, prepopulated fields,
+inlines, actions, forms/formsets, view-on-site and conflicting options.
+
+Each check has a test and an actionable message.
+
+## A7. UX, theme, accessibility and i18n
+
+- Responsive CSS, dark mode and design tokens.
+- Configurable colours, logo, favicon and extra CSS/JS.
+- Breadcrumbs, empty states, pagination, badges, alerts and dialogs.
+- Keyboard navigation, ARIA labels, focus states, skip links and contrast.
+- Localized admin strings and RTL support.
+- HTML golden tests.
+
+## A8. Performance and scale
+
+- Query budgets for changelists: `select_related`, `prefetch_related`,
+  optimized counts.
+- Efficient pagination and optional keyset pagination.
+- Autocomplete debounce, minimum characters, pagination and permission
+  filtering.
+- Cached app list and permission lookups.
+- Batched bulk actions.
+- Benchmarks with one million rows.
+
+## A9. Security
+
+- Permission checks on every view, action, inline and autocomplete endpoint.
+- CSRF, clickjacking, secure cookies.
+- Session rotation on password change.
+- Login rate limiting.
+- Safe `next` handling.
+- Sensitive field masking.
+- Object-level permissions.
+- Negative permission tests.
+
+## A10. Tests
+
+- Table-driven tests for every option.
+- Check tests.
+- Permission tests by role.
+- Action, inline, filter, autocomplete and history tests.
+- HTML golden files.
+- Fuzzing for form binding and query parameters.
+- Large-dataset performance tests.
+
+---
+
+# Phase B — Engine and ORM
+
+## B1. SQLite
+
+- WAL replay.
+- UTF-16 databases.
+- `CREATE TABLE ... WITHOUT ROWID` in the DDL parser.
+- `SET DEFAULT` foreign-key action.
+- Busy timeout and locking behaviour.
+- `VACUUM`, `ANALYZE` and common PRAGMAs.
+- Remaining subquery/expression gaps.
+- Fuzzing for the reader and SQL parser.
+
+## B2. ORM
+
+- Nested lookups of arbitrary depth.
+- Typed reverse-relation helpers.
+- More complete subqueries and `Exists`.
+- Generic `InBulk` or a clear deprecation path.
+- Provider-specific SQL functions as opt-in.
+- Better introspection and error messages.
+
+## B3. Shell
+
+- Multiple assignment.
+- More literals, operators and calls.
+- Completion and history.
+- Safe evaluation and clear errors.
+
+## B4. Migrations
+
+- Full unapply for `AlterOrderWithRespectTo`.
+- Ordered multi-app rollback.
+- Deeper squash optimizer.
+- Migration lint.
+- Branch detection and merge helpers.
+
+## B5. PostgreSQL
+
+- Structured PostGIS `geometry`/`geography`.
+- `vector`.
+- `pg_trgm`.
+- Binary `COPY`.
+- `LISTEN/NOTIFY`.
+- Query cancellation.
+- Pool observability.
+
+## B6. i18n
+
+- More CLDR locales.
+- Complete plural rules.
+- Number, currency and date formats.
+- Dynamic external catalog loading.
+
+---
+
+# Phase C — Platform and release
+
+## C1. Production
+
+- Structured logs.
+- Metrics.
+- Request IDs.
+- Tracing hooks.
+- Global rate limiting.
+- Streaming uploads.
+- Secure cookie settings.
+- CSP nonces.
+- Health checks.
+
+## C2. Quality
+
+- GitHub Actions: vet, race, PostgreSQL, SQLite, fuzz, benchmarks.
+- Coverage threshold.
+- Continuous fuzzing.
+- Comparative benchmarks.
+- Security review.
+
+## C3. Documentation
+
+- Tutorial from zero.
+- Admin guide.
+- Customization guide.
+- Production guide.
+- 0.2 → 1.0 migration guide.
+- Godoc reference.
+- Examples: blog, multi-tenant SaaS, custom admin.
+
+## C4. Releases
+
+- `v0.3.0`: Admin 2.0.
+- `v0.4.0`: engine and ORM.
+- `v0.5.0`: production and observability.
+- `v1.0.0`: frozen API, complete docs, green CI, published benchmarks.
+
+---
+
+# Timeline
+
+| Weeks | Work |
+|---|---|
+| 1–2 | A1 multi-site, login/logout, URLs |
+| 3–5 | A2 ModelAdmin surface |
+| 6–7 | A3 forms/widgets/fieldsets |
+| 8–9 | A4 inlines |
+| 10–11 | A5 actions/history |
+| 12 | A6 checks |
+| 13–14 | A7 UX/theme/a11y/i18n |
+| 15–16 | A8 performance, A9 security, A10 tests |
+| 17–19 | B1–B4 engine/ORM |
+| 20–21 | B5–B6 PostgreSQL/i18n |
+| 22–24 | C1–C4 production, docs, release |
+
+Total: roughly six months for the full scope; the admin alone is about four
+months.
+
+---
+
+# Acceptance criteria
+
+1. `gofmt`, `go vet` and `go test -race ./...` are clean.
+2. The PostgreSQL matrix in `docs/testing.md` passes.
+3. Admin checks pass for the example project.
+4. Admin benchmarks stay within budget with one million rows.
+5. Every admin view has negative permission tests.
+6. Documentation and changelog are current.
+7. No external dependencies.
+8. `v1.0.0` is tagged with release notes.
+
+---
+
+# Risks
+
+| Risk | Mitigation |
+|---|---|
+| Admin scope creep | Closed phases and an option checklist per phase |
+| Go lacks decorators | Configurable structs and helper functions |
+| Hand-written HTML/CSS | Internal components and golden tests |
+| Large-table performance | Benchmarks from the first phase |
+| Multi-site breaks compatibility | Delegating package-level API and deprecations |
+| Admin security | Negative tests and audits |
