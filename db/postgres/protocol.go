@@ -3,6 +3,7 @@ package postgres
 import (
 	"encoding"
 	"encoding/binary"
+	"encoding/hex"
 	"fmt"
 	"reflect"
 	"strconv"
@@ -193,6 +194,8 @@ func decodeTextAs(oid uint32, info typeInfo, raw []byte, types map[uint32]typeIn
 			return s, nil
 		case "vector", "halfvec":
 			return decodeVector(s)
+		case "geometry", "geography":
+			return decodeGeometry(s)
 		case "_hstore", "_citext", "_ltree":
 			element := types[info.element]
 			return decodeArrayAs(s, info.element, element.name, types, decoders)
@@ -408,6 +411,39 @@ func hstoreString(text string, offset int) (string, int, error) {
 		}
 	}
 	return "", 0, fmt.Errorf("postgres: unterminated hstore string")
+}
+
+// Geometry stores PostGIS EWKB and its optional SRID.
+type Geometry struct {
+	EWKB []byte
+	SRID int32
+}
+
+// String renders the hex EWKB expected by PostGIS.
+func (g Geometry) String() string { return hex.EncodeToString(g.EWKB) }
+
+// MarshalText implements encoding.TextMarshaler for query parameters.
+func (g Geometry) MarshalText() ([]byte, error) { return []byte(g.String()), nil }
+
+func decodeGeometry(text string) (Geometry, error) {
+	text = strings.TrimSpace(text)
+	data, err := hex.DecodeString(text)
+	if err != nil {
+		return Geometry{}, fmt.Errorf("postgres: invalid geometry hex: %w", err)
+	}
+	if len(data) < 5 {
+		return Geometry{}, fmt.Errorf("postgres: geometry is too short")
+	}
+	geometry := Geometry{EWKB: data}
+	get32 := binary.LittleEndian.Uint32
+	if data[0] == 0 {
+		get32 = binary.BigEndian.Uint32
+	}
+	kind := get32(data[1:5])
+	if kind&0x20000000 != 0 && len(data) >= 9 {
+		geometry.SRID = int32(get32(data[5:9]))
+	}
+	return geometry, nil
 }
 
 // Vector is the pgvector text representation.

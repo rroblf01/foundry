@@ -220,7 +220,7 @@ Scope notes: SQLite FTS virtual tables are intentionally excluded from the core
 B-tree engine. SQLite window SQL is validated against the sqlite3 oracle and
 external-schema constraints are preserved. PostgreSQL prepared statements,
 core arrays/UUID/network/JSON/date-time types, hstore/citext/ltree and
-pgvector `Vector` values are supported; the full `pg_type` catalog is loaded per connection and
+pgvector `Vector` and PostGIS `Geometry` values are supported; the full `pg_type` catalog is loaded per connection and
 `Config.TypeDecoders` accepts custom decoders by type name. Other extension
 types fall back to their PostgreSQL text representation and remain readable. ASGI is a Python-specific server
 contract; Foundry targets Go's `net/http`.

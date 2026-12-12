@@ -3,6 +3,7 @@ package postgres
 import (
 	"bytes"
 	"context"
+	"strings"
 	"testing"
 	"time"
 )
@@ -267,5 +268,27 @@ func TestVectorTextCodec(t *testing.T) {
 	}
 	if _, err := decodeTextAs(0, typeInfo{name: "vector"}, []byte("bad"), nil, nil); err == nil {
 		t.Fatal("invalid vector accepted")
+	}
+}
+
+func TestGeometryTextCodec(t *testing.T) {
+	ewkb := "0101000020E6100000000000000000F03F0000000000000040"
+	value, err := decodeTextAs(0, typeInfo{name: "geometry"}, []byte(ewkb), nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	geometry, ok := value.(Geometry)
+	if !ok || geometry.SRID != 4326 || geometry.String() != strings.ToLower(ewkb) {
+		t.Fatalf("geometry = %#v", value)
+	}
+	encoded, err := encodeText(geometry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(encoded) != strings.ToLower(ewkb) {
+		t.Fatalf("encoded = %q", encoded)
+	}
+	if _, err := decodeTextAs(0, typeInfo{name: "geometry"}, []byte("zz"), nil, nil); err == nil {
+		t.Fatal("invalid geometry accepted")
 	}
 }
