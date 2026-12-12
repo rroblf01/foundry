@@ -77,6 +77,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s lists M2M field %q in ListFilter.",
 						registered.Name, name)})
 			}
+			if field, ok := relations[name]; ok && (field.Type == "JSONField" || field.Type == "BinaryField") {
+				out = append(out, checks.Check{ID: "admin.E226", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s filters unsupported field %q.",
+						registered.Name, name)})
+			}
 			if field, ok := relations[name]; ok && field.TargetTable != "" && !adminTables[field.TargetTable] {
 				out = append(out, checks.Check{ID: "admin.E223", Level: checks.Warning,
 					Message: fmt.Sprintf("Admin %s filters relation %q whose target has no admin.",
@@ -99,6 +104,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 		checkDuplicates(registered.Options.SearchFields, "SearchFields", "admin.E147")
 		for _, token := range registered.Options.SearchFields {
 			name := searchFieldName(token)
+			if field, ok := relations[name]; ok && (field.Type == "JSONField" || field.Type == "BinaryField") {
+				out = append(out, checks.Check{ID: "admin.E225", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s searches unsupported field %q.",
+						registered.Name, name)})
+			}
 			if field, ok := relations[name]; ok &&
 				(field.Type == "ForeignKey" || field.Type == "OneToOne" || field.Type == "ManyToMany") &&
 				!strings.Contains(name, "__") {
@@ -144,6 +154,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 		}
 		for _, token := range registered.Options.SearchFields {
 			name := searchFieldName(token)
+			if field, ok := relations[name]; ok && (field.Type == "JSONField" || field.Type == "BinaryField") {
+				out = append(out, checks.Check{ID: "admin.E225", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s searches unsupported field %q.",
+						registered.Name, name)})
+			}
 			if m2mFields[name] && !strings.Contains(name, "__") {
 				out = append(out, checks.Check{ID: "admin.E222", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s searches M2M field %q without a nested lookup.",
@@ -206,6 +221,12 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			"AutocompleteFields", "ReadOnlyFields", "admin.E216")
 		overlap(registered.Options.AutocompleteFields, registered.Options.RadioFields,
 			"AutocompleteFields", "RadioFields", "admin.E220")
+		overlap(append(append([]string(nil), registered.Options.FilterHorizontal...), registered.Options.FilterVertical...), registered.Options.Exclude,
+			"filter widgets", "Exclude", "admin.E227")
+		overlap(append(append([]string(nil), registered.Options.RawIdFields...), registered.Options.AutocompleteFields...), registered.Options.Exclude,
+			"raw/autocomplete fields", "Exclude", "admin.E228")
+		overlap(registered.Options.RadioFields, registered.Options.Exclude,
+			"RadioFields", "Exclude", "admin.E229")
 		for _, name := range registered.Options.ListSelectRelated {
 			if field, ok := relations[name]; ok && field.TargetTable == "" {
 				out = append(out, checks.Check{ID: "admin.E125", Level: checks.Error,
@@ -469,6 +490,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			}
 		}
 		for _, name := range registered.Options.ListEditable {
+			if field, ok := relations[name]; ok && (field.Type == "JSONField" || field.Type == "BinaryField") {
+				out = append(out, checks.Check{ID: "admin.E226", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s filters unsupported field %q.",
+						registered.Name, name)})
+			}
 			if field, ok := relations[name]; ok && field.TargetTable != "" && !adminTables[field.TargetTable] {
 				out = append(out, checks.Check{ID: "admin.E223", Level: checks.Warning,
 					Message: fmt.Sprintf("Admin %s filters relation %q whose target has no admin.",

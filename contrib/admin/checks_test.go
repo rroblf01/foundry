@@ -233,3 +233,42 @@ func TestAdminRelationTargetAndSearchPathChecks(t *testing.T) {
 		}
 	}
 }
+
+type adminJSONItem struct {
+	orm.Model
+	Data map[string]any `foundry:"JSONField,null"`
+}
+
+func (adminJSONItem) Meta() orm.Meta { return orm.Meta{TableName: "admin_json_items"} }
+
+func init() { _ = orm.TryRegister[adminJSONItem]() }
+
+func TestAdminJSONFieldChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[adminJSONItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkjsonfilters"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay:  []string{"Data"},
+			ListFilter:   []string{"Data"},
+			SearchFields: []string{"Data"},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E225", "admin.E226"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}
