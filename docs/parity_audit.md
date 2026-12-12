@@ -176,10 +176,9 @@ settings, response cache middleware/`PageCache` and a cache-backed session
 store.
 
 Implemented additionally: `KeyWarning`, `NamespaceCache`, `TaggedCache`
-(tag invalidation) and native atomic memcached/redis counters.
-
-Optional scope: bulk session invalidation for cache-only sessions (auth hashes
-still invalidate them).
+(tag invalidation), native atomic memcached/redis counters and bulk
+cache-session invalidation through a generation counter (auth hashes also
+invalidate stored sessions).
 
 ## Management commands
 
@@ -189,7 +188,8 @@ Implemented: `changepassword`, `check` (including `--deploy`), `clearsessions`,
 `remove_stale_contenttypes`, `runserver`, `shell`, `showmigrations`,
 `sqlmigrate`, `sqlsequencereset`, `test`, `testserver`, `version`.
 
-Optional scope: full option parity with every Django command flag.
+Intentional divergence: Foundry exposes the documented option subset rather
+than mirroring every Django command flag.
 
 ## Backends and HTTP
 
