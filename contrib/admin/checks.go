@@ -188,12 +188,26 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 						registered.Name, name)})
 			}
 		}
+		fieldsetFields := make(map[string]bool)
 		for _, fieldset := range registered.Options.Fieldsets {
 			for _, field := range fieldset.Fields {
 				checkFields([]string{field.Name}, "Fieldsets", "admin.E007")
+				if fieldsetFields[field.Name] {
+					out = append(out, checks.Check{ID: "admin.E142", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s repeats field %q across fieldsets.", registered.Name, field.Name)})
+				}
+				fieldsetFields[field.Name] = true
 			}
 		}
 		for _, inline := range registered.Options.Inlines {
+			if inline.Extra < 0 {
+				out = append(out, checks.Check{ID: "admin.E140", Level: checks.Error,
+					Message: fmt.Sprintf("Inline %s on %s has a negative Extra.", inline.Label, registered.Name)})
+			}
+			if inline.MaxNum > 0 && inline.MinNum > inline.MaxNum {
+				out = append(out, checks.Check{ID: "admin.E141", Level: checks.Error,
+					Message: fmt.Sprintf("Inline %s on %s has MinNum greater than MaxNum.", inline.Label, registered.Name)})
+			}
 			if inline.Label == "" {
 				out = append(out, checks.Check{ID: "admin.E005", Level: checks.Warning,
 					Message: fmt.Sprintf("Inline on %s has no label.", registered.Name)})

@@ -40,6 +40,11 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 				{Name: "dup", Label: "Second", Run: func(context.Context, []int64) error { return nil }},
 				{Name: "broken"},
 			},
+			Inlines: []Inline{{Label: "bad", Extra: -1, MinNum: 3, MaxNum: 2}},
+			Fieldsets: []Fieldset{
+				{Name: "One", Fields: []Field{{Name: "Name"}}},
+				{Name: "Two", Fields: []Field{{Name: "Name"}}},
+			},
 		},
 	})
 	defer DefaultSite.remove(key)
@@ -48,7 +53,7 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 	for _, result := range results {
 		ids[result.ID] = true
 	}
-	for _, want := range []string{"admin.E133", "admin.E134", "admin.E135", "admin.E136", "admin.E138", "admin.E139"} {
+	for _, want := range []string{"admin.E133", "admin.E134", "admin.E135", "admin.E136", "admin.E138", "admin.E139", "admin.E140", "admin.E141", "admin.E142"} {
 		if !ids[want] {
 			t.Errorf("missing %s in %v", want, results)
 		}

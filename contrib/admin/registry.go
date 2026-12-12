@@ -1003,6 +1003,14 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 		Permission:           "delete_" + strings.ToLower(schema.Name),
 		Run:                  admin.deleteIDs,
 	}}, options.Actions...)
+	for _, inline := range options.Inlines {
+		if inline.Extra < 0 {
+			return fmt.Errorf("admin: inline %s on %s has a negative Extra", inline.Label, schema.Name)
+		}
+		if inline.MaxNum > 0 && inline.MinNum > inline.MaxNum {
+			return fmt.Errorf("admin: inline %s on %s has MinNum greater than MaxNum", inline.Label, schema.Name)
+		}
+	}
 	for i := range admin.Options.Inlines {
 		if admin.Options.Inlines[i].bind != nil {
 			admin.Options.Inlines[i].bind(&admin.Options.Inlines[i])
