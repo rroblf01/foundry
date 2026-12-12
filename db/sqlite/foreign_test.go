@@ -3,6 +3,7 @@ package sqlite
 import (
 	"context"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -20,6 +21,7 @@ func TestForeignKeyDeleteActions(t *testing.T) {
 		`CREATE TABLE children (id INTEGER PRIMARY KEY, parent_id INTEGER REFERENCES parents (id) ON DELETE CASCADE, name TEXT)`,
 		`CREATE TABLE null_children (id INTEGER PRIMARY KEY, parent_id INTEGER REFERENCES parents (id) ON DELETE SET NULL, name TEXT)`,
 		`CREATE TABLE restricted (id INTEGER PRIMARY KEY, parent_id INTEGER REFERENCES parents (id) ON DELETE RESTRICT, name TEXT)`,
+		`CREATE TABLE default_children (id INTEGER PRIMARY KEY, parent_id INTEGER DEFAULT 2 REFERENCES parents (id) ON DELETE SET DEFAULT, name TEXT)`,
 	} {
 		if _, err := db.Exec(ctx, statement); err != nil {
 			t.Fatalf("schema: %v", err)
@@ -38,6 +40,9 @@ func TestForeignKeyDeleteActions(t *testing.T) {
 	if _, err := db.Exec(ctx, `INSERT INTO restricted (id, parent_id, name) VALUES (?, ?, ?)`, 30, 2, "r"); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := db.Exec(ctx, `INSERT INTO default_children (id, parent_id, name) VALUES (?, ?, ?)`, 40, 1, "d"); err != nil {
+		t.Fatal(err)
+	}
 	if err := db.CreateIndex(ctx, "children", "children_parent_idx", []string{"parent_id"}, false); err != nil {
 		t.Fatalf("index: %v", err)
 	}
@@ -51,6 +56,10 @@ func TestForeignKeyDeleteActions(t *testing.T) {
 	rows, err := db.loadRawRows("null_children")
 	if err != nil || len(rows) != 1 || rows[0].values[1] != nil {
 		t.Fatalf("set null = %+v, %v", rows, err)
+	}
+	defaultRows, err := db.loadRawRows("default_children")
+	if err != nil || len(defaultRows) != 1 || fmt.Sprint(defaultRows[0].values[1]) != "2" {
+		t.Fatalf("set default = %+v, %v", defaultRows, err)
 	}
 
 	// RESTRICT aborts and rolls back the whole statement.

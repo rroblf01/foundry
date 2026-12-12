@@ -459,3 +459,37 @@ func TestClosedDatabase(t *testing.T) {
 		t.Fatalf("error = %v, want ErrClosed", err)
 	}
 }
+
+func TestWithoutRowIDCreateSQL(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "create_kv.db")
+	db, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if _, err := db.Exec(ctx, `CREATE TABLE kv (k TEXT PRIMARY KEY, v TEXT) WITHOUT ROWID`); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO kv (k, v) VALUES ('a', 'one'), ('b', 'two')`); err != nil {
+		t.Fatalf("insert: %v", err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if output := querySQL(t, path, `PRAGMA integrity_check; SELECT k, v FROM kv ORDER BY k; SELECT sql FROM sqlite_master WHERE name = 'kv'`); !strings.Contains(output, "ok\n") ||
+		!strings.Contains(output, "a|one\nb|two") || !strings.Contains(strings.ToUpper(output), "WITHOUT ROWID") {
+		t.Fatalf("query = %q", output)
+	}
+	if _, err := Open(path); err != nil {
+		t.Fatalf("reopen: %v", err)
+	}
+
+	bad, err := Open(filepath.Join(t.TempDir(), "bad.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer bad.Close()
+	if _, err := bad.Exec(ctx, `CREATE TABLE bad (k TEXT) WITHOUT ROWID`); err == nil {
+		t.Fatal("WITHOUT ROWID without a primary key was accepted")
+	}
+}

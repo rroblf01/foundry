@@ -21,7 +21,7 @@ func quoteIdent(name string) string {
 }
 
 // createTable adds a table to the schema and allocates its empty root page.
-func (db *DB) createTable(name string, columns []Column, primaryKey []string, uniques [][]string, ifNotExists bool) error {
+func (db *DB) createTable(name string, columns []Column, primaryKey []string, uniques [][]string, ifNotExists, withoutRowID bool) error {
 	if _, exists := db.Table(name); exists {
 		if ifNotExists {
 			return nil
@@ -31,11 +31,27 @@ func (db *DB) createTable(name string, columns []Column, primaryKey []string, un
 	if len(columns) == 0 {
 		return fmt.Errorf("%w: table %s has no columns", ErrInvalidFormat, name)
 	}
+	if withoutRowID {
+		hasPrimary := len(primaryKey) > 0
+		for _, column := range columns {
+			if column.PrimaryKey {
+				hasPrimary = true
+				break
+			}
+		}
+		if !hasPrimary {
+			return fmt.Errorf("%w: WITHOUT ROWID table %s has no primary key", ErrInvalidFormat, name)
+		}
+	}
 	root, err := db.allocatePage()
 	if err != nil {
 		return err
 	}
-	builder := newPageBuilder(db.p.h.PageSize, db.p.h.Reserved, 0, pageLeafTable)
+	pageType := byte(pageLeafTable)
+	if withoutRowID {
+		pageType = pageLeafIndex
+	}
+	builder := newPageBuilder(db.p.h.PageSize, db.p.h.Reserved, 0, pageType)
 	if err := db.writePage(root, builder.finish(0)); err != nil {
 		return err
 	}
@@ -51,6 +67,9 @@ func (db *DB) createTable(name string, columns []Column, primaryKey []string, un
 		}
 	}
 	sql := sanitizedCreateTable(name, columns, primaryKey)
+	if withoutRowID {
+		sql += " WITHOUT ROWID"
+	}
 	schema = append(schema, tableRow{
 		rowid: maxRowid + 1,
 		values: []any{

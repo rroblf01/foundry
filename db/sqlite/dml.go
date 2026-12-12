@@ -304,11 +304,20 @@ func (db *DB) applyDeleteReferences(parent string, parentColumns []Column, delet
 				if err := db.deleteRowIDs(table.Name, cascadeIDs, depth+1); err != nil {
 					return err
 				}
-			case "SET NULL":
+			case "SET NULL", "SET DEFAULT":
+				var replacement any
+				if action == "SET DEFAULT" {
+					value, ok := defaultValueFromSQL(column.DefaultSQL)
+					if !ok {
+						return fmt.Errorf("%w: ON DELETE SET DEFAULT without a default for %s.%s",
+							ErrConstraint, table.Name, column.Name)
+					}
+					replacement = value
+				}
 				for i := range rows {
 					for _, row := range matched {
 						if rows[i].rowid == row.rowid {
-							rows[i].values[position] = nil
+							rows[i].values[position] = replacement
 						}
 					}
 				}

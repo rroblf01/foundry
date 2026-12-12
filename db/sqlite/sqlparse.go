@@ -254,11 +254,12 @@ type setItem struct {
 }
 
 type createTableStmt struct {
-	name        string
-	columns     []Column
-	primaryKey  []string
-	uniques     [][]string
-	ifNotExists bool
+	name         string
+	columns      []Column
+	primaryKey   []string
+	uniques      [][]string
+	ifNotExists  bool
+	withoutRowID bool
 }
 
 type dropTableStmt struct {
@@ -567,7 +568,10 @@ func (p *sqlParser) createTable() (any, error) {
 		return nil, err
 	}
 	if p.acceptKeyword("WITHOUT") {
-		return nil, fmt.Errorf("%w: WITHOUT ROWID", ErrWithoutRowID)
+		if err := p.expectKeyword("ROWID"); err != nil {
+			return nil, err
+		}
+		statement.withoutRowID = true
 	}
 	if len(statement.columns) == 0 {
 		return nil, fmt.Errorf("%w: table without columns", ErrInvalidFormat)

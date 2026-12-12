@@ -638,7 +638,7 @@ func columnOptions(definition string) (notNull, unique bool, defaultSQL string) 
 				notNull = true
 			}
 		}
-		if hasWordAt(definition, i, "DEFAULT") {
+		if hasWordAt(definition, i, "DEFAULT") && defaultSQL == "" {
 			start := i + len("DEFAULT")
 			end := defaultEnd(definition, start)
 			defaultSQL = strings.TrimSpace(definition[start:end])
