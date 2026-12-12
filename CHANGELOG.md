@@ -97,7 +97,10 @@
 - Add Malagasy, Maori, Samoan and Tongan CLDR format data (108 locales).
 - Add admin checks `E190`-`E192` for search prefixes and prepopulated
   source/exclude/read-only conflicts.
-- Add PostGIS `Area`, `Length` and `Contains` helpers.
+- Add PostGIS `Area`, `Length`, `Contains`, `Distance` and `Intersects`
+  helpers.
+- Add admin checks `E193`-`E196` for prepopulated targets/sources and
+  permission codenames.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

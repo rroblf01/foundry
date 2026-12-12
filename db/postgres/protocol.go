@@ -608,6 +608,130 @@ func ringLength(ring []Point) float64 {
 	return length
 }
 
+// Distance returns the minimum 2D distance between two geometries. Empty
+// geometries return +Inf.
+func (g Geometry) Distance(other Geometry) float64 {
+	if g.IsEmpty() || other.IsEmpty() {
+		return math.Inf(1)
+	}
+	if g.Intersects(other) {
+		return 0
+	}
+	minimum := math.Inf(1)
+	for _, left := range g.allPoints() {
+		for _, right := range other.allPoints() {
+			if distance := math.Hypot(left.X-right.X, left.Y-right.Y); distance < minimum {
+				minimum = distance
+			}
+		}
+	}
+	return minimum
+}
+
+// Intersects reports whether two geometries overlap or touch.
+func (g Geometry) Intersects(other Geometry) bool {
+	if g.IsEmpty() || other.IsEmpty() {
+		return false
+	}
+	minX, minY, maxX, maxY, ok := g.BoundingBox()
+	if !ok {
+		return false
+	}
+	otherMinX, otherMinY, otherMaxX, otherMaxY, otherOK := other.BoundingBox()
+	if !otherOK || maxX < otherMinX || otherMaxX < minX || maxY < otherMinY || otherMaxY < minY {
+		return false
+	}
+	if g.Contains(other) || other.Contains(g) {
+		return true
+	}
+	for _, point := range g.allPoints() {
+		if other.containsPointOrPoint(point) {
+			return true
+		}
+	}
+	for _, point := range other.allPoints() {
+		if g.containsPointOrPoint(point) {
+			return true
+		}
+	}
+	for _, left := range g.segments() {
+		for _, right := range other.segments() {
+			if segmentsIntersect(left[0], left[1], right[0], right[1]) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (g Geometry) containsPointOrPoint(point Point) bool {
+	if g.Kind == "Point" {
+		if len(g.Points) != 1 || len(g.Points[0]) != 1 {
+			return false
+		}
+		origin := g.Points[0][0]
+		return origin.X == point.X && origin.Y == point.Y
+	}
+	if g.containsPoint(point) {
+		return true
+	}
+	for _, part := range g.Parts {
+		if part.containsPointOrPoint(point) {
+			return true
+		}
+	}
+	return false
+}
+
+func (g Geometry) segments() [][2]Point {
+	var segments [][2]Point
+	closeRings := g.Kind == "Polygon"
+	for _, ring := range g.Points {
+		for i := 0; i+1 < len(ring); i++ {
+			segments = append(segments, [2]Point{ring[i], ring[i+1]})
+		}
+		if closeRings && len(ring) > 1 {
+			segments = append(segments, [2]Point{ring[len(ring)-1], ring[0]})
+		}
+	}
+	for _, part := range g.Parts {
+		segments = append(segments, part.segments()...)
+	}
+	return segments
+}
+
+func segmentsIntersect(a, b, c, d Point) bool {
+	orientation := func(p, q, r Point) float64 {
+		return (q.Y-p.Y)*(r.X-q.X) - (q.X-p.X)*(r.Y-q.Y)
+	}
+	o1 := orientation(a, b, c)
+	o2 := orientation(a, b, d)
+	o3 := orientation(c, d, a)
+	o4 := orientation(c, d, b)
+	const epsilon = 1e-9
+	if (o1 > epsilon && o2 < -epsilon || o1 < -epsilon && o2 > epsilon) &&
+		(o3 > epsilon && o4 < -epsilon || o3 < -epsilon && o4 > epsilon) {
+		return true
+	}
+	onSegment := func(p, q, r Point) bool {
+		return q.X >= math.Min(p.X, r.X)-epsilon && q.X <= math.Max(p.X, r.X)+epsilon &&
+			q.Y >= math.Min(p.Y, r.Y)-epsilon && q.Y <= math.Max(p.Y, r.Y)+epsilon
+	}
+	if math.Abs(o1) <= epsilon && onSegment(a, c, b) {
+		return true
+	}
+	if math.Abs(o2) <= epsilon && onSegment(a, d, b) {
+		return true
+	}
+	if math.Abs(o3) <= epsilon && onSegment(c, a, d) {
+		return true
+	}
+	if math.Abs(o4) <= epsilon && onSegment(c, b, d) {
+		return true
+	}
+	return false
+}
+
 // IsEmpty reports whether the geometry has no parsed coordinates.
 func (g Geometry) IsEmpty() bool {
 	if len(g.Parts) > 0 {

@@ -230,7 +230,17 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			}
 		}
 		for target, sources := range registered.Options.PrepopulatedFields {
+			if containsString(registered.Options.ListEditable, target) {
+				out = append(out, checks.Check{ID: "admin.E193", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s prepopulates editable-in-list field %q.",
+						registered.Name, target)})
+			}
 			for _, source := range sources {
+				if source == target {
+					out = append(out, checks.Check{ID: "admin.E196", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s prepopulates %q from itself.",
+							registered.Name, target)})
+				}
 				if containsString(registered.Options.Exclude, source) {
 					out = append(out, checks.Check{ID: "admin.E191", Level: checks.Error,
 						Message: fmt.Sprintf("Admin %s prepopulates from excluded field %q.",
@@ -282,6 +292,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 						Message: fmt.Sprintf("Admin %s repeats action label %q.", registered.Name, action.Label)})
 				}
 				actionLabels[action.Label] = true
+			}
+			if action.Permission != "" && !validPermissionCodename(action.Permission) {
+				out = append(out, checks.Check{ID: "admin.E194", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s action %q has invalid Permission %q.",
+						registered.Name, action.Name, action.Permission)})
 			}
 			if action.BatchSize < 0 {
 				out = append(out, checks.Check{ID: "admin.E185", Level: checks.Error,
@@ -398,6 +413,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s registers inline %q more than once.", registered.Name, key)})
 			}
 			inlineKeys[key] = true
+			if inline.Permission != "" && !validPermissionCodename(inline.Permission) {
+				out = append(out, checks.Check{ID: "admin.E195", Level: checks.Error,
+					Message: fmt.Sprintf("Inline %s on %s has invalid Permission %q.",
+						inline.Label, registered.Name, inline.Permission)})
+			}
 			if inline.editable && len(inline.fields) == 0 && inline.render == nil && inline.save == nil {
 				out = append(out, checks.Check{ID: "admin.E181", Level: checks.Error,
 					Message: fmt.Sprintf("Editable inline %s on %s has no fields.", inline.Label, registered.Name)})
@@ -459,4 +479,17 @@ func isPrepopulatedTarget(fieldType string) bool {
 		return true
 	}
 	return false
+}
+
+func validPermissionCodename(value string) bool {
+	if value == "" {
+		return false
+	}
+	for _, r := range value {
+		if r == '_' || r == '.' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' {
+			continue
+		}
+		return false
+	}
+	return true
 }

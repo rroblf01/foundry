@@ -3,6 +3,7 @@ package postgres
 import (
 	"bytes"
 	"context"
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -428,5 +429,39 @@ func TestGeometryTopology(t *testing.T) {
 	}
 	if !holed.Contains(Geometry{Kind: "Point", Points: [][]Point{{{X: 0.5, Y: 0.5}}}}) {
 		t.Fatal("point in shell was not contained")
+	}
+}
+
+func TestGeometryDistanceAndIntersects(t *testing.T) {
+	point := func(x, y float64) Geometry {
+		return Geometry{Kind: "Point", Points: [][]Point{{{X: x, Y: y}}}}
+	}
+	square := func(minX, minY, maxX, maxY float64) Geometry {
+		return Geometry{Kind: "Polygon", Points: [][]Point{{
+			{X: minX, Y: minY}, {X: minX, Y: maxY}, {X: maxX, Y: maxY}, {X: maxX, Y: minY}, {X: minX, Y: minY},
+		}}}
+	}
+	if distance := point(0, 0).Distance(point(3, 4)); distance != 5 {
+		t.Fatalf("point distance = %v", distance)
+	}
+	left := square(0, 0, 2, 2)
+	right := square(4, 0, 6, 2)
+	if left.Intersects(right) || left.Distance(right) != 2 {
+		t.Fatalf("disjoint squares = %v/%v", left.Intersects(right), left.Distance(right))
+	}
+	if !left.Contains(point(1, 1)) || !left.Intersects(point(1, 1)) || left.Distance(point(1, 1)) != 0 {
+		t.Fatal("contained point topology failed")
+	}
+	overlap := square(1, 1, 3, 3)
+	if !left.Intersects(overlap) || left.Distance(overlap) != 0 {
+		t.Fatalf("overlapping squares = %v/%v", left.Intersects(overlap), left.Distance(overlap))
+	}
+	line := Geometry{Kind: "LineString", Points: [][]Point{{{X: -1, Y: 1}, {X: 3, Y: 1}}}}
+	if !line.Intersects(left) {
+		t.Fatal("crossing line did not intersect polygon")
+	}
+	empty := Geometry{}
+	if !math.IsInf(empty.Distance(left), 1) {
+		t.Fatalf("empty distance = %v", empty.Distance(left))
 	}
 }
