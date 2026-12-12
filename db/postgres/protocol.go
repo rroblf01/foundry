@@ -625,7 +625,63 @@ func (g Geometry) Distance(other Geometry) float64 {
 			}
 		}
 	}
+	for _, left := range g.segments() {
+		for _, right := range other.segments() {
+			if distance := segmentDistance(left[0], left[1], right[0], right[1]); distance < minimum {
+				minimum = distance
+			}
+		}
+	}
+	for _, point := range g.allPoints() {
+		for _, segment := range other.segments() {
+			if distance := pointSegmentDistance(point, segment[0], segment[1]); distance < minimum {
+				minimum = distance
+			}
+		}
+	}
+	for _, point := range other.allPoints() {
+		for _, segment := range g.segments() {
+			if distance := pointSegmentDistance(point, segment[0], segment[1]); distance < minimum {
+				minimum = distance
+			}
+		}
+	}
 	return minimum
+}
+
+func segmentDistance(a, b, c, d Point) float64 {
+	if segmentsIntersect(a, b, c, d) {
+		return 0
+	}
+	distance := pointSegmentDistance(a, c, d)
+	if value := pointSegmentDistance(b, c, d); value < distance {
+		distance = value
+	}
+	if value := pointSegmentDistance(c, a, b); value < distance {
+		distance = value
+	}
+	if value := pointSegmentDistance(d, a, b); value < distance {
+		distance = value
+	}
+	return distance
+}
+
+func pointSegmentDistance(point, start, end Point) float64 {
+	dx := end.X - start.X
+	dy := end.Y - start.Y
+	lengthSquared := dx*dx + dy*dy
+	if lengthSquared == 0 {
+		return math.Hypot(point.X-start.X, point.Y-start.Y)
+	}
+	t := ((point.X-start.X)*dx + (point.Y-start.Y)*dy) / lengthSquared
+	if t < 0 {
+		t = 0
+	} else if t > 1 {
+		t = 1
+	}
+	x := start.X + t*dx
+	y := start.Y + t*dy
+	return math.Hypot(point.X-x, point.Y-y)
 }
 
 // Intersects reports whether two geometries overlap or touch.

@@ -104,7 +104,9 @@
 - Add PostGIS SRID transform (4326/3857), basic intersection and true union
   of overlapping convex polygons.
 - Add admin checks `E197`-`E200` for empty fieldsets, repeated prepopulated
-  sources and whitespace-only labels.
+  sources and whitespace-only labels, plus `E201`-`E203` for exclude/readonly
+  conflicts, malformed searches and empty log messages.
+- Improve PostGIS distance to use segment-to-segment geometry.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

@@ -73,6 +73,10 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			if strings.TrimSpace(searchFieldName(token)) == "" {
 				out = append(out, checks.Check{ID: "admin.E178", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s has an empty SearchFields entry.", registered.Name)})
+			} else if strings.HasSuffix(trimmed, "__") {
+				out = append(out, checks.Check{ID: "admin.E202", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s SearchFields entry %q ends with an empty lookup.",
+						registered.Name, token)})
 			} else if trimmed != "" && strings.ContainsAny(trimmed[:1], "-!~+$?%") {
 				out = append(out, checks.Check{ID: "admin.E190", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s uses an invalid SearchFields prefix in %q.",
@@ -86,6 +90,13 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 		checkFields(registered.Options.Exclude, "Exclude", "admin.E009")
 		checkDuplicates(registered.Options.ReadOnlyFields, "ReadOnlyFields", "admin.E150")
 		checkFields(registered.Options.ReadOnlyFields, "ReadOnlyFields", "admin.E010")
+		for _, name := range registered.Options.ReadOnlyFields {
+			if containsString(registered.Options.Exclude, name) {
+				out = append(out, checks.Check{ID: "admin.E201", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s lists %q in both Exclude and ReadOnlyFields.",
+						registered.Name, name)})
+			}
+		}
 		checkDuplicates(registered.Options.ListEditable, "ListEditable", "admin.E151")
 		checkFields(registered.Options.ListEditable, "ListEditable", "admin.E121")
 		checkDuplicates(registered.Options.ListSelectRelated, "ListSelectRelated", "admin.E152")
@@ -309,6 +320,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 				out = append(out, checks.Check{ID: "admin.E194", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s action %q has invalid Permission %q.",
 						registered.Name, action.Name, action.Permission)})
+			}
+			if action.LogMessage != "" && strings.TrimSpace(action.LogMessage) == "" {
+				out = append(out, checks.Check{ID: "admin.E203", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s action %q has a whitespace-only LogMessage.",
+						registered.Name, action.Name)})
 			}
 			if action.BatchSize < 0 {
 				out = append(out, checks.Check{ID: "admin.E185", Level: checks.Error,

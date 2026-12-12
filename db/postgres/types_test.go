@@ -460,6 +460,14 @@ func TestGeometryDistanceAndIntersects(t *testing.T) {
 	if !line.Intersects(left) {
 		t.Fatal("crossing line did not intersect polygon")
 	}
+	parallelA := Geometry{Kind: "LineString", Points: [][]Point{{{X: 0, Y: 0}, {X: 10, Y: 0}}}}
+	parallelB := Geometry{Kind: "LineString", Points: [][]Point{{{X: 0, Y: 5}, {X: 10, Y: 5}}}}
+	if distance := parallelA.Distance(parallelB); distance != 5 {
+		t.Fatalf("parallel distance = %v", distance)
+	}
+	if distance := parallelA.Distance(point(5, 3)); distance != 3 {
+		t.Fatalf("point-to-line distance = %v", distance)
+	}
 	empty := Geometry{}
 	if !math.IsInf(empty.Distance(left), 1) {
 		t.Fatalf("empty distance = %v", empty.Distance(left))

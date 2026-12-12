@@ -36,7 +36,7 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 			SortableBy:         []string{"Note", "Note"},
 			RadioFields:        []string{"Name", "Name"},
 			ListFilter:         []string{"Name", "Name", ""},
-			SearchFields:       []string{"Name", "Name", "", "-Name"},
+			SearchFields:       []string{"Name", "Name", "", "-Name", "Name__"},
 			Fields:             []string{"Name", "Name"},
 			Exclude:            []string{"Name", "Name", "Note"},
 			ReadOnlyFields:     []string{"Name", "Name", "Note"},
@@ -59,6 +59,7 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 				{Name: "batch", Label: "Batch", BatchSize: -1, Run: func(context.Context, []int64) error { return nil }},
 				{Name: "badperm", Label: "Bad perm", Permission: "bad perm", Run: func(context.Context, []int64) error { return nil }},
 				{Name: "spaces", Label: "   ", Run: func(context.Context, []int64) error { return nil }},
+				{Name: "logspace", Label: "Log space", LogAction: "change", LogMessage: "   ", Run: func(context.Context, []int64) error { return nil }},
 			},
 			Inlines: []Inline{{Label: "bad", Extra: -1, MinNum: 3, MaxNum: 2}, {Label: "bad"}, {Label: "negative", MinNum: -1, MaxNum: -1}, {Label: "empty", editable: true}, {Label: "badperm", Permission: "bad perm"}, {Label: "   "}},
 			Fieldsets: []Fieldset{
@@ -82,7 +83,7 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 		"admin.E177", "admin.E178", "admin.E179", "admin.E180", "admin.E181", "admin.E182",
 		"admin.E183", "admin.E184", "admin.E185", "admin.E187", "admin.E189",
 		"admin.E190", "admin.E191", "admin.E192", "admin.E193", "admin.E194", "admin.E195", "admin.E196",
-		"admin.E197", "admin.E198", "admin.E199", "admin.E200"} {
+		"admin.E197", "admin.E198", "admin.E199", "admin.E200", "admin.E201", "admin.E202", "admin.E203"} {
 		if !ids[want] {
 			t.Errorf("missing %s in %v", want, results)
 		}
