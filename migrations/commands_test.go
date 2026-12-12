@@ -234,3 +234,36 @@ func TestMigrateAndShowPlan(t *testing.T) {
 		t.Fatalf("show plan output = %q", out.String())
 	}
 }
+
+func TestMigrateRollbackCommand(t *testing.T) {
+	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "rollback.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	restore := orm.SetDatabase(connection)
+	defer restore()
+	app := "rollbackcli"
+	migration := &Migration{
+		App: app, Name: "0001_initial",
+		Operations: []Operation{RunPython{Forward: Noop, Backward: Noop}},
+	}
+	Register(app, migration.Name, migration.Operations)
+	if _, err := Apply(context.Background(), connection, []*Migration{migration}); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	env := &cli.Env{Out: &out}
+	if err := runMigrate(context.Background(), env, []string{"--rollback", "1"}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "Unapplied "+app+".0001_initial") {
+		t.Fatalf("output = %q", out.String())
+	}
+	if applied, err := Applied(context.Background(), connection); err != nil || applied[app+".0001_initial"] {
+		t.Fatalf("applied = %v, %v", applied, err)
+	}
+	if err := runMigrate(context.Background(), env, []string{"--rollback", "0"}); err == nil {
+		t.Fatal("invalid rollback count accepted")
+	}
+}

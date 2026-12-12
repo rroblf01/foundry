@@ -284,3 +284,37 @@ func (s *State) clone() *State {
 	}
 	return out
 }
+
+// UnapplyLast reverses the most recently applied migration across all apps.
+func UnapplyLast(ctx context.Context, connection db.DB, all []*Migration) (string, error) {
+	names, err := UnapplySteps(ctx, connection, all, 1)
+	if err != nil || len(names) == 0 {
+		return "", err
+	}
+	return names[0], nil
+}
+
+// UnapplySteps reverses up to steps migrations in reverse application order.
+func UnapplySteps(ctx context.Context, connection db.DB, all []*Migration, steps int) ([]string, error) {
+	if steps <= 0 {
+		return nil, nil
+	}
+	ordered, err := AppliedOrdered(ctx, connection)
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	for _, record := range ordered {
+		if len(names) >= steps {
+			break
+		}
+		name, err := Unapply(ctx, connection, all, record.App)
+		if err != nil {
+			return names, err
+		}
+		if name != "" {
+			names = append(names, name)
+		}
+	}
+	return names, nil
+}

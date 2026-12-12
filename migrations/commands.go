@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/rroblf01/foundry/apps"
@@ -214,6 +215,7 @@ func parseMakeMigrations(args []string) (makeMigrationsOptions, error) {
 func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
 	plan := false
 	unapplyApp := ""
+	rollback := 0
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch {
@@ -227,6 +229,22 @@ func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
 			unapplyApp = args[i]
 		case strings.HasPrefix(arg, "--unapply="):
 			unapplyApp = strings.TrimPrefix(arg, "--unapply=")
+		case arg == "--rollback":
+			if i+1 >= len(args) {
+				return fmt.Errorf("--rollback needs a number of migrations")
+			}
+			i++
+			value, err := strconv.Atoi(args[i])
+			if err != nil || value < 1 {
+				return fmt.Errorf("invalid --rollback value %q", args[i])
+			}
+			rollback = value
+		case strings.HasPrefix(arg, "--rollback="):
+			value, err := strconv.Atoi(strings.TrimPrefix(arg, "--rollback="))
+			if err != nil || value < 1 {
+				return fmt.Errorf("invalid --rollback value %q", arg)
+			}
+			rollback = value
 		case strings.HasPrefix(arg, "-"):
 			return fmt.Errorf("unknown migrate argument %q", arg)
 		default:
@@ -236,6 +254,23 @@ func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
 	connection, err := orm.Connection(ctx, "default")
 	if err != nil {
 		return err
+	}
+	if rollback > 0 {
+		if unapplyApp != "" || plan {
+			return fmt.Errorf("migrate: --rollback cannot be combined with --unapply or --plan")
+		}
+		names, err := UnapplySteps(ctx, connection, All(), rollback)
+		if err != nil {
+			return err
+		}
+		if len(names) == 0 {
+			fmt.Fprintln(env.Out, "No applied migrations to roll back.")
+			return nil
+		}
+		for _, name := range names {
+			fmt.Fprintf(env.Out, "Unapplied %s\n", name)
+		}
+		return nil
 	}
 	if unapplyApp != "" {
 		if plan {

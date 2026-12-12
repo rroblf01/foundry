@@ -100,3 +100,18 @@ func unrecord(ctx context.Context, connection db.DB, app, name string) error {
 	}
 	return nil
 }
+
+// AppliedOrdered returns applied migrations from newest to oldest.
+func AppliedOrdered(ctx context.Context, connection db.DB) ([]Dependency, error) {
+	restore := orm.SetDatabase(connection)
+	defer restore()
+	records, err := orm.Objects[appliedRecord]().OrderBy("-ID").All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Dependency, 0, len(records))
+	for _, record := range records {
+		out = append(out, Dependency{App: record.App, Name: record.Name})
+	}
+	return out, nil
+}

@@ -56,6 +56,8 @@
 - Add admin checks for repeated list columns, duplicate inlines and unnamed
   actions; raise the changelist benchmark to 10000 rows.
 - Add `foundry.HealthHandler` and tracing middleware hooks.
+- Add cross-app ordered rollback with `migrate --rollback N`,
+  `UnapplySteps` and `UnapplyLast`.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

@@ -93,7 +93,7 @@ Implemented: `CreateModel`, `DeleteModel`, `AddField`, `RemoveField`,
 `AlterModelTable`, `AlterOrderWithRespectTo`, `SeparateDatabaseAndState`,
 autodetection, code generation, recorder, `makemigrations` (`--check`,
 `--empty`, `--merge`, `--run-python`, `--squash`, `--no-optimize`), `migrate`
-(`--plan`, `--unapply`), `showmigrations` (`--plan`), `sqlmigrate`,
+(`--plan`, `--unapply`, `--rollback N`), `showmigrations` (`--plan`), `sqlmigrate`,
 PostgreSQL/SQLite execution.
 
 Missing/divergent: none recorded for the current migration scope.

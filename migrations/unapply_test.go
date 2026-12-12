@@ -221,3 +221,53 @@ func TestUnapplyAlterOrderWithRespectTo(t *testing.T) {
 		t.Fatal("_order column missing after reapply")
 	}
 }
+
+func TestUnapplyStepsAcrossApps(t *testing.T) {
+	connection := unapplyDB(t)
+	ctx := context.Background()
+	var order []string
+	first := &Migration{
+		App: "rollbacka", Name: "0001_initial",
+		Operations: []Operation{RunPython{
+			Forward: Noop,
+			Backward: func(context.Context) error {
+				order = append(order, "a")
+				return nil
+			},
+		}},
+	}
+	second := &Migration{
+		App: "rollbackb", Name: "0001_initial",
+		Operations: []Operation{RunPython{
+			Forward: Noop,
+			Backward: func(context.Context) error {
+				order = append(order, "b")
+				return nil
+			},
+		}},
+	}
+	all := []*Migration{first, second}
+	if _, err := Apply(ctx, connection, all); err != nil {
+		t.Fatal(err)
+	}
+	names, err := UnapplySteps(ctx, connection, all, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(names) != 2 || names[0] != "rollbackb.0001_initial" || names[1] != "rollbacka.0001_initial" {
+		t.Fatalf("names = %v", names)
+	}
+	if len(order) != 2 || order[0] != "b" || order[1] != "a" {
+		t.Fatalf("backward order = %v", order)
+	}
+	if applied, err := Applied(ctx, connection); err != nil || len(applied) != 0 {
+		t.Fatalf("applied = %v, %v", applied, err)
+	}
+	if _, err := Apply(ctx, connection, all); err != nil {
+		t.Fatal(err)
+	}
+	name, err := UnapplyLast(ctx, connection, all)
+	if err != nil || name != "rollbackb.0001_initial" {
+		t.Fatalf("unapply last = %q, %v", name, err)
+	}
+}
