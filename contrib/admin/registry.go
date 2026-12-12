@@ -122,6 +122,13 @@ type Options struct {
 	// hook for familiarity.
 	GetFormsets func(ctx context.Context, object any) []Inline
 
+	// Formfield hooks customise a model field before rendering. They receive
+	// the schema field and the forms field, which can be mutated in place.
+	FormfieldForDbField     func(ctx context.Context, object any, field orm.SchemaField, formField *forms.Field)
+	FormfieldForForeignKey  func(ctx context.Context, object any, field orm.SchemaField, formField *forms.Field)
+	FormfieldForManyToMany  func(ctx context.Context, object any, field orm.SchemaField, formField *forms.Field)
+	FormfieldForChoiceField func(ctx context.Context, object any, field orm.SchemaField, formField *forms.Field)
+
 	// Permission hooks override the default codename checks. A nil hook falls
 	// back to the auth permission system. Superusers bypass hooks.
 	HasViewPermission   func(ctx context.Context, user *auth.User, object any) bool
@@ -708,15 +715,33 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 	for _, relation := range schema.ManyToMany {
 		multiple[relation.Name] = true
 	}
-	buildForm := func(includeFields []string) (Form, error) {
+	buildForm := func(ctx context.Context, includeFields []string, object any) (Form, error) {
 		inner, err := forms.NewModelForm[T](includeFields...)
 		if err != nil {
 			return nil, err
 		}
+		relations := make(map[string]bool, len(schema.ManyToMany))
+		for _, relation := range schema.ManyToMany {
+			relations[relation.Name] = true
+		}
 		for _, formField := range inner.Fields() {
 			schemaField, ok := fieldByName(schema, formField.Name)
 			if !ok {
+				if relations[formField.Name] && options.FormfieldForManyToMany != nil {
+					options.FormfieldForManyToMany(ctx, object, orm.SchemaField{Name: formField.Name}, formField)
+				}
 				continue
+			}
+			if options.FormfieldForDbField != nil {
+				options.FormfieldForDbField(ctx, object, schemaField, formField)
+			}
+			if schemaField.Type == "ForeignKey" || schemaField.Type == "OneToOne" {
+				if options.FormfieldForForeignKey != nil {
+					options.FormfieldForForeignKey(ctx, object, schemaField, formField)
+				}
+			}
+			if len(schemaField.Choices) > 0 && options.FormfieldForChoiceField != nil {
+				options.FormfieldForChoiceField(ctx, object, schemaField, formField)
 			}
 			override, ok := options.FieldOverrides[schemaField.Type]
 			if !ok {
@@ -771,7 +796,7 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 		}
 		return &modelForm[T]{inner: inner}, nil
 	}
-	defaultForm := func() (Form, error) { return buildForm(formFields) }
+	defaultForm := func() (Form, error) { return buildForm(context.Background(), formFields, nil) }
 	if options.Form != nil {
 		custom := options.Form
 		admin.newForm = func() (Form, error) { return custom(nil) }
@@ -797,7 +822,7 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 					fields = []string{"__foundry_no_fields__"}
 				}
 			}
-			return buildForm(fields)
+			return buildForm(ctx, fields, object)
 		}
 		admin.newListForm = func() (Form, error) {
 			inner, err := forms.NewModelForm[T](options.ListEditable...)

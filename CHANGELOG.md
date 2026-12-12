@@ -32,6 +32,8 @@
 - Add responsive admin theming with CSS variables and automatic dark mode.
 - Add dynamic admin hooks: `GetFields`, `GetFieldsets`, `GetForm`,
   `GetInlineInstances` and `GetFormsets`.
+- Add `FormfieldForDbField`, `FormfieldForForeignKey`,
+  `FormfieldForManyToMany` and `FormfieldForChoiceField` hooks.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

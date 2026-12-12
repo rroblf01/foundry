@@ -3,6 +3,9 @@ package admin
 import (
 	"context"
 	"testing"
+
+	"github.com/rroblf01/foundry/forms"
+	"github.com/rroblf01/foundry/orm"
 )
 
 func TestDynamicFieldsAndFieldsets(t *testing.T) {
@@ -110,4 +113,67 @@ func fieldNames(form Form) []string {
 		names[i] = field.Name
 	}
 	return names
+}
+
+func TestFormfieldHooks(t *testing.T) {
+	site := NewSite("Formfields")
+	if err := RegisterOn[adminFilterItem](site, Options{
+		ListDisplay: []string{"Name", "Status"},
+		FormfieldForDbField: func(_ context.Context, _ any, field orm.SchemaField, formField *forms.Field) {
+			if field.Name == "Name" {
+				if formField.Attrs == nil {
+					formField.Attrs = map[string]string{}
+				}
+				formField.Attrs["class"] = "hooked"
+			}
+		},
+		FormfieldForChoiceField: func(_ context.Context, _ any, field orm.SchemaField, formField *forms.Field) {
+			if field.Name == "Status" {
+				formField.Label = "State"
+			}
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	admin, _ := site.Lookup("admin", "adminfilteritem")
+	form, err := admin.formFor(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := findField(form, "Name")
+	if name == nil || name.Attrs["class"] != "hooked" {
+		t.Fatalf("db formfield hook = %+v", name)
+	}
+	status := findField(form, "Status")
+	if status == nil || status.Label != "State" {
+		t.Fatalf("choice formfield hook = %+v", status)
+	}
+
+	m2mSite := NewSite("Formfields m2m")
+	if err := RegisterOn[adminPost](m2mSite, Options{
+		ListDisplay: []string{"Title"},
+		FormfieldForManyToMany: func(_ context.Context, _ any, _ orm.SchemaField, formField *forms.Field) {
+			formField.Label = "Tags selected"
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	admin, _ = m2mSite.Lookup("admin", "adminpost")
+	form, err = admin.formFor(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tags := findField(form, "Tags")
+	if tags == nil || tags.Label != "Tags selected" {
+		t.Fatalf("m2m formfield hook = %+v", tags)
+	}
+}
+
+func findField(form Form, name string) *forms.Field {
+	for _, field := range form.Fields() {
+		if field.Name == name {
+			return field
+		}
+	}
+	return nil
 }

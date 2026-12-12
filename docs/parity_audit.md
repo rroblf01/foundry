@@ -370,7 +370,9 @@ runtime.
 - Admin supports `ViewOnSite`, response hooks, custom change messages and
   success notifications with a `MessageUser` override, responsive CSS with
   automatic dark mode, and dynamic `GetFields`/`GetFieldsets`/`GetForm`/
-  `GetInlineInstances`/`GetFormsets` hooks.
+  `GetInlineInstances`/`GetFormsets` hooks and `FormfieldForDbField`/
+`FormfieldForForeignKey`/`FormfieldForManyToMany`/`FormfieldForChoiceField`
+hooks.
 - Cache-backed sessions support bulk invalidation through a generation counter.
 - `makemigrations --empty`, `--merge` and `--squash` are implemented;
   squashed migrations use `RegisterReplacing` and hide replaced migrations.
