@@ -2,11 +2,13 @@ package middleware
 
 import (
 	"bytes"
+	"context"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestRequestIDAndAccessLog(t *testing.T) {
@@ -46,5 +48,32 @@ func TestRequestIDGeneratesWhenMissing(t *testing.T) {
 	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
 	if id := recorder.Header().Get("X-Request-ID"); len(id) != 32 {
 		t.Fatalf("generated id = %q", id)
+	}
+}
+
+func TestMetricsMiddleware(t *testing.T) {
+	var method, path string
+	var status int
+	var duration time.Duration
+	handler := Metrics{Observe: func(_ context.Context, gotMethod, gotPath string, gotStatus int, gotDuration time.Duration) {
+		method, path, status, duration = gotMethod, gotPath, gotStatus, gotDuration
+	}}.Process(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusAccepted)
+	}))
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/metrics", nil))
+	if method != http.MethodPost || path != "/metrics" || status != http.StatusAccepted || duration < 0 {
+		t.Fatalf("metrics = %q %q %d %v", method, path, status, duration)
+	}
+}
+
+func TestRecoverer(t *testing.T) {
+	var logged any
+	handler := Recoverer{Log: func(_ *http.Request, value any) { logged = value }}.Process(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		panic("boom")
+	}))
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
+	if recorder.Code != http.StatusInternalServerError || logged != "boom" {
+		t.Fatalf("recoverer = %d, %v", recorder.Code, logged)
 	}
 }

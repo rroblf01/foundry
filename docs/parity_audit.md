@@ -240,8 +240,8 @@ request/response/exception middleware hooks plus `process_view` short-circuit
 hooks, template-response hooks around `views.Render`, and streaming-aware
 middleware for SSE/`text/event-stream`, protocol upgrades and
 `web.WithStreaming`, preserving `http.Flusher`, `http.Hijacker`, `http.Pusher`
-and `io.ReaderFrom` with session/cache bypass; request IDs and structured
-access logging.
+and `io.ReaderFrom` with session/cache bypass; request IDs, structured access
+logging, metrics hooks and panic recovery.
 
 Missing/divergent: none recorded for the current i18n scope. The built-in data
 covers 101 locales and `formats.RegisterLocale` accepts additional CLDR data at
