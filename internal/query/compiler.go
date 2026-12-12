@@ -445,6 +445,17 @@ func (c *compiler) expr(b *strings.Builder, expr Expr) error {
 		b.WriteString("*")
 		return nil
 	case Func:
+		if strings.EqualFold(e.Name, "MODE") {
+			if len(e.Args) != 1 {
+				return fmt.Errorf("query: MODE needs an order expression")
+			}
+			b.WriteString("MODE() WITHIN GROUP (ORDER BY ")
+			if err := c.expr(b, e.Args[0]); err != nil {
+				return err
+			}
+			b.WriteString(")")
+			return nil
+		}
 		if strings.EqualFold(e.Name, "PERCENTILE_CONT") || strings.EqualFold(e.Name, "PERCENTILE_DISC") {
 			if len(e.Args) != 2 {
 				return fmt.Errorf("query: %s needs a fraction and an order expression", e.Name)

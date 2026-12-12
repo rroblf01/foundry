@@ -513,7 +513,7 @@ func aggregateFunc(expr query.Expr) (query.Func, bool) {
 		"STDDEV", "STDDEV_POP", "STDDEV_SAMP",
 		"VARIANCE", "VAR_POP", "VAR_SAMP",
 		"BOOL_AND", "BOOL_OR", "EVERY", "BIT_AND", "BIT_OR",
-		"PERCENTILE_CONT", "PERCENTILE_DISC":
+		"PERCENTILE_CONT", "PERCENTILE_DISC", "MODE":
 		return fn, true
 	}
 	return query.Func{}, false
@@ -528,6 +528,45 @@ func (e *selectEngine) filterRow(fn query.Func, row evalRow) (bool, error) {
 
 func (e *selectEngine) aggregate(fn query.Func, rows []evalRow) (any, error) {
 	name := strings.ToUpper(fn.Name)
+	if name == "MODE" {
+		if len(fn.Args) != 1 {
+			return nil, fmt.Errorf("%w: aggregate MODE needs a value", ErrNotSupported)
+		}
+		counts := make(map[float64]int)
+		var values []float64
+		for _, row := range rows {
+			ok, err := e.filterRow(fn, row)
+			if err != nil {
+				return nil, err
+			}
+			if !ok {
+				continue
+			}
+			value, err := e.eval(fn.Args[0], row)
+			if err != nil {
+				return nil, err
+			}
+			number, ok := numericValue(value)
+			if !ok {
+				continue
+			}
+			if counts[number] == 0 {
+				values = append(values, number)
+			}
+			counts[number]++
+		}
+		if len(values) == 0 {
+			return nil, nil
+		}
+		sort.Float64s(values)
+		best := values[0]
+		for _, value := range values[1:] {
+			if counts[value] > counts[best] {
+				best = value
+			}
+		}
+		return best, nil
+	}
 	if name == "PERCENTILE_CONT" || name == "PERCENTILE_DISC" {
 		if len(fn.Args) != 2 {
 			return nil, fmt.Errorf("%w: aggregate %s needs a fraction and a value", ErrNotSupported, name)
@@ -1283,7 +1322,11 @@ func (e *selectEngine) windowValues(window query.Window, rows []evalRow) ([]any,
 				}
 				switch name {
 				case "SUM":
-					out[index] = sum
+					if count == 0 {
+						out[index] = nil
+					} else {
+						out[index] = sum
+					}
 				case "AVG":
 					if count > 0 {
 						out[index] = sum / float64(count)

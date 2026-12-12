@@ -723,3 +723,43 @@ func TestAggregateFilterPostgres(t *testing.T) {
 		t.Fatalf("filtered aggregate = %+v", row)
 	}
 }
+
+func TestWindowFilterAndModePostgres(t *testing.T) {
+	pool := integrationPool(t)
+	resetUsers(t, pool)
+	ctx := context.Background()
+	for index, name := range []string{"wfilter-a", "wfilter-b", "wfilter-c"} {
+		user, err := CreateUser(ctx, name, name+"@example.com")
+		if err != nil {
+			t.Fatal(err)
+		}
+		user.Age = ptr(10 * (index + 1))
+		if err := Save(ctx, user); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rows, err := Objects[itUser]().Filter("Name__startswith", "wfilter-").OrderBy("Name").AnnotateExpressions(ctx,
+		As(Cast(F("Age"), "INTEGER"), "age"),
+		As(WindowFunc("SUM", F("Age")).OrderByWindow("Age").Where(Q("Age__gte", 20)), "filtered_sum"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []any{nil, float64(20), float64(50)}
+	for index, row := range rows {
+		if want[index] == nil {
+			if row["filtered_sum"] != nil {
+				t.Errorf("filtered row %d = %+v", index, row)
+			}
+		} else if numberValue(t, row["filtered_sum"]) != want[index].(float64) {
+			t.Errorf("filtered row %d = %+v", index, row)
+		}
+	}
+	mode, err := Objects[itUser]().Filter("Name__startswith", "wfilter-").Aggregate(ctx, Agg{Func: "MODE", Field: "Age"}.As("mode"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if numberValue(t, mode["mode"]) != 10 {
+		t.Fatalf("mode = %+v", mode)
+	}
+}

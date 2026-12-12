@@ -676,3 +676,28 @@ func TestAggregateFilterSQLite(t *testing.T) {
 		t.Fatalf("grouped filtered total = %d", total)
 	}
 }
+
+func TestWindowFilterAndModeSQLite(t *testing.T) {
+	ctx, _ := exprFixture(t)
+	rows, err := Objects[exprPost]().AnnotateExpressions(ctx,
+		As(Cast(F("Views"), "INTEGER"), "views"),
+		As(WindowFunc("SUM", F("Views")).OrderByWindow("Views").Where(Q("Views__gte", 10)), "filtered_sum"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byViews := make(map[int64]map[string]any)
+	for _, row := range rows {
+		byViews[row["views"].(int64)] = row
+	}
+	if byViews[5]["filtered_sum"] != nil || byViews[10]["filtered_sum"] != float64(10) || byViews[20]["filtered_sum"] != float64(30) {
+		t.Fatalf("filtered window = %v / %v / %v", byViews[5]["filtered_sum"], byViews[10]["filtered_sum"], byViews[20]["filtered_sum"])
+	}
+	row, err := Objects[exprPost]().Aggregate(ctx, Agg{Func: "MODE", Field: "Views"}.As("mode"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if row["mode"] != int64(5) && row["mode"] != float64(5) {
+		t.Fatalf("mode = %v", row["mode"])
+	}
+}

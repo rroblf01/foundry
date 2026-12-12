@@ -198,6 +198,7 @@ type WindowExpr struct {
 	Partition []string
 	Order     []string
 	Frame     string
+	Filter    *QExpr
 }
 
 // WindowFunc builds a window function call.
@@ -220,6 +221,12 @@ func (w WindowExpr) OrderByWindow(fields ...string) WindowExpr {
 // WithFrame sets an explicit SQL frame clause.
 func (w WindowExpr) WithFrame(frame string) WindowExpr {
 	w.Frame = frame
+	return w
+}
+
+// Where attaches an aggregate FILTER (WHERE ...) condition.
+func (w WindowExpr) Where(condition *QExpr) WindowExpr {
+	w.Filter = condition
 	return w
 }
 
@@ -256,6 +263,9 @@ func CumeDist() WindowExpr { return WindowFunc("CUME_DIST") }
 // PercentRank builds PERCENT_RANK().
 func PercentRank() WindowExpr { return WindowFunc("PERCENT_RANK") }
 
+// Mode builds MODE() WITHIN GROUP (ORDER BY field).
+func Mode(field string) FuncExpr { return Func("MODE", F(field)) }
+
 func (w WindowExpr) buildExpr(meta *ModelMeta) (query.Expr, error) {
 	if w.Function == "" {
 		return nil, errs.ImproperlyConfigured("foundry: WindowFunc needs a name")
@@ -268,7 +278,15 @@ func (w WindowExpr) buildExpr(meta *ModelMeta) (query.Expr, error) {
 		}
 		args = append(args, expr)
 	}
-	result := query.Window{Expr: query.Func{Name: w.Function, Args: args}, Frame: w.Frame}
+	var filter query.Expr
+	if w.Filter != nil {
+		built, err := w.Filter.build(meta)
+		if err != nil {
+			return nil, err
+		}
+		filter = built
+	}
+	result := query.Window{Expr: query.Func{Name: w.Function, Args: args, Filter: filter}, Frame: w.Frame}
 	for _, name := range w.Partition {
 		column, err := meta.Column(name)
 		if err != nil {
