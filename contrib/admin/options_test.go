@@ -452,8 +452,9 @@ func TestResponseViewOnSiteAndChangeMessageHooks(t *testing.T) {
 	schema, _ := orm.SchemaFor[adminOptionItem]()
 	base := "/hooks/" + schema.AppLabel + "/" + strings.ToLower(schema.Name) + "/"
 	change := request(handler, http.MethodGet, base+strconv.FormatInt(item.ID, 10)+"/change/", cookie)
-	if change.Code != http.StatusOK || !strings.Contains(change.Body.String(), `href="/site/Original"`) {
-		t.Fatalf("view on site = %d: %s", change.Code, change.Body.String())
+	if change.Code != http.StatusOK || !strings.Contains(change.Body.String(), `href="/site/Original"`) ||
+		!strings.Contains(change.Body.String(), "/delete/") {
+		t.Fatalf("change page = %d: %s", change.Code, change.Body.String())
 	}
 	added := requestWithForm(handler, base+"add/", cookie, "Name=New&Note=")
 	if added.Code != http.StatusFound || added.Header().Get("Location") != "/added/" {

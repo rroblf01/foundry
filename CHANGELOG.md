@@ -60,6 +60,7 @@
   `UnapplySteps` and `UnapplyLast`.
 - Add typed many-to-many reverse relations (`RelatedM2M`) and pgvector
   `Vector` text codecs.
+- Show permission-aware delete links on admin change pages.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

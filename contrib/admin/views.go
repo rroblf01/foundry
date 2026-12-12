@@ -753,6 +753,13 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 					html.EscapeString(target), html.EscapeString(siteText(r.Context(), "View on site")))
 			}
 		}
+		if object != nil {
+			if allowed, err := admin.permissionAllowed(r.Context(), user, "delete", object); err == nil && allowed {
+				fmt.Fprintf(&builder, `<p><a class="button secondary" href="%s%s/%s/%d/delete/">%s</a></p>`,
+					html.EscapeString(prefix), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), *objectID,
+					html.EscapeString(siteText(r.Context(), "Delete")))
+			}
+		}
 	}
 	enctype := form.Enctype()
 	for _, inline := range inlines {
