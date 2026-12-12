@@ -2,7 +2,9 @@ package sqlite
 
 import (
 	"bytes"
+	"context"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -370,9 +372,12 @@ func TestWALIsDetected(t *testing.T) {
 	}
 }
 
-func TestWithoutRowIDIsRejected(t *testing.T) {
+func TestWithoutRowIDRead(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "kv.db")
-	runSQL(t, path, `CREATE TABLE kv (k TEXT PRIMARY KEY, v TEXT) WITHOUT ROWID`)
+	runSQL(t, path,
+		`CREATE TABLE kv (k TEXT PRIMARY KEY, v TEXT) WITHOUT ROWID`,
+		`INSERT INTO kv (k, v) VALUES ('a', 'one'), ('b', 'two')`,
+	)
 	db, err := Open(path)
 	if err != nil {
 		t.Fatalf("Open: %v", err)
@@ -381,8 +386,55 @@ func TestWithoutRowIDIsRejected(t *testing.T) {
 	if _, ok := db.Table("kv"); !ok {
 		t.Fatal("kv table not found")
 	}
-	if err := db.ScanTable("kv", func(int64, []any) error { return nil }); !errors.Is(err, ErrWithoutRowID) {
-		t.Fatalf("error = %v, want ErrWithoutRowID", err)
+	var rows [][]any
+	if err := db.ScanTable("kv", func(_ int64, values []any) error {
+		rows = append(rows, append([]any(nil), values...))
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 2 {
+		t.Fatalf("rows = %+v", rows)
+	}
+	byKey := make(map[string]string)
+	for _, row := range rows {
+		byKey[fmt.Sprint(row[0])] = fmt.Sprint(row[1])
+	}
+	if byKey["a"] != "one" || byKey["b"] != "two" {
+		t.Fatalf("rows = %+v", rows)
+	}
+	ctx := context.Background()
+	if _, err := db.Exec(ctx, `INSERT INTO kv (k, v) VALUES ('c', 'three')`); err != nil {
+		t.Fatalf("insert: %v", err)
+	}
+	if _, err := db.Exec(ctx, `UPDATE kv SET v = 'TWO' WHERE k = 'b'`); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	if _, err := db.Exec(ctx, `DELETE FROM kv WHERE k = 'a'`); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	rows = rows[:0]
+	if err := db.ScanTable("kv", func(_ int64, values []any) error {
+		rows = append(rows, append([]any(nil), values...))
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 2 {
+		t.Fatalf("rows after writes = %+v", rows)
+	}
+	byKey = make(map[string]string)
+	for _, row := range rows {
+		byKey[fmt.Sprint(row[0])] = fmt.Sprint(row[1])
+	}
+	if byKey["b"] != "TWO" || byKey["c"] != "three" {
+		t.Fatalf("rows after writes = %+v", rows)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if output := querySQL(t, path, `PRAGMA integrity_check; SELECT k, v FROM kv ORDER BY k`); output != "ok\nb|TWO\nc|three" {
+		t.Fatalf("oracle output = %q", output)
 	}
 }
 

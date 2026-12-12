@@ -35,6 +35,10 @@ const (
 	msgParamDesc       = 't'
 	msgPortalSusp      = 's'
 	msgNotification    = 'A'
+	msgCopyInResponse  = 'G'
+	msgCopyOutResponse = 'H'
+	msgCopyData        = 'd'
+	msgCopyDone        = 'c'
 )
 
 // Protocol version 3.0 and the SSLRequest magic number.

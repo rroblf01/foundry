@@ -403,12 +403,27 @@ func (db *DB) tableRoot(name string) (uint32, error) {
 
 // loadRawRows reads a table without substituting INTEGER PRIMARY KEY values.
 func (db *DB) loadRawRows(name string) ([]tableRow, error) {
-	root, err := db.tableRoot(name)
+	table, err := db.tableRoot(name)
 	if err != nil {
 		return nil, err
 	}
+	entry, ok := db.Table(name)
+	if !ok {
+		return nil, fmt.Errorf("%w: no table named %q", ErrInvalidFormat, name)
+	}
 	var rows []tableRow
-	err = db.ScanRoot(root, func(rowid int64, values []any) error {
+	if strings.Contains(strings.ToUpper(entry.SQL), "WITHOUT ROWID") {
+		err = db.walkIndexPage(table, func(payload []byte) error {
+			values, err := decodeRecord(payload)
+			if err != nil {
+				return err
+			}
+			rows = append(rows, tableRow{rowid: int64(len(rows) + 1), values: append([]any(nil), values...)})
+			return nil
+		})
+		return rows, err
+	}
+	err = db.ScanRoot(table, func(rowid int64, values []any) error {
 		rows = append(rows, tableRow{rowid: rowid, values: append([]any(nil), values...)})
 		return nil
 	})

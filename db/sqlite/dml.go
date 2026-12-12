@@ -100,11 +100,7 @@ func (db *DB) insertRows(table string, columnNames []string, tuples [][]any) (in
 			return 0, err
 		}
 	}
-	root, err := db.tableRoot(table)
-	if err != nil {
-		return 0, err
-	}
-	if err := db.rebuildTable(root, rows); err != nil {
+	if err := db.writeRows(table, rows); err != nil {
 		return 0, err
 	}
 	return lastRowid, nil
@@ -169,11 +165,7 @@ func (db *DB) updateRows(table string, sets []assignment, where func(rowid int64
 	if affected == 0 {
 		return 0, nil
 	}
-	root, err := db.tableRoot(table)
-	if err != nil {
-		return 0, err
-	}
-	if err := db.rebuildTable(root, rows); err != nil {
+	if err := db.writeRows(table, rows); err != nil {
 		return 0, err
 	}
 	return affected, nil
@@ -228,11 +220,7 @@ func (db *DB) deleteRows(table string, where func(rowid int64, values []any) (bo
 			kept = append(kept, row)
 		}
 	}
-	root, err := db.tableRoot(table)
-	if err != nil {
-		return 0, err
-	}
-	if err := db.rebuildTable(root, kept); err != nil {
+	if err := db.writeRows(table, kept); err != nil {
 		return 0, err
 	}
 	return affected, nil
@@ -324,11 +312,7 @@ func (db *DB) applyDeleteReferences(parent string, parentColumns []Column, delet
 						}
 					}
 				}
-				root, err := db.tableRoot(table.Name)
-				if err != nil {
-					return err
-				}
-				if err := db.rebuildTable(root, rows); err != nil {
+				if err := db.writeRows(table.Name, rows); err != nil {
 					return err
 				}
 			case "", "NO ACTION", "RESTRICT":

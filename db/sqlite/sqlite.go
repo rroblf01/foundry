@@ -171,6 +171,11 @@ func (db *DB) Columns(name string) ([]Column, error) {
 	return append([]Column(nil), columns...), nil
 }
 
+func (db *DB) withoutRowID(name string) bool {
+	table, ok := db.Table(name)
+	return ok && strings.Contains(strings.ToUpper(table.SQL), "WITHOUT ROWID")
+}
+
 // ScanTable walks every row of a table in rowid order. Row values are decoded
 // into nil, int64, float64, string or []byte. Returning an error from fn stops
 // the scan.
@@ -185,8 +190,15 @@ func (db *DB) ScanTable(name string, fn func(rowid int64, values []any) error) e
 	if !ok {
 		return fmt.Errorf("%w: no table named %q", ErrInvalidFormat, name)
 	}
-	if strings.Contains(strings.ToUpper(table.SQL), "WITHOUT ROWID") {
-		return fmt.Errorf("%w: %s", ErrWithoutRowID, name)
+	withoutRowID := strings.Contains(strings.ToUpper(table.SQL), "WITHOUT ROWID")
+	if withoutRowID {
+		return db.walkIndexPage(table.RootPage, func(payload []byte) error {
+			values, err := decodeRecord(payload)
+			if err != nil {
+				return err
+			}
+			return fn(0, values)
+		})
 	}
 	// SQLite stores NULL in the record for INTEGER PRIMARY KEY columns and
 	// derives the value from the rowid. Reflect that to callers.
