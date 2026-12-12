@@ -368,7 +368,8 @@ runtime.
 - SQLite accepts raw `CREATE TABLE ... WITHOUT ROWID` and supports
   `ON DELETE SET DEFAULT`.
 - Admin supports `ViewOnSite`, response hooks, custom change messages and
-  success notifications with a `MessageUser` override.
+  success notifications with a `MessageUser` override, and responsive CSS with
+  automatic dark mode.
 - Cache-backed sessions support bulk invalidation through a generation counter.
 - `makemigrations --empty`, `--merge` and `--squash` are implemented;
   squashed migrations use `RegisterReplacing` and hide replaced migrations.

@@ -107,6 +107,9 @@ func TestSitesServeDifferentDashboards(t *testing.T) {
 	if !strings.Contains(body, "First control") {
 		t.Errorf("first dashboard missed its title")
 	}
+	if !strings.Contains(body, "prefers-color-scheme") || !strings.Contains(body, ".messages") {
+		t.Errorf("dashboard missing responsive/theme styles")
+	}
 
 	two := request(handler, http.MethodGet, "/two/", cookie)
 	if two.Code != http.StatusOK {

@@ -56,16 +56,27 @@ func (s *AdminSite) bind(handler web.Handler) web.Handler {
 	}
 }
 
-const layoutCSS = `body{font-family:system-ui,sans-serif;margin:0;background:#f4f5f7;color:#1d2327}
-header{background:#1d2327;color:#fff;padding:.9rem 1.5rem;display:flex;justify-content:space-between;align-items:center}
-header a{color:#fff;text-decoration:none;margin-right:1rem}main{max-width:70rem;margin:2rem auto;padding:0 1rem}
-h1{font-size:1.6rem}table{width:100%;border-collapse:collapse;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1)}
-th,td{padding:.55rem .7rem;border-bottom:1px solid #e2e4e7;text-align:left;font-size:.95rem}
-th{background:#f0f0f1}tr:hover td{background:#fafafa}.button{display:inline-block;background:#2271b1;color:#fff;padding:.45rem .9rem;
-border-radius:3px;text-decoration:none;border:0;cursor:pointer}.button.secondary{background:#6c7781}.actions{margin:1rem 0;display:flex;gap:.5rem;align-items:center}
-.errors{color:#b00020}.muted{color:#646970}.pagination{margin-top:1rem;display:flex;gap:.6rem}
+const layoutCSS = `:root{--admin-bg:#f4f5f7;--admin-fg:#1d2327;--admin-card:#fff;--admin-header:#1d2327;--admin-header-fg:#fff;--admin-border:#e2e4e7;--admin-hover:#fafafa;--admin-muted:#646970;--admin-accent:#2271b1;--admin-danger:#b00020}
+@media (prefers-color-scheme: dark){:root{--admin-bg:#111418;--admin-fg:#e7e9ec;--admin-card:#1b1f24;--admin-header:#0b0d10;--admin-header-fg:#f2f4f7;--admin-border:#2c3238;--admin-hover:#22272d;--admin-muted:#9aa4ae;--admin-accent:#4da3ff;--admin-danger:#ff6b81}}
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;background:var(--admin-bg);color:var(--admin-fg)}
+header{background:var(--admin-header);color:var(--admin-header-fg);padding:.9rem 1.5rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+header a{color:var(--admin-header-fg);text-decoration:none;margin-right:1rem}main{max-width:70rem;margin:2rem auto;padding:0 1rem}
+h1{font-size:1.6rem}table{width:100%;border-collapse:collapse;background:var(--admin-card);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+th,td{padding:.55rem .7rem;border-bottom:1px solid var(--admin-border);text-align:left;font-size:.95rem}
+th{background:var(--admin-card);filter:brightness(.97)}tr:hover td{background:var(--admin-hover)}
+.button{display:inline-block;background:var(--admin-accent);color:#fff;padding:.45rem .9rem;border-radius:3px;text-decoration:none;border:0;cursor:pointer}
+.button.secondary{background:var(--admin-muted)}.actions{margin:1rem 0;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.form-buttons{margin:1rem 0;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.errors{color:var(--admin-danger)}.messages{list-style:none;padding:0;margin:0 0 1rem}
+.messages .message{padding:.6rem .9rem;border-radius:3px;background:var(--admin-card);border-left:4px solid var(--admin-accent);margin-bottom:.4rem}
+.messages .message.success{border-left-color:#2e7d32}.messages .message.error{border-left-color:var(--admin-danger)}.messages .message.warning{border-left-color:#f0a500}
+.muted{color:var(--admin-muted)}.pagination{margin-top:1rem;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
 input[type=text],input[type=password],input[type=number],input[type=email],input[type=date],textarea,select{
-width:100%;max-width:32rem;padding:.45rem;box-sizing:border-box}form.inline{display:inline}`
+width:100%;max-width:32rem;padding:.45rem;box-sizing:border-box}form.inline{display:inline}
+.inline-formset{border-top:1px solid var(--admin-border);margin-top:1.5rem;padding-top:1rem}
+.inline-tabular table,.inline-stacked .formset{width:100%}.inline-stacked .form-row{margin:.5rem 0}
+.filter-horizontal,.filter-vertical{min-height:8rem}.radio{display:flex;gap:1rem;flex-wrap:wrap}
+@media (max-width:640px){main{margin:1rem auto}h1{font-size:1.3rem}th,td{padding:.4rem}.button{padding:.5rem .7rem}}`
 
 func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body string) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

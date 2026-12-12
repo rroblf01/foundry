@@ -29,6 +29,7 @@
   message hook.
 - Add admin success notifications through the messages middleware, with a
   `MessageUser` override hook.
+- Add responsive admin theming with CSS variables and automatic dark mode.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.
