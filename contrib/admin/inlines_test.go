@@ -7,7 +7,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/rroblf01/foundry/contrib/auth"
 	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/sessions"
+	"github.com/rroblf01/foundry/web"
 )
 
 type editableItem struct {
@@ -176,4 +179,71 @@ func values(input map[string]string) url.Values {
 		out.Set(key, value)
 	}
 	return out
+}
+
+func TestInlineOptions(t *testing.T) {
+	_, _, ctx := newAdmin(t)
+	parent := &editableItem{Name: "Parent", Active: true}
+	if err := orm.Create(ctx, parent); err != nil {
+		t.Fatal(err)
+	}
+	note := &editableNote{Body: "existing"}
+	if err := note.Item.Set(parent); err != nil {
+		t.Fatal(err)
+	}
+	if err := orm.Create(ctx, note); err != nil {
+		t.Fatal(err)
+	}
+	inline := EditableInlineFor[editableNote]("Item", "Body")
+	inline.Extra = 2
+	inline.MinNum = 1
+	inline.MaxNum = 4
+	inline.CanDelete = false
+	inline.ShowChangeLink = true
+	site := NewSite("Inline options")
+	site.BasePath = "/inline-options/"
+	if err := RegisterOn[editableItem](site, Options{
+		VerboseName: "Editable items",
+		ListDisplay: []string{"Name"},
+		Inlines:     []Inline{inline},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	connection, err := orm.Connection(ctx, "default")
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, err := sessions.NewDBStore(ctx, connection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	manager := sessions.NewManager(store)
+	router := web.Include("inline-options/", site.URLs())
+	handler := manager.Middleware(auth.Middleware(router))
+	cookie := loginAt(t, handler, "/inline-options/login/", "root", "pw")
+	schema, err := orm.SchemaFor[editableItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	changePath := "/inline-options/" + schema.AppLabel + "/" + strings.ToLower(schema.Name) + "/" + strconv.FormatInt(parent.ID, 10) + "/change/"
+	page := request(handler, http.MethodGet, changePath, cookie)
+	if page.Code != http.StatusOK {
+		t.Fatalf("change page = %d: %s", page.Code, page.Body.String())
+	}
+	body := page.Body.String()
+	for _, want := range []string{
+		"inline-editablenote-0-Body",
+		"inline-editablenote-1-Body",
+		"inline-editablenote-2-Body",
+		`name="inline-editablenote-MIN_NUM_FORMS" value="1"`,
+		`name="inline-editablenote-MAX_NUM_FORMS" value="4"`,
+		"/inline-options/" + schema.AppLabel + "/" + strings.ToLower(schema.Name) + "/" + strconv.FormatInt(note.ID, 10) + "/change/",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("inline options missing %q", want)
+		}
+	}
+	if strings.Contains(body, `name="inline-editablenote-0-DELETE"`) {
+		t.Errorf("CanDelete=false rendered a delete checkbox")
+	}
 }

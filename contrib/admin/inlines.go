@@ -34,13 +34,14 @@ func EditableInlineFor[T any](parentField string, fields ...string) Inline {
 	pkName := primaryKeyName(schema)
 	prefix := "inline-" + strings.ToLower(schema.Name)
 	inline := Inline{
-		Label:    schema.Name,
-		fields:   editableNames,
-		schema:   schema,
-		editable: true,
-		prefix:   prefix,
-		extra:    1,
-		enctype:  "application/x-www-form-urlencoded",
+		Label:     schema.Name,
+		fields:    editableNames,
+		schema:    schema,
+		editable:  true,
+		prefix:    prefix,
+		Extra:     1,
+		CanDelete: true,
+		enctype:   "application/x-www-form-urlencoded",
 	}
 	for _, name := range editableNames {
 		field, _ := fieldByName(schema, name)
@@ -55,24 +56,32 @@ func EditableInlineFor[T any](parentField string, fields ...string) Inline {
 		}
 		return rows, nil
 	}
-	inline.render = func(r *web.Request, parentID int64) (string, error) {
-		var rows []map[string]any
-		if parentID > 0 {
-			loaded, err := inlineRows[T](r.Context(), parentField, parentID, allNames)
+	bind := func(target *Inline) {
+		target.render = func(r *web.Request, parentID int64) (string, error) {
+			var rows []map[string]any
+			if parentID > 0 {
+				loaded, err := inlineRows[T](r.Context(), parentField, parentID, allNames)
+				if err != nil {
+					return "", err
+				}
+				rows = loaded
+			}
+			formset, ids, err := bindInlineFormSet[T](r, prefix, editableNames, rows, *target)
 			if err != nil {
 				return "", err
 			}
-			rows = loaded
+			basePath := target.BasePath
+			if basePath == "" {
+				basePath = "/admin/"
+			}
+			return renderInlineFormSet(formset.FormSet, r, prefix, target.Label, ids, *target, basePath), nil
 		}
-		formset, ids, err := bindInlineFormSet[T](r, prefix, editableNames, rows, inline.extra)
-		if err != nil {
-			return "", err
+		target.save = func(ctx context.Context, r *web.Request, parentID int64) error {
+			return saveInlineFormSet[T](ctx, r, parentID, prefix, parentField, pkName, editableNames, *target)
 		}
-		return renderInlineFormSet(formset.FormSet, r, prefix, inline.Label, ids), nil
 	}
-	inline.save = func(ctx context.Context, r *web.Request, parentID int64) error {
-		return saveInlineFormSet[T](ctx, r, parentID, prefix, parentField, pkName, editableNames)
-	}
+	inline.bind = bind
+	bind(&inline)
 	return inline
 }
 
@@ -138,13 +147,16 @@ func inlineRows[T any](ctx context.Context, parentField string, parentID int64, 
 	return out, nil
 }
 
-func bindInlineFormSet[T any](r *web.Request, prefix string, fields []string, rows []map[string]any, extra int) (*forms.ModelFormSet[T], []string, error) {
+func bindInlineFormSet[T any](r *web.Request, prefix string, fields []string, rows []map[string]any, inline Inline) (*forms.ModelFormSet[T], []string, error) {
 	if r.Method == "POST" && r.PostFormValue(prefix+"-TOTAL_FORMS") != "" {
 		formset, err := forms.NewModelFormSet[T](prefix, 0, fields...)
 		if err != nil {
 			return nil, nil, err
 		}
-		formset.SetCanDelete(true)
+		formset.SetCanDelete(inline.CanDelete)
+		if inline.MinNum > 0 || inline.MaxNum > 0 {
+			formset.SetLimits(inline.MinNum, inline.MaxNum)
+		}
 		if err := formset.BindRequest(r.Request); err != nil {
 			return nil, nil, err
 		}
@@ -163,12 +175,17 @@ func bindInlineFormSet[T any](r *web.Request, prefix string, fields []string, ro
 		}
 		return formset, ids, nil
 	}
+	extra := inline.Extra
+	if extra <= 0 {
+		extra = 1
+	}
 	count := len(rows) + extra
 	formset, err := forms.NewModelFormSet[T](prefix, count, fields...)
 	if err != nil {
 		return nil, nil, err
 	}
-	formset.SetCanDelete(true)
+	formset.SetCanDelete(inline.CanDelete)
+	formset.SetLimits(inline.MinNum, inline.MaxNum)
 	ids := make([]string, count)
 	for index, row := range rows {
 		formset.ModelForms()[index].SetInitial(row)
@@ -179,7 +196,7 @@ func bindInlineFormSet[T any](r *web.Request, prefix string, fields []string, ro
 	return formset, ids, nil
 }
 
-func renderInlineFormSet(formset *forms.FormSet, r *web.Request, prefix, label string, ids []string) string {
+func renderInlineFormSet(formset *forms.FormSet, r *web.Request, prefix, label string, ids []string, inline Inline, basePath string) string {
 	var builder strings.Builder
 	builder.WriteString(`<div class="inline-formset">`)
 	fmt.Fprintf(&builder, `<h2>%s</h2>`, html.EscapeString(label))
@@ -215,19 +232,28 @@ func renderInlineFormSet(formset *forms.FormSet, r *web.Request, prefix, label s
 		if id == "" {
 			return ""
 		}
-		return `<input type="hidden" name="` + html.EscapeString(prefix+"-"+strconv.Itoa(index)+"-id") +
+		hidden := `<input type="hidden" name="` + html.EscapeString(prefix+"-"+strconv.Itoa(index)+"-id") +
 			`" value="` + html.EscapeString(id) + `">`
+		if inline.ShowChangeLink && inline.schema.Table != "" {
+			hidden += fmt.Sprintf(`<a class="button secondary" href="%s%s/%s/%s/change/">%s</a>`,
+				html.EscapeString(basePath), html.EscapeString(inline.schema.AppLabel),
+				strings.ToLower(inline.schema.Name), html.EscapeString(id), html.EscapeString(inline.Label))
+		}
+		return hidden
 	}))
 	builder.WriteString(`</div>`)
 	return builder.String()
 }
 
-func saveInlineFormSet[T any](ctx context.Context, r *web.Request, parentID int64, prefix, parentField, pkName string, fields []string) error {
+func saveInlineFormSet[T any](ctx context.Context, r *web.Request, parentID int64, prefix, parentField, pkName string, fields []string, inline Inline) error {
 	formset, err := forms.NewModelFormSet[T](prefix, 0, fields...)
 	if err != nil {
 		return err
 	}
-	formset.SetCanDelete(true)
+	formset.SetCanDelete(inline.CanDelete)
+	if inline.MinNum > 0 || inline.MaxNum > 0 {
+		formset.SetLimits(inline.MinNum, inline.MaxNum)
+	}
 	if err := formset.BindRequest(r.Request); err != nil {
 		return err
 	}

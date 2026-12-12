@@ -155,7 +155,20 @@ type Inline struct {
 
 	editable bool
 	prefix   string
-	extra    int
+	// Extra is the number of blank rows rendered for a new inline. Zero
+	// selects one.
+	Extra int
+	// MinNum and MaxNum bound the number of inline forms.
+	MinNum int
+	MaxNum int
+	// CanDelete enables the per-row delete checkbox.
+	CanDelete bool
+	// ShowChangeLink links each saved row to its own admin change page.
+	ShowChangeLink bool
+	// BasePath is the admin mount prefix used by change links. It is filled
+	// automatically when the inline is registered.
+	BasePath string
+	bind     func(*Inline)
 	enctype  string
 	render   func(r *web.Request, parentID int64) (string, error)
 	save     func(ctx context.Context, r *web.Request, parentID int64) error
@@ -883,6 +896,12 @@ func RegisterOn[T any](site *AdminSite, options Options) error {
 		Permission:           "delete_" + strings.ToLower(schema.Name),
 		Run:                  admin.deleteIDs,
 	}}, options.Actions...)
+	for i := range admin.Options.Inlines {
+		if admin.Options.Inlines[i].bind != nil {
+			admin.Options.Inlines[i].bind(&admin.Options.Inlines[i])
+		}
+		admin.Options.Inlines[i].BasePath = site.Prefix()
+	}
 	site.store(key, admin)
 	return nil
 }
