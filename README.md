@@ -47,6 +47,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] HTTP test client with cookies, redirects, CSRF and session login
 - [x] System checks for settings, models, fields and admin registrations, plus `check --deploy` security checks
 - [x] `testserver`, `sqlsequencereset` and `remove_stale_contenttypes`
+- [x] Admin accessibility structure: skip link, landmarks, ARIA labels and tests
 - [x] Static file finders and `collectstatic` with first-finder collision handling
 - [x] JSON `dumpdata`/`loaddata` with filters, natural keys, relations, M2M, sequence resets and transactions
 - [x] `AlterPrimaryKey` migrations and SQLite NULL/DEFAULT/UNIQUE preservation on rewrites

@@ -76,7 +76,8 @@ width:100%;max-width:32rem;padding:.45rem;box-sizing:border-box}form.inline{disp
 .inline-formset{border-top:1px solid var(--admin-border);margin-top:1.5rem;padding-top:1rem}
 .inline-tabular table,.inline-stacked .formset{width:100%}.inline-stacked .form-row{margin:.5rem 0}
 .filter-horizontal,.filter-vertical{min-height:8rem}.radio{display:flex;gap:1rem;flex-wrap:wrap}
-.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{position:absolute;left:-999px;top:.5rem;background:var(--admin-accent);color:#fff;padding:.5rem 1rem;z-index:10}
+.skip-link:focus{left:.5rem}.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media (max-width:640px){main{margin:1rem auto}h1{font-size:1.3rem}th,td{padding:.4rem}.button{padding:.5rem .7rem}}`
 
 func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body string) {
@@ -94,12 +95,13 @@ func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body st
 <title>%s | %s</title><style>%s%s</style></head><body>
 <header><div><a href="%s"><strong>%s</strong></a></div>
 <div><a href="%shistory/">%s</a> %s <form class="inline" method="post" action="%slogout/">%s<button class="button secondary" type="submit">%s</button></form></div></header>
-<main><h1>%s</h1>%s%s</main>%s</body></html>`,
+<a class="skip-link" href="#main">%s</a><main id="main" tabindex="-1"><h1>%s</h1>%s%s</main>%s</body></html>`,
 		html.EscapeString(title), html.EscapeString(siteTitle), layoutCSS, site.CSS,
 		html.EscapeString(site.Prefix()), html.EscapeString(header),
 		html.EscapeString(site.Prefix()), html.EscapeString(site.Text(r.Context(), "History")),
 		html.EscapeString(user.Username), html.EscapeString(site.Prefix()),
-		csrfField(r), html.EscapeString(site.Text(r.Context(), "Log out")), html.EscapeString(title), renderMessages(r), body, site.JS)
+		csrfField(r), html.EscapeString(site.Text(r.Context(), "Log out")),
+		html.EscapeString(site.Text(r.Context(), "Skip to content")), html.EscapeString(title), renderMessages(r), body, site.JS)
 }
 
 func renderMessages(r *web.Request) string {
