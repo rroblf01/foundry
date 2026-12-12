@@ -188,10 +188,11 @@ views, static server, sessions, CSRF, test client, and a production `serve`
 command with TLS 1.2+, graceful shutdown, configurable timeouts and static-file
 mounting.
 
-Missing/divergent: SQLite `WITHOUT ROWID`, FTS, window functions and full
-constraint preservation for external schemas with non-rowid primary keys;
-PostgreSQL `COPY`, prepared-statement cache controls and full type coverage;
-database-engine-specific SQL extensions beyond the portable expression API.
+Missing/divergent: SQLite `WITHOUT ROWID` secondary-index maintenance, FTS,
+window functions and full constraint preservation for external schemas with
+non-rowid primary keys; PostgreSQL prepared-statement cache controls and full
+type coverage; database-engine-specific SQL extensions beyond the portable
+expression API.
 
 Scope note: ASGI is a Python-specific asynchronous server contract. Foundry
 targets Go's `net/http`, so ASGI parity is intentionally out of scope.
@@ -221,6 +222,9 @@ runtime.
 
 ## Recently closed gaps
 
+- PostgreSQL adds `COPY ... FROM STDIN`/`TO STDOUT` with transaction support.
+- SQLite reads and rewrites `WITHOUT ROWID` primary tables, including
+  crash-safe root updates; secondary indexes on such tables remain unsupported.
 - ORM supports `FILTER (WHERE ...)` on window aggregates and the ordered-set
   `MODE` aggregate, with SQLite/PostgreSQL tests.
 - Phase 5 portable scope is complete: advanced SQL/window/date expressions,
