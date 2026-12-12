@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `makemigrations --run-python` stubs and reject partially applied
+  squashed migrations instead of rerunning their operations.
 - Add migration conflict detection for multiple unreconciled leaves and formal
   closure of FTS as out of scope for the core SQLite B-tree engine.
 - Complete SQLite `AlterField` metadata updates for type, nullability and

@@ -7,7 +7,7 @@
 
 Foundry is a Django-inspired web framework for Go. It aims to be a faithful
 port of Django's workflow: declarative models, a batteries-included ORM, an
-automatic admin, migrations with dependency ordering, atomic controls, conflict detection and complete AlterField metadata, template inheritance, middleware, forms,
+automatic admin, migrations with dependency ordering, atomic controls, conflict detection, RunPython stubs and complete AlterField metadata, template inheritance, middleware, forms,
 authentication and an interactive shell.
 
 It is written **using only the Go standard library**. PostgreSQL and SQLite

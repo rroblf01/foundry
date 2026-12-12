@@ -82,8 +82,7 @@ Implemented: `CreateModel`, `DeleteModel`, `AddField`, `RemoveField`,
 autodetection, code generation, recorder, `makemigrations`, `migrate`,
 `showmigrations`, `sqlmigrate`, PostgreSQL/SQLite execution.
 
-Missing/divergent: `RunPython` is code-only (not generated into migration
-files); squash replacement handling is basic for partially applied schemas.
+Missing/divergent: none recorded for the current migration scope.
 
 ## Admin
 
@@ -317,6 +316,8 @@ runtime.
   column metadata.
 - Migration conflict detection rejects multiple unreconciled leaf migrations
   and accepts explicit merge migrations.
+- `makemigrations --run-python` generates editable RunPython stubs and
+  partially applied squashed migrations are rejected instead of rerun.
 - SQLite FTS is formally closed as out of scope: it is a virtual-table module,
   not part of the core B-tree engine.
 - `makemigrations --empty`, `--merge` and `--squash` are implemented;
