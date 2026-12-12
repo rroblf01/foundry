@@ -111,6 +111,10 @@
   prepopulated sources and empty targets.
 - Reject partial polygon-hole intersections explicitly while returning empty
   for geometries fully inside holes.
+- Add admin checks `E207`/`E208` for unknown nested search fields and
+  prepopulated relation sources.
+- Extend polygon union to simple non-convex polygons with two boundary
+  intersections.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

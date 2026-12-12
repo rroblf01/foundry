@@ -90,7 +90,7 @@ func (g Geometry) Union(other Geometry) (Geometry, error) {
 	}
 	if g.Intersects(other) {
 		if g.Kind == "Polygon" && other.Kind == "Polygon" {
-			if merged, ok := unionConvexPolygons(g, other); ok {
+			if merged, ok := unionPolygons(g, other); ok {
 				return merged, nil
 			}
 		}
@@ -238,7 +238,7 @@ func segmentLineIntersection(a, b, c, d Point) (Point, bool) {
 	return Point{X: a.X + t*(b.X-a.X), Y: a.Y + t*(b.Y-a.Y)}, true
 }
 
-func unionConvexPolygons(first, second Geometry) (Geometry, bool) {
+func unionPolygons(first, second Geometry) (Geometry, bool) {
 	if len(first.Points) == 0 || len(second.Points) == 0 {
 		return Geometry{}, false
 	}

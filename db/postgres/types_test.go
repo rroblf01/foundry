@@ -537,3 +537,17 @@ func TestGeometryTransformAndBooleanOps(t *testing.T) {
 		t.Fatalf("disjoint intersection = %+v, %v", empty, err)
 	}
 }
+
+func TestGeometryNonConvexUnion(t *testing.T) {
+	shape := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: 0, Y: 0}, {X: 0, Y: 3}, {X: 1, Y: 3}, {X: 1, Y: 1},
+		{X: 3, Y: 1}, {X: 3, Y: 0}, {X: 0, Y: 0},
+	}}}
+	square := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: 2, Y: 0.5}, {X: 2, Y: 2.5}, {X: 4, Y: 2.5}, {X: 4, Y: 0.5}, {X: 2, Y: 0.5},
+	}}}
+	union, err := shape.Union(square)
+	if err != nil || union.Kind != "Polygon" || math.Abs(union.Area()-8.5) > 1e-9 {
+		t.Fatalf("non-convex union = %+v, %v", union, err)
+	}
+}

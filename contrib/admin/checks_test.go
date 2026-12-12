@@ -132,19 +132,20 @@ func TestAdminRelationSearchFieldCheck(t *testing.T) {
 		Key:    key,
 		Schema: schema,
 		Options: Options{
-			ListDisplay:  []string{"Body"},
-			SearchFields: []string{"Item"},
+			ListDisplay:        []string{"Body"},
+			SearchFields:       []string{"Item", "Item__Missing"},
+			PrepopulatedFields: map[string][]string{"Body": {"Item"}},
 		},
 	})
 	defer DefaultSite.remove(key)
 	results := runAdminChecks(context.Background(), nil)
-	found := false
+	ids := make(map[string]bool)
 	for _, result := range results {
-		if result.ID == "admin.E204" {
-			found = true
-		}
+		ids[result.ID] = true
 	}
-	if !found {
-		t.Fatalf("missing admin.E204 in %v", results)
+	for _, want := range []string{"admin.E204", "admin.E207", "admin.E208"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
 	}
 }

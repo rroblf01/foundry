@@ -81,6 +81,16 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s searches relation %q without a nested field.",
 						registered.Name, name)})
 			}
+			if parts := strings.SplitN(name, "__", 2); len(parts) == 2 {
+				if field, ok := relations[parts[0]]; ok && field.TargetTable != "" {
+					target, found := models[field.TargetTable]
+					if !found || !schemaFieldExists(target, parts[1]) {
+						out = append(out, checks.Check{ID: "admin.E207", Level: checks.Error,
+							Message: fmt.Sprintf("Admin %s searches unknown nested field %q.",
+								registered.Name, name)})
+					}
+				}
+			}
 			trimmed := strings.TrimSpace(token)
 			if strings.TrimSpace(searchFieldName(token)) == "" {
 				out = append(out, checks.Check{ID: "admin.E178", Level: checks.Error,
@@ -264,6 +274,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			}
 			seenSources := make(map[string]bool, len(sources))
 			for _, source := range sources {
+				if field, ok := relations[source]; ok && field.TargetTable != "" {
+					out = append(out, checks.Check{ID: "admin.E208", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s prepopulates %q from relation %q.",
+							registered.Name, target, source)})
+				}
 				if seenSources[source] {
 					out = append(out, checks.Check{ID: "admin.E198", Level: checks.Error,
 						Message: fmt.Sprintf("Admin %s prepopulates %q from repeated source %q.",
@@ -543,4 +558,13 @@ func validPermissionCodename(value string) bool {
 		return false
 	}
 	return true
+}
+
+func schemaFieldExists(schema orm.SchemaModel, name string) bool {
+	for _, field := range schema.Fields {
+		if field.Name == name {
+			return true
+		}
+	}
+	return false
 }
