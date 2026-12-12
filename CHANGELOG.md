@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Add PostgreSQL `COPY FROM STDIN`/`COPY TO STDOUT` with transaction support.
+- Add a per-connection PostgreSQL prepared-statement cache.
 - Add SQLite `WITHOUT ROWID` primary-table reads/rewrites and secondary-index
   maintenance.
 - Add portable math SQL functions and runtime CLDR locale registration,

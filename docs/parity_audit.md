@@ -221,7 +221,8 @@ runtime.
 
 ## Recently closed gaps
 
-- PostgreSQL adds `COPY ... FROM STDIN`/`TO STDOUT` with transaction support.
+- PostgreSQL adds `COPY ... FROM STDIN`/`TO STDOUT` with transaction support
+  and a per-connection prepared-statement cache.
 - SQLite reads and rewrites `WITHOUT ROWID` primary tables, including
   crash-safe root updates and secondary-index maintenance.
 - ORM supports `FILTER (WHERE ...)` on window aggregates and the ordered-set
