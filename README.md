@@ -42,7 +42,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Security middleware: HSTS, SSL redirect, nosniff, frame/referrer/CSP headers
 - [x] Request IDs, structured access logging, metrics with Prometheus exposition, tracing and panic-recovery middleware
 - [x] JSON health endpoint with optional dependency check
-- [x] i18n: auto-loaded PO/MO catalogs, CLDR plural categories, 108-locale format data plus runtime locale registration, template trans tags/filters, locale middleware, translation helpers, makemessages and compilemessages
+- [x] i18n: auto-loaded PO/MO catalogs, CLDR plural categories, 112-locale format data plus runtime locale registration, template trans tags/filters, locale middleware, translation helpers, makemessages and compilemessages
 - [x] Localized date/time/number formats and `USE_TZ` timezone helpers
 - [x] HTTP test client with cookies, redirects, CSRF and session login
 - [x] System checks for settings, models, fields and admin registrations, plus `check --deploy` security checks

@@ -116,6 +116,8 @@
   unconfirmed deletes and TextField filters.
 - Extend polygon union to simple non-convex polygons with two boundary
   intersections, and clip polygon holes exactly during intersection.
+- Add admin checks `E213`-`E216` for readonly/widget conflicts and four more
+  CLDR locales (112 total).
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

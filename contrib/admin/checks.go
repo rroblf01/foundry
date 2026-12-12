@@ -165,6 +165,14 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			"RadioFields", "filter widgets", "admin.E187")
 		overlap(registered.Options.AutocompleteFields, append(append([]string(nil), registered.Options.FilterHorizontal...), registered.Options.FilterVertical...),
 			"AutocompleteFields", "filter widgets", "admin.E189")
+		overlap(registered.Options.RadioFields, registered.Options.ReadOnlyFields,
+			"RadioFields", "ReadOnlyFields", "admin.E213")
+		overlap(append(append([]string(nil), registered.Options.FilterHorizontal...), registered.Options.FilterVertical...), registered.Options.ReadOnlyFields,
+			"filter widgets", "ReadOnlyFields", "admin.E214")
+		overlap(registered.Options.RawIdFields, registered.Options.ReadOnlyFields,
+			"RawIdFields", "ReadOnlyFields", "admin.E215")
+		overlap(registered.Options.AutocompleteFields, registered.Options.ReadOnlyFields,
+			"AutocompleteFields", "ReadOnlyFields", "admin.E216")
 		for _, name := range registered.Options.ListSelectRelated {
 			if field, ok := relations[name]; ok && field.TargetTable == "" {
 				out = append(out, checks.Check{ID: "admin.E125", Level: checks.Error,
