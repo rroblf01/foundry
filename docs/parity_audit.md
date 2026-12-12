@@ -4,8 +4,10 @@ Audit date: 2026-12-10. Method: package and public-API review, management
 command inventory, migration-operation inventory and the test suite
 (`go test ./...`, PostgreSQL integration with `TEST_DATABASE_URL`).
 
-Status: **partial**. Django core is not claimed complete. The matrix below
-records what exists and every known missing or divergent area.
+Status: **partial for engine-specific features**. The documented portable
+Phase 5 scope (advanced SQL/window/date expressions, CLDR metadata, streaming
+middleware and production serving) is complete; remaining gaps are the
+SQLite/PostgreSQL/migration-specific items listed below.
 
 ## Models and fields
 
@@ -42,7 +44,9 @@ LOCKED), `Defer`, `Dates`, `Datetimes`, `Subquery`/`OuterRef`, `Case`/`When`,
 `LTRIM`/`RTRIM`, `REPLACE`, `CONCAT`, `ROUND`, `CEIL`/`FLOOR`, `POWER`, `MOD`,
 `NULLIF`, `GREATEST`/`LEAST`, `INITCAP`, `REVERSE`, `LPAD`/`RPAD`, `LEFT`/
 `RIGHT`, `REPEAT`, `STRPOS`, `ASCII`, `CHR`, `CONCAT_WS`, `SPLIT_PART`,
-`TRANSLATE`, `MD5`, `DATE_PART`, `DATE_TRUNC`), window
+`TRANSLATE`, `MD5`, `DATE_PART`, `DATE_TRUNC`, `SIGN`, `SQRT`, `CBRT`, `EXP`,
+`LN`, `LOG`, `LOG10`, `SIN`, `COS`, `TAN`, `ASIN`, `ACOS`, `ATAN`, `ATAN2`,
+`RADIANS`, `DEGREES`, `PI`, numeric `TRUNC`), window
 functions (`ROW_NUMBER`, `RANK`, `DENSE_RANK`, `NTILE`, `LAG`/`LEAD`,
 `FIRST_VALUE`, `LAST_VALUE`, `NTH_VALUE`, `CUME_DIST`, `PERCENT_RANK`,
 `LAG`/`LEAD` defaults, statistical aggregates (`STDDEV`, `STDDEV_POP`,
@@ -63,8 +67,9 @@ related traversal.
 
 Missing/divergent: `InBulk` itself remains int64-only (use `InBulkKeys` for
 composite keys); reverse managers are helper functions rather than generated
-methods; database-level unique constraints are still ORM-enforced on SQLite;
-expression/update coverage is narrower than Django.
+methods; database-level unique constraints are still ORM-enforced on SQLite.
+Provider-specific SQL functions outside the portable set are intentionally not
+exposed.
 
 ## Migrations
 
@@ -210,14 +215,17 @@ middleware for SSE/`text/event-stream`, protocol upgrades and
 `web.WithStreaming`, preserving `http.Flusher`, `http.Hijacker`, `http.Pusher`
 and `io.ReaderFrom` with session/cache bypass.
 
-Missing/divergent: format data for additional CLDR locales beyond the current
-101-locale built-in set; unsupported locales fall back to their base language or
-English.
+Missing/divergent: none recorded for the current i18n scope. The built-in data
+covers 101 locales and `formats.RegisterLocale` accepts additional CLDR data at
+runtime.
 
 ## Recently closed gaps
 
 - ORM supports `FILTER (WHERE ...)` on window aggregates and the ordered-set
   `MODE` aggregate, with SQLite/PostgreSQL tests.
+- Phase 5 portable scope is complete: advanced SQL/window/date expressions,
+  CLDR metadata with runtime locale registration, streaming middleware and the
+  production TLS/static server are implemented and tested.
 - ORM aggregates support `FILTER (WHERE ...)` through `Agg.Where`, with
   SQLite/PostgreSQL tests.
 - ORM adds `GROUPING SETS`, `ROLLUP` and `CUBE` grouping through

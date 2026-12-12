@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add portable math SQL functions and runtime CLDR locale registration,
+  completing the documented Phase 5 portable scope.
 - Add `FILTER (WHERE ...)` support on window aggregates and the ordered-set
   `MODE` aggregate with SQLite/PostgreSQL tests.
 - Add aggregate `FILTER (WHERE ...)` support through `Agg.Where`, with
