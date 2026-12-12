@@ -30,6 +30,19 @@ jobs:
       - name: Benchmarks smoke test
         run: go test ./benchmarks -bench . -benchtime=1x
 
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          check-latest: true
+      - name: Fuzz SQLite parser
+        run: go test ./db/sqlite -run '^$' -fuzz FuzzParseSQL -fuzztime=10s
+      - name: Fuzz SQLite records
+        run: go test ./db/sqlite -run '^$' -fuzz FuzzDecodeRecord -fuzztime=10s
+
   postgres:
     runs-on: ubuntu-latest
     services:
