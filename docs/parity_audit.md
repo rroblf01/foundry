@@ -191,7 +191,7 @@ mounting.
 Missing/divergent: SQLite `WITHOUT ROWID`, FTS, window functions and full
 constraint preservation for external schemas with non-rowid primary keys;
 PostgreSQL `COPY`, prepared-statement cache controls and full type coverage;
-some SQL functions/window/date operations.
+database-engine-specific SQL extensions beyond the portable expression API.
 
 Scope note: ASGI is a Python-specific asynchronous server contract. Foundry
 targets Go's `net/http`, so ASGI parity is intentionally out of scope.
