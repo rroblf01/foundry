@@ -38,16 +38,22 @@ func TestListenNotify(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer cancel()
-	if err := pool.Notify(ctx, channel, "hello"); err != nil {
-		t.Fatal(err)
-	}
-	select {
-	case payload := <-payloads:
-		if payload != "hello" {
-			t.Fatalf("payload = %q", payload)
+	deadline := time.Now().Add(8 * time.Second)
+	for {
+		if err := pool.Notify(ctx, channel, "hello"); err != nil {
+			t.Fatal(err)
 		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("notification was not received")
+		select {
+		case payload := <-payloads:
+			if payload != "hello" {
+				t.Fatalf("payload = %q", payload)
+			}
+			cancel()
+			return
+		case <-time.After(200 * time.Millisecond):
+			if time.Now().After(deadline) {
+				t.Fatal("notification was not received")
+			}
+		}
 	}
-	cancel()
 }

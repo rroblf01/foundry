@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -17,6 +21,7 @@ jobs:
         with:
           go-version: "1.27.x"
           check-latest: true
+          cache: false
       - name: Verify module has no dependencies
         run: go mod tidy -diff
       - name: Build
@@ -24,11 +29,15 @@ jobs:
       - name: Vet
         run: go vet ./...
       - name: Test
-        run: go test -race ./...
+        env:
+          TZ: UTC
+        run: go test -race -count=1 ./...
       - name: Coverage
-        run: go test -cover ./... > /tmp/coverage.txt && tail -20 /tmp/coverage.txt
+        env:
+          TZ: UTC
+        run: go test -cover -count=1 ./... > /tmp/coverage.txt && tail -20 /tmp/coverage.txt
       - name: Benchmarks smoke test
-        run: go test ./benchmarks ./contrib/admin -bench . -benchtime=1x
+        run: go test ./benchmarks ./contrib/admin -bench . -benchtime=1x -count=1
 
   fuzz:
     runs-on: ubuntu-latest
@@ -38,6 +47,7 @@ jobs:
         with:
           go-version: "1.27.x"
           check-latest: true
+          cache: false
       - name: Fuzz SQLite parser
         run: go test ./db/sqlite -run '^$' -fuzz FuzzParseSQL -fuzztime=10s
       - name: Fuzz SQLite records
@@ -55,7 +65,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U foundry"
+          --health-cmd "pg_isready -U foundry -d foundry"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -65,10 +75,21 @@ jobs:
         with:
           go-version: "1.27.x"
           check-latest: true
+          cache: false
       - name: PostgreSQL integration suite
         env:
           TEST_DATABASE_URL: postgres://foundry:foundry@127.0.0.1:5432/foundry?sslmode=disable
+          TZ: UTC
         run: |
-          go test ./orm ./migrations ./forms ./contrib/admin ./fixtures ./sessions \
+          set -o pipefail
+          go test -count=1 -p 1 \
+            ./orm ./migrations ./forms ./contrib/admin ./fixtures ./sessions \
             ./cache ./testcase ./contrib/auth ./db/postgres ./db/sqlite \
-            ./internal/query ./i18n
+            ./internal/query ./i18n 2>&1 | tee /tmp/postgres-tests.log
+      - name: Upload PostgreSQL test log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postgres-test-log
+          path: /tmp/postgres-tests.log
+          if-no-files-found: ignore
