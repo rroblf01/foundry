@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add cache-store session invalidation through a generation counter.
+- Verify SQLite unique and unique_together constraints are enforced by real
+  indexes for migration-created tables.
 - Add `migrate --plan/--unapply`, `showmigrations --plan` and
   `makemigrations --check`; unapply reverses schema and data operations using
   state snapshots.

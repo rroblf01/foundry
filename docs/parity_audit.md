@@ -348,6 +348,9 @@ runtime.
 - The CLI adds deploy checks, `sqlsequencereset`, `remove_stale_contenttypes`
   and `testserver`.
 - ORM adds `InBulkBy` for any comparable single-column primary key.
+- SQLite enforces `unique` and `unique_together` through real indexes for
+  migration-created tables, covered by raw-insert tests.
+- Cache-backed sessions support bulk invalidation through a generation counter.
 - `makemigrations --empty`, `--merge` and `--squash` are implemented;
   squashed migrations use `RegisterReplacing` and hide replaced migrations.
 - `ModelChoiceField`/`ModelMultipleChoiceField` are implemented, including

@@ -40,13 +40,13 @@ func TestCacheStoreCorruptAndExpired(t *testing.T) {
 	ctx := context.Background()
 	backend := cache.NewLocMemCache("")
 	store := NewCacheStore(backend)
-	if err := backend.Set(ctx, store.sessionKey("bad"), "not json", -1); err != nil {
+	if err := backend.Set(ctx, store.sessionKey(ctx, "bad"), "not json", -1); err != nil {
 		t.Fatal(err)
 	}
 	if values, found, err := store.Load(ctx, "bad"); err != nil || found || len(values) != 0 {
 		t.Fatalf("corrupt = %v, %v, %v", values, found, err)
 	}
-	if backend.Has(ctx, store.sessionKey("bad")) {
+	if backend.Has(ctx, store.sessionKey(ctx, "bad")) {
 		t.Fatal("corrupt entry was not removed")
 	}
 
@@ -116,5 +116,35 @@ func TestCacheStoreManager(t *testing.T) {
 	}
 	if after := serve(handler, http.MethodGet, "/get", cookie); after.Body.String() != "none" {
 		t.Fatalf("after delete = %q", after.Body.String())
+	}
+}
+
+func TestCacheStoreInvalidateAll(t *testing.T) {
+	ctx := context.Background()
+	backend := cache.NewLocMemCache("")
+	store := NewCacheStore(backend)
+	if err := store.Save(ctx, "session-1", map[string]any{"user": "alice"}); err != nil {
+		t.Fatal(err)
+	}
+	if values, found, err := store.Load(ctx, "session-1"); err != nil || !found || values["user"] != "alice" {
+		t.Fatalf("before invalidation = %v, %v, %v", values, found, err)
+	}
+	if err := store.InvalidateAll(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, found, err := store.Load(ctx, "session-1"); err != nil || found {
+		t.Fatalf("after invalidation = %v, %v", found, err)
+	}
+	if err := store.Save(ctx, "session-2", map[string]any{"user": "bob"}); err != nil {
+		t.Fatal(err)
+	}
+	if values, found, err := store.Load(ctx, "session-2"); err != nil || !found || values["user"] != "bob" {
+		t.Fatalf("new session = %v, %v, %v", values, found, err)
+	}
+	if err := store.InvalidateAll(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, found, err := store.Load(ctx, "session-2"); err != nil || found {
+		t.Fatalf("second invalidation = %v, %v", found, err)
 	}
 }

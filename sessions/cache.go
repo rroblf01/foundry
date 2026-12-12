@@ -30,18 +30,19 @@ func (s *CacheStore) Load(ctx context.Context, key string) (map[string]any, bool
 	if s.Cache == nil {
 		return nil, false, fmt.Errorf("sessions: cache backend is required")
 	}
-	value, ok := s.Cache.Get(ctx, s.sessionKey(key))
+	sessionKey := s.sessionKey(ctx, key)
+	value, ok := s.Cache.Get(ctx, sessionKey)
 	if !ok {
 		return nil, false, nil
 	}
 	encoded, ok := value.(string)
 	if !ok {
-		_ = s.Cache.Delete(ctx, s.sessionKey(key))
+		_ = s.Cache.Delete(ctx, sessionKey)
 		return nil, false, nil
 	}
 	var values map[string]any
 	if err := json.Unmarshal([]byte(encoded), &values); err != nil {
-		_ = s.Cache.Delete(ctx, s.sessionKey(key))
+		_ = s.Cache.Delete(ctx, sessionKey)
 		return nil, false, nil
 	}
 	if values == nil {
@@ -59,7 +60,7 @@ func (s *CacheStore) Save(ctx context.Context, key string, values map[string]any
 	if err != nil {
 		return err
 	}
-	return s.Cache.Set(ctx, s.sessionKey(key), string(encoded), s.timeout())
+	return s.Cache.Set(ctx, s.sessionKey(ctx, key), string(encoded), s.timeout())
 }
 
 // Delete implements Store.
@@ -67,7 +68,18 @@ func (s *CacheStore) Delete(ctx context.Context, key string) error {
 	if s.Cache == nil {
 		return fmt.Errorf("sessions: cache backend is required")
 	}
-	return s.Cache.Delete(ctx, s.sessionKey(key))
+	return s.Cache.Delete(ctx, s.sessionKey(ctx, key))
+}
+
+// InvalidateAll makes every existing cache-only session unreachable. Existing
+// entries expire on their own; a generation counter avoids scanning the
+// backend.
+func (s *CacheStore) InvalidateAll(ctx context.Context) error {
+	if s.Cache == nil {
+		return fmt.Errorf("sessions: cache backend is required")
+	}
+	_, err := s.Cache.Incr(ctx, s.generationKey(), 1)
+	return err
 }
 
 func (s *CacheStore) timeout() time.Duration {
@@ -77,10 +89,24 @@ func (s *CacheStore) timeout() time.Duration {
 	return 30 * 24 * time.Hour
 }
 
-func (s *CacheStore) sessionKey(key string) string {
+func (s *CacheStore) generationKey() string {
+	return s.prefix() + ":generation"
+}
+
+func (s *CacheStore) prefix() string {
 	prefix := strings.TrimSpace(s.Prefix)
 	if prefix == "" {
 		prefix = "session"
 	}
-	return prefix + ":" + key
+	return prefix
+}
+
+func (s *CacheStore) sessionKey(ctx context.Context, key string) string {
+	generation := int64(0)
+	if value, ok := s.Cache.Get(ctx, s.generationKey()); ok {
+		if number, ok := value.(int64); ok {
+			generation = number
+		}
+	}
+	return s.prefix() + ":" + fmt.Sprint(generation) + ":" + key
 }
