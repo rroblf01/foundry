@@ -371,7 +371,8 @@ runtime.
 - SQLite enforces `unique` and `unique_together` through real indexes for
   migration-created tables, covered by raw-insert tests.
 - SQLite accepts raw `CREATE TABLE ... WITHOUT ROWID`, supports
-  `ON DELETE SET DEFAULT` and `ON UPDATE` foreign-key actions, replays/checkpoints valid WAL files on open and
+  `ON DELETE SET DEFAULT` and `ON UPDATE` foreign-key actions (including
+  self-referential cascades), replays/checkpoints valid WAL files on open and
   reads/writes UTF-16LE/UTF-16BE databases, and serializes writers with
   POSIX advisory file locks.
 - Admin supports `ViewOnSite`, response hooks, custom change messages and

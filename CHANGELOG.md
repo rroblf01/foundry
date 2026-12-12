@@ -67,6 +67,8 @@
 - Support SQLite `ON UPDATE` foreign-key actions (`CASCADE`, `SET NULL`,
   `SET DEFAULT`, `RESTRICT`) and preserve them across table rewrites.
 - Add typed PostGIS `Geometry` EWKB/SRID values alongside the text fallback.
+- Support self-referential SQLite `ON UPDATE` actions by applying cascades to
+  the in-memory row set before rewriting the table.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

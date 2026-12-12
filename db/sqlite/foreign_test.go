@@ -259,23 +259,81 @@ func TestForeignKeyUpdateActions(t *testing.T) {
 	}
 }
 
-func TestForeignKeyUpdateSelfReferenceUnsupported(t *testing.T) {
-	db, err := Open(filepath.Join(t.TempDir(), "self_update.db"))
+func TestForeignKeyUpdateSelfReferenceActions(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "self_update.db")
+	db, err := Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer db.Close()
 	ctx := context.Background()
-	if _, err := db.Exec(ctx, `CREATE TABLE nodes (
-		id TEXT PRIMARY KEY,
-		parent_id TEXT REFERENCES nodes (id) ON UPDATE CASCADE
-	) WITHOUT ROWID`); err != nil {
+	for _, statement := range []string{
+		`CREATE TABLE nodes_cascade (id TEXT PRIMARY KEY, parent_id TEXT REFERENCES nodes_cascade (id) ON UPDATE CASCADE) WITHOUT ROWID`,
+		`CREATE TABLE nodes_null (id TEXT PRIMARY KEY, parent_id TEXT REFERENCES nodes_null (id) ON UPDATE SET NULL) WITHOUT ROWID`,
+		`CREATE TABLE nodes_default (id TEXT PRIMARY KEY, parent_id TEXT DEFAULT 'root' REFERENCES nodes_default (id) ON UPDATE SET DEFAULT) WITHOUT ROWID`,
+		`CREATE TABLE nodes_restrict (id TEXT PRIMARY KEY, parent_id TEXT REFERENCES nodes_restrict (id) ON UPDATE RESTRICT) WITHOUT ROWID`,
+	} {
+		if _, err := db.Exec(ctx, statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO nodes_cascade (id, parent_id) VALUES ('a', NULL), ('b', 'a')`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(ctx, `INSERT INTO nodes (id, parent_id) VALUES ('a', NULL), ('b', 'a')`); err != nil {
+	if _, err := db.Exec(ctx, `UPDATE nodes_cascade SET id = 'a2' WHERE id = 'a'`); err != nil {
+		t.Fatalf("cascade: %v", err)
+	}
+	cascade, err := db.loadRawRows("nodes_cascade")
+	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(ctx, `UPDATE nodes SET id = 'a2' WHERE id = 'a'`); !errors.Is(err, ErrNotSupported) {
-		t.Fatalf("self-referential update error = %v", err)
+	if len(cascade) != 2 || fmt.Sprint(cascade[0].values[0]) != "a2" || fmt.Sprint(cascade[1].values[1]) != "a2" {
+		t.Fatalf("cascade rows = %+v", cascade)
+	}
+
+	if _, err := db.Exec(ctx, `INSERT INTO nodes_null (id, parent_id) VALUES ('a', NULL), ('b', 'a')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `UPDATE nodes_null SET id = 'a2' WHERE id = 'a'`); err != nil {
+		t.Fatalf("set null: %v", err)
+	}
+	nullRows, err := db.loadRawRows("nodes_null")
+	if err != nil || len(nullRows) != 2 || nullRows[1].values[1] != nil {
+		t.Fatalf("set null rows = %+v, %v", nullRows, err)
+	}
+
+	if _, err := db.Exec(ctx, `INSERT INTO nodes_default (id, parent_id) VALUES ('root', NULL), ('a', NULL), ('b', 'a')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `UPDATE nodes_default SET id = 'a2' WHERE id = 'a'`); err != nil {
+		t.Fatalf("set default: %v", err)
+	}
+	defaultRows, err := db.loadRawRows("nodes_default")
+	defaultParent := ""
+	if err == nil {
+		for _, row := range defaultRows {
+			if fmt.Sprint(row.values[0]) == "b" {
+				defaultParent = fmt.Sprint(row.values[1])
+			}
+		}
+	}
+	if err != nil || len(defaultRows) != 3 || defaultParent != "root" {
+		t.Fatalf("set default rows = %+v, %v", defaultRows, err)
+	}
+
+	if _, err := db.Exec(ctx, `INSERT INTO nodes_restrict (id, parent_id) VALUES ('a', NULL), ('b', 'a')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `UPDATE nodes_restrict SET id = 'a2' WHERE id = 'a'`); !errors.Is(err, ErrConstraint) {
+		t.Fatalf("restrict error = %v", err)
+	}
+	if rows, err := db.loadRawRows("nodes_restrict"); err != nil || len(rows) != 2 || fmt.Sprint(rows[0].values[0]) != "a" {
+		t.Fatalf("restrict rows = %+v, %v", rows, err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if output := querySQL(t, path, `PRAGMA integrity_check; SELECT count(*) FROM pragma_foreign_key_check`); !strings.Contains(output, "ok\n") || !strings.HasSuffix(strings.TrimSpace(output), "0") {
+		t.Fatalf("oracle = %q", output)
 	}
 }
