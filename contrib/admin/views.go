@@ -291,22 +291,26 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 		Month:     month,
 		Day:       day,
 	}
-	rows, total, err := admin.listRows(r.Context(), listQuery)
+	rows, result, err := admin.listRowsResult(r.Context(), listQuery)
 	if err != nil {
 		web.ServerError(w, r, err)
 		return
 	}
-	if showAll && total > 0 && total <= int64(admin.Options.ListMaxShowAll) && int64(limit) < total {
+	total := result.Total
+	counted := result.Counted
+	more := result.More
+	if counted && showAll && total > 0 && total <= int64(admin.Options.ListMaxShowAll) && int64(limit) < total {
 		limit = int(total)
 		listQuery.Limit = limit
 		listQuery.Offset = 0
-		rows, total, err = admin.listRows(r.Context(), listQuery)
+		rows, result, err = admin.listRowsResult(r.Context(), listQuery)
 		if err != nil {
 			web.ServerError(w, r, err)
 			return
 		}
+		total, counted, more = result.Total, result.Counted, result.More
 	}
-	if showAll && int64(limit) >= total {
+	if showAll && counted && int64(limit) >= total {
 		pageNumber = 1
 	}
 	hierarchy, err := admin.dateHierarchy(r.Context(), listQuery)
@@ -314,9 +318,12 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 		web.ServerError(w, r, err)
 		return
 	}
-	pages := (total + int64(limit) - 1) / int64(limit)
-	if pages < 1 {
-		pages = 1
+	pages := int64(1)
+	if counted {
+		pages = (total + int64(limit) - 1) / int64(limit)
+		if pages < 1 {
+			pages = 1
+		}
 	}
 	relatedLabels, err := admin.relationLabels(r.Context(), rows, display)
 	if err != nil {
@@ -352,7 +359,11 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	}
 	builder.WriteString(`<button class="button" type="submit">Apply</button></form>`)
 
-	fmt.Fprintf(&builder, `<p class="muted">%d object(s)</p>`, total)
+	if counted {
+		fmt.Fprintf(&builder, `<p class="muted">%d object(s)</p>`, total)
+	} else {
+		fmt.Fprintf(&builder, `<p class="muted">%d+ object(s)</p>`, total)
+	}
 	builder.WriteString(`<form method="post">`)
 	builder.WriteString(csrfField(r))
 	showTop := admin.Options.ActionsOnTop
@@ -433,7 +444,7 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	builder.WriteString(`</form>`)
 
 	builder.WriteString(`<div class="pagination">`)
-	showingAll := int64(limit) >= total && total > 0
+	showingAll := counted && int64(limit) >= total && total > 0
 	if showingAll {
 		fmt.Fprintf(&builder, `<span class="muted">Showing all %d object(s)</span>`, total)
 		if total > int64(admin.Options.ListPerPage) {
@@ -443,15 +454,22 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 		if pageNumber > 1 {
 			fmt.Fprintf(&builder, `<a href="%s">Previous</a>`, html.EscapeString(listURL(r, pageNumber-1)))
 		}
-		fmt.Fprintf(&builder, `<span class="muted">Page %d of %d</span>`, pageNumber, pages)
-		if int64(pageNumber) < pages {
-			fmt.Fprintf(&builder, `<a href="%s">Next</a>`, html.EscapeString(listURL(r, pageNumber+1)))
-		}
-		if total > 0 && total <= int64(admin.Options.ListMaxShowAll) && int64(admin.Options.ListPerPage) < total {
-			values := r.URL.Query()
-			values.Set("all", "1")
-			values.Set("p", "1")
-			fmt.Fprintf(&builder, `<a href="%s?%s">Show all</a>`, html.EscapeString(r.URL.Path), values.Encode())
+		if counted {
+			fmt.Fprintf(&builder, `<span class="muted">Page %d of %d</span>`, pageNumber, pages)
+			if int64(pageNumber) < pages {
+				fmt.Fprintf(&builder, `<a href="%s">Next</a>`, html.EscapeString(listURL(r, pageNumber+1)))
+			}
+			if total > 0 && total <= int64(admin.Options.ListMaxShowAll) && int64(admin.Options.ListPerPage) < total {
+				values := r.URL.Query()
+				values.Set("all", "1")
+				values.Set("p", "1")
+				fmt.Fprintf(&builder, `<a href="%s?%s">Show all</a>`, html.EscapeString(r.URL.Path), values.Encode())
+			}
+		} else {
+			fmt.Fprintf(&builder, `<span class="muted">Page %d</span>`, pageNumber)
+			if more {
+				fmt.Fprintf(&builder, `<a href="%s">Next</a>`, html.EscapeString(listURL(r, pageNumber+1)))
+			}
 		}
 	}
 	builder.WriteString(`</div>`)

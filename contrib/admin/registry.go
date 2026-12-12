@@ -48,8 +48,11 @@ type Options struct {
 	// ListMaxShowAll is the largest result set that may be shown on one page
 	// with ?all=1. Zero selects 200.
 	ListMaxShowAll int
-	Actions        []Action
-	Inlines        []Inline
+	// ShowFullResultCount controls whether the changelist runs an exact COUNT.
+	// Nil keeps the default (true); false uses a probe query instead.
+	ShowFullResultCount *bool
+	Actions             []Action
+	Inlines             []Inline
 	// Fieldsets groups the change/add form. When non-empty it replaces the
 	// default single block of form fields.
 	Fieldsets []Fieldset
@@ -360,6 +363,12 @@ func NewForm[T any](include ...string) (Form, error) {
 	return &modelForm[T]{inner: inner}, nil
 }
 
+type listResult struct {
+	Total   int64
+	More    bool
+	Counted bool
+}
+
 type listQuery struct {
 	Search    string
 	Filters   map[string]string
@@ -387,15 +396,16 @@ type ModelAdmin struct {
 	fieldOrder []string
 	exclude    map[string]bool
 
-	listRows      func(ctx context.Context, query listQuery) ([]map[string]any, int64, error)
-	get           func(ctx context.Context, id int64) (any, error)
-	rowValues     func(ctx context.Context, id int64) (map[string]any, error)
-	newModel      func() any
-	newForm       func() (Form, error)
-	newFormFor    func(ctx context.Context, object any) (Form, error)
-	newListForm   func() (Form, error)
-	dateHierarchy func(ctx context.Context, query listQuery) (*DateHierarchy, error)
-	deleteIDs     func(ctx context.Context, ids []int64) error
+	listRows       func(ctx context.Context, query listQuery) ([]map[string]any, int64, error)
+	listRowsResult func(ctx context.Context, query listQuery) ([]map[string]any, listResult, error)
+	get            func(ctx context.Context, id int64) (any, error)
+	rowValues      func(ctx context.Context, id int64) (map[string]any, error)
+	newModel       func() any
+	newForm        func() (Form, error)
+	newFormFor     func(ctx context.Context, object any) (Form, error)
+	newListForm    func() (Form, error)
+	dateHierarchy  func(ctx context.Context, query listQuery) (*DateHierarchy, error)
+	deleteIDs      func(ctx context.Context, ids []int64) error
 }
 
 // Register adds a model to the default admin site. Options names refer to Go
@@ -946,14 +956,18 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 		}
 		return hierarchy, nil
 	}
-	admin.listRows = func(ctx context.Context, query listQuery) ([]map[string]any, int64, error) {
+	admin.listRowsResult = func(ctx context.Context, query listQuery) ([]map[string]any, listResult, error) {
 		base, err := baseQuery(ctx, query)
 		if err != nil {
-			return nil, 0, err
+			return nil, listResult{}, err
 		}
-		total, err := base.Count(ctx)
-		if err != nil {
-			return nil, 0, err
+		showFull := options.ShowFullResultCount == nil || *options.ShowFullResultCount
+		total := int64(0)
+		if showFull {
+			total, err = base.Count(ctx)
+			if err != nil {
+				return nil, listResult{}, err
+			}
 		}
 		order := query.Order
 		if order == "" && len(options.Ordering) > 0 {
@@ -984,9 +998,18 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 		if !hasPK {
 			columns = append(columns, schema.Fields[0].Name)
 		}
-		records, err := base.Limit(int64(query.Limit)).Offset(int64(query.Offset)).Values(ctx, columns...)
+		fetchLimit := query.Limit
+		if !showFull && fetchLimit > 0 {
+			fetchLimit++
+		}
+		records, err := base.Limit(int64(fetchLimit)).Offset(int64(query.Offset)).Values(ctx, columns...)
 		if err != nil {
-			return nil, 0, err
+			return nil, listResult{}, err
+		}
+		more := false
+		if !showFull && fetchLimit > 0 && len(records) > query.Limit {
+			more = true
+			records = records[:query.Limit]
 		}
 		rows := make([]map[string]any, 0, len(records))
 		for _, record := range records {
@@ -997,7 +1020,18 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 			row["__id"] = record[fields[schema.Fields[0].Name].Column]
 			rows = append(rows, row)
 		}
-		return rows, total, nil
+		result := listResult{Total: total, Counted: showFull}
+		if showFull {
+			result.More = int64(query.Offset+len(rows)) < total
+		} else {
+			result.Total = int64(query.Offset + len(rows))
+			result.More = more
+		}
+		return rows, result, nil
+	}
+	admin.listRows = func(ctx context.Context, query listQuery) ([]map[string]any, int64, error) {
+		rows, result, err := admin.listRowsResult(ctx, query)
+		return rows, result.Total, err
 	}
 
 	admin.Options.Actions = append([]Action{{

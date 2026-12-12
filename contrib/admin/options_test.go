@@ -478,3 +478,52 @@ func TestResponseViewOnSiteAndChangeMessageHooks(t *testing.T) {
 		t.Fatalf("change message = %q", entry.ChangeMessage)
 	}
 }
+
+func TestShowFullResultCount(t *testing.T) {
+	_, _, ctx := newAdmin(t)
+	for _, name := range []string{"One", "Two", "Three"} {
+		createItem(t, ctx, name, true)
+	}
+	site := NewSite("Counts")
+	site.BasePath = "/counts/"
+	showFull := false
+	if err := RegisterOn[adminItem](site, Options{
+		VerboseName:         "Items",
+		ListDisplay:         []string{"Name"},
+		ListPerPage:         2,
+		ShowFullResultCount: &showFull,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	connection, err := orm.Connection(ctx, "default")
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, err := sessions.NewDBStore(ctx, connection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	manager := sessions.NewManager(store)
+	router := web.Include("counts/", site.URLs())
+	handler := manager.Middleware(auth.Middleware(router))
+	cookie := loginAt(t, handler, "/counts/login/", "root", "pw")
+	schema, _ := orm.SchemaFor[adminItem]()
+	base := "/counts/" + schema.AppLabel + "/" + strings.ToLower(schema.Name) + "/"
+	first := request(handler, http.MethodGet, base, cookie)
+	if first.Code != http.StatusOK {
+		t.Fatalf("page 1 = %d", first.Code)
+	}
+	body := first.Body.String()
+	if !strings.Contains(body, "2+ object(s)") || !strings.Contains(body, "Page 1") ||
+		strings.Contains(body, "Page 1 of") || !strings.Contains(body, "Next") {
+		t.Fatalf("page 1 body = %s", body)
+	}
+	second := request(handler, http.MethodGet, base+"?p=2", cookie)
+	if second.Code != http.StatusOK {
+		t.Fatalf("page 2 = %d", second.Code)
+	}
+	body = second.Body.String()
+	if !strings.Contains(body, "3+ object(s)") || !strings.Contains(body, "Previous") || strings.Contains(body, "Next") {
+		t.Fatalf("page 2 body = %s", body)
+	}
+}

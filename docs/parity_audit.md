@@ -118,6 +118,7 @@ bulk actions, plus a default `delete_selected` action.
 Implemented additionally: independent `AdminSite` instances with their own
 registries, namespaces and base paths; `list_display_links`,
 `empty_value_display`, `sortable_by`, `list_max_show_all`,
+`show_full_result_count`,
 `actions_on_top`/`actions_on_bottom`, typed boolean/choice filters, radio
 widgets, prepopulated fields, `save_as`/`save_on_top`, collapsible fieldsets,
 display labels/callables, horizontal/vertical many-to-many widgets and inline

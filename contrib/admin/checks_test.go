@@ -31,9 +31,20 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 		Schema: schema,
 		Options: Options{
 			ListDisplay:        []string{"Name", "Name"},
-			ListDisplayLinks:   []string{"Note"},
-			SortableBy:         []string{"Note"},
-			RadioFields:        []string{"Name"},
+			ListDisplayLinks:   []string{"Note", "Note"},
+			SortableBy:         []string{"Note", "Note"},
+			RadioFields:        []string{"Name", "Name"},
+			ListFilter:         []string{"Name", "Name"},
+			SearchFields:       []string{"Name", "Name"},
+			Fields:             []string{"Name", "Name"},
+			Exclude:            []string{"Name", "Name"},
+			ReadOnlyFields:     []string{"Name", "Name"},
+			ListEditable:       []string{"Name", "Name"},
+			ListSelectRelated:  []string{"Name", "Name"},
+			RawIdFields:        []string{"Name", "Name"},
+			AutocompleteFields: []string{"Name", "Name"},
+			FilterHorizontal:   []string{"Name", "Name"},
+			FilterVertical:     []string{"Name", "Name"},
 			PrepopulatedFields: map[string][]string{"Missing": {"Name"}},
 			Actions: []Action{
 				{Name: "dup", Label: "First", Run: func(context.Context, []int64) error { return nil }},
@@ -43,8 +54,8 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 			},
 			Inlines: []Inline{{Label: "bad", Extra: -1, MinNum: 3, MaxNum: 2}, {Label: "bad"}},
 			Fieldsets: []Fieldset{
-				{Name: "One", Fields: []Field{{Name: "Name"}}},
-				{Name: "Two", Fields: []Field{{Name: "Name"}}},
+				{Name: "Dup", Fields: []Field{{Name: "Name"}}},
+				{Name: "Dup", Fields: []Field{{Name: "Name"}}},
 			},
 		},
 	})
@@ -54,7 +65,10 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 	for _, result := range results {
 		ids[result.ID] = true
 	}
-	for _, want := range []string{"admin.E133", "admin.E134", "admin.E135", "admin.E136", "admin.E138", "admin.E139", "admin.E140", "admin.E141", "admin.E142", "admin.E143", "admin.E144", "admin.E145"} {
+	for _, want := range []string{"admin.E133", "admin.E134", "admin.E135", "admin.E136", "admin.E138", "admin.E139", "admin.E140", "admin.E141", "admin.E142", "admin.E143", "admin.E144", "admin.E145",
+		"admin.E146", "admin.E147", "admin.E148", "admin.E149", "admin.E150", "admin.E151",
+		"admin.E152", "admin.E153", "admin.E154", "admin.E155", "admin.E156", "admin.E157",
+		"admin.E158", "admin.E159", "admin.E160"} {
 		if !ids[want] {
 			t.Errorf("missing %s in %v", want, results)
 		}

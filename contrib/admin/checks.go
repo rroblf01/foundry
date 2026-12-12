@@ -40,18 +40,42 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 				}
 			}
 		}
+		checkDuplicates := func(names []string, option, id string) {
+			seen := make(map[string]bool, len(names))
+			for _, name := range names {
+				if seen[name] {
+					out = append(out, checks.Check{ID: id, Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s repeats %q in %s.", registered.Name, name, option)})
+				}
+				seen[name] = true
+			}
+		}
 		checkFields(registered.Options.ListDisplay, "ListDisplay", "admin.E002")
+		checkDuplicates(registered.Options.ListFilter, "ListFilter", "admin.E146")
 		checkFields(registered.Options.ListFilter, "ListFilter", "admin.E003")
 		searchNames := make([]string, len(registered.Options.SearchFields))
 		for i, token := range registered.Options.SearchFields {
 			searchNames[i] = searchFieldName(token)
 		}
+		checkDuplicates(registered.Options.SearchFields, "SearchFields", "admin.E147")
 		checkFields(searchNames, "SearchFields", "admin.E004")
+		checkDuplicates(registered.Options.Fields, "Fields", "admin.E148")
 		checkFields(registered.Options.Fields, "Fields", "admin.E008")
+		checkDuplicates(registered.Options.Exclude, "Exclude", "admin.E149")
 		checkFields(registered.Options.Exclude, "Exclude", "admin.E009")
+		checkDuplicates(registered.Options.ReadOnlyFields, "ReadOnlyFields", "admin.E150")
 		checkFields(registered.Options.ReadOnlyFields, "ReadOnlyFields", "admin.E010")
+		checkDuplicates(registered.Options.ListEditable, "ListEditable", "admin.E151")
 		checkFields(registered.Options.ListEditable, "ListEditable", "admin.E121")
+		checkDuplicates(registered.Options.ListSelectRelated, "ListSelectRelated", "admin.E152")
 		checkFields(registered.Options.ListSelectRelated, "ListSelectRelated", "admin.E124")
+		checkDuplicates(registered.Options.RawIdFields, "RawIdFields", "admin.E153")
+		checkDuplicates(registered.Options.AutocompleteFields, "AutocompleteFields", "admin.E154")
+		checkDuplicates(registered.Options.FilterHorizontal, "FilterHorizontal", "admin.E155")
+		checkDuplicates(registered.Options.FilterVertical, "FilterVertical", "admin.E156")
+		checkDuplicates(registered.Options.RadioFields, "RadioFields", "admin.E157")
+		checkDuplicates(registered.Options.ListDisplayLinks, "ListDisplayLinks", "admin.E158")
+		checkDuplicates(registered.Options.SortableBy, "SortableBy", "admin.E159")
 		relations := make(map[string]orm.SchemaField, len(model.Fields))
 		for _, field := range model.Fields {
 			relations[field.Name] = field
@@ -198,7 +222,13 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			}
 		}
 		fieldsetFields := make(map[string]bool)
+		fieldsetNames := make(map[string]bool)
 		for _, fieldset := range registered.Options.Fieldsets {
+			if fieldset.Name != "" && fieldsetNames[fieldset.Name] {
+				out = append(out, checks.Check{ID: "admin.E160", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s repeats fieldset name %q.", registered.Name, fieldset.Name)})
+			}
+			fieldsetNames[fieldset.Name] = true
 			for _, field := range fieldset.Fields {
 				checkFields([]string{field.Name}, "Fieldsets", "admin.E007")
 				if fieldsetFields[field.Name] {
