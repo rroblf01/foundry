@@ -38,26 +38,39 @@ func (s *Shell) evaluate(line string) (value any, printed bool, err error) {
 	for _, statement := range declaration.Body.List {
 		switch typed := statement.(type) {
 		case *ast.AssignStmt:
-			if len(typed.Lhs) != 1 || len(typed.Rhs) != 1 {
-				return nil, false, fmt.Errorf("shell: multiple assignment is not supported")
+			if len(typed.Lhs) != len(typed.Rhs) {
+				return nil, false, fmt.Errorf("shell: assignment needs the same number of targets and values")
 			}
-			identifier, ok := typed.Lhs[0].(*ast.Ident)
-			if !ok {
-				return nil, false, fmt.Errorf("shell: assignment target must be a variable")
+			results := make([]any, len(typed.Rhs))
+			for i, expression := range typed.Rhs {
+				result, evalErr := s.evalExpr(expression)
+				if evalErr != nil {
+					return nil, false, evalErr
+				}
+				results[i] = result
 			}
-			result, evalErr := s.evalExpr(typed.Rhs[0])
-			if evalErr != nil {
-				return nil, false, evalErr
-			}
-			if typed.Tok == token.DEFINE {
-				s.symbols[identifier.Name] = result
-			} else {
+			for i, target := range typed.Lhs {
+				identifier, ok := target.(*ast.Ident)
+				if !ok {
+					return nil, false, fmt.Errorf("shell: assignment target must be a variable")
+				}
+				if identifier.Name == "_" {
+					continue
+				}
+				if typed.Tok == token.DEFINE {
+					s.symbols[identifier.Name] = results[i]
+					continue
+				}
 				if _, exists := s.symbols[identifier.Name]; !exists {
 					return nil, false, fmt.Errorf("shell: %s is not defined", identifier.Name)
 				}
-				s.symbols[identifier.Name] = result
+				s.symbols[identifier.Name] = results[i]
 			}
-			value, printed = result, false
+			if len(results) == 0 {
+				value, printed = nil, false
+			} else {
+				value, printed = results[len(results)-1], false
+			}
 		case *ast.ExprStmt:
 			result, evalErr := s.evalExpr(typed.X)
 			if evalErr != nil {

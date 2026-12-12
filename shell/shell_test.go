@@ -198,3 +198,35 @@ func TestLoop(t *testing.T) {
 		t.Error("loop did not print a prompt")
 	}
 }
+
+func TestMultipleAssignment(t *testing.T) {
+	instance, out, _ := newTestShell(t)
+	if err := instance.Run("a, b := 1, 2"); err != nil {
+		t.Fatal(err)
+	}
+	if err := instance.Run("a + b"); err != nil {
+		t.Fatal(err)
+	}
+	if got := out.String(); !strings.Contains(got, "3") {
+		t.Fatalf("output = %q", got)
+	}
+	out.Reset()
+	if err := instance.Run("a, b = 10, 20"); err != nil {
+		t.Fatal(err)
+	}
+	if err := instance.Run("a * b"); err != nil {
+		t.Fatal(err)
+	}
+	if got := out.String(); !strings.Contains(got, "200") {
+		t.Fatalf("output = %q", got)
+	}
+	if err := instance.Run("x, y := 1, 2, 3"); err == nil {
+		t.Fatal("mismatched assignment accepted")
+	}
+	if err := instance.Run("newvar, _ := 5, 6"); err != nil {
+		t.Fatal(err)
+	}
+	if err := instance.Run("newvar"); err != nil {
+		t.Fatal(err)
+	}
+}

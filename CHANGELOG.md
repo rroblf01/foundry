@@ -44,6 +44,7 @@
 - Add SQLite parser and record-decoder fuzz targets.
 - Add PostgreSQL binary `COPY ... FROM STDIN` helpers and typed value encoder.
 - Add admin checks for inline limits and repeated fieldset fields.
+- Support multiple assignment in the interactive shell.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.
