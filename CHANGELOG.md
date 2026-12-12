@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-12
+
 - Add cache-store session invalidation through a generation counter.
 - Verify SQLite unique and unique_together constraints are enforced by real
   indexes for migration-created tables.
