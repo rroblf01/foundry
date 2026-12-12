@@ -64,6 +64,7 @@ type conn struct {
 	statementCache map[string]string
 	statementSeq   int
 	typeInfo       map[uint32]typeInfo
+	typeDecoders   map[string]TypeDecoder
 }
 
 type typeInfo struct {
@@ -84,6 +85,7 @@ func connect(ctx context.Context, cfg Config) (*conn, error) {
 		created:        time.Now(),
 		statementCache: make(map[string]string),
 		typeInfo:       make(map[uint32]typeInfo),
+		typeDecoders:   cfg.TypeDecoders,
 	}
 	if err := c.run(ctx, func() error { return c.negotiateTLS(ctx) }); err != nil {
 		nc.Close()
@@ -549,7 +551,7 @@ func (c *conn) readResults() (*rows, error) {
 			if err != nil {
 				return nil, err
 			}
-			values, err := decodeRowWithTypes(result.fields, raw, c.typeInfo)
+			values, err := decodeRowWithTypes(result.fields, raw, c.typeInfo, c.typeDecoders)
 			if err != nil {
 				return nil, err
 			}
@@ -578,7 +580,7 @@ func (c *conn) readResults() (*rows, error) {
 
 func (c *conn) loadTypeCatalog() error {
 	rows, err := c.query(context.Background(),
-		`SELECT oid, typname, typelem FROM pg_type WHERE typname IN ('hstore','citext','ltree','_hstore','_citext','_ltree')`)
+		`SELECT oid, typname, typelem FROM pg_type WHERE typtype IN ('b','e','d','r','c')`)
 	if err != nil {
 		return fmt.Errorf("postgres: load type catalog: %w", err)
 	}

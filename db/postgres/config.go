@@ -45,7 +45,16 @@ type Config struct {
 	// StatementCacheSize is the number of prepared statements cached per
 	// connection. Zero uses the default; a negative value disables caching.
 	StatementCacheSize int
+
+	// TypeDecoders maps PostgreSQL type names to custom decoders. They run
+	// before the built-in decoders, so applications can support extension
+	// types without changing Foundry.
+	TypeDecoders map[string]TypeDecoder
 }
+
+// TypeDecoder converts the PostgreSQL text representation of a value into a
+// Go value.
+type TypeDecoder func(raw []byte) (any, error)
 
 // Defaults used by Normalize.
 const (

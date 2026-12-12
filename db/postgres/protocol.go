@@ -151,17 +151,17 @@ func parseDataRow(body []byte) ([][]byte, error) {
 }
 
 func decodeRow(fields []field, raw [][]byte) ([]any, error) {
-	return decodeRowWithTypes(fields, raw, nil)
+	return decodeRowWithTypes(fields, raw, nil, nil)
 }
 
-func decodeRowWithTypes(fields []field, raw [][]byte, types map[uint32]typeInfo) ([]any, error) {
+func decodeRowWithTypes(fields []field, raw [][]byte, types map[uint32]typeInfo, decoders map[string]TypeDecoder) ([]any, error) {
 	if len(raw) != len(fields) {
 		return nil, fmt.Errorf("postgres: row has %d columns, description has %d", len(raw), len(fields))
 	}
 	values := make([]any, len(raw))
 	for i := range raw {
 		info := types[fields[i].typeOID]
-		v, err := decodeTextAs(fields[i].typeOID, info, raw[i], types)
+		v, err := decodeTextAs(fields[i].typeOID, info, raw[i], types, decoders)
 		if err != nil {
 			return nil, fmt.Errorf("postgres: column %q: %w", fields[i].name, err)
 		}
@@ -171,10 +171,10 @@ func decodeRowWithTypes(fields []field, raw [][]byte, types map[uint32]typeInfo)
 }
 
 func decodeText(oid uint32, raw []byte) (any, error) {
-	return decodeTextAs(oid, typeInfo{}, raw, nil)
+	return decodeTextAs(oid, typeInfo{}, raw, nil, nil)
 }
 
-func decodeTextAs(oid uint32, info typeInfo, raw []byte, types map[uint32]typeInfo) (any, error) {
+func decodeTextAs(oid uint32, info typeInfo, raw []byte, types map[uint32]typeInfo, decoders map[string]TypeDecoder) (any, error) {
 	if raw == nil {
 		return nil, nil
 	}
@@ -183,6 +183,9 @@ func decodeTextAs(oid uint32, info typeInfo, raw []byte, types map[uint32]typeIn
 	// loss.
 	s := string(raw)
 	if info.name != "" {
+		if decoder, ok := decoders[info.name]; ok && decoder != nil {
+			return decoder(raw)
+		}
 		switch info.name {
 		case "hstore":
 			return decodeHstore(s)
@@ -190,7 +193,7 @@ func decodeTextAs(oid uint32, info typeInfo, raw []byte, types map[uint32]typeIn
 			return s, nil
 		case "_hstore", "_citext", "_ltree":
 			element := types[info.element]
-			return decodeArrayAs(s, info.element, element.name, types)
+			return decodeArrayAs(s, info.element, element.name, types, decoders)
 		}
 	}
 	switch oid {
@@ -269,10 +272,10 @@ func decodeTextAs(oid uint32, info typeInfo, raw []byte, types map[uint32]typeIn
 }
 
 func decodeArray(text string, elementOID uint32) ([]any, error) {
-	return decodeArrayAs(text, elementOID, "", nil)
+	return decodeArrayAs(text, elementOID, "", nil, nil)
 }
 
-func decodeArrayAs(text string, elementOID uint32, elementName string, types map[uint32]typeInfo) ([]any, error) {
+func decodeArrayAs(text string, elementOID uint32, elementName string, types map[uint32]typeInfo, decoders map[string]TypeDecoder) ([]any, error) {
 	text = strings.TrimSpace(text)
 	if len(text) < 2 || text[0] != '{' || text[len(text)-1] != '}' {
 		return nil, fmt.Errorf("postgres: invalid array literal")
@@ -338,7 +341,7 @@ func decodeArrayAs(text string, elementOID uint32, elementName string, types map
 		if value == nil {
 			continue
 		}
-		decoded, err := decodeTextAs(elementOID, typeInfo{name: elementName}, []byte(value.(string)), types)
+		decoded, err := decodeTextAs(elementOID, typeInfo{name: elementName}, []byte(value.(string)), types, decoders)
 		if err != nil {
 			return nil, err
 		}

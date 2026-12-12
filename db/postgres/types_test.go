@@ -196,3 +196,55 @@ func TestIntegrationUnknownTypeFallsBackToText(t *testing.T) {
 		t.Fatalf("mood = %q", mood)
 	}
 }
+
+func TestIntegrationCustomTypeDecoder(t *testing.T) {
+	setup := requireDB(t)
+	ctx := context.Background()
+	if _, err := setup.Exec(ctx, `DROP TABLE IF EXISTS foundry_decoder_types`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := setup.Exec(ctx, `DROP TYPE IF EXISTS foundry_decoder_mood`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := setup.Exec(ctx, `CREATE TYPE foundry_decoder_mood AS ENUM ('happy', 'sad')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := setup.Exec(ctx, `CREATE TABLE foundry_decoder_types (id INTEGER PRIMARY KEY, mood foundry_decoder_mood)`); err != nil {
+		t.Fatal(err)
+	}
+	setup.Close()
+	cfg, err := ParseDSN(integrationDSN())
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.TypeDecoders = map[string]TypeDecoder{
+		"foundry_decoder_mood": func(raw []byte) (any, error) {
+			return "decoded:" + string(raw), nil
+		},
+	}
+	pool, err := Open(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	defer pool.Exec(context.Background(), `DROP TABLE IF EXISTS foundry_decoder_types`)
+	defer pool.Exec(context.Background(), `DROP TYPE IF EXISTS foundry_decoder_mood`)
+	if _, err := pool.Exec(ctx, `INSERT INTO foundry_decoder_types (id, mood) VALUES (1, 'happy')`); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := pool.Query(ctx, `SELECT mood FROM foundry_decoder_types`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	if !rows.Next() {
+		t.Fatal("decoder row missing")
+	}
+	var mood string
+	if err := rows.Scan(&mood); err != nil {
+		t.Fatal(err)
+	}
+	if mood != "decoded:happy" {
+		t.Fatalf("mood = %q", mood)
+	}
+}
