@@ -91,11 +91,16 @@ func (db *DB) beginWrite() error {
 	if db.journal != nil {
 		return nil
 	}
+	if err := db.lockFile(); err != nil {
+		return err
+	}
 	if err := db.loadHeaderState(); err != nil {
+		db.unlockFile()
 		return err
 	}
 	journal, err := newJournal(db.path, db.p.h.PageSize, db.hdr.pages)
 	if err != nil {
+		db.unlockFile()
 		return err
 	}
 	db.journal = journal
@@ -123,7 +128,12 @@ func (db *DB) commitWrite() error {
 	journal := db.journal
 	db.journal = nil
 	db.hdr.loaded = false
-	return journal.commit()
+	if err := journal.commit(); err != nil {
+		db.unlockFile()
+		return err
+	}
+	db.unlockFile()
+	return nil
 }
 
 func (db *DB) rollbackWrite() error {
@@ -134,8 +144,10 @@ func (db *DB) rollbackWrite() error {
 	db.journal = nil
 	db.hdr.loaded = false
 	if err := journal.rollback(db.p); err != nil {
+		db.unlockFile()
 		return err
 	}
+	db.unlockFile()
 	return db.reloadSchema()
 }
 
@@ -439,4 +451,23 @@ func recoverHotJournal(databasePath string) error {
 		return err
 	}
 	return nil
+}
+
+func (db *DB) lockFile() error {
+	if db.locked {
+		return nil
+	}
+	if err := lockFD(db.p.file.Fd()); err != nil {
+		return err
+	}
+	db.locked = true
+	return nil
+}
+
+func (db *DB) unlockFile() {
+	if !db.locked {
+		return
+	}
+	_ = unlockFD(db.p.file.Fd())
+	db.locked = false
 }

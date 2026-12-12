@@ -75,6 +75,7 @@ type DB struct {
 	columns map[string][]Column
 	mu      sync.Mutex
 	writeMu sync.Mutex
+	locked  bool
 	closed  bool
 
 	hdr     headerState
@@ -97,14 +98,28 @@ func Open(path string) (*DB, error) {
 			return nil, err
 		}
 	}
+	recovery, err := os.OpenFile(path, os.O_RDWR, 0o600)
+	if err != nil {
+		return nil, err
+	}
+	if err := lockFD(recovery.Fd()); err != nil {
+		_ = recovery.Close()
+		return nil, err
+	}
 	if err := recoverHotJournal(path); err != nil {
+		_ = unlockFD(recovery.Fd())
+		_ = recovery.Close()
 		return nil, err
 	}
 	if info, statErr := os.Stat(path + "-wal"); statErr == nil && info.Size() > 0 {
 		if err := replayWAL(path); err != nil {
+			_ = unlockFD(recovery.Fd())
+			_ = recovery.Close()
 			return nil, err
 		}
 	}
+	_ = unlockFD(recovery.Fd())
+	_ = recovery.Close()
 	p, err := openPager(path)
 	if err != nil {
 		return nil, err
@@ -138,6 +153,7 @@ func (db *DB) Close() error {
 	if db.journal != nil {
 		_ = db.rollbackWrite()
 	}
+	db.unlockFile()
 	db.closed = true
 	return db.p.close()
 }

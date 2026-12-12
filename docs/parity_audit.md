@@ -367,7 +367,8 @@ runtime.
   migration-created tables, covered by raw-insert tests.
 - SQLite accepts raw `CREATE TABLE ... WITHOUT ROWID`, supports
   `ON DELETE SET DEFAULT`, replays/checkpoints valid WAL files on open and
-  reads/writes UTF-16LE/UTF-16BE databases.
+  reads/writes UTF-16LE/UTF-16BE databases, and serializes writers with
+  POSIX advisory file locks.
 - Admin supports `ViewOnSite`, response hooks, custom change messages and
   success notifications with a `MessageUser` override, responsive CSS with
   automatic dark mode, and dynamic `GetFields`/`GetFieldsets`/`GetForm`/
