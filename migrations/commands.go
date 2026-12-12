@@ -3,6 +3,7 @@ package migrations
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -52,6 +53,12 @@ func runMakeMigrations(ctx context.Context, env *cli.Env, args []string) error {
 	}
 	current := orm.Schema()
 	created := 0
+	pending := 0
+	type generated struct {
+		path   string
+		source []byte
+	}
+	var files []generated
 	for _, app := range selected {
 		if app.Path == "" {
 			return fmt.Errorf("app %q has no Path in its AppConfig; set it to generate migrations", app.Name)
@@ -121,12 +128,25 @@ func runMakeMigrations(ctx context.Context, env *cli.Env, args []string) error {
 		if err != nil {
 			return err
 		}
-		path, err := WriteFile(app.Path, name+".go", source)
+		path := filepath.Join(app.Path, "migrations", name+".go")
+		if options.check {
+			pending++
+			files = append(files, generated{path: path, source: source})
+			continue
+		}
+		path, err = WriteFile(app.Path, name+".go", source)
 		if err != nil {
 			return err
 		}
 		fmt.Fprintf(env.Out, "Created %s\n", path)
 		created++
+	}
+	if options.check {
+		if pending == 0 {
+			fmt.Fprintln(env.Out, "No changes detected.")
+			return nil
+		}
+		return fmt.Errorf("migrations: %d migration(s) are pending; run makemigrations", pending)
 	}
 	if created == 0 {
 		fmt.Fprintln(env.Out, "No changes detected.")
@@ -140,6 +160,7 @@ type makeMigrationsOptions struct {
 	runPython bool
 	merge     bool
 	squash    bool
+	check     bool
 	name      string
 }
 
@@ -156,6 +177,8 @@ func parseMakeMigrations(args []string) (makeMigrationsOptions, error) {
 			options.merge = true
 		case arg == "--squash":
 			options.squash = true
+		case arg == "--check":
+			options.check = true
 		case arg == "--name" || arg == "-n":
 			if i+1 >= len(args) {
 				return options, fmt.Errorf("%s needs a value", arg)
@@ -185,10 +208,46 @@ func parseMakeMigrations(args []string) (makeMigrationsOptions, error) {
 	return options, nil
 }
 
-func runMigrate(ctx context.Context, env *cli.Env, _ []string) error {
+func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
+	plan := false
+	for _, arg := range args {
+		switch {
+		case arg == "--plan":
+			plan = true
+		case strings.HasPrefix(arg, "-"):
+			return fmt.Errorf("unknown migrate argument %q", arg)
+		default:
+			return fmt.Errorf("migrate does not accept positional arguments yet: %q", arg)
+		}
+	}
 	connection, err := orm.Connection(ctx, "default")
 	if err != nil {
 		return err
+	}
+	if plan {
+		if err := ensureRecorder(ctx, connection); err != nil {
+			return err
+		}
+		applied, err := Applied(ctx, connection)
+		if err != nil {
+			return err
+		}
+		ordered, err := orderMigrations(All(), applied)
+		if err != nil {
+			return err
+		}
+		count := 0
+		for _, migration := range ordered {
+			if applied[migrationKey(migration.App, migration.Name)] {
+				continue
+			}
+			fmt.Fprintf(env.Out, "%s.%s\n", migration.App, migration.Name)
+			count++
+		}
+		if count == 0 {
+			fmt.Fprintln(env.Out, "No planned migrations.")
+		}
+		return nil
 	}
 	newly, err := Apply(ctx, connection, All())
 	if err != nil {
@@ -217,8 +276,37 @@ func runShowMigrations(ctx context.Context, env *cli.Env, args []string) error {
 		return err
 	}
 	filter := ""
-	if len(args) > 0 {
-		filter = args[0]
+	plan := false
+	var positional []string
+	for _, arg := range args {
+		if arg == "--plan" {
+			plan = true
+			continue
+		}
+		if strings.HasPrefix(arg, "-") {
+			return fmt.Errorf("unknown showmigrations argument %q", arg)
+		}
+		positional = append(positional, arg)
+	}
+	if len(positional) > 0 {
+		filter = positional[0]
+	}
+	if plan {
+		ordered, err := orderMigrations(All(), applied)
+		if err != nil {
+			return err
+		}
+		for _, migration := range ordered {
+			if filter != "" && migration.App != filter {
+				continue
+			}
+			mark := "[ ]"
+			if applied[migrationKey(migration.App, migration.Name)] {
+				mark = "[X]"
+			}
+			fmt.Fprintf(env.Out, "%s %s.%s\n", mark, migration.App, migration.Name)
+		}
+		return nil
 	}
 	currentApp := ""
 	for _, migration := range All() {

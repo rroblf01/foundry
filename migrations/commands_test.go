@@ -11,6 +11,7 @@ import (
 	"github.com/rroblf01/foundry/apps"
 	"github.com/rroblf01/foundry/db/sqlite"
 	"github.com/rroblf01/foundry/internal/cli"
+	"github.com/rroblf01/foundry/orm"
 )
 
 func TestMakeMigrationsEmpty(t *testing.T) {
@@ -158,5 +159,76 @@ func TestMakeMigrationsRunPython(t *testing.T) {
 		if !strings.Contains(string(data), want) {
 			t.Errorf("generated RunPython missing %q:\n%s", want, data)
 		}
+	}
+}
+
+func TestMakeMigrationsCheck(t *testing.T) {
+	dir := t.TempDir()
+	app := "example.com/checkapp"
+	if err := apps.Register(apps.Config{Name: app, Label: "checkapp", Path: dir}); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	env := &cli.Env{Out: &out}
+	if err := runMakeMigrations(context.Background(), env, []string{"--check", "checkapp"}); err != nil {
+		t.Fatalf("no-change check: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "migrations")); !os.IsNotExist(err) {
+		t.Fatalf("migrations directory should not be created on a clean check: %v", err)
+	}
+	if err := runMakeMigrations(context.Background(), env, []string{"--check", "--empty", "checkapp"}); err == nil ||
+		!strings.Contains(err.Error(), "pending") {
+		t.Fatalf("pending check error = %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "migrations")); !os.IsNotExist(err) {
+		t.Fatalf("--check must not write migrations: %v", err)
+	}
+}
+
+func TestMigrateAndShowPlan(t *testing.T) {
+	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "plan.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	restore := orm.SetDatabase(connection)
+	defer restore()
+
+	app := "planapp"
+	first := &Migration{App: app, Name: "0001_initial", Operations: []Operation{RunPython{Forward: func(context.Context) error { return nil }}}}
+	second := &Migration{App: app, Name: "0002_second", Operations: []Operation{RunPython{Forward: func(context.Context) error { return nil }}}}
+	Register(app, "0001_initial", first.Operations)
+	Register(app, "0002_second", second.Operations)
+	var out bytes.Buffer
+	env := &cli.Env{Out: &out}
+	if err := runMigrate(context.Background(), env, []string{"--plan"}); err != nil {
+		t.Fatal(err)
+	}
+	var lines []string
+	for _, line := range strings.Split(strings.TrimSpace(out.String()), "\n") {
+		if strings.HasPrefix(line, app+".") {
+			lines = append(lines, line)
+		}
+	}
+	if len(lines) != 2 || !strings.HasSuffix(lines[0], "0001_initial") || !strings.HasSuffix(lines[1], "0002_second") {
+		t.Fatalf("plan output = %q", out.String())
+	}
+
+	if _, err := Apply(context.Background(), connection, []*Migration{first, second}); err != nil {
+		t.Fatal(err)
+	}
+
+	out.Reset()
+	if err := runShowMigrations(context.Background(), env, []string{"--plan", app}); err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	for _, line := range strings.Split(out.String(), "\n") {
+		if strings.HasPrefix(line, "[X] "+app+".") {
+			count++
+		}
+	}
+	if count != 2 {
+		t.Fatalf("show plan output = %q", out.String())
 	}
 }
