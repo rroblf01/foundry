@@ -129,6 +129,10 @@
   accessibility smoke test.
 - Add admin checks `E231`-`E233` for nested JSON/binary search paths, unique
   fields in the changelist and editable `DateHierarchy` fields.
+- Add admin checks `E234`-`E236` for label/function keys and `ListSelectRelated`
+  entries outside `ListDisplay`.
+- Generalise PostGIS polygon union to non-rectilinear outlines with an
+  arbitrary number of boundary crossings by stitching outside boundary arcs.
 
 ## 0.2.0 - 2026-12-12
 

@@ -347,3 +347,36 @@ func TestAdminUniqueAndDateHierarchyChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminDisplayMetadataChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[checkRoot]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkdisplaymetadata"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay:       []string{"ID"},
+			ListSelectRelated: []string{"Mid"},
+			DisplayLabels:     map[string]string{"Ghost": "Ghost"},
+			DisplayFuncs: map[string]func(context.Context, any) string{
+				"Phantom": func(context.Context, any) string { return "" },
+			},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E234", "admin.E235", "admin.E236"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}

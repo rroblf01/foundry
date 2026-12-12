@@ -565,3 +565,45 @@ func TestGeometryUnionMultipleIntersections(t *testing.T) {
 		t.Fatalf("multiple intersection union = %+v, %v", union, err)
 	}
 }
+
+func TestGeometryUnionNonRectilinearMultipleIntersections(t *testing.T) {
+	square := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: -1, Y: -1}, {X: -1, Y: 1}, {X: 1, Y: 1}, {X: 1, Y: -1}, {X: -1, Y: -1},
+	}}}
+	diamond := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: 0, Y: 1.5}, {X: 1.5, Y: 0}, {X: 0, Y: -1.5}, {X: -1.5, Y: 0}, {X: 0, Y: 1.5},
+	}}}
+	union, err := square.Union(diamond)
+	if err != nil {
+		t.Fatalf("non-rectilinear union: %v", err)
+	}
+	if union.Kind != "Polygon" {
+		t.Fatalf("union kind = %q, want Polygon", union.Kind)
+	}
+	if math.Abs(union.Area()-5) > 1e-9 {
+		t.Fatalf("union area = %v, want 5", union.Area())
+	}
+	if len(union.Points) != 1 || len(union.Points[0]) != 17 {
+		t.Fatalf("union ring = %d rings / %d points, want 1/17: %+v", len(union.Points), len(union.Points[0]), union.Points)
+	}
+	for _, want := range []Point{{X: 0, Y: 1.5}, {X: 1, Y: 1}, {X: 1.5, Y: 0}, {X: 0, Y: -1.5}, {X: -1.5, Y: 0}} {
+		found := false
+		for _, point := range union.Points[0] {
+			if samePoint(point, want) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatalf("union ring misses vertex %+v: %+v", want, union.Points[0])
+		}
+	}
+	for _, point := range []Point{{X: 0, Y: 1.2}, {X: 0.9, Y: 0}, {X: -0.9, Y: 0.9}} {
+		if !union.Contains(Geometry{Kind: "Point", Points: [][]Point{{point}}}) {
+			t.Fatalf("union misses interior point %+v", point)
+		}
+	}
+	if union.Contains(Geometry{Kind: "Point", Points: [][]Point{{{X: 0.5, Y: 1.2}}}}) {
+		t.Fatal("union filled the concavity between the square and the diamond")
+	}
+}

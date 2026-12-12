@@ -97,6 +97,9 @@ func (g Geometry) Union(other Geometry) (Geometry, error) {
 			if merged, ok := unionRectangles(g, other); ok {
 				return merged, nil
 			}
+			if merged, ok := unionSimplePolygons(g, other); ok {
+				return merged, nil
+			}
 		}
 		return Geometry{}, fmt.Errorf("postgres: union of partially overlapping geometries is not supported")
 	}
@@ -292,6 +295,171 @@ func unionPolygons(first, second Geometry) (Geometry, bool) {
 	}
 	union = append(union, union[0])
 	return Geometry{Kind: "Polygon", SRID: first.SRID, Points: [][]Point{union}}, true
+}
+
+// unionSimplePolygons merges two simple polygons without holes by splitting
+// both boundaries at every crossing and stitching the parts that remain
+// outside the other polygon. Unlike unionPolygons it accepts any number of
+// intersections and non-rectilinear outlines.
+func unionSimplePolygons(first, second Geometry) (Geometry, bool) {
+	if first.Kind != "Polygon" || second.Kind != "Polygon" {
+		return Geometry{}, false
+	}
+	if len(first.Points) != 1 || len(second.Points) != 1 {
+		return Geometry{}, false
+	}
+	ringA := clockwise(first.Points[0])
+	ringB := clockwise(second.Points[0])
+	if len(ringA) < 3 || len(ringB) < 3 {
+		return Geometry{}, false
+	}
+	type cut struct {
+		edge  int
+		t     float64
+		point Point
+	}
+	var cutsA, cutsB []cut
+	for i := range ringA {
+		a1 := ringA[i]
+		a2 := ringA[(i+1)%len(ringA)]
+		for j := range ringB {
+			b1 := ringB[j]
+			b2 := ringB[(j+1)%len(ringB)]
+			point, ok := segmentIntersectionPoint(a1, a2, b1, b2)
+			if !ok {
+				continue
+			}
+			cutsA = append(cutsA, cut{edge: i, t: segmentParameter(point, a1, a2), point: point})
+			cutsB = append(cutsB, cut{edge: j, t: segmentParameter(point, b1, b2), point: point})
+		}
+	}
+	type segment struct{ start, end Point }
+	split := func(ring []Point, cuts []cut) []segment {
+		out := make([]segment, 0, len(ring))
+		for i := range ring {
+			points := []Point{ring[i]}
+			var edgeCuts []cut
+			for _, candidate := range cuts {
+				if candidate.edge == i {
+					edgeCuts = append(edgeCuts, candidate)
+				}
+			}
+			sort.Slice(edgeCuts, func(x, y int) bool { return edgeCuts[x].t < edgeCuts[y].t })
+			for _, candidate := range edgeCuts {
+				if !samePoint(points[len(points)-1], candidate.point) {
+					points = append(points, candidate.point)
+				}
+			}
+			end := ring[(i+1)%len(ring)]
+			if !samePoint(points[len(points)-1], end) {
+				points = append(points, end)
+			}
+			for k := 0; k+1 < len(points); k++ {
+				if !samePoint(points[k], points[k+1]) {
+					out = append(out, segment{start: points[k], end: points[k+1]})
+				}
+			}
+		}
+		return out
+	}
+	type edge struct{ start, end Point }
+	var edges []edge
+	add := func(parts []segment, other Geometry) {
+		for _, part := range parts {
+			midpoint := Point{X: (part.start.X + part.end.X) / 2, Y: (part.start.Y + part.end.Y) / 2}
+			if other.containsPoint(midpoint) {
+				continue
+			}
+			duplicate := false
+			for _, existing := range edges {
+				if (samePoint(existing.start, part.start) && samePoint(existing.end, part.end)) ||
+					(samePoint(existing.start, part.end) && samePoint(existing.end, part.start)) {
+					duplicate = true
+					break
+				}
+			}
+			if !duplicate {
+				edges = append(edges, edge{start: part.start, end: part.end})
+			}
+		}
+	}
+	add(split(ringA, cutsA), second)
+	add(split(ringB, cutsB), first)
+	if len(edges) < 3 {
+		return Geometry{}, false
+	}
+	key := func(point Point) string {
+		return fmt.Sprintf("%.9f,%.9f", point.X, point.Y)
+	}
+	outgoing := make(map[string][]int)
+	for i, current := range edges {
+		outgoing[key(current.start)] = append(outgoing[key(current.start)], i)
+	}
+	used := make([]bool, len(edges))
+	var rings [][]Point
+	for i := range edges {
+		if used[i] {
+			continue
+		}
+		startKey := key(edges[i].start)
+		ring := []Point{edges[i].start}
+		current := i
+		closed := false
+		for {
+			if used[current] {
+				break
+			}
+			used[current] = true
+			ring = append(ring, edges[current].end)
+			endKey := key(edges[current].end)
+			if endKey == startKey {
+				closed = true
+				break
+			}
+			next := -1
+			for _, candidate := range outgoing[endKey] {
+				if !used[candidate] {
+					next = candidate
+					break
+				}
+			}
+			if next < 0 {
+				break
+			}
+			current = next
+		}
+		if closed && len(ring) >= 4 {
+			rings = append(rings, ring)
+		}
+	}
+	if len(rings) == 0 {
+		return Geometry{}, false
+	}
+	var outers, holes [][]Point
+	for _, ring := range rings {
+		if signedArea(ring) >= 0 {
+			outers = append(outers, ring)
+		} else {
+			holes = append(holes, ring)
+		}
+	}
+	if len(outers) == 0 {
+		return Geometry{}, false
+	}
+	parts := make([]Geometry, 0, len(outers))
+	for _, outer := range outers {
+		rings := [][]Point{outer}
+		for _, hole := range holes {
+			if ringContains(outer, hole[0]) {
+				rings = append(rings, hole)
+			}
+		}
+		parts = append(parts, Geometry{Kind: "Polygon", SRID: first.SRID, Points: rings})
+	}
+	if len(parts) == 1 {
+		return parts[0], true
+	}
+	return Geometry{Kind: "MultiPolygon", SRID: first.SRID, Parts: parts}, true
 }
 
 func clockwise(ring []Point) []Point {

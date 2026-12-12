@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/rroblf01/foundry/checks"
@@ -335,6 +336,28 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s lists %q in SortableBy but not in ListDisplay.",
 						registered.Name, name)})
 			}
+		}
+		for _, name := range sortedMapKeys(registered.Options.DisplayLabels) {
+			if !displayNames[name] {
+				out = append(out, checks.Check{ID: "admin.E234", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s labels %q, which is not in ListDisplay.",
+						registered.Name, name)})
+			}
+		}
+		for _, name := range sortedMapKeys(registered.Options.DisplayFuncs) {
+			if !displayNames[name] {
+				out = append(out, checks.Check{ID: "admin.E235", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s customises %q, which is not in ListDisplay.",
+						registered.Name, name)})
+			}
+		}
+		for _, name := range registered.Options.ListSelectRelated {
+			if displayNames[name] {
+				continue
+			}
+			out = append(out, checks.Check{ID: "admin.E236", Level: checks.Warning,
+				Message: fmt.Sprintf("Admin %s selects related field %q, which is not in ListDisplay.",
+					registered.Name, name)})
 		}
 		for _, name := range registered.Options.RadioFields {
 			field, ok := relations[name]
@@ -809,4 +832,13 @@ func searchPathFinalField(models map[string]orm.SchemaModel, schema orm.SchemaMo
 		current = next
 	}
 	return orm.SchemaField{}, false
+}
+
+func sortedMapKeys[V any](values map[string]V) []string {
+	keys := make([]string, 0, len(values))
+	for key := range values {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
 }
