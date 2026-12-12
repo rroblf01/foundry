@@ -77,6 +77,7 @@
 - Add explicit PostgreSQL query cancellation through `Pool.Cancel`.
 - Parse PostGIS MultiPoint, MultiLineString, MultiPolygon and
   GeometryCollection EWKB, and add admin checks `E162`/`E163`.
+- Expose PostGIS Z/M coordinates and dimension flags on `Geometry`/`Point`.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

@@ -414,10 +414,13 @@ func hstoreString(text string, offset int) (string, int, error) {
 	return "", 0, fmt.Errorf("postgres: unterminated hstore string")
 }
 
-// Point is a 2D PostGIS coordinate.
+// Point is a PostGIS coordinate. Z and M are meaningful when the owning
+// Geometry reports HasZ or HasM.
 type Point struct {
 	X float64
 	Y float64
+	Z float64
+	M float64
 }
 
 // Geometry stores PostGIS EWKB, its optional SRID and a simple structural
@@ -426,6 +429,8 @@ type Geometry struct {
 	EWKB   []byte
 	SRID   int32
 	Kind   string
+	HasZ   bool
+	HasM   bool
 	Points [][]Point
 	Parts  []Geometry
 }
@@ -469,6 +474,8 @@ func parseGeometryAt(data []byte, offset int) (Geometry, int, error) {
 	hasZ := rawKind&0x80000000 != 0
 	hasM := rawKind&0x40000000 != 0
 	kind := rawKind &^ uint32(0x20000000|0x80000000|0x40000000)
+	geometry.HasZ = hasZ
+	geometry.HasM = hasM
 	if hasSRID {
 		if len(data) < offset+4 {
 			return Geometry{}, 0, fmt.Errorf("postgres: truncated geometry SRID")
@@ -484,10 +491,21 @@ func parseGeometryAt(data []byte, offset int) (Geometry, int, error) {
 		dimensions++
 	}
 	readPoint := func() (Point, bool) {
-		if len(data) < offset+16 {
+		if len(data) < offset+dimensions*8 {
 			return Point{}, false
 		}
-		point := Point{X: math.Float64frombits(get64(data[offset:])), Y: math.Float64frombits(get64(data[offset+8:]))}
+		point := Point{
+			X: math.Float64frombits(get64(data[offset:])),
+			Y: math.Float64frombits(get64(data[offset+8:])),
+		}
+		cursor := offset + 16
+		if hasZ {
+			point.Z = math.Float64frombits(get64(data[cursor:]))
+			cursor += 8
+		}
+		if hasM {
+			point.M = math.Float64frombits(get64(data[cursor:]))
+		}
 		offset += dimensions * 8
 		return point, true
 	}

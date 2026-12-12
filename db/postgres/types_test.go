@@ -316,3 +316,47 @@ func TestGeometryTextCodec(t *testing.T) {
 		t.Fatal("invalid geometry accepted")
 	}
 }
+
+func TestGeometryZAndM(t *testing.T) {
+	decode := func(hexText string) Geometry {
+		t.Helper()
+		value, err := decodeTextAs(0, typeInfo{name: "geometry"}, []byte(hexText), nil, nil)
+		if err != nil {
+			t.Fatalf("%s: %v", hexText, err)
+		}
+		return value.(Geometry)
+	}
+
+	pointZ := decode("0101000080000000000000F03F00000000000000400000000000000840")
+	if pointZ.Kind != "Point" || !pointZ.HasZ || pointZ.HasM {
+		t.Fatalf("pointZ = %#v", pointZ)
+	}
+	if p := pointZ.Points[0][0]; p.X != 1 || p.Y != 2 || p.Z != 3 {
+		t.Fatalf("pointZ coords = %#v", p)
+	}
+
+	pointM := decode("0101000040000000000000F03F00000000000000400000000000001040")
+	if !pointM.HasM || pointM.HasZ {
+		t.Fatalf("pointM = %#v", pointM)
+	}
+	if p := pointM.Points[0][0]; p.M != 4 {
+		t.Fatalf("pointM coords = %#v", p)
+	}
+
+	pointZM := decode("01010000C0000000000000F03F000000000000004000000000000008400000000000001040")
+	if !pointZM.HasZ || !pointZM.HasM {
+		t.Fatalf("pointZM = %#v", pointZM)
+	}
+	if p := pointZM.Points[0][0]; p.Z != 3 || p.M != 4 {
+		t.Fatalf("pointZM coords = %#v", p)
+	}
+
+	multiZ := decode("0104000080010000000101000080000000000000F03F00000000000000400000000000000840")
+	if multiZ.Kind != "MultiPoint" || !multiZ.HasZ || len(multiZ.Parts) != 1 {
+		t.Fatalf("multiZ = %#v", multiZ)
+	}
+	part := multiZ.Parts[0]
+	if part.Kind != "Point" || !part.HasZ || part.Points[0][0].Z != 3 {
+		t.Fatalf("multiZ part = %#v", part)
+	}
+}
