@@ -100,6 +100,11 @@ func Open(path string) (*DB, error) {
 	if err := recoverHotJournal(path); err != nil {
 		return nil, err
 	}
+	if info, statErr := os.Stat(path + "-wal"); statErr == nil && info.Size() > 0 {
+		if err := replayWAL(path); err != nil {
+			return nil, err
+		}
+	}
 	p, err := openPager(path)
 	if err != nil {
 		return nil, err
@@ -202,7 +207,7 @@ func (db *DB) ScanTable(name string, fn func(rowid int64, values []any) error) e
 	withoutRowID := strings.Contains(strings.ToUpper(table.SQL), "WITHOUT ROWID")
 	if withoutRowID {
 		return db.walkIndexPage(table.RootPage, func(payload []byte) error {
-			values, err := decodeRecord(payload)
+			values, err := db.decodeRecord(payload)
 			if err != nil {
 				return err
 			}

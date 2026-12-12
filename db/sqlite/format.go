@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"math"
 	"strings"
+	"unicode/utf16"
 )
 
 // headerSize is the size of the SQLite database header.
@@ -32,13 +33,13 @@ var (
 	// ErrInvalidFormat reports a file that is not a valid SQLite database.
 	ErrInvalidFormat = errors.New("sqlite: invalid database file")
 
-	// ErrWAL reports a database with pending data in its write-ahead log. The
-	// reader does not replay WAL files yet.
-	ErrWAL = errors.New("sqlite: write-ahead log is not supported yet")
+	// ErrWAL reports an invalid or unreadable write-ahead log. Valid WAL
+	// files are replayed and checkpointed when the database is opened.
+	ErrWAL = errors.New("sqlite: invalid write-ahead log")
 
-	// ErrUnsupportedEncoding reports a database whose text encoding is not
-	// UTF-8.
-	ErrUnsupportedEncoding = errors.New("sqlite: only UTF-8 databases are supported")
+	// ErrUnsupportedEncoding reports a database with an unknown text
+	// encoding. UTF-8, UTF-16LE and UTF-16BE are supported.
+	ErrUnsupportedEncoding = errors.New("sqlite: unsupported text encoding")
 
 	// ErrWithoutRowID reports a WITHOUT ROWID table, which uses an index
 	// B-tree instead of a table B-tree.
@@ -82,7 +83,7 @@ func parseHeader(b []byte) (header, error) {
 	if encoding == 0 {
 		encoding = 1 // databases created before text encodings were recorded
 	}
-	if encoding != 1 {
+	if encoding != 1 && encoding != 2 && encoding != 3 {
 		return h, fmt.Errorf("%w: encoding %d", ErrUnsupportedEncoding, encoding)
 	}
 	h = header{
@@ -144,8 +145,12 @@ func readVarint(b []byte) (uint64, int) {
 	return 0, 0
 }
 
-// decodeRecord splits a record payload into its column values.
+// decodeRecord splits a UTF-8 record payload into its column values.
 func decodeRecord(payload []byte) ([]any, error) {
+	return decodeRecordWithEncoding(payload, 1)
+}
+
+func decodeRecordWithEncoding(payload []byte, encoding uint32) ([]any, error) {
 	headerLength, n := readVarint(payload)
 	if n == 0 {
 		return nil, fmt.Errorf("%w: truncated record header", ErrCorrupt)
@@ -171,10 +176,52 @@ func decodeRecord(payload []byte) ([]any, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%w: column %d: %v", ErrCorrupt, i, err)
 		}
+		if text, ok := value.(string); ok && encoding != 1 {
+			decoded, err := decodeText(text, encoding)
+			if err != nil {
+				return nil, fmt.Errorf("%w: column %d text: %v", ErrCorrupt, i, err)
+			}
+			value = decoded
+		}
 		values[i] = value
 		position += size
 	}
 	return values, nil
+}
+
+func decodeText(raw string, encoding uint32) (string, error) {
+	if encoding == 1 {
+		return raw, nil
+	}
+	data := []byte(raw)
+	if len(data)%2 != 0 {
+		return "", errors.New("odd UTF-16 byte count")
+	}
+	units := make([]uint16, len(data)/2)
+	for i := range units {
+		if encoding == 2 {
+			units[i] = binary.LittleEndian.Uint16(data[i*2:])
+		} else {
+			units[i] = binary.BigEndian.Uint16(data[i*2:])
+		}
+	}
+	return string(utf16.Decode(units)), nil
+}
+
+func encodeText(value string, encoding uint32) []byte {
+	if encoding == 1 {
+		return []byte(value)
+	}
+	units := utf16.Encode([]rune(value))
+	data := make([]byte, len(units)*2)
+	for i, unit := range units {
+		if encoding == 2 {
+			binary.LittleEndian.PutUint16(data[i*2:], unit)
+		} else {
+			binary.BigEndian.PutUint16(data[i*2:], unit)
+		}
+	}
+	return data
 }
 
 func decodeSerial(serial uint64, body []byte) (any, int, error) {

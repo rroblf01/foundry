@@ -187,7 +187,11 @@ func TestParseHeaderErrors(t *testing.T) {
 	headerBytes[57] = 0
 	headerBytes[58] = 0
 	headerBytes[59] = 2
+	if header, err := parseHeader(headerBytes); err != nil || header.Encoding != 2 {
+		t.Errorf("parseHeader rejected UTF-16LE: %+v, %v", header, err)
+	}
+	headerBytes[59] = 4
 	if _, err := parseHeader(headerBytes); err == nil {
-		t.Error("parseHeader accepted a UTF-16 database")
+		t.Error("parseHeader accepted an unknown text encoding")
 	}
 }

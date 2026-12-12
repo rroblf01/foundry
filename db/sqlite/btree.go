@@ -34,7 +34,7 @@ func (db *DB) walkPage(number uint32, fn func(rowid int64, values []any) error) 
 			if err != nil {
 				return err
 			}
-			values, err := decodeRecord(payload)
+			values, err := db.decodeRecord(payload)
 			if err != nil {
 				return err
 			}

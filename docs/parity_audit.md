@@ -365,8 +365,9 @@ runtime.
 - ORM adds `InBulkBy` for any comparable single-column primary key.
 - SQLite enforces `unique` and `unique_together` through real indexes for
   migration-created tables, covered by raw-insert tests.
-- SQLite accepts raw `CREATE TABLE ... WITHOUT ROWID` and supports
-  `ON DELETE SET DEFAULT`.
+- SQLite accepts raw `CREATE TABLE ... WITHOUT ROWID`, supports
+  `ON DELETE SET DEFAULT`, replays/checkpoints valid WAL files on open and
+  reads/writes UTF-16LE/UTF-16BE databases.
 - Admin supports `ViewOnSite`, response hooks, custom change messages and
   success notifications with a `MessageUser` override, responsive CSS with
   automatic dark mode, and dynamic `GetFields`/`GetFieldsets`/`GetForm`/

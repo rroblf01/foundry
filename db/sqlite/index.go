@@ -340,7 +340,7 @@ func (db *DB) buildIndex(info indexInfo, rows []tableRow, oldPages map[uint32]bo
 		} else {
 			key = append(key, row.rowid)
 		}
-		payload, err := encodeRecord(key)
+		payload, err := db.encodeRecord(key)
 		if err != nil {
 			return err
 		}

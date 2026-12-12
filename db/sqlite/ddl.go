@@ -489,7 +489,7 @@ func (db *DB) loadRawRows(name string) ([]tableRow, error) {
 	var rows []tableRow
 	if strings.Contains(strings.ToUpper(entry.SQL), "WITHOUT ROWID") {
 		err = db.walkIndexPage(table, func(payload []byte) error {
-			values, err := decodeRecord(payload)
+			values, err := db.decodeRecord(payload)
 			if err != nil {
 				return err
 			}

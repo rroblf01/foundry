@@ -34,6 +34,9 @@
   `GetInlineInstances` and `GetFormsets`.
 - Add `FormfieldForDbField`, `FormfieldForForeignKey`,
   `FormfieldForManyToMany` and `FormfieldForChoiceField` hooks.
+- Replay and checkpoint valid SQLite write-ahead logs on open, including
+  checksum and salt validation.
+- Read and write UTF-16LE/UTF-16BE SQLite databases.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

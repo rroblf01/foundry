@@ -44,7 +44,7 @@ func (db *DB) rebuildWithoutRowID(table string, rows []tableRow) error {
 			}
 			key = append(key, value)
 		}
-		payload, err := encodeRecord(row.values)
+		payload, err := db.encodeRecord(row.values)
 		if err != nil {
 			return err
 		}

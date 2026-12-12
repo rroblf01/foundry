@@ -39,10 +39,14 @@ func appendVarint(value uint64) []byte {
 
 // encodeRecord serialises values into a SQLite record payload.
 func encodeRecord(values []any) ([]byte, error) {
+	return encodeRecordWithEncoding(values, 1)
+}
+
+func encodeRecordWithEncoding(values []any, encoding uint32) ([]byte, error) {
 	var typeBytes []byte
 	body := make([]byte, 0, 64)
 	for i, value := range values {
-		serial, encoded, err := encodeSerialValue(value)
+		serial, encoded, err := encodeSerialValue(value, encoding)
 		if err != nil {
 			return nil, fmt.Errorf("column %d: %w", i, err)
 		}
@@ -64,7 +68,7 @@ func encodeRecord(values []any) ([]byte, error) {
 	return out, nil
 }
 
-func encodeSerialValue(value any) (uint64, []byte, error) {
+func encodeSerialValue(value any, encoding uint32) (uint64, []byte, error) {
 	switch typed := value.(type) {
 	case nil:
 		return 0, nil, nil
@@ -105,12 +109,14 @@ func encodeSerialValue(value any) (uint64, []byte, error) {
 		binary.BigEndian.PutUint64(body, math.Float64bits(typed))
 		return 7, body, nil
 	case string:
-		return 13 + uint64(2*len(typed)), []byte(typed), nil
+		data := encodeText(typed, encoding)
+		return 13 + uint64(2*len(data)), data, nil
 	case []byte:
 		return 12 + uint64(2*len(typed)), typed, nil
 	case time.Time:
 		text := typed.Format("2006-01-02 15:04:05.999999999Z07:00")
-		return 13 + uint64(2*len(text)), []byte(text), nil
+		data := encodeText(text, encoding)
+		return 13 + uint64(2*len(data)), data, nil
 	default:
 		return 0, nil, fmt.Errorf("cannot store %T in SQLite", value)
 	}
@@ -331,7 +337,7 @@ func (db *DB) rebuildTable(root uint32, rows []tableRow) error {
 			}
 			start := i
 			for i < len(rows) {
-				payload, err := encodeRecord(rows[i].values)
+				payload, err := db.encodeRecord(rows[i].values)
 				if err != nil {
 					return err
 				}
@@ -400,7 +406,7 @@ func (db *DB) rebuildTable(root uint32, rows []tableRow) error {
 		if final.children == nil {
 			builder := newPageBuilder(db.p.h.PageSize, db.p.h.Reserved, headerSize, pageLeafTable)
 			for index := final.start; index < final.end; index++ {
-				payload, err := encodeRecord(rows[index].values)
+				payload, err := db.encodeRecord(rows[index].values)
 				if err != nil {
 					return err
 				}
@@ -564,4 +570,12 @@ func debugf(format string, args ...any) {
 	if debugEnabled {
 		fmt.Printf(format+"\n", args...)
 	}
+}
+
+func (db *DB) encodeRecord(values []any) ([]byte, error) {
+	return encodeRecordWithEncoding(values, db.p.h.Encoding)
+}
+
+func (db *DB) decodeRecord(payload []byte) ([]any, error) {
+	return decodeRecordWithEncoding(payload, db.p.h.Encoding)
 }
