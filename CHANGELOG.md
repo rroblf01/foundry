@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Resolve PostgreSQL extension type OIDs at connection time and support
+  hstore, citext and ltree values and hstore arrays.
 - Add `makemigrations --run-python` stubs and reject partially applied
   squashed migrations instead of rerunning their operations.
 - Add migration conflict detection for multiple unreconciled leaves and formal
