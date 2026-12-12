@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/rroblf01/foundry/contrib/auth"
 	"github.com/rroblf01/foundry/errs"
 	"github.com/rroblf01/foundry/forms"
 	"github.com/rroblf01/foundry/orm"
@@ -95,6 +96,13 @@ type Options struct {
 	// FieldOverrides customises widgets/attributes by schema field type
 	// ("TextField", "CharField", ...) or Go field name.
 	FieldOverrides map[string]FieldOverride
+
+	// Permission hooks override the default codename checks. A nil hook falls
+	// back to the auth permission system. Superusers bypass hooks.
+	HasViewPermission   func(ctx context.Context, user *auth.User, object any) bool
+	HasAddPermission    func(ctx context.Context, user *auth.User, object any) bool
+	HasChangePermission func(ctx context.Context, user *auth.User, object any) bool
+	HasDeletePermission func(ctx context.Context, user *auth.User, object any) bool
 }
 
 // FieldOverride customises one admin form field.
@@ -136,6 +144,9 @@ type Action struct {
 
 	// Permission is an optional codename required to run the action.
 	Permission string
+
+	// BatchSize splits large selections into chunks. Zero runs one call.
+	BatchSize int
 
 	Run func(ctx context.Context, ids []int64) error
 }

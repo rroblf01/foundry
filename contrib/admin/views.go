@@ -39,6 +39,7 @@ func (s *AdminSite) URLs() *web.Router {
 		web.Path("logout/", s.bind(func(w http.ResponseWriter, r *web.Request) {
 			auth.LogoutView(w, r)
 		}), ns+":logout"),
+		web.Path("history/", s.bind(adminHistory), ns+":history-list"),
 		web.Path("<app>/<model>/", s.bind(changelist), ns+":changelist"),
 		web.Path("<app>/<model>/add/", s.bind(addView), ns+":add"),
 		web.Path("<app>/<model>/<int:id>/change/", s.bind(changeView), ns+":change"),
@@ -79,10 +80,11 @@ func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body st
 	fmt.Fprintf(w, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <title>%s | %s</title><style>%s%s</style></head><body>
 <header><div><a href="%s"><strong>%s</strong></a></div>
-<div>%s <form class="inline" method="post" action="%slogout/">%s<button class="button secondary" type="submit">%s</button></form></div></header>
+<div><a href="%shistory/">%s</a> %s <form class="inline" method="post" action="%slogout/">%s<button class="button secondary" type="submit">%s</button></form></div></header>
 <main><h1>%s</h1>%s</main>%s</body></html>`,
 		html.EscapeString(title), html.EscapeString(siteTitle), layoutCSS, site.CSS,
 		html.EscapeString(site.Prefix()), html.EscapeString(header),
+		html.EscapeString(site.Prefix()), html.EscapeString(site.Text(r.Context(), "History")),
 		html.EscapeString(user.Username), html.EscapeString(site.Prefix()),
 		csrfField(r), html.EscapeString(site.Text(r.Context(), "Log out")), html.EscapeString(title), body, site.JS)
 }
@@ -188,8 +190,18 @@ func changelist(w http.ResponseWriter, r *web.Request) {
 		}
 		if len(selected) > 0 {
 			err := orm.Atomic(r.Context(), func(ctx context.Context) error {
-				if err := action.Run(ctx, selected); err != nil {
-					return err
+				batchSize := action.BatchSize
+				if batchSize <= 0 || batchSize > len(selected) {
+					batchSize = len(selected)
+				}
+				for start := 0; start < len(selected); start += batchSize {
+					end := start + batchSize
+					if end > len(selected) {
+						end = len(selected)
+					}
+					if err := action.Run(ctx, selected[start:end]); err != nil {
+						return err
+					}
 				}
 				return recordBulkAction(ctx, user, admin, action, selected)
 			})
@@ -507,6 +519,13 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 		web.ServerError(w, r, err)
 		return
 	}
+	if allowed, err := admin.permissionAllowed(r.Context(), user, "change", object); err != nil {
+		web.ServerError(w, r, err)
+		return
+	} else if !allowed {
+		web.PermissionDenied(w, r)
+		return
+	}
 	form, err := admin.newForm()
 	if err != nil {
 		web.ServerError(w, r, err)
@@ -603,6 +622,13 @@ func deleteView(w http.ResponseWriter, r *web.Request) {
 			return
 		}
 		web.ServerError(w, r, err)
+		return
+	}
+	if allowed, err := admin.permissionAllowed(r.Context(), user, "delete", object); err != nil {
+		web.ServerError(w, r, err)
+		return
+	} else if !allowed {
+		web.PermissionDenied(w, r)
 		return
 	}
 	if r.Method == http.MethodPost {
@@ -753,8 +779,10 @@ func requireModel(w http.ResponseWriter, r *web.Request, action string) (*ModelA
 		web.NotFound(w, r)
 		return nil, nil, false
 	}
-	if !user.IsSuperuser {
-		allowed, err := user.HasPerm(r.Context(), action+"_"+strings.ToLower(admin.Name))
+	// Object-level hooks need the loaded object; changeView and deleteView
+	// check them after fetching the row.
+	if action != "change" && action != "delete" || admin.permissionHook(action) == nil {
+		allowed, err := admin.permissionAllowed(r.Context(), user, action, nil)
 		if err != nil {
 			web.ServerError(w, r, err)
 			return nil, nil, false

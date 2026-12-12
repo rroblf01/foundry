@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/rroblf01/foundry/contrib/auth"
 	"github.com/rroblf01/foundry/orm"
 )
 
@@ -180,5 +181,32 @@ func TestHistoryDiffValues(t *testing.T) {
 	message := entries[0].ChangeMessage
 	if !strings.Contains(message, `Name (Alpha -> Beta)`) {
 		t.Fatalf("diff = %q", message)
+	}
+}
+
+func TestAdminGlobalHistory(t *testing.T) {
+	handler, cookie, ctx := newAdmin(t)
+	item := createItem(t, ctx, "History item", true)
+	user, err := orm.Objects[auth.User]().Filter("Username", "root").First(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	admin, ok := Lookup("admin", "adminitem")
+	if !ok {
+		t.Fatal("admin model missing")
+	}
+	if err := recordLog(ctx, user, admin, "add", item.ID, "History item", ""); err != nil {
+		t.Fatal(err)
+	}
+	page := do(handler, http.MethodGet, "/admin/history/", cookie, nil)
+	if page.Code != http.StatusOK {
+		t.Fatalf("history = %d", page.Code)
+	}
+	if !strings.Contains(page.Body.String(), "History item") || !strings.Contains(page.Body.String(), "Filter") {
+		t.Fatalf("history body = %s", page.Body.String())
+	}
+	filtered := do(handler, http.MethodGet, "/admin/history/?action=delete&q=History", cookie, nil)
+	if filtered.Code != http.StatusOK || !strings.Contains(filtered.Body.String(), "No history entries.") {
+		t.Fatalf("filtered history = %d: %s", filtered.Code, filtered.Body.String())
 	}
 }

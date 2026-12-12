@@ -16,6 +16,9 @@
 - Add inline `Extra`, `MinNum`, `MaxNum`, `CanDelete` and `ShowChangeLink`.
 - Add admin search operators (`=`, `^`, `@`) with validation for prefixed
   search fields.
+- Add admin permission hooks (`HasView/Add/Change/DeletePermission`) with
+  object-level checks, `ActionFunc`/batch sizes and a filterable global history
+  view.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

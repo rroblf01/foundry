@@ -243,3 +243,71 @@ func recentActions(ctx context.Context, user *auth.User, limit int) (string, err
 	builder.WriteString(`</tbody></table>`)
 	return builder.String(), nil
 }
+
+// adminHistory renders the global change history with basic filters.
+func adminHistory(w http.ResponseWriter, r *web.Request) {
+	user, ok := staffUser(w, r)
+	if !ok {
+		return
+	}
+	query := r.Context()
+	site := siteFrom(query)
+	records := orm.Objects[LogEntry]().OrderBy("-ActionTime").Limit(200)
+	if app := strings.TrimSpace(r.URL.Query().Get("app")); app != "" {
+		records = records.Filter("AppLabel", app)
+	}
+	if model := strings.TrimSpace(r.URL.Query().Get("model")); model != "" {
+		records = records.Filter("ModelName", model)
+	}
+	if action := strings.TrimSpace(r.URL.Query().Get("action")); action != "" {
+		records = records.Filter("Action", action)
+	}
+	if actor := strings.TrimSpace(r.URL.Query().Get("actor")); actor != "" {
+		records = records.Filter("Actor", actor)
+	}
+	if term := strings.TrimSpace(r.URL.Query().Get("q")); term != "" {
+		records = records.Filter("ObjectRepr__icontains", term)
+	}
+	entries, err := records.All(query)
+	if err != nil {
+		web.ServerError(w, r, err)
+		return
+	}
+	var builder strings.Builder
+	builder.WriteString(`<form method="get" class="actions">`)
+	fmt.Fprintf(&builder, `<input type="text" name="app" value="%s" placeholder="App">`, html.EscapeString(r.URL.Query().Get("app")))
+	fmt.Fprintf(&builder, `<input type="text" name="model" value="%s" placeholder="Model">`, html.EscapeString(r.URL.Query().Get("model")))
+	fmt.Fprintf(&builder, `<input type="text" name="actor" value="%s" placeholder="User">`, html.EscapeString(r.URL.Query().Get("actor")))
+	builder.WriteString(`<select name="action"><option value="">All actions</option>`)
+	for _, action := range []string{"add", "change", "delete"} {
+		selected := ""
+		if r.URL.Query().Get("action") == action {
+			selected = " selected"
+		}
+		fmt.Fprintf(&builder, `<option value="%s"%s>%s</option>`, action, selected, action)
+	}
+	builder.WriteString(`</select>`)
+	fmt.Fprintf(&builder, `<input type="text" name="q" value="%s" placeholder="Object">`, html.EscapeString(r.URL.Query().Get("q")))
+	builder.WriteString(`<button class="button" type="submit">Filter</button></form>`)
+	if len(entries) == 0 {
+		builder.WriteString(`<p class="muted">No history entries.</p>`)
+	} else {
+		builder.WriteString(`<table><thead><tr><th>When</th><th>User</th><th>Action</th><th>Object</th><th>Message</th></tr></thead><tbody>`)
+		for _, entry := range entries {
+			object := html.EscapeString(entry.ObjectRepr)
+			if entry.ObjectID > 0 {
+				if admin, found := site.Lookup(entry.AppLabel, strings.ToLower(entry.ModelName)); found {
+					object = fmt.Sprintf(`<a href="%s%s/%s/%d/change/">%s</a>`,
+						html.EscapeString(admin.Site.Prefix()), html.EscapeString(admin.AppLabel),
+						strings.ToLower(admin.Name), entry.ObjectID, object)
+				}
+			}
+			fmt.Fprintf(&builder, `<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>`,
+				html.EscapeString(entry.ActionTime.Format("2006-01-02 15:04:05")),
+				html.EscapeString(entry.Actor), html.EscapeString(entry.Action), object,
+				html.EscapeString(entry.ChangeMessage))
+		}
+		builder.WriteString(`</tbody></table>`)
+	}
+	page(w, r, user, "History", builder.String())
+}
