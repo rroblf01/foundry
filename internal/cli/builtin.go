@@ -38,8 +38,17 @@ func init() {
 	})
 }
 
-func runCheck(ctx context.Context, env *Env, _ []string) error {
-	results := checks.Run(ctx, env.Settings)
+func runCheck(ctx context.Context, env *Env, args []string) error {
+	var tags []string
+	for _, arg := range args {
+		switch {
+		case arg == "--deploy":
+			tags = append(tags, "deploy")
+		case strings.HasPrefix(arg, "-"):
+			return fmt.Errorf("unknown check argument %q", arg)
+		}
+	}
+	results := checks.Run(ctx, env.Settings, tags...)
 	if len(results) == 0 {
 		fmt.Fprintf(env.Out, "System check identified no issues (0 silenced).\n")
 		return nil

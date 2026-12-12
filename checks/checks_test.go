@@ -142,3 +142,35 @@ func TestLevelString(t *testing.T) {
 		}
 	}
 }
+
+func TestDeployChecks(t *testing.T) {
+	results := deployChecks(context.Background(), &conf.Settings{Debug: true})
+	ids := map[string]bool{}
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"security.W018", "security.W009", "security.W020", "security.W004", "security.W008", "security.W021"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+	hardened := &conf.Settings{
+		SecretKey:                     strings.Repeat("a", 50),
+		AllowedHosts:                  []string{"example.com"},
+		SecurityHSTSSeconds:           31536000,
+		SecurityHSTSIncludeSubdomains: true,
+		SecuritySSLRedirect:           true,
+		SecurityContentSecurityPolicy: "default-src 'self'",
+	}
+	if results := deployChecks(context.Background(), hardened); len(results) != 0 {
+		t.Fatalf("hardened settings produced %v", results)
+	}
+	if results := Run(context.Background(), hardened, "deploy"); len(results) != 0 {
+		t.Fatalf("deploy tag produced %v", results)
+	}
+	for _, result := range Run(context.Background(), hardened) {
+		if strings.HasPrefix(result.ID, "security.") {
+			t.Fatalf("untagged deploy check ran: %v", result)
+		}
+	}
+}

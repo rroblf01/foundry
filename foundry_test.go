@@ -82,3 +82,13 @@ func TestConfigureAcceptsSettings(t *testing.T) {
 		t.Fatalf("Configure: %v", err)
 	}
 }
+
+func TestTestServerMissingFixture(t *testing.T) {
+	code, _, stderr := run(t, "testserver", "--fixture=/nonexistent/foundry-fixture.json")
+	if code == 0 {
+		t.Fatal("testserver without a fixture unexpectedly started")
+	}
+	if !strings.Contains(stderr, "fixture") {
+		t.Fatalf("stderr = %q", stderr)
+	}
+}

@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 	"net/http/httptest"
@@ -10,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/rroblf01/foundry/db/sqlite"
+	"github.com/rroblf01/foundry/internal/cli"
 	"github.com/rroblf01/foundry/orm"
 	"github.com/rroblf01/foundry/sessions"
 	"github.com/rroblf01/foundry/web"
@@ -316,5 +318,40 @@ func TestCreateSuperuser(t *testing.T) {
 	}
 	if allowed, err := user.HasPerm(ctx, "any_perm"); err != nil || !allowed {
 		t.Errorf("superuser permission = %v, %v", allowed, err)
+	}
+}
+
+func TestRemoveStaleContentTypes(t *testing.T) {
+	connection, ctx := setup(t)
+	stale := ContentType{AppLabel: "removedapp", ModelName: "gone"}
+	if err := orm.Create(ctx, &stale); err != nil {
+		t.Fatal(err)
+	}
+	if err := orm.Create(ctx, &Permission{
+		AppLabel: "removedapp", Codename: "add_gone", Name: "Can add gone",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	env := &cli.Env{Out: &out, Settings: nil}
+	if err := runRemoveStaleContentTypes(ctx, env, []string{"--noinput"}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "removedapp.gone") {
+		t.Fatalf("output = %q", out.String())
+	}
+	if _, err := orm.Objects[ContentType]().Filter("AppLabel", "removedapp").First(ctx); err == nil {
+		t.Fatal("stale content type survived")
+	}
+	if _, err := orm.Objects[Permission]().Filter("AppLabel", "removedapp").First(ctx); err == nil {
+		t.Fatal("stale permission survived")
+	}
+	_ = connection
+	var check bytes.Buffer
+	if err := runRemoveStaleContentTypes(ctx, &cli.Env{Out: &check}, []string{"--noinput"}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(check.String(), "No stale content types") {
+		t.Fatalf("second run = %q", check.String())
 	}
 }

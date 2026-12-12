@@ -5,9 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
+	"strings"
 	"time"
 
 	"github.com/rroblf01/foundry/conf"
+	"github.com/rroblf01/foundry/fixtures"
 	"github.com/rroblf01/foundry/internal/cli"
 	"github.com/rroblf01/foundry/web"
 )
@@ -19,6 +22,41 @@ func init() {
 		Summary: "Start the development HTTP server.",
 		Run:     runServer,
 	})
+	cli.Register(cli.Command{
+		Name:    "testserver",
+		Usage:   "testserver [addr:port] [--fixture=FILE ...]",
+		Summary: "Load fixtures and start a development server for manual testing.",
+		Run:     runTestServer,
+	})
+}
+
+// runTestServer loads JSON fixtures and then serves like runserver. It is
+// intended for manual integration testing, not for automated test suites.
+func runTestServer(ctx context.Context, env *cli.Env, args []string) error {
+	address := "127.0.0.1:8000"
+	var fixturePaths []string
+	for _, arg := range args {
+		switch {
+		case strings.HasPrefix(arg, "--fixture="):
+			fixturePaths = append(fixturePaths, strings.TrimPrefix(arg, "--fixture="))
+		case arg == "--fixture":
+			return errors.New("testserver: --fixture needs a value")
+		case strings.HasPrefix(arg, "-"):
+			return fmt.Errorf("testserver: unknown argument %q", arg)
+		default:
+			address = arg
+		}
+	}
+	for _, path := range fixturePaths {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return fmt.Errorf("testserver: fixture %s: %w", path, err)
+		}
+		if err := fixtures.Load(ctx, data); err != nil {
+			return fmt.Errorf("testserver: fixture %s: %w", path, err)
+		}
+	}
+	return runServer(ctx, env, []string{address})
 }
 
 func runServer(ctx context.Context, env *cli.Env, args []string) error {

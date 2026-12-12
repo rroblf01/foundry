@@ -100,7 +100,12 @@ func Run(ctx context.Context, settings *conf.Settings, tags ...string) []Check {
 	mu.RUnlock()
 	var out []Check
 	for _, item := range registrations {
-		if len(selected) > 0 && !matchesTags(item.tags, selected) {
+		if len(selected) > 0 {
+			if !matchesTags(item.tags, selected) {
+				continue
+			}
+		} else if hasTag(item.tags, "deploy") {
+			// Deployment checks are opt-in and must not run for a plain check.
 			continue
 		}
 		out = append(out, item.fn(ctx, settings)...)
@@ -153,6 +158,15 @@ func IsBlankSettings(settings *conf.Settings) bool {
 func matchesTags(tags []string, selected map[string]bool) bool {
 	for _, tag := range tags {
 		if selected[tag] {
+			return true
+		}
+	}
+	return false
+}
+
+func hasTag(tags []string, want string) bool {
+	for _, tag := range tags {
+		if tag == want {
 			return true
 		}
 	}

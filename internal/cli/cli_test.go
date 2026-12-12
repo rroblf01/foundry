@@ -133,3 +133,17 @@ func TestAllIsSorted(t *testing.T) {
 		}
 	}
 }
+
+func TestCheckDeployCommand(t *testing.T) {
+	var out, errOut bytes.Buffer
+	env := &Env{Settings: &conf.Settings{Debug: true, SecretKey: "short"}, Out: &out, Err: &errOut}
+	code := Main(context.Background(), env, []string{"check", "--deploy"})
+	if code != 0 {
+		t.Fatalf("exit code = %d (stderr: %s)", code, errOut.String())
+	}
+	for _, want := range []string{"security.W018", "security.W004", "security.W008", "security.W009"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("deploy output missing %s:\n%s", want, out.String())
+		}
+	}
+}
