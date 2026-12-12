@@ -95,6 +95,15 @@ func (tx *Tx) AlterColumnType(ctx context.Context, table, column, declType strin
 	return tx.db.alterColumnType(table, column, declType)
 }
 
+// AlterColumnOptions updates the type, nullability and default of a column
+// while preserving its other constraints.
+func (tx *Tx) AlterColumnOptions(ctx context.Context, table, column, declType string, notNull bool, defaultSQL string) error {
+	if tx.done {
+		return fmt.Errorf("sqlite: transaction already finished")
+	}
+	return tx.db.alterColumnOptions(table, column, declType, notNull, defaultSQL)
+}
+
 // AlterPrimaryKey replaces the primary key of a table.
 func (tx *Tx) AlterPrimaryKey(ctx context.Context, table string, columns []string) error {
 	if tx.done {
@@ -367,6 +376,21 @@ func (db *DB) renameTable(table, to string) error {
 	}
 	db.hdr.schemaCookie++
 	return db.reloadSchema()
+}
+
+func (db *DB) alterColumnOptions(table, column, declType string, notNull bool, defaultSQL string) error {
+	columns, err := db.Columns(table)
+	if err != nil {
+		return err
+	}
+	index := findColumn(columns, column)
+	if index < 0 {
+		return fmt.Errorf("%w: column %s.%s does not exist", ErrNoSuchTable, table, column)
+	}
+	columns[index].DeclType = declType
+	columns[index].NotNull = notNull
+	columns[index].DefaultSQL = defaultSQL
+	return db.setTableSQL(table, db.tableSQL(table, columns, db.primaryKeyColumns(table)))
 }
 
 func (db *DB) alterColumnType(table, column, declType string) error {

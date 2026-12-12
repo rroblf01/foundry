@@ -179,6 +179,7 @@ type sqliteAlterer interface {
 	RenameColumn(ctx context.Context, table, from, to string) error
 	RenameTable(ctx context.Context, table, to string) error
 	AlterColumnType(ctx context.Context, table, column, declType string) error
+	AlterColumnOptions(ctx context.Context, table, column, declType string, notNull bool, defaultSQL string) error
 	AlterColumnReference(ctx context.Context, table, column, targetTable, targetColumn, onDelete string) error
 	AlterPrimaryKey(ctx context.Context, table string, columns []string) error
 	AddCheckConstraint(ctx context.Context, table, name, check string) error
@@ -463,8 +464,9 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 					return err
 				}
 			}
-			if err := alterer.AlterColumnType(ctx, model.Table, op.Field.Column,
-				columnType(true, op.Field.SQLType)); err != nil {
+			if err := alterer.AlterColumnOptions(ctx, model.Table, op.Field.Column,
+				columnType(true, op.Field.SQLType), !op.Field.Null && !op.Field.PrimaryKey,
+				defaultSQLForField(op.Field)); err != nil {
 				return err
 			}
 			if referenceChanged(old, op.Field) {
@@ -815,6 +817,14 @@ func fieldDefault(field FieldDef) any {
 		return field.Default
 	}
 	return nil
+}
+
+func defaultSQLForField(field FieldDef) string {
+	value := fieldDefault(field)
+	if value == nil {
+		return ""
+	}
+	return sqlLiteral(value)
 }
 
 func defaultExpr(field FieldDef) query.Expr {
