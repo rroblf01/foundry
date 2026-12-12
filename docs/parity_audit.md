@@ -229,7 +229,8 @@ runtime.
 - SQLite reads and rewrites `WITHOUT ROWID` primary tables, including
   crash-safe root updates and secondary-index maintenance.
 - External-schema rewrites preserve column/table CHECK and UNIQUE constraints,
-  defaults, foreign keys, references and WITHOUT ROWID clauses.
+  defaults, foreign keys, references, COLLATE clauses, generated columns and
+  WITHOUT ROWID clauses.
 - ORM supports `FILTER (WHERE ...)` on window aggregates and the ordered-set
   `MODE` aggregate, with SQLite/PostgreSQL tests.
 - Phase 5 portable scope is complete: advanced SQL/window/date expressions,

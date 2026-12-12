@@ -3,7 +3,8 @@
 ## Unreleased
 
 - Preserve external-schema CHECK/UNIQUE constraints, defaults, foreign keys,
-  references and WITHOUT ROWID clauses during SQLite table rewrites.
+  references, COLLATE clauses, generated columns and WITHOUT ROWID clauses
+  during SQLite table rewrites.
 - Validate SQLite window-function SQL against the sqlite3 oracle and add
   `NULLS FIRST`/`NULLS LAST` ordering.
 - Add PostgreSQL `COPY FROM STDIN`/`COPY TO STDOUT` with transaction support.
