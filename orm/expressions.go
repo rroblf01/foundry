@@ -295,13 +295,14 @@ func (w WindowExpr) buildExpr(meta *ModelMeta) (query.Expr, error) {
 		result.PartitionBy = append(result.PartitionBy, column)
 	}
 	for _, name := range w.Order {
-		desc := strings.HasPrefix(name, "-")
-		name = strings.TrimPrefix(name, "-")
-		column, err := meta.Column(name)
+		desc, nullsFirst, nullsLast, fieldName := parseOrderTerm(name)
+		column, err := meta.Column(fieldName)
 		if err != nil {
 			return nil, err
 		}
-		result.OrderBy = append(result.OrderBy, query.Order{Expr: column, Desc: desc})
+		result.OrderBy = append(result.OrderBy, query.Order{
+			Expr: column, Desc: desc, NullsFirst: nullsFirst, NullsLast: nullsLast,
+		})
 	}
 	return result, nil
 }

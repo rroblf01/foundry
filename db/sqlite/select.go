@@ -240,12 +240,9 @@ func (e *selectEngine) run(stmt *query.Select) ([][]any, []string, error) {
 	if len(stmt.OrderBy) > 0 {
 		sort.SliceStable(entries, func(i, j int) bool {
 			for k, order := range stmt.OrderBy {
-				cmp := compareOrder(entries[i].order[k], entries[j].order[k])
+				cmp := compareOrderTerm(order, entries[i].order[k], entries[j].order[k])
 				if cmp == 0 {
 					continue
-				}
-				if order.Desc {
-					return cmp > 0
 				}
 				return cmp < 0
 			}
@@ -1466,11 +1463,8 @@ func (e *selectEngine) compareOrderRows(orders []query.Order, left, right evalRo
 		if err != nil {
 			return 0, err
 		}
-		comparison := compareOrder(l, r)
+		comparison := compareOrderTerm(order, l, r)
 		if comparison != 0 {
-			if order.Desc {
-				comparison = -comparison
-			}
 			return comparison, nil
 		}
 	}
@@ -2349,6 +2343,33 @@ func valuesKey(values []any) string {
 		parts[i] = valueKey(value)
 	}
 	return strings.Join(parts, "|")
+}
+
+func compareOrderTerm(order query.Order, left, right any) int {
+	if left == nil || right == nil {
+		if left == nil && right == nil {
+			return 0
+		}
+		comparison := -1
+		if left != nil {
+			comparison = 1
+		}
+		if order.NullsFirst {
+			return comparison
+		}
+		if order.NullsLast {
+			return -comparison
+		}
+		if order.Desc {
+			return -comparison
+		}
+		return comparison
+	}
+	comparison := compareOrder(left, right)
+	if order.Desc {
+		comparison = -comparison
+	}
+	return comparison
 }
 
 func compareOrder(left, right any) int {

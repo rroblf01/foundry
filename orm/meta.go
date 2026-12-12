@@ -837,19 +837,36 @@ func (m *ModelMeta) Column(name string) (query.Column, error) {
 func (m *ModelMeta) OrderTerms(names []string) ([]query.Order, error) {
 	terms := make([]query.Order, 0, len(names))
 	for _, name := range names {
-		desc := false
-		if strings.HasPrefix(name, "-") {
-			desc = true
-			name = name[1:]
-		}
+		desc, nullsFirst, nullsLast, fieldName := parseOrderTerm(name)
+		name = fieldName
 		field := m.FieldFor(name)
 		if field == nil {
 			return nil, errs.ImproperlyConfigured(
 				"foundry: %s has no field %q in Ordering", m.GoType.Name(), name)
 		}
-		terms = append(terms, query.Order{Expr: query.Column{Name: field.Column}, Desc: desc})
+		terms = append(terms, query.Order{
+			Expr: query.Column{Name: field.Column}, Desc: desc,
+			NullsFirst: nullsFirst, NullsLast: nullsLast,
+		})
 	}
 	return terms, nil
+}
+
+func parseOrderTerm(name string) (desc, nullsFirst, nullsLast bool, field string) {
+	name = strings.TrimSpace(name)
+	if strings.HasPrefix(name, "-") {
+		desc = true
+		name = name[1:]
+	}
+	lower := strings.ToLower(name)
+	if strings.HasSuffix(lower, "__nulls_first") {
+		nullsFirst = true
+		name = name[:len(name)-len("__nulls_first")]
+	} else if strings.HasSuffix(lower, "__nulls_last") {
+		nullsLast = true
+		name = name[:len(name)-len("__nulls_last")]
+	}
+	return desc, nullsFirst, nullsLast, name
 }
 
 func foreignKeyTarget(t reflect.Type) (reflect.Type, bool) {

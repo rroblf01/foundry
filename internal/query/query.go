@@ -35,8 +35,10 @@ type SelectColumn struct {
 
 // Order is one ORDER BY term.
 type Order struct {
-	Expr Expr
-	Desc bool
+	Expr       Expr
+	Desc       bool
+	NullsFirst bool
+	NullsLast  bool
 }
 
 // JoinType selects the join flavour.

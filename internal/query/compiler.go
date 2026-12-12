@@ -668,6 +668,11 @@ func (c *compiler) expr(b *strings.Builder, expr Expr) error {
 				} else {
 					b.WriteString(" ASC")
 				}
+				if order.NullsFirst {
+					b.WriteString(" NULLS FIRST")
+				} else if order.NullsLast {
+					b.WriteString(" NULLS LAST")
+				}
 			}
 		}
 		if e.Frame != "" {
