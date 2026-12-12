@@ -348,7 +348,8 @@ runtime.
   existing CHECK/COLLATE/generated constraints; PostgreSQL reflects the same
   column metadata.
 - Migration conflict detection rejects multiple unreconciled leaf migrations
-  and accepts explicit merge migrations.
+  and accepts explicit merge migrations; unapply reverses
+  `AlterOrderWithRespectTo`.
 - `makemigrations --run-python` generates editable RunPython stubs and
   partially applied squashed migrations are rejected instead of rerun.
 - SQLite FTS is formally closed as out of scope: it is a virtual-table module,

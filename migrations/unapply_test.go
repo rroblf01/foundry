@@ -154,3 +154,70 @@ func TestSquashWithoutOptimization(t *testing.T) {
 		t.Fatalf("unoptimized = %v", operations)
 	}
 }
+
+func TestUnapplyAlterOrderWithRespectTo(t *testing.T) {
+	connection := unapplyDB(t)
+	ctx := context.Background()
+	if _, err := connection.Exec(ctx, `CREATE TABLE unapply_order_parents (id INTEGER PRIMARY KEY, name TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	model := orderChildModel("unapply_order_children", "unapply_order_parents")
+	create := &Migration{
+		App: "unapplyorder", Name: "0001_initial",
+		Operations: []Operation{CreateModel{
+			Name: model.Name, Table: model.Table, Fields: fieldsFromSchema(model),
+		}},
+	}
+	order := &Migration{
+		App: "unapplyorder", Name: "0002_order",
+		Dependencies: []Dependency{{App: "unapplyorder", Name: "0001_initial"}},
+		Operations: []Operation{AlterOrderWithRespectTo{
+			Model: model.Name, OrderWithRespectTo: "Parent",
+		}},
+	}
+	all := []*Migration{create, order}
+	if _, err := Apply(ctx, connection, all); err != nil {
+		t.Fatal(err)
+	}
+	columns, err := connection.Columns(model.Table)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hasOrder := false
+	for _, column := range columns {
+		if column.Name == "_order" {
+			hasOrder = true
+		}
+	}
+	if !hasOrder {
+		t.Fatal("_order column missing before unapply")
+	}
+	if _, err := Unapply(ctx, connection, all, "unapplyorder"); err != nil {
+		t.Fatal(err)
+	}
+	columns, err = connection.Columns(model.Table)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, column := range columns {
+		if column.Name == "_order" {
+			t.Fatal("_order column survived unapply")
+		}
+	}
+	if _, err := Apply(ctx, connection, all); err != nil {
+		t.Fatalf("reapply: %v", err)
+	}
+	columns, err = connection.Columns(model.Table)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hasOrder = false
+	for _, column := range columns {
+		if column.Name == "_order" {
+			hasOrder = true
+		}
+	}
+	if !hasOrder {
+		t.Fatal("_order column missing after reapply")
+	}
+}

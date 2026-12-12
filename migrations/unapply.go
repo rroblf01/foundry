@@ -198,6 +198,17 @@ func inverseOperations(operation Operation, before, after *State) ([]Operation, 
 			return nil, err
 		}
 		return []Operation{AlterModelTable{Model: op.Model, Table: model.Table}}, nil
+	case AlterOrderWithRespectTo:
+		model, err := modelByName(before, op.Model)
+		if err != nil {
+			return nil, err
+		}
+		for _, field := range model.Fields {
+			if field.Column == "_order" {
+				return nil, nil
+			}
+		}
+		return []Operation{RemoveField{Model: op.Model, Field: "_order"}}, nil
 	case AlterModelOptions:
 		model, err := modelByName(before, op.Model)
 		if err != nil {
