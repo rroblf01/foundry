@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Add `migrate --plan/--unapply`, `showmigrations --plan` and
+  `makemigrations --check`; unapply reverses schema and data operations using
+  state snapshots.
+- Add RunPython `Backward`, `Hints` and `Elidable`, `Noop`,
+  `RunSQL.ReverseSQL`, squash optimization and `makemigrations --no-optimize`.
+- Add cache namespaces, tag invalidation, key warnings and native atomic
+  memcached/redis counters.
+- Add `check --deploy`, `sqlsequencereset`, `remove_stale_contenttypes` and
+  `testserver`.
+- Add `orm.InBulkBy` for any comparable single-column primary key.
+- Add `postgres.Config.TypeDecoders` and load the full `pg_type` catalog.
+- Add `Makefile` and `docs/testing.md` with the reproducible release matrix.
 - Cover PostgreSQL enum/custom types through text fallback, scope-close FTS and
   mark the documented core parity audit complete.
 - Resolve PostgreSQL extension type OIDs at connection time and support

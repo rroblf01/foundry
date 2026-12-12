@@ -1,0 +1,69 @@
+# Testing Foundry
+
+Foundry's test suite uses only the Go toolchain and SQLite/PostgreSQL servers
+you already have. Nothing is installed on the operating system.
+
+## Quick checks
+
+```sh
+go vet ./...
+go test ./...
+go test -race ./...
+```
+
+`go test ./...` also enforces the zero-dependency rule in `deps_test.go`:
+`go.mod` must not contain `require` or `replace` directives and every import
+must be standard library or `github.com/rroblf01/foundry/...`.
+
+## PostgreSQL integration tests
+
+The PostgreSQL suite needs a reachable server. The repository ships a
+`docker-compose.yml` for local use:
+
+```sh
+docker compose up -d postgres
+export TEST_DATABASE_URL='postgres://foundry:foundry@127.0.0.1:5432/foundry?sslmode=disable'
+go test ./orm ./migrations ./forms ./contrib/admin ./fixtures ./sessions ./cache \
+  ./testcase ./contrib/auth ./db/postgres ./db/sqlite ./internal/query ./i18n
+```
+
+Tests that need the server skip themselves when `TEST_DATABASE_URL` is unset.
+PostgreSQL extension tests (`hstore`, `citext`, `ltree`) skip when an extension
+is unavailable.
+
+## SQLite tests and the sqlite3 oracle
+
+The native SQLite engine is tested directly. Some SQL-generation tests compare
+Foundry's output with the `sqlite3` command-line tool, which is used only as an
+oracle:
+
+```sh
+sqlite3 --version
+go test ./db/sqlite ./internal/query ./orm
+```
+
+No SQLite library is linked into Foundry; the pager, B-tree, journal and index
+code live in `db/sqlite`.
+
+## Make targets
+
+```sh
+make vet            # go vet ./...
+make test           # go test ./...
+make test-race      # go test -race ./...
+make test-sqlite    # SQLite engine/compiler/ORM tests
+make test-postgres  # PostgreSQL integration matrix (PG_URL override)
+make verify         # vet + race suite
+```
+
+## Release criteria
+
+A release is ready when all of the following hold:
+
+1. `gofmt -l .` is empty.
+2. `go vet ./...` passes.
+3. `go test -race ./...` passes.
+4. `make test-postgres` passes against PostgreSQL 14+.
+5. `go.mod` has no dependencies (`TestNoExternalDependencies`).
+6. `docs/parity_audit.md`, `README.md` and `CHANGELOG.md` describe the release.
+7. No ambiguous `TODO` or stale "not supported" notes remain in documentation.

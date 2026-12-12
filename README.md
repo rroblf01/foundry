@@ -22,7 +22,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Core: settings, app registry, management commands
 - [x] PostgreSQL driver (wire protocol, SCRAM, pool, transactions, COPY, prepared-statement cache, arrays/UUID/network/JSON/hstore/citext/ltree types plus text fallback for unknown types)
 - [x] Query IR and SQL compiler
-- [x] ORM: models, fields, querysets, lookups
+- [x] ORM: models, fields, querysets, lookups, `InBulkBy` generic keys
 - [x] Transactions with savepoints, aggregates, bulk create and raw SQL
 - [x] Foreign keys, one-to-one, many-to-many, SelectRelated/PrefetchRelated and annotations
 - [x] SQLite reader: pager, B-tree, records, overflow pages and sqlite_master
@@ -34,7 +34,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Forms and ModelForm, formsets, multipart uploads with extension/size/image-dimension validation and per-field upload paths, disabled fields, localized validation, CSRF, sessions and messages
 - [x] FileField/ImageField with filesystem and in-memory storage
 - [x] Email: message encoding, attachments, Reply-To/Message-ID headers, console/SMTP/locmem backends, async queue delivery, SMTP connection reuse, fail-silently and locale-aware templated sending
-- [x] Cache: in-memory, file, database, memcached and redis backends with expiration, incr/decr and bulk APIs
+- [x] Cache: in-memory, file, database, memcached and redis backends with expiration, namespaces, tags, key warnings, atomic network counters and bulk APIs
 - [x] Response cache middleware/`PageCache` and cache-backed session store
 - [x] ORM expressions: scalar SQL functions, GROUPING SETS/ROLLUP/CUBE, filtered/statistical/boolean/bit/percentile/MODE aggregates, RANGE offsets and GROUPS/EXCLUDE window SQL validated with sqlite3, NULLS ordering, window frames, LAG/LEAD defaults, date arithmetic/part/truncation and extended scalar functions
 - [x] Production `serve` command with TLS, graceful shutdown, timeouts and static files
@@ -43,12 +43,15 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] i18n: auto-loaded PO/MO catalogs, CLDR plural categories, 101-locale format data plus runtime locale registration, template trans tags/filters, locale middleware, translation helpers, makemessages and compilemessages
 - [x] Localized date/time/number formats and `USE_TZ` timezone helpers
 - [x] HTTP test client with cookies, redirects, CSRF and session login
-- [x] System checks for settings, models, fields and admin registrations
+- [x] System checks for settings, models, fields and admin registrations, plus `check --deploy` security checks
+- [x] `testserver`, `sqlsequencereset` and `remove_stale_contenttypes`
 - [x] Static file finders and `collectstatic` with first-finder collision handling
 - [x] JSON `dumpdata`/`loaddata` with filters, natural keys, relations, M2M, sequence resets and transactions
 - [x] `AlterPrimaryKey` migrations and SQLite NULL/DEFAULT/UNIQUE preservation on rewrites
 - [x] `RunPython`, constraints, index/model/order migration operations
-- [x] `makemigrations --empty/--merge/--squash` and squashed replacement
+- [x] `makemigrations --empty/--merge/--run-python/--squash/--no-optimize/--check` and squashed replacement
+- [x] `migrate --plan/--unapply` and `showmigrations --plan`
+- [x] RunPython `Backward`/`Elidable`/`Hints`, `Noop` and `RunSQL.ReverseSQL`
 - [x] `ModelChoiceField`, `ModelMultipleChoiceField` and ModelForm relations/M2M
 - [x] Initial M2M selections preserved in edit forms and admin
 - [x] Nested inline formsets with initial rows, editing and parent/child/grandchild saving

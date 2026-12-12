@@ -8,6 +8,17 @@ Status: **complete for the documented core scope**. The matrix below records
 implemented behavior; optional modules and provider-specific features are
 listed explicitly as scope notes rather than unfinished core work.
 
+## Release criteria
+
+1. `gofmt -l .` is empty, `go vet ./...` passes and `go test -race ./...`
+   passes.
+2. The PostgreSQL matrix in `docs/testing.md` passes with
+   `TEST_DATABASE_URL` set.
+3. `go.mod` declares no dependencies and `TestNoExternalDependencies` passes.
+4. `docs/parity_audit.md`, `README.md` and `CHANGELOG.md` match the code.
+5. Documented exclusions (SQLite FTS, ASGI, provider-specific SQL) remain
+   explicit and tested where applicable.
+
 ## Models and fields
 
 Implemented: automatic and custom/composite primary keys, `AutoField`,
@@ -64,21 +75,25 @@ microsecond/decade/century/millennium,
 QLookups for exact/in/isnull/comparisons/contains/starts/ends and selected
 related traversal.
 
-Intentional divergences: `InBulk` is int64-only (use `InBulkKeys` for
-composite keys); reverse managers are helpers rather than generated methods;
-database-level unique constraints remain ORM-enforced on SQLite;
-provider-specific SQL functions outside the portable set are not exposed.
+Intentional divergences: reverse managers are helpers rather than generated
+methods; provider-specific SQL functions outside the portable set are not
+exposed. `InBulk` keeps its int64 signature for compatibility, `InBulkBy`
+accepts any comparable single-column key and `InBulkKeys` covers composite
+keys.
 
 ## Migrations
 
 Implemented: `CreateModel`, `DeleteModel`, `AddField`, `RemoveField`,
 `AlterField`, `RenameModel`, `RenameField`, `CreateIndex`, `DeleteIndex`,
-`AlterUniqueTogether`, `AlterPrimaryKey`, `RunSQL`, `RunPython`,
+`AlterUniqueTogether`, `AlterPrimaryKey`, `RunSQL` with `ReverseSQL`,
+`RunPython` with `Backward`/`Hints`/`Elidable` and `Noop`,
 `AddConstraint`/`RemoveConstraint` with `CheckConstraint`/`UniqueConstraint`,
 `AddIndex`/`RemoveIndex`/`RenameIndex`, `AlterModelOptions`,
 `AlterModelTable`, `AlterOrderWithRespectTo`, `SeparateDatabaseAndState`,
-autodetection, code generation, recorder, `makemigrations`, `migrate`,
-`showmigrations`, `sqlmigrate`, PostgreSQL/SQLite execution.
+autodetection, code generation, recorder, `makemigrations` (`--check`,
+`--empty`, `--merge`, `--run-python`, `--squash`, `--no-optimize`), `migrate`
+(`--plan`, `--unapply`), `showmigrations` (`--plan`), `sqlmigrate`,
+PostgreSQL/SQLite execution.
 
 Missing/divergent: none recorded for the current migration scope.
 
@@ -160,19 +175,21 @@ operations, `Touch`, `Has`, `Incr`, `Decr`, `GetOrSet`, `MaxEntries` (locmem),
 settings, response cache middleware/`PageCache` and a cache-backed session
 store.
 
-Optional scope: cache key warnings, per-key tags/namespaces, cache tags,
-atomic increment/decrement for network backends and bulk session invalidation
-for cache-only sessions (auth hashes still invalidate them).
+Implemented additionally: `KeyWarning`, `NamespaceCache`, `TaggedCache`
+(tag invalidation) and native atomic memcached/redis counters.
+
+Optional scope: bulk session invalidation for cache-only sessions (auth hashes
+still invalidate them).
 
 ## Management commands
 
-Implemented: `changepassword`, `check`, `clearsessions`, `collectstatic`,
-`compilemessages`, `createsuperuser`, `dbshell`, `dumpdata`, `help`,
-`inspectdb`, `loaddata`, `makemessages`, `makemigrations`, `migrate`,
-`runserver`, `shell`, `showmigrations`, `sqlmigrate`, `test`, `version`.
+Implemented: `changepassword`, `check` (including `--deploy`), `clearsessions`,
+`collectstatic`, `compilemessages`, `createsuperuser`, `dbshell`, `dumpdata`,
+`help`, `inspectdb`, `loaddata`, `makemessages`, `makemigrations`, `migrate`,
+`remove_stale_contenttypes`, `runserver`, `shell`, `showmigrations`,
+`sqlmigrate`, `sqlsequencereset`, `test`, `testserver`, `version`.
 
-Optional scope: `testserver`, `sqlsequencereset`,
-`remove_stale_contenttypes`; `check --deploy`; full command option parity.
+Optional scope: full option parity with every Django command flag.
 
 ## Backends and HTTP
 
@@ -186,8 +203,9 @@ Scope notes: SQLite FTS virtual tables are intentionally excluded from the core
 B-tree engine. SQLite window SQL is validated against the sqlite3 oracle and
 external-schema constraints are preserved. PostgreSQL prepared statements,
 core arrays/UUID/network/JSON/date-time types and hstore/citext/ltree are
-supported; other extension types fall back to their PostgreSQL text
-representation and remain fully readable. ASGI is a Python-specific server
+supported; the full `pg_type` catalog is loaded per connection and
+`Config.TypeDecoders` accepts custom decoders by type name. Other extension
+types fall back to their PostgreSQL text representation and remain readable. ASGI is a Python-specific server
 contract; Foundry targets Go's `net/http`.
 
 ## Security, i18n and testing
@@ -321,7 +339,15 @@ runtime.
   not part of the core B-tree engine.
 - PostgreSQL unknown/custom types (for example enums and optional extensions)
   fall back to their text representation; hstore, citext and ltree have
-  structured support.
+  structured support, and `Config.TypeDecoders` registers application decoders.
+- Migrations add `--check`, `--plan`, `--unapply`, `--no-optimize`, RunPython
+  `Backward`/`Elidable`/`Hints`, `Noop`, `RunSQL.ReverseSQL` and state-aware
+  inverse operations.
+- Cache adds namespaced keys, tag invalidation, key warnings and native atomic
+  network counters.
+- The CLI adds deploy checks, `sqlsequencereset`, `remove_stale_contenttypes`
+  and `testserver`.
+- ORM adds `InBulkBy` for any comparable single-column primary key.
 - `makemigrations --empty`, `--merge` and `--squash` are implemented;
   squashed migrations use `RegisterReplacing` and hide replaced migrations.
 - `ModelChoiceField`/`ModelMultipleChoiceField` are implemented, including
