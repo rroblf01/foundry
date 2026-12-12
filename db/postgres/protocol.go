@@ -438,6 +438,18 @@ type Geometry struct {
 // String renders the hex EWKB expected by PostGIS.
 func (g Geometry) String() string { return hex.EncodeToString(g.EWKB) }
 
+// Dimensions returns 2, 3 or 4 depending on the Z and M flags.
+func (g Geometry) Dimensions() int {
+	dimensions := 2
+	if g.HasZ {
+		dimensions++
+	}
+	if g.HasM {
+		dimensions++
+	}
+	return dimensions
+}
+
 // MarshalText implements encoding.TextMarshaler for query parameters.
 func (g Geometry) MarshalText() ([]byte, error) { return []byte(g.String()), nil }
 

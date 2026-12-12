@@ -350,6 +350,9 @@ func TestGeometryZAndM(t *testing.T) {
 	if p := pointZM.Points[0][0]; p.Z != 3 || p.M != 4 {
 		t.Fatalf("pointZM coords = %#v", p)
 	}
+	if pointZ.Dimensions() != 3 || pointM.Dimensions() != 3 || pointZM.Dimensions() != 4 {
+		t.Fatalf("dimensions = %d/%d/%d", pointZ.Dimensions(), pointM.Dimensions(), pointZM.Dimensions())
+	}
 
 	multiZ := decode("0104000080010000000101000080000000000000F03F00000000000000400000000000000840")
 	if multiZ.Kind != "MultiPoint" || !multiZ.HasZ || len(multiZ.Parts) != 1 {

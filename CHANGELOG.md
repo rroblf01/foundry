@@ -86,6 +86,9 @@
   non-M2M filter widgets and Fields/Fieldsets/Exclude conflicts.
 - Expand HTTP-level admin accessibility coverage and document it in
   `docs/testing.md`.
+- Add admin checks `E173`-`E179` for prepopulated targets, excluded/read-only
+  conflicts, empty search entries and negative inline limits.
+- Expose `Geometry.Dimensions`.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

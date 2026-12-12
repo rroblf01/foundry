@@ -58,6 +58,12 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			searchNames[i] = searchFieldName(token)
 		}
 		checkDuplicates(registered.Options.SearchFields, "SearchFields", "admin.E147")
+		for _, token := range registered.Options.SearchFields {
+			if strings.TrimSpace(searchFieldName(token)) == "" {
+				out = append(out, checks.Check{ID: "admin.E178", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s has an empty SearchFields entry.", registered.Name)})
+			}
+		}
 		checkFields(searchNames, "SearchFields", "admin.E004")
 		checkDuplicates(registered.Options.Fields, "Fields", "admin.E148")
 		checkFields(registered.Options.Fields, "Fields", "admin.E008")
@@ -205,6 +211,18 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			}
 		}
 		for target, sources := range registered.Options.PrepopulatedFields {
+			if field, ok := relations[target]; ok {
+				if field.TargetTable != "" || !isPrepopulatedTarget(field.Type) {
+					out = append(out, checks.Check{ID: "admin.E173", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s prepopulates non-text field %q.",
+							registered.Name, target)})
+				}
+			}
+			if containsString(registered.Options.Exclude, target) {
+				out = append(out, checks.Check{ID: "admin.E175", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s prepopulates excluded field %q.",
+						registered.Name, target)})
+			}
 			for _, readonly := range registered.Options.ReadOnlyFields {
 				if target == readonly {
 					out = append(out, checks.Check{ID: "admin.E165", Level: checks.Error,
@@ -250,6 +268,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			m2mFields[relation.Name] = true
 		}
 		for _, name := range registered.Options.ListEditable {
+			if containsString(registered.Options.ReadOnlyFields, name) {
+				out = append(out, checks.Check{ID: "admin.E177", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s lists read-only field %q in ListEditable.",
+						registered.Name, name)})
+			}
 			if field, ok := relations[name]; ok {
 				if field.PrimaryKey || field.Auto || field.AutoNow || field.AutoNowAdd {
 					out = append(out, checks.Check{ID: "admin.E166", Level: checks.Error,
@@ -330,6 +353,10 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 				out = append(out, checks.Check{ID: "admin.E140", Level: checks.Error,
 					Message: fmt.Sprintf("Inline %s on %s has a negative Extra.", inline.Label, registered.Name)})
 			}
+			if inline.MinNum < 0 || inline.MaxNum < 0 {
+				out = append(out, checks.Check{ID: "admin.E179", Level: checks.Error,
+					Message: fmt.Sprintf("Inline %s on %s has a negative MinNum/MaxNum.", inline.Label, registered.Name)})
+			}
 			if inline.MaxNum > 0 && inline.MinNum > inline.MaxNum {
 				out = append(out, checks.Check{ID: "admin.E141", Level: checks.Error,
 					Message: fmt.Sprintf("Inline %s on %s has MinNum greater than MaxNum.", inline.Label, registered.Name)})
@@ -369,6 +396,14 @@ func containsString(values []string, want string) bool {
 		if value == want {
 			return true
 		}
+	}
+	return false
+}
+
+func isPrepopulatedTarget(fieldType string) bool {
+	switch fieldType {
+	case "CharField", "SlugField", "TextField", "EmailField", "URLField":
+		return true
 	}
 	return false
 }
