@@ -58,6 +58,8 @@
 - Add `foundry.HealthHandler` and tracing middleware hooks.
 - Add cross-app ordered rollback with `migrate --rollback N`,
   `UnapplySteps` and `UnapplyLast`.
+- Add typed many-to-many reverse relations (`RelatedM2M`) and pgvector
+  `Vector` text codecs.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

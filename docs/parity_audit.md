@@ -71,7 +71,7 @@ hour/minute/second and `Extract` including timezone/epoch/millisecond/
 microsecond/decade/century/millennium,
 `AnnotateExpressions`, `Iterator`, regex/iregex, date-part lookups and nested
 JSON path lookups,
-`InBulkKeys` for composite keys, reverse relation helpers, nested
+`InBulkKeys` for composite keys, FK and M2M reverse relation helpers, nested
 `select_related`, M2M through models, transactions/`Atomic`, raw SQL and
 QLookups for exact/in/isnull/comparisons/contains/starts/ends and selected
 related traversal.
@@ -218,8 +218,8 @@ mounting.
 Scope notes: SQLite FTS virtual tables are intentionally excluded from the core
 B-tree engine. SQLite window SQL is validated against the sqlite3 oracle and
 external-schema constraints are preserved. PostgreSQL prepared statements,
-core arrays/UUID/network/JSON/date-time types and hstore/citext/ltree are
-supported; the full `pg_type` catalog is loaded per connection and
+core arrays/UUID/network/JSON/date-time types, hstore/citext/ltree and
+pgvector `Vector` values are supported; the full `pg_type` catalog is loaded per connection and
 `Config.TypeDecoders` accepts custom decoders by type name. Other extension
 types fall back to their PostgreSQL text representation and remain readable. ASGI is a Python-specific server
 contract; Foundry targets Go's `net/http`.

@@ -191,6 +191,8 @@ func decodeTextAs(oid uint32, info typeInfo, raw []byte, types map[uint32]typeIn
 			return decodeHstore(s)
 		case "citext", "ltree":
 			return s, nil
+		case "vector", "halfvec":
+			return decodeVector(s)
 		case "_hstore", "_citext", "_ltree":
 			element := types[info.element]
 			return decodeArrayAs(s, info.element, element.name, types, decoders)
@@ -406,6 +408,42 @@ func hstoreString(text string, offset int) (string, int, error) {
 		}
 	}
 	return "", 0, fmt.Errorf("postgres: unterminated hstore string")
+}
+
+// Vector is the pgvector text representation.
+type Vector []float64
+
+// String renders the pgvector literal form.
+func (v Vector) String() string {
+	parts := make([]string, len(v))
+	for i, value := range v {
+		parts[i] = strconv.FormatFloat(value, 'g', -1, 64)
+	}
+	return "[" + strings.Join(parts, ",") + "]"
+}
+
+// MarshalText implements encoding.TextMarshaler for query parameters.
+func (v Vector) MarshalText() ([]byte, error) { return []byte(v.String()), nil }
+
+func decodeVector(text string) (Vector, error) {
+	text = strings.TrimSpace(text)
+	if !strings.HasPrefix(text, "[") || !strings.HasSuffix(text, "]") {
+		return nil, fmt.Errorf("postgres: invalid vector literal %q", text)
+	}
+	text = strings.TrimSpace(text[1 : len(text)-1])
+	if text == "" {
+		return Vector{}, nil
+	}
+	parts := strings.Split(text, ",")
+	vector := make(Vector, len(parts))
+	for i, part := range parts {
+		value, err := strconv.ParseFloat(strings.TrimSpace(part), 64)
+		if err != nil {
+			return nil, fmt.Errorf("postgres: invalid vector component %q", part)
+		}
+		vector[i] = value
+	}
+	return vector, nil
 }
 
 func decodeHex(s string) ([]byte, error) {

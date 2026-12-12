@@ -248,3 +248,24 @@ func TestIntegrationCustomTypeDecoder(t *testing.T) {
 		t.Fatalf("mood = %q", mood)
 	}
 }
+
+func TestVectorTextCodec(t *testing.T) {
+	value, err := decodeTextAs(0, typeInfo{name: "vector"}, []byte("[1,2.5,-3]"), nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vector, ok := value.(Vector)
+	if !ok || len(vector) != 3 || vector[0] != 1 || vector[1] != 2.5 || vector[2] != -3 {
+		t.Fatalf("vector = %#v", value)
+	}
+	encoded, err := encodeText(Vector{1, 2.5, -3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(encoded) != "[1,2.5,-3]" {
+		t.Fatalf("encoded = %q", encoded)
+	}
+	if _, err := decodeTextAs(0, typeInfo{name: "vector"}, []byte("bad"), nil, nil); err == nil {
+		t.Fatal("invalid vector accepted")
+	}
+}
