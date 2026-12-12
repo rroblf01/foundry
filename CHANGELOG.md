@@ -92,7 +92,9 @@
 - Add admin checks `E180`-`E182` for duplicate action labels, empty editable
   inlines and invalid action log kinds, plus `E183`-`E189` for filters,
   date-hierarchy and widget overlaps.
-- Expose the PostGIS geometry type code.
+- Expose the PostGIS geometry type code and topological helpers (`IsEmpty`,
+  `IsCollection`, `Is3D`, `NumGeometries`, `NumPoints`).
+- Add Malagasy, Maori, Samoan and Tongan CLDR format data (108 locales).
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

@@ -439,6 +439,65 @@ type Geometry struct {
 // String renders the hex EWKB expected by PostGIS.
 func (g Geometry) String() string { return hex.EncodeToString(g.EWKB) }
 
+// IsEmpty reports whether the geometry has no parsed coordinates.
+func (g Geometry) IsEmpty() bool {
+	if len(g.Parts) > 0 {
+		for _, part := range g.Parts {
+			if !part.IsEmpty() {
+				return false
+			}
+		}
+		return true
+	}
+	if len(g.Points) == 0 {
+		return true
+	}
+	for _, ring := range g.Points {
+		for _, point := range ring {
+			if !math.IsNaN(point.X) && !math.IsNaN(point.Y) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// IsCollection reports whether the geometry is a Multi* or GeometryCollection.
+func (g Geometry) IsCollection() bool {
+	switch g.Kind {
+	case "MultiPoint", "MultiLineString", "MultiPolygon", "GeometryCollection":
+		return true
+	}
+	return false
+}
+
+// Is3D reports whether the geometry carries Z coordinates.
+func (g Geometry) Is3D() bool { return g.HasZ }
+
+// NumGeometries returns the number of components in a collection, or one for
+// a simple geometry.
+func (g Geometry) NumGeometries() int {
+	if len(g.Parts) > 0 {
+		return len(g.Parts)
+	}
+	if g.Kind == "" || g.IsEmpty() {
+		return 0
+	}
+	return 1
+}
+
+// NumPoints returns the total number of coordinates.
+func (g Geometry) NumPoints() int {
+	count := 0
+	for _, ring := range g.Points {
+		count += len(ring)
+	}
+	for _, part := range g.Parts {
+		count += part.NumPoints()
+	}
+	return count
+}
+
 // BoundingBox returns the 2D bounding box of every parsed coordinate.
 func (g Geometry) BoundingBox() (minX, minY, maxX, maxY float64, ok bool) {
 	apply := func(point Point) {

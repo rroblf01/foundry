@@ -367,4 +367,16 @@ func TestGeometryZAndM(t *testing.T) {
 	if pointZ.Code != 1 || pointZM.Code != 1 || multiZ.Code != 4 {
 		t.Fatalf("codes = %d/%d/%d", pointZ.Code, pointZM.Code, multiZ.Code)
 	}
+	if pointZM.IsEmpty() || pointZM.IsCollection() || !pointZM.Is3D() ||
+		pointZM.NumGeometries() != 1 || pointZM.NumPoints() != 1 {
+		t.Fatalf("point metadata = empty=%v collection=%v 3d=%v geoms=%d points=%d",
+			pointZM.IsEmpty(), pointZM.IsCollection(), pointZM.Is3D(), pointZM.NumGeometries(), pointZM.NumPoints())
+	}
+	if !multiZ.IsCollection() || multiZ.NumGeometries() != 1 || multiZ.NumPoints() != 1 || multiZ.IsEmpty() {
+		t.Fatalf("multi metadata = collection=%v geoms=%d points=%d empty=%v",
+			multiZ.IsCollection(), multiZ.NumGeometries(), multiZ.NumPoints(), multiZ.IsEmpty())
+	}
+	if !(Geometry{}).IsEmpty() || (Geometry{}).NumGeometries() != 0 {
+		t.Fatal("zero geometry is not empty")
+	}
 }
