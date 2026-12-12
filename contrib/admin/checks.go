@@ -202,6 +202,9 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			if strings.TrimSpace(action.Name) == "" {
 				out = append(out, checks.Check{ID: "admin.E145", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s registers an action without a name.", registered.Name)})
+			} else if !validActionName(action.Name) {
+				out = append(out, checks.Check{ID: "admin.E161", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s action %q is not a valid identifier.", registered.Name, action.Name)})
 			}
 			if action.Label == "" || action.Run == nil {
 				out = append(out, checks.Check{ID: "admin.E139", Level: checks.Error,
@@ -275,4 +278,14 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 		}
 	}
 	return out
+}
+
+func validActionName(name string) bool {
+	for i, r := range name {
+		if r == '_' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || i > 0 && r >= '0' && r <= '9' {
+			continue
+		}
+		return false
+	}
+	return name != ""
 }

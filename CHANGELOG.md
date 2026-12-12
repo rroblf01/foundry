@@ -69,6 +69,7 @@
 - Add typed PostGIS `Geometry` EWKB/SRID values alongside the text fallback.
 - Support self-referential SQLite `ON UPDATE` actions by applying cascades to
   the in-memory row set before rewriting the table.
+- Validate admin action names with check `admin.E161`.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.
