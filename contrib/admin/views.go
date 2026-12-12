@@ -518,7 +518,27 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 			return
 		}
 		if form.IsValid() {
+			saveAsNew := admin.Options.SaveAs && r.PostFormValue("_saveasnew") != ""
+			newID := int64(0)
 			err := orm.Atomic(r.Context(), func(ctx context.Context) error {
+				if saveAsNew {
+					created, err := form.SaveNew(ctx)
+					if err != nil {
+						return err
+					}
+					newID, err = adminObjectID(created)
+					if err != nil {
+						return err
+					}
+					for _, inline := range admin.Options.Inlines {
+						if inline.editable && inlineAllowed(ctx, user, inline) {
+							if err := inline.save(ctx, r, newID); err != nil {
+								return err
+							}
+						}
+					}
+					return recordLog(ctx, user, admin, "add", newID, objectRepr(admin, newID), "")
+				}
 				if err := form.SaveExisting(ctx, object); err != nil {
 					return err
 				}
@@ -543,6 +563,11 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 					return
 				}
 				web.ServerError(w, r, err)
+				return
+			}
+			if saveAsNew {
+				http.Redirect(w, r.Request, fmt.Sprintf("%s%s/%s/%d/change/", admin.Site.Prefix(),
+					admin.AppLabel, strings.ToLower(admin.Name), newID), http.StatusFound)
 				return
 			}
 			http.Redirect(w, r.Request, listPath(admin), http.StatusFound)
@@ -620,6 +645,9 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 	}
 	fmt.Fprintf(&builder, `<form method="post" action="%s" enctype="%s">%s`,
 		html.EscapeString(action), html.EscapeString(enctype), csrfField(r))
+	if admin.Options.SaveOnTop {
+		builder.WriteString(admin.saveButtons(r, objectID))
+	}
 	renderedFields, err := admin.renderFields(r.Context(), form, objectID)
 	if err != nil {
 		web.ServerError(w, r, err)
@@ -637,8 +665,9 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 		}
 		builder.WriteString(rendered)
 	}
-	fmt.Fprintf(&builder, `<button class="button" type="submit">%s</button> <a class="button secondary" href="%s">%s</a></form>`,
-		html.EscapeString(siteText(r.Context(), "Save")), html.EscapeString(listPath(admin)), html.EscapeString(siteText(r.Context(), "Cancel")))
+	builder.WriteString(prepopulatedScript(admin.Options.PrepopulatedFields))
+	builder.WriteString(admin.saveButtons(r, objectID))
+	builder.WriteString(`</form>`)
 
 	if objectID != nil {
 		for _, inline := range admin.Options.Inlines {

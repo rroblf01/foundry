@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -142,5 +143,147 @@ func TestChangelistShowAll(t *testing.T) {
 	}
 	if !strings.Contains(body, "Paginate") {
 		t.Errorf("paginate link missing")
+	}
+}
+
+func TestRadioFieldsAndPrepopulated(t *testing.T) {
+	site := NewSite("Widgets")
+	if err := RegisterOn[adminFilterItem](site, Options{
+		ListDisplay: []string{"Name", "Status"},
+		RadioFields: []string{"Status"},
+		PrepopulatedFields: map[string][]string{
+			"Name": {"Status"},
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	admin, ok := site.Lookup("admin", "adminfilteritem")
+	if !ok {
+		t.Fatal("model not registered")
+	}
+	form, err := admin.newForm()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rendered, ok := form.FieldDiv("Status")
+	if !ok || !strings.Contains(rendered, `type="radio"`) || !strings.Contains(rendered, `value="draft"`) {
+		t.Fatalf("radio widget = %s", rendered)
+	}
+	script := prepopulatedScript(admin.Options.PrepopulatedFields)
+	if !strings.Contains(script, `form.elements["Name"]`) || !strings.Contains(script, `var sources=["Status"]`) {
+		t.Fatalf("prepopulated script = %s", script)
+	}
+}
+
+func TestSaveAsAndSaveOnTop(t *testing.T) {
+	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "saveas.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	restore := orm.SetDatabase(connection)
+	defer restore()
+	ctx := context.Background()
+	if _, err := connection.Exec(ctx, `CREATE TABLE admin_option_items (id INTEGER PRIMARY KEY, name TEXT NOT NULL, note TEXT)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := auth.Install(ctx, connection); err != nil {
+		t.Fatal(err)
+	}
+	if err := Install(ctx, connection); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := auth.CreateSuperuser(ctx, "root", "root@example.com", "pw"); err != nil {
+		t.Fatal(err)
+	}
+	item := adminOptionItem{Name: "Original"}
+	if err := orm.Create(ctx, &item); err != nil {
+		t.Fatal(err)
+	}
+	site := NewSite("Save as")
+	site.BasePath = "/saveas/"
+	if err := RegisterOn[adminOptionItem](site, Options{
+		VerboseName: "Option items",
+		ListDisplay: []string{"Name"},
+		SaveAs:      true,
+		SaveOnTop:   true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	store, err := sessions.NewDBStore(ctx, connection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	manager := sessions.NewManager(store)
+	router := web.Include("saveas/", site.URLs())
+	handler := manager.Middleware(auth.Middleware(router))
+	cookie := loginAt(t, handler, "/saveas/login/", "root", "pw")
+	change := request(handler, http.MethodGet, "/saveas/admin/adminoptionitem/1/change/", cookie)
+	if change.Code != http.StatusOK {
+		t.Fatalf("change page = %d: %s", change.Code, change.Body.String())
+	}
+	body := change.Body.String()
+	if !strings.Contains(body, `name="_saveasnew"`) || !strings.Contains(body, "Save as new") {
+		t.Errorf("save-as-new button missing:\n%s", body)
+	}
+	if strings.Count(body, `class="form-buttons"`) != 2 {
+		t.Errorf("SaveOnTop rendered %d button groups", strings.Count(body, `class="form-buttons"`))
+	}
+	form := "Name=Copy&Note=&_saveasnew=1"
+	post := requestWithForm(handler, "/saveas/admin/adminoptionitem/1/change/", cookie, form)
+	if post.Code != http.StatusFound {
+		t.Fatalf("save-as-new status = %d: %s", post.Code, post.Body.String())
+	}
+	items, err := orm.Objects[adminOptionItem]().OrderBy("ID").All(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 2 || items[1].Name != "Copy" {
+		t.Fatalf("items = %+v", items)
+	}
+}
+
+func requestWithForm(handler http.Handler, target string, cookie *http.Cookie, form string) *httptest.ResponseRecorder {
+	request := httptest.NewRequest(http.MethodPost, target, strings.NewReader(form))
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if cookie != nil {
+		request.AddCookie(cookie)
+	}
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, request)
+	return recorder
+}
+
+func TestCollapsibleFieldsetsAndReadonlyDisplay(t *testing.T) {
+	site := NewSite("Fieldsets")
+	if err := RegisterOn[adminOptionItem](site, Options{
+		EmptyValueDisplay: "—",
+		Fieldsets: []Fieldset{{
+			Name:    "Extra",
+			Classes: "collapse",
+			Fields:  []Field{{Name: "Name"}, {Name: "Note"}},
+		}},
+		ReadOnlyFields: []string{"Note"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	admin, ok := site.Lookup("admin", "adminoptionitem")
+	if !ok {
+		t.Fatal("model not registered")
+	}
+	form, err := admin.newForm()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rendered, err := admin.renderFields(context.Background(), form, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered, "<details") || !strings.Contains(rendered, "<summary>Extra</summary>") {
+		t.Fatalf("collapsible fieldset = %s", rendered)
+	}
+	readonly := admin.readonlyField(Field{Name: "Note"}, nil)
+	if !strings.Contains(readonly, "—") {
+		t.Fatalf("readonly empty display = %s", readonly)
 	}
 }

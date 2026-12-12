@@ -6,6 +6,7 @@ import (
 
 	"github.com/rroblf01/foundry/checks"
 	"github.com/rroblf01/foundry/conf"
+	"github.com/rroblf01/foundry/orm"
 )
 
 func TestAdminSystemChecks(t *testing.T) {
@@ -13,6 +14,43 @@ func TestAdminSystemChecks(t *testing.T) {
 	if len(results) != 0 {
 		for _, result := range results {
 			t.Errorf("unexpected admin check %s", result.String())
+		}
+	}
+}
+
+func TestAdminChecksForNewOptions(t *testing.T) {
+	schema, err := orm.SchemaFor[adminOptionItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkoptionitem"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay:        []string{"Name"},
+			ListDisplayLinks:   []string{"Note"},
+			SortableBy:         []string{"Note"},
+			RadioFields:        []string{"Name"},
+			PrepopulatedFields: map[string][]string{"Missing": {"Name"}},
+			Actions: []Action{
+				{Name: "dup", Label: "First", Run: func(context.Context, []int64) error { return nil }},
+				{Name: "dup", Label: "Second", Run: func(context.Context, []int64) error { return nil }},
+				{Name: "broken"},
+			},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := map[string]bool{}
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E133", "admin.E134", "admin.E135", "admin.E136", "admin.E138", "admin.E139"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
 		}
 	}
 }

@@ -7,6 +7,10 @@
 - Add admin `ListDisplayLinks`, `EmptyValueDisplay`, `SortableBy` and
   `ActionsOnTop`/`ActionsOnBottom`.
 - Add `docs/roadmap.md` with the complete Foundry 1.0 and Admin 2.0 plan.
+- Add admin radio widgets, prepopulated fields, SaveAs/SaveOnTop, collapsible
+  fieldsets, typed boolean/choice filters and `ListMaxShowAll`.
+- Add admin checks for list links, sortable columns, radio fields,
+  prepopulated fields and actions.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

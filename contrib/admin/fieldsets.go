@@ -15,14 +15,23 @@ func (admin *ModelAdmin) renderFields(ctx context.Context, form Form, objectID *
 	}
 	var builder strings.Builder
 	for _, fieldset := range admin.Options.Fieldsets {
-		builder.WriteString(`<fieldset class="module aligned`)
+		collapsible := strings.Contains(strings.ToLower(fieldset.Classes), "collapse")
+		if collapsible {
+			builder.WriteString(`<details class="module aligned`)
+		} else {
+			builder.WriteString(`<fieldset class="module aligned`)
+		}
 		if fieldset.Classes != "" {
 			builder.WriteString(` `)
 			builder.WriteString(html.EscapeString(fieldset.Classes))
 		}
 		builder.WriteString(`">`)
 		if fieldset.Name != "" {
-			fmt.Fprintf(&builder, `<h2>%s</h2>`, html.EscapeString(fieldset.Name))
+			if collapsible {
+				fmt.Fprintf(&builder, `<summary>%s</summary>`, html.EscapeString(fieldset.Name))
+			} else {
+				fmt.Fprintf(&builder, `<h2>%s</h2>`, html.EscapeString(fieldset.Name))
+			}
 		}
 		if fieldset.Description != "" {
 			fmt.Fprintf(&builder, `<div class="description">%s</div>`, html.EscapeString(fieldset.Description))
@@ -37,7 +46,11 @@ func (admin *ModelAdmin) renderFields(ctx context.Context, form Form, objectID *
 			}
 			builder.WriteString(rendered)
 		}
-		builder.WriteString(`</fieldset>`)
+		if collapsible {
+			builder.WriteString(`</details>`)
+		} else {
+			builder.WriteString(`</fieldset>`)
+		}
 	}
 	writeNonFieldErrors(&builder, form)
 	return builder.String(), nil
@@ -77,7 +90,7 @@ func (admin *ModelAdmin) renderField(form Form, loader *readonlyLoader, field Fi
 		if err != nil {
 			return "", err
 		}
-		rendered = readonlyField(field, value)
+		rendered = admin.readonlyField(field, value)
 	}
 	if field.Description != "" {
 		rendered += `<p class="help">` + html.EscapeString(field.Description) + `</p>`
@@ -114,10 +127,11 @@ func writeNonFieldErrors(builder *strings.Builder, form Form) {
 	}
 }
 
-func readonlyField(field Field, value any) string {
-	text := displayValue(value)
-	if text == "" {
-		text = "-"
+func (admin *ModelAdmin) readonlyField(field Field, value any) string {
+	text := admin.displayValue(value)
+	label := field.Name
+	if schemaField, ok := admin.Field(field.Name); ok && schemaField.VerboseName != "" {
+		label = schemaField.VerboseName
 	}
 	var builder strings.Builder
 	builder.WriteString(`<div class="form-row readonly`)
@@ -127,6 +141,6 @@ func readonlyField(field Field, value any) string {
 	}
 	builder.WriteString(`">`)
 	fmt.Fprintf(&builder, `<label>%s</label><div class="readonly">%s</div></div>`,
-		html.EscapeString(field.Name), html.EscapeString(text))
+		html.EscapeString(label), html.EscapeString(text))
 	return builder.String()
 }

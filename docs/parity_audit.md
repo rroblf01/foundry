@@ -116,7 +116,10 @@ bulk actions, plus a default `delete_selected` action.
 
 Implemented additionally: independent `AdminSite` instances with their own
 registries, namespaces and base paths; `list_display_links`,
-`empty_value_display`, `sortable_by` and `actions_on_top`/`actions_on_bottom`.
+`empty_value_display`, `sortable_by`, `list_max_show_all`,
+`actions_on_top`/`actions_on_bottom`, typed boolean/choice filters, radio
+widgets, prepopulated fields, `save_as`/`save_on_top` and collapsible
+fieldsets.
 
 Missing/divergent: the Admin 2.0 roadmap in `docs/roadmap.md` tracks the
 remaining `ModelAdmin` surface, typed list filters, full inline options,

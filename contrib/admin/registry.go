@@ -63,6 +63,15 @@ type Options struct {
 	// DateHierarchy names a DateField/DateTimeField used for year/month/day
 	// navigation in the changelist.
 	DateHierarchy string
+	// RadioFields renders choice fields as radio buttons instead of a select.
+	RadioFields []string
+	// PrepopulatedFields fills a target field from source fields as the user
+	// types. Keys and values are Go field names.
+	PrepopulatedFields map[string][]string
+	// SaveOnTop repeats the save/cancel buttons above the form fields.
+	SaveOnTop bool
+	// SaveAs adds a "Save as new" button to change forms.
+	SaveAs bool
 	// RawIdFields lists foreign keys rendered as plain numeric inputs instead
 	// of select boxes.
 	RawIdFields []string
@@ -420,6 +429,25 @@ func RegisterOn[T any](site *AdminSite, options Options) error {
 			return fmt.Errorf("admin: DateHierarchy field %q on %s is not a date", options.DateHierarchy, schema.Name)
 		}
 	}
+	for _, name := range options.RadioFields {
+		field, ok := fields[name]
+		if !ok {
+			return fmt.Errorf("admin: RadioFields references unknown field %q on %s", name, schema.Name)
+		}
+		if len(field.Choices) == 0 {
+			return fmt.Errorf("admin: RadioFields field %q on %s has no choices", name, schema.Name)
+		}
+	}
+	for target, sources := range options.PrepopulatedFields {
+		if _, ok := fields[target]; !ok {
+			return fmt.Errorf("admin: PrepopulatedFields references unknown target %q on %s", target, schema.Name)
+		}
+		for _, source := range sources {
+			if _, ok := fields[source]; !ok {
+				return fmt.Errorf("admin: PrepopulatedFields source %q on %s does not exist", source, schema.Name)
+			}
+		}
+	}
 	for _, name := range options.ListSelectRelated {
 		field := fields[name]
 		if field.TargetTable == "" {
@@ -615,6 +643,12 @@ func RegisterOn[T any](site *AdminSite, options Options) error {
 			isMultiple := multiple[name]
 			inner.SetFieldWidget(name, func(ctx context.Context, values []string, htmlName, id string) string {
 				return admin.autocompleteWidget(ctx, fieldName, isMultiple, values, htmlName, id)
+			})
+		}
+		for _, name := range options.RadioFields {
+			schemaField := fields[name]
+			inner.SetFieldWidget(name, func(_ context.Context, values []string, htmlName, id string) string {
+				return radioWidget(schemaField, values, htmlName, id)
 			})
 		}
 		return &modelForm[T]{inner: inner}, nil

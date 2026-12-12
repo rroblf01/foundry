@@ -123,6 +123,55 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 		for _, name := range registered.Options.ListDisplay {
 			displayNames[name] = true
 		}
+		for _, name := range registered.Options.ListDisplayLinks {
+			if !displayNames[name] {
+				out = append(out, checks.Check{ID: "admin.E133", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s lists %q in ListDisplayLinks but not in ListDisplay.",
+						registered.Name, name)})
+			}
+		}
+		for _, name := range registered.Options.SortableBy {
+			if !displayNames[name] {
+				out = append(out, checks.Check{ID: "admin.E134", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s lists %q in SortableBy but not in ListDisplay.",
+						registered.Name, name)})
+			}
+		}
+		for _, name := range registered.Options.RadioFields {
+			field, ok := relations[name]
+			if !ok || len(field.Choices) == 0 {
+				out = append(out, checks.Check{ID: "admin.E135", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s lists %q in RadioFields without choices.",
+						registered.Name, name)})
+			}
+		}
+		for target, sources := range registered.Options.PrepopulatedFields {
+			if _, ok := relations[target]; !ok {
+				out = append(out, checks.Check{ID: "admin.E136", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s prepopulates unknown field %q.", registered.Name, target)})
+			}
+			for _, source := range sources {
+				if _, ok := relations[source]; !ok {
+					out = append(out, checks.Check{ID: "admin.E137", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s prepopulates %q from unknown field %q.",
+							registered.Name, target, source)})
+				}
+			}
+		}
+		actionNames := make(map[string]bool, len(registered.Options.Actions))
+		for _, action := range registered.Options.Actions {
+			if actionNames[action.Name] {
+				out = append(out, checks.Check{ID: "admin.E138", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s registers action %q more than once.",
+						registered.Name, action.Name)})
+			}
+			actionNames[action.Name] = true
+			if action.Label == "" || action.Run == nil {
+				out = append(out, checks.Check{ID: "admin.E139", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s action %q needs a label and a Run function.",
+						registered.Name, action.Name)})
+			}
+		}
 		for _, name := range registered.Options.ListEditable {
 			if !displayNames[name] {
 				out = append(out, checks.Check{ID: "admin.E122", Level: checks.Error,
