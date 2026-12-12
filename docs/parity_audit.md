@@ -40,7 +40,7 @@ Implemented: `Create`, `Save`, `Delete`, `RefreshFromDB`, `All`, `First`,
 `PrefetchRelated`, `Using`, `GetOrCreate`, `UpdateOrCreate`, `InBulk`,
 `BulkUpdate`, `Latest`, `Earliest`, `SelectForUpdate` (with NOWAIT/SKIP
 LOCKED), `Defer`, `Dates`, `Datetimes`, `Subquery`/`OuterRef`, `Case`/`When`,
-`Cast`, `Coalesce`, general `Func`, scalar functions (`SUBSTR`, `TRIM`,
+`Cast`, `Coalesce`, general `Func`, `NULLS FIRST`/`NULLS LAST` ordering, scalar functions (`SUBSTR`, `TRIM`,
 `LTRIM`/`RTRIM`, `REPLACE`, `CONCAT`, `ROUND`, `CEIL`/`FLOOR`, `POWER`, `MOD`,
 `NULLIF`, `GREATEST`/`LEAST`, `INITCAP`, `REVERSE`, `LPAD`/`RPAD`, `LEFT`/
 `RIGHT`, `REPEAT`, `STRPOS`, `ASCII`, `CHR`, `CONCAT_WS`, `SPLIT_PART`,
@@ -221,6 +221,9 @@ runtime.
 
 ## Recently closed gaps
 
+- SQLite window-function SQL (ROW_NUMBER, RANK, DENSE_RANK, aggregates,
+  partitions, ordering and frames) is validated against the sqlite3 oracle,
+  including NULLS ordering.
 - PostgreSQL adds `COPY ... FROM STDIN`/`TO STDOUT` with transaction support
   and a per-connection prepared-statement cache.
 - SQLite reads and rewrites `WITHOUT ROWID` primary tables, including

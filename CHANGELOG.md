@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Validate SQLite window-function SQL against the sqlite3 oracle and add
+  `NULLS FIRST`/`NULLS LAST` ordering.
 - Add PostgreSQL `COPY FROM STDIN`/`COPY TO STDOUT` with transaction support.
 - Add a per-connection PostgreSQL prepared-statement cache.
 - Add SQLite `WITHOUT ROWID` primary-table reads/rewrites and secondary-index
