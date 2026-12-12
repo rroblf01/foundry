@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/rroblf01/foundry/checks"
 	"github.com/rroblf01/foundry/conf"
@@ -267,6 +268,80 @@ func TestAdminJSONFieldChecks(t *testing.T) {
 		ids[result.ID] = true
 	}
 	for _, want := range []string{"admin.E225", "admin.E226", "admin.E230"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}
+
+type checkJSONRoot struct {
+	orm.Model
+	Item orm.FK[adminJSONItem] `foundry:"ForeignKey,on_delete=CASCADE"`
+}
+
+type adminUniqueDate struct {
+	orm.Model
+	Day time.Time `foundry:"DateField,unique"`
+}
+
+func init() {
+	_ = orm.TryRegister[checkJSONRoot]()
+	_ = orm.TryRegister[adminUniqueDate]()
+}
+
+func TestAdminNestedJSONSearchCheck(t *testing.T) {
+	schema, err := orm.SchemaFor[checkJSONRoot]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkjsonrootsearch"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay:  []string{"Item"},
+			SearchFields: []string{"Item__Data"},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	found := false
+	for _, result := range results {
+		if result.ID == "admin.E231" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("missing admin.E231 in %v", results)
+	}
+}
+
+func TestAdminUniqueAndDateHierarchyChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[adminUniqueDate]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkuniquedate"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay:   []string{"ID", "Day"},
+			ListEditable:  []string{"Day"},
+			DateHierarchy: "Day",
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E232", "admin.E233"} {
 		if !ids[want] {
 			t.Errorf("missing %s in %v", want, results)
 		}

@@ -138,6 +138,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s search path %q ends in a relation.",
 						registered.Name, name)})
 			}
+			if field, ok := searchPathFinalField(models, model, name); ok && (field.Type == "JSONField" || field.Type == "BinaryField") {
+				out = append(out, checks.Check{ID: "admin.E231", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s searches inside unsupported field %q.",
+						registered.Name, name)})
+			}
 			if strings.Count(name, "__") > 1 {
 				if !deepSearchPathExists(models, model, name) {
 					out = append(out, checks.Check{ID: "admin.E210", Level: checks.Error,
@@ -503,7 +508,17 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 						registered.Name, action.Name)})
 			}
 		}
+		if registered.Options.DateHierarchy != "" && containsString(registered.Options.ListEditable, registered.Options.DateHierarchy) {
+			out = append(out, checks.Check{ID: "admin.E233", Level: checks.Warning,
+				Message: fmt.Sprintf("Admin %s edits DateHierarchy field %q in the changelist.",
+					registered.Name, registered.Options.DateHierarchy)})
+		}
 		for _, name := range registered.Options.ListEditable {
+			if field, ok := relations[name]; ok && field.Unique && !field.PrimaryKey {
+				out = append(out, checks.Check{ID: "admin.E232", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s edits unique field %q in the changelist.",
+						registered.Name, name)})
+			}
 			if field, ok := relations[name]; ok && (field.Type == "JSONField" || field.Type == "BinaryField") {
 				out = append(out, checks.Check{ID: "admin.E226", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s filters unsupported field %q.",
@@ -771,4 +786,27 @@ func searchPathEndsInRelation(models map[string]orm.SchemaModel, schema orm.Sche
 		current = next
 	}
 	return false
+}
+
+func searchPathFinalField(models map[string]orm.SchemaModel, schema orm.SchemaModel, token string) (orm.SchemaField, bool) {
+	parts := strings.Split(token, "__")
+	current := schema
+	for i, part := range parts {
+		field, ok := schemaField(current, part)
+		if !ok {
+			return orm.SchemaField{}, false
+		}
+		if i == len(parts)-1 {
+			return field, true
+		}
+		if field.TargetTable == "" {
+			return orm.SchemaField{}, false
+		}
+		next, ok := models[field.TargetTable]
+		if !ok {
+			return orm.SchemaField{}, false
+		}
+		current = next
+	}
+	return orm.SchemaField{}, false
 }

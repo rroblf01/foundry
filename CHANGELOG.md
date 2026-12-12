@@ -127,6 +127,9 @@
   searching inside JSON/binary fields.
 - Add eight more CLDR locales (124 total) and document the manual browser
   accessibility smoke test.
+- Add admin checks `E231`-`E233` for nested JSON/binary search paths, unique
+  fields in the changelist and editable `DateHierarchy` fields.
+
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.
