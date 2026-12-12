@@ -151,12 +151,17 @@ func parseDataRow(body []byte) ([][]byte, error) {
 }
 
 func decodeRow(fields []field, raw [][]byte) ([]any, error) {
+	return decodeRowWithTypes(fields, raw, nil)
+}
+
+func decodeRowWithTypes(fields []field, raw [][]byte, types map[uint32]typeInfo) ([]any, error) {
 	if len(raw) != len(fields) {
 		return nil, fmt.Errorf("postgres: row has %d columns, description has %d", len(raw), len(fields))
 	}
 	values := make([]any, len(raw))
 	for i := range raw {
-		v, err := decodeText(fields[i].typeOID, raw[i])
+		info := types[fields[i].typeOID]
+		v, err := decodeTextAs(fields[i].typeOID, info, raw[i], types)
 		if err != nil {
 			return nil, fmt.Errorf("postgres: column %q: %w", fields[i].name, err)
 		}
@@ -166,6 +171,10 @@ func decodeRow(fields []field, raw [][]byte) ([]any, error) {
 }
 
 func decodeText(oid uint32, raw []byte) (any, error) {
+	return decodeTextAs(oid, typeInfo{}, raw, nil)
+}
+
+func decodeTextAs(oid uint32, info typeInfo, raw []byte, types map[uint32]typeInfo) (any, error) {
 	if raw == nil {
 		return nil, nil
 	}
@@ -173,6 +182,17 @@ func decodeText(oid uint32, raw []byte) (any, error) {
 	// to inspect. Numeric values keep their string form to avoid precision
 	// loss.
 	s := string(raw)
+	if info.name != "" {
+		switch info.name {
+		case "hstore":
+			return decodeHstore(s)
+		case "citext", "ltree":
+			return s, nil
+		case "_hstore", "_citext", "_ltree":
+			element := types[info.element]
+			return decodeArrayAs(s, info.element, element.name, types)
+		}
+	}
 	switch oid {
 	case oidBool:
 		return s == "t" || s == "true", nil
@@ -249,6 +269,10 @@ func decodeText(oid uint32, raw []byte) (any, error) {
 }
 
 func decodeArray(text string, elementOID uint32) ([]any, error) {
+	return decodeArrayAs(text, elementOID, "", nil)
+}
+
+func decodeArrayAs(text string, elementOID uint32, elementName string, types map[uint32]typeInfo) ([]any, error) {
 	text = strings.TrimSpace(text)
 	if len(text) < 2 || text[0] != '{' || text[len(text)-1] != '}' {
 		return nil, fmt.Errorf("postgres: invalid array literal")
@@ -314,13 +338,71 @@ func decodeArray(text string, elementOID uint32) ([]any, error) {
 		if value == nil {
 			continue
 		}
-		decoded, err := decodeText(elementOID, []byte(value.(string)))
+		decoded, err := decodeTextAs(elementOID, typeInfo{name: elementName}, []byte(value.(string)), types)
 		if err != nil {
 			return nil, err
 		}
 		out[i] = decoded
 	}
 	return out, nil
+}
+
+func decodeHstore(text string) (map[string]*string, error) {
+	out := make(map[string]*string)
+	offset := 0
+	for offset < len(text) {
+		for offset < len(text) && (text[offset] == ' ' || text[offset] == ',') {
+			offset++
+		}
+		if offset >= len(text) {
+			break
+		}
+		key, next, err := hstoreString(text, offset)
+		if err != nil {
+			return nil, err
+		}
+		offset = next
+		if !strings.HasPrefix(text[offset:], "=>") {
+			return nil, fmt.Errorf("postgres: invalid hstore literal")
+		}
+		offset += 2
+		if strings.HasPrefix(text[offset:], "NULL") {
+			out[key] = nil
+			offset += 4
+			continue
+		}
+		value, next, err := hstoreString(text, offset)
+		if err != nil {
+			return nil, err
+		}
+		out[key] = &value
+		offset = next
+	}
+	return out, nil
+}
+
+func hstoreString(text string, offset int) (string, int, error) {
+	if offset >= len(text) || text[offset] != '"' {
+		return "", 0, fmt.Errorf("postgres: invalid hstore string")
+	}
+	offset++
+	var builder strings.Builder
+	for offset < len(text) {
+		c := text[offset]
+		offset++
+		switch c {
+		case '\\':
+			if offset < len(text) {
+				builder.WriteByte(text[offset])
+				offset++
+			}
+		case '"':
+			return builder.String(), offset, nil
+		default:
+			builder.WriteByte(c)
+		}
+	}
+	return "", 0, fmt.Errorf("postgres: unterminated hstore string")
 }
 
 func decodeHex(s string) ([]byte, error) {
@@ -458,6 +540,13 @@ func encodeText(v any) ([]byte, error) {
 		return []byte(strconv.FormatFloat(x, 'g', -1, 64)), nil
 	}
 
+	switch typed := v.(type) {
+	case map[string]string:
+		return encodeHstore(typed), nil
+	case map[string]*string:
+		return encodeHstorePointers(typed), nil
+	}
+
 	if marshaler, ok := v.(encoding.TextMarshaler); ok {
 		text, err := marshaler.MarshalText()
 		if err != nil {
@@ -491,6 +580,32 @@ func encodeText(v any) ([]byte, error) {
 		return encodeArray(rv)
 	}
 	return nil, fmt.Errorf("postgres: cannot encode %T as a query parameter", v)
+}
+
+func encodeHstore(values map[string]string) []byte {
+	parts := make([]string, 0, len(values))
+	for key, value := range values {
+		parts = append(parts, hstoreQuote(key)+"=>"+hstoreQuote(value))
+	}
+	return []byte(strings.Join(parts, ", "))
+}
+
+func encodeHstorePointers(values map[string]*string) []byte {
+	parts := make([]string, 0, len(values))
+	for key, value := range values {
+		right := "NULL"
+		if value != nil {
+			right = hstoreQuote(*value)
+		}
+		parts = append(parts, hstoreQuote(key)+"=>"+right)
+	}
+	return []byte(strings.Join(parts, ", "))
+}
+
+func hstoreQuote(value string) string {
+	value = strings.ReplaceAll(value, "\\", "\\\\")
+	value = strings.ReplaceAll(value, "\"", "\\\"")
+	return `"` + value + `"`
 }
 
 func encodeArray(rv reflect.Value) ([]byte, error) {

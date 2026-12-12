@@ -63,6 +63,12 @@ type conn struct {
 
 	statementCache map[string]string
 	statementSeq   int
+	typeInfo       map[uint32]typeInfo
+}
+
+type typeInfo struct {
+	name    string
+	element uint32
 }
 
 func connect(ctx context.Context, cfg Config) (*conn, error) {
@@ -77,6 +83,7 @@ func connect(ctx context.Context, cfg Config) (*conn, error) {
 		params:         make(map[string]string),
 		created:        time.Now(),
 		statementCache: make(map[string]string),
+		typeInfo:       make(map[uint32]typeInfo),
 	}
 	if err := c.run(ctx, func() error { return c.negotiateTLS(ctx) }); err != nil {
 		nc.Close()
@@ -85,6 +92,10 @@ func connect(ctx context.Context, cfg Config) (*conn, error) {
 	c.br = bufio.NewReaderSize(c.nc, 32*1024)
 	c.bw = bufio.NewWriterSize(c.nc, 32*1024)
 	if err := c.run(ctx, c.startup); err != nil {
+		c.nc.Close()
+		return nil, err
+	}
+	if err := c.run(ctx, c.loadTypeCatalog); err != nil {
 		c.nc.Close()
 		return nil, err
 	}
@@ -538,7 +549,7 @@ func (c *conn) readResults() (*rows, error) {
 			if err != nil {
 				return nil, err
 			}
-			values, err := decodeRow(result.fields, raw)
+			values, err := decodeRowWithTypes(result.fields, raw, c.typeInfo)
 			if err != nil {
 				return nil, err
 			}
@@ -563,6 +574,24 @@ func (c *conn) readResults() (*rows, error) {
 			return nil, fmt.Errorf("postgres: unexpected message %q", messageType)
 		}
 	}
+}
+
+func (c *conn) loadTypeCatalog() error {
+	rows, err := c.query(context.Background(),
+		`SELECT oid, typname, typelem FROM pg_type WHERE typname IN ('hstore','citext','ltree','_hstore','_citext','_ltree')`)
+	if err != nil {
+		return fmt.Errorf("postgres: load type catalog: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var oid, typelem int64
+		var typname string
+		if err := rows.Scan(&oid, &typname, &typelem); err != nil {
+			return err
+		}
+		c.typeInfo[uint32(oid)] = typeInfo{name: typname, element: uint32(typelem)}
+	}
+	return rows.Err()
 }
 
 func (c *conn) exec(ctx context.Context, sql string, args ...any) (db.Result, error) {

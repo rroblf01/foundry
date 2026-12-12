@@ -102,3 +102,60 @@ func TestIntegrationExtendedTypes(t *testing.T) {
 		t.Fatalf("dates = %v / %v", gotDay, gotAt)
 	}
 }
+
+func TestIntegrationExtensionTypes(t *testing.T) {
+	setup := requireDB(t)
+	ctx := context.Background()
+	for _, extension := range []string{"hstore", "citext", "ltree"} {
+		if _, err := setup.Exec(ctx, `CREATE EXTENSION IF NOT EXISTS `+extension); err != nil {
+			t.Skipf("extension %s unavailable: %v", extension, err)
+		}
+	}
+	setup.Close()
+	pool, err := OpenDSN(ctx, integrationDSN())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	if _, err := pool.Exec(ctx, `DROP TABLE IF EXISTS foundry_extension_types`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `CREATE TABLE foundry_extension_types (
+		id INTEGER PRIMARY KEY,
+		attrs hstore,
+		label citext,
+		path ltree,
+		tags hstore[]
+	)`); err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Exec(context.Background(), `DROP TABLE IF EXISTS foundry_extension_types`)
+	if _, err := pool.Exec(ctx, `INSERT INTO foundry_extension_types (id, attrs, label, path, tags) VALUES ($1, $2::hstore, $3::citext, $4::ltree, $5::hstore[])`,
+		1, map[string]string{"color": "blue", "size": "L"}, "MixedCase", "Top.Science.Astronomy",
+		[]map[string]string{{"a": "1"}, {"b": "2"}}); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := pool.Query(ctx, `SELECT attrs, label, path, tags FROM foundry_extension_types WHERE label = 'mixedcase'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	if !rows.Next() {
+		t.Fatal("extension row not found")
+	}
+	var attrs map[string]*string
+	var label, path string
+	var tags []map[string]*string
+	if err := rows.Scan(&attrs, &label, &path, &tags); err != nil {
+		t.Fatal(err)
+	}
+	if len(attrs) != 2 || attrs["color"] == nil || *attrs["color"] != "blue" || attrs["size"] == nil || *attrs["size"] != "L" {
+		t.Fatalf("hstore = %#v", attrs)
+	}
+	if label != "MixedCase" || path != "Top.Science.Astronomy" {
+		t.Fatalf("citext/ltree = %q / %q", label, path)
+	}
+	if len(tags) != 2 || tags[0]["a"] == nil || *tags[0]["a"] != "1" {
+		t.Fatalf("hstore array = %#v", tags)
+	}
+}
