@@ -235,7 +235,14 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s prepopulates editable-in-list field %q.",
 						registered.Name, target)})
 			}
+			seenSources := make(map[string]bool, len(sources))
 			for _, source := range sources {
+				if seenSources[source] {
+					out = append(out, checks.Check{ID: "admin.E198", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s prepopulates %q from repeated source %q.",
+							registered.Name, target, source)})
+				}
+				seenSources[source] = true
 				if source == target {
 					out = append(out, checks.Check{ID: "admin.E196", Level: checks.Error,
 						Message: fmt.Sprintf("Admin %s prepopulates %q from itself.",
@@ -286,6 +293,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 		actionNames := make(map[string]bool, len(registered.Options.Actions))
 		actionLabels := make(map[string]bool, len(registered.Options.Actions))
 		for _, action := range registered.Options.Actions {
+			if strings.TrimSpace(action.Label) == "" && action.Label != "" {
+				out = append(out, checks.Check{ID: "admin.E199", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s action %q has a whitespace-only label.",
+						registered.Name, action.Name)})
+			}
 			if action.Label != "" {
 				if actionLabels[action.Label] {
 					out = append(out, checks.Check{ID: "admin.E180", Level: checks.Error,
@@ -383,6 +395,10 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s repeats fieldset name %q.", registered.Name, fieldset.Name)})
 			}
 			fieldsetNames[fieldset.Name] = true
+			if len(fieldset.Fields) == 0 {
+				out = append(out, checks.Check{ID: "admin.E197", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s has a fieldset with no fields.", registered.Name)})
+			}
 			for _, field := range fieldset.Fields {
 				checkFields([]string{field.Name}, "Fieldsets", "admin.E007")
 				if containsString(registered.Options.Exclude, field.Name) {
@@ -437,6 +453,9 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			if inline.Label == "" {
 				out = append(out, checks.Check{ID: "admin.E005", Level: checks.Warning,
 					Message: fmt.Sprintf("Inline on %s has no label.", registered.Name)})
+			} else if strings.TrimSpace(inline.Label) == "" {
+				out = append(out, checks.Check{ID: "admin.E200", Level: checks.Error,
+					Message: fmt.Sprintf("Inline on %s has a whitespace-only label.", registered.Name)})
 			}
 			inlineFields := make(map[string]bool, len(inline.schema.Fields))
 			for _, field := range inline.schema.Fields {

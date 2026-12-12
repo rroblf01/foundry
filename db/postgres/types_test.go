@@ -504,8 +504,9 @@ func TestGeometryTransformAndBooleanOps(t *testing.T) {
 		t.Fatalf("disjoint union = %+v, %v", union, err)
 	}
 	overlap := square(1, 1, 3, 3)
-	if _, err := left.Union(overlap); err == nil {
-		t.Fatal("partial overlap union succeeded")
+	merged, err := left.Union(overlap)
+	if err != nil || merged.Kind != "Polygon" || math.Abs(merged.Area()-7) > 1e-9 {
+		t.Fatalf("overlapping union = %+v, %v", merged, err)
 	}
 	intersection, err := left.Intersection(overlap)
 	if err != nil || intersection.Kind != "Polygon" || math.Abs(intersection.Area()-1) > 1e-9 {

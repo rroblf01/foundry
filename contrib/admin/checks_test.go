@@ -46,7 +46,7 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 			AutocompleteFields: []string{"Name", "Name"},
 			FilterHorizontal:   []string{"Name", "Name"},
 			FilterVertical:     []string{"Name", "Name"},
-			PrepopulatedFields: map[string][]string{"Missing": {"Name"}, "Note": {"Name"}, "ID": {"Name"}, "Name": {"Name"}},
+			PrepopulatedFields: map[string][]string{"Missing": {"Name"}, "Note": {"Name"}, "ID": {"Name"}, "Name": {"Name", "Name"}},
 			Actions: []Action{
 				{Name: "dup", Label: "First", Run: func(context.Context, []int64) error { return nil }},
 				{Name: "dup", Label: "Second", Run: func(context.Context, []int64) error { return nil }},
@@ -58,11 +58,13 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 				{Name: "badlog", Label: "Bad log", LogAction: "bogus", Run: func(context.Context, []int64) error { return nil }},
 				{Name: "batch", Label: "Batch", BatchSize: -1, Run: func(context.Context, []int64) error { return nil }},
 				{Name: "badperm", Label: "Bad perm", Permission: "bad perm", Run: func(context.Context, []int64) error { return nil }},
+				{Name: "spaces", Label: "   ", Run: func(context.Context, []int64) error { return nil }},
 			},
-			Inlines: []Inline{{Label: "bad", Extra: -1, MinNum: 3, MaxNum: 2}, {Label: "bad"}, {Label: "negative", MinNum: -1, MaxNum: -1}, {Label: "empty", editable: true}, {Label: "badperm", Permission: "bad perm"}},
+			Inlines: []Inline{{Label: "bad", Extra: -1, MinNum: 3, MaxNum: 2}, {Label: "bad"}, {Label: "negative", MinNum: -1, MaxNum: -1}, {Label: "empty", editable: true}, {Label: "badperm", Permission: "bad perm"}, {Label: "   "}},
 			Fieldsets: []Fieldset{
 				{Name: "Dup", Fields: []Field{{Name: "Name"}}},
 				{Name: "Dup", Fields: []Field{{Name: "Name"}}},
+				{Name: "Empty"},
 			},
 		},
 	})
@@ -79,7 +81,8 @@ func TestAdminChecksForNewOptions(t *testing.T) {
 		"admin.E169", "admin.E170", "admin.E171", "admin.E172", "admin.E173", "admin.E175",
 		"admin.E177", "admin.E178", "admin.E179", "admin.E180", "admin.E181", "admin.E182",
 		"admin.E183", "admin.E184", "admin.E185", "admin.E187", "admin.E189",
-		"admin.E190", "admin.E191", "admin.E192", "admin.E193", "admin.E194", "admin.E195", "admin.E196"} {
+		"admin.E190", "admin.E191", "admin.E192", "admin.E193", "admin.E194", "admin.E195", "admin.E196",
+		"admin.E197", "admin.E198", "admin.E199", "admin.E200"} {
 		if !ids[want] {
 			t.Errorf("missing %s in %v", want, results)
 		}

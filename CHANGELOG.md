@@ -101,7 +101,10 @@
   helpers.
 - Add admin checks `E193`-`E196` for prepopulated targets/sources and
   permission codenames.
-- Add PostGIS SRID transform (4326/3857) and basic geometry union/intersection.
+- Add PostGIS SRID transform (4326/3857), basic intersection and true union
+  of overlapping convex polygons.
+- Add admin checks `E197`-`E200` for empty fieldsets, repeated prepopulated
+  sources and whitespace-only labels.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

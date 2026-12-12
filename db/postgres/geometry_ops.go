@@ -89,6 +89,11 @@ func (g Geometry) Union(other Geometry) (Geometry, error) {
 		}
 	}
 	if g.Intersects(other) {
+		if g.Kind == "Polygon" && other.Kind == "Polygon" {
+			if merged, ok := unionConvexPolygons(g, other); ok {
+				return merged, nil
+			}
+		}
 		return Geometry{}, fmt.Errorf("postgres: union of partially overlapping geometries is not supported")
 	}
 	parts := append(g.components(), other.components()...)
@@ -210,4 +215,197 @@ func segmentLineIntersection(a, b, c, d Point) (Point, bool) {
 	}
 	t := ((c.X-a.X)*(d.Y-c.Y) - (c.Y-a.Y)*(d.X-c.X)) / denominator
 	return Point{X: a.X + t*(b.X-a.X), Y: a.Y + t*(b.Y-a.Y)}, true
+}
+
+func unionConvexPolygons(first, second Geometry) (Geometry, bool) {
+	if len(first.Points) == 0 || len(second.Points) == 0 {
+		return Geometry{}, false
+	}
+	ringA := clockwise(first.Points[0])
+	ringB := clockwise(second.Points[0])
+	var intersections []Point
+	for i := 0; i < len(ringA); i++ {
+		a1 := ringA[i]
+		a2 := ringA[(i+1)%len(ringA)]
+		for j := 0; j < len(ringB); j++ {
+			b1 := ringB[j]
+			b2 := ringB[(j+1)%len(ringB)]
+			if point, ok := segmentIntersectionPoint(a1, a2, b1, b2); ok && !hasPoint(intersections, point) {
+				intersections = append(intersections, point)
+			}
+		}
+	}
+	if len(intersections) != 2 {
+		return Geometry{}, false
+	}
+	augmentedA := augmentRing(ringA, intersections)
+	augmentedB := augmentRing(ringB, intersections)
+	startA, endA := pointIndices(augmentedA, intersections[0], intersections[1])
+	startB, endB := pointIndices(augmentedB, intersections[0], intersections[1])
+	if startA < 0 || endA < 0 || startB < 0 || endB < 0 {
+		return Geometry{}, false
+	}
+	arcA := arcBetween(augmentedA, startA, endA)
+	arcAReverse := arcBetween(augmentedA, endA, startA)
+	arcB := arcBetween(augmentedB, startB, endB)
+	arcBReverse := arcBetween(augmentedB, endB, startB)
+	otherB := second
+	otherA := first
+	var union []Point
+	if arcOutside(arcA, otherB) && arcOutside(arcBReverse, otherA) {
+		union = append(arcA[:len(arcA)-1], arcBReverse...)
+	} else if arcOutside(arcAReverse, otherB) && arcOutside(arcB, otherA) {
+		union = append(arcAReverse[:len(arcAReverse)-1], arcB...)
+	} else {
+		return Geometry{}, false
+	}
+	if len(union) < 3 {
+		return Geometry{}, false
+	}
+	union = append(union, union[0])
+	return Geometry{Kind: "Polygon", SRID: first.SRID, Points: [][]Point{union}}, true
+}
+
+func clockwise(ring []Point) []Point {
+	out := append([]Point(nil), ring...)
+	if len(out) > 1 && samePoint(out[0], out[len(out)-1]) {
+		out = out[:len(out)-1]
+	}
+	if signedArea(out) < 0 {
+		for i, j := 0, len(out)-1; i < j; i, j = i+1, j-1 {
+			out[i], out[j] = out[j], out[i]
+		}
+	}
+	return out
+}
+
+func augmentRing(ring []Point, intersections []Point) []Point {
+	var out []Point
+	for i := 0; i < len(ring); i++ {
+		current := ring[i]
+		next := ring[(i+1)%len(ring)]
+		if len(out) == 0 || !samePoint(out[len(out)-1], current) {
+			out = append(out, current)
+		}
+		type insertion struct {
+			t     float64
+			point Point
+		}
+		var inserts []insertion
+		for _, candidate := range intersections {
+			if !pointOnSegment(candidate, current, next) {
+				continue
+			}
+			t := segmentParameter(candidate, current, next)
+			inserts = append(inserts, insertion{t: t, point: candidate})
+		}
+		for i := 0; i < len(inserts); i++ {
+			for j := i + 1; j < len(inserts); j++ {
+				if inserts[j].t < inserts[i].t {
+					inserts[i], inserts[j] = inserts[j], inserts[i]
+				}
+			}
+		}
+		for _, insert := range inserts {
+			if !samePoint(out[len(out)-1], insert.point) {
+				out = append(out, insert.point)
+			}
+		}
+	}
+	return out
+}
+
+func pointIndices(ring []Point, first, second Point) (int, int) {
+	firstIndex, secondIndex := -1, -1
+	for i, point := range ring {
+		if samePoint(point, first) {
+			firstIndex = i
+		}
+		if samePoint(point, second) {
+			secondIndex = i
+		}
+	}
+	return firstIndex, secondIndex
+}
+
+func arcBetween(ring []Point, start, end int) []Point {
+	if start == end || start < 0 || end < 0 || len(ring) == 0 {
+		return nil
+	}
+	out := []Point{ring[start]}
+	for i := start; i != end; {
+		i = (i + 1) % len(ring)
+		out = append(out, ring[i])
+	}
+	return out
+}
+
+func arcOutside(arc []Point, other Geometry) bool {
+	for _, point := range arc {
+		if other.containsPoint(point) || pointOnBoundary(other, point) {
+			continue
+		}
+		return true
+	}
+	return false
+}
+
+func pointOnBoundary(geometry Geometry, point Point) bool {
+	for _, segment := range geometry.segments() {
+		if pointOnSegment(point, segment[0], segment[1]) {
+			return true
+		}
+	}
+	return false
+}
+
+func pointOnSegment(point, start, end Point) bool {
+	cross := (end.X-start.X)*(point.Y-start.Y) - (end.Y-start.Y)*(point.X-start.X)
+	if math.Abs(cross) > 1e-9 {
+		return false
+	}
+	return point.X >= math.Min(start.X, end.X)-1e-9 && point.X <= math.Max(start.X, end.X)+1e-9 &&
+		point.Y >= math.Min(start.Y, end.Y)-1e-9 && point.Y <= math.Max(start.Y, end.Y)+1e-9
+}
+
+func segmentParameter(point, start, end Point) float64 {
+	dx := end.X - start.X
+	dy := end.Y - start.Y
+	if math.Abs(dx) > math.Abs(dy) {
+		if dx == 0 {
+			return 0
+		}
+		return (point.X - start.X) / dx
+	}
+	if dy == 0 {
+		return 0
+	}
+	return (point.Y - start.Y) / dy
+}
+
+func segmentIntersectionPoint(a, b, c, d Point) (Point, bool) {
+	denominator := (b.X-a.X)*(d.Y-c.Y) - (b.Y-a.Y)*(d.X-c.X)
+	if math.Abs(denominator) < 1e-12 {
+		return Point{}, false
+	}
+	t := ((c.X-a.X)*(d.Y-c.Y) - (c.Y-a.Y)*(d.X-c.X)) / denominator
+	u := ((c.X-a.X)*(b.Y-a.Y) - (c.Y-a.Y)*(b.X-a.X)) / denominator
+	const epsilon = 1e-9
+	if t <= epsilon || t >= 1-epsilon || u <= epsilon || u >= 1-epsilon {
+		return Point{}, false
+	}
+	return Point{X: a.X + t*(b.X-a.X), Y: a.Y + t*(b.Y-a.Y)}, true
+}
+
+func hasPoint(points []Point, candidate Point) bool {
+	for _, point := range points {
+		if samePoint(point, candidate) {
+			return true
+		}
+	}
+	return false
+}
+
+func samePoint(first, second Point) bool {
+	return math.Abs(first.X-second.X) < 1e-9 && math.Abs(first.Y-second.Y) < 1e-9
 }
