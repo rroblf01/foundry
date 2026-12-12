@@ -109,6 +109,13 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s searches unsupported field %q.",
 						registered.Name, name)})
 			}
+			if parts := strings.SplitN(name, "__", 2); len(parts) == 2 {
+				if field, ok := relations[parts[0]]; ok && (field.Type == "JSONField" || field.Type == "BinaryField") {
+					out = append(out, checks.Check{ID: "admin.E230", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s searches inside unsupported field %q.",
+							registered.Name, parts[0])})
+				}
+			}
 			if field, ok := relations[name]; ok &&
 				(field.Type == "ForeignKey" || field.Type == "OneToOne" || field.Type == "ManyToMany") &&
 				!strings.Contains(name, "__") {
@@ -158,6 +165,13 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 				out = append(out, checks.Check{ID: "admin.E225", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s searches unsupported field %q.",
 						registered.Name, name)})
+			}
+			if parts := strings.SplitN(name, "__", 2); len(parts) == 2 {
+				if field, ok := relations[parts[0]]; ok && (field.Type == "JSONField" || field.Type == "BinaryField") {
+					out = append(out, checks.Check{ID: "admin.E230", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s searches inside unsupported field %q.",
+							registered.Name, parts[0])})
+				}
 			}
 			if m2mFields[name] && !strings.Contains(name, "__") {
 				out = append(out, checks.Check{ID: "admin.E222", Level: checks.Error,

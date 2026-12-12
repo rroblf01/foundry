@@ -257,7 +257,7 @@ func TestAdminJSONFieldChecks(t *testing.T) {
 		Options: Options{
 			ListDisplay:  []string{"Data"},
 			ListFilter:   []string{"Data"},
-			SearchFields: []string{"Data"},
+			SearchFields: []string{"Data", "Data__name"},
 		},
 	})
 	defer DefaultSite.remove(key)
@@ -266,7 +266,7 @@ func TestAdminJSONFieldChecks(t *testing.T) {
 	for _, result := range results {
 		ids[result.ID] = true
 	}
-	for _, want := range []string{"admin.E225", "admin.E226"} {
+	for _, want := range []string{"admin.E225", "admin.E226", "admin.E230"} {
 		if !ids[want] {
 			t.Errorf("missing %s in %v", want, results)
 		}

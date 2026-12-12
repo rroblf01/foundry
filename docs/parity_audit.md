@@ -239,7 +239,7 @@ gettext-style i18n catalogs with automatic `.mo`/`.po` loading from
 filters, `makemessages` extraction (templates and Go AST) and
 `compilemessages`, locale negotiation middleware, CLDR plural-category
 metadata with per-locale rules and gettext ordering, localized date/time/number
-formatting for 120 locales, timezone utilities, Django-style test
+formatting for 124 locales, timezone utilities, Django-style test
 environments (`testcase`) with isolated SQLite/PostgreSQL schemas, automatic
 model schema, fixture loading and transaction rollback, and Django-style
 request/response/exception middleware hooks plus `process_view` short-circuit
@@ -251,7 +251,7 @@ logging, metrics hooks with Prometheus text exposition, tracing hooks, panic
 recovery and a JSON health endpoint.
 
 Missing/divergent: none recorded for the current i18n scope. The built-in data
-covers 120 locales and `formats.RegisterLocale` accepts additional CLDR data at
+covers 124 locales and `formats.RegisterLocale` accepts additional CLDR data at
 runtime.
 
 ## Recently closed gaps
@@ -300,7 +300,7 @@ runtime.
   serving independent of debug mode.
 - i18n exposes CLDR plural categories and per-locale gettext ordering for
   Arabic, Slavic, Baltic, Celtic, Semitic and Asian families; formats now
-  covers 120 locales, adding Cornish, Manx, Tigrinya, Oromo, Shona, Ganda,
+  covers 124 locales, adding Cornish, Manx, Tigrinya, Oromo, Shona, Ganda,
   Akan and Ewe alongside the earlier locale additions.
 - Auth can use a project-defined user model through `RegisterUserModel`:
   authentication, managers, password reset, session loading, commands and
