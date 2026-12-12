@@ -130,7 +130,8 @@
 - Add admin checks `E231`-`E233` for nested JSON/binary search paths, unique
   fields in the changelist and editable `DateHierarchy` fields.
 - Add admin checks `E234`-`E236` for label/function keys and `ListSelectRelated`
-  entries outside `ListDisplay`.
+  entries outside `ListDisplay`, plus `E237`-`E239` for unmatched
+  `FieldOverrides` keys and negative page sizes.
 - Generalise PostGIS polygon union to non-rectilinear outlines with an
   arbitrary number of boundary crossings by stitching outside boundary arcs.
 - Support holes in the general union: untouched holes are preserved, covered

@@ -380,3 +380,34 @@ func TestAdminDisplayMetadataChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminOverrideAndPageSizeChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[checkLeaf]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkoverridepagesize"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay:    []string{"ID", "Name"},
+			FieldOverrides: map[string]FieldOverride{"NoSuchThing": {}},
+			ListPerPage:    -1,
+			ListMaxShowAll: -2,
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E237", "admin.E238", "admin.E239"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}

@@ -44,6 +44,26 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 		for _, relation := range model.ManyToMany {
 			m2mFields[relation.Name] = true
 		}
+		fieldTypes := make(map[string]bool, len(model.Fields))
+		for _, field := range model.Fields {
+			fieldTypes[field.Type] = true
+		}
+		for _, key := range sortedMapKeys(registered.Options.FieldOverrides) {
+			if fields[key] || m2mFields[key] || fieldTypes[key] {
+				continue
+			}
+			out = append(out, checks.Check{ID: "admin.E237", Level: checks.Warning,
+				Message: fmt.Sprintf("Admin %s overrides %q, which matches no field or field type.",
+					registered.Name, key)})
+		}
+		if registered.Options.ListPerPage < 0 {
+			out = append(out, checks.Check{ID: "admin.E238", Level: checks.Error,
+				Message: fmt.Sprintf("Admin %s has a negative ListPerPage.", registered.Name)})
+		}
+		if registered.Options.ListMaxShowAll < 0 {
+			out = append(out, checks.Check{ID: "admin.E239", Level: checks.Error,
+				Message: fmt.Sprintf("Admin %s has a negative ListMaxShowAll.", registered.Name)})
+		}
 		checkFields := func(names []string, option string, id string) {
 			for _, name := range names {
 				if !fields[name] {
