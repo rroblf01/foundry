@@ -76,6 +76,7 @@ width:100%;max-width:32rem;padding:.45rem;box-sizing:border-box}form.inline{disp
 .inline-formset{border-top:1px solid var(--admin-border);margin-top:1.5rem;padding-top:1rem}
 .inline-tabular table,.inline-stacked .formset{width:100%}.inline-stacked .form-row{margin:.5rem 0}
 .filter-horizontal,.filter-vertical{min-height:8rem}.radio{display:flex;gap:1rem;flex-wrap:wrap}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media (max-width:640px){main{margin:1rem auto}h1{font-size:1.3rem}th,td{padding:.4rem}.button{padding:.5rem .7rem}}`
 
 func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body string) {
@@ -107,7 +108,7 @@ func renderMessages(r *web.Request) string {
 		return ""
 	}
 	var builder strings.Builder
-	builder.WriteString(`<ul class="messages">`)
+	builder.WriteString(`<ul class="messages" role="status">`)
 	for _, item := range items {
 		fmt.Fprintf(&builder, `<li class="message %s">%s</li>`, html.EscapeString(item.Level), html.EscapeString(item.Text))
 	}
@@ -345,7 +346,7 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	}
 	builder.WriteString(renderDateHierarchy(r, hierarchy))
 	builder.WriteString(`<form method="get" class="actions">`)
-	fmt.Fprintf(&builder, `<input type="text" name="q" value="%s" placeholder="Search">`, html.EscapeString(query.Get("q")))
+	fmt.Fprintf(&builder, `<input type="text" name="q" value="%s" placeholder="Search" aria-label="Search">`, html.EscapeString(query.Get("q")))
 	for _, name := range admin.Options.ListFilter {
 		builder.WriteString(admin.renderFilter(r.Context(), name, query.Get(name)))
 	}
@@ -359,7 +360,7 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	if showTop {
 		builder.WriteString(admin.renderActions(r, false))
 	}
-	builder.WriteString(`<table><thead><tr><th></th>`)
+	builder.WriteString(`<table><thead><tr><th scope="col"><span class="visually-hidden">Select</span></th>`)
 	sortable := make(map[string]bool, len(admin.Options.SortableBy))
 	for _, name := range admin.Options.SortableBy {
 		sortable[name] = true
@@ -372,7 +373,7 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 			label = field.VerboseName
 		}
 		if len(sortable) > 0 && !sortable[name] {
-			fmt.Fprintf(&builder, `<th>%s</th>`, html.EscapeString(label))
+			fmt.Fprintf(&builder, `<th scope="col">%s</th>`, html.EscapeString(label))
 			continue
 		}
 		next := strconv.Itoa(i + 1)
@@ -383,12 +384,12 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 		}
 		link := copyValues(query)
 		link.Set("o", next)
-		fmt.Fprintf(&builder, `<th><a href="?%s">%s</a></th>`, link.Encode(), html.EscapeString(label))
+		fmt.Fprintf(&builder, `<th scope="col"><a href="?%s">%s</a></th>`, link.Encode(), html.EscapeString(label))
 	}
 	builder.WriteString(`</tr></thead><tbody>`)
 	for _, row := range rows {
 		id := toInt64(row["__id"])
-		fmt.Fprintf(&builder, `<tr><td><input type="checkbox" name="_selected" value="%d"></td>`, id)
+		fmt.Fprintf(&builder, `<tr><td><input type="checkbox" name="_selected" value="%d" aria-label="Select row %d"></td>`, id, id)
 		if len(admin.Options.ListEditable) > 0 {
 			fmt.Fprintf(&builder, `<input type="hidden" name="%s%d_presence" value="1">`, listEditablePrefix, id)
 		}
@@ -460,7 +461,7 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 
 func (admin *ModelAdmin) renderActions(r *web.Request, includeAdd bool) string {
 	var builder strings.Builder
-	builder.WriteString(`<div class="actions"><select name="action">`)
+	builder.WriteString(`<div class="actions"><select name="action" aria-label="Action">`)
 	for _, action := range admin.Options.Actions {
 		fmt.Fprintf(&builder, `<option value="%s">%s</option>`, html.EscapeString(action.Name), html.EscapeString(action.Label))
 	}

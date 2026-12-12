@@ -112,13 +112,17 @@ func TestListDisplayLinksAndEmptyValueDisplay(t *testing.T) {
 	if !strings.Contains(body, "—") {
 		t.Errorf("empty value display missing:\n%s", body)
 	}
-	if !strings.Contains(body, `<th>Note</th>`) || strings.Contains(body, `?o=2">Note</a>`) {
+	if !strings.Contains(body, `>Note</th>`) || strings.Contains(body, `?o=2">Note</a>`) {
 		t.Errorf("SortableBy was not applied:\n%s", body)
 	}
-	if strings.Count(body, `<select name="action">`) != 1 {
-		t.Errorf("action control count = %d", strings.Count(body, `<select name="action">`))
+	if !strings.Contains(body, `<th scope="col">`) || !strings.Contains(body, `aria-label="Search"`) ||
+		!strings.Contains(body, `aria-label="Select row 1"`) {
+		t.Errorf("accessibility attributes missing")
 	}
-	if strings.Index(body, `<select name="action">`) > strings.Index(body, `<table>`) {
+	if strings.Count(body, `name="action"`) != 1 {
+		t.Errorf("action control count = %d", strings.Count(body, `name="action"`))
+	}
+	if strings.Index(body, `name="action"`) > strings.Index(body, `<table>`) {
 		t.Errorf("actions are not rendered above the table")
 	}
 }

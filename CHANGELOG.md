@@ -48,6 +48,7 @@
 - Reverse `AlterOrderWithRespectTo` during migration unapply.
 - Add metrics and panic-recovery middleware.
 - Add an admin changelist benchmark and include it in the CI smoke test.
+- Improve admin accessibility with column scopes and ARIA labels.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

@@ -174,7 +174,7 @@ func historyView(w http.ResponseWriter, r *web.Request) {
 	if len(entries) == 0 {
 		fmt.Fprintf(&builder, `<p class="muted">%s</p>`, html.EscapeString(siteText(r.Context(), "No history entries.")))
 	} else {
-		builder.WriteString(`<table><thead><tr><th>When</th><th>User</th><th>Action</th><th>Message</th></tr></thead><tbody>`)
+		builder.WriteString(`<table><thead><tr><th scope="col">When</th><th scope="col">User</th><th scope="col">Action</th><th scope="col">Message</th></tr></thead><tbody>`)
 		for _, entry := range entries {
 			fmt.Fprintf(&builder, `<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>`,
 				html.EscapeString(entry.ActionTime.Format("2006-01-02 15:04:05")),
@@ -292,7 +292,7 @@ func adminHistory(w http.ResponseWriter, r *web.Request) {
 	if len(entries) == 0 {
 		builder.WriteString(`<p class="muted">No history entries.</p>`)
 	} else {
-		builder.WriteString(`<table><thead><tr><th>When</th><th>User</th><th>Action</th><th>Object</th><th>Message</th></tr></thead><tbody>`)
+		builder.WriteString(`<table><thead><tr><th scope="col">When</th><th scope="col">User</th><th scope="col">Action</th><th scope="col">Object</th><th scope="col">Message</th></tr></thead><tbody>`)
 		for _, entry := range entries {
 			object := html.EscapeString(entry.ObjectRepr)
 			if entry.ObjectID > 0 {
