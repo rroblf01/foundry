@@ -95,7 +95,19 @@ func (db *DB) ensureUniqueIndexes(table string) error {
 						return err
 					}
 				}
-				if err := db.setTableSQL(table, db.tableSQL(table, statement.columns, statement.primaryKey)); err != nil {
+				columns := append([]Column(nil), statement.columns...)
+				for i := range columns {
+					columns[i].Unique = false
+				}
+				constraints := make([]string, 0)
+				for _, constraint := range db.tableConstraints(table) {
+					upper := strings.ToUpper(strings.TrimSpace(constraint))
+					if strings.HasPrefix(upper, "UNIQUE") || strings.HasPrefix(upper, "CONSTRAINT") && strings.Contains(upper, " UNIQUE") {
+						continue
+					}
+					constraints = append(constraints, constraint)
+				}
+				if err := db.setTableSQL(table, db.buildTableSQLWithSuffix(table, columns, statement.primaryKey, constraints)); err != nil {
 					return err
 				}
 			}
@@ -154,8 +166,36 @@ func (db *DB) autoindexes(table string) ([]string, error) {
 
 // tableSQL regenerates a table definition, preserving CHECK constraints.
 func (db *DB) tableSQL(table string, columns []Column, primaryKey []string) string {
-	checks := db.tableChecks(table)
-	return buildTableSQL(table, columns, primaryKey, checks)
+	constraints := db.tableConstraints(table)
+	return db.buildTableSQLWithSuffix(table, columns, primaryKey, constraints)
+}
+
+func (db *DB) buildTableSQLWithSuffix(table string, columns []Column, primaryKey, constraints []string) string {
+	sql := buildTableSQL(table, columns, primaryKey, constraints)
+	if db.withoutRowID(table) {
+		sql += " WITHOUT ROWID"
+	}
+	return sql
+}
+
+func (db *DB) tableConstraints(table string) []string {
+	entry, ok := db.Table(table)
+	if !ok {
+		return nil
+	}
+	var out []string
+	for _, definition := range tableDefinitions(entry.SQL) {
+		upper := strings.ToUpper(strings.TrimSpace(definition))
+		switch {
+		case strings.HasPrefix(upper, "CHECK"), strings.HasPrefix(upper, "UNIQUE"),
+			strings.HasPrefix(upper, "FOREIGN"):
+			out = append(out, strings.TrimSpace(definition))
+		case strings.HasPrefix(upper, "CONSTRAINT") &&
+			(strings.Contains(upper, " CHECK") || strings.Contains(upper, " UNIQUE") || strings.Contains(upper, " FOREIGN")):
+			out = append(out, strings.TrimSpace(definition))
+		}
+	}
+	return out
 }
 
 func (db *DB) tableChecks(table string) []string {
@@ -178,7 +218,7 @@ func buildTableSQL(table string, columns []Column, primaryKey, checks []string) 
 	return strings.TrimSuffix(sql, ")") + ", " + strings.Join(checks, ", ") + ")"
 }
 
-func tableChecks(sql string) []string {
+func tableDefinitions(sql string) []string {
 	open := strings.IndexByte(sql, '(')
 	if open < 0 {
 		return nil
@@ -216,8 +256,12 @@ func tableChecks(sql string) []string {
 	if closeIndex < 0 {
 		return nil
 	}
+	return splitTopLevel(sql[open+1 : closeIndex])
+}
+
+func tableChecks(sql string) []string {
 	var checks []string
-	for _, definition := range splitTopLevel(sql[open+1 : closeIndex]) {
+	for _, definition := range tableDefinitions(sql) {
 		upper := strings.ToUpper(strings.TrimSpace(definition))
 		if strings.HasPrefix(upper, "CHECK") || strings.HasPrefix(upper, "CONSTRAINT") && strings.Contains(upper, " CHECK") {
 			checks = append(checks, strings.TrimSpace(definition))
@@ -277,11 +321,17 @@ func sanitizedCreateTable(name string, columns []Column, primaryKey []string) st
 		if column.PrimaryKey {
 			part += " PRIMARY KEY"
 		}
+		if column.Unique {
+			part += " UNIQUE"
+		}
 		if column.NotNull {
 			part += " NOT NULL"
 		}
 		if column.DefaultSQL != "" {
 			part += " DEFAULT " + column.DefaultSQL
+		}
+		for _, check := range column.Checks {
+			part += " " + check
 		}
 		if column.References != nil {
 			part += " REFERENCES " + quoteIdent(column.References.Table)

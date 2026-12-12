@@ -55,6 +55,9 @@ type Column struct {
 
 	// References is set for foreign keys.
 	References *Reference
+
+	// Checks holds raw column-level CHECK constraints.
+	Checks []string
 }
 
 // DB is an open SQLite database file. The current implementation is a reader:

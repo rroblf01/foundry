@@ -318,6 +318,7 @@ func parseColumns(createSQL string) ([]Column, error) {
 		}
 		column.NotNull, column.Unique, column.DefaultSQL = columnOptions(rest)
 		column.References = parseReferenceSQL(rest)
+		column.Checks = columnChecks(rest)
 		if index := strings.Index(strings.ToUpper(column.DeclType),
 			" PRIMARY"); index >= 0 {
 			column.DeclType = strings.TrimSpace(column.DeclType[:index])
@@ -332,6 +333,66 @@ func parseColumns(createSQL string) ([]Column, error) {
 
 // splitTopLevel splits a comma-separated list, respecting parentheses and
 // quoted identifiers.
+func columnChecks(definition string) []string {
+	upper := strings.ToUpper(definition)
+	var checks []string
+	for offset := 0; offset < len(upper); {
+		index := strings.Index(upper[offset:], "CHECK")
+		if index < 0 {
+			break
+		}
+		index += offset
+		if index > 0 {
+			prev := upper[index-1]
+			if (prev >= 'A' && prev <= 'Z') || (prev >= '0' && prev <= '9') || prev == '_' {
+				offset = index + len("CHECK")
+				continue
+			}
+		}
+		rest := strings.TrimSpace(definition[index+len("CHECK"):])
+		if !strings.HasPrefix(rest, "(") {
+			offset = index + len("CHECK")
+			continue
+		}
+		depth := 0
+		single, double := false, false
+		end := -1
+		for i := 0; i < len(rest); i++ {
+			c := rest[i]
+			switch {
+			case single:
+				if c == '\'' {
+					single = false
+				}
+			case double:
+				if c == '"' {
+					double = false
+				}
+			case c == '\'':
+				single = true
+			case c == '"':
+				double = true
+			case c == '(':
+				depth++
+			case c == ')':
+				depth--
+				if depth == 0 {
+					end = i
+				}
+			}
+			if end >= 0 {
+				break
+			}
+		}
+		if end < 0 {
+			break
+		}
+		checks = append(checks, "CHECK "+rest[:end+1])
+		offset = index + len("CHECK") + end + 1
+	}
+	return checks
+}
+
 func parseReferenceSQL(definition string) *Reference {
 	upper := strings.ToUpper(definition)
 	index := strings.Index(upper, "REFERENCES")
