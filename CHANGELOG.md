@@ -132,6 +132,8 @@
 - Add admin checks `E234`-`E236` for label/function keys and `ListSelectRelated`
   entries outside `ListDisplay`, plus `E237`-`E239` for unmatched
   `FieldOverrides` keys and negative page sizes.
+- Add admin checks `E240`-`E242` for empty, unknown and many-to-many
+  `Ordering` entries.
 - Generalise PostGIS polygon union to non-rectilinear outlines with an
   arbitrary number of boundary crossings by stitching outside boundary arcs.
 - Support holes in the general union: untouched holes are preserved, covered

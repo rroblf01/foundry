@@ -92,6 +92,34 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			}
 		}
 		checkFields(registered.Options.ListFilter, "ListFilter", "admin.E003")
+		for _, term := range registered.Options.Ordering {
+			name := strings.TrimSpace(term)
+			if strings.HasPrefix(name, "-") {
+				name = strings.TrimSpace(name[1:])
+			}
+			lower := strings.ToLower(name)
+			switch {
+			case strings.HasSuffix(lower, "__nulls_first"):
+				name = name[:len(name)-len("__nulls_first")]
+			case strings.HasSuffix(lower, "__nulls_last"):
+				name = name[:len(name)-len("__nulls_last")]
+			}
+			name = strings.TrimSpace(name)
+			if name == "" {
+				out = append(out, checks.Check{ID: "admin.E240", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s has an empty Ordering entry.", registered.Name)})
+				continue
+			}
+			if m2mFields[name] {
+				out = append(out, checks.Check{ID: "admin.E242", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s orders by M2M field %q.", registered.Name, name)})
+				continue
+			}
+			if !fields[name] {
+				out = append(out, checks.Check{ID: "admin.E241", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s references unknown field %q in Ordering.", registered.Name, name)})
+			}
+		}
 		for _, name := range registered.Options.ListFilter {
 			if m2mFields[name] {
 				out = append(out, checks.Check{ID: "admin.E221", Level: checks.Error,
