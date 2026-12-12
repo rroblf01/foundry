@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"strconv"
 	"time"
 
 	"github.com/rroblf01/foundry/db"
@@ -59,6 +60,9 @@ type conn struct {
 	txState byte
 	broken  bool
 	created time.Time
+
+	statementCache map[string]string
+	statementSeq   int
 }
 
 func connect(ctx context.Context, cfg Config) (*conn, error) {
@@ -68,10 +72,11 @@ func connect(ctx context.Context, cfg Config) (*conn, error) {
 		return nil, fmt.Errorf("postgres: dial %s: %w", cfg.address(), err)
 	}
 	c := &conn{
-		nc:      nc,
-		cfg:     cfg,
-		params:  make(map[string]string),
-		created: time.Now(),
+		nc:             nc,
+		cfg:            cfg,
+		params:         make(map[string]string),
+		created:        time.Now(),
+		statementCache: make(map[string]string),
 	}
 	if err := c.run(ctx, func() error { return c.negotiateTLS(ctx) }); err != nil {
 		nc.Close()
@@ -414,16 +419,24 @@ func (c *conn) run(ctx context.Context, fn func() error) error {
 // in the extended protocol otherwise.
 func (c *conn) query(ctx context.Context, sql string, args ...any) (*rows, error) {
 	var result *rows
+	var pendingName string
 	err := c.run(ctx, func() error {
 		if len(args) == 0 {
 			if err := c.writeMessage('Q', cString(sql)); err != nil {
 				return err
 			}
-		} else if err := c.extendedQuery(sql, args); err != nil {
-			return err
+		} else {
+			name, err := c.extendedQuery(sql, args)
+			if err != nil {
+				return err
+			}
+			pendingName = name
 		}
 		var err error
 		result, err = c.readResults()
+		if err == nil && pendingName != "" {
+			c.statementCache[sql] = pendingName
+		}
 		return err
 	})
 	if err != nil {
@@ -432,19 +445,24 @@ func (c *conn) query(ctx context.Context, sql string, args ...any) (*rows, error
 	return result, nil
 }
 
-func (c *conn) extendedQuery(sql string, args []any) error {
-	var parse bytes.Buffer
-	parse.WriteByte(0) // unnamed statement
-	parse.WriteString(sql)
-	parse.WriteByte(0)
-	binary.Write(&parse, binary.BigEndian, int16(0)) // infer parameter types
-	if err := c.queueMessage('P', parse.Bytes()); err != nil {
-		return err
+func (c *conn) extendedQuery(sql string, args []any) (string, error) {
+	name, cached := c.statementName(sql)
+	if !cached {
+		var parse bytes.Buffer
+		parse.WriteString(name)
+		parse.WriteByte(0)
+		parse.WriteString(sql)
+		parse.WriteByte(0)
+		binary.Write(&parse, binary.BigEndian, int16(0)) // infer parameter types
+		if err := c.queueMessage('P', parse.Bytes()); err != nil {
+			return "", err
+		}
 	}
 
 	var bind bytes.Buffer
-	bind.WriteByte(0)                               // unnamed portal
-	bind.WriteByte(0)                               // unnamed statement
+	bind.WriteByte(0) // unnamed portal
+	bind.WriteString(name)
+	bind.WriteByte(0)
 	binary.Write(&bind, binary.BigEndian, int16(0)) // all parameters in text format
 	binary.Write(&bind, binary.BigEndian, int16(len(args)))
 	for _, arg := range args {
@@ -454,28 +472,45 @@ func (c *conn) extendedQuery(sql string, args []any) error {
 		}
 		encoded, err := encodeText(arg)
 		if err != nil {
-			return err
+			return "", err
 		}
 		binary.Write(&bind, binary.BigEndian, int32(len(encoded)))
 		bind.Write(encoded)
 	}
 	binary.Write(&bind, binary.BigEndian, int16(0)) // all results in text format
 	if err := c.queueMessage('B', bind.Bytes()); err != nil {
-		return err
+		return "", err
 	}
 
 	// Describe the statement so that column names and types arrive before the
 	// rows, then execute and synchronise.
-	if err := c.queueMessage('D', []byte{'S', 0}); err != nil {
-		return err
+	describe := []byte{'S'}
+	describe = append(describe, name...)
+	describe = append(describe, 0)
+	if err := c.queueMessage('D', describe); err != nil {
+		return "", err
 	}
 	if err := c.queueMessage('E', []byte{0, 0, 0, 0, 0}); err != nil {
-		return err
+		return "", err
 	}
 	if err := c.queueMessage('S', nil); err != nil {
-		return err
+		return "", err
 	}
-	return c.bw.Flush()
+	return name, c.bw.Flush()
+}
+
+func (c *conn) statementName(sql string) (string, bool) {
+	if c.cfg.StatementCacheSize <= 0 {
+		return "", false
+	}
+	if name, ok := c.statementCache[sql]; ok {
+		return name, true
+	}
+	if len(c.statementCache) >= c.cfg.StatementCacheSize {
+		return "", false
+	}
+	c.statementSeq++
+	return "foundry_stmt_" + strconv.Itoa(c.statementSeq), false
 }
 
 func (c *conn) readResults() (*rows, error) {

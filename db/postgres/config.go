@@ -41,6 +41,10 @@ type Config struct {
 
 	// ConnMaxLifetime is the maximum age of a pooled connection.
 	ConnMaxLifetime time.Duration
+
+	// StatementCacheSize is the number of prepared statements cached per
+	// connection. Zero uses the default; a negative value disables caching.
+	StatementCacheSize int
 }
 
 // Defaults used by Normalize.
@@ -52,6 +56,7 @@ const (
 	defaultConnectTimeout = 5 * time.Second
 	defaultMaxOpen        = 10
 	defaultMaxIdle        = 5
+	defaultStatementCache = 64
 )
 
 // Normalize validates the configuration and fills in defaults.
@@ -92,6 +97,12 @@ func (c *Config) Normalize() error {
 	}
 	if c.MaxOpenConns > 0 && c.MaxIdleConns > c.MaxOpenConns {
 		c.MaxIdleConns = c.MaxOpenConns
+	}
+	if c.StatementCacheSize == 0 {
+		c.StatementCacheSize = defaultStatementCache
+	}
+	if c.StatementCacheSize < 0 {
+		c.StatementCacheSize = 0
 	}
 	return nil
 }
@@ -189,6 +200,15 @@ func (c *Config) applyParam(key, value string) error {
 			return fmt.Errorf("postgres: invalid pool_max_conns %q", value)
 		}
 		c.MaxOpenConns = n
+	case "statement_cache_size":
+		n, err := strconv.Atoi(value)
+		if err != nil || n < 0 {
+			return fmt.Errorf("postgres: invalid statement_cache_size %q", value)
+		}
+		c.StatementCacheSize = n
+		if n == 0 {
+			c.StatementCacheSize = -1
+		}
 	case "pool_max_idle":
 		n, err := strconv.Atoi(value)
 		if err != nil || n < 0 {
