@@ -113,6 +113,11 @@ type Options struct {
 	// they go through the messages middleware.
 	MessageUser func(r *web.Request, user *auth.User, level, text string)
 
+	// Log hooks override history recording.
+	LogAddition func(ctx context.Context, user *auth.User, objectID int64, objectRepr string) error
+	LogChange   func(ctx context.Context, user *auth.User, objectID int64, objectRepr, message string) error
+	LogDeletion func(ctx context.Context, user *auth.User, objectID int64, objectRepr string) error
+
 	// Dynamic hooks. They receive the current object (nil on add pages).
 	GetFields          func(ctx context.Context, object any) []string
 	GetFieldsets       func(ctx context.Context, object any) []Fieldset

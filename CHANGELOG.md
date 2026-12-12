@@ -49,6 +49,7 @@
 - Add metrics and panic-recovery middleware.
 - Add an admin changelist benchmark and include it in the CI smoke test.
 - Improve admin accessibility with column scopes and ARIA labels.
+- Add `LogAddition`, `LogChange` and `LogDeletion` admin hooks.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/rroblf01/foundry/contrib/auth"
 	"github.com/rroblf01/foundry/forms"
 	"github.com/rroblf01/foundry/orm"
 )
@@ -176,4 +177,40 @@ func findField(form Form, name string) *forms.Field {
 		}
 	}
 	return nil
+}
+
+func TestLoggingHooks(t *testing.T) {
+	site := NewSite("Logging")
+	var events []string
+	if err := RegisterOn[adminOptionItem](site, Options{
+		ListDisplay: []string{"Name"},
+		LogAddition: func(_ context.Context, _ *auth.User, id int64, repr string) error {
+			events = append(events, "add:"+repr)
+			return nil
+		},
+		LogChange: func(_ context.Context, _ *auth.User, id int64, repr, message string) error {
+			events = append(events, "change:"+message)
+			return nil
+		},
+		LogDeletion: func(_ context.Context, _ *auth.User, id int64, repr string) error {
+			events = append(events, "delete:"+repr)
+			return nil
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	admin, _ := site.Lookup("admin", "adminoptionitem")
+	user := &auth.User{}
+	if err := admin.logAddition(context.Background(), user, 1, "Alpha"); err != nil {
+		t.Fatal(err)
+	}
+	if err := admin.logChange(context.Background(), user, 1, "Alpha", "updated"); err != nil {
+		t.Fatal(err)
+	}
+	if err := admin.logDeletion(context.Background(), user, 1, "Alpha"); err != nil {
+		t.Fatal(err)
+	}
+	if len(events) != 3 || events[0] != "add:Alpha" || events[1] != "change:updated" || events[2] != "delete:Alpha" {
+		t.Fatalf("events = %v", events)
+	}
 }

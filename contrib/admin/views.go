@@ -512,7 +512,7 @@ func addView(w http.ResponseWriter, r *web.Request) {
 						}
 					}
 				}
-				return recordLog(ctx, user, admin, "add", id, objectRepr(admin, id), "")
+				return admin.logAddition(ctx, user, id, objectRepr(admin, id))
 			})
 			if err != nil {
 				var validation *errs.ValidationError
@@ -607,7 +607,7 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 							}
 						}
 					}
-					return recordLog(ctx, user, admin, "add", newID, objectRepr(admin, newID), "")
+					return admin.logAddition(ctx, user, newID, objectRepr(admin, newID))
 				}
 				if err := form.SaveExisting(ctx, object); err != nil {
 					return err
@@ -627,7 +627,7 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 				if admin.Options.ChangeMessage != nil {
 					message = admin.Options.ChangeMessage(beforeValues, after)
 				}
-				return recordLog(ctx, user, admin, "change", id, objectRepr(admin, id), message)
+				return admin.logChange(ctx, user, id, objectRepr(admin, id), message)
 			})
 			if err != nil {
 				var validation *errs.ValidationError
@@ -693,7 +693,7 @@ func deleteView(w http.ResponseWriter, r *web.Request) {
 			if err := admin.deleteIDs(ctx, []int64{id}); err != nil {
 				return err
 			}
-			return recordLog(ctx, user, admin, "delete", id, objectRepr(admin, id), "")
+			return admin.logDeletion(ctx, user, id, objectRepr(admin, id))
 		})
 		if err != nil {
 			web.ServerError(w, r, err)
