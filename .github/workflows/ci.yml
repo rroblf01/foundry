@@ -25,3 +25,37 @@ jobs:
         run: go vet ./...
       - name: Test
         run: go test -race ./...
+      - name: Coverage
+        run: go test -cover ./... > /tmp/coverage.txt && tail -20 /tmp/coverage.txt
+      - name: Benchmarks smoke test
+        run: go test ./benchmarks -bench . -benchtime=1x
+
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: foundry
+          POSTGRES_PASSWORD: foundry
+          POSTGRES_DB: foundry
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U foundry"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          check-latest: true
+      - name: PostgreSQL integration suite
+        env:
+          TEST_DATABASE_URL: postgres://foundry:foundry@127.0.0.1:5432/foundry?sslmode=disable
+        run: |
+          go test ./orm ./migrations ./forms ./contrib/admin ./fixtures ./sessions \
+            ./cache ./testcase ./contrib/auth ./db/postgres ./db/sqlite \
+            ./internal/query ./i18n

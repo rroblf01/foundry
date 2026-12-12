@@ -38,6 +38,9 @@
   checksum and salt validation.
 - Read and write UTF-16LE/UTF-16BE SQLite databases.
 - Serialize SQLite writes across processes with advisory file locks on POSIX.
+- Add `middleware.RequestID` and structured `middleware.AccessLog`.
+- CI now runs PostgreSQL integration tests, coverage and a benchmark smoke
+  test.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.
