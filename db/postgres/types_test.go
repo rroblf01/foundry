@@ -439,8 +439,9 @@ func TestGeometryTopology(t *testing.T) {
 	partialHole := Geometry{Kind: "Polygon", Points: [][]Point{{
 		{X: 0.5, Y: 0.5}, {X: 0.5, Y: 1.5}, {X: 1.5, Y: 1.5}, {X: 1.5, Y: 0.5}, {X: 0.5, Y: 0.5},
 	}}}
-	if _, err := holed.Intersection(partialHole); err == nil {
-		t.Fatal("partial hole intersection succeeded")
+	partial, err := holed.Intersection(partialHole)
+	if err != nil || partial.Kind != "Polygon" || math.Abs(partial.Area()-0.75) > 1e-9 {
+		t.Fatalf("partial hole intersection = %+v, %v", partial, err)
 	}
 }
 

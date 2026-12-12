@@ -112,9 +112,10 @@
 - Reject partial polygon-hole intersections explicitly while returning empty
   for geometries fully inside holes.
 - Add admin checks `E207`/`E208` for unknown nested search fields and
-  prepopulated relation sources.
+  prepopulated relation sources, plus `E210`-`E212` for deep search paths,
+  unconfirmed deletes and TextField filters.
 - Extend polygon union to simple non-convex polygons with two boundary
-  intersections.
+  intersections, and clip polygon holes exactly during intersection.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

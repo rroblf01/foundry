@@ -135,9 +135,6 @@ func (g Geometry) Intersection(other Geometry) (Geometry, error) {
 		return Geometry{Kind: "GeometryCollection", SRID: g.SRID}, nil
 	}
 	if g.Kind == "Polygon" && other.Kind == "Polygon" && g.Intersects(other) {
-		if g.hasHoles() && g.overlapsHole(other) {
-			return Geometry{}, fmt.Errorf("postgres: intersection with polygon holes is not supported for partial overlaps")
-		}
 		if len(g.Points) == 0 || len(other.Points) == 0 {
 			return Geometry{Kind: "GeometryCollection", SRID: g.SRID}, nil
 		}
@@ -145,8 +142,14 @@ func (g Geometry) Intersection(other Geometry) (Geometry, error) {
 		if len(clipped) < 3 {
 			return Geometry{Kind: "GeometryCollection", SRID: g.SRID}, nil
 		}
-		clipped = append(clipped, clipped[0])
-		return Geometry{Kind: "Polygon", SRID: g.SRID, Points: [][]Point{clipped}}, nil
+		rings := [][]Point{append(clipped, clipped[0])}
+		for _, hole := range g.Points[1:] {
+			clippedHole := clipPolygon(hole, other.Points[0])
+			if len(clippedHole) >= 3 {
+				rings = append(rings, append(clippedHole, clippedHole[0]))
+			}
+		}
+		return Geometry{Kind: "Polygon", SRID: g.SRID, Points: rings}, nil
 	}
 	return Geometry{Kind: "GeometryCollection", SRID: g.SRID}, nil
 }

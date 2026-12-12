@@ -63,6 +63,13 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			}
 		}
 		checkFields(registered.Options.ListFilter, "ListFilter", "admin.E003")
+		for _, name := range registered.Options.ListFilter {
+			if field, ok := relations[name]; ok && field.Type == "TextField" {
+				out = append(out, checks.Check{ID: "admin.E212", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s filters on TextField %q; this may be expensive.",
+						registered.Name, name)})
+			}
+		}
 		if strings.Contains(registered.Options.DateHierarchy, "__") {
 			out = append(out, checks.Check{ID: "admin.E184", Level: checks.Error,
 				Message: fmt.Sprintf("Admin %s DateHierarchy must be a direct field name.", registered.Name)})
@@ -84,11 +91,18 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			if parts := strings.SplitN(name, "__", 2); len(parts) == 2 {
 				if field, ok := relations[parts[0]]; ok && field.TargetTable != "" {
 					target, found := models[field.TargetTable]
-					if !found || !schemaFieldExists(target, parts[1]) {
+					if !found || !searchPathExists(models, target, parts[1]) {
 						out = append(out, checks.Check{ID: "admin.E207", Level: checks.Error,
 							Message: fmt.Sprintf("Admin %s searches unknown nested field %q.",
 								registered.Name, name)})
 					}
+				}
+			}
+			if strings.Count(name, "__") > 1 {
+				if !deepSearchPathExists(models, model, name) {
+					out = append(out, checks.Check{ID: "admin.E210", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s searches unknown deep field %q.",
+							registered.Name, name)})
 				}
 			}
 			trimmed := strings.TrimSpace(token)
@@ -362,6 +376,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s action %q has a negative BatchSize.",
 						registered.Name, action.Name)})
 			}
+			if action.LogAction == "delete" && !action.RequiresConfirmation {
+				out = append(out, checks.Check{ID: "admin.E211", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s delete action %q does not require confirmation.",
+						registered.Name, action.Name)})
+			}
 			if action.LogAction != "" && action.LogAction != "add" && action.LogAction != "change" && action.LogAction != "delete" {
 				out = append(out, checks.Check{ID: "admin.E182", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s action %q has invalid LogAction %q.",
@@ -567,4 +586,52 @@ func schemaFieldExists(schema orm.SchemaModel, name string) bool {
 		}
 	}
 	return false
+}
+
+func schemaField(schema orm.SchemaModel, name string) (orm.SchemaField, bool) {
+	for _, field := range schema.Fields {
+		if field.Name == name {
+			return field, true
+		}
+	}
+	return orm.SchemaField{}, false
+}
+
+func searchPathExists(models map[string]orm.SchemaModel, schema orm.SchemaModel, path string) bool {
+	current := schema
+	parts := strings.Split(path, "__")
+	for i, part := range parts {
+		field, ok := schemaField(current, part)
+		if !ok {
+			return false
+		}
+		if i == len(parts)-1 {
+			return true
+		}
+		if field.TargetTable == "" {
+			return false
+		}
+		next, ok := models[field.TargetTable]
+		if !ok {
+			return false
+		}
+		current = next
+	}
+	return true
+}
+
+func deepSearchPathExists(models map[string]orm.SchemaModel, schema orm.SchemaModel, token string) bool {
+	parts := strings.Split(token, "__")
+	if len(parts) < 2 {
+		return true
+	}
+	first, ok := schemaField(schema, parts[0])
+	if !ok || first.TargetTable == "" {
+		return false
+	}
+	target, ok := models[first.TargetTable]
+	if !ok {
+		return false
+	}
+	return searchPathExists(models, target, strings.Join(parts[1:], "__"))
 }
