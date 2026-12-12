@@ -103,8 +103,13 @@ func runMakeMigrations(ctx context.Context, env *cli.Env, args []string) error {
 		if mode == "squash" && options.name == "" {
 			name = NextNameWithSuffix(app.Label, "squashed")
 		}
+		if options.runPython && options.name == "" {
+			name = NextNameWithSuffix(app.Label, "runpython")
+		}
 		var source []byte
-		if mode == "squash" {
+		if options.runPython {
+			source, err = GenerateRunPythonStub(app.Label, name)
+		} else if mode == "squash" {
 			var replaces []string
 			for _, migration := range ForApp(app.Label) {
 				replaces = append(replaces, migrationKey(migration.App, migration.Name))
@@ -130,11 +135,12 @@ func runMakeMigrations(ctx context.Context, env *cli.Env, args []string) error {
 }
 
 type makeMigrationsOptions struct {
-	apps   []string
-	empty  bool
-	merge  bool
-	squash bool
-	name   string
+	apps      []string
+	empty     bool
+	runPython bool
+	merge     bool
+	squash    bool
+	name      string
 }
 
 func parseMakeMigrations(args []string) (makeMigrationsOptions, error) {
@@ -144,6 +150,8 @@ func parseMakeMigrations(args []string) (makeMigrationsOptions, error) {
 		switch {
 		case arg == "--empty":
 			options.empty = true
+		case arg == "--run-python":
+			options.runPython = true
 		case arg == "--merge":
 			options.merge = true
 		case arg == "--squash":
@@ -163,13 +171,16 @@ func parseMakeMigrations(args []string) (makeMigrationsOptions, error) {
 		}
 	}
 	modes := 0
+	if options.runPython {
+		options.empty = true
+	}
 	for _, enabled := range []bool{options.empty, options.merge, options.squash} {
 		if enabled {
 			modes++
 		}
 	}
 	if modes > 1 {
-		return options, fmt.Errorf("--empty, --merge and --squash are mutually exclusive")
+		return options, fmt.Errorf("--empty/--run-python, --merge and --squash are mutually exclusive")
 	}
 	return options, nil
 }

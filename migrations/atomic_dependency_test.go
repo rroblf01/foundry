@@ -137,3 +137,29 @@ func TestMigrationConflictDetection(t *testing.T) {
 		t.Fatalf("merge: %v", err)
 	}
 }
+
+func TestSquashedMigrationPartiallyApplied(t *testing.T) {
+	connection := sqliteMigrationDB(t)
+	appliedMigration := &Migration{
+		App: "squash", Name: "0001_a",
+		Operations: []Operation{RunPython{Forward: func(context.Context) error { return nil }}},
+	}
+	if _, err := Apply(context.Background(), connection, []*Migration{appliedMigration}); err != nil {
+		t.Fatal(err)
+	}
+	ran := false
+	squashed := &Migration{
+		App: "squash", Name: "0003_squashed", Replaces: []string{"squash.0001_a", "squash.0002_b"},
+		Operations: []Operation{RunPython{Forward: func(context.Context) error {
+			ran = true
+			return nil
+		}}},
+	}
+	if _, err := Apply(context.Background(), connection, []*Migration{squashed}); err == nil ||
+		!strings.Contains(err.Error(), "partially applied") {
+		t.Fatalf("partial squash error = %v", err)
+	}
+	if ran {
+		t.Fatal("partially applied squashed operations ran")
+	}
+}

@@ -41,14 +41,13 @@ func Apply(ctx context.Context, connection db.DB, all []*Migration) ([]string, e
 			continue
 		}
 		if len(migration.Replaces) > 0 {
-			replacedApplied := true
+			replacedCount := 0
 			for _, replaced := range migration.Replaces {
-				if !applied[replaced] {
-					replacedApplied = false
-					break
+				if applied[replaced] {
+					replacedCount++
 				}
 			}
-			if replacedApplied {
+			if replacedCount == len(migration.Replaces) {
 				if err := state.Apply(migration.Operations); err != nil {
 					return nil, fmt.Errorf("%s: %w", key, err)
 				}
@@ -58,6 +57,9 @@ func Apply(ctx context.Context, connection db.DB, all []*Migration) ([]string, e
 				applied[key] = true
 				newlyApplied = append(newlyApplied, key)
 				continue
+			}
+			if replacedCount > 0 {
+				return nil, fmt.Errorf("migrations: squashed migration %s is partially applied", key)
 			}
 		}
 		if err := applyMigration(ctx, connection, migration, state); err != nil {

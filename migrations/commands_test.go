@@ -134,3 +134,29 @@ func TestSquashReplacesAndApply(t *testing.T) {
 		t.Fatalf("squashed migration not recorded: %v, %v", applied, err)
 	}
 }
+
+func TestMakeMigrationsRunPython(t *testing.T) {
+	dir := t.TempDir()
+	app := "example.com/runpythonapp"
+	if err := apps.Register(apps.Config{Name: app, Label: "runpythonapp", Path: dir}); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	env := &cli.Env{Out: &out}
+	if err := runMakeMigrations(context.Background(), env, []string{"--run-python", "runpythonapp"}); err != nil {
+		t.Fatal(err)
+	}
+	files, err := os.ReadDir(filepath.Join(dir, "migrations"))
+	if err != nil || len(files) != 1 {
+		t.Fatalf("files = %v, %v", files, err)
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "migrations", files[0].Name()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"migrations.RunPython{", "Forward: func(ctx context.Context) error", "TODO: implement"} {
+		if !strings.Contains(string(data), want) {
+			t.Errorf("generated RunPython missing %q:\n%s", want, data)
+		}
+	}
+}
