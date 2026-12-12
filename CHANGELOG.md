@@ -21,6 +21,8 @@
   view.
 - Add secure session/CSRF cookie settings, deploy checks W012/W016 and
   configurable login rate limiting.
+- Add typed `RegisterWith` queryset/search hooks, tabular/stacked inline
+  helpers and admin label/display helpers.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

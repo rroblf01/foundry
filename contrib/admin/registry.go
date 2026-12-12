@@ -174,6 +174,8 @@ type Inline struct {
 	MaxNum int
 	// CanDelete enables the per-row delete checkbox.
 	CanDelete bool
+	// Style is "tabular" or "stacked"; it only affects CSS classes.
+	Style string
 	// ShowChangeLink links each saved row to its own admin change page.
 	ShowChangeLink bool
 	// BasePath is the admin mount prefix used by change links. It is filled
@@ -364,8 +366,22 @@ func Register[T any](options Options) error {
 	return RegisterOn[T](DefaultSite, options)
 }
 
+// TypedHooks customises the queryset used by a registered model. They are
+// generic so applications keep full type safety.
+type TypedHooks[T any] struct {
+	// GetQueryset runs before search, filters and ordering.
+	GetQueryset func(ctx context.Context, qs *orm.QuerySet[T]) *orm.QuerySet[T]
+	// GetSearchResults replaces the default SearchFields handling when non-nil.
+	GetSearchResults func(ctx context.Context, qs *orm.QuerySet[T], term string) *orm.QuerySet[T]
+}
+
 // RegisterOn adds a model to a specific admin site.
 func RegisterOn[T any](site *AdminSite, options Options) error {
+	return RegisterWith[T](site, options, TypedHooks[T]{})
+}
+
+// RegisterWith adds a model with typed queryset hooks.
+func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) error {
 	if site == nil {
 		site = DefaultSite
 	}
@@ -773,8 +789,13 @@ func RegisterOn[T any](site *AdminSite, options Options) error {
 	}
 	baseQuery := func(ctx context.Context, query listQuery) (*orm.QuerySet[T], error) {
 		base := orm.Objects[T]()
+		if hooks.GetQueryset != nil {
+			base = hooks.GetQueryset(ctx, base)
+		}
 		term := strings.TrimSpace(query.Search)
-		if term != "" && len(options.SearchFields) > 0 {
+		if term != "" && hooks.GetSearchResults != nil {
+			base = hooks.GetSearchResults(ctx, base, term)
+		} else if term != "" && len(options.SearchFields) > 0 {
 			var condition *orm.QExpr
 			for _, token := range options.SearchFields {
 				part := searchCondition(token, term)

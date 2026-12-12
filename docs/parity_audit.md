@@ -123,7 +123,9 @@ display labels/callables, horizontal/vertical many-to-many widgets and inline
 `Extra`/`MinNum`/`MaxNum`/`CanDelete`/`ShowChangeLink` options and search
 operators (`=`, `^`, `@`), permission hooks with object-level checks,
 `ActionFunc` with batching, a filterable global history view, secure
-session/CSRF cookies (deploy checks W012/W016) and login rate limiting.
+session/CSRF cookies (deploy checks W012/W016), login rate limiting, typed
+queryset/search hooks, tabular/stacked inline helpers and label/display
+helpers.
 
 Missing/divergent: the Admin 2.0 roadmap in `docs/roadmap.md` tracks the
 remaining `ModelAdmin` surface, typed list filters, full inline options,

@@ -357,3 +357,33 @@ func TestSearchFieldOperators(t *testing.T) {
 		t.Fatalf("literal search with prefix = %d, %v", total, err)
 	}
 }
+
+func TestInlineStylesAndDisplayHelpers(t *testing.T) {
+	if inline := TabularInlineFor[editableNote]("Item", "Body"); inline.Style != "tabular" {
+		t.Fatalf("tabular style = %q", inline.Style)
+	}
+	if inline := StackedInlineFor[editableNote]("Item", "Body"); inline.Style != "stacked" {
+		t.Fatalf("stacked style = %q", inline.Style)
+	}
+	site := NewSite("Display helpers")
+	if err := RegisterOn[adminOptionItem](site, Options{
+		ListDisplay:       []string{"Name"},
+		EmptyValueDisplay: "empty",
+		DisplayLabels:     map[string]string{"Name": "Label"},
+		DisplayFuncs: map[string]func(context.Context, any) string{
+			"Name": func(_ context.Context, value any) string { return "fn:" + fmt.Sprint(value) },
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	admin, _ := site.Lookup("admin", "adminoptionitem")
+	if got := admin.LabelForField("Name"); got != "Name" {
+		t.Fatalf("label = %q", got)
+	}
+	if got := admin.DisplayForField("Name", "x"); got != "fn:x" {
+		t.Fatalf("display field = %q", got)
+	}
+	if got := admin.DisplayForValue(nil); got != "empty" {
+		t.Fatalf("display value = %q", got)
+	}
+}

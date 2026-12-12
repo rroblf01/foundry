@@ -85,6 +85,20 @@ func EditableInlineFor[T any](parentField string, fields ...string) Inline {
 	return inline
 }
 
+// TabularInlineFor builds an editable inline rendered as a table.
+func TabularInlineFor[T any](parentField string, fields ...string) Inline {
+	inline := EditableInlineFor[T](parentField, fields...)
+	inline.Style = "tabular"
+	return inline
+}
+
+// StackedInlineFor builds an editable inline rendered as stacked forms.
+func StackedInlineFor[T any](parentField string, fields ...string) Inline {
+	inline := EditableInlineFor[T](parentField, fields...)
+	inline.Style = "stacked"
+	return inline
+}
+
 func editableInlineFields(schema orm.SchemaModel, parentField string, requested []string) []string {
 	names := append([]string(nil), requested...)
 	if len(names) == 0 {
@@ -198,7 +212,11 @@ func bindInlineFormSet[T any](r *web.Request, prefix string, fields []string, ro
 
 func renderInlineFormSet(formset *forms.FormSet, r *web.Request, prefix, label string, ids []string, inline Inline, basePath string) string {
 	var builder strings.Builder
-	builder.WriteString(`<div class="inline-formset">`)
+	class := "inline-formset"
+	if inline.Style != "" {
+		class += " inline-" + inline.Style
+	}
+	builder.WriteString(`<div class="` + html.EscapeString(class) + `">`)
 	fmt.Fprintf(&builder, `<h2>%s</h2>`, html.EscapeString(label))
 	messages := append([]string(nil), formset.ManagementErrors()...)
 	for _, form := range formset.Forms() {
