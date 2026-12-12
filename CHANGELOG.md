@@ -70,6 +70,8 @@
 - Support self-referential SQLite `ON UPDATE` actions by applying cascades to
   the in-memory row set before rewriting the table.
 - Validate admin action names with check `admin.E161`.
+- Parse PostGIS Point, LineString and Polygon EWKB into structured geometry
+  values.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

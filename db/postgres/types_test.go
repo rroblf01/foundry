@@ -278,8 +278,22 @@ func TestGeometryTextCodec(t *testing.T) {
 		t.Fatal(err)
 	}
 	geometry, ok := value.(Geometry)
-	if !ok || geometry.SRID != 4326 || geometry.String() != strings.ToLower(ewkb) {
+	if !ok || geometry.SRID != 4326 || geometry.Kind != "Point" || geometry.String() != strings.ToLower(ewkb) {
 		t.Fatalf("geometry = %#v", value)
+	}
+	if len(geometry.Points) != 1 || len(geometry.Points[0]) != 1 ||
+		geometry.Points[0][0].X != 1 || geometry.Points[0][0].Y != 2 {
+		t.Fatalf("point = %#v", geometry.Points)
+	}
+	lineHex := "010200000002000000000000000000F03F000000000000004000000000000008400000000000001040"
+	lineValue, err := decodeTextAs(0, typeInfo{name: "geometry"}, []byte(lineHex), nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	line := lineValue.(Geometry)
+	if line.Kind != "LineString" || len(line.Points) != 1 || len(line.Points[0]) != 2 ||
+		line.Points[0][1].X != 3 || line.Points[0][1].Y != 4 {
+		t.Fatalf("line = %#v", line)
 	}
 	encoded, err := encodeText(geometry)
 	if err != nil {
