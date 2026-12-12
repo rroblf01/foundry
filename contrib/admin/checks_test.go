@@ -152,3 +152,33 @@ func TestAdminRelationSearchFieldCheck(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminM2MFilterAndSearchChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[adminPost]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkpostm2mfilter"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay:  []string{"Title"},
+			ListFilter:   []string{"Tags"},
+			SearchFields: []string{"Tags"},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E221", "admin.E222"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}

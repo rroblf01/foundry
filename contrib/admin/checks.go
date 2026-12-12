@@ -35,6 +35,10 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 		for _, field := range model.Fields {
 			relations[field.Name] = field
 		}
+		m2mFields := make(map[string]bool, len(model.ManyToMany))
+		for _, relation := range model.ManyToMany {
+			m2mFields[relation.Name] = true
+		}
 		checkFields := func(names []string, option string, id string) {
 			for _, name := range names {
 				if !fields[name] {
@@ -64,6 +68,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 		}
 		checkFields(registered.Options.ListFilter, "ListFilter", "admin.E003")
 		for _, name := range registered.Options.ListFilter {
+			if m2mFields[name] {
+				out = append(out, checks.Check{ID: "admin.E221", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s lists M2M field %q in ListFilter.",
+						registered.Name, name)})
+			}
 			if field, ok := relations[name]; ok && field.Type == "TextField" {
 				out = append(out, checks.Check{ID: "admin.E212", Level: checks.Warning,
 					Message: fmt.Sprintf("Admin %s filters on TextField %q; this may be expensive.",
@@ -117,6 +126,14 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 				out = append(out, checks.Check{ID: "admin.E190", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s uses an invalid SearchFields prefix in %q.",
 						registered.Name, token)})
+			}
+		}
+		for _, token := range registered.Options.SearchFields {
+			name := searchFieldName(token)
+			if m2mFields[name] && !strings.Contains(name, "__") {
+				out = append(out, checks.Check{ID: "admin.E222", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s searches M2M field %q without a nested lookup.",
+						registered.Name, name)})
 			}
 		}
 		checkFields(searchNames, "SearchFields", "admin.E004")
@@ -436,10 +453,6 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s action %q needs a label and a Run function.",
 						registered.Name, action.Name)})
 			}
-		}
-		m2mFields := make(map[string]bool, len(model.ManyToMany))
-		for _, relation := range model.ManyToMany {
-			m2mFields[relation.Name] = true
 		}
 		for _, name := range registered.Options.ListEditable {
 			if field, ok := relations[name]; ok && field.Type == "TextField" {

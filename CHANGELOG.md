@@ -121,6 +121,8 @@
   (112 total).
 - Union rectangles with more than two boundary intersections via rectilinear
   boundary tracing.
+- Add admin checks `E221`/`E222` for M2M filters/searches and four more CLDR
+  locales (116 total).
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.

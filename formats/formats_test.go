@@ -252,7 +252,7 @@ func TestAdditionalLocaleFormats(t *testing.T) {
 		t.Errorf("sl number = %q", got)
 	}
 	locales := SupportedLocales()
-	if len(locales) < 112 {
+	if len(locales) < 116 {
 		t.Fatalf("supported locales = %d", len(locales))
 	}
 	for i := 1; i < len(locales); i++ {
@@ -264,7 +264,7 @@ func TestAdditionalLocaleFormats(t *testing.T) {
 		"am", "az", "kk", "ky", "uz", "ne", "si", "km", "lo", "my", "ka", "hy",
 		"so", "yo", "ig", "ha", "zu", "xh", "st", "tn", "ny", "rw",
 		"hu", "fa", "bs", "lb", "eo", "fo", "se", "gd", "la",
-		"kw", "gv", "ti", "om", "sn", "lg", "ak", "ee", "ps", "sd", "ckb", "mg", "mi", "sm", "to", "su", "jv", "ceb", "haw"} {
+		"kw", "gv", "ti", "om", "sn", "lg", "ak", "ee", "ps", "sd", "ckb", "mg", "mi", "sm", "to", "su", "jv", "ceb", "haw", "fy", "oc", "rm", "sc"} {
 		found := false
 		for _, candidate := range locales {
 			if candidate == locale {
