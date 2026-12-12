@@ -19,6 +19,10 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 	for _, model := range orm.Schema() {
 		models[model.Table] = model
 	}
+	adminTables := make(map[string]bool)
+	for _, admin := range Registered() {
+		adminTables[admin.Schema.Table] = true
+	}
 	var out []checks.Check
 	for _, registered := range Registered() {
 		model, ok := models[registered.Schema.Table]
@@ -73,6 +77,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s lists M2M field %q in ListFilter.",
 						registered.Name, name)})
 			}
+			if field, ok := relations[name]; ok && field.TargetTable != "" && !adminTables[field.TargetTable] {
+				out = append(out, checks.Check{ID: "admin.E223", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s filters relation %q whose target has no admin.",
+						registered.Name, name)})
+			}
 			if field, ok := relations[name]; ok && field.Type == "TextField" {
 				out = append(out, checks.Check{ID: "admin.E212", Level: checks.Warning,
 					Message: fmt.Sprintf("Admin %s filters on TextField %q; this may be expensive.",
@@ -106,6 +115,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 								registered.Name, name)})
 					}
 				}
+			}
+			if strings.Contains(name, "__") && searchPathEndsInRelation(models, model, name) {
+				out = append(out, checks.Check{ID: "admin.E224", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s search path %q ends in a relation.",
+						registered.Name, name)})
 			}
 			if strings.Count(name, "__") > 1 {
 				if !deepSearchPathExists(models, model, name) {
@@ -455,6 +469,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			}
 		}
 		for _, name := range registered.Options.ListEditable {
+			if field, ok := relations[name]; ok && field.TargetTable != "" && !adminTables[field.TargetTable] {
+				out = append(out, checks.Check{ID: "admin.E223", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s filters relation %q whose target has no admin.",
+						registered.Name, name)})
+			}
 			if field, ok := relations[name]; ok && field.Type == "TextField" {
 				out = append(out, checks.Check{ID: "admin.E218", Level: checks.Warning,
 					Message: fmt.Sprintf("Admin %s edits TextField %q in the changelist.",
@@ -689,4 +708,27 @@ func deepSearchPathExists(models map[string]orm.SchemaModel, schema orm.SchemaMo
 		return false
 	}
 	return searchPathExists(models, target, strings.Join(parts[1:], "__"))
+}
+
+func searchPathEndsInRelation(models map[string]orm.SchemaModel, schema orm.SchemaModel, token string) bool {
+	parts := strings.Split(token, "__")
+	current := schema
+	for i, part := range parts {
+		field, ok := schemaField(current, part)
+		if !ok {
+			return false
+		}
+		if i == len(parts)-1 {
+			return field.TargetTable != ""
+		}
+		if field.TargetTable == "" {
+			return false
+		}
+		next, ok := models[field.TargetTable]
+		if !ok {
+			return false
+		}
+		current = next
+	}
+	return false
 }

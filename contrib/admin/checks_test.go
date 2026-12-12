@@ -182,3 +182,54 @@ func TestAdminM2MFilterAndSearchChecks(t *testing.T) {
 		}
 	}
 }
+
+type checkLeaf struct {
+	orm.Model
+	Name string `foundry:"CharField,max_length=20"`
+}
+
+type checkMid struct {
+	orm.Model
+	Leaf orm.FK[checkLeaf] `foundry:"ForeignKey,on_delete=CASCADE"`
+}
+
+type checkRoot struct {
+	orm.Model
+	Mid orm.FK[checkMid] `foundry:"ForeignKey,on_delete=CASCADE"`
+}
+
+func init() {
+	_ = orm.TryRegister[checkLeaf]()
+	_ = orm.TryRegister[checkMid]()
+	_ = orm.TryRegister[checkRoot]()
+}
+
+func TestAdminRelationTargetAndSearchPathChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[checkRoot]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkrootrelationtarget"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay:  []string{"Mid"},
+			ListFilter:   []string{"Mid"},
+			SearchFields: []string{"Mid__Leaf"},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E223", "admin.E224"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}

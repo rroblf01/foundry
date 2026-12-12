@@ -83,4 +83,5 @@ confirmation, asserting:
 - `<label for>` associations for form fields.
 
 Visual and keyboard checks that require a real browser remain a manual
-pre-release step and are not part of the zero-dependency test suite.
+pre-release step and are not part of the zero-dependency test suite. See
+`docs/browser_accessibility.md` for the browser smoke-test checklist.

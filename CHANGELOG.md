@@ -121,8 +121,10 @@
   (112 total).
 - Union rectangles with more than two boundary intersections via rectilinear
   boundary tracing.
-- Add admin checks `E221`/`E222` for M2M filters/searches and four more CLDR
+- Add admin checks `E221`/`E222` for M2M filters/searches, `E223`/`E224` for
+  relation targets and nested relation search paths, and four more CLDR
   locales (116 total).
+- Document the manual browser accessibility smoke test.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.
