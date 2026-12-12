@@ -701,3 +701,36 @@ func TestWindowFilterAndModeSQLite(t *testing.T) {
 		t.Fatalf("mode = %v", row["mode"])
 	}
 }
+
+func TestMathFunctionsSQLite(t *testing.T) {
+	ctx, _ := exprFixture(t)
+	rows, err := Objects[exprPost]().OrderBy("ID").AnnotateExpressions(ctx,
+		As(Func("SQRT", 9), "sqrt"),
+		As(Func("SIGN", -5), "sign"),
+		As(Func("PI"), "pi"),
+		As(Func("TRUNC", 3.14159, 2), "trunc"),
+		As(Func("LOG", 100), "log"),
+		As(Func("LN", Func("EXP", 1)), "ln"),
+		As(Func("ATAN2", 1, 1), "atan2"),
+		As(Func("DEGREES", Func("RADIANS", 180)), "degrees"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := rows[0]
+	if row["sqrt"] != float64(3) || row["sign"] != float64(-1) {
+		t.Fatalf("basic math = %+v", row)
+	}
+	if math.Abs(row["pi"].(float64)-math.Pi) > 1e-12 {
+		t.Fatalf("pi = %v", row["pi"])
+	}
+	if math.Abs(row["trunc"].(float64)-3.14) > 1e-12 || math.Abs(row["log"].(float64)-2) > 1e-12 {
+		t.Fatalf("log/trunc = %+v", row)
+	}
+	if math.Abs(row["ln"].(float64)-1) > 1e-12 || math.Abs(row["atan2"].(float64)-math.Pi/4) > 1e-12 {
+		t.Fatalf("log/atan = %+v", row)
+	}
+	if math.Abs(row["degrees"].(float64)-180) > 1e-9 {
+		t.Fatalf("degrees = %v", row["degrees"])
+	}
+}

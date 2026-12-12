@@ -105,6 +105,29 @@ func ForLocale(locale string) Format {
 	return locales["en"]
 }
 
+// RegisterLocale installs or replaces localized format data for a locale.
+// It is intended for startup configuration and for supplying CLDR data beyond
+// the built-in set.
+func RegisterLocale(locale string, format Format) {
+	locale = strings.ToLower(strings.TrimSpace(locale))
+	locale = strings.ReplaceAll(locale, "_", "-")
+	if locale == "" {
+		return
+	}
+	locales[locale] = format
+}
+
+// UnregisterLocale removes a locale and reports whether it existed.
+func UnregisterLocale(locale string) bool {
+	locale = strings.ToLower(strings.TrimSpace(locale))
+	locale = strings.ReplaceAll(locale, "_", "-")
+	if _, ok := locales[locale]; !ok {
+		return false
+	}
+	delete(locales, locale)
+	return true
+}
+
 // DefaultLocale returns the configured LANGUAGE_CODE or en-us.
 func DefaultLocale() string {
 	if settings, ok := conf.Lookup(); ok && settings.LanguageCode != "" {

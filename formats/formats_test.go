@@ -277,3 +277,30 @@ func TestAdditionalLocaleFormats(t *testing.T) {
 		}
 	}
 }
+
+func TestRegisterLocale(t *testing.T) {
+	format := Format{Date: "Y-m-d", Time: "H:i", Decimal: ",", Thousand: "."}
+	RegisterLocale("xx-test", format)
+	defer UnregisterLocale("xx-test")
+	if got := ForLocale("xx-test").Date; got != "Y-m-d" {
+		t.Fatalf("registered date = %q", got)
+	}
+	if got := DateFormat(sample, "", "xx-test"); got != "2026-12-10" {
+		t.Fatalf("registered format = %q", got)
+	}
+	found := false
+	for _, locale := range SupportedLocales() {
+		if locale == "xx-test" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("registered locale missing from SupportedLocales")
+	}
+	if !UnregisterLocale("xx-test") {
+		t.Fatal("unregister reported missing locale")
+	}
+	if UnregisterLocale("xx-test") {
+		t.Fatal("second unregister succeeded")
+	}
+}

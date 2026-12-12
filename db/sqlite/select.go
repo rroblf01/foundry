@@ -2136,6 +2136,74 @@ func (e *selectEngine) scalarFunc(fn query.Func, row evalRow) (any, error) {
 				}
 			}
 		}
+	case "SIGN":
+		if len(args) == 1 {
+			if number, ok := numericValue(args[0]); ok {
+				switch {
+				case number > 0:
+					return float64(1), nil
+				case number < 0:
+					return float64(-1), nil
+				default:
+					return float64(0), nil
+				}
+			}
+		}
+	case "SQRT", "CBRT", "EXP", "LN", "LOG", "LOG10", "SIN", "COS", "TAN",
+		"ASIN", "ACOS", "ATAN", "RADIANS", "DEGREES", "TRUNC":
+		if len(args) >= 1 {
+			if number, ok := numericValue(args[0]); ok {
+				switch name {
+				case "SQRT":
+					return math.Sqrt(number), nil
+				case "CBRT":
+					return math.Cbrt(number), nil
+				case "EXP":
+					return math.Exp(number), nil
+				case "LN":
+					return math.Log(number), nil
+				case "LOG", "LOG10":
+					return math.Log10(number), nil
+				case "SIN":
+					return math.Sin(number), nil
+				case "COS":
+					return math.Cos(number), nil
+				case "TAN":
+					return math.Tan(number), nil
+				case "ASIN":
+					return math.Asin(number), nil
+				case "ACOS":
+					return math.Acos(number), nil
+				case "ATAN":
+					return math.Atan(number), nil
+				case "RADIANS":
+					return number * math.Pi / 180, nil
+				case "DEGREES":
+					return number * 180 / math.Pi, nil
+				case "TRUNC":
+					places := 0
+					if len(args) >= 2 {
+						if value, ok := numericValue(args[1]); ok {
+							places = int(value)
+						}
+					}
+					scale := math.Pow10(places)
+					return math.Trunc(number*scale) / scale, nil
+				}
+			}
+		}
+	case "ATAN2":
+		if len(args) == 2 {
+			y, ok1 := numericValue(args[0])
+			x, ok2 := numericValue(args[1])
+			if ok1 && ok2 {
+				return math.Atan2(y, x), nil
+			}
+		}
+	case "PI":
+		if len(args) == 0 {
+			return math.Pi, nil
+		}
 	}
 	return nil, fmt.Errorf("%w: function %s", ErrNotSupported, name)
 }

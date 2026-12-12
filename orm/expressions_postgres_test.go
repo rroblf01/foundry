@@ -3,6 +3,7 @@ package orm
 import (
 	"context"
 	"fmt"
+	"math"
 	"strconv"
 	"testing"
 	"time"
@@ -761,5 +762,43 @@ func TestWindowFilterAndModePostgres(t *testing.T) {
 	}
 	if numberValue(t, mode["mode"]) != 10 {
 		t.Fatalf("mode = %+v", mode)
+	}
+}
+
+func TestMathFunctionsPostgres(t *testing.T) {
+	pool := integrationPool(t)
+	resetUsers(t, pool)
+	ctx := context.Background()
+	user, err := CreateUser(ctx, "math-user", "math@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := Objects[itUser]().Filter("ID", user.ID).AnnotateExpressions(ctx,
+		As(Func("SQRT", Cast(9, "DOUBLE PRECISION")), "sqrt"),
+		As(Func("SIGN", Cast(-5, "DOUBLE PRECISION")), "sign"),
+		As(Func("PI"), "pi"),
+		As(Func("TRUNC", Cast(3.14159, "NUMERIC"), Cast(2, "INTEGER")), "trunc"),
+		As(Func("LOG", Cast(100, "DOUBLE PRECISION")), "log"),
+		As(Func("LN", Func("EXP", Cast(1, "DOUBLE PRECISION"))), "ln"),
+		As(Func("ATAN2", Cast(1, "DOUBLE PRECISION"), Cast(1, "DOUBLE PRECISION")), "atan2"),
+		As(Func("DEGREES", Func("RADIANS", Cast(180, "DOUBLE PRECISION"))), "degrees"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := rows[0]
+	if numberValue(t, row["sqrt"]) != 3 || numberValue(t, row["sign"]) != -1 {
+		t.Fatalf("basic math = %+v", row)
+	}
+	if math.Abs(numberValue(t, row["pi"])-math.Pi) > 1e-12 ||
+		math.Abs(numberValue(t, row["trunc"])-3.14) > 1e-12 ||
+		math.Abs(numberValue(t, row["log"])-2) > 1e-12 {
+		t.Fatalf("pi/log/trunc = %+v", row)
+	}
+	if math.Abs(numberValue(t, row["ln"])-1) > 1e-12 || math.Abs(numberValue(t, row["atan2"])-math.Pi/4) > 1e-12 {
+		t.Fatalf("ln/atan = %+v", row)
+	}
+	if math.Abs(numberValue(t, row["degrees"])-180) > 1e-9 {
+		t.Fatalf("degrees = %+v", row)
 	}
 }
