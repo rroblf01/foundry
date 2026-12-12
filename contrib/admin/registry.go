@@ -39,8 +39,11 @@ type Options struct {
 	SearchFields    []string
 	Ordering        []string
 	ListPerPage     int
-	Actions         []Action
-	Inlines         []Inline
+	// ListMaxShowAll is the largest result set that may be shown on one page
+	// with ?all=1. Zero selects 200.
+	ListMaxShowAll int
+	Actions        []Action
+	Inlines        []Inline
 	// Fieldsets groups the change/add form. When non-empty it replaces the
 	// default single block of form fields.
 	Fieldsets []Fieldset
@@ -551,6 +554,9 @@ func RegisterOn[T any](site *AdminSite, options Options) error {
 	}
 	if options.ListPerPage <= 0 {
 		options.ListPerPage = 50
+	}
+	if options.ListMaxShowAll <= 0 {
+		options.ListMaxShowAll = 200
 	}
 	if options.VerboseName == "" {
 		options.VerboseName = schema.Name

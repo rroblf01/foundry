@@ -121,3 +121,26 @@ func TestListDisplayLinksValidation(t *testing.T) {
 		t.Fatalf("validation error = %v", err)
 	}
 }
+
+func TestChangelistShowAll(t *testing.T) {
+	handler, cookie, ctx := newAdmin(t)
+	for _, name := range []string{"One", "Two", "Three"} {
+		createItem(t, ctx, name, true)
+	}
+	page := do(handler, http.MethodGet, "/admin/admin/adminitem/?all=1", cookie, nil)
+	if page.Code != http.StatusOK {
+		t.Fatalf("status = %d", page.Code)
+	}
+	body := page.Body.String()
+	if !strings.Contains(body, "Showing all 3 object(s)") {
+		t.Errorf("show-all summary missing:\n%s", body)
+	}
+	for _, name := range []string{"One", "Two", "Three"} {
+		if !strings.Contains(body, ">"+name+"</a>") {
+			t.Errorf("row %s missing from show-all page", name)
+		}
+	}
+	if !strings.Contains(body, "Paginate") {
+		t.Errorf("paginate link missing")
+	}
+}

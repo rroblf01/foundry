@@ -238,6 +238,7 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 		return
 	}
 	limit := admin.Options.ListPerPage
+	showAll := query.Get("all") == "1"
 	listQuery := listQuery{
 		Search:    query.Get("q"),
 		Filters:   filters,
@@ -254,6 +255,19 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	if err != nil {
 		web.ServerError(w, r, err)
 		return
+	}
+	if showAll && total > 0 && total <= int64(admin.Options.ListMaxShowAll) && int64(limit) < total {
+		limit = int(total)
+		listQuery.Limit = limit
+		listQuery.Offset = 0
+		rows, total, err = admin.listRows(r.Context(), listQuery)
+		if err != nil {
+			web.ServerError(w, r, err)
+			return
+		}
+	}
+	if showAll && int64(limit) >= total {
+		pageNumber = 1
 	}
 	hierarchy, err := admin.dateHierarchy(r.Context(), listQuery)
 	if err != nil {
@@ -294,8 +308,7 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	builder.WriteString(`<form method="get" class="actions">`)
 	fmt.Fprintf(&builder, `<input type="text" name="q" value="%s" placeholder="Search">`, html.EscapeString(query.Get("q")))
 	for _, name := range admin.Options.ListFilter {
-		fmt.Fprintf(&builder, `<input type="text" name="%s" value="%s" placeholder="%s">`,
-			html.EscapeString(name), html.EscapeString(query.Get(name)), html.EscapeString(name))
+		builder.WriteString(admin.renderFilter(r.Context(), name, query.Get(name)))
 	}
 	builder.WriteString(`<button class="button" type="submit">Apply</button></form>`)
 
@@ -371,12 +384,26 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	builder.WriteString(`</form>`)
 
 	builder.WriteString(`<div class="pagination">`)
-	if pageNumber > 1 {
-		fmt.Fprintf(&builder, `<a href="%s">Previous</a>`, html.EscapeString(listURL(r, pageNumber-1)))
-	}
-	fmt.Fprintf(&builder, `<span class="muted">Page %d of %d</span>`, pageNumber, pages)
-	if int64(pageNumber) < pages {
-		fmt.Fprintf(&builder, `<a href="%s">Next</a>`, html.EscapeString(listURL(r, pageNumber+1)))
+	showingAll := int64(limit) >= total && total > 0
+	if showingAll {
+		fmt.Fprintf(&builder, `<span class="muted">Showing all %d object(s)</span>`, total)
+		if total > int64(admin.Options.ListPerPage) {
+			fmt.Fprintf(&builder, `<a href="%s">Paginate</a>`, html.EscapeString(withoutQueryValue(r, "all")))
+		}
+	} else {
+		if pageNumber > 1 {
+			fmt.Fprintf(&builder, `<a href="%s">Previous</a>`, html.EscapeString(listURL(r, pageNumber-1)))
+		}
+		fmt.Fprintf(&builder, `<span class="muted">Page %d of %d</span>`, pageNumber, pages)
+		if int64(pageNumber) < pages {
+			fmt.Fprintf(&builder, `<a href="%s">Next</a>`, html.EscapeString(listURL(r, pageNumber+1)))
+		}
+		if total > 0 && total <= int64(admin.Options.ListMaxShowAll) && int64(admin.Options.ListPerPage) < total {
+			values := r.URL.Query()
+			values.Set("all", "1")
+			values.Set("p", "1")
+			fmt.Fprintf(&builder, `<a href="%s?%s">Show all</a>`, html.EscapeString(r.URL.Path), values.Encode())
+		}
 	}
 	builder.WriteString(`</div>`)
 
@@ -717,6 +744,13 @@ func listPath(admin *ModelAdmin) string {
 func listURL(r *web.Request, page int) string {
 	values := r.URL.Query()
 	values.Set("p", strconv.Itoa(page))
+	return r.URL.Path + "?" + values.Encode()
+}
+
+func withoutQueryValue(r *web.Request, name string) string {
+	values := r.URL.Query()
+	values.Del(name)
+	values.Set("p", "1")
 	return r.URL.Path + "?" + values.Encode()
 }
 
