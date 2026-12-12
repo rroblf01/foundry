@@ -305,6 +305,9 @@ func TestGeometryTextCodec(t *testing.T) {
 		multi.Parts[1].Points[0][0].X != 3 || multi.Parts[1].Points[0][0].Y != 4 {
 		t.Fatalf("multi = %#v", multi)
 	}
+	if minX, minY, maxX, maxY, ok := multi.BoundingBox(); !ok || minX != 1 || minY != 2 || maxX != 3 || maxY != 4 {
+		t.Fatalf("multi bbox = %v %v %v %v %v", minX, minY, maxX, maxY, ok)
+	}
 	encoded, err := encodeText(geometry)
 	if err != nil {
 		t.Fatal(err)

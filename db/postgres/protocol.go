@@ -438,6 +438,43 @@ type Geometry struct {
 // String renders the hex EWKB expected by PostGIS.
 func (g Geometry) String() string { return hex.EncodeToString(g.EWKB) }
 
+// BoundingBox returns the 2D bounding box of every parsed coordinate.
+func (g Geometry) BoundingBox() (minX, minY, maxX, maxY float64, ok bool) {
+	apply := func(point Point) {
+		if !ok {
+			minX, minY, maxX, maxY = point.X, point.Y, point.X, point.Y
+			ok = true
+			return
+		}
+		if point.X < minX {
+			minX = point.X
+		}
+		if point.Y < minY {
+			minY = point.Y
+		}
+		if point.X > maxX {
+			maxX = point.X
+		}
+		if point.Y > maxY {
+			maxY = point.Y
+		}
+	}
+	for _, ring := range g.Points {
+		for _, point := range ring {
+			apply(point)
+		}
+	}
+	for _, part := range g.Parts {
+		partMinX, partMinY, partMaxX, partMaxY, partOK := part.BoundingBox()
+		if !partOK {
+			continue
+		}
+		apply(Point{X: partMinX, Y: partMinY})
+		apply(Point{X: partMaxX, Y: partMaxY})
+	}
+	return minX, minY, maxX, maxY, ok
+}
+
 // Dimensions returns 2, 3 or 4 depending on the Z and M flags.
 func (g Geometry) Dimensions() int {
 	dimensions := 2

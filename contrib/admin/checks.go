@@ -243,7 +243,20 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			}
 		}
 		actionNames := make(map[string]bool, len(registered.Options.Actions))
+		actionLabels := make(map[string]bool, len(registered.Options.Actions))
 		for _, action := range registered.Options.Actions {
+			if action.Label != "" {
+				if actionLabels[action.Label] {
+					out = append(out, checks.Check{ID: "admin.E180", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s repeats action label %q.", registered.Name, action.Label)})
+				}
+				actionLabels[action.Label] = true
+			}
+			if action.LogAction != "" && action.LogAction != "add" && action.LogAction != "change" && action.LogAction != "delete" {
+				out = append(out, checks.Check{ID: "admin.E182", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s action %q has invalid LogAction %q.",
+						registered.Name, action.Name, action.LogAction)})
+			}
 			if actionNames[action.Name] {
 				out = append(out, checks.Check{ID: "admin.E138", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s registers action %q more than once.",
@@ -349,6 +362,10 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s registers inline %q more than once.", registered.Name, key)})
 			}
 			inlineKeys[key] = true
+			if inline.editable && len(inline.fields) == 0 && inline.render == nil && inline.save == nil {
+				out = append(out, checks.Check{ID: "admin.E181", Level: checks.Error,
+					Message: fmt.Sprintf("Editable inline %s on %s has no fields.", inline.Label, registered.Name)})
+			}
 			if inline.Extra < 0 {
 				out = append(out, checks.Check{ID: "admin.E140", Level: checks.Error,
 					Message: fmt.Sprintf("Inline %s on %s has a negative Extra.", inline.Label, registered.Name)})

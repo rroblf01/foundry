@@ -88,7 +88,9 @@
   `docs/testing.md`.
 - Add admin checks `E173`-`E179` for prepopulated targets, excluded/read-only
   conflicts, empty search entries and negative inline limits.
-- Expose `Geometry.Dimensions`.
+- Expose `Geometry.Dimensions` and `Geometry.BoundingBox`.
+- Add admin checks `E180`-`E182` for duplicate action labels, empty editable
+  inlines and invalid action log kinds.
 ## 0.2.0 - 2026-12-12
 
 - Add cache-store session invalidation through a generation counter.
