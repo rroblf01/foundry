@@ -65,6 +65,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s overrides excluded field %q.",
 						registered.Name, key)})
 			}
+			if containsString(registered.Options.ListEditable, key) {
+				out = append(out, checks.Check{ID: "admin.E275", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s overrides list-editable field %q; the changelist editor ignores the override.",
+						registered.Name, key)})
+			}
 			if fields[key] || m2mFields[key] || fieldTypes[key] {
 				continue
 			}
@@ -99,6 +104,12 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			registered.Options.ListMaxShowAll < registered.Options.ListPerPage {
 			out = append(out, checks.Check{ID: "admin.E254", Level: checks.Error,
 				Message: fmt.Sprintf("Admin %s caps ListMaxShowAll below ListPerPage.", registered.Name)})
+		}
+		if registered.Options.ListPerPage > 0 && registered.Options.ListMaxShowAll > 0 &&
+			registered.Options.ListMaxShowAll == registered.Options.ListPerPage {
+			out = append(out, checks.Check{ID: "admin.E274", Level: checks.Warning,
+				Message: fmt.Sprintf("Admin %s cannot show all results when ListMaxShowAll equals ListPerPage.",
+					registered.Name)})
 		}
 		checkFields := func(names []string, option string, id string) {
 			for _, name := range names {

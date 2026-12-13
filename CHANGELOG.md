@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3 - 2026-12-13
+
+- Add admin checks `E274`/`E275` for an unreachable show-all cap and field
+  overrides on list-editable columns.
+
 ## 1.0.2 - 2026-12-13
 
 - Add admin check `E273` for columns that are both `ListEditable` and

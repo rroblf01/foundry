@@ -863,3 +863,37 @@ func TestAdminDisplayEditableConflictCheck(t *testing.T) {
 		t.Fatalf("missing admin.E273 in %v", results)
 	}
 }
+
+func TestAdminShowAllAndListEditableOverrideChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkshowalllisteditableoverride"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay:    []string{"ID", "Name"},
+			ListEditable:   []string{"Name"},
+			ListPerPage:    10,
+			ListMaxShowAll: 10,
+			FieldOverrides: map[string]FieldOverride{
+				"Name": {Attrs: map[string]string{"class": "custom"}},
+			},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E274", "admin.E275"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}

@@ -167,3 +167,5 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E271` | warning | Admin … action … has Permission … for another model. |
 | `admin.E272` | warning | Admin … action … has non-standard Permission …. |
 | `admin.E273` | warning | Admin … edits … in ListEditable, so its DisplayFuncs is ignored. |
+| `admin.E274` | warning | Admin … cannot show all results when ListMaxShowAll equals ListPerPage. |
+| `admin.E275` | warning | Admin … overrides list-editable field …; the changelist editor ignores the override. |
