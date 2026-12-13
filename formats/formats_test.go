@@ -111,13 +111,13 @@ func TestDjangoLayout(t *testing.T) {
 	if got := sample.Format(layout); got != "2026-12-10 at 08:44" {
 		t.Fatalf("layout = %q -> %q", layout, got)
 	}
-	if locale := ForLocale("pt-BR"); locale.Date != locales["pt"].Date {
+	if locale := ForLocale("pt-ZZ"); locale.Date != locales["pt"].Date {
 		t.Fatalf("pt-BR = %+v", locale)
 	}
 	if locale := ForLocale("xx-YY"); locale.Date != locales["en"].Date {
 		t.Fatalf("fallback = %+v", locale)
 	}
-	if locale := ForLocale("es-MX"); locale.Date != locales["es"].Date {
+	if locale := ForLocale("es-ZZ"); locale.Date != locales["es"].Date {
 		t.Fatalf("base language = %+v", locale)
 	}
 }
@@ -252,7 +252,7 @@ func TestAdditionalLocaleFormats(t *testing.T) {
 		t.Errorf("sl number = %q", got)
 	}
 	locales := SupportedLocales()
-	if len(locales) < 124 {
+	if len(locales) < 650 {
 		t.Fatalf("supported locales = %d", len(locales))
 	}
 	for i := 1; i < len(locales); i++ {
@@ -303,4 +303,70 @@ func TestRegisterLocale(t *testing.T) {
 	if UnregisterLocale("xx-test") {
 		t.Fatal("second unregister succeeded")
 	}
+}
+
+func TestCLDRLocaleIntegrity(t *testing.T) {
+	locales := SupportedLocales()
+	if len(locales) < 650 {
+		t.Fatalf("supported locales = %d, want the full CLDR catalog", len(locales))
+	}
+	for _, locale := range locales {
+		format := locales_ForTest(locale)
+		if format.Date == "" || format.Time == "" || format.DateTime == "" ||
+			format.ShortDate == "" || format.ShortDateTime == "" {
+			t.Errorf("%s: empty date/time pattern: %+v", locale, format)
+		}
+		if len(format.Months) != 12 || len(format.MonthsShort) != 12 {
+			t.Errorf("%s: months = %d/%d", locale, len(format.Months), len(format.MonthsShort))
+		}
+		if len(format.Weekdays) != 7 || len(format.WeekdaysShort) != 7 {
+			t.Errorf("%s: weekdays = %d/%d", locale, len(format.Weekdays), len(format.WeekdaysShort))
+		}
+		for i, value := range format.Months {
+			if value == "" {
+				t.Errorf("%s: empty month %d", locale, i+1)
+			}
+		}
+		for i, value := range format.MonthsShort {
+			if value == "" {
+				t.Errorf("%s: empty short month %d", locale, i+1)
+			}
+		}
+		for i, value := range format.Weekdays {
+			if value == "" {
+				t.Errorf("%s: empty weekday %d", locale, i)
+			}
+		}
+		for i, value := range format.WeekdaysShort {
+			if value == "" {
+				t.Errorf("%s: empty short weekday %d", locale, i)
+			}
+		}
+		if format.FirstDayOfWeek < 0 || format.FirstDayOfWeek > 6 {
+			t.Errorf("%s: first day = %d", locale, format.FirstDayOfWeek)
+		}
+		if format.Decimal == "" || format.Thousand == "" || format.NumberGrouping <= 0 {
+			t.Errorf("%s: invalid number format: %+v", locale, format)
+		}
+	}
+	for _, locale := range []string{
+		"ady", "ar-EG", "az-Cyrl", "ba", "be", "bm", "bo",
+		"brx", "ce", "chr", "dsb", "dz", "en-AU", "en-CA", "es-419", "es-MX",
+		"ff", "fr-CA", "fur", "gsw", "hsb", "ii", "kab", "kl", "ks", "lkt",
+		"mn", "mzn", "nn", "os", "qu", "sah", "shi", "yue", "zgh",
+	} {
+		if _, ok := locales_ForTestOK(strings.ToLower(locale)); !ok {
+			t.Errorf("CLDR locale %q missing", locale)
+		}
+	}
+}
+
+func locales_ForTest(locale string) Format {
+	format, _ := locales_ForTestOK(locale)
+	return format
+}
+
+func locales_ForTestOK(locale string) (Format, bool) {
+	format, ok := locales[locale]
+	return format, ok
 }

@@ -1,0 +1,14 @@
+{
+  "name": "foundry-genlocales",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Generate Foundry locale data from CLDR",
+  "scripts": {
+    "generate": "node generate.js"
+  },
+  "devDependencies": {
+    "cldr-core": "49.0.0",
+    "cldr-dates-full": "49.0.0",
+    "cldr-numbers-full": "49.0.0"
+  }
+}

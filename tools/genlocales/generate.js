@@ -1,0 +1,353 @@
+#!/usr/bin/env node
+'use strict';
+
+// Generates formats/zz_locales_cldr.go for every CLDR locale that is not
+// already curated by hand in formats/*.go. Run from the repository root:
+//
+//   cd tools/genlocales && npm ci && npm run generate
+//
+// The generated file is committed; CI does not need Node for the Go build.
+
+const fs = require('fs');
+const path = require('path');
+
+const root = path.resolve(__dirname, '..', '..');
+const formatsDir = path.join(root, 'formats');
+const output = path.join(formatsDir, 'zz_locales_cldr.go');
+
+const cldrCore = path.join(__dirname, 'node_modules', 'cldr-core');
+const cldrDates = path.join(__dirname, 'node_modules', 'cldr-dates-full');
+const cldrNumbers = path.join(__dirname, 'node_modules', 'cldr-numbers-full');
+
+const available = JSON.parse(
+  fs.readFileSync(path.join(cldrCore, 'availableLocales.json'), 'utf8'),
+).availableLocales.full;
+const weekData = JSON.parse(
+  fs.readFileSync(path.join(cldrCore, 'supplemental', 'weekData.json'), 'utf8'),
+).supplemental.weekData.firstDay;
+const likelySubtags = JSON.parse(
+  fs.readFileSync(path.join(cldrCore, 'supplemental', 'likelySubtags.json'), 'utf8'),
+).supplemental.likelySubtags;
+
+function curatedLocales() {
+  const keys = new Set();
+  for (const name of fs.readdirSync(formatsDir)) {
+    if (!name.endsWith('.go') || name === 'zz_locales_cldr.go' || name.endsWith('_test.go')) {
+      continue;
+    }
+    const source = fs.readFileSync(path.join(formatsDir, name), 'utf8');
+    for (const match of source.matchAll(/locales\["([^"]+)"\]/g)) {
+      keys.add(match[1].toLowerCase());
+    }
+    if (name === 'formats.go') {
+      for (const match of source.matchAll(/"([^"]+)":\s*\{/g)) {
+        keys.add(match[1].toLowerCase());
+      }
+    }
+  }
+  return keys;
+}
+
+const DJANGO_TOKENS = new Set(
+  'YymnFMbEdjlwNSWztLHGhgisu aAPeOTZUcr'.replace(/ /g, '').split(''),
+);
+
+function escapeLiteral(text) {
+  let out = '';
+  for (const rune of text) {
+    out += '\\' + rune;
+  }
+  return out;
+}
+
+function mapToken(token, count, kind) {
+  switch (token) {
+    case 'G':
+      return '';
+    case 'y':
+    case 'Y':
+    case 'u':
+      return count === 2 ? 'y' : 'Y';
+    case 'M':
+    case 'L':
+      if (kind === 'date-short') {
+        return count >= 2 ? 'm' : 'n';
+      }
+      if (count >= 4) {
+        return 'F';
+      }
+      if (count === 3) {
+        return 'M';
+      }
+      return 'n';
+    case 'd':
+      return count >= 2 ? 'd' : 'j';
+    case 'E':
+    case 'e':
+    case 'c':
+      return count >= 4 ? 'l' : 'D';
+    case 'a':
+    case 'b':
+    case 'B':
+      return 'a';
+    case 'H':
+    case 'k':
+      return count >= 2 ? 'H' : 'G';
+    case 'h':
+    case 'K':
+      return count >= 2 ? 'h' : 'g';
+    case 'm':
+      return 'i';
+    case 's':
+      return 's';
+    case 'S':
+    case 'Q':
+    case 'q':
+    case 'w':
+    case 'W':
+    case 'D':
+    case 'F':
+    case 'g':
+    case 'z':
+    case 'Z':
+    case 'O':
+    case 'v':
+    case 'V':
+    case 'X':
+    case 'x':
+      return '';
+    default:
+      return '';
+  }
+}
+
+function convertPattern(pattern, kind) {
+  pattern = pattern.replace(/\s+/g, ' ').trim();
+  let out = '';
+  for (let i = 0; i < pattern.length; ) {
+    const rune = pattern[i];
+    if (rune === "'") {
+      let literal = '';
+      i += 1;
+      while (i < pattern.length) {
+        if (pattern[i] === "'") {
+          if (pattern[i + 1] === "'") {
+            literal += "'";
+            i += 2;
+            continue;
+          }
+          i += 1;
+          break;
+        }
+        literal += pattern[i];
+        i += 1;
+      }
+      out += escapeLiteral(literal);
+      continue;
+    }
+    if (/[A-Za-z]/.test(rune)) {
+      let end = i;
+      while (end < pattern.length && pattern[end] === rune) {
+        end += 1;
+      }
+      out += mapToken(rune, end - i, kind);
+      i = end;
+      continue;
+    }
+    out += escapeLiteral(rune);
+    i += 1;
+  }
+  return out;
+}
+
+function joinDateTime(datePattern, timePattern, separator) {
+  if (!separator) {
+    separator = '{1}, {0}';
+  }
+  let out = '';
+  for (let i = 0; i < separator.length; ) {
+    if (separator.startsWith('{1}', i)) {
+      out += datePattern;
+      i += 3;
+      continue;
+    }
+    if (separator.startsWith('{0}', i)) {
+      out += timePattern;
+      i += 3;
+      continue;
+    }
+    out += escapeLiteral(separator[i]);
+    i += 1;
+  }
+  return out;
+}
+
+function pickDayPeriod(periods, key) {
+  for (const width of ['wide', 'abbreviated', 'narrow']) {
+    const value = periods && periods[width] && periods[width][key];
+    if (value) {
+      return value;
+    }
+  }
+  return '';
+}
+
+function regionFor(locale) {
+  const parts = locale.split('-');
+  for (let i = parts.length - 1; i >= 1; i -= 1) {
+    if (/^[A-Z]{2}$/.test(parts[i]) || /^[0-9]{3}$/.test(parts[i])) {
+      return parts[i];
+    }
+  }
+  const likely = likelySubtags[locale] || likelySubtags[parts[0]] || likelySubtags.und || '';
+  const likelyParts = likely.split('-');
+  const last = likelyParts[likelyParts.length - 1];
+  if (/^[A-Z]{2}$/.test(last) || /^[0-9]{3}$/.test(last)) {
+    return last;
+  }
+  return '001';
+}
+
+const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const WEEKDAY_INDEX = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+
+function loadJSON(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (error) {
+    return null;
+  }
+}
+
+function buildFormat(locale) {
+  const dateDoc = loadJSON(path.join(cldrDates, 'main', locale, 'ca-gregorian.json'));
+  if (!dateDoc || !dateDoc.main || !dateDoc.main[locale]) {
+    return null;
+  }
+  const gregorian = dateDoc.main[locale].dates.calendars.gregorian;
+  const numberDoc = loadJSON(path.join(cldrNumbers, 'main', locale, 'numbers.json'));
+  const numbers = numberDoc && numberDoc.main && numberDoc.main[locale] && numberDoc.main[locale].numbers;
+
+  const longDate = convertPattern(gregorian.dateFormats.long, 'date-long');
+  const shortDate = convertPattern(gregorian.dateFormats.short, 'date-short');
+  const shortTime = convertPattern(gregorian.timeFormats.short, 'time');
+  const longTime = shortTime;
+  const dateTimeSeparator = gregorian.dateTimeFormats.long || gregorian.dateTimeFormats.standard;
+  const shortDateTimeSeparator = gregorian.dateTimeFormats.short || gregorian.dateTimeFormats.standard;
+
+  const monthsWide = gregorian.months.format.wide;
+  const monthsAbbreviated = gregorian.months.format.abbreviated || monthsWide;
+  const daysWide = gregorian.days.format.wide;
+  const daysAbbreviated = gregorian.days.format.abbreviated || daysWide;
+
+  const months = [];
+  const monthsShort = [];
+  for (let month = 1; month <= 12; month += 1) {
+    months.push(monthsWide[String(month)] || monthsWide[month]);
+    monthsShort.push(monthsAbbreviated[String(month)] || monthsAbbreviated[month] || monthsWide[String(month)]);
+  }
+
+  const weekdays = [];
+  const weekdaysShort = [];
+  for (const day of WEEKDAYS) {
+    weekdays.push(daysWide[day]);
+    weekdaysShort.push(daysAbbreviated[day] || daysWide[day]);
+  }
+
+  let decimal = '.';
+  let thousand = ',';
+  if (numbers) {
+    const system = numbers.defaultNumberingSystem || 'latn';
+    const symbols = numbers[`symbols-numberSystem-${system}`] || numbers['symbols-numberSystem-latn'];
+    if (symbols) {
+      decimal = symbols.decimal || decimal;
+      thousand = symbols.group || thousand;
+    }
+  }
+
+  const periods = gregorian.dayPeriods.format;
+  const region = regionFor(locale);
+  const firstDay = WEEKDAY_INDEX[weekData[region] || weekData['001']] ?? 1;
+
+  return {
+    Date: longDate,
+    Time: shortTime,
+    DateTime: joinDateTime(longDate, longTime, dateTimeSeparator).trim(),
+    ShortDate: shortDate,
+    ShortDateTime: joinDateTime(shortDate, shortTime, shortDateTimeSeparator).trim(),
+    FirstDayOfWeek: firstDay,
+    Decimal: decimal,
+    Thousand: thousand,
+    NumberGrouping: 3,
+    Months: months,
+    MonthsShort: monthsShort,
+    Weekdays: weekdays,
+    WeekdaysShort: weekdaysShort,
+    AM: pickDayPeriod(periods, 'am') || 'AM',
+    PM: pickDayPeriod(periods, 'pm') || 'PM',
+    Midnight: pickDayPeriod(periods, 'midnight'),
+    Noon: pickDayPeriod(periods, 'noon'),
+  };
+}
+
+function goString(value) {
+  return JSON.stringify(value);
+}
+
+function goSlice(values) {
+  return '[]string{' + values.map(goString).join(', ') + '}';
+}
+
+function render(locale, format) {
+  const lines = [];
+  lines.push(`\tlocales[${goString(locale)}] = Format{`);
+  lines.push(`\t\tDate: ${goString(format.Date)}, Time: ${goString(format.Time)}, DateTime: ${goString(format.DateTime)},`);
+  lines.push(`\t\tShortDate: ${goString(format.ShortDate)}, ShortDateTime: ${goString(format.ShortDateTime)}, FirstDayOfWeek: ${format.FirstDayOfWeek},`);
+  lines.push(`\t\tDecimal: ${goString(format.Decimal)}, Thousand: ${goString(format.Thousand)}, NumberGrouping: ${format.NumberGrouping},`);
+  lines.push(`\t\tMonths:        ${goSlice(format.Months)},`);
+  lines.push(`\t\tMonthsShort:   ${goSlice(format.MonthsShort)},`);
+  lines.push(`\t\tWeekdays:      ${goSlice(format.Weekdays)},`);
+  lines.push(`\t\tWeekdaysShort: ${goSlice(format.WeekdaysShort)},`);
+  lines.push(`\t\tAM: ${goString(format.AM)}, PM: ${goString(format.PM)}, Midnight: ${goString(format.Midnight)}, Noon: ${goString(format.Noon)},`);
+  lines.push('\t}');
+  return lines.join('\n');
+}
+
+function main() {
+  const curated = curatedLocales();
+  const generated = [];
+  const seen = new Set();
+  for (const locale of available) {
+    const key = locale.toLowerCase();
+    if (curated.has(key) || seen.has(key)) {
+      continue;
+    }
+    const format = buildFormat(locale);
+    if (!format) {
+      continue;
+    }
+    if (format.Months.some((value) => !value) || format.Weekdays.some((value) => !value)) {
+      continue;
+    }
+    seen.add(key);
+    generated.push([key, format]);
+  }
+  generated.sort((a, b) => a[0].localeCompare(b[0]));
+
+  const parts = [];
+  parts.push('// Code generated by tools/genlocales; DO NOT EDIT.');
+  parts.push('');
+  parts.push('package formats');
+  parts.push('');
+  parts.push('func init() {');
+  for (const [locale, format] of generated) {
+    parts.push(render(locale, format));
+  }
+  parts.push('}');
+  parts.push('');
+
+  fs.writeFileSync(output, parts.join('\n'));
+  console.log(`generated ${generated.length} locales in ${path.relative(root, output)}`);
+}
+
+main();

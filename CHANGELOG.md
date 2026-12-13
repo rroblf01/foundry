@@ -137,6 +137,9 @@
   whitespace-only fieldset names/fields.
 - Add admin checks `E246`-`E248` for invalid inline styles, change links
   without a target admin and delete checkboxes on read-only inlines.
+- Generate CLDR date, time, number, month and weekday data for every locale
+  with date data (664 locale identifiers in total), preserving the curated
+  Django-parity entries.
 - Add a Playwright + axe accessibility smoke suite in `tools/a11y` and run it
   in CI against the blog example.
 - Move the admin skip link before the header, keep the messages list semantic
