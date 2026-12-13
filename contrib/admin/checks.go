@@ -646,6 +646,16 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s sorts TextField %q in SortableBy.",
 						registered.Name, name)})
 			}
+			if field, ok := relations[name]; ok && (field.Type == "DurationField" || field.Type == "TimeField") {
+				out = append(out, checks.Check{ID: "admin.E325", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s sorts %s field %q in SortableBy.",
+						registered.Name, field.Type, name)})
+			}
+			if field, ok := relations[name]; ok && (field.Type == "FileField" || field.Type == "ImageField") {
+				out = append(out, checks.Check{ID: "admin.E326", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s sorts file field %q in SortableBy.",
+						registered.Name, name)})
+			}
 		}
 		for _, name := range sortedMapKeys(registered.Options.DisplayLabels) {
 			if !displayNames[name] {

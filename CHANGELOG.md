@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.32 - 2026-12-13
+
+- Add admin checks `E325`/`E326` for sorting duration/time and file/image
+  fields in `SortableBy`.
+
 ## 1.0.31 - 2026-12-13
 
 - Add admin checks `E323`/`E324` for exact-text searches on duration/time and

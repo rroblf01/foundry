@@ -1825,3 +1825,48 @@ func TestAdminExactDateAndDurationSearchChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminSortableDurationAndFileChecks(t *testing.T) {
+	durationSchema, err := orm.SchemaFor[checkDurationItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	durationKey := "admin/checksortableduration"
+	DefaultSite.store(durationKey, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   durationSchema.Name,
+		Key:    durationKey,
+		Schema: durationSchema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Wait"},
+			SortableBy:  []string{"Wait"},
+		},
+	})
+	defer DefaultSite.remove(durationKey)
+	fileSchema, err := orm.SchemaFor[checkEditableFields]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	fileKey := "admin/checksortablefile"
+	DefaultSite.store(fileKey, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   fileSchema.Name,
+		Key:    fileKey,
+		Schema: fileSchema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Doc"},
+			SortableBy:  []string{"Doc"},
+		},
+	})
+	defer DefaultSite.remove(fileKey)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E325", "admin.E326"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}
