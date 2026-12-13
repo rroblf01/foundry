@@ -497,6 +497,13 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 				}
 				continue
 			}
+			if field, ok := relations[name]; ok && (field.Type == "JSONField" || field.Type == "BinaryField") {
+				if _, ok := registered.Options.DisplayFuncs[name]; !ok {
+					out = append(out, checks.Check{ID: "admin.E294", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s lists raw %s field %q in ListDisplay without DisplayFuncs.",
+							registered.Name, field.Type, name)})
+				}
+			}
 			if fields[name] {
 				continue
 			}

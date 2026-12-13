@@ -1204,3 +1204,31 @@ func TestAdminFieldOverrideDangerousValuesChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminRawJSONListDisplayCheck(t *testing.T) {
+	schema, err := orm.SchemaFor[adminJSONItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkrawjsonlistdisplay"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Data"},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	found := false
+	for _, result := range results {
+		if result.ID == "admin.E294" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("missing admin.E294 in %v", results)
+	}
+}

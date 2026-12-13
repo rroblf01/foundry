@@ -187,3 +187,4 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E291` | warning | Admin … uses a javascript: value in FieldOverrides attribute …. |
 | `admin.E292` | warning | Admin … uses a dangerous URL scheme in FieldOverrides attribute …. |
 | `admin.E293` | warning | Admin … uses a CSS expression in FieldOverrides style. |
+| `admin.E294` | warning | Admin … lists raw … field … in ListDisplay without DisplayFuncs. |

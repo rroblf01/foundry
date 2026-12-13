@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.14 - 2026-12-13
+
+- Add admin check `E294` for raw JSON/binary fields in `ListDisplay` without
+  a `DisplayFuncs` renderer.
+
 ## 1.0.13 - 2026-12-13
 
 - Add admin checks `E292`/`E293` for dangerous URL schemes and CSS
