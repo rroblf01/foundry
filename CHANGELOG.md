@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.16 - 2026-12-13
+
+- Add admin check `E298` for `Inline.Style` on a non-editable inline, where it
+  has no effect.
+
 ## 1.0.15 - 2026-12-13
 
 - Add admin checks `E295`/`E296` for SVG data URIs and `srcdoc` attributes in

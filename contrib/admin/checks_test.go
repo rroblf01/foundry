@@ -1266,3 +1266,34 @@ func TestAdminFieldOverrideSVGAndSrcdocChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminReadOnlyInlineStyleCheck(t *testing.T) {
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	inline := InlineFor[adminNote]("Item", "Body")
+	inline.Style = "tabular"
+	key := "admin/checkreadonlyinlinestyle"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Name"},
+			Inlines:     []Inline{inline},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	found := false
+	for _, result := range results {
+		if result.ID == "admin.E298" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("missing admin.E298 in %v", results)
+	}
+}

@@ -971,6 +971,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Inline %s on %s has invalid Style %q.",
 						inline.Label, registered.Name, inline.Style)})
 			}
+			if inline.Style != "" && !inline.editable {
+				out = append(out, checks.Check{ID: "admin.E298", Level: checks.Warning,
+					Message: fmt.Sprintf("Inline %s on %s sets Style but is not editable.",
+						inline.Label, registered.Name)})
+			}
 			if inline.ShowChangeLink && inline.schema.Table == "" {
 				out = append(out, checks.Check{ID: "admin.E258", Level: checks.Warning,
 					Message: fmt.Sprintf("Inline %s on %s links to a custom inline without a model.",

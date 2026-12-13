@@ -190,3 +190,4 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E294` | warning | Admin … lists raw … field … in ListDisplay without DisplayFuncs. |
 | `admin.E295` | warning | Admin … uses an SVG data URI in FieldOverrides attribute …. |
 | `admin.E296` | warning | Admin … uses srcdoc in FieldOverrides. |
+| `admin.E298` | warning | Inline … on … sets Style but is not editable. |
