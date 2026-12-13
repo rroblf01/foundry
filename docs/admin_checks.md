@@ -171,3 +171,5 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E275` | warning | Admin … overrides list-editable field …; the changelist editor ignores the override. |
 | `admin.E276` | warning | Admin … uses contains search on non-text field …. |
 | `admin.E277` | warning | Inline … on … enables CanDelete with a fixed row count. |
+| `admin.E278` | warning | Admin … lists read-only field … outside Fields. |
+| `admin.E279` | warning | Admin … lists read-only field … outside Fieldsets. |

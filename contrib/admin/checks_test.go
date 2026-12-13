@@ -931,3 +931,49 @@ func TestAdminPlainSearchAndFixedInlineChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminReadOnlyOutsideFormChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	fieldsKey := "admin/checkreadonlyoutsidefields"
+	DefaultSite.store(fieldsKey, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    fieldsKey,
+		Schema: schema,
+		Options: Options{
+			ListDisplay:    []string{"ID", "Name"},
+			Fields:         []string{"Name"},
+			ReadOnlyFields: []string{"Created"},
+		},
+	})
+	defer DefaultSite.remove(fieldsKey)
+	fieldsetsKey := "admin/checkreadonlyoutsidefieldsets"
+	DefaultSite.store(fieldsetsKey, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    fieldsetsKey,
+		Schema: schema,
+		Options: Options{
+			ListDisplay:    []string{"ID", "Name"},
+			ReadOnlyFields: []string{"Created"},
+			Fieldsets: []Fieldset{{
+				Name:   "Main",
+				Fields: []Field{{Name: "Name"}},
+			}},
+		},
+	})
+	defer DefaultSite.remove(fieldsetsKey)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E278", "admin.E279"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}

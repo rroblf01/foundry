@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.6 - 2026-12-13
+
+- Add admin checks `E278`/`E279` for `ReadOnlyFields` outside an explicit
+  `Fields` or `Fieldsets` declaration, where they are never rendered.
+
 ## 1.0.5 - 2026-12-13
 
 - Add admin checks `E276`/`E277` for plain contains searches on non-text

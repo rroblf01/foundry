@@ -312,6 +312,15 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 		checkFields(searchNames, "SearchFields", "admin.E004")
 		checkDuplicates(registered.Options.Fields, "Fields", "admin.E148")
 		checkFields(registered.Options.Fields, "Fields", "admin.E008")
+		if len(registered.Options.Fields) > 0 {
+			for _, name := range registered.Options.ReadOnlyFields {
+				if !containsString(registered.Options.Fields, name) {
+					out = append(out, checks.Check{ID: "admin.E278", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s lists read-only field %q outside Fields.",
+							registered.Name, name)})
+				}
+			}
+		}
 		checkDuplicates(registered.Options.Exclude, "Exclude", "admin.E149")
 		checkFields(registered.Options.Exclude, "Exclude", "admin.E009")
 		checkDuplicates(registered.Options.ReadOnlyFields, "ReadOnlyFields", "admin.E150")
@@ -827,6 +836,15 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 						Message: fmt.Sprintf("Admin %s repeats field %q across fieldsets.", registered.Name, field.Name)})
 				}
 				fieldsetFields[field.Name] = true
+			}
+		}
+		if len(registered.Options.Fieldsets) > 0 {
+			for _, name := range registered.Options.ReadOnlyFields {
+				if !fieldsetFields[name] {
+					out = append(out, checks.Check{ID: "admin.E279", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s lists read-only field %q outside Fieldsets.",
+							registered.Name, name)})
+				}
 			}
 		}
 		inlineKeys := make(map[string]bool)
