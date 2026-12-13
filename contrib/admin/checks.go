@@ -920,6 +920,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Inline %s on %s renders extra rows but is not editable.",
 						inline.Label, registered.Name)})
 			}
+			if inline.schema.Table == "" && inline.render == nil && inline.save == nil && len(inline.fields) == 0 {
+				out = append(out, checks.Check{ID: "admin.E281", Level: checks.Warning,
+					Message: fmt.Sprintf("Inline %s on %s has no model, render function or fields.",
+						inline.Label, registered.Name)})
+			}
 			if inline.MinNum > 0 && !inline.editable {
 				out = append(out, checks.Check{ID: "admin.E255", Level: checks.Warning,
 					Message: fmt.Sprintf("Inline %s on %s sets MinNum but is not editable.",
@@ -943,6 +948,13 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			}
 			seenInlineFields := make(map[string]bool, len(inline.fields))
 			for _, name := range inline.fields {
+				for _, schemaField := range inline.schema.Fields {
+					if schemaField.Name == name && schemaField.TargetTable == registered.Schema.Table {
+						out = append(out, checks.Check{ID: "admin.E280", Level: checks.Warning,
+							Message: fmt.Sprintf("Inline %s on %s includes its parent foreign key %q.",
+								inline.Label, registered.Name, name)})
+					}
+				}
 				if seenInlineFields[name] {
 					out = append(out, checks.Check{ID: "admin.E261", Level: checks.Error,
 						Message: fmt.Sprintf("Inline %s on %s repeats field %q.",

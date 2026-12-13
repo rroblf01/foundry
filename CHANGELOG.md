@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.7 - 2026-12-13
+
+- Add admin checks `E280`/`E281` for an inline listing its parent foreign key
+  and an empty custom inline with no model, render function or fields.
+
 ## 1.0.6 - 2026-12-13
 
 - Add admin checks `E278`/`E279` for `ReadOnlyFields` outside an explicit

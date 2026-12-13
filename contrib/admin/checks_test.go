@@ -977,3 +977,33 @@ func TestAdminReadOnlyOutsideFormChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminInlineParentAndEmptyChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	inline := InlineFor[adminNote]("Item", "Item", "Body")
+	key := "admin/checkinlineparentempty"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Name"},
+			Inlines:     []Inline{inline, {Label: "Empty"}},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E280", "admin.E281"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}

@@ -173,3 +173,5 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E277` | warning | Inline … on … enables CanDelete with a fixed row count. |
 | `admin.E278` | warning | Admin … lists read-only field … outside Fields. |
 | `admin.E279` | warning | Admin … lists read-only field … outside Fieldsets. |
+| `admin.E280` | warning | Inline … on … includes its parent foreign key …. |
+| `admin.E281` | warning | Inline … on … has no model, render function or fields. |
