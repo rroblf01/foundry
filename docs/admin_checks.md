@@ -225,3 +225,5 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E331` | warning | Admin … delete action … has no permission. |
 | `admin.E332` | warning | Admin … sets a whitespace-only class in FieldOverrides …. |
 | `admin.E333` | warning | Admin … sets a whitespace-only placeholder in FieldOverrides …. |
+| `admin.E334` | warning | Admin … sets a whitespace-only title in FieldOverrides …. |
+| `admin.E335` | warning | Admin … sets a whitespace-only alt in FieldOverrides …. |

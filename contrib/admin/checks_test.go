@@ -2033,3 +2033,34 @@ func TestAdminFieldOverrideWhitespaceValuesChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminFieldOverrideTitleAltChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkoverridetitlealt"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Name"},
+			FieldOverrides: map[string]FieldOverride{
+				"Name": {Attrs: map[string]string{"title": "  ", "alt": "  "}},
+			},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E334", "admin.E335"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}

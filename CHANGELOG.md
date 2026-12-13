@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.37 - 2026-12-13
+
+- Add admin checks `E334`/`E335` for whitespace-only `title` and `alt`
+  values in `FieldOverrides`.
+
 ## 1.0.36 - 2026-12-13
 
 - Add admin checks `E332`/`E333` for whitespace-only `class` and

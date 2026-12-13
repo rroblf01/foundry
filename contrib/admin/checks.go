@@ -142,6 +142,18 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 						Message: fmt.Sprintf("Admin %s sets a whitespace-only placeholder in FieldOverrides %q.",
 							registered.Name, key)})
 				}
+				if strings.EqualFold(attribute, "title") && override.Attrs[attribute] != "" &&
+					strings.TrimSpace(override.Attrs[attribute]) == "" {
+					out = append(out, checks.Check{ID: "admin.E334", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s sets a whitespace-only title in FieldOverrides %q.",
+							registered.Name, key)})
+				}
+				if strings.EqualFold(attribute, "alt") && override.Attrs[attribute] != "" &&
+					strings.TrimSpace(override.Attrs[attribute]) == "" {
+					out = append(out, checks.Check{ID: "admin.E335", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s sets a whitespace-only alt in FieldOverrides %q.",
+							registered.Name, key)})
+				}
 				hasAttr := func(name string) bool {
 					for candidate := range override.Attrs {
 						if strings.EqualFold(candidate, name) {
