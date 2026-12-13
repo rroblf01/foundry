@@ -184,3 +184,4 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E288` | error | Admin … has whitespace in FieldOverrides attribute …. |
 | `admin.E289` | warning | Admin … prepopulates … from non-text field …. |
 | `admin.E290` | warning | Admin … uses inline event handler attribute …. |
+| `admin.E291` | warning | Admin … uses a javascript: value in FieldOverrides attribute …. |

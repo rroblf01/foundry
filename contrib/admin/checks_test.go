@@ -1139,3 +1139,34 @@ func TestAdminFieldOverrideEventHandlerCheck(t *testing.T) {
 		t.Fatalf("missing admin.E290 in %v", results)
 	}
 }
+
+func TestAdminFieldOverrideJavascriptURLCheck(t *testing.T) {
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkoverridejavascripturl"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Name"},
+			FieldOverrides: map[string]FieldOverride{
+				"Name": {Attrs: map[string]string{"href": "javascript:alert(1)"}},
+			},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	found := false
+	for _, result := range results {
+		if result.ID == "admin.E291" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("missing admin.E291 in %v", results)
+	}
+}

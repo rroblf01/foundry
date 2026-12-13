@@ -87,6 +87,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 						Message: fmt.Sprintf("Admin %s uses inline event handler attribute %q.",
 							registered.Name, attribute)})
 				}
+				if strings.Contains(strings.ToLower(override.Attrs[attribute]), "javascript:") {
+					out = append(out, checks.Check{ID: "admin.E291", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s uses a javascript: value in FieldOverrides attribute %q.",
+							registered.Name, attribute)})
+				}
 			}
 			if fields[key] || m2mFields[key] || fieldTypes[key] {
 				continue

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.12 - 2026-12-13
+
+- Add admin check `E291` for `javascript:` values in `FieldOverrides`
+  attributes.
+
 ## 1.0.11 - 2026-12-13
 
 - Add admin check `E290` for inline event-handler attributes in
