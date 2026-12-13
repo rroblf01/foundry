@@ -251,6 +251,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 							registered.Name, operatorName)})
 				}
 			}
+			if parts := strings.Split(name, "__"); len(parts) > 1 && isLookupSuffix(parts[len(parts)-1]) {
+				out = append(out, checks.Check{ID: "admin.E269", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s includes lookup %q in SearchFields; use an operator prefix.",
+						registered.Name, parts[len(parts)-1])})
+			}
 			if strings.TrimSpace(searchFieldName(token)) == "" {
 				out = append(out, checks.Check{ID: "admin.E178", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s has an empty SearchFields entry.", registered.Name)})
@@ -804,6 +809,12 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Inline %s on %s has invalid Permission %q.",
 						inline.Label, registered.Name, inline.Permission)})
 			}
+			if inline.Permission != "" && inline.schema.Name != "" &&
+				!strings.HasSuffix(inline.Permission, "_"+strings.ToLower(inline.schema.Name)) {
+				out = append(out, checks.Check{ID: "admin.E270", Level: checks.Warning,
+					Message: fmt.Sprintf("Inline %s on %s has Permission %q for another model.",
+						inline.Label, registered.Name, inline.Permission)})
+			}
 			if inline.editable && len(inline.fields) == 0 && inline.render == nil && inline.save == nil {
 				out = append(out, checks.Check{ID: "admin.E181", Level: checks.Error,
 					Message: fmt.Sprintf("Editable inline %s on %s has no fields.", inline.Label, registered.Name)})
@@ -905,6 +916,15 @@ func containsString(values []string, want string) bool {
 		if value == want {
 			return true
 		}
+	}
+	return false
+}
+
+func isLookupSuffix(name string) bool {
+	switch name {
+	case "exact", "iexact", "contains", "icontains", "startswith", "istartswith",
+		"endswith", "iendswith", "in", "gt", "gte", "lt", "lte", "isnull", "regex", "iregex":
+		return true
 	}
 	return false
 }

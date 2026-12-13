@@ -162,3 +162,5 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E266` | error | Admin … lists editable=false field … in ListEditable. |
 | `admin.E267` | warning | Admin … edits file field … in the changelist. |
 | `admin.E268` | warning | Admin … filters file field … as text. |
+| `admin.E269` | warning | Admin … includes lookup … in SearchFields; use an operator prefix. |
+| `admin.E270` | warning | Inline … on … has Permission … for another model. |

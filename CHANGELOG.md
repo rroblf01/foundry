@@ -175,6 +175,8 @@
   a `DisplayFuncs` renderer.
 - Add admin checks `E266`-`E268` for `editable=false` fields and file/image
   fields in `ListEditable` or `ListFilter`.
+- Add admin checks `E269`/`E270` for explicit lookup suffixes in
+  `SearchFields` and inline permissions that target another model.
 - Generate CLDR date, time, number, month and weekday data for every locale
   with date data (664 locale identifiers in total), preserving the curated
   Django-parity entries.

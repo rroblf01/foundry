@@ -765,3 +765,35 @@ func TestAdminListEditableFileChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminSearchLookupAndInlinePermissionChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[checkLeaf]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	inline := InlineFor[checkMid]("Root")
+	inline.Permission = "change_othermodel"
+	key := "admin/checksearchlookupinlinepermission"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay:  []string{"ID", "Name"},
+			SearchFields: []string{"Name__icontains"},
+			Inlines:      []Inline{inline},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E269", "admin.E270"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}
