@@ -1967,3 +1967,38 @@ func TestAdminTimeAndNumericExactChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminDeleteActionPermissionCheck(t *testing.T) {
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkdeleteactionpermission"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Name"},
+			Actions: []Action{{
+				Name:                 "purge",
+				Label:                "Purge",
+				LogAction:            "delete",
+				RequiresConfirmation: true,
+				Run:                  func(context.Context, []int64) error { return nil },
+			}},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	found := false
+	for _, result := range results {
+		if result.ID == "admin.E331" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("missing admin.E331 in %v", results)
+	}
+}

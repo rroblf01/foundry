@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.35 - 2026-12-13
+
+- Add admin check `E331` for delete actions without a permission.
+
 ## 1.0.34 - 2026-12-13
 
 - Add admin checks `E329`/`E330` for editing `TimeField` in the changelist and

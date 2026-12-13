@@ -222,3 +222,4 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E328` | warning | Admin … searches file field … as exact text. |
 | `admin.E329` | warning | Admin … edits unsupported TimeField … in the changelist. |
 | `admin.E330` | warning | Admin … searches numeric field … as exact text. |
+| `admin.E331` | warning | Admin … delete action … has no permission. |

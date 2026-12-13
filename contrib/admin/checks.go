@@ -896,6 +896,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s delete action %q does not require confirmation.",
 						registered.Name, action.Name)})
 			}
+			if action.LogAction == "delete" && action.Permission == "" {
+				out = append(out, checks.Check{ID: "admin.E331", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s delete action %q has no permission.",
+						registered.Name, action.Name)})
+			}
 			if action.LogAction != "" && action.LogAction != "add" && action.LogAction != "change" && action.LogAction != "delete" {
 				out = append(out, checks.Check{ID: "admin.E182", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s action %q has invalid LogAction %q.",
