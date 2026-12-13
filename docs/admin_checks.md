@@ -202,3 +202,5 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E307` | warning | Admin … sorts relation … by its raw ID. |
 | `admin.E308` | warning | Admin … sorts unsupported field … in SortableBy. |
 | `admin.E309` | warning | Admin … sorts TextField … in SortableBy. |
+| `admin.E310` | warning | Admin … delete action … does not require a delete permission. |
+| `admin.E311` | warning | Admin … change action … does not require a change permission. |

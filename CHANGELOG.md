@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.22 - 2026-12-13
+
+- Add admin checks `E310`/`E311` for delete/change actions whose permission
+  uses a different prefix.
+
 ## 1.0.21 - 2026-12-13
 
 - Add admin checks `E308`/`E309` for sorting JSON/binary and TextField columns

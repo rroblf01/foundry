@@ -788,6 +788,16 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s action %q has non-standard Permission %q.",
 						registered.Name, action.Name, action.Permission)})
 			}
+			if action.Permission != "" && action.LogAction == "delete" && !strings.HasPrefix(action.Permission, "delete_") {
+				out = append(out, checks.Check{ID: "admin.E310", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s delete action %q does not require a delete permission.",
+						registered.Name, action.Name)})
+			}
+			if action.Permission != "" && action.LogAction == "change" && !strings.HasPrefix(action.Permission, "change_") {
+				out = append(out, checks.Check{ID: "admin.E311", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s change action %q does not require a change permission.",
+						registered.Name, action.Name)})
+			}
 			if action.LogMessage != "" && strings.TrimSpace(action.LogMessage) == "" {
 				out = append(out, checks.Check{ID: "admin.E203", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s action %q has a whitespace-only LogMessage.",

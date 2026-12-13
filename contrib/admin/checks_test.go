@@ -1491,3 +1491,37 @@ func TestAdminSortableUnsupportedFieldChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminActionLogPermissionChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkactionlogpermission"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Name"},
+			Actions: []Action{
+				{Name: "purge", Label: "Purge", LogAction: "delete", Permission: "view_adminitem",
+					Run: func(context.Context, []int64) error { return nil }},
+				{Name: "archive", Label: "Archive", LogAction: "change", Permission: "delete_adminitem",
+					Run: func(context.Context, []int64) error { return nil }},
+			},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E310", "admin.E311"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}
