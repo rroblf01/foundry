@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.24 - 2026-12-13
+
+- Add admin checks `E313`/`E314` for editable inlines gated by a view
+  permission and add actions gated by a non-add permission.
+
 ## 1.0.23 - 2026-12-13
 
 - Add admin check `E312` for inline permissions that are not `view_` or

@@ -205,3 +205,5 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E310` | warning | Admin … delete action … does not require a delete permission. |
 | `admin.E311` | warning | Admin … change action … does not require a change permission. |
 | `admin.E312` | warning | Inline … on … has a non-view/change Permission …. |
+| `admin.E313` | warning | Editable inline … on … uses a view permission. |
+| `admin.E314` | warning | Admin … add action … does not require an add permission. |

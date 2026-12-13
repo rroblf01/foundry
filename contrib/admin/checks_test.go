@@ -1510,6 +1510,8 @@ func TestAdminActionLogPermissionChecks(t *testing.T) {
 					Run: func(context.Context, []int64) error { return nil }},
 				{Name: "archive", Label: "Archive", LogAction: "change", Permission: "delete_adminitem",
 					Run: func(context.Context, []int64) error { return nil }},
+				{Name: "create", Label: "Create", LogAction: "add", Permission: "change_adminitem",
+					Run: func(context.Context, []int64) error { return nil }},
 			},
 		},
 	})
@@ -1519,7 +1521,7 @@ func TestAdminActionLogPermissionChecks(t *testing.T) {
 	for _, result := range results {
 		ids[result.ID] = true
 	}
-	for _, want := range []string{"admin.E310", "admin.E311"} {
+	for _, want := range []string{"admin.E310", "admin.E311", "admin.E314"} {
 		if !ids[want] {
 			t.Errorf("missing %s in %v", want, results)
 		}
@@ -1554,5 +1556,36 @@ func TestAdminInlinePermissionPrefixCheck(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("missing admin.E312 in %v", results)
+	}
+}
+
+func TestAdminInlineEditablePermissionChecks(t *testing.T) {
+	editableSchema, err := orm.SchemaFor[editableItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	editableInline := EditableInlineFor[editableNote]("Item", "Body")
+	editableInline.Permission = "view_editablenote"
+	editableKey := "admin/checkinlineeditablepermission"
+	DefaultSite.store(editableKey, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   editableSchema.Name,
+		Key:    editableKey,
+		Schema: editableSchema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Name"},
+			Inlines:     []Inline{editableInline},
+		},
+	})
+	defer DefaultSite.remove(editableKey)
+	results := runAdminChecks(context.Background(), nil)
+	found := false
+	for _, result := range results {
+		if result.ID == "admin.E313" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("missing admin.E313 in %v", results)
 	}
 }
