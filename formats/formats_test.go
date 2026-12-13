@@ -1,6 +1,7 @@
 package formats
 
 import (
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -369,4 +370,28 @@ func locales_ForTest(locale string) Format {
 func locales_ForTestOK(locale string) (Format, bool) {
 	format, ok := locales[locale]
 	return format, ok
+}
+
+func TestEveryCLDRLocaleHasData(t *testing.T) {
+	data, err := os.ReadFile("testdata/cldr_locales.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids := strings.Fields(string(data))
+	if len(ids) != 657 {
+		t.Fatalf("CLDR locale list = %d, want 657", len(ids))
+	}
+	for _, locale := range ids {
+		format, ok := locales[strings.ToLower(locale)]
+		if !ok {
+			t.Errorf("CLDR locale %q is missing", locale)
+			continue
+		}
+		if format.Date == "" || format.Time == "" || format.DateTime == "" ||
+			format.ShortDate == "" || format.ShortDateTime == "" ||
+			len(format.Months) != 12 || len(format.MonthsShort) != 12 ||
+			len(format.Weekdays) != 7 || len(format.WeekdaysShort) != 7 {
+			t.Errorf("CLDR locale %q has incomplete data", locale)
+		}
+	}
 }

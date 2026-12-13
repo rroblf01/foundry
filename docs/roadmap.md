@@ -4,9 +4,14 @@ This document is the working plan for the next major Foundry releases. It
 covers the administrative interface in depth, the remaining database-engine
 gaps, platform work and the release criteria for `v1.0.0`.
 
-The current release (`v0.2.0`) closes the documented core scope. Everything
-below is either admin depth, engine hardening, or platform work required before
-freezing the public API.
+## Status (v1.0.0)
+
+The documented core scope and the v1.0.0 release checklist are complete. The
+following production-hardening items are tracked for post-1.0.0: global
+request rate limiting, streaming multipart uploads, per-request CSP nonces,
+further `admin.E*` checks and additional CLDR refinements.
+
+The original planning notes below are kept for the post-1.0.0 roadmap.
 
 ---
 

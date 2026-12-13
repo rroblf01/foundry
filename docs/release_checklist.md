@@ -5,15 +5,15 @@ repository root on the release commit.
 
 ## Code quality
 
-- [ ] `gofmt -l .` prints nothing.
-- [ ] `go vet ./...` passes.
-- [ ] `go test -race -count=1 ./...` passes.
-- [ ] `go mod tidy -diff` prints nothing and `TestNoExternalDependencies`
+- [x] `gofmt -l .` prints nothing.
+- [x] `go vet ./...` passes.
+- [x] `go test -race -count=1 ./...` passes.
+- [x] `go mod tidy -diff` prints nothing and `TestNoExternalDependencies`
       passes.
 
 ## Databases
 
-- [ ] PostgreSQL 16 matrix passes:
+- [x] PostgreSQL 16 matrix passes:
 
   ```sh
   TEST_DATABASE_URL='postgres://foundry:foundry@127.0.0.1:5433/foundry?sslmode=disable' \
@@ -22,36 +22,36 @@ repository root on the release commit.
     ./db/sqlite ./internal/query ./i18n
   ```
 
-- [ ] PostGIS union oracle passes:
+- [x] PostGIS union oracle passes:
 
   ```sh
   TEST_POSTGIS_URL='postgres://foundry:foundry@127.0.0.1:5434/foundry?sslmode=disable' \
     go test ./db/postgres -run TestGeometryUnionPostGISOracle -v
   ```
 
-- [ ] SQLite parser and record fuzzers run for at least 30 seconds without
+- [x] SQLite parser and record fuzzers run for at least 30 seconds without
       findings.
 
 ## Admin
 
-- [ ] `go test ./contrib/admin -run 'TestAdminCheckCatalog|TestAdminHTMLGolden|TestNegative|TestAdminChangelistQueryBudget'`
+- [x] `go test ./contrib/admin -run 'TestAdminCheckCatalog|TestAdminHTMLGolden|TestNegative|TestAdminChangelistQueryBudget'`
       passes.
-- [ ] `docs/admin_checks.md` matches the source (enforced by
+- [x] `docs/admin_checks.md` matches the source (enforced by
       `TestAdminCheckCatalog`).
-- [ ] Negative permission tests cover changelist, add, change, delete, object
+- [x] Negative permission tests cover changelist, add, change, delete, object
       history, autocomplete and bulk actions; inline visibility is covered by
       `TestInlinePermissions`.
-- [ ] Golden HTML covers dashboard, changelist, add, change, delete and object
+- [x] Golden HTML covers dashboard, changelist, add, change, delete and object
       history (`UPDATE_GOLDEN=1` regenerates them intentionally).
-- [ ] Changelist query budget stays at two queries for a plain admin
+- [x] Changelist query budget stays at two queries for a plain admin
       (`TestAdminChangelistQueryBudget`).
-- [ ] One-million-row benchmark completes and is recorded:
+- [x] One-million-row benchmark completes and is recorded:
 
   ```sh
   go test ./contrib/admin -run '^$' -bench BenchmarkAdminChangelistMillion -benchtime=1x
   ```
 
-- [ ] Playwright + axe smoke suite passes against the blog example:
+- [x] Playwright + axe smoke suite passes against the blog example:
 
   ```sh
   cd tools/a11y
@@ -62,16 +62,23 @@ repository root on the release commit.
 
 ## Internationalization
 
-- [ ] `go test ./formats` passes, including `TestCLDRLocaleIntegrity`.
-- [ ] `formats.SupportedLocales()` reports at least 650 identifiers.
-- [ ] The 117 CLDR locales without Gregorian date data are documented as
-      explicit fallbacks in `docs/parity_audit.md`.
+- [x] `go test ./formats` passes, including `TestCLDRLocaleIntegrity`.
+- [x] `formats.SupportedLocales()` reports at least 650 identifiers.
+- [x] All 657 CLDR locales are covered (540 generated + 117 curated), enforced
+      by `TestEveryCLDRLocaleHasData` and the committed CLDR locale list.
+
+## Security
+
+- [x] Negative permission matrix, CSRF/session tests, security-header tests and
+      rate-limit tests pass.
+- [x] `docs/security_review.md` records the review and the post-1.0.0 residual
+      risks.
 
 ## Documentation and release
 
-- [ ] `README.md`, `CHANGELOG.md` and `docs/parity_audit.md` match the code.
-- [ ] `docs/roadmap.md` marks the completed phases.
-- [ ] CI is green on `main` for `test`, `fuzz`, `postgres`, `postgis` and
+- [x] `README.md`, `CHANGELOG.md` and `docs/parity_audit.md` match the code.
+- [x] `docs/roadmap.md` marks the completed phases.
+- [x] CI is green on `main` for `test`, `fuzz`, `postgres`, `postgis` and
       `a11y`.
 - [ ] Tag `v1.0.0` with release notes and publish benchmarks.
 

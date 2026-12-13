@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.0 - 2026-12-13
+
+- Freeze the public API for the documented v1.0.0 scope.
+- Ship the complete admin surface, checks catalog, accessibility suite,
+  golden HTML tests, negative permission matrix, query budgets and the
+  one-million-row benchmark.
+- Cover all 657 CLDR locales (540 generated + 117 curated) with an integrity
+  test over the committed CLDR locale list.
+- Validate the PostGIS union against a PostGIS oracle in CI.
+- Document the release gate in `docs/release_checklist.md` and the security
+  review in `docs/security_review.md`.
+
 ## Unreleased
 
 - Add independent admin sites with isolated registries, route namespaces and
@@ -147,8 +159,8 @@
   admin views.
 - Fix delete/history object display to use `String()` or a stable label instead
   of printing the raw Go struct with pointers.
-- Add `docs/release_checklist.md` and document the 117 CLDR locales without
-  Gregorian date data as explicit fallbacks.
+- Add `docs/release_checklist.md` and a committed CLDR locale list that proves
+  all 657 CLDR locales have complete date data (540 generated + 117 curated).
 - Add `docs/admin_checks.md`, a complete catalog of the `admin.E*` checks kept
   in sync by `TestAdminCheckCatalog`, with `tools/genadminchecks.py` to
   regenerate it.
