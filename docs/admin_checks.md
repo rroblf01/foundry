@@ -214,3 +214,4 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E319` | warning | Inline … on … renders extra rows despite a fixed row count. |
 | `admin.E320` | warning | Admin … has an empty DisplayLabels value for …. |
 | `admin.E321` | warning | Admin … filters … field … as text. |
+| `admin.E322` | warning | Admin … filters … field … as text. |

@@ -1751,3 +1751,32 @@ func TestAdminDurationFilterCheck(t *testing.T) {
 		t.Fatalf("missing admin.E321 in %v", results)
 	}
 }
+
+func TestAdminDateFilterCheck(t *testing.T) {
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkdatefilter"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Name"},
+			ListFilter:  []string{"Created"},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	found := false
+	for _, result := range results {
+		if result.ID == "admin.E322" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("missing admin.E322 in %v", results)
+	}
+}

@@ -395,3 +395,42 @@ func TestEveryCLDRLocaleHasData(t *testing.T) {
 		}
 	}
 }
+
+func TestCLDRPatternsUseSupportedTokens(t *testing.T) {
+	allowed := map[rune]bool{}
+	for _, token := range "YymnFMbEdjlwNSWztLHGhgisu aAPeOTZUcr" {
+		if token != ' ' {
+			allowed[token] = true
+		}
+	}
+	for _, locale := range SupportedLocales() {
+		format := locales[locale]
+		for name, pattern := range map[string]string{
+			"Date":          format.Date,
+			"Time":          format.Time,
+			"DateTime":      format.DateTime,
+			"ShortDate":     format.ShortDate,
+			"ShortDateTime": format.ShortDateTime,
+		} {
+			escaped := false
+			for _, token := range pattern {
+				if escaped {
+					escaped = false
+					continue
+				}
+				if token == '\\' {
+					escaped = true
+					continue
+				}
+				if (token >= 'A' && token <= 'Z') || (token >= 'a' && token <= 'z') {
+					if !allowed[token] {
+						t.Errorf("%s %s pattern uses unsupported token %q: %q", locale, name, token, pattern)
+					}
+				}
+			}
+			if escaped {
+				t.Errorf("%s %s pattern ends with an escape: %q", locale, name, pattern)
+			}
+		}
+	}
+}

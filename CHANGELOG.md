@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.30 - 2026-12-13
+
+- Add admin check `E322` for `ListFilter` on date/datetime fields compared as
+  text.
+- Add a CLDR pattern token validation test across every supported locale.
+
 ## 1.0.29 - 2026-12-13
 
 - Add admin check `E321` for `ListFilter` on duration/time fields, which are
