@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.8 - 2026-12-13
+
+- Add admin checks `E282`-`E285` for whitespace-only fieldset and field
+  classes/descriptions.
+
 ## 1.0.7 - 2026-12-13
 
 - Add admin checks `E280`/`E281` for an inline listing its parent foreign key

@@ -175,3 +175,7 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E279` | warning | Admin … lists read-only field … outside Fieldsets. |
 | `admin.E280` | warning | Inline … on … includes its parent foreign key …. |
 | `admin.E281` | warning | Inline … on … has no model, render function or fields. |
+| `admin.E282` | warning | Admin … has a whitespace-only fieldset Classes. |
+| `admin.E283` | warning | Admin … has a whitespace-only fieldset Description. |
+| `admin.E284` | warning | Admin … has a whitespace-only field Classes. |
+| `admin.E285` | warning | Admin … has a whitespace-only field Description. |

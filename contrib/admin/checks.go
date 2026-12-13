@@ -801,6 +801,14 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 				Message: fmt.Sprintf("Admin %s cannot specify both Fields and Exclude.", registered.Name)})
 		}
 		for _, fieldset := range registered.Options.Fieldsets {
+			if fieldset.Classes != "" && strings.TrimSpace(fieldset.Classes) == "" {
+				out = append(out, checks.Check{ID: "admin.E282", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s has a whitespace-only fieldset Classes.", registered.Name)})
+			}
+			if fieldset.Description != "" && strings.TrimSpace(fieldset.Description) == "" {
+				out = append(out, checks.Check{ID: "admin.E283", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s has a whitespace-only fieldset Description.", registered.Name)})
+			}
 			if fieldset.Name != "" && strings.TrimSpace(fieldset.Name) == "" {
 				out = append(out, checks.Check{ID: "admin.E244", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s has a whitespace-only fieldset name.", registered.Name)})
@@ -815,6 +823,14 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s has a fieldset with no fields.", registered.Name)})
 			}
 			for _, field := range fieldset.Fields {
+				if field.Classes != "" && strings.TrimSpace(field.Classes) == "" {
+					out = append(out, checks.Check{ID: "admin.E284", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s has a whitespace-only field Classes.", registered.Name)})
+				}
+				if field.Description != "" && strings.TrimSpace(field.Description) == "" {
+					out = append(out, checks.Check{ID: "admin.E285", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s has a whitespace-only field Description.", registered.Name)})
+				}
 				if field.Name != "" && strings.TrimSpace(field.Name) == "" {
 					out = append(out, checks.Check{ID: "admin.E245", Level: checks.Error,
 						Message: fmt.Sprintf("Admin %s has a whitespace-only fieldset field name.",
