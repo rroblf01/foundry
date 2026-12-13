@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.13 - 2026-12-13
+
+- Add admin checks `E292`/`E293` for dangerous URL schemes and CSS
+  `expression()` in `FieldOverrides` attributes.
+
 ## 1.0.12 - 2026-12-13
 
 - Add admin check `E291` for `javascript:` values in `FieldOverrides`

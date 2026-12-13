@@ -1170,3 +1170,37 @@ func TestAdminFieldOverrideJavascriptURLCheck(t *testing.T) {
 		t.Fatalf("missing admin.E291 in %v", results)
 	}
 }
+
+func TestAdminFieldOverrideDangerousValuesChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkoverridedangerousvalues"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Name"},
+			FieldOverrides: map[string]FieldOverride{
+				"Name": {Attrs: map[string]string{
+					"href":  "vbscript:msgbox(1)",
+					"style": "width:expression(alert(1))",
+				}},
+			},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E292", "admin.E293"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}
