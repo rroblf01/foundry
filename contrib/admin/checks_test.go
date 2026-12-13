@@ -587,3 +587,39 @@ func TestAdminCheckCatalog(t *testing.T) {
 		t.Errorf("docs/admin_checks.md documents unknown checks: %s", strings.Join(extra, ", "))
 	}
 }
+
+func TestAdminDisplayInlineLimitChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[checkLeaf]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	inline := InlineFor[checkMid]("Root")
+	inline.MinNum = 1
+	inline.MaxNum = 2
+	key := "admin/checkdisplayinlinelimits"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			VerboseName:       "  ",
+			ListDisplay:       []string{"ID", "Name"},
+			EmptyValueDisplay: "  ",
+			ListPerPage:       10,
+			ListMaxShowAll:    5,
+			Inlines:           []Inline{inline},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E252", "admin.E253", "admin.E254", "admin.E255", "admin.E256"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}

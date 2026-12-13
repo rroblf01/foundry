@@ -64,6 +64,19 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			out = append(out, checks.Check{ID: "admin.E239", Level: checks.Error,
 				Message: fmt.Sprintf("Admin %s has a negative ListMaxShowAll.", registered.Name)})
 		}
+		if registered.Options.VerboseName != "" && strings.TrimSpace(registered.Options.VerboseName) == "" {
+			out = append(out, checks.Check{ID: "admin.E252", Level: checks.Warning,
+				Message: fmt.Sprintf("Admin %s has a whitespace-only VerboseName.", registered.Name)})
+		}
+		if registered.Options.EmptyValueDisplay != "" && strings.TrimSpace(registered.Options.EmptyValueDisplay) == "" {
+			out = append(out, checks.Check{ID: "admin.E253", Level: checks.Warning,
+				Message: fmt.Sprintf("Admin %s has a whitespace-only EmptyValueDisplay.", registered.Name)})
+		}
+		if registered.Options.ListPerPage > 0 && registered.Options.ListMaxShowAll > 0 &&
+			registered.Options.ListMaxShowAll < registered.Options.ListPerPage {
+			out = append(out, checks.Check{ID: "admin.E254", Level: checks.Error,
+				Message: fmt.Sprintf("Admin %s caps ListMaxShowAll below ListPerPage.", registered.Name)})
+		}
 		checkFields := func(names []string, option string, id string) {
 			for _, name := range names {
 				if !fields[name] {
@@ -762,6 +775,16 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			if inline.Extra > 0 && !inline.editable {
 				out = append(out, checks.Check{ID: "admin.E251", Level: checks.Warning,
 					Message: fmt.Sprintf("Inline %s on %s renders extra rows but is not editable.",
+						inline.Label, registered.Name)})
+			}
+			if inline.MinNum > 0 && !inline.editable {
+				out = append(out, checks.Check{ID: "admin.E255", Level: checks.Warning,
+					Message: fmt.Sprintf("Inline %s on %s sets MinNum but is not editable.",
+						inline.Label, registered.Name)})
+			}
+			if inline.MaxNum > 0 && !inline.editable {
+				out = append(out, checks.Check{ID: "admin.E256", Level: checks.Warning,
+					Message: fmt.Sprintf("Inline %s on %s sets MaxNum but is not editable.",
 						inline.Label, registered.Name)})
 			}
 			if inline.Label == "" {

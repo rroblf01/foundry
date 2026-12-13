@@ -5,6 +5,8 @@ This catalog lists every `admin.E*` check emitted by
 actionable message shown by `check`. `TestAdminCheckCatalog` fails when
 the source and this table drift apart.
 
+Regenerate with `python3 tools/genadminchecks.py`.
+
 | ID | Level | Rule |
 |---|---|---|
 | `admin.E001` | error | Admin model … is not registered in the ORM. |
@@ -143,3 +145,8 @@ the source and this table drift apart.
 | `admin.E249` | error | Admin … lists … in ListDisplay without a field or DisplayFuncs entry. |
 | `admin.E250` | warning | Admin … action … logs additions but runs on selected objects. |
 | `admin.E251` | warning | Inline … on … renders extra rows but is not editable. |
+| `admin.E252` | warning | Admin … has a whitespace-only VerboseName. |
+| `admin.E253` | warning | Admin … has a whitespace-only EmptyValueDisplay. |
+| `admin.E254` | error | Admin … caps ListMaxShowAll below ListPerPage. |
+| `admin.E255` | warning | Inline … on … sets MinNum but is not editable. |
+| `admin.E256` | warning | Inline … on … sets MaxNum but is not editable. |

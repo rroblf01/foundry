@@ -150,7 +150,10 @@
 - Add `docs/release_checklist.md` and document the 117 CLDR locales without
   Gregorian date data as explicit fallbacks.
 - Add `docs/admin_checks.md`, a complete catalog of the `admin.E*` checks kept
-  in sync by `TestAdminCheckCatalog`.
+  in sync by `TestAdminCheckCatalog`, with `tools/genadminchecks.py` to
+  regenerate it.
+- Add admin checks `E252`-`E256` for whitespace-only display labels, a
+  show-all cap below the page size, and inline row limits on read-only inlines.
 - Generate CLDR date, time, number, month and weekday data for every locale
   with date data (664 locale identifiers in total), preserving the curated
   Django-parity entries.
