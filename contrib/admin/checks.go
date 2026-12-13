@@ -377,6 +377,21 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 							registered.Name, name)})
 				}
 			}
+			if strings.HasPrefix(trimmed, "=") {
+				operatorName := searchFieldName(trimmed)
+				if field, ok := searchPathFinalField(models, model, operatorName); ok && field.TargetTable == "" {
+					if field.Type == "DurationField" || field.Type == "TimeField" {
+						out = append(out, checks.Check{ID: "admin.E323", Level: checks.Warning,
+							Message: fmt.Sprintf("Admin %s searches %s field %q as exact text.",
+								registered.Name, field.Type, operatorName)})
+					}
+					if field.Type == "DateField" || field.Type == "DateTimeField" {
+						out = append(out, checks.Check{ID: "admin.E324", Level: checks.Warning,
+							Message: fmt.Sprintf("Admin %s searches %s field %q as exact text.",
+								registered.Name, field.Type, operatorName)})
+					}
+				}
+			}
 			if parts := strings.Split(name, "__"); len(parts) > 1 && isLookupSuffix(parts[len(parts)-1]) {
 				out = append(out, checks.Check{ID: "admin.E269", Level: checks.Warning,
 					Message: fmt.Sprintf("Admin %s includes lookup %q in SearchFields; use an operator prefix.",

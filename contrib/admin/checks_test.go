@@ -1780,3 +1780,48 @@ func TestAdminDateFilterCheck(t *testing.T) {
 		t.Fatalf("missing admin.E322 in %v", results)
 	}
 }
+
+func TestAdminExactDateAndDurationSearchChecks(t *testing.T) {
+	durationSchema, err := orm.SchemaFor[checkDurationItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	durationKey := "admin/checkexactdurationsearch"
+	DefaultSite.store(durationKey, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   durationSchema.Name,
+		Key:    durationKey,
+		Schema: durationSchema,
+		Options: Options{
+			ListDisplay:  []string{"ID", "Wait"},
+			SearchFields: []string{"=Wait"},
+		},
+	})
+	defer DefaultSite.remove(durationKey)
+	dateSchema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dateKey := "admin/checkexactdatesearch"
+	DefaultSite.store(dateKey, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   dateSchema.Name,
+		Key:    dateKey,
+		Schema: dateSchema,
+		Options: Options{
+			ListDisplay:  []string{"ID", "Name"},
+			SearchFields: []string{"=Created"},
+		},
+	})
+	defer DefaultSite.remove(dateKey)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E323", "admin.E324"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}

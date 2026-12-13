@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.31 - 2026-12-13
+
+- Add admin checks `E323`/`E324` for exact-text searches on duration/time and
+  date/datetime fields.
+
 ## 1.0.30 - 2026-12-13
 
 - Add admin check `E322` for `ListFilter` on date/datetime fields compared as
