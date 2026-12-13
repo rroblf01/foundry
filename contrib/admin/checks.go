@@ -591,6 +591,16 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s lists non-field column %q in SortableBy.",
 						registered.Name, name)})
 			}
+			if _, ok := registered.Options.DisplayFuncs[name]; ok {
+				out = append(out, checks.Check{ID: "admin.E306", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s sorts %q by its raw value despite DisplayFuncs.",
+						registered.Name, name)})
+			}
+			if field, ok := relations[name]; ok && field.TargetTable != "" {
+				out = append(out, checks.Check{ID: "admin.E307", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s sorts relation %q by its raw ID.",
+						registered.Name, name)})
+			}
 		}
 		for _, name := range sortedMapKeys(registered.Options.DisplayLabels) {
 			if !displayNames[name] {

@@ -198,3 +198,5 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E303` | warning | Admin … sets an empty aria-label in FieldOverrides …. |
 | `admin.E304` | warning | Admin … sets both disabled and required in FieldOverrides …. |
 | `admin.E305` | warning | Admin … sets both disabled and readonly in FieldOverrides …. |
+| `admin.E306` | warning | Admin … sorts … by its raw value despite DisplayFuncs. |
+| `admin.E307` | warning | Admin … sorts relation … by its raw ID. |

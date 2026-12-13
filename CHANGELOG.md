@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.20 - 2026-12-13
+
+- Add admin checks `E306`/`E307` for sorting a `DisplayFuncs` column by its
+  raw value and sorting a relation by its raw ID.
+
 ## 1.0.19 - 2026-12-13
 
 - Add admin checks `E304`/`E305` for `disabled` combined with `required` or

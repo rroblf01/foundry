@@ -1398,3 +1398,51 @@ func TestAdminFieldOverrideDisabledAttributeChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminSortableDisplayAndRelationChecks(t *testing.T) {
+	itemSchema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	displayKey := "admin/checksortabledisplayfunc"
+	DefaultSite.store(displayKey, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   itemSchema.Name,
+		Key:    displayKey,
+		Schema: itemSchema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Name"},
+			SortableBy:  []string{"Name"},
+			DisplayFuncs: map[string]func(context.Context, any) string{
+				"Name": func(context.Context, any) string { return "custom" },
+			},
+		},
+	})
+	defer DefaultSite.remove(displayKey)
+	noteSchema, err := orm.SchemaFor[adminNote]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	relationKey := "admin/checksortablerelation"
+	DefaultSite.store(relationKey, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   noteSchema.Name,
+		Key:    relationKey,
+		Schema: noteSchema,
+		Options: Options{
+			ListDisplay: []string{"Item", "Body"},
+			SortableBy:  []string{"Item"},
+		},
+	})
+	defer DefaultSite.remove(relationKey)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E306", "admin.E307"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}
