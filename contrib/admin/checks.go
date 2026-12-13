@@ -120,6 +120,15 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					out = append(out, checks.Check{ID: "admin.E301", Level: checks.Warning,
 						Message: fmt.Sprintf("Admin %s overrides the input value in FieldOverrides %q.",
 							registered.Name, key)})
+				case "id":
+					out = append(out, checks.Check{ID: "admin.E302", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s overrides the input id in FieldOverrides %q.",
+							registered.Name, key)})
+				}
+				if strings.EqualFold(attribute, "aria-label") && strings.TrimSpace(override.Attrs[attribute]) == "" {
+					out = append(out, checks.Check{ID: "admin.E303", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s sets an empty aria-label in FieldOverrides %q.",
+							registered.Name, key)})
 				}
 				if strings.EqualFold(attribute, "style") && strings.Contains(value, "expression(") {
 					out = append(out, checks.Check{ID: "admin.E293", Level: checks.Warning,

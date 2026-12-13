@@ -194,3 +194,5 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E299` | error | Admin … overrides the form field name in FieldOverrides …. |
 | `admin.E300` | warning | Admin … overrides the input type in FieldOverrides …. |
 | `admin.E301` | warning | Admin … overrides the input value in FieldOverrides …. |
+| `admin.E302` | warning | Admin … overrides the input id in FieldOverrides …. |
+| `admin.E303` | warning | Admin … sets an empty aria-label in FieldOverrides …. |

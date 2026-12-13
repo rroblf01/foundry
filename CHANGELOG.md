@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.18 - 2026-12-13
+
+- Add admin checks `E302`/`E303` for `id` overrides and empty `aria-label`
+  values in `FieldOverrides`.
+
 ## 1.0.17 - 2026-12-13
 
 - Add admin checks `E299`-`E301` for `name`, `type` and `value` attributes in
