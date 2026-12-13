@@ -157,3 +157,5 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E261` | error | Inline … on … repeats field …. |
 | `admin.E262` | warning | Admin … overrides read-only field …. |
 | `admin.E263` | warning | Admin … overrides excluded field …. |
+| `admin.E264` | warning | Admin … lists M2M field … in ListDisplay without DisplayFuncs. |
+| `admin.E265` | warning | Admin … links M2M field … without DisplayFuncs. |

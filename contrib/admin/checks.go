@@ -416,7 +416,15 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s repeats %q in ListDisplay.", registered.Name, name)})
 			}
 			displayNames[name] = true
-			if fields[name] || m2mFields[name] {
+			if m2mFields[name] {
+				if _, ok := registered.Options.DisplayFuncs[name]; !ok {
+					out = append(out, checks.Check{ID: "admin.E264", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s lists M2M field %q in ListDisplay without DisplayFuncs.",
+							registered.Name, name)})
+				}
+				continue
+			}
+			if fields[name] {
 				continue
 			}
 			if _, ok := registered.Options.DisplayFuncs[name]; ok {
@@ -431,6 +439,13 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 				out = append(out, checks.Check{ID: "admin.E133", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s lists %q in ListDisplayLinks but not in ListDisplay.",
 						registered.Name, name)})
+			}
+			if m2mFields[name] {
+				if _, ok := registered.Options.DisplayFuncs[name]; !ok {
+					out = append(out, checks.Check{ID: "admin.E265", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s links M2M field %q without DisplayFuncs.",
+							registered.Name, name)})
+				}
 			}
 		}
 		for _, name := range registered.Options.SortableBy {

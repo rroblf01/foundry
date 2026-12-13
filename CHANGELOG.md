@@ -159,6 +159,8 @@
 - Add admin checks `E259`-`E263` for nil display functions, empty field
   overrides, repeated inline fields and overrides on read-only or excluded
   fields.
+- Add admin checks `E264`/`E265` for M2M changelist columns and links without
+  a `DisplayFuncs` renderer.
 - Generate CLDR date, time, number, month and weekday data for every locale
   with date data (664 locale identifiers in total), preserving the curated
   Django-parity entries.
