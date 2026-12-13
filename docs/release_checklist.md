@@ -80,7 +80,7 @@ repository root on the release commit.
 - [x] `docs/roadmap.md` marks the completed phases.
 - [x] CI is green on `main` for `test`, `fuzz`, `postgres`, `postgis` and
       `a11y`.
-- [ ] Tag `v1.0.0` with release notes and publish benchmarks.
+- [x] Tag `v1.0.0` with release notes and publish benchmarks.
 
 ## Explicit exclusions
 
