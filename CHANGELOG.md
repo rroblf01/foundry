@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.39 - 2026-12-13
+
+- Add admin checks `E339`-`E341` for empty `aria-describedby`/`aria-labelledby`
+  and invalid `aria-hidden` values in `FieldOverrides`.
+
 ## 1.0.38 - 2026-12-13
 
 - Add admin checks `E336`-`E338` for empty `role` and invalid or positive

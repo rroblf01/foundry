@@ -174,6 +174,25 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 								registered.Name, index, key)})
 					}
 				}
+				if strings.EqualFold(attribute, "aria-describedby") && strings.TrimSpace(override.Attrs[attribute]) == "" {
+					out = append(out, checks.Check{ID: "admin.E339", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s sets an empty aria-describedby in FieldOverrides %q.",
+							registered.Name, key)})
+				}
+				if strings.EqualFold(attribute, "aria-labelledby") && strings.TrimSpace(override.Attrs[attribute]) == "" {
+					out = append(out, checks.Check{ID: "admin.E340", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s sets an empty aria-labelledby in FieldOverrides %q.",
+							registered.Name, key)})
+				}
+				if strings.EqualFold(attribute, "aria-hidden") {
+					switch strings.ToLower(strings.TrimSpace(override.Attrs[attribute])) {
+					case "true", "false":
+					default:
+						out = append(out, checks.Check{ID: "admin.E341", Level: checks.Warning,
+							Message: fmt.Sprintf("Admin %s sets aria-hidden to %q in FieldOverrides %q; use true or false.",
+								registered.Name, override.Attrs[attribute], key)})
+					}
+				}
 				hasAttr := func(name string) bool {
 					for candidate := range override.Attrs {
 						if strings.EqualFold(candidate, name) {

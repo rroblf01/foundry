@@ -230,3 +230,6 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E336` | warning | Admin … sets an empty role in FieldOverrides …. |
 | `admin.E337` | warning | Admin … sets positive tabindex … in FieldOverrides …. |
 | `admin.E338` | warning | Admin … sets a non-integer tabindex … in FieldOverrides …. |
+| `admin.E339` | warning | Admin … sets an empty aria-describedby in FieldOverrides …. |
+| `admin.E340` | warning | Admin … sets an empty aria-labelledby in FieldOverrides …. |
+| `admin.E341` | warning | Admin … sets aria-hidden to … in FieldOverrides …; use true or false. |

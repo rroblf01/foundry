@@ -2097,3 +2097,36 @@ func TestAdminFieldOverrideRoleAndTabIndexChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminFieldOverrideARIAReferenceChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkoverrideariareferences"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Name"},
+			FieldOverrides: map[string]FieldOverride{
+				"Name":    {Attrs: map[string]string{"aria-describedby": "  "}},
+				"Active":  {Attrs: map[string]string{"aria-labelledby": ""}},
+				"Created": {Attrs: map[string]string{"aria-hidden": "yes"}},
+			},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E339", "admin.E340", "admin.E341"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}
