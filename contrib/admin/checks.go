@@ -1018,6 +1018,13 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Inline %s on %s has Permission %q for another model.",
 						inline.Label, registered.Name, inline.Permission)})
 			}
+			if inline.Permission != "" &&
+				!strings.HasPrefix(inline.Permission, "view_") &&
+				!strings.HasPrefix(inline.Permission, "change_") {
+				out = append(out, checks.Check{ID: "admin.E312", Level: checks.Warning,
+					Message: fmt.Sprintf("Inline %s on %s has a non-view/change Permission %q.",
+						inline.Label, registered.Name, inline.Permission)})
+			}
 			if inline.editable && len(inline.fields) == 0 && inline.render == nil && inline.save == nil {
 				out = append(out, checks.Check{ID: "admin.E181", Level: checks.Error,
 					Message: fmt.Sprintf("Editable inline %s on %s has no fields.", inline.Label, registered.Name)})

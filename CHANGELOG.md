@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.23 - 2026-12-13
+
+- Add admin check `E312` for inline permissions that are not `view_` or
+  `change_`.
+
 ## 1.0.22 - 2026-12-13
 
 - Add admin checks `E310`/`E311` for delete/change actions whose permission
