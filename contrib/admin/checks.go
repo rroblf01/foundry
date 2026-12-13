@@ -107,6 +107,20 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					out = append(out, checks.Check{ID: "admin.E296", Level: checks.Warning,
 						Message: fmt.Sprintf("Admin %s uses srcdoc in FieldOverrides.", registered.Name)})
 				}
+				switch strings.ToLower(attribute) {
+				case "name":
+					out = append(out, checks.Check{ID: "admin.E299", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s overrides the form field name in FieldOverrides %q.",
+							registered.Name, key)})
+				case "type":
+					out = append(out, checks.Check{ID: "admin.E300", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s overrides the input type in FieldOverrides %q.",
+							registered.Name, key)})
+				case "value":
+					out = append(out, checks.Check{ID: "admin.E301", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s overrides the input value in FieldOverrides %q.",
+							registered.Name, key)})
+				}
 				if strings.EqualFold(attribute, "style") && strings.Contains(value, "expression(") {
 					out = append(out, checks.Check{ID: "admin.E293", Level: checks.Warning,
 						Message: fmt.Sprintf("Admin %s uses a CSS expression in FieldOverrides style.",

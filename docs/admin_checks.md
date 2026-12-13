@@ -191,3 +191,6 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E295` | warning | Admin … uses an SVG data URI in FieldOverrides attribute …. |
 | `admin.E296` | warning | Admin … uses srcdoc in FieldOverrides. |
 | `admin.E298` | warning | Inline … on … sets Style but is not editable. |
+| `admin.E299` | error | Admin … overrides the form field name in FieldOverrides …. |
+| `admin.E300` | warning | Admin … overrides the input type in FieldOverrides …. |
+| `admin.E301` | warning | Admin … overrides the input value in FieldOverrides …. |

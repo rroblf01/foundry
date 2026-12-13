@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.17 - 2026-12-13
+
+- Add admin checks `E299`-`E301` for `name`, `type` and `value` attributes in
+  `FieldOverrides`, which can break form binding or control semantics.
+
 ## 1.0.16 - 2026-12-13
 
 - Add admin check `E298` for `Inline.Style` on a non-editable inline, where it
