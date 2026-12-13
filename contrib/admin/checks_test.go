@@ -2002,3 +2002,34 @@ func TestAdminDeleteActionPermissionCheck(t *testing.T) {
 		t.Fatalf("missing admin.E331 in %v", results)
 	}
 }
+
+func TestAdminFieldOverrideWhitespaceValuesChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkoverridewhitespacevalues"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Name"},
+			FieldOverrides: map[string]FieldOverride{
+				"Name": {Attrs: map[string]string{"class": "  ", "placeholder": "  "}},
+			},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E332", "admin.E333"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}

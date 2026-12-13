@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.36 - 2026-12-13
+
+- Add admin checks `E332`/`E333` for whitespace-only `class` and
+  `placeholder` values in `FieldOverrides`.
+
 ## 1.0.35 - 2026-12-13
 
 - Add admin check `E331` for delete actions without a permission.

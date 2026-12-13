@@ -223,3 +223,5 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E329` | warning | Admin … edits unsupported TimeField … in the changelist. |
 | `admin.E330` | warning | Admin … searches numeric field … as exact text. |
 | `admin.E331` | warning | Admin … delete action … has no permission. |
+| `admin.E332` | warning | Admin … sets a whitespace-only class in FieldOverrides …. |
+| `admin.E333` | warning | Admin … sets a whitespace-only placeholder in FieldOverrides …. |
