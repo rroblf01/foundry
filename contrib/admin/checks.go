@@ -197,6 +197,16 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 				Message: fmt.Sprintf("Admin %s cannot show all results when ListMaxShowAll equals ListPerPage.",
 					registered.Name)})
 		}
+		if registered.Options.ListPerPage > 1000 {
+			out = append(out, checks.Check{ID: "admin.E317", Level: checks.Warning,
+				Message: fmt.Sprintf("Admin %s has a very large ListPerPage (%d).",
+					registered.Name, registered.Options.ListPerPage)})
+		}
+		if registered.Options.ListMaxShowAll > 100000 {
+			out = append(out, checks.Check{ID: "admin.E318", Level: checks.Warning,
+				Message: fmt.Sprintf("Admin %s has a very large ListMaxShowAll (%d).",
+					registered.Name, registered.Options.ListMaxShowAll)})
+		}
 		checkFields := func(names []string, option string, id string) {
 			for _, name := range names {
 				if !fields[name] {

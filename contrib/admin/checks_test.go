@@ -1623,3 +1623,33 @@ func TestAdminActionDefaultLogPermissionChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminLargePaginationChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checklargepagination"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay:    []string{"ID", "Name"},
+			ListPerPage:    5000,
+			ListMaxShowAll: 200000,
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E317", "admin.E318"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}

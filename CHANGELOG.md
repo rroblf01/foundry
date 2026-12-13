@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.26 - 2026-12-13
+
+- Add admin checks `E317`/`E318` for very large `ListPerPage` and
+  `ListMaxShowAll` values.
+
 ## 1.0.25 - 2026-12-13
 
 - Add admin checks `E315`/`E316` for add/delete permissions on actions that do

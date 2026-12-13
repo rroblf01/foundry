@@ -209,3 +209,5 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E314` | warning | Admin … add action … does not require an add permission. |
 | `admin.E315` | warning | Admin … action … requires an add permission but does not log additions. |
 | `admin.E316` | warning | Admin … action … requires a delete permission but does not log deletions. |
+| `admin.E317` | warning | Admin … has a very large ListPerPage (…). |
+| `admin.E318` | warning | Admin … has a very large ListMaxShowAll (…). |
