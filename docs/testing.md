@@ -31,6 +31,24 @@ Tests that need the server skip themselves when `TEST_DATABASE_URL` is unset.
 PostgreSQL extension tests (`hstore`, `citext`, `ltree`) skip when an extension
 is unavailable.
 
+### PostGIS union oracle
+
+The geometry union is checked against PostGIS itself. Start a PostGIS image and
+point `TEST_POSTGIS_URL` at it:
+
+```sh
+docker run -d --name foundry-postgis \
+  -e POSTGRES_DB=foundry -e POSTGRES_USER=foundry -e POSTGRES_PASSWORD=foundry \
+  -p 5434:5432 postgis/postgis:16-3.4
+export TEST_POSTGIS_URL='postgres://foundry:foundry@127.0.0.1:5434/foundry?sslmode=disable'
+go test ./db/postgres -run TestGeometryUnionPostGISOracle -v
+```
+
+The oracle compares our area and symmetric difference with
+`ST_Union(ST_MakeValid(...))` for overlapping, non-convex, holed, shared-vertex,
+self-tangent and disjoint polygons. The test skips when `TEST_POSTGIS_URL` is
+unset or PostGIS cannot be enabled.
+
 ## SQLite tests and the sqlite3 oracle
 
 The native SQLite engine is tested directly. Some SQL-generation tests compare
@@ -63,7 +81,8 @@ A release is ready when all of the following hold:
 1. `gofmt -l .` is empty.
 2. `go vet ./...` passes.
 3. `go test -race ./...` passes.
-4. `make test-postgres` passes against PostgreSQL 14+.
+4. `make test-postgres` passes against PostgreSQL 14+ and the PostGIS oracle
+   passes with `TEST_POSTGIS_URL` set.
 5. `go.mod` has no dependencies (`TestNoExternalDependencies`).
 6. `docs/parity_audit.md`, `README.md` and `CHANGELOG.md` describe the release.
 7. No ambiguous `TODO` or stale "not supported" notes remain in documentation.

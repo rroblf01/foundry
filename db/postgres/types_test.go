@@ -750,3 +750,82 @@ func TestGeometryUnionTJunction(t *testing.T) {
 		}
 	}
 }
+
+func TestGeometryUnionPartialHoleOverlap(t *testing.T) {
+	holed := Geometry{Kind: "Polygon", Points: [][]Point{
+		{{X: 0, Y: 0}, {X: 0, Y: 4}, {X: 4, Y: 4}, {X: 4, Y: 0}, {X: 0, Y: 0}},
+		{{X: 1, Y: 1}, {X: 1, Y: 3}, {X: 3, Y: 3}, {X: 3, Y: 1}, {X: 1, Y: 1}},
+	}}
+	right := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: 2, Y: 0}, {X: 2, Y: 4}, {X: 5, Y: 4}, {X: 5, Y: 0}, {X: 2, Y: 0},
+	}}}
+	union, err := holed.Union(right)
+	if err != nil {
+		t.Fatalf("partial hole union: %v", err)
+	}
+	if union.Kind != "Polygon" || len(union.Points) != 2 {
+		t.Fatalf("union = %#v, want a polygon with one remaining hole", union)
+	}
+	if math.Abs(union.Area()-18) > 1e-9 {
+		t.Fatalf("union area = %v, want 18", union.Area())
+	}
+	if math.Abs(math.Abs(signedArea(union.Points[1]))-2) > 1e-9 {
+		t.Fatalf("remaining hole area = %v, want 2", math.Abs(signedArea(union.Points[1])))
+	}
+	for _, point := range []Point{{X: 1.5, Y: 2}, {X: 2.5, Y: 2}, {X: 4.5, Y: 2}} {
+		contained := union.Contains(Geometry{Kind: "Point", Points: [][]Point{{point}}})
+		want := point.X > 2
+		if contained != want {
+			t.Fatalf("contains(%+v) = %v, want %v", point, contained, want)
+		}
+	}
+}
+
+func TestGeometryUnionMultipleSharedVertices(t *testing.T) {
+	square := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: 0, Y: 0}, {X: 2, Y: 0}, {X: 2, Y: 2}, {X: 0, Y: 2}, {X: 0, Y: 0},
+	}}}
+	triangle := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: 0, Y: 0}, {X: 2, Y: 2}, {X: 3, Y: 0}, {X: 0, Y: 0},
+	}}}
+	union, err := square.Union(triangle)
+	if err != nil {
+		t.Fatalf("multiple shared vertices union: %v", err)
+	}
+	if union.Kind != "Polygon" || math.Abs(union.Area()-5) > 1e-9 {
+		t.Fatalf("union = %#v, want a polygon of area 5", union)
+	}
+	for _, point := range []Point{{X: 0.5, Y: 0.5}, {X: 2.5, Y: 0.5}} {
+		if !union.Contains(Geometry{Kind: "Point", Points: [][]Point{{point}}}) {
+			t.Fatalf("union misses %+v", point)
+		}
+	}
+}
+
+func TestGeometryUnionSelfTangentRing(t *testing.T) {
+	self := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: 0, Y: 0}, {X: 1, Y: 0}, {X: 1, Y: 1}, {X: 2, Y: 1},
+		{X: 2, Y: 2}, {X: 1, Y: 2}, {X: 1, Y: 1}, {X: 0, Y: 1}, {X: 0, Y: 0},
+	}}}
+	other := Geometry{Kind: "Polygon", Points: [][]Point{{
+		{X: 1.5, Y: 0.5}, {X: 1.5, Y: 2.5}, {X: 3, Y: 2.5}, {X: 3, Y: 0.5}, {X: 1.5, Y: 0.5},
+	}}}
+	union, err := self.Union(other)
+	if err != nil {
+		t.Fatalf("self-tangent union: %v", err)
+	}
+	if union.Kind != "Polygon" || math.Abs(union.Area()-4.5) > 1e-9 {
+		t.Fatalf("union = %#v, want a polygon of area 4.5", union)
+	}
+	ring := union.Points[0]
+	for i := 1; i < len(ring); i++ {
+		if samePoint(ring[i-1], ring[i]) {
+			t.Fatalf("ring has consecutive duplicate at %d: %+v", i, ring)
+		}
+	}
+	for _, point := range []Point{{X: 0.5, Y: 0.5}, {X: 1.5, Y: 0.5}, {X: 2.5, Y: 1}} {
+		if !union.Contains(Geometry{Kind: "Point", Points: [][]Point{{point}}}) {
+			t.Fatalf("union misses %+v", point)
+		}
+	}
+}

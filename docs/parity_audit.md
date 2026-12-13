@@ -299,6 +299,8 @@ runtime.
 - `serve` provides a production HTTP/HTTPS server with certificate/key flags,
   TLS 1.2 minimum, read/header/idle timeouts, graceful shutdown and static-file
   serving independent of debug mode.
+- PostGIS union handles self-tangent rings, multiple shared vertices and
+  partially covered holes, with a `ST_Union` oracle test in CI.
 - i18n exposes CLDR plural categories and per-locale gettext ordering for
   Arabic, Slavic, Baltic, Celtic, Semitic and Asian families. Formats covers
   664 locale identifiers: the hand-curated Django-parity entries plus every

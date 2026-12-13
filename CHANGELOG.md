@@ -139,6 +139,9 @@
   without a target admin and delete checkboxes on read-only inlines.
 - Add admin checks `E249`-`E251` for unresolved `ListDisplay` columns, bulk
   actions that log additions and extra rows on read-only inlines.
+- Support self-tangent rings, multiple shared vertices and holes partially
+  covered by the other polygon in the PostGIS union, and validate the union
+  against a PostGIS oracle in CI.
 - Add `docs/admin_checks.md`, a complete catalog of the `admin.E*` checks kept
   in sync by `TestAdminCheckCatalog`.
 - Generate CLDR date, time, number, month and weekday data for every locale

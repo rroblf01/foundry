@@ -292,6 +292,10 @@ func unionPolygons(first, second Geometry) (Geometry, bool) {
 	} else {
 		return Geometry{}, false
 	}
+	if len(union) > 1 && samePoint(union[0], union[len(union)-1]) {
+		union = union[:len(union)-1]
+	}
+	union = dedupePoints(union)
 	if len(union) < 3 {
 		return Geometry{}, false
 	}
@@ -412,7 +416,7 @@ func unionGeneralPolygons(first, second Geometry) (Geometry, bool) {
 		for _, parts := range rings {
 			for _, part := range parts {
 				midpoint := Point{X: (part.start.X + part.end.X) / 2, Y: (part.start.Y + part.end.Y) / 2}
-				if other.containsPoint(midpoint) {
+				if other.containsPoint(midpoint) && !pointOnBoundary(other, midpoint) {
 					continue
 				}
 				if segmentOnBoundary(other, part.start, part.end) {
@@ -477,6 +481,9 @@ func unionGeneralPolygons(first, second Geometry) (Geometry, bool) {
 			}
 			current = next
 		}
+		if closed {
+			ring = dedupePoints(ring)
+		}
 		if closed && len(ring) >= 4 {
 			rings = append(rings, ring)
 		}
@@ -530,6 +537,16 @@ func orientedRings(geometry Geometry) [][]Point {
 		rings = append(rings, points)
 	}
 	return rings
+}
+
+func dedupePoints(points []Point) []Point {
+	out := points[:0]
+	for _, point := range points {
+		if len(out) == 0 || !samePoint(out[len(out)-1], point) {
+			out = append(out, point)
+		}
+	}
+	return out
 }
 
 func clockwise(ring []Point) []Point {
@@ -617,14 +634,29 @@ func arcOutside(arc []Point, other Geometry) bool {
 }
 
 // segmentOnBoundary reports whether a whole segment lies on the boundary of
-// geometry. Used to drop shared edges, which are interior to the union, while
-// keeping edges that only touch the other polygon at a single point.
+// geometry and geometry covers the side opposite to the segment's interior.
+// Shared edges with both polygons on the same side stay on the union boundary;
+// shared edges with the other polygon on the opposite side are interior.
 func segmentOnBoundary(geometry Geometry, start, end Point) bool {
 	if !pointOnBoundary(geometry, start) || !pointOnBoundary(geometry, end) {
 		return false
 	}
 	midpoint := Point{X: (start.X + end.X) / 2, Y: (start.Y + end.Y) / 2}
-	return pointOnBoundary(geometry, midpoint)
+	if !pointOnBoundary(geometry, midpoint) {
+		return false
+	}
+	dx := end.X - start.X
+	dy := end.Y - start.Y
+	length := math.Hypot(dx, dy)
+	if length == 0 {
+		return false
+	}
+	epsilon := 1e-6 * math.Max(1, length)
+	right := Point{
+		X: midpoint.X + dy/length*epsilon,
+		Y: midpoint.Y - dx/length*epsilon,
+	}
+	return geometry.containsPoint(right)
 }
 
 func pointOnBoundary(geometry Geometry, point Point) bool {
