@@ -82,6 +82,7 @@ confirmation, asserting:
 - `aria-label` values for search, actions and row selection,
 - `<label for>` associations for form fields.
 
-Visual and keyboard checks that require a real browser remain a manual
-pre-release step and are not part of the zero-dependency test suite. See
-`docs/browser_accessibility.md` for the browser smoke-test checklist.
+The Playwright + axe browser smoke suite in `tools/a11y` runs in CI against the
+blog example. It is a separate Node tool, so the Go module stays
+dependency-free. Visual, screen-reader and zoom checks that still need a human
+remain a manual pre-release step; see `docs/browser_accessibility.md`.

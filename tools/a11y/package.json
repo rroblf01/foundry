@@ -1,0 +1,13 @@
+{
+  "name": "foundry-a11y",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Browser accessibility smoke tests for the Foundry admin",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0"
+  }
+}

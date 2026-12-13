@@ -7,6 +7,7 @@ A Foundry project generated with `foundry startproject`.
 ```sh
 go run . check
 go run . migrate
+go run . installadmin
 go run . createsuperuser --username admin --email admin@example.com --password admin
 go run . runserver
 ```

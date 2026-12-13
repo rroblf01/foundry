@@ -1,9 +1,10 @@
 # Browser accessibility smoke test
 
-Foundry keeps its test suite dependency-free, so it does not ship a browser
-automation driver. Structural accessibility is covered by
-`contrib/admin/accessibility_test.go`; this document is the manual
-browser-based release gate.
+Structural accessibility is covered by `contrib/admin/accessibility_test.go`.
+The automated browser smoke suite lives in `tools/a11y` and runs in CI with
+Playwright + axe; it is a separate Node tool and does not add Go dependencies.
+This document is the manual release gate for the checks that automation cannot
+cover, such as real screen readers, 200% zoom and multiple browsers.
 
 ## Setup
 

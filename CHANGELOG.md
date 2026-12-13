@@ -137,6 +137,12 @@
   whitespace-only fieldset names/fields.
 - Add admin checks `E246`-`E248` for invalid inline styles, change links
   without a target admin and delete checkboxes on read-only inlines.
+- Add a Playwright + axe accessibility smoke suite in `tools/a11y` and run it
+  in CI against the blog example.
+- Move the admin skip link before the header, keep the messages list semantic
+  under a `role="status"` wrapper and give filter controls accessible names.
+- Add the `installadmin` management command and document it in the example
+  quick start.
 - Generalise PostGIS polygon union to non-rectilinear outlines with an
   arbitrary number of boundary crossings by stitching outside boundary arcs.
 - Support holes in the general union: untouched holes are preserved, covered

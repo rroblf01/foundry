@@ -93,15 +93,16 @@ func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body st
 	}
 	fmt.Fprintf(w, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <title>%s | %s</title><style>%s%s</style></head><body>
-<header><div><a href="%s"><strong>%s</strong></a></div>
+<a class="skip-link" href="#main">%s</a><header><div><a href="%s"><strong>%s</strong></a></div>
 <div><a href="%shistory/">%s</a> %s <form class="inline" method="post" action="%slogout/">%s<button class="button secondary" type="submit">%s</button></form></div></header>
-<a class="skip-link" href="#main">%s</a><main id="main" tabindex="-1"><h1>%s</h1>%s%s</main>%s</body></html>`,
+<main id="main" tabindex="-1"><h1>%s</h1>%s%s</main>%s</body></html>`,
 		html.EscapeString(title), html.EscapeString(siteTitle), layoutCSS, site.CSS,
+		html.EscapeString(site.Text(r.Context(), "Skip to content")),
 		html.EscapeString(site.Prefix()), html.EscapeString(header),
 		html.EscapeString(site.Prefix()), html.EscapeString(site.Text(r.Context(), "History")),
 		html.EscapeString(user.Username), html.EscapeString(site.Prefix()),
 		csrfField(r), html.EscapeString(site.Text(r.Context(), "Log out")),
-		html.EscapeString(site.Text(r.Context(), "Skip to content")), html.EscapeString(title), renderMessages(r), body, site.JS)
+		html.EscapeString(title), renderMessages(r), body, site.JS)
 }
 
 func renderMessages(r *web.Request) string {
@@ -110,11 +111,11 @@ func renderMessages(r *web.Request) string {
 		return ""
 	}
 	var builder strings.Builder
-	builder.WriteString(`<ul class="messages" role="status">`)
+	builder.WriteString(`<div role="status"><ul class="messages">`)
 	for _, item := range items {
 		fmt.Fprintf(&builder, `<li class="message %s">%s</li>`, html.EscapeString(item.Level), html.EscapeString(item.Text))
 	}
-	builder.WriteString(`</ul>`)
+	builder.WriteString(`</ul></div>`)
 	return builder.String()
 }
 

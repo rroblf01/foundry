@@ -90,6 +90,7 @@ Foundry is under active development. The public API is not frozen yet.
 go run github.com/rroblf01/foundry/cmd/foundry@v0.1.0 startproject mysite
 cd mysite
 go run . migrate
+go run . installadmin
 go run . createsuperuser --username admin --email admin@example.com --password admin
 go run . runserver
 ```

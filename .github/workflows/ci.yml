@@ -93,3 +93,58 @@ jobs:
           name: postgres-test-log
           path: /tmp/postgres-tests.log
           if-no-files-found: ignore
+
+  a11y:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          check-latest: true
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Prepare example project
+        working-directory: examples/blog
+        run: |
+          go run . migrate
+          go run . installadmin
+          go run . createsuperuser --username admin --email admin@example.com --password admin
+      - name: Build and start example server
+        working-directory: examples/blog
+        run: |
+          go build -o /tmp/foundry-blog .
+          /tmp/foundry-blog runserver 127.0.0.1:8000 > /tmp/blog-server.log 2>&1 &
+          echo $! > /tmp/blog-server.pid
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8000/accounts/login/ >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/blog-server.log
+          exit 1
+      - name: Install Playwright and browsers
+        working-directory: tools/a11y
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Run accessibility smoke tests
+        working-directory: tools/a11y
+        env:
+          A11Y_BASE_URL: http://127.0.0.1:8000
+        run: npx playwright test
+      - name: Upload accessibility report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a11y-report
+          path: |
+            tools/a11y/playwright-report
+            tools/a11y/test-results
+          if-no-files-found: ignore
+      - name: Stop example server
+        if: always()
+        run: kill "$(cat /tmp/blog-server.pid)" 2>/dev/null || true
