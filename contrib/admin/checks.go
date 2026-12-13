@@ -130,6 +130,26 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 						Message: fmt.Sprintf("Admin %s sets an empty aria-label in FieldOverrides %q.",
 							registered.Name, key)})
 				}
+				hasAttr := func(name string) bool {
+					for candidate := range override.Attrs {
+						if strings.EqualFold(candidate, name) {
+							return true
+						}
+					}
+					return false
+				}
+				if strings.EqualFold(attribute, "disabled") {
+					if hasAttr("required") {
+						out = append(out, checks.Check{ID: "admin.E304", Level: checks.Warning,
+							Message: fmt.Sprintf("Admin %s sets both disabled and required in FieldOverrides %q.",
+								registered.Name, key)})
+					}
+					if hasAttr("readonly") {
+						out = append(out, checks.Check{ID: "admin.E305", Level: checks.Warning,
+							Message: fmt.Sprintf("Admin %s sets both disabled and readonly in FieldOverrides %q.",
+								registered.Name, key)})
+					}
+				}
 				if strings.EqualFold(attribute, "style") && strings.Contains(value, "expression(") {
 					out = append(out, checks.Check{ID: "admin.E293", Level: checks.Warning,
 						Message: fmt.Sprintf("Admin %s uses a CSS expression in FieldOverrides style.",

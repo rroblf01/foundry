@@ -196,3 +196,5 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E301` | warning | Admin … overrides the input value in FieldOverrides …. |
 | `admin.E302` | warning | Admin … overrides the input id in FieldOverrides …. |
 | `admin.E303` | warning | Admin … sets an empty aria-label in FieldOverrides …. |
+| `admin.E304` | warning | Admin … sets both disabled and required in FieldOverrides …. |
+| `admin.E305` | warning | Admin … sets both disabled and readonly in FieldOverrides …. |

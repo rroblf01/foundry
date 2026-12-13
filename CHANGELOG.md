@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.19 - 2026-12-13
+
+- Add admin checks `E304`/`E305` for `disabled` combined with `required` or
+  `readonly` in `FieldOverrides`.
+
 ## 1.0.18 - 2026-12-13
 
 - Add admin checks `E302`/`E303` for `id` overrides and empty `aria-label`
