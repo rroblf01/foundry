@@ -2,6 +2,10 @@ package admin
 
 import (
 	"context"
+	"os"
+	"regexp"
+	"sort"
+	"strings"
 	"testing"
 	"time"
 
@@ -504,5 +508,82 @@ func TestAdminInlineOptionChecks(t *testing.T) {
 		if !ids[want] {
 			t.Errorf("missing %s in %v", want, results)
 		}
+	}
+}
+
+func TestAdminListDisplayActionInlineChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[checkLeaf]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	inline := InlineFor[checkMid]("Root")
+	inline.Extra = 1
+	key := "admin/checklistactioninline"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Name", "Ghost"},
+			Actions: []Action{{
+				Name:      "archive",
+				Label:     "Archive",
+				LogAction: "add",
+				Run:       func(context.Context, []int64) error { return nil },
+			}},
+			Inlines: []Inline{inline},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E249", "admin.E250", "admin.E251"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}
+
+func TestAdminCheckCatalog(t *testing.T) {
+	source, err := os.ReadFile("checks.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pattern := regexp.MustCompile(`admin\.E[0-9]+`)
+	collect := func(data []byte) map[string]bool {
+		out := make(map[string]bool)
+		for _, match := range pattern.FindAllString(string(data), -1) {
+			out[match] = true
+		}
+		return out
+	}
+	want := collect(source)
+	doc, err := os.ReadFile("../../docs/admin_checks.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := collect(doc)
+	var missing, extra []string
+	for id := range want {
+		if !got[id] {
+			missing = append(missing, id)
+		}
+	}
+	for id := range got {
+		if !want[id] {
+			extra = append(extra, id)
+		}
+	}
+	sort.Strings(missing)
+	sort.Strings(extra)
+	if len(missing) > 0 {
+		t.Errorf("docs/admin_checks.md is missing: %s", strings.Join(missing, ", "))
+	}
+	if len(extra) > 0 {
+		t.Errorf("docs/admin_checks.md documents unknown checks: %s", strings.Join(extra, ", "))
 	}
 }

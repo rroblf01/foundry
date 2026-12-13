@@ -127,7 +127,8 @@ operators (`=`, `^`, `@`), permission hooks with object-level checks,
 `ActionFunc` with batching, a filterable global history view, secure
 session/CSRF cookies (deploy checks W012/W016), login rate limiting, typed
 queryset/search hooks, tabular/stacked inline helpers and label/display
-helpers.
+helpers. The `admin.E*` family is catalogued in `docs/admin_checks.md` and
+kept in sync by `TestAdminCheckCatalog`.
 
 Missing/divergent: the Admin 2.0 roadmap in `docs/roadmap.md` tracks the
 remaining `ModelAdmin` surface, typed list filters, full inline options,

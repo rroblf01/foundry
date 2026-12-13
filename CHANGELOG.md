@@ -137,6 +137,10 @@
   whitespace-only fieldset names/fields.
 - Add admin checks `E246`-`E248` for invalid inline styles, change links
   without a target admin and delete checkboxes on read-only inlines.
+- Add admin checks `E249`-`E251` for unresolved `ListDisplay` columns, bulk
+  actions that log additions and extra rows on read-only inlines.
+- Add `docs/admin_checks.md`, a complete catalog of the `admin.E*` checks kept
+  in sync by `TestAdminCheckCatalog`.
 - Generate CLDR date, time, number, month and weekday data for every locale
   with date data (664 locale identifiers in total), preserving the curated
   Django-parity entries.

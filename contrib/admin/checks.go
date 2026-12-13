@@ -370,6 +370,15 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s repeats %q in ListDisplay.", registered.Name, name)})
 			}
 			displayNames[name] = true
+			if fields[name] || m2mFields[name] {
+				continue
+			}
+			if _, ok := registered.Options.DisplayFuncs[name]; ok {
+				continue
+			}
+			out = append(out, checks.Check{ID: "admin.E249", Level: checks.Error,
+				Message: fmt.Sprintf("Admin %s lists %q in ListDisplay without a field or DisplayFuncs entry.",
+					registered.Name, name)})
 		}
 		for _, name := range registered.Options.ListDisplayLinks {
 			if !displayNames[name] {
@@ -565,6 +574,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s action %q has invalid LogAction %q.",
 						registered.Name, action.Name, action.LogAction)})
 			}
+			if action.LogAction == "add" {
+				out = append(out, checks.Check{ID: "admin.E250", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s action %q logs additions but runs on selected objects.",
+						registered.Name, action.Name)})
+			}
 			if actionNames[action.Name] {
 				out = append(out, checks.Check{ID: "admin.E138", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s registers action %q more than once.",
@@ -743,6 +757,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			if inline.CanDelete && !inline.editable {
 				out = append(out, checks.Check{ID: "admin.E248", Level: checks.Warning,
 					Message: fmt.Sprintf("Inline %s on %s enables CanDelete but is not editable.",
+						inline.Label, registered.Name)})
+			}
+			if inline.Extra > 0 && !inline.editable {
+				out = append(out, checks.Check{ID: "admin.E251", Level: checks.Warning,
+					Message: fmt.Sprintf("Inline %s on %s renders extra rows but is not editable.",
 						inline.Label, registered.Name)})
 			}
 			if inline.Label == "" {
