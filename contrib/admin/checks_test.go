@@ -661,3 +661,38 @@ func TestAdminSearchOperatorAndCustomInlineChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminOverrideDisplayInlineChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	inline := InlineFor[checkMid]("Root")
+	inline.fields = []string{"Leaf", "Leaf"}
+	key := "admin/checkoverridedisplayinline"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay:    []string{"ID", "Name", "Active"},
+			ReadOnlyFields: []string{"Name"},
+			Exclude:        []string{"Active"},
+			DisplayFuncs:   map[string]func(context.Context, any) string{"Name": nil},
+			FieldOverrides: map[string]FieldOverride{"Name": {}, "Active": {}},
+			Inlines:        []Inline{inline},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E259", "admin.E260", "admin.E261", "admin.E262", "admin.E263"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}

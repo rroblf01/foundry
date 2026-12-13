@@ -152,3 +152,8 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E256` | warning | Inline … on … sets MaxNum but is not editable. |
 | `admin.E257` | warning | Admin … uses a text search operator on non-text field …. |
 | `admin.E258` | warning | Inline … on … links to a custom inline without a model. |
+| `admin.E259` | warning | Admin … has a nil DisplayFuncs entry for …. |
+| `admin.E260` | warning | Admin … has an empty FieldOverrides entry for …. |
+| `admin.E261` | error | Inline … on … repeats field …. |
+| `admin.E262` | warning | Admin … overrides read-only field …. |
+| `admin.E263` | warning | Admin … overrides excluded field …. |

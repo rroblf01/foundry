@@ -49,12 +49,35 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			fieldTypes[field.Type] = true
 		}
 		for _, key := range sortedMapKeys(registered.Options.FieldOverrides) {
+			override := registered.Options.FieldOverrides[key]
+			if len(override.Attrs) == 0 && override.Widget == nil {
+				out = append(out, checks.Check{ID: "admin.E260", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s has an empty FieldOverrides entry for %q.",
+						registered.Name, key)})
+			}
+			if containsString(registered.Options.ReadOnlyFields, key) {
+				out = append(out, checks.Check{ID: "admin.E262", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s overrides read-only field %q.",
+						registered.Name, key)})
+			}
+			if containsString(registered.Options.Exclude, key) {
+				out = append(out, checks.Check{ID: "admin.E263", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s overrides excluded field %q.",
+						registered.Name, key)})
+			}
 			if fields[key] || m2mFields[key] || fieldTypes[key] {
 				continue
 			}
 			out = append(out, checks.Check{ID: "admin.E237", Level: checks.Warning,
 				Message: fmt.Sprintf("Admin %s overrides %q, which matches no field or field type.",
 					registered.Name, key)})
+		}
+		for _, key := range sortedMapKeys(registered.Options.DisplayFuncs) {
+			if registered.Options.DisplayFuncs[key] == nil {
+				out = append(out, checks.Check{ID: "admin.E259", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s has a nil DisplayFuncs entry for %q.",
+						registered.Name, key)})
+			}
 		}
 		if registered.Options.ListPerPage < 0 {
 			out = append(out, checks.Check{ID: "admin.E238", Level: checks.Error,
@@ -813,7 +836,14 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			for _, field := range inline.schema.Fields {
 				inlineFields[field.Name] = true
 			}
+			seenInlineFields := make(map[string]bool, len(inline.fields))
 			for _, name := range inline.fields {
+				if seenInlineFields[name] {
+					out = append(out, checks.Check{ID: "admin.E261", Level: checks.Error,
+						Message: fmt.Sprintf("Inline %s on %s repeats field %q.",
+							inline.Label, registered.Name, name)})
+				}
+				seenInlineFields[name] = true
 				if !inlineFields[name] {
 					out = append(out, checks.Check{ID: "admin.E006", Level: checks.Error,
 						Message: fmt.Sprintf("Inline %s on %s references unknown field %q.",
