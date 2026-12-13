@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.10 - 2026-12-13
+
+- Add admin check `E289` for `PrepopulatedFields` sources that are not text
+  fields.
+
 ## 1.0.9 - 2026-12-13
 
 - Add admin checks `E286`-`E288` for whitespace-only display labels and empty

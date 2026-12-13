@@ -1077,3 +1077,34 @@ func TestAdminDisplayLabelAndAttributeChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminPrepopulatedNonTextSourceCheck(t *testing.T) {
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkprepopulatednontext"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Name"},
+			PrepopulatedFields: map[string][]string{
+				"Name": {"Active"},
+			},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	found := false
+	for _, result := range results {
+		if result.ID == "admin.E289" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("missing admin.E289 in %v", results)
+	}
+}

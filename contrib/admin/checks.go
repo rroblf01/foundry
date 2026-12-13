@@ -599,6 +599,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 						Message: fmt.Sprintf("Admin %s prepopulates %q from relation %q.",
 							registered.Name, target, source)})
 				}
+				if field, ok := relations[source]; ok && field.TargetTable == "" && !isPrepopulatedTarget(field.Type) {
+					out = append(out, checks.Check{ID: "admin.E289", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s prepopulates %q from non-text field %q.",
+							registered.Name, target, source)})
+				}
 				if seenSources[source] {
 					out = append(out, checks.Check{ID: "admin.E198", Level: checks.Error,
 						Message: fmt.Sprintf("Admin %s prepopulates %q from repeated source %q.",
