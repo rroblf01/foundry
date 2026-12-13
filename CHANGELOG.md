@@ -142,6 +142,13 @@
 - Support self-tangent rings, multiple shared vertices and holes partially
   covered by the other polygon in the PostGIS union, and validate the union
   against a PostGIS oracle in CI.
+- Add a one-million-row changelist benchmark, a two-query changelist budget
+  test, table-driven negative permission tests and golden HTML tests for the
+  admin views.
+- Fix delete/history object display to use `String()` or a stable label instead
+  of printing the raw Go struct with pointers.
+- Add `docs/release_checklist.md` and document the 117 CLDR locales without
+  Gregorian date data as explicit fallbacks.
 - Add `docs/admin_checks.md`, a complete catalog of the `admin.E*` checks kept
   in sync by `TestAdminCheckCatalog`.
 - Generate CLDR date, time, number, month and weekday data for every locale

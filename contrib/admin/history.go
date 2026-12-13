@@ -116,6 +116,15 @@ func objectRepr(admin *ModelAdmin, objectID int64) string {
 	return fmt.Sprintf("%s %d", admin.VerboseName, objectID)
 }
 
+func objectDisplay(admin *ModelAdmin, object any, objectID int64) string {
+	if stringer, ok := object.(fmt.Stringer); ok {
+		if text := strings.TrimSpace(stringer.String()); text != "" {
+			return text
+		}
+	}
+	return objectRepr(admin, objectID)
+}
+
 func changedFieldMessage(before, after map[string]any) string {
 	var changed []string
 	for name, value := range before {
@@ -170,7 +179,7 @@ func historyView(w http.ResponseWriter, r *web.Request) {
 		return
 	}
 	var builder strings.Builder
-	fmt.Fprintf(&builder, `<p>%s</p>`, html.EscapeString(fmt.Sprint(object)))
+	fmt.Fprintf(&builder, `<p>%s</p>`, html.EscapeString(objectDisplay(admin, object, id)))
 	if len(entries) == 0 {
 		fmt.Fprintf(&builder, `<p class="muted">%s</p>`, html.EscapeString(siteText(r.Context(), "No history entries.")))
 	} else {

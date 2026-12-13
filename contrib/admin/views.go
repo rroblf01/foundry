@@ -736,7 +736,7 @@ func deleteView(w http.ResponseWriter, r *web.Request) {
 		return
 	}
 	var builder strings.Builder
-	fmt.Fprintf(&builder, `<p>Are you sure you want to delete <strong>%s</strong>?</p>`, html.EscapeString(fmt.Sprint(object)))
+	fmt.Fprintf(&builder, `<p>Are you sure you want to delete <strong>%s</strong>?</p>`, html.EscapeString(objectDisplay(admin, object, id)))
 	fmt.Fprintf(&builder, `<form method="post">%s<button class="button" type="submit">%s</button> <a class="button secondary" href="%s">%s</a></form>`,
 		csrfField(r), html.EscapeString(siteText(r.Context(), "Delete")), html.EscapeString(listPath(admin)), html.EscapeString(siteText(r.Context(), "Cancel")))
 	page(w, r, user, "Delete "+admin.VerboseName, builder.String())
