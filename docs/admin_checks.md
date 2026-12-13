@@ -233,3 +233,6 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E339` | warning | Admin … sets an empty aria-describedby in FieldOverrides …. |
 | `admin.E340` | warning | Admin … sets an empty aria-labelledby in FieldOverrides …. |
 | `admin.E341` | warning | Admin … sets aria-hidden to … in FieldOverrides …; use true or false. |
+| `admin.E342` | warning | Admin … sets invalid inputmode … in FieldOverrides …. |
+| `admin.E343` | warning | Admin … sets an empty autocomplete in FieldOverrides …. |
+| `admin.E344` | warning | Admin … sets invalid dir … in FieldOverrides …. |

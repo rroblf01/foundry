@@ -193,6 +193,29 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 								registered.Name, override.Attrs[attribute], key)})
 					}
 				}
+				if strings.EqualFold(attribute, "inputmode") {
+					switch strings.ToLower(strings.TrimSpace(override.Attrs[attribute])) {
+					case "none", "text", "decimal", "numeric", "tel", "search", "email", "url":
+					default:
+						out = append(out, checks.Check{ID: "admin.E342", Level: checks.Warning,
+							Message: fmt.Sprintf("Admin %s sets invalid inputmode %q in FieldOverrides %q.",
+								registered.Name, override.Attrs[attribute], key)})
+					}
+				}
+				if strings.EqualFold(attribute, "autocomplete") && strings.TrimSpace(override.Attrs[attribute]) == "" {
+					out = append(out, checks.Check{ID: "admin.E343", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s sets an empty autocomplete in FieldOverrides %q.",
+							registered.Name, key)})
+				}
+				if strings.EqualFold(attribute, "dir") {
+					switch strings.ToLower(strings.TrimSpace(override.Attrs[attribute])) {
+					case "ltr", "rtl", "auto":
+					default:
+						out = append(out, checks.Check{ID: "admin.E344", Level: checks.Warning,
+							Message: fmt.Sprintf("Admin %s sets invalid dir %q in FieldOverrides %q.",
+								registered.Name, override.Attrs[attribute], key)})
+					}
+				}
 				hasAttr := func(name string) bool {
 					for candidate := range override.Attrs {
 						if strings.EqualFold(candidate, name) {

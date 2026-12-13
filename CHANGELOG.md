@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.40 - 2026-12-13
+
+- Add admin checks `E342`-`E344` for invalid `inputmode`, empty `autocomplete`
+  and invalid `dir` values in `FieldOverrides`.
+
 ## 1.0.39 - 2026-12-13
 
 - Add admin checks `E339`-`E341` for empty `aria-describedby`/`aria-labelledby`
