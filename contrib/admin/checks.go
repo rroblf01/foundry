@@ -730,6 +730,21 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 				out = append(out, checks.Check{ID: "admin.E141", Level: checks.Error,
 					Message: fmt.Sprintf("Inline %s on %s has MinNum greater than MaxNum.", inline.Label, registered.Name)})
 			}
+			if inline.Style != "" && inline.Style != "tabular" && inline.Style != "stacked" {
+				out = append(out, checks.Check{ID: "admin.E246", Level: checks.Error,
+					Message: fmt.Sprintf("Inline %s on %s has invalid Style %q.",
+						inline.Label, registered.Name, inline.Style)})
+			}
+			if inline.ShowChangeLink && inline.schema.Table != "" && !adminTables[inline.schema.Table] {
+				out = append(out, checks.Check{ID: "admin.E247", Level: checks.Warning,
+					Message: fmt.Sprintf("Inline %s on %s links to a model without an admin.",
+						inline.Label, registered.Name)})
+			}
+			if inline.CanDelete && !inline.editable {
+				out = append(out, checks.Check{ID: "admin.E248", Level: checks.Warning,
+					Message: fmt.Sprintf("Inline %s on %s enables CanDelete but is not editable.",
+						inline.Label, registered.Name)})
+			}
 			if inline.Label == "" {
 				out = append(out, checks.Check{ID: "admin.E005", Level: checks.Warning,
 					Message: fmt.Sprintf("Inline on %s has no label.", registered.Name)})

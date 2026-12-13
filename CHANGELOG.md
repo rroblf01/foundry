@@ -135,6 +135,8 @@
 - Add admin checks `E240`-`E242` for empty, unknown and many-to-many
   `Ordering` entries, plus `E243`-`E245` for sortable callables and
   whitespace-only fieldset names/fields.
+- Add admin checks `E246`-`E248` for invalid inline styles, change links
+  without a target admin and delete checkboxes on read-only inlines.
 - Generalise PostGIS polygon union to non-rectilinear outlines with an
   arbitrary number of boundary crossings by stitching outside boundary arcs.
 - Support holes in the general union: untouched holes are preserved, covered

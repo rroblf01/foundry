@@ -473,3 +473,36 @@ func TestAdminSortableFieldsetChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminInlineOptionChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[checkRoot]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	inline := InlineFor[checkMid]("Root")
+	inline.Style = "grid"
+	inline.ShowChangeLink = true
+	inline.CanDelete = true
+	key := "admin/checkinlineoptions"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Mid"},
+			Inlines:     []Inline{inline},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E246", "admin.E247", "admin.E248"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}
