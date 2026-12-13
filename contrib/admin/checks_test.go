@@ -797,3 +797,37 @@ func TestAdminSearchLookupAndInlinePermissionChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminActionPermissionTargetChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkactionpermissiontarget"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Name"},
+			Actions: []Action{
+				{Name: "purge", Label: "Purge", Permission: "delete_othermodel",
+					Run: func(context.Context, []int64) error { return nil }},
+				{Name: "archive", Label: "Archive", Permission: "custom_adminitem",
+					Run: func(context.Context, []int64) error { return nil }},
+			},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E271", "admin.E272"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}

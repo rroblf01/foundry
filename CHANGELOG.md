@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1 - 2026-12-13
+
+- Add admin checks `E269`-`E272` for explicit lookup suffixes in
+  `SearchFields` and action/inline permissions that target another model or
+  use a non-standard prefix.
+
 ## 1.0.0 - 2026-12-13
 
 - Freeze the public API for the documented v1.0.0 scope.
@@ -177,6 +183,8 @@
   fields in `ListEditable` or `ListFilter`.
 - Add admin checks `E269`/`E270` for explicit lookup suffixes in
   `SearchFields` and inline permissions that target another model.
+- Add admin checks `E271`/`E272` for action permissions that target another
+  model or use a non-standard prefix.
 - Generate CLDR date, time, number, month and weekday data for every locale
   with date data (664 locale identifiers in total), preserving the curated
   Django-parity entries.

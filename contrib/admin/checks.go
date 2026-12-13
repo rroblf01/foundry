@@ -625,6 +625,17 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s action %q has invalid Permission %q.",
 						registered.Name, action.Name, action.Permission)})
 			}
+			if action.Permission != "" &&
+				!strings.HasSuffix(action.Permission, "_"+strings.ToLower(model.Name)) {
+				out = append(out, checks.Check{ID: "admin.E271", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s action %q has Permission %q for another model.",
+						registered.Name, action.Name, action.Permission)})
+			}
+			if action.Permission != "" && !validPermissionPrefix(action.Permission) {
+				out = append(out, checks.Check{ID: "admin.E272", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s action %q has non-standard Permission %q.",
+						registered.Name, action.Name, action.Permission)})
+			}
 			if action.LogMessage != "" && strings.TrimSpace(action.LogMessage) == "" {
 				out = append(out, checks.Check{ID: "admin.E203", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s action %q has a whitespace-only LogMessage.",
@@ -914,6 +925,15 @@ func validActionName(name string) bool {
 func containsString(values []string, want string) bool {
 	for _, value := range values {
 		if value == want {
+			return true
+		}
+	}
+	return false
+}
+
+func validPermissionPrefix(codename string) bool {
+	for _, prefix := range []string{"add_", "change_", "delete_", "view_"} {
+		if strings.HasPrefix(codename, prefix) {
 			return true
 		}
 	}

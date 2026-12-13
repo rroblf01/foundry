@@ -164,3 +164,5 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E268` | warning | Admin … filters file field … as text. |
 | `admin.E269` | warning | Admin … includes lookup … in SearchFields; use an operator prefix. |
 | `admin.E270` | warning | Inline … on … has Permission … for another model. |
+| `admin.E271` | warning | Admin … action … has Permission … for another model. |
+| `admin.E272` | warning | Admin … action … has non-standard Permission …. |
