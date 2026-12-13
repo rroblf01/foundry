@@ -15,23 +15,24 @@ import (
 
 // Format describes the localized formats of one locale.
 type Format struct {
-	Date           string
-	Time           string
-	DateTime       string
-	ShortDate      string
-	ShortDateTime  string
-	FirstDayOfWeek int
-	Decimal        string
-	Thousand       string
-	NumberGrouping int
-	Months         []string
-	MonthsShort    []string
-	Weekdays       []string
-	WeekdaysShort  []string
-	AM             string
-	PM             string
-	Midnight       string
-	Noon           string
+	Date                    string
+	Time                    string
+	DateTime                string
+	ShortDate               string
+	ShortDateTime           string
+	FirstDayOfWeek          int
+	Decimal                 string
+	Thousand                string
+	NumberGrouping          int
+	NumberGroupingSecondary int
+	Months                  []string
+	MonthsShort             []string
+	Weekdays                []string
+	WeekdaysShort           []string
+	AM                      string
+	PM                      string
+	Midnight                string
+	Noon                    string
 }
 
 var locales = map[string]Format{
@@ -180,10 +181,16 @@ func NumberFormat(value float64, decimalPlaces int, useGrouping bool, locale str
 		integer, fraction = text[:index], text[index+1:]
 	}
 	if useGrouping && format.NumberGrouping > 0 && len(integer) > format.NumberGrouping {
-		var groups []string
-		for len(integer) > format.NumberGrouping {
-			groups = append([]string{integer[len(integer)-format.NumberGrouping:]}, groups...)
-			integer = integer[:len(integer)-format.NumberGrouping]
+		primary := format.NumberGrouping
+		secondary := format.NumberGroupingSecondary
+		if secondary <= 0 {
+			secondary = primary
+		}
+		groups := []string{integer[len(integer)-primary:]}
+		integer = integer[:len(integer)-primary]
+		for len(integer) > secondary {
+			groups = append([]string{integer[len(integer)-secondary:]}, groups...)
+			integer = integer[:len(integer)-secondary]
 		}
 		groups = append([]string{integer}, groups...)
 		integer = strings.Join(groups, format.Thousand)

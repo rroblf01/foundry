@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.33 - 2026-12-13
+
+- Add admin checks `E327`/`E328` for exact-text searches on boolean and
+  file/image fields.
+- Add Indian-style secondary number grouping (3,2) to curated and generated
+  locales.
+
 ## 1.0.32 - 2026-12-13
 
 - Add admin checks `E325`/`E326` for sorting duration/time and file/image

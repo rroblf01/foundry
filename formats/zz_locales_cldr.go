@@ -6,7 +6,7 @@ func init() {
 	locales["ady"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"щылэмазэм", "мэзаем", "гъэтхапэм", "мэлылъфэгъум", "жъоныгъуакӏэм", "мэкъуогъум", "бэдзэогъум", "шышъхьэӏум", "ӏоныгъум", "чъэпыогъум", "шэкӏогъум", "тыгъэгъазэм"},
 		MonthsShort:   []string{"щылэмазэм", "мэзаем", "гъэтхапэм", "мэлылъфэгъум", "жъоныгъуакӏэм", "мэкъуогъум", "бэдзэогъум", "шышъхьэӏум", "ӏоныгъум", "чъэпыогъум", "шэкӏогъум", "тыгъэгъазэм"},
 		Weekdays:      []string{"тхьаумаф", "блыпэ", "гъубдж", "бэрэскэжъый", "мэфэкъу", "бэрэскэшху", "шэмбэт"},
@@ -16,7 +16,7 @@ func init() {
 	locales["ady-jo"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 6,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"щылэмазэм", "мэзаем", "гъэтхапэм", "мэлылъфэгъум", "жъоныгъуакӏэм", "мэкъуогъум", "бэдзэогъум", "шышъхьэӏум", "ӏоныгъум", "чъэпыогъум", "шэкӏогъум", "тыгъэгъазэм"},
 		MonthsShort:   []string{"щылэмазэм", "мэзаем", "гъэтхапэм", "мэлылъфэгъум", "жъоныгъуакӏэм", "мэкъуогъум", "бэдзэогъум", "шышъхьэӏум", "ӏоныгъум", "чъэпыогъум", "шэкӏогъум", "тыгъэгъазэм"},
 		Weekdays:      []string{"тхьаумаф", "блыпэ", "гъубдж", "бэрэскэжъый", "мэфэкъу", "бэрэскэшху", "шэмбэт"},
@@ -26,7 +26,7 @@ func init() {
 	locales["ady-tr"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"щылэмазэм", "мэзаем", "гъэтхапэм", "мэлылъфэгъум", "жъоныгъуакӏэм", "мэкъуогъум", "бэдзэогъум", "шышъхьэӏум", "ӏоныгъум", "чъэпыогъум", "шэкӏогъум", "тыгъэгъазэм"},
 		MonthsShort:   []string{"щылэмазэм", "мэзаем", "гъэтхапэм", "мэлылъфэгъум", "жъоныгъуакӏэм", "мэкъуогъум", "бэдзэогъум", "шышъхьэӏум", "ӏоныгъум", "чъэпыогъум", "шэкӏогъум", "тыгъэгъазэм"},
 		Weekdays:      []string{"тхьаумаф", "блыпэ", "гъубдж", "бэрэскэжъый", "мэфэкъу", "бэрэскэшху", "мэфэзакъу"},
@@ -36,7 +36,7 @@ func init() {
 	locales["af-na"] = Format{
 		Date: "d\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "d\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januarie", "Februarie", "Maart", "April", "Mei", "Junie", "Julie", "Augustus", "September", "Oktober", "November", "Desember"},
 		MonthsShort:   []string{"Jan.", "Feb.", "Mrt.", "Apr.", "Mei", "Jun.", "Jul.", "Aug.", "Sep.", "Okt.", "Nov.", "Des."},
 		Weekdays:      []string{"Sondag", "Maandag", "Dinsdag", "Woensdag", "Donderdag", "Vrydag", "Saterdag"},
@@ -46,7 +46,7 @@ func init() {
 	locales["agq"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ndzɔ̀ŋɔ̀nùm", "ndzɔ̀ŋɔ̀kƗ̀zùʔ", "ndzɔ̀ŋɔ̀tƗ̀dʉ̀ghà", "ndzɔ̀ŋɔ̀tǎafʉ̄ghā", "ndzɔ̀ŋèsèe", "ndzɔ̀ŋɔ̀nzùghò", "ndzɔ̀ŋɔ̀dùmlo", "ndzɔ̀ŋɔ̀kwîfɔ̀e", "ndzɔ̀ŋɔ̀tƗ̀fʉ̀ghàdzughù", "ndzɔ̀ŋɔ̀ghǔuwelɔ̀m", "ndzɔ̀ŋɔ̀chwaʔàkaa wo", "ndzɔ̀ŋèfwòo"},
 		MonthsShort:   []string{"nùm", "kɨz", "tɨd", "taa", "see", "nzu", "dum", "fɔe", "dzu", "lɔm", "kaa", "fwo"},
 		Weekdays:      []string{"tsuʔntsɨ", "tsuʔukpà", "tsuʔughɔe", "tsuʔutɔ̀mlò", "tsuʔumè", "tsuʔughɨ̂m", "tsuʔndzɨkɔʔɔ"},
@@ -56,7 +56,7 @@ func init() {
 	locales["ar-ae"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		MonthsShort:   []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -66,7 +66,7 @@ func init() {
 	locales["ar-bh"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 6,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		MonthsShort:   []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -76,7 +76,7 @@ func init() {
 	locales["ar-dj"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 6,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		MonthsShort:   []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -86,7 +86,7 @@ func init() {
 	locales["ar-dz"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 6,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"جانفي", "فيفري", "مارس", "أفريل", "ماي", "جوان", "جويلية", "أوت", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		MonthsShort:   []string{"جانفي", "فيفري", "مارس", "أفريل", "ماي", "جوان", "جويلية", "أوت", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -96,7 +96,7 @@ func init() {
 	locales["ar-eg"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 6,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		MonthsShort:   []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -106,7 +106,7 @@ func init() {
 	locales["ar-eh"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		MonthsShort:   []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -116,7 +116,7 @@ func init() {
 	locales["ar-er"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		MonthsShort:   []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -126,7 +126,7 @@ func init() {
 	locales["ar-il"] = Format{
 		Date: "j\\ F\\ Y", Time: "G\\:i", DateTime: "j\\ F\\ Y\\،\\ G\\:i",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ G\\:i", FirstDayOfWeek: 0,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		MonthsShort:   []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -136,7 +136,7 @@ func init() {
 	locales["ar-iq"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 6,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"},
 		MonthsShort:   []string{"كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -146,7 +146,7 @@ func init() {
 	locales["ar-jo"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 6,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"},
 		MonthsShort:   []string{"كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -156,7 +156,7 @@ func init() {
 	locales["ar-km"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\،\\ H\\:i",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		MonthsShort:   []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -166,7 +166,7 @@ func init() {
 	locales["ar-kw"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 6,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		MonthsShort:   []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -176,7 +176,7 @@ func init() {
 	locales["ar-lb"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"},
 		MonthsShort:   []string{"كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -186,7 +186,7 @@ func init() {
 	locales["ar-ly"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 6,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		MonthsShort:   []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -196,7 +196,7 @@ func init() {
 	locales["ar-ma"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\،\\ H\\:i",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"يناير", "فبراير", "مارس", "أبريل", "ماي", "يونيو", "يوليوز", "غشت", "شتنبر", "أكتوبر", "نونبر", "دجنبر"},
 		MonthsShort:   []string{"يناير", "فبراير", "مارس", "أبريل", "ماي", "يونيو", "يوليوز", "غشت", "شتنبر", "أكتوبر", "نونبر", "دجنبر"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -206,7 +206,7 @@ func init() {
 	locales["ar-mr"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"يناير", "فبراير", "مارس", "إبريل", "مايو", "يونيو", "يوليو", "أغشت", "شتمبر", "أكتوبر", "نوفمبر", "دجمبر"},
 		MonthsShort:   []string{"يناير", "فبراير", "مارس", "إبريل", "مايو", "يونيو", "يوليو", "أغشت", "شتمبر", "أكتوبر", "نوفمبر", "دجمبر"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -216,7 +216,7 @@ func init() {
 	locales["ar-om"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 6,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		MonthsShort:   []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -226,7 +226,7 @@ func init() {
 	locales["ar-ps"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"},
 		MonthsShort:   []string{"كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -236,7 +236,7 @@ func init() {
 	locales["ar-qa"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 6,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		MonthsShort:   []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -246,7 +246,7 @@ func init() {
 	locales["ar-sa"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		MonthsShort:   []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -256,7 +256,7 @@ func init() {
 	locales["ar-sd"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 6,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		MonthsShort:   []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -266,7 +266,7 @@ func init() {
 	locales["ar-so"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		MonthsShort:   []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -276,7 +276,7 @@ func init() {
 	locales["ar-ss"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		MonthsShort:   []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -286,7 +286,7 @@ func init() {
 	locales["ar-sy"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 6,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"},
 		MonthsShort:   []string{"كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -296,7 +296,7 @@ func init() {
 	locales["ar-td"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		MonthsShort:   []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -306,7 +306,7 @@ func init() {
 	locales["ar-tn"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"جانفي", "فيفري", "مارس", "أفريل", "ماي", "جوان", "جويلية", "أوت", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		MonthsShort:   []string{"جانفي", "فيفري", "مارس", "أفريل", "ماي", "جوان", "جويلية", "أوت", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -316,7 +316,7 @@ func init() {
 	locales["ar-ye"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\‏\\/n\\‏\\/Y", ShortDateTime: "j\\‏\\/n\\‏\\/Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		MonthsShort:   []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"},
 		Weekdays:      []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"},
@@ -326,7 +326,7 @@ func init() {
 	locales["asa"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januari", "Februari", "Machi", "Aprili", "Mei", "Juni", "Julai", "Agosti", "Septemba", "Oktoba", "Novemba", "Desemba"},
 		MonthsShort:   []string{"Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ago", "Sep", "Okt", "Nov", "Dec"},
 		Weekdays:      []string{"Jumapili", "Jumatatu", "Jumanne", "Jumatano", "Alhamisi", "Ijumaa", "Jumamosi"},
@@ -336,7 +336,7 @@ func init() {
 	locales["ast"] = Format{
 		Date: "j\\ F\\ \\d\\e\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ \\d\\e\\ Y\\,\\ H\\:i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"de xineru", "de febreru", "de marzu", "d’abril", "de mayu", "de xunu", "de xunetu", "d’agostu", "de setiembre", "d’ochobre", "de payares", "d’avientu"},
 		MonthsShort:   []string{"xin", "feb", "mar", "abr", "may", "xun", "xnt", "ago", "set", "och", "pay", "avi"},
 		Weekdays:      []string{"domingu", "llunes", "martes", "miércoles", "xueves", "vienres", "sábadu"},
@@ -346,7 +346,7 @@ func init() {
 	locales["az-cyrl"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\.m\\.y", ShortDateTime: "d\\.m\\.y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"јанвар", "феврал", "март", "апрел", "май", "ијун", "ијул", "август", "сентјабр", "октјабр", "нојабр", "декабр"},
 		MonthsShort:   []string{"јан", "фев", "мар", "апр", "май", "ијн", "ијл", "авг", "сен", "окт", "ној", "дек"},
 		Weekdays:      []string{"базар", "базар ертәси", "чәршәнбә ахшамы", "чәршәнбә", "ҹүмә ахшамы", "ҹүмә", "шәнбә"},
@@ -356,7 +356,7 @@ func init() {
 	locales["az-latn"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\.m\\.y", ShortDateTime: "d\\.m\\.y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avqust", "sentyabr", "oktyabr", "noyabr", "dekabr"},
 		MonthsShort:   []string{"yan", "fev", "mar", "apr", "may", "iyn", "iyl", "avq", "sen", "okt", "noy", "dek"},
 		Weekdays:      []string{"Bazar", "Bazar ertəsi", "Çərşənbə axşamı", "Çərşənbə", "Cümə axşamı", "Cümə", "Şənbə"},
@@ -366,7 +366,7 @@ func init() {
 	locales["ba"] = Format{
 		Date: "j\\ F\\,\\ Y\\ \\й\\.", Time: "H\\:i", DateTime: "j\\ F\\,\\ Y\\ \\й\\.\\,\\ H\\:i",
 		ShortDate: "d\\.m\\.Y", ShortDateTime: "d\\.m\\.Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ғинуар", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"},
 		MonthsShort:   []string{"ғин.", "фев.", "мар.", "апр.", "май", "июн.", "июл.", "авг.", "сент.", "окт.", "нояб.", "дек."},
 		Weekdays:      []string{"йәкшәмбе", "дүшәмбе", "шишәмбе", "шаршамбы", "кесаҙна", "йома", "шәмбе"},
@@ -376,7 +376,7 @@ func init() {
 	locales["bal-latn"] = Format{
 		Date: "j\\ F\\,\\ Y", Time: "h\\:i\\ a", DateTime: "j\\ F\\,\\ Y\\ h\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\ h\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Janwari", "Parwari", "Márch", "Aprél", "Mai", "Jun", "Jólái", "Agast", "Satambar", "Aktubar", "Nawambar", "Dasambar"},
 		MonthsShort:   []string{"Jan", "Par", "Már", "Apr", "Mai", "Jun", "Jól", "Aga", "Sat", "Akt", "Naw", "Das"},
 		Weekdays:      []string{"Yakshambeh", "Doshambeh", "Sayshambeh", "Chárshambeh", "Panchshambeh", "Jomah", "Shambeh"},
@@ -386,7 +386,7 @@ func init() {
 	locales["bas"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Kɔndɔŋ", "Màcɛ̂l", "Màtùmb", "Màtop", "M̀puyɛ", "Hìlòndɛ̀", "Njèbà", "Hìkaŋ", "Dìpɔ̀s", "Bìòôm", "Màyɛsèp", "Lìbuy li ńyèe"},
 		MonthsShort:   []string{"kɔn", "mac", "mat", "mto", "mpu", "hil", "nje", "hik", "dip", "bio", "may", "liɓ"},
 		Weekdays:      []string{"ŋgwà nɔ̂y", "ŋgwà njaŋgumba", "ŋgwà ûm", "ŋgwà ŋgê", "ŋgwà mbɔk", "ŋgwà kɔɔ", "ŋgwà jôn"},
@@ -396,7 +396,7 @@ func init() {
 	locales["be-tarask"] = Format{
 		Date: "j\\ F\\ Y\\ \\г\\.", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ \\г\\.\\,\\ H\\:i",
 		ShortDate: "j\\.m\\.y", ShortDateTime: "j\\.m\\.y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"студзеня", "лютага", "сакавіка", "красавіка", "мая", "чэрвеня", "ліпеня", "жніўня", "верасня", "кастрычніка", "лістапада", "снежня"},
 		MonthsShort:   []string{"сту", "лют", "сак", "кра", "мая", "чэр", "ліп", "жні", "вер", "кас", "ліс", "сне"},
 		Weekdays:      []string{"нядзеля", "панядзелак", "аўторак", "серада", "чацвер", "пятніца", "субота"},
@@ -406,7 +406,7 @@ func init() {
 	locales["bem"] = Format{
 		Date: "j\\ F\\ Y", Time: "G\\:i", DateTime: "j\\ F\\ Y\\ G\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ G\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januari", "Februari", "Machi", "Epreo", "Mei", "Juni", "Julai", "Ogasti", "Septemba", "Oktoba", "Novemba", "Disemba"},
 		MonthsShort:   []string{"Jan", "Feb", "Mac", "Epr", "Mei", "Jun", "Jul", "Oga", "Sep", "Okt", "Nov", "Dis"},
 		Weekdays:      []string{"Pa Mulungu", "Palichimo", "Palichibuli", "Palichitatu", "Palichine", "Palichisano", "Pachibelushi"},
@@ -416,7 +416,7 @@ func init() {
 	locales["bez"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"pa mwedzi gwa hutala", "pa mwedzi gwa wuvili", "pa mwedzi gwa wudatu", "pa mwedzi gwa wutai", "pa mwedzi gwa wuhanu", "pa mwedzi gwa sita", "pa mwedzi gwa saba", "pa mwedzi gwa nane", "pa mwedzi gwa tisa", "pa mwedzi gwa kumi", "pa mwedzi gwa kumi na moja", "pa mwedzi gwa kumi na mbili"},
 		MonthsShort:   []string{"Hut", "Vil", "Dat", "Tai", "Han", "Sit", "Sab", "Nan", "Tis", "Kum", "Kmj", "Kmb"},
 		Weekdays:      []string{"pa mulungu", "pa shahuviluha", "pa hivili", "pa hidatu", "pa hitayi", "pa hihanu", "pa shahulembela"},
@@ -426,7 +426,7 @@ func init() {
 	locales["bgc"] = Format{
 		Date: "Y\\ F\\ j", Time: "g\\:i\\ a", DateTime: "Y\\ F\\ j\\ g\\:i\\ a",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"जनवरी", "फरवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितम्बर", "अक्टूबर", "नवम्बर", "दिसंबर"},
 		MonthsShort:   []string{"जनवरी", "फरवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितम्बर", "अक्टूबर", "नवम्बर", "दिसंबर"},
 		Weekdays:      []string{"ऐतवार", "सोमवार", "मंगलवार", "बुधवार", "बृहस्पतवार", "शुक्रवार", "शनिवार"},
@@ -436,7 +436,7 @@ func init() {
 	locales["bho"] = Format{
 		Date: "Y\\ F\\ j", Time: "g\\:i\\ a", DateTime: "Y\\ F\\ j\\ g\\:i\\ a",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"जनवरी", "फरवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितम्बर", "अक्टूबर", "नवंबर", "दिसंबर"},
 		MonthsShort:   []string{"जनवरी", "फरवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितम्बर", "अक्टूबर", "नवंबर", "दिसंबर"},
 		Weekdays:      []string{"रबीबार", "सोमबार", "मंगलबार", "बुधबार", "बृहस्पतिबार", "शुक्रबार", "सनीचर"},
@@ -446,7 +446,7 @@ func init() {
 	locales["blo"] = Format{
 		Date: "F\\ j\\/Y", Time: "H\\:i", DateTime: "F\\ j\\/Y\\,\\ H\\:i",
 		ShortDate: "n\\/j\\/Y", ShortDateTime: "n\\/j\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ɩjikawǝrka kaŋɔrɔ", "ɩjikpaka kaŋɔrɔ", "arɛ́cika kaŋɔrɔ", "njɩbɔ nɖʊka kaŋɔrɔ", "acafʊnɖuka kaŋɔrɔ", "anɔɔɖuka kaŋɔrɔ", "alàlaka kaŋɔrɔ", "ɩjikǝuka kaŋɔrɔ", "abofʊmka kaŋɔrɔ", "ɩjicimka kaŋɔrɔ", "acapomka kaŋɔrɔ", "anɔɔbʊnka kaŋɔrɔ"},
 		MonthsShort:   []string{"kaw", "kpa", "ci", "ɖʊ", "ɖu5", "ɖu6", "la", "kǝu", "fʊm", "cim", "pom", "bʊn"},
 		Weekdays:      []string{"alahaɖɩ", "aɖɩtɛnɛɛ", "atalaata", "alaarba", "alaamɩshɩ", "arɩsǝma", "asiibi"},
@@ -456,7 +456,7 @@ func init() {
 	locales["bm"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"zanwuye", "feburuye", "marisi", "awirili", "mɛ", "zuwɛn", "zuluye", "uti", "sɛtanburu", "ɔkutɔburu", "nowanburu", "desanburu"},
 		MonthsShort:   []string{"zan", "feb", "mar", "awi", "mɛ", "zuw", "zul", "uti", "sɛt", "ɔku", "now", "des"},
 		Weekdays:      []string{"kari", "ntɛnɛ", "tarata", "araba", "alamisa", "juma", "sibiri"},
@@ -466,7 +466,7 @@ func init() {
 	locales["bn-in"] = Format{
 		Date: "j\\ F\\,\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\,\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 2,
 		Months:        []string{"জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"},
 		MonthsShort:   []string{"জানু", "ফেব", "মার্চ", "এপ্রি", "মে", "জুন", "জুল", "আগ", "সেপ্টেঃ", "অক্টোঃ", "নভেঃ", "ডিসেঃ"},
 		Weekdays:      []string{"রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"},
@@ -476,7 +476,7 @@ func init() {
 	locales["bo"] = Format{
 		Date: "\\ས\\ྤ\\ྱ\\ི\\་\\ལ\\ོ\\་Y\\ F\\འ\\ི\\་\\ཚ\\ེ\\ས\\་j", Time: "H\\:i", DateTime: "\\ས\\ྤ\\ྱ\\ི\\་\\ལ\\ོ\\་Y\\ F\\འ\\ི\\་\\ཚ\\ེ\\ས\\་j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ཟླ་བ་དང་པོ", "ཟླ་བ་གཉིས་པ", "ཟླ་བ་གསུམ་པ", "ཟླ་བ་བཞི་པ", "ཟླ་བ་ལྔ་པ", "ཟླ་བ་དྲུག་པ", "ཟླ་བ་བདུན་པ", "ཟླ་བ་བརྒྱད་པ", "ཟླ་བ་དགུ་པ", "ཟླ་བ་བཅུ་པ", "ཟླ་བ་བཅུ་གཅིག་པ", "ཟླ་བ་བཅུ་གཉིས་པ"},
 		MonthsShort:   []string{"ཟླ་༡", "ཟླ་༢", "ཟླ་༣", "ཟླ་༤", "ཟླ་༥", "ཟླ་༦", "ཟླ་༧", "ཟླ་༨", "ཟླ་༩", "ཟླ་༡༠", "ཟླ་༡༡", "ཟླ་༡༢"},
 		Weekdays:      []string{"གཟའ་ཉི་མ་", "གཟའ་ཟླ་བ་", "གཟའ་མིག་དམར་", "གཟའ་ལྷག་པ་", "གཟའ་ཕུར་བུ་", "གཟའ་པ་སངས་", "གཟའ་སྤེན་པ་"},
@@ -486,7 +486,7 @@ func init() {
 	locales["bo-in"] = Format{
 		Date: "\\ས\\ྤ\\ྱ\\ི\\་\\ལ\\ོ\\་Y\\ F\\འ\\ི\\་\\ཚ\\ེ\\ས\\་j", Time: "g\\:i\\ a", DateTime: "\\ས\\ྤ\\ྱ\\ི\\་\\ལ\\ོ\\་Y\\ F\\འ\\ི\\་\\ཚ\\ེ\\ས\\་j\\ g\\:i\\ a",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ཟླ་བ་དང་པོ", "ཟླ་བ་གཉིས་པ", "ཟླ་བ་གསུམ་པ", "ཟླ་བ་བཞི་པ", "ཟླ་བ་ལྔ་པ", "ཟླ་བ་དྲུག་པ", "ཟླ་བ་བདུན་པ", "ཟླ་བ་བརྒྱད་པ", "ཟླ་བ་དགུ་པ", "ཟླ་བ་བཅུ་པ", "ཟླ་བ་བཅུ་གཅིག་པ", "ཟླ་བ་བཅུ་གཉིས་པ"},
 		MonthsShort:   []string{"ཟླ་༡", "ཟླ་༢", "ཟླ་༣", "ཟླ་༤", "ཟླ་༥", "ཟླ་༦", "ཟླ་༧", "ཟླ་༨", "ཟླ་༩", "ཟླ་༡༠", "ཟླ་༡༡", "ཟླ་༡༢"},
 		Weekdays:      []string{"གཟའ་ཉི་མ་", "གཟའ་ཟླ་བ་", "གཟའ་མིག་དམར་", "གཟའ་ལྷག་པ་", "གཟའ་ཕུར་བུ་", "གཟའ་པ་སངས་", "གཟའ་སྤེན་པ་"},
@@ -496,7 +496,7 @@ func init() {
 	locales["brx"] = Format{
 		Date: "j\\ F\\,\\ Y", Time: "a\\ \\न\\ि\\ g\\:i", DateTime: "j\\ F\\,\\ Y\\,\\ a\\ \\न\\ि\\ g\\:i",
 		ShortDate: "d\\-m\\-Y", ShortDateTime: "d\\-m\\-Y\\,\\ a\\ \\न\\ि\\ g\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 2,
 		Months:        []string{"जानुवारी", "फेब्रूवारी", "मार्च", "एप्रिल", "मे", "जुन", "जुलाई", "आगष्ट", "सेप्थेम्बर", "अक्ट’बर", "नवेम्बर", "डिसेम्बर"},
 		MonthsShort:   []string{"जान", "फेब", "मार्च", "एप्रि", "मे", "जुन", "जुल", "आग", "सेप", "अक्ट’", "नवे", "डिसे"},
 		Weekdays:      []string{"रबिबार", "समबार", "मंगलबार", "बुधबार", "बिस्थिबार", "सुखुरबार", "सनिबार"},
@@ -506,7 +506,7 @@ func init() {
 	locales["bs-cyrl"] = Format{
 		Date: "d\\.\\ F\\ Y\\.", Time: "H\\:i", DateTime: "d\\.\\ F\\ Y\\.\\ H\\:i",
 		ShortDate: "j\\.n\\.y\\.", ShortDateTime: "j\\.n\\.y\\.\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"јануар", "фебруар", "март", "април", "мај", "јуни", "јули", "аугуст", "септембар", "октобар", "новембар", "децембар"},
 		MonthsShort:   []string{"јан", "феб", "мар", "апр", "мај", "јун", "јул", "ауг", "сеп", "окт", "нов", "дец"},
 		Weekdays:      []string{"недјеља", "понедјељак", "уторак", "сриједа", "четвртак", "петак", "субота"},
@@ -516,7 +516,7 @@ func init() {
 	locales["bs-latn"] = Format{
 		Date: "j\\.\\ F\\ Y\\.", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\.\\,\\ H\\:i",
 		ShortDate: "j\\.\\ n\\.\\ Y\\.", ShortDateTime: "j\\.\\ n\\.\\ Y\\.\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"januar", "februar", "mart", "april", "maj", "juni", "juli", "august", "septembar", "oktobar", "novembar", "decembar"},
 		MonthsShort:   []string{"jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"},
 		Weekdays:      []string{"nedjelja", "ponedjeljak", "utorak", "srijeda", "četvrtak", "petak", "subota"},
@@ -526,7 +526,7 @@ func init() {
 	locales["bua"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"нэгэдүгээр һара", "хоёрдугаар һара", "гурбадугаар һара", "дүрбэдүгээр һара", "табадугаар һара", "зургадугаар һара", "долодугаар һара", "наймадугаар һара", "юһэдүгээр һара", "арбадугаар һара", "арбан нэгэдүгээр һара", "арбан хоёрдугаар һара"},
 		MonthsShort:   []string{"нэгэдүгээр һара", "хоёрдугаар һара", "гурбадугаар һара", "дүрбэдүгээр һара", "табадугаар һара", "зургадугаар һара", "долодугаар һара", "наймадугаар һара", "юһэдүгээр һара", "арбадугаар һара", "арбан нэгэдүгээр һара", "арбан хоёрдугаар һара"},
 		Weekdays:      []string{"нима", "дабаа", "мигмар", "һарба", "пүрбэ", "баасан", "бимба"},
@@ -536,7 +536,7 @@ func init() {
 	locales["ca-ad"] = Format{
 		Date: "j\\ F\\ \\d\\e\\l\\ Y", Time: "G\\:i", DateTime: "j\\ F\\ \\d\\e\\l\\ Y\\,\\ G\\:i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\ G\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"de gener", "de febrer", "de març", "d’abril", "de maig", "de juny", "de juliol", "d’agost", "de setembre", "d’octubre", "de novembre", "de desembre"},
 		MonthsShort:   []string{"de gen.", "de febr.", "de març", "d’abr.", "de maig", "de juny", "de jul.", "d’ag.", "de set.", "d’oct.", "de nov.", "de des."},
 		Weekdays:      []string{"diumenge", "dilluns", "dimarts", "dimecres", "dijous", "divendres", "dissabte"},
@@ -546,7 +546,7 @@ func init() {
 	locales["ca-es-valencia"] = Format{
 		Date: "j\\ F\\ \\d\\e\\l\\ Y", Time: "G\\:i", DateTime: "j\\ F\\ \\d\\e\\l\\ Y\\,\\ G\\:i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\ G\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"de gener", "de febrer", "de març", "d’abril", "de maig", "de juny", "de juliol", "d’agost", "de setembre", "d’octubre", "de novembre", "de desembre"},
 		MonthsShort:   []string{"de gen.", "de febr.", "de març", "d’abr.", "de maig", "de juny", "de jul.", "d’ag.", "de set.", "d’oct.", "de nov.", "de des."},
 		Weekdays:      []string{"diumenge", "dilluns", "dimarts", "dimecres", "dijous", "divendres", "dissabte"},
@@ -556,7 +556,7 @@ func init() {
 	locales["ca-fr"] = Format{
 		Date: "j\\ F\\ \\d\\e\\l\\ Y", Time: "G\\:i", DateTime: "j\\ F\\ \\d\\e\\l\\ Y\\,\\ G\\:i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\ G\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"de gener", "de febrer", "de març", "d’abril", "de maig", "de juny", "de juliol", "d’agost", "de setembre", "d’octubre", "de novembre", "de desembre"},
 		MonthsShort:   []string{"de gen.", "de febr.", "de març", "d’abr.", "de maig", "de juny", "de jul.", "d’ag.", "de set.", "d’oct.", "de nov.", "de des."},
 		Weekdays:      []string{"diumenge", "dilluns", "dimarts", "dimecres", "dijous", "divendres", "dissabte"},
@@ -566,7 +566,7 @@ func init() {
 	locales["ca-it"] = Format{
 		Date: "j\\ F\\ \\d\\e\\l\\ Y", Time: "G\\:i", DateTime: "j\\ F\\ \\d\\e\\l\\ Y\\,\\ G\\:i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\ G\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"de gener", "de febrer", "de març", "d’abril", "de maig", "de juny", "de juliol", "d’agost", "de setembre", "d’octubre", "de novembre", "de desembre"},
 		MonthsShort:   []string{"de gen.", "de febr.", "de març", "d’abr.", "de maig", "de juny", "de jul.", "d’ag.", "de set.", "d’oct.", "de nov.", "de des."},
 		Weekdays:      []string{"diumenge", "dilluns", "dimarts", "dimecres", "dijous", "divendres", "dissabte"},
@@ -576,7 +576,7 @@ func init() {
 	locales["ccp"] = Format{
 		Date: "j\\ F\\,\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\,\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 2,
 		Months:        []string{"𑄎𑄚𑄪𑄠𑄢𑄨", "𑄜𑄬𑄛𑄴𑄝𑄳𑄢𑄪𑄠𑄢𑄨", "𑄟𑄢𑄴𑄌𑄧", "𑄃𑄬𑄛𑄳𑄢𑄨𑄣𑄴", "𑄟𑄬", "𑄎𑄪𑄚𑄴", "𑄎𑄪𑄣𑄭", "𑄃𑄉𑄧𑄌𑄴𑄑𑄴", "𑄥𑄬𑄛𑄴𑄑𑄬𑄟𑄴𑄝𑄧𑄢𑄴", "𑄃𑄧𑄇𑄴𑄑𑄬𑄝𑄧𑄢𑄴", "𑄚𑄧𑄞𑄬𑄟𑄴𑄝𑄧𑄢𑄴", "𑄓𑄨𑄥𑄬𑄟𑄴𑄝𑄧𑄢𑄴"},
 		MonthsShort:   []string{"𑄎𑄚𑄪", "𑄜𑄬𑄛𑄴", "𑄟𑄢𑄴𑄌𑄧", "𑄃𑄬𑄛𑄳𑄢𑄨𑄣𑄴", "𑄟𑄬", "𑄎𑄪𑄚𑄴", "𑄎𑄪𑄣𑄭", "𑄃𑄉𑄧𑄌𑄴𑄑𑄴", "𑄥𑄬𑄛𑄴𑄑𑄬𑄟𑄴𑄝𑄧𑄢𑄴", "𑄃𑄧𑄇𑄴𑄑𑄮𑄝𑄧𑄢𑄴", "𑄚𑄧𑄞𑄬𑄟𑄴𑄝𑄧𑄢𑄴", "𑄓𑄨𑄥𑄬𑄟𑄴𑄝𑄢𑄴"},
 		Weekdays:      []string{"𑄢𑄧𑄝𑄨𑄝𑄢𑄴", "𑄥𑄧𑄟𑄴𑄝𑄢𑄴", "𑄟𑄧𑄁𑄉𑄧𑄣𑄴𑄝𑄢𑄴", "𑄝𑄪𑄖𑄴𑄝𑄢𑄴", "𑄝𑄳𑄢𑄨𑄥𑄪𑄛𑄴𑄝𑄢𑄴", "𑄥𑄪𑄇𑄴𑄇𑄮𑄢𑄴𑄝𑄢𑄴", "𑄥𑄧𑄚𑄨𑄝𑄢𑄴"},
@@ -586,7 +586,7 @@ func init() {
 	locales["ccp-in"] = Format{
 		Date: "j\\ F\\,\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\,\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 2,
 		Months:        []string{"𑄎𑄚𑄪𑄠𑄢𑄨", "𑄜𑄬𑄛𑄴𑄝𑄳𑄢𑄪𑄠𑄢𑄨", "𑄟𑄢𑄴𑄌𑄧", "𑄃𑄬𑄛𑄳𑄢𑄨𑄣𑄴", "𑄟𑄬", "𑄎𑄪𑄚𑄴", "𑄎𑄪𑄣𑄭", "𑄃𑄉𑄧𑄌𑄴𑄑𑄴", "𑄥𑄬𑄛𑄴𑄑𑄬𑄟𑄴𑄝𑄧𑄢𑄴", "𑄃𑄧𑄇𑄴𑄑𑄬𑄝𑄧𑄢𑄴", "𑄚𑄧𑄞𑄬𑄟𑄴𑄝𑄧𑄢𑄴", "𑄓𑄨𑄥𑄬𑄟𑄴𑄝𑄧𑄢𑄴"},
 		MonthsShort:   []string{"𑄎𑄚𑄪", "𑄜𑄬𑄛𑄴", "𑄟𑄢𑄴𑄌𑄧", "𑄃𑄬𑄛𑄳𑄢𑄨𑄣𑄴", "𑄟𑄬", "𑄎𑄪𑄚𑄴", "𑄎𑄪𑄣𑄭", "𑄃𑄉𑄧𑄌𑄴𑄑𑄴", "𑄥𑄬𑄛𑄴𑄑𑄬𑄟𑄴𑄝𑄧𑄢𑄴", "𑄃𑄧𑄇𑄴𑄑𑄮𑄝𑄧𑄢𑄴", "𑄚𑄧𑄞𑄬𑄟𑄴𑄝𑄧𑄢𑄴", "𑄓𑄨𑄥𑄬𑄟𑄴𑄝𑄢𑄴"},
 		Weekdays:      []string{"𑄢𑄧𑄝𑄨𑄝𑄢𑄴", "𑄥𑄧𑄟𑄴𑄝𑄢𑄴", "𑄟𑄧𑄁𑄉𑄧𑄣𑄴𑄝𑄢𑄴", "𑄝𑄪𑄖𑄴𑄝𑄢𑄴", "𑄝𑄳𑄢𑄨𑄥𑄪𑄛𑄴𑄝𑄢𑄴", "𑄥𑄪𑄇𑄴𑄇𑄮𑄢𑄴𑄝𑄢𑄴", "𑄥𑄧𑄚𑄨𑄝𑄢𑄴"},
@@ -596,7 +596,7 @@ func init() {
 	locales["ce"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"},
 		MonthsShort:   []string{"янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"},
 		Weekdays:      []string{"кӀира", "оршот", "шинара", "кхаара", "еара", "пӀераска", "шуот"},
@@ -606,7 +606,7 @@ func init() {
 	locales["cgg"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Okwokubanza", "Okwakabiri", "Okwakashatu", "Okwakana", "Okwakataana", "Okwamukaaga", "Okwamushanju", "Okwamunaana", "Okwamwenda", "Okwaikumi", "Okwaikumi na kumwe", "Okwaikumi na ibiri"},
 		MonthsShort:   []string{"KBZ", "KBR", "KST", "KKN", "KTN", "KMK", "KMS", "KMN", "KMW", "KKM", "KNK", "KNB"},
 		Weekdays:      []string{"Sande", "Orwokubanza", "Orwakabiri", "Orwakashatu", "Orwakana", "Orwakataano", "Orwamukaaga"},
@@ -616,7 +616,7 @@ func init() {
 	locales["chr"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "g\\:i\\ a", DateTime: "F\\ j\\,\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "n\\/j\\/y", ShortDateTime: "n\\/j\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ᎤᏃᎸᏔᏅ", "ᎧᎦᎵ", "ᎠᏅᏱ", "ᎧᏬᏂ", "ᎠᏂᏍᎬᏘ", "ᏕᎭᎷᏱ", "ᎫᏰᏉᏂ", "ᎦᎶᏂ", "ᏚᎵᏍᏗ", "ᏚᏂᏅᏗ", "ᏅᏓᏕᏆ", "ᎥᏍᎩᏱ"},
 		MonthsShort:   []string{"ᎤᏃ", "ᎧᎦ", "ᎠᏅ", "ᎧᏬ", "ᎠᏂ", "ᏕᎭ", "ᎫᏰ", "ᎦᎶ", "ᏚᎵ", "ᏚᏂ", "ᏅᏓ", "ᎥᏍ"},
 		Weekdays:      []string{"ᎤᎾᏙᏓᏆᏍᎬ", "ᎤᎾᏙᏓᏉᏅᎯ", "ᏔᎵᏁᎢᎦ", "ᏦᎢᏁᎢᎦ", "ᏅᎩᏁᎢᎦ", "ᏧᎾᎩᎶᏍᏗ", "ᎤᎾᏙᏓᏈᏕᎾ"},
@@ -626,7 +626,7 @@ func init() {
 	locales["ckb-ir"] = Format{
 		Date: "j\\ی\\ F\\ی\\ Y", Time: "H\\:i", DateTime: "j\\ی\\ F\\ی\\ Y\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 6,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"کانوونی دووەم", "شوبات", "ئازار", "نیسان", "ئایار", "حوزەیران", "تەمووز", "ئاب", "ئەیلوول", "تشرینی یەکەم", "تشرینی دووەم", "کانونی یەکەم"},
 		MonthsShort:   []string{"کانوونی دووەم", "شوبات", "ئازار", "نیسان", "ئایار", "حوزەیران", "تەمووز", "ئاب", "ئەیلوول", "تشرینی یەکەم", "تشرینی دووەم", "کانونی یەکەم"},
 		Weekdays:      []string{"یەکشەممە", "دووشەممە", "سێشەممە", "چوارشەممە", "پێنجشەممە", "ھەینی", "شەممە"},
@@ -636,7 +636,7 @@ func init() {
 	locales["cop"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "g\\:i\\ a", DateTime: "F\\ j\\,\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "n\\/j\\/y", ShortDateTime: "n\\/j\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 6,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ⲓⲁⲛⲟⲩⲁ̀ⲣⲓⲟⲥ", "ⲫⲉⲃⲣⲟⲩⲁ̀ⲣⲓⲟⲥ", "ⲙⲁⲣⲧⲟⲥ", "ⲁ̀ⲡⲣⲓⲗⲓⲟⲥ", "ⲙⲁⲓⲟⲥ", "ⲓⲟⲩⲛⲓⲟⲥ", "ⲓⲟⲩⲗⲓⲟⲥ", "ⲁⲩⲅⲟⲩⲥⲧⲟⲥ", "ⲥⲉⲡⲧⲉⲙⲃⲣⲓⲟⲥ", "ⲟ̀ⲕⲧⲟⲙⲃⲣⲓⲟⲥ", "ⲛⲟⲉⲙⲃⲣⲓⲟⲥ", "ⲇⲉⲕⲉⲙⲃⲣⲓⲟⲥ"},
 		MonthsShort:   []string{"ⲓ̅ⲁ̅ⲛ̅", "ⲫ̅ⲉ̅ⲃ̅", "ⲙ̅ⲁ̅ⲣ̅", "ⲁ̅ⲡ̅ⲣ̅", "ⲙ̅ⲁ̅ⲓ̅", "ⲓ̅ⲩ̅ⲛ̅", "ⲓ̅ⲩ̅ⲗ̅", "ⲁ̅ⲩ̅ⲅ̅", "ⲥ̅ⲉ̅ⲡ̅", "ⲟ̅ⲕ̅ⲧ̅", "ⲛ̅ⲟ̅ⲉ̅", "ⲇ̅ⲉ̅ⲕ̅"},
 		Weekdays:      []string{"ϯⲕⲩⲣⲓⲁ̀ⲕⲏ", "ⲡⲓⲥⲛⲁⲩ", "ⲡⲓϣⲟⲙⲧ", "ⲡⲓϥⲧⲱⲟⲩ", "ⲡⲓⲧⲓⲟⲩ", "ϯⲡⲁⲣⲁⲥⲕⲉⲩⲏ̀", "ⲡⲓⲥⲁⲃⲃⲁⲧⲟⲛ"},
@@ -646,7 +646,7 @@ func init() {
 	locales["csw"] = Format{
 		Date: "Y\\ F\\ j", Time: "g\\:i\\ a", DateTime: "Y\\ F\\ j\\ g\\:i\\ a",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ᐅᒉᒥᑮᓯᑳᐏᐲᓯᒼ", "ᐸᐚᐦᒐᑭᓇᓰᐢ", "ᒥᑭᓯᐏᐲᓯᒼ", "ᓂᐢᑭᐲᓯᒼ", "ᐊᓃᑭᐲᓯᒼ", "ᐚᐏᐲᓯᒼ", "ᐹᐢᑲᐦᐋᐏᐲᓯᒼ", "ᐅᐸᐦᐅᐏᐲᓯᒼ", "ᓄᒌᑐᐏᐲᓯᒼ", "ᐱᓈᐢᑯᐏᐲᓯᒼ", "ᐋᕽᐘᑎᓄᐏᐲᓯᒼ", "ᒪᑯᓭᑮᓭᑳᐏᐲᓯᒼ"},
 		MonthsShort:   []string{"ᐅᒉᒥᑮᓯᑳᐏᐲᓯᒼ", "ᐸᐚᐦᒐᑭᓇᓰᐢ", "ᒥᑭᓯᐏᐲᓯᒼ", "ᓂᐢᑭᐲᓯᒼ", "ᐊᓃᑭᐲᓯᒼ", "ᐚᐏᐲᓯᒼ", "ᐹᐢᑲᐦᐋᐏᐲᓯᒼ", "ᐅᐸᐦᐅᐏᐲᓯᒼ", "ᓄᒌᑐᐏᐲᓯᒼ", "ᐱᓈᐢᑯᐏᐲᓯᒼ", "ᐋᕽᐘᑎᓄᐏᐲᓯᒼ", "ᒪᑯᓭᑮᓭᑳᐏᐲᓯᒼ"},
 		Weekdays:      []string{"ᐊᔭᒥᐦᐁᑮᓯᑳᐤ", "ᐴᓂ ᐊᔭᒥᐦᐁᑮᓯᑳᐤ", "ᓃᓱᑮᓯᑳᐤ", "ᐋᐱᐦᑕᐘᐣ", "ᐴᓂᐋᐱᐦᑕᐘᐣ", "ᑫᑳᐨ ᒫᑎᓇᐍᑮᓯᑳᐤ", "ᒫᑎᓇᐍᑮᓯᑳᐤ"},
@@ -656,7 +656,7 @@ func init() {
 	locales["cv"] = Format{
 		Date: "Y\\,\\ F\\,\\ j", Time: "H\\:i", DateTime: "Y\\,\\ F\\,\\ j\\,\\ H\\:i",
 		ShortDate: "Y\\.m\\.d", ShortDateTime: "Y\\.m\\.d\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"кӑрлач", "нарӑс", "пуш", "ака", "ҫу", "ҫӗртме", "утӑ", "ҫурла", "авӑн", "юпа", "чӳк", "раштав"},
 		MonthsShort:   []string{"кӑр.", "нар.", "пуш", "ака", "ҫу", "ҫӗрт.", "утӑ", "ҫур.", "авӑн", "юпа", "чӳк", "раш."},
 		Weekdays:      []string{"вырсарни кун", "тунти кун", "ытлари кун", "юн кун", "кӗҫнерни кун", "эрне кун", "шӑмат кун"},
@@ -666,7 +666,7 @@ func init() {
 	locales["da-gl"] = Format{
 		Date: "j\\.\\ F\\ Y", Time: "H\\.i", DateTime: "j\\.\\ F\\ Y\\ H\\.i",
 		ShortDate: "d\\.m\\.Y", ShortDateTime: "d\\.m\\.Y\\ H\\.i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"januar", "februar", "marts", "april", "maj", "juni", "juli", "august", "september", "oktober", "november", "december"},
 		MonthsShort:   []string{"jan.", "feb.", "mar.", "apr.", "maj", "jun.", "jul.", "aug.", "sep.", "okt.", "nov.", "dec."},
 		Weekdays:      []string{"søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag"},
@@ -676,7 +676,7 @@ func init() {
 	locales["dav"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Mori ghwa imbiri", "Mori ghwa kawi", "Mori ghwa kadadu", "Mori ghwa kana", "Mori ghwa kasanu", "Mori ghwa karandadu", "Mori ghwa mfungade", "Mori ghwa wunyanya", "Mori ghwa ikenda", "Mori ghwa ikumi", "Mori ghwa ikumi na imweri", "Mori ghwa ikumi na iwi"},
 		MonthsShort:   []string{"Imb", "Kaw", "Kad", "Kan", "Kas", "Kar", "Mfu", "Wun", "Ike", "Iku", "Imw", "Iwi"},
 		Weekdays:      []string{"Ituku ja jumwa", "Kuramuka jimweri", "Kuramuka kawi", "Kuramuka kadadu", "Kuramuka kana", "Kuramuka kasanu", "Kifula nguwo"},
@@ -686,7 +686,7 @@ func init() {
 	locales["de-at"] = Format{
 		Date: "j\\.\\ F\\ Y", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\.m\\.y", ShortDateTime: "d\\.m\\.y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"},
 		MonthsShort:   []string{"Jän.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sep.", "Okt.", "Nov.", "Dez."},
 		Weekdays:      []string{"Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"},
@@ -696,7 +696,7 @@ func init() {
 	locales["de-be"] = Format{
 		Date: "j\\.\\ F\\ Y", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\.m\\.y", ShortDateTime: "d\\.m\\.y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"},
 		MonthsShort:   []string{"Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."},
 		Weekdays:      []string{"Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"},
@@ -706,7 +706,7 @@ func init() {
 	locales["de-ch"] = Format{
 		Date: "j\\.\\ F\\ Y", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\.m\\.y", ShortDateTime: "d\\.m\\.y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: "'", NumberGrouping: 3,
+		Decimal: ".", Thousand: "'", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"},
 		MonthsShort:   []string{"Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."},
 		Weekdays:      []string{"Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"},
@@ -716,7 +716,7 @@ func init() {
 	locales["de-it"] = Format{
 		Date: "j\\.\\ F\\ Y", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\.m\\.y", ShortDateTime: "d\\.m\\.y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"},
 		MonthsShort:   []string{"Jän.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sep.", "Okt.", "Nov.", "Dez."},
 		Weekdays:      []string{"Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"},
@@ -726,7 +726,7 @@ func init() {
 	locales["de-li"] = Format{
 		Date: "j\\.\\ F\\ Y", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\.m\\.y", ShortDateTime: "d\\.m\\.y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: "'", NumberGrouping: 3,
+		Decimal: ".", Thousand: "'", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"},
 		MonthsShort:   []string{"Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."},
 		Weekdays:      []string{"Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"},
@@ -736,7 +736,7 @@ func init() {
 	locales["de-lu"] = Format{
 		Date: "j\\.\\ F\\ Y", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\.m\\.y", ShortDateTime: "d\\.m\\.y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"},
 		MonthsShort:   []string{"Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."},
 		Weekdays:      []string{"Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"},
@@ -746,7 +746,7 @@ func init() {
 	locales["dje"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: " ", NumberGrouping: 3,
+		Decimal: ".", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Žanwiye", "Feewiriye", "Marsi", "Awiril", "Me", "Žuweŋ", "Žuyye", "Ut", "Sektanbur", "Oktoobur", "Noowanbur", "Deesanbur"},
 		MonthsShort:   []string{"Žan", "Fee", "Mar", "Awi", "Me", "Žuw", "Žuy", "Ut", "Sek", "Okt", "Noo", "Dee"},
 		Weekdays:      []string{"Alhadi", "Atinni", "Atalaata", "Alarba", "Alhamisi", "Alzuma", "Asibti"},
@@ -756,7 +756,7 @@ func init() {
 	locales["doi"] = Format{
 		Date: "j\\,\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\,\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"जनवरी", "फरवरी", "मार्च", "अप्रैल", "मेई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्तूबर", "नवंबर", "दिसंबर"},
 		MonthsShort:   []string{"जन.", "फर.", "मार्च", "अप्रैल", "मेई", "जून", "जुलाई", "अग.", "सित.", "अक्तू.", "नव.", "दिस."},
 		Weekdays:      []string{"ऐतबार", "सोमबार", "मंगलबार", "बुधबार", "बीरबार", "शुक्रबार", "शनिबार"},
@@ -766,7 +766,7 @@ func init() {
 	locales["dsb"] = Format{
 		Date: "j\\.\\ F\\ Y", Time: "G\\:i", DateTime: "j\\.\\ F\\ Y\\ G\\:i",
 		ShortDate: "j\\.n\\.y", ShortDateTime: "j\\.n\\.y\\ G\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"januara", "februara", "měrca", "apryla", "maja", "junija", "julija", "awgusta", "septembra", "oktobra", "nowembra", "decembra"},
 		MonthsShort:   []string{"jan.", "feb.", "měr.", "apr.", "maj.", "jun.", "jul.", "awg.", "sep.", "okt.", "now.", "dec."},
 		Weekdays:      []string{"njeźela", "pónjeźele", "wałtora", "srjoda", "stwórtk", "pětk", "sobota"},
@@ -776,7 +776,7 @@ func init() {
 	locales["dua"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"dimɔ́di", "ŋgɔndɛ", "sɔŋɛ", "diɓáɓá", "emiasele", "esɔpɛsɔpɛ", "madiɓɛ́díɓɛ́", "diŋgindi", "nyɛtɛki", "mayésɛ́", "tiníní", "eláŋgɛ́"},
 		MonthsShort:   []string{"di", "ŋgɔn", "sɔŋ", "diɓ", "emi", "esɔ", "mad", "diŋ", "nyɛt", "may", "tin", "elá"},
 		Weekdays:      []string{"éti", "mɔ́sú", "kwasú", "mukɔ́sú", "ŋgisú", "ɗónɛsú", "esaɓasú"},
@@ -786,7 +786,7 @@ func init() {
 	locales["dyo"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Sanvie", "Fébirie", "Mars", "Aburil", "Mee", "Sueŋ", "Súuyee", "Ut", "Settembar", "Oktobar", "Novembar", "Disambar"},
 		MonthsShort:   []string{"Sa", "Fe", "Ma", "Ab", "Me", "Su", "Sú", "Ut", "Se", "Ok", "No", "De"},
 		Weekdays:      []string{"Dimas", "Teneŋ", "Talata", "Alarbay", "Aramisay", "Arjuma", "Sibiti"},
@@ -796,7 +796,7 @@ func init() {
 	locales["dz"] = Format{
 		Date: "\\ས\\ྤ\\ྱ\\ི\\་\\ལ\\ོ\\་Y\\ F\\ \\ཚ\\ེ\\ས\\་\\ d", Time: "\\ཆ\\ུ\\་\\ཚ\\ོ\\ད\\་\\ g\\ \\ས\\ྐ\\ར\\་\\མ\\་\\ i\\ a", DateTime: "\\ས\\ྤ\\ྱ\\ི\\་\\ལ\\ོ\\་Y\\ F\\ \\ཚ\\ེ\\ས\\་\\ d\\ \\ཆ\\ུ\\་\\ཚ\\ོ\\ད\\་\\ g\\ \\ས\\ྐ\\ར\\་\\མ\\་\\ i\\ a",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ \\ཆ\\ུ\\་\\ཚ\\ོ\\ད\\་\\ g\\ \\ས\\ྐ\\ར\\་\\མ\\་\\ i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 2,
 		Months:        []string{"ཟླ་དངཔ་", "ཟླ་གཉིས་པ་", "ཟླ་གསུམ་པ་", "ཟླ་བཞི་པ་", "ཟླ་ལྔ་པ་", "ཟླ་དྲུག་པ", "ཟླ་བདུན་པ་", "ཟླ་བརྒྱད་པ་", "ཟླ་དགུ་པ་", "ཟླ་བཅུ་པ་", "ཟླ་བཅུ་གཅིག་པ་", "ཟླ་བཅུ་གཉིས་པ་"},
 		MonthsShort:   []string{"༡", "༢", "༣", "༤", "༥", "༦", "༧", "༨", "༩", "༡༠", "༡༡", "12"},
 		Weekdays:      []string{"གཟའ་ཟླ་བ་", "གཟའ་མིག་དམར་", "གཟའ་ལྷག་པ་", "གཟའ་ཕུར་བུ་", "གཟའ་པ་སངས་", "གཟའ་སྤེན་པ་", "གཟའ་ཉི་མ་"},
@@ -806,7 +806,7 @@ func init() {
 	locales["ebu"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Mweri wa mbere", "Mweri wa kaĩri", "Mweri wa kathatũ", "Mweri wa kana", "Mweri wa gatano", "Mweri wa gatantatũ", "Mweri wa mũgwanja", "Mweri wa kanana", "Mweri wa kenda", "Mweri wa ikũmi", "Mweri wa ikũmi na ũmwe", "Mweri wa ikũmi na Kaĩrĩ"},
 		MonthsShort:   []string{"Mbe", "Kai", "Kat", "Kan", "Gat", "Gan", "Mug", "Knn", "Ken", "Iku", "Imw", "Igi"},
 		Weekdays:      []string{"Kiumia", "Njumatatu", "Njumaine", "Njumatano", "Aramithi", "Njumaa", "NJumamothii"},
@@ -816,7 +816,7 @@ func init() {
 	locales["ee-tg"] = Format{
 		Date: "F\\ j\\ \\l\\i\\a\\ Y", Time: "H\\:i", DateTime: "H\\:i\\ F\\ j\\ \\l\\i\\a\\ Y",
 		ShortDate: "n\\/j\\/y", ShortDateTime: "H\\:i\\ n\\/j\\/y", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"dzove", "dzodze", "tedoxe", "afɔfĩe", "dame", "masa", "siamlɔm", "deasiamime", "anyɔnyɔ", "kele", "adeɛmekpɔxe", "dzome"},
 		MonthsShort:   []string{"dzv", "dzd", "ted", "afɔ", "dam", "mas", "sia", "dea", "any", "kel", "ade", "dzm"},
 		Weekdays:      []string{"kɔsiɖa", "dzoɖa", "blaɖa", "kuɖa", "yawoɖa", "fiɖa", "memleɖa"},
@@ -826,7 +826,7 @@ func init() {
 	locales["el-cy"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ \\-\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Ιανουαρίου", "Φεβρουαρίου", "Μαρτίου", "Απριλίου", "Μαΐου", "Ιουνίου", "Ιουλίου", "Αυγούστου", "Σεπτεμβρίου", "Οκτωβρίου", "Νοεμβρίου", "Δεκεμβρίου"},
 		MonthsShort:   []string{"Ιαν", "Φεβ", "Μαρ", "Απρ", "Μαΐ", "Ιουν", "Ιουλ", "Αυγ", "Σεπ", "Οκτ", "Νοε", "Δεκ"},
 		Weekdays:      []string{"Κυριακή", "Δευτέρα", "Τρίτη", "Τετάρτη", "Πέμπτη", "Παρασκευή", "Σάββατο"},
@@ -836,7 +836,7 @@ func init() {
 	locales["el-polyton"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ \\-\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Ιανουαρίου", "Φεβρουαρίου", "Μαρτίου", "Απριλίου", "Μαΐου", "Ιουνίου", "Ιουλίου", "Αὐγούστου", "Σεπτεμβρίου", "Ὀκτωβρίου", "Νοεμβρίου", "Δεκεμβρίου"},
 		MonthsShort:   []string{"Ιαν", "Φεβ", "Μαρ", "Απρ", "Μαΐ", "Ιουν", "Ιουλ", "Αὐγ", "Σεπ", "Ὀκτ", "Νοε", "Δεκ"},
 		Weekdays:      []string{"Κυριακή", "Δευτέρα", "Τρίτη", "Τετάρτη", "Πέμπτη", "Παρασκευή", "Σάββατο"},
@@ -846,7 +846,7 @@ func init() {
 	locales["en-001"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -856,7 +856,7 @@ func init() {
 	locales["en-150"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -866,7 +866,7 @@ func init() {
 	locales["en-ae"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -876,7 +876,7 @@ func init() {
 	locales["en-ag"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -886,7 +886,7 @@ func init() {
 	locales["en-ai"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -896,7 +896,7 @@ func init() {
 	locales["en-as"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "g\\:i\\ a", DateTime: "F\\ j\\,\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "n\\/j\\/y", ShortDateTime: "n\\/j\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -906,7 +906,7 @@ func init() {
 	locales["en-at"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -916,7 +916,7 @@ func init() {
 	locales["en-au"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -926,7 +926,7 @@ func init() {
 	locales["en-bb"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -936,7 +936,7 @@ func init() {
 	locales["en-be"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -946,7 +946,7 @@ func init() {
 	locales["en-bi"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "H\\:i", DateTime: "F\\ j\\,\\ Y\\,\\ H\\:i",
 		ShortDate: "n\\/j\\/y", ShortDateTime: "n\\/j\\/y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -956,7 +956,7 @@ func init() {
 	locales["en-bm"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -966,7 +966,7 @@ func init() {
 	locales["en-bs"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -976,7 +976,7 @@ func init() {
 	locales["en-bw"] = Format{
 		Date: "d\\ F\\ Y", Time: "H\\:i", DateTime: "d\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\,\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -986,7 +986,7 @@ func init() {
 	locales["en-bz"] = Format{
 		Date: "d\\ F\\ Y", Time: "H\\:i", DateTime: "d\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\,\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -996,7 +996,7 @@ func init() {
 	locales["en-ca"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "g\\:i\\ a", DateTime: "F\\ j\\,\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1006,7 +1006,7 @@ func init() {
 	locales["en-cc"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1016,7 +1016,7 @@ func init() {
 	locales["en-ch"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\.m\\.Y", ShortDateTime: "d\\.m\\.Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: "'", NumberGrouping: 3,
+		Decimal: ".", Thousand: "'", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1026,7 +1026,7 @@ func init() {
 	locales["en-ck"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1036,7 +1036,7 @@ func init() {
 	locales["en-cm"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1046,7 +1046,7 @@ func init() {
 	locales["en-cx"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1056,7 +1056,7 @@ func init() {
 	locales["en-cy"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1066,7 +1066,7 @@ func init() {
 	locales["en-cz"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1076,7 +1076,7 @@ func init() {
 	locales["en-de"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1086,7 +1086,7 @@ func init() {
 	locales["en-dg"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1096,7 +1096,7 @@ func init() {
 	locales["en-dk"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\.i", DateTime: "j\\ F\\ Y\\,\\ H\\.i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\.i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1106,7 +1106,7 @@ func init() {
 	locales["en-dm"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1116,7 +1116,7 @@ func init() {
 	locales["en-ee"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1126,7 +1126,7 @@ func init() {
 	locales["en-er"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1136,7 +1136,7 @@ func init() {
 	locales["en-es"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1146,7 +1146,7 @@ func init() {
 	locales["en-fi"] = Format{
 		Date: "j\\ F\\ Y", Time: "G\\.i", DateTime: "j\\ F\\ Y\\,\\ G\\.i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ G\\.i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1156,7 +1156,7 @@ func init() {
 	locales["en-fj"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1166,7 +1166,7 @@ func init() {
 	locales["en-fk"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1176,7 +1176,7 @@ func init() {
 	locales["en-fm"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1186,7 +1186,7 @@ func init() {
 	locales["en-fr"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1196,7 +1196,7 @@ func init() {
 	locales["en-gd"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1206,7 +1206,7 @@ func init() {
 	locales["en-ge"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1216,7 +1216,7 @@ func init() {
 	locales["en-gg"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1226,7 +1226,7 @@ func init() {
 	locales["en-gh"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1236,7 +1236,7 @@ func init() {
 	locales["en-gi"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1246,7 +1246,7 @@ func init() {
 	locales["en-gm"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1256,7 +1256,7 @@ func init() {
 	locales["en-gs"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1266,7 +1266,7 @@ func init() {
 	locales["en-gu"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "g\\:i\\ a", DateTime: "F\\ j\\,\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "n\\/j\\/y", ShortDateTime: "n\\/j\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1276,7 +1276,7 @@ func init() {
 	locales["en-gy"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1286,7 +1286,7 @@ func init() {
 	locales["en-hk"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1296,7 +1296,7 @@ func init() {
 	locales["en-hu"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1306,7 +1306,7 @@ func init() {
 	locales["en-id"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\.i", DateTime: "j\\ F\\ Y\\,\\ H\\.i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\.i", FirstDayOfWeek: 0,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1316,7 +1316,7 @@ func init() {
 	locales["en-ie"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1326,7 +1326,7 @@ func init() {
 	locales["en-il"] = Format{
 		Date: "j\\ F\\ Y", Time: "G\\:i", DateTime: "j\\ F\\ Y\\,\\ G\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ G\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1336,7 +1336,7 @@ func init() {
 	locales["en-im"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1346,7 +1346,7 @@ func init() {
 	locales["en-in"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 2,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1356,7 +1356,7 @@ func init() {
 	locales["en-io"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1366,7 +1366,7 @@ func init() {
 	locales["en-it"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1376,7 +1376,7 @@ func init() {
 	locales["en-je"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1386,7 +1386,7 @@ func init() {
 	locales["en-jm"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1396,7 +1396,7 @@ func init() {
 	locales["en-jp"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "G\\:i", DateTime: "F\\ j\\,\\ Y\\,\\ G\\:i",
 		ShortDate: "Y\\/m\\/d", ShortDateTime: "Y\\/m\\/d\\,\\ G\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1406,7 +1406,7 @@ func init() {
 	locales["en-ke"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1416,7 +1416,7 @@ func init() {
 	locales["en-ki"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1426,7 +1426,7 @@ func init() {
 	locales["en-kn"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1436,7 +1436,7 @@ func init() {
 	locales["en-ky"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1446,7 +1446,7 @@ func init() {
 	locales["en-lc"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1456,7 +1456,7 @@ func init() {
 	locales["en-lr"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1466,7 +1466,7 @@ func init() {
 	locales["en-ls"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1476,7 +1476,7 @@ func init() {
 	locales["en-lt"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1486,7 +1486,7 @@ func init() {
 	locales["en-lv"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1496,7 +1496,7 @@ func init() {
 	locales["en-mg"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1506,7 +1506,7 @@ func init() {
 	locales["en-mh"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "g\\:i\\ a", DateTime: "F\\ j\\,\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "n\\/j\\/y", ShortDateTime: "n\\/j\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1516,7 +1516,7 @@ func init() {
 	locales["en-mo"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1526,7 +1526,7 @@ func init() {
 	locales["en-mp"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "g\\:i\\ a", DateTime: "F\\ j\\,\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "n\\/j\\/y", ShortDateTime: "n\\/j\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1536,7 +1536,7 @@ func init() {
 	locales["en-ms"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1546,7 +1546,7 @@ func init() {
 	locales["en-mt"] = Format{
 		Date: "d\\ F\\ Y", Time: "H\\:i", DateTime: "d\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1556,7 +1556,7 @@ func init() {
 	locales["en-mu"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1566,7 +1566,7 @@ func init() {
 	locales["en-mv"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\-n\\-y", ShortDateTime: "j\\-n\\-y\\ H\\:i", FirstDayOfWeek: 5,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1576,7 +1576,7 @@ func init() {
 	locales["en-mw"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1586,7 +1586,7 @@ func init() {
 	locales["en-my"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1596,7 +1596,7 @@ func init() {
 	locales["en-na"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1606,7 +1606,7 @@ func init() {
 	locales["en-nf"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1616,7 +1616,7 @@ func init() {
 	locales["en-ng"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1626,7 +1626,7 @@ func init() {
 	locales["en-nl"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1636,7 +1636,7 @@ func init() {
 	locales["en-no"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1646,7 +1646,7 @@ func init() {
 	locales["en-nr"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1656,7 +1656,7 @@ func init() {
 	locales["en-nu"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1666,7 +1666,7 @@ func init() {
 	locales["en-nz"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1676,7 +1676,7 @@ func init() {
 	locales["en-pg"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1686,7 +1686,7 @@ func init() {
 	locales["en-ph"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "g\\:i\\ a", DateTime: "F\\ j\\,\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "n\\/j\\/y", ShortDateTime: "n\\/j\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1696,7 +1696,7 @@ func init() {
 	locales["en-pk"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1706,7 +1706,7 @@ func init() {
 	locales["en-pl"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1716,7 +1716,7 @@ func init() {
 	locales["en-pn"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1726,7 +1726,7 @@ func init() {
 	locales["en-pr"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "g\\:i\\ a", DateTime: "F\\ j\\,\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "n\\/j\\/y", ShortDateTime: "n\\/j\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1736,7 +1736,7 @@ func init() {
 	locales["en-pt"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1746,7 +1746,7 @@ func init() {
 	locales["en-pw"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1756,7 +1756,7 @@ func init() {
 	locales["en-ro"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1766,7 +1766,7 @@ func init() {
 	locales["en-rw"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1776,7 +1776,7 @@ func init() {
 	locales["en-sb"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1786,7 +1786,7 @@ func init() {
 	locales["en-sc"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1796,7 +1796,7 @@ func init() {
 	locales["en-sd"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 6,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1806,7 +1806,7 @@ func init() {
 	locales["en-se"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1816,7 +1816,7 @@ func init() {
 	locales["en-sg"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1826,7 +1826,7 @@ func init() {
 	locales["en-sh"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1836,7 +1836,7 @@ func init() {
 	locales["en-si"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1846,7 +1846,7 @@ func init() {
 	locales["en-sk"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1856,7 +1856,7 @@ func init() {
 	locales["en-sl"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1866,7 +1866,7 @@ func init() {
 	locales["en-ss"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1876,7 +1876,7 @@ func init() {
 	locales["en-sx"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1886,7 +1886,7 @@ func init() {
 	locales["en-sz"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1896,7 +1896,7 @@ func init() {
 	locales["en-tc"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1906,7 +1906,7 @@ func init() {
 	locales["en-tk"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1916,7 +1916,7 @@ func init() {
 	locales["en-to"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1926,7 +1926,7 @@ func init() {
 	locales["en-tt"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1936,7 +1936,7 @@ func init() {
 	locales["en-tv"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1946,7 +1946,7 @@ func init() {
 	locales["en-tz"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1956,7 +1956,7 @@ func init() {
 	locales["en-ua"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1966,7 +1966,7 @@ func init() {
 	locales["en-ug"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1976,7 +1976,7 @@ func init() {
 	locales["en-um"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "g\\:i\\ a", DateTime: "F\\ j\\,\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "n\\/j\\/y", ShortDateTime: "n\\/j\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1986,7 +1986,7 @@ func init() {
 	locales["en-vc"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -1996,7 +1996,7 @@ func init() {
 	locales["en-vg"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -2006,7 +2006,7 @@ func init() {
 	locales["en-vi"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "g\\:i\\ a", DateTime: "F\\ j\\,\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "n\\/j\\/y", ShortDateTime: "n\\/j\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -2016,7 +2016,7 @@ func init() {
 	locales["en-vu"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -2026,7 +2026,7 @@ func init() {
 	locales["en-ws"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -2036,7 +2036,7 @@ func init() {
 	locales["en-za"] = Format{
 		Date: "d\\ F\\ Y", Time: "H\\:i", DateTime: "d\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "Y\\/m\\/d", ShortDateTime: "Y\\/m\\/d\\,\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -2046,7 +2046,7 @@ func init() {
 	locales["en-zm"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -2056,7 +2056,7 @@ func init() {
 	locales["en-zw"] = Format{
 		Date: "d\\ F\\ Y", Time: "H\\:i", DateTime: "d\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\,\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
@@ -2066,7 +2066,7 @@ func init() {
 	locales["es-419"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2076,7 +2076,7 @@ func init() {
 	locales["es-ar"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "H\\:i", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ H\\:i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2086,7 +2086,7 @@ func init() {
 	locales["es-bo"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2096,7 +2096,7 @@ func init() {
 	locales["es-br"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "H\\:i", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ H\\:i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2106,7 +2106,7 @@ func init() {
 	locales["es-bz"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "H\\:i", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ H\\:i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2116,7 +2116,7 @@ func init() {
 	locales["es-cl"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "H\\:i", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\-m\\-y", ShortDateTime: "d\\-m\\-y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2126,7 +2126,7 @@ func init() {
 	locales["es-co"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/m\\/y", ShortDateTime: "j\\/m\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2136,7 +2136,7 @@ func init() {
 	locales["es-cr"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2146,7 +2146,7 @@ func init() {
 	locales["es-cu"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2156,7 +2156,7 @@ func init() {
 	locales["es-do"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2166,7 +2166,7 @@ func init() {
 	locales["es-ea"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "G\\:i", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ G\\:i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ G\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2176,7 +2176,7 @@ func init() {
 	locales["es-ec"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2186,7 +2186,7 @@ func init() {
 	locales["es-gq"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "G\\:i", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ G\\:i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ G\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2196,7 +2196,7 @@ func init() {
 	locales["es-gt"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/m\\/y", ShortDateTime: "j\\/m\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2206,7 +2206,7 @@ func init() {
 	locales["es-hn"] = Format{
 		Date: "d\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "g\\:i\\ a", DateTime: "d\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2216,7 +2216,7 @@ func init() {
 	locales["es-ic"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "G\\:i", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ G\\:i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ G\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2226,7 +2226,7 @@ func init() {
 	locales["es-mx"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2236,7 +2236,7 @@ func init() {
 	locales["es-ni"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2246,7 +2246,7 @@ func init() {
 	locales["es-pa"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "m\\/d\\/y", ShortDateTime: "m\\/d\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2256,7 +2256,7 @@ func init() {
 	locales["es-pe"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/m\\/y", ShortDateTime: "j\\/m\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "setiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene.", "feb.", "mar.", "abr.", "may.", "jun.", "jul.", "ago.", "set.", "oct.", "nov.", "dic."},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2266,7 +2266,7 @@ func init() {
 	locales["es-ph"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2276,7 +2276,7 @@ func init() {
 	locales["es-pr"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "m\\/d\\/y", ShortDateTime: "m\\/d\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2286,7 +2286,7 @@ func init() {
 	locales["es-py"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "H\\:i", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ H\\:i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene.", "feb.", "mar.", "abr.", "may.", "jun.", "jul.", "ago.", "sept.", "oct.", "nov.", "dic."},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2296,7 +2296,7 @@ func init() {
 	locales["es-sv"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2306,7 +2306,7 @@ func init() {
 	locales["es-us"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2316,7 +2316,7 @@ func init() {
 	locales["es-uy"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "H\\:i", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ H\\:i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "setiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene.", "feb.", "mar.", "abr.", "may.", "jun.", "jul.", "ago.", "set.", "oct.", "nov.", "dic."},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2326,7 +2326,7 @@ func init() {
 	locales["es-ve"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
 		MonthsShort:   []string{"ene.", "feb.", "mar.", "abr.", "may.", "jun.", "jul.", "ago.", "sept.", "oct.", "nov.", "dic."},
 		Weekdays:      []string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
@@ -2336,7 +2336,7 @@ func init() {
 	locales["ewo"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ngɔn osú", "ngɔn bɛ̌", "ngɔn lála", "ngɔn nyina", "ngɔn tána", "ngɔn saməna", "ngɔn zamgbála", "ngɔn mwom", "ngɔn ebulú", "ngɔn awóm", "ngɔn awóm ai dziá", "ngɔn awóm ai bɛ̌"},
 		MonthsShort:   []string{"ngo", "ngb", "ngl", "ngn", "ngt", "ngs", "ngz", "ngm", "nge", "nga", "ngad", "ngab"},
 		Weekdays:      []string{"sɔ́ndɔ", "mɔ́ndi", "sɔ́ndɔ məlú mə́bɛ̌", "sɔ́ndɔ məlú mə́lɛ́", "sɔ́ndɔ məlú mə́nyi", "fúladé", "séradé"},
@@ -2346,7 +2346,7 @@ func init() {
 	locales["fa-af"] = Format{
 		Date: "j\\ F\\ Y", Time: "G\\:i", DateTime: "j\\ F\\ Y\\،\\ \\س\\ا\\ع\\ت\\ G\\:i",
 		ShortDate: "Y\\/n\\/j", ShortDateTime: "Y\\/n\\/j\\،\\‏\\ G\\:i", FirstDayOfWeek: 6,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"جنوری", "فبروری", "مارچ", "اپریل", "می", "جون", "جولای", "اگست", "سپتمبر", "اکتوبر", "نومبر", "دسمبر"},
 		MonthsShort:   []string{"جنو", "فبروری", "مارچ", "اپریل", "می", "جون", "جول", "اگست", "سپتمبر", "اکتوبر", "نومبر", "دسم"},
 		Weekdays:      []string{"یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"},
@@ -2356,7 +2356,7 @@ func init() {
 	locales["ff"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"siilo", "colte", "mbooy", "seeɗto", "duujal", "korse", "morso", "juko", "siilto", "yarkomaa", "jolal", "bowte"},
 		MonthsShort:   []string{"sii", "col", "mbo", "see", "duu", "kor", "mor", "juk", "slt", "yar", "jol", "bow"},
 		Weekdays:      []string{"dewo", "aaɓnde", "mawbaare", "njeslaare", "naasaande", "mawnde", "hoore-biir"},
@@ -2366,7 +2366,7 @@ func init() {
 	locales["ff-adlm"] = Format{
 		Date: "j\\ F\\⹁\\ Y", Time: "H\\:i", DateTime: "j\\ F\\⹁\\ Y\\ H\\:i",
 		ShortDate: "j\\-n\\-Y", ShortDateTime: "j\\-n\\-Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: "⹁", NumberGrouping: 3,
+		Decimal: ".", Thousand: "⹁", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		MonthsShort:   []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		Weekdays:      []string{"𞤈𞤫𞤬𞤦𞤭𞤪𞥆𞤫", "𞤀𞥄𞤩𞤵𞤲𞥋𞤣𞤫", "𞤃𞤢𞤱𞤦𞤢𞥄𞤪𞤫", "𞤐𞤶𞤫𞤧𞤤𞤢𞥄𞤪𞤫", "𞤐𞤢𞥄𞤧𞤢𞥄𞤲𞤣𞤫", "𞤃𞤢𞤱𞤲𞤣𞤫", "𞤖𞤮𞤪𞤦𞤭𞤪𞥆𞤫"},
@@ -2376,7 +2376,7 @@ func init() {
 	locales["ff-adlm-bf"] = Format{
 		Date: "j\\ F\\⹁\\ Y", Time: "H\\:i", DateTime: "j\\ F\\⹁\\ Y\\ H\\:i",
 		ShortDate: "j\\-n\\-Y", ShortDateTime: "j\\-n\\-Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: "⹁", NumberGrouping: 3,
+		Decimal: ".", Thousand: "⹁", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		MonthsShort:   []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		Weekdays:      []string{"𞤈𞤫𞤬𞤦𞤭𞤪𞥆𞤫", "𞤀𞥄𞤩𞤵𞤲𞥋𞤣𞤫", "𞤃𞤢𞤱𞤦𞤢𞥄𞤪𞤫", "𞤐𞤶𞤫𞤧𞤤𞤢𞥄𞤪𞤫", "𞤐𞤢𞥄𞤧𞤢𞥄𞤲𞤣𞤫", "𞤃𞤢𞤱𞤲𞤣𞤫", "𞤖𞤮𞤪𞤦𞤭𞤪𞥆𞤫"},
@@ -2386,7 +2386,7 @@ func init() {
 	locales["ff-adlm-cm"] = Format{
 		Date: "j\\ F\\⹁\\ Y", Time: "H\\:i", DateTime: "j\\ F\\⹁\\ Y\\ H\\:i",
 		ShortDate: "j\\-n\\-Y", ShortDateTime: "j\\-n\\-Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: "⹁", NumberGrouping: 3,
+		Decimal: ".", Thousand: "⹁", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		MonthsShort:   []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		Weekdays:      []string{"𞤈𞤫𞤬𞤦𞤭𞤪𞥆𞤫", "𞤀𞥄𞤩𞤵𞤲𞥋𞤣𞤫", "𞤃𞤢𞤱𞤦𞤢𞥄𞤪𞤫", "𞤐𞤶𞤫𞤧𞤤𞤢𞥄𞤪𞤫", "𞤐𞤢𞥄𞤧𞤢𞥄𞤲𞤣𞤫", "𞤃𞤢𞤱𞤲𞤣𞤫", "𞤖𞤮𞤪𞤦𞤭𞤪𞥆𞤫"},
@@ -2396,7 +2396,7 @@ func init() {
 	locales["ff-adlm-gh"] = Format{
 		Date: "j\\ F\\⹁\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\⹁\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\-n\\-Y", ShortDateTime: "j\\-n\\-Y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: "⹁", NumberGrouping: 3,
+		Decimal: ".", Thousand: "⹁", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		MonthsShort:   []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		Weekdays:      []string{"𞤈𞤫𞤬𞤦𞤭𞤪𞥆𞤫", "𞤀𞥄𞤩𞤵𞤲𞥋𞤣𞤫", "𞤃𞤢𞤱𞤦𞤢𞥄𞤪𞤫", "𞤐𞤶𞤫𞤧𞤤𞤢𞥄𞤪𞤫", "𞤐𞤢𞥄𞤧𞤢𞥄𞤲𞤣𞤫", "𞤃𞤢𞤱𞤲𞤣𞤫", "𞤖𞤮𞤪𞤦𞤭𞤪𞥆𞤫"},
@@ -2406,7 +2406,7 @@ func init() {
 	locales["ff-adlm-gm"] = Format{
 		Date: "j\\ F\\⹁\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\⹁\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\-n\\-Y", ShortDateTime: "j\\-n\\-Y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: "⹁", NumberGrouping: 3,
+		Decimal: ".", Thousand: "⹁", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		MonthsShort:   []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		Weekdays:      []string{"𞤈𞤫𞤬𞤦𞤭𞤪𞥆𞤫", "𞤀𞥄𞤩𞤵𞤲𞥋𞤣𞤫", "𞤃𞤢𞤱𞤦𞤢𞥄𞤪𞤫", "𞤐𞤶𞤫𞤧𞤤𞤢𞥄𞤪𞤫", "𞤐𞤢𞥄𞤧𞤢𞥄𞤲𞤣𞤫", "𞤃𞤢𞤱𞤲𞤣𞤫", "𞤖𞤮𞤪𞤦𞤭𞤪𞥆𞤫"},
@@ -2416,7 +2416,7 @@ func init() {
 	locales["ff-adlm-gw"] = Format{
 		Date: "j\\ F\\⹁\\ Y", Time: "H\\:i", DateTime: "j\\ F\\⹁\\ Y\\ H\\:i",
 		ShortDate: "j\\-n\\-Y", ShortDateTime: "j\\-n\\-Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: "⹁", NumberGrouping: 3,
+		Decimal: ".", Thousand: "⹁", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		MonthsShort:   []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		Weekdays:      []string{"𞤈𞤫𞤬𞤦𞤭𞤪𞥆𞤫", "𞤀𞥄𞤩𞤵𞤲𞥋𞤣𞤫", "𞤃𞤢𞤱𞤦𞤢𞥄𞤪𞤫", "𞤐𞤶𞤫𞤧𞤤𞤢𞥄𞤪𞤫", "𞤐𞤢𞥄𞤧𞤢𞥄𞤲𞤣𞤫", "𞤃𞤢𞤱𞤲𞤣𞤫", "𞤖𞤮𞤪𞤦𞤭𞤪𞥆𞤫"},
@@ -2426,7 +2426,7 @@ func init() {
 	locales["ff-adlm-lr"] = Format{
 		Date: "j\\ F\\⹁\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\⹁\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\-n\\-Y", ShortDateTime: "j\\-n\\-Y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: "⹁", NumberGrouping: 3,
+		Decimal: ".", Thousand: "⹁", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		MonthsShort:   []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		Weekdays:      []string{"𞤈𞤫𞤬𞤦𞤭𞤪𞥆𞤫", "𞤀𞥄𞤩𞤵𞤲𞥋𞤣𞤫", "𞤃𞤢𞤱𞤦𞤢𞥄𞤪𞤫", "𞤐𞤶𞤫𞤧𞤤𞤢𞥄𞤪𞤫", "𞤐𞤢𞥄𞤧𞤢𞥄𞤲𞤣𞤫", "𞤃𞤢𞤱𞤲𞤣𞤫", "𞤖𞤮𞤪𞤦𞤭𞤪𞥆𞤫"},
@@ -2436,7 +2436,7 @@ func init() {
 	locales["ff-adlm-mr"] = Format{
 		Date: "j\\ F\\⹁\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\⹁\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\-n\\-Y", ShortDateTime: "j\\-n\\-Y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: "⹁", NumberGrouping: 3,
+		Decimal: ".", Thousand: "⹁", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		MonthsShort:   []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		Weekdays:      []string{"𞤈𞤫𞤬𞤦𞤭𞤪𞥆𞤫", "𞤀𞥄𞤩𞤵𞤲𞥋𞤣𞤫", "𞤃𞤢𞤱𞤦𞤢𞥄𞤪𞤫", "𞤐𞤶𞤫𞤧𞤤𞤢𞥄𞤪𞤫", "𞤐𞤢𞥄𞤧𞤢𞥄𞤲𞤣𞤫", "𞤃𞤢𞤱𞤲𞤣𞤫", "𞤖𞤮𞤪𞤦𞤭𞤪𞥆𞤫"},
@@ -2446,7 +2446,7 @@ func init() {
 	locales["ff-adlm-ne"] = Format{
 		Date: "j\\ F\\⹁\\ Y", Time: "H\\:i", DateTime: "j\\ F\\⹁\\ Y\\ H\\:i",
 		ShortDate: "j\\-n\\-Y", ShortDateTime: "j\\-n\\-Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: "⹁", NumberGrouping: 3,
+		Decimal: ".", Thousand: "⹁", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		MonthsShort:   []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		Weekdays:      []string{"𞤈𞤫𞤬𞤦𞤭𞤪𞥆𞤫", "𞤀𞥄𞤩𞤵𞤲𞥋𞤣𞤫", "𞤃𞤢𞤱𞤦𞤢𞥄𞤪𞤫", "𞤐𞤶𞤫𞤧𞤤𞤢𞥄𞤪𞤫", "𞤐𞤢𞥄𞤧𞤢𞥄𞤲𞤣𞤫", "𞤃𞤢𞤱𞤲𞤣𞤫", "𞤖𞤮𞤪𞤦𞤭𞤪𞥆𞤫"},
@@ -2456,7 +2456,7 @@ func init() {
 	locales["ff-adlm-ng"] = Format{
 		Date: "j\\ F\\⹁\\ Y", Time: "H\\:i", DateTime: "j\\ F\\⹁\\ Y\\ H\\:i",
 		ShortDate: "j\\-n\\-Y", ShortDateTime: "j\\-n\\-Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: "⹁", NumberGrouping: 3,
+		Decimal: ".", Thousand: "⹁", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		MonthsShort:   []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		Weekdays:      []string{"𞤈𞤫𞤬𞤦𞤭𞤪𞥆𞤫", "𞤀𞥄𞤩𞤵𞤲𞥋𞤣𞤫", "𞤃𞤢𞤱𞤦𞤢𞥄𞤪𞤫", "𞤐𞤶𞤫𞤧𞤤𞤢𞥄𞤪𞤫", "𞤐𞤢𞥄𞤧𞤢𞥄𞤲𞤣𞤫", "𞤃𞤢𞤱𞤲𞤣𞤫", "𞤖𞤮𞤪𞤦𞤭𞤪𞥆𞤫"},
@@ -2466,7 +2466,7 @@ func init() {
 	locales["ff-adlm-sl"] = Format{
 		Date: "j\\ F\\⹁\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\⹁\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\-n\\-Y", ShortDateTime: "j\\-n\\-Y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: "⹁", NumberGrouping: 3,
+		Decimal: ".", Thousand: "⹁", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		MonthsShort:   []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		Weekdays:      []string{"𞤈𞤫𞤬𞤦𞤭𞤪𞥆𞤫", "𞤀𞥄𞤩𞤵𞤲𞥋𞤣𞤫", "𞤃𞤢𞤱𞤦𞤢𞥄𞤪𞤫", "𞤐𞤶𞤫𞤧𞤤𞤢𞥄𞤪𞤫", "𞤐𞤢𞥄𞤧𞤢𞥄𞤲𞤣𞤫", "𞤃𞤢𞤱𞤲𞤣𞤫", "𞤖𞤮𞤪𞤦𞤭𞤪𞥆𞤫"},
@@ -2476,7 +2476,7 @@ func init() {
 	locales["ff-adlm-sn"] = Format{
 		Date: "j\\ F\\⹁\\ Y", Time: "H\\:i", DateTime: "j\\ F\\⹁\\ Y\\ H\\:i",
 		ShortDate: "j\\-n\\-Y", ShortDateTime: "j\\-n\\-Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: "⹁", NumberGrouping: 3,
+		Decimal: ".", Thousand: "⹁", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		MonthsShort:   []string{"𞤅𞤭𞥅𞤤𞤮", "𞤕𞤮𞤤𞤼𞤮", "𞤐𞤦𞤮𞥅𞤴𞤮", "𞤅𞤫𞥅𞤼𞤮", "𞤁𞤵𞥅𞤶𞤮", "𞤑𞤮𞤪𞤧𞤮", "𞤃𞤮𞤪𞤧𞤮", "𞤔𞤵𞤳𞤮", "𞤅𞤭𞤤𞤼𞤮", "𞤒𞤢𞤪𞤳𞤮", "𞤔𞤮𞤤𞤮", "𞤄𞤮𞤱𞤼𞤮"},
 		Weekdays:      []string{"𞤈𞤫𞤬𞤦𞤭𞤪𞥆𞤫", "𞤀𞥄𞤩𞤵𞤲𞥋𞤣𞤫", "𞤃𞤢𞤱𞤦𞤢𞥄𞤪𞤫", "𞤐𞤶𞤫𞤧𞤤𞤢𞥄𞤪𞤫", "𞤐𞤢𞥄𞤧𞤢𞥄𞤲𞤣𞤫", "𞤃𞤢𞤱𞤲𞤣𞤫", "𞤖𞤮𞤪𞤦𞤭𞤪𞥆𞤫"},
@@ -2486,7 +2486,7 @@ func init() {
 	locales["ff-latn"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"siilo", "colte", "mbooy", "seeɗto", "duujal", "korse", "morso", "juko", "siilto", "yarkomaa", "jolal", "bowte"},
 		MonthsShort:   []string{"sii", "col", "mbo", "see", "duu", "kor", "mor", "juk", "slt", "yar", "jol", "bow"},
 		Weekdays:      []string{"dewo", "aaɓnde", "mawbaare", "njeslaare", "naasaande", "mawnde", "hoore-biir"},
@@ -2496,7 +2496,7 @@ func init() {
 	locales["ff-latn-bf"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"siilo", "colte", "mbooy", "seeɗto", "duujal", "korse", "morso", "juko", "siilto", "yarkomaa", "jolal", "bowte"},
 		MonthsShort:   []string{"sii", "col", "mbo", "see", "duu", "kor", "mor", "juk", "slt", "yar", "jol", "bow"},
 		Weekdays:      []string{"dewo", "aaɓnde", "mawbaare", "njeslaare", "naasaande", "mawnde", "hoore-biir"},
@@ -2506,7 +2506,7 @@ func init() {
 	locales["ff-latn-cm"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"siilo", "colte", "mbooy", "seeɗto", "duujal", "korse", "morso", "juko", "siilto", "yarkomaa", "jolal", "bowte"},
 		MonthsShort:   []string{"sii", "col", "mbo", "see", "duu", "kor", "mor", "juk", "slt", "yar", "jol", "bow"},
 		Weekdays:      []string{"dewo", "aaɓnde", "mawbaare", "njeslaare", "naasaande", "mawnde", "hoore-biir"},
@@ -2516,7 +2516,7 @@ func init() {
 	locales["ff-latn-gh"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"siilo", "colte", "mbooy", "seeɗto", "duujal", "korse", "morso", "juko", "siilto", "yarkomaa", "jolal", "bowte"},
 		MonthsShort:   []string{"sii", "col", "mbo", "see", "duu", "kor", "mor", "juk", "slt", "yar", "jol", "bow"},
 		Weekdays:      []string{"dewo", "aaɓnde", "mawbaare", "njeslaare", "naasaande", "mawnde", "hoore-biir"},
@@ -2526,7 +2526,7 @@ func init() {
 	locales["ff-latn-gm"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"siilo", "colte", "mbooy", "seeɗto", "duujal", "korse", "morso", "juko", "siilto", "yarkomaa", "jolal", "bowte"},
 		MonthsShort:   []string{"sii", "col", "mbo", "see", "duu", "kor", "mor", "juk", "slt", "yar", "jol", "bow"},
 		Weekdays:      []string{"dewo", "aaɓnde", "mawbaare", "njeslaare", "naasaande", "mawnde", "hoore-biir"},
@@ -2536,7 +2536,7 @@ func init() {
 	locales["ff-latn-gn"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"siilo", "colte", "mbooy", "seeɗto", "duujal", "korse", "morso", "juko", "siilto", "yarkomaa", "jolal", "bowte"},
 		MonthsShort:   []string{"sii", "col", "mbo", "see", "duu", "kor", "mor", "juk", "slt", "yar", "jol", "bow"},
 		Weekdays:      []string{"dewo", "aaɓnde", "mawbaare", "njeslaare", "naasaande", "mawnde", "hoore-biir"},
@@ -2546,7 +2546,7 @@ func init() {
 	locales["ff-latn-gw"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"siilo", "colte", "mbooy", "seeɗto", "duujal", "korse", "morso", "juko", "siilto", "yarkomaa", "jolal", "bowte"},
 		MonthsShort:   []string{"sii", "col", "mbo", "see", "duu", "kor", "mor", "juk", "slt", "yar", "jol", "bow"},
 		Weekdays:      []string{"dewo", "aaɓnde", "mawbaare", "njeslaare", "naasaande", "mawnde", "hoore-biir"},
@@ -2556,7 +2556,7 @@ func init() {
 	locales["ff-latn-lr"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"siilo", "colte", "mbooy", "seeɗto", "duujal", "korse", "morso", "juko", "siilto", "yarkomaa", "jolal", "bowte"},
 		MonthsShort:   []string{"sii", "col", "mbo", "see", "duu", "kor", "mor", "juk", "slt", "yar", "jol", "bow"},
 		Weekdays:      []string{"dewo", "aaɓnde", "mawbaare", "njeslaare", "naasaande", "mawnde", "hoore-biir"},
@@ -2566,7 +2566,7 @@ func init() {
 	locales["ff-latn-mr"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"siilo", "colte", "mbooy", "seeɗto", "duujal", "korse", "morso", "juko", "siilto", "yarkomaa", "jolal", "bowte"},
 		MonthsShort:   []string{"sii", "col", "mbo", "see", "duu", "kor", "mor", "juk", "slt", "yar", "jol", "bow"},
 		Weekdays:      []string{"dewo", "aaɓnde", "mawbaare", "njeslaare", "naasaande", "mawnde", "hoore-biir"},
@@ -2576,7 +2576,7 @@ func init() {
 	locales["ff-latn-ne"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"siilo", "colte", "mbooy", "seeɗto", "duujal", "korse", "morso", "juko", "siilto", "yarkomaa", "jolal", "bowte"},
 		MonthsShort:   []string{"sii", "col", "mbo", "see", "duu", "kor", "mor", "juk", "slt", "yar", "jol", "bow"},
 		Weekdays:      []string{"dewo", "aaɓnde", "mawbaare", "njeslaare", "naasaande", "mawnde", "hoore-biir"},
@@ -2586,7 +2586,7 @@ func init() {
 	locales["ff-latn-ng"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"siilo", "colte", "mbooy", "seeɗto", "duujal", "korse", "morso", "juko", "siilto", "yarkomaa", "jolal", "bowte"},
 		MonthsShort:   []string{"sii", "col", "mbo", "see", "duu", "kor", "mor", "juk", "slt", "yar", "jol", "bow"},
 		Weekdays:      []string{"dewo", "aaɓnde", "mawbaare", "njeslaare", "naasaande", "mawnde", "hoore-biir"},
@@ -2596,7 +2596,7 @@ func init() {
 	locales["ff-latn-sl"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"siilo", "colte", "mbooy", "seeɗto", "duujal", "korse", "morso", "juko", "siilto", "yarkomaa", "jolal", "bowte"},
 		MonthsShort:   []string{"sii", "col", "mbo", "see", "duu", "kor", "mor", "juk", "slt", "yar", "jol", "bow"},
 		Weekdays:      []string{"dewo", "aaɓnde", "mawbaare", "njeslaare", "naasaande", "mawnde", "hoore-biir"},
@@ -2606,7 +2606,7 @@ func init() {
 	locales["fo-dk"] = Format{
 		Date: "j\\.\\ F\\ Y", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\.m\\.y", ShortDateTime: "d\\.m\\.y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"januar", "februar", "mars", "apríl", "mai", "juni", "juli", "august", "september", "oktober", "november", "desember"},
 		MonthsShort:   []string{"jan.", "feb.", "mar.", "apr.", "mai", "jun.", "jul.", "aug.", "sep.", "okt.", "nov.", "des."},
 		Weekdays:      []string{"sunnudagur", "mánadagur", "týsdagur", "mikudagur", "hósdagur", "fríggjadagur", "leygardagur"},
@@ -2616,7 +2616,7 @@ func init() {
 	locales["fr-be"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "j\\/m\\/y", ShortDateTime: "j\\/m\\/y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2626,7 +2626,7 @@ func init() {
 	locales["fr-bf"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2636,7 +2636,7 @@ func init() {
 	locales["fr-bi"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2646,7 +2646,7 @@ func init() {
 	locales["fr-bj"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2656,7 +2656,7 @@ func init() {
 	locales["fr-bl"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2666,7 +2666,7 @@ func init() {
 	locales["fr-ca"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\ \\h\\ i", DateTime: "j\\ F\\ Y\\,\\ H\\ \\h\\ i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\ \\h\\ i", FirstDayOfWeek: 0,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juill.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2676,7 +2676,7 @@ func init() {
 	locales["fr-cd"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2686,7 +2686,7 @@ func init() {
 	locales["fr-cf"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2696,7 +2696,7 @@ func init() {
 	locales["fr-cg"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2706,7 +2706,7 @@ func init() {
 	locales["fr-ch"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\.m\\.y", ShortDateTime: "d\\.m\\.y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: "'", NumberGrouping: 3,
+		Decimal: ",", Thousand: "'", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2716,7 +2716,7 @@ func init() {
 	locales["fr-ci"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2726,7 +2726,7 @@ func init() {
 	locales["fr-cm"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2736,7 +2736,7 @@ func init() {
 	locales["fr-dj"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ g\\:i\\ a", FirstDayOfWeek: 6,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2746,7 +2746,7 @@ func init() {
 	locales["fr-dz"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ g\\:i\\ a", FirstDayOfWeek: 6,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2756,7 +2756,7 @@ func init() {
 	locales["fr-ga"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2766,7 +2766,7 @@ func init() {
 	locales["fr-gf"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2776,7 +2776,7 @@ func init() {
 	locales["fr-gn"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2786,7 +2786,7 @@ func init() {
 	locales["fr-gp"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2796,7 +2796,7 @@ func init() {
 	locales["fr-gq"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2806,7 +2806,7 @@ func init() {
 	locales["fr-ht"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2816,7 +2816,7 @@ func init() {
 	locales["fr-km"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2826,7 +2826,7 @@ func init() {
 	locales["fr-lu"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2836,7 +2836,7 @@ func init() {
 	locales["fr-ma"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"jan.", "fév.", "mar.", "avr.", "mai", "jui.", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2846,7 +2846,7 @@ func init() {
 	locales["fr-mc"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2856,7 +2856,7 @@ func init() {
 	locales["fr-mf"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2866,7 +2866,7 @@ func init() {
 	locales["fr-mg"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2876,7 +2876,7 @@ func init() {
 	locales["fr-ml"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2886,7 +2886,7 @@ func init() {
 	locales["fr-mq"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2896,7 +2896,7 @@ func init() {
 	locales["fr-mr"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2906,7 +2906,7 @@ func init() {
 	locales["fr-mu"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2916,7 +2916,7 @@ func init() {
 	locales["fr-nc"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2926,7 +2926,7 @@ func init() {
 	locales["fr-ne"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2936,7 +2936,7 @@ func init() {
 	locales["fr-pf"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2946,7 +2946,7 @@ func init() {
 	locales["fr-pm"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2956,7 +2956,7 @@ func init() {
 	locales["fr-re"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2966,7 +2966,7 @@ func init() {
 	locales["fr-rw"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2976,7 +2976,7 @@ func init() {
 	locales["fr-sc"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2986,7 +2986,7 @@ func init() {
 	locales["fr-sn"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -2996,7 +2996,7 @@ func init() {
 	locales["fr-sy"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ g\\:i\\ a", FirstDayOfWeek: 6,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -3006,7 +3006,7 @@ func init() {
 	locales["fr-td"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -3016,7 +3016,7 @@ func init() {
 	locales["fr-tg"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -3026,7 +3026,7 @@ func init() {
 	locales["fr-tn"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -3036,7 +3036,7 @@ func init() {
 	locales["fr-vu"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -3046,7 +3046,7 @@ func init() {
 	locales["fr-wf"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -3056,7 +3056,7 @@ func init() {
 	locales["fr-yt"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
 		MonthsShort:   []string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."},
 		Weekdays:      []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
@@ -3066,7 +3066,7 @@ func init() {
 	locales["fur"] = Format{
 		Date: "j\\ \\d\\i\\ F\\ \\d\\a\\l\\ Y", Time: "H\\:i", DateTime: "j\\ \\d\\i\\ F\\ \\d\\a\\l\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Zenâr", "Fevrâr", "Març", "Avrîl", "Mai", "Jugn", "Lui", "Avost", "Setembar", "Otubar", "Novembar", "Dicembar"},
 		MonthsShort:   []string{"Zen", "Fev", "Mar", "Avr", "Mai", "Jug", "Lui", "Avo", "Set", "Otu", "Nov", "Dic"},
 		Weekdays:      []string{"domenie", "lunis", "martars", "miercus", "joibe", "vinars", "sabide"},
@@ -3076,7 +3076,7 @@ func init() {
 	locales["ga-gb"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Eanáir", "Feabhra", "Márta", "Aibreán", "Bealtaine", "Meitheamh", "Iúil", "Lúnasa", "Meán Fómhair", "Deireadh Fómhair", "Samhain", "Nollaig"},
 		MonthsShort:   []string{"Ean", "Feabh", "Márta", "Aib", "Beal", "Meith", "Iúil", "Lún", "MFómh", "DFómh", "Samh", "Noll"},
 		Weekdays:      []string{"Dé Domhnaigh", "Dé Luain", "Dé Máirt", "Dé Céadaoin", "Déardaoin", "Dé hAoine", "Dé Sathairn"},
@@ -3086,7 +3086,7 @@ func init() {
 	locales["gaa"] = Format{
 		Date: "Y\\ F\\ j", Time: "g\\:i\\ a", DateTime: "Y\\ F\\ j\\ g\\:i\\ a",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Aharabata", "Oflɔ", "Otsokrikri", "Abɛibe", "Agbiɛnaa", "Otukwajaŋ", "Maawɛ", "Manyawale", "Gbo", "Antɔŋ", "Alemle", "Afuabe"},
 		MonthsShort:   []string{"Aharabata", "Oflɔ", "Otsokrikri", "Abɛibe", "Agbiɛnaa", "Otukwajaŋ", "Maawɛ", "Manyawale", "Gbo", "Antɔŋ", "Alemle", "Afuabe"},
 		Weekdays:      []string{"Hɔgbaa", "Ju", "Jufɔ", "Shɔ", "Soo", "Sohaa", "Hɔɔ"},
@@ -3096,7 +3096,7 @@ func init() {
 	locales["gsw"] = Format{
 		Date: "j\\.\\ F\\ Y", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\.m\\.y", ShortDateTime: "d\\.m\\.y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: "'", NumberGrouping: 3,
+		Decimal: ".", Thousand: "'", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "Auguscht", "Septämber", "Oktoober", "Novämber", "Dezämber"},
 		MonthsShort:   []string{"Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"},
 		Weekdays:      []string{"Sunntig", "Määntig", "Ziischtig", "Mittwuch", "Dunschtig", "Friitig", "Samschtig"},
@@ -3106,7 +3106,7 @@ func init() {
 	locales["gsw-fr"] = Format{
 		Date: "j\\.\\ F\\ Y", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\.m\\.y", ShortDateTime: "d\\.m\\.y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: "'", NumberGrouping: 3,
+		Decimal: ".", Thousand: "'", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "Auguscht", "Septämber", "Oktoober", "Novämber", "Dezämber"},
 		MonthsShort:   []string{"Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"},
 		Weekdays:      []string{"Sunntig", "Määntig", "Ziischtig", "Mittwuch", "Dunschtig", "Friitig", "Samschtig"},
@@ -3116,7 +3116,7 @@ func init() {
 	locales["gsw-li"] = Format{
 		Date: "j\\.\\ F\\ Y", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\.m\\.y", ShortDateTime: "d\\.m\\.y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: "'", NumberGrouping: 3,
+		Decimal: ".", Thousand: "'", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "Auguscht", "Septämber", "Oktoober", "Novämber", "Dezämber"},
 		MonthsShort:   []string{"Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"},
 		Weekdays:      []string{"Sunntig", "Määntig", "Ziischtig", "Mittwuch", "Dunschtig", "Friitig", "Samschtig"},
@@ -3126,7 +3126,7 @@ func init() {
 	locales["guz"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Chanuari", "Feburari", "Machi", "Apiriri", "Mei", "Juni", "Chulai", "Agosti", "Septemba", "Okitoba", "Nobemba", "Disemba"},
 		MonthsShort:   []string{"Can", "Feb", "Mac", "Apr", "Mei", "Jun", "Cul", "Agt", "Sep", "Okt", "Nob", "Dis"},
 		Weekdays:      []string{"Chumapiri", "Chumatato", "Chumaine", "Chumatano", "Aramisi", "Ichuma", "Esabato"},
@@ -3136,7 +3136,7 @@ func init() {
 	locales["ha-gh"] = Format{
 		Date: "j\\ F\\,\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\,\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Janairu", "Faburairu", "Maris", "Afirilu", "Mayu", "Yuni", "Yuli", "Agusta", "Satumba", "Oktoba", "Nuwamba", "Disamba"},
 		MonthsShort:   []string{"Jan", "Fab", "Mar", "Afi", "May", "Yun", "Yul", "Agu", "Sat", "Okt", "Nuw", "Dis"},
 		Weekdays:      []string{"Lahadi", "Litinin", "Talata", "Laraba", "Alhamis", "Jummaʼa", "Asabar"},
@@ -3146,7 +3146,7 @@ func init() {
 	locales["ha-ne"] = Format{
 		Date: "j\\ F\\,\\ Y", Time: "H\\:i", DateTime: "j\\ F\\,\\ Y\\,\\ H\\:i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Janairu", "Faburairu", "Maris", "Afirilu", "Mayu", "Yuni", "Yuli", "Agusta", "Satumba", "Oktoba", "Nuwamba", "Disamba"},
 		MonthsShort:   []string{"Jan", "Fab", "Mar", "Afi", "May", "Yun", "Yul", "Agu", "Sat", "Okt", "Nuw", "Dis"},
 		Weekdays:      []string{"Lahadi", "Litinin", "Talata", "Laraba", "Alhamis", "Jummaʼa", "Asabar"},
@@ -3156,7 +3156,7 @@ func init() {
 	locales["hi-latn"] = Format{
 		Date: "j\\ F\\,\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\,\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 2,
 		Months:        []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Raviwaar", "Somwaar", "Mangalwaar", "Budhwaar", "Guruwaar", "Shukrawaar", "Shaniwaar"},
@@ -3166,7 +3166,7 @@ func init() {
 	locales["hr-ba"] = Format{
 		Date: "j\\.\\ F\\ Y\\.", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\.\\ H\\:i",
 		ShortDate: "j\\.\\ n\\.\\ y\\.", ShortDateTime: "j\\.\\ n\\.\\ y\\.\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"siječnja", "veljače", "ožujka", "travnja", "svibnja", "lipnja", "srpnja", "kolovoza", "rujna", "listopada", "studenoga", "prosinca"},
 		MonthsShort:   []string{"sij", "velj", "ožu", "tra", "svi", "lip", "srp", "kol", "ruj", "lis", "stu", "pro"},
 		Weekdays:      []string{"nedjelja", "ponedjeljak", "utorak", "srijeda", "četvrtak", "petak", "subota"},
@@ -3176,7 +3176,7 @@ func init() {
 	locales["hsb"] = Format{
 		Date: "j\\.\\ F\\ Y", Time: "G\\:i\\ \\h\\o\\d\\ź\\.", DateTime: "j\\.\\ F\\ Y\\ G\\:i\\ \\h\\o\\d\\ź\\.",
 		ShortDate: "j\\.n\\.y", ShortDateTime: "j\\.n\\.y\\ G\\:i\\ \\h\\o\\d\\ź\\.", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"januara", "februara", "měrca", "apryla", "meje", "junija", "julija", "awgusta", "septembra", "oktobra", "nowembra", "decembra"},
 		MonthsShort:   []string{"jan.", "feb.", "měr.", "apr.", "mej.", "jun.", "jul.", "awg.", "sep.", "okt.", "now.", "dec."},
 		Weekdays:      []string{"njedźela", "póndźela", "wutora", "srjeda", "štwórtk", "pjatk", "sobota"},
@@ -3186,7 +3186,7 @@ func init() {
 	locales["ia"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ \\d\\e\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\-m\\-Y", ShortDateTime: "d\\-m\\-Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"januario", "februario", "martio", "april", "maio", "junio", "julio", "augusto", "septembre", "octobre", "novembre", "decembre"},
 		MonthsShort:   []string{"jan", "feb", "mar", "apr", "mai", "jun", "jul", "aug", "sep", "oct", "nov", "dec"},
 		Weekdays:      []string{"dominica", "lunedi", "martedi", "mercuridi", "jovedi", "venerdi", "sabbato"},
@@ -3196,7 +3196,7 @@ func init() {
 	locales["ie"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\.n\\.y", ShortDateTime: "j\\.n\\.y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"januar", "februar", "marte", "april", "may", "junio", "julí", "august", "septembre", "octobre", "novembre", "decembre"},
 		MonthsShort:   []string{"jan.", "febr.", "mar.", "apr.", "may", "jun.", "julí", "aug.", "sept.", "oct.", "nov.", "dec."},
 		Weekdays:      []string{"soledí", "lunedí", "mardí", "mercurdí", "jovedí", "venerdí", "saturdí"},
@@ -3206,7 +3206,7 @@ func init() {
 	locales["ii"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ꋍꆪ", "ꑍꆪ", "ꌕꆪ", "ꇖꆪ", "ꉬꆪ", "ꃘꆪ", "ꏃꆪ", "ꉆꆪ", "ꈬꆪ", "ꊰꆪ", "ꊯꊪꆪ", "ꊰꑋꆪ"},
 		MonthsShort:   []string{"ꋍꆪ", "ꑍꆪ", "ꌕꆪ", "ꇖꆪ", "ꉬꆪ", "ꃘꆪ", "ꏃꆪ", "ꉆꆪ", "ꈬꆪ", "ꊰꆪ", "ꊯꊪꆪ", "ꊰꑋꆪ"},
 		Weekdays:      []string{"ꑬꆏꑍ", "ꆏꊂꋍ", "ꆏꊂꑍ", "ꆏꊂꌕ", "ꆏꊂꇖ", "ꆏꊂꉬ", "ꆏꊂꃘ"},
@@ -3216,7 +3216,7 @@ func init() {
 	locales["it-ch"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\.m\\.y", ShortDateTime: "d\\.m\\.y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: "'", NumberGrouping: 3,
+		Decimal: ".", Thousand: "'", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"},
 		MonthsShort:   []string{"gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"},
 		Weekdays:      []string{"domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"},
@@ -3226,7 +3226,7 @@ func init() {
 	locales["it-sm"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"},
 		MonthsShort:   []string{"gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"},
 		Weekdays:      []string{"domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"},
@@ -3236,7 +3236,7 @@ func init() {
 	locales["it-va"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"},
 		MonthsShort:   []string{"gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"},
 		Weekdays:      []string{"domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"},
@@ -3246,7 +3246,7 @@ func init() {
 	locales["jgo"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Nduŋmbi Saŋ", "Pɛsaŋ Pɛ́pá", "Pɛsaŋ Pɛ́tát", "Pɛsaŋ Pɛ́nɛ́kwa", "Pɛsaŋ Pataa", "Pɛsaŋ Pɛ́nɛ́ntúkú", "Pɛsaŋ Saambá", "Pɛsaŋ Pɛ́nɛ́fɔm", "Pɛsaŋ Pɛ́nɛ́pfúꞋú", "Pɛsaŋ Nɛgɛ́m", "Pɛsaŋ Ntsɔ̌pmɔ́", "Pɛsaŋ Ntsɔ̌ppá"},
 		MonthsShort:   []string{"Nduŋmbi Saŋ", "Pɛsaŋ Pɛ́pá", "Pɛsaŋ Pɛ́tát", "Pɛsaŋ Pɛ́nɛ́kwa", "Pɛsaŋ Pataa", "Pɛsaŋ Pɛ́nɛ́ntúkú", "Pɛsaŋ Saambá", "Pɛsaŋ Pɛ́nɛ́fɔm", "Pɛsaŋ Pɛ́nɛ́pfúꞋú", "Pɛsaŋ Nɛgɛ́m", "Pɛsaŋ Ntsɔ̌pmɔ́", "Pɛsaŋ Ntsɔ̌ppá"},
 		Weekdays:      []string{"Sɔ́ndi", "Mɔ́ndi", "Ápta Mɔ́ndi", "Wɛ́nɛsɛdɛ", "Tɔ́sɛdɛ", "Fɛlâyɛdɛ", "Sásidɛ"},
@@ -3256,7 +3256,7 @@ func init() {
 	locales["jmc"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januari", "Februari", "Machi", "Aprilyi", "Mei", "Junyi", "Julyai", "Agusti", "Septemba", "Oktoba", "Novemba", "Desemba"},
 		MonthsShort:   []string{"Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ago", "Sep", "Okt", "Nov", "Des"},
 		Weekdays:      []string{"Jumapilyi", "Jumatatuu", "Jumanne", "Jumatanu", "Alhamisi", "Ijumaa", "Jumamosi"},
@@ -3266,7 +3266,7 @@ func init() {
 	locales["kab"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ g\\:i\\ a", FirstDayOfWeek: 6,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Yennayer", "Fuṛar", "Meɣres", "Yebrir", "Mayyu", "Yunyu", "Yulyu", "Ɣuct", "Ctembeṛ", "Tubeṛ", "Nunembeṛ", "Duǧembeṛ"},
 		MonthsShort:   []string{"Yen", "Fur", "Meɣ", "Yeb", "May", "Yun", "Yul", "Ɣuc", "Cte", "Tub", "Nun", "Duǧ"},
 		Weekdays:      []string{"Acer", "Arim", "Aram", "Ahad", "Amhad", "Sem", "Sed"},
@@ -3276,7 +3276,7 @@ func init() {
 	locales["kam"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Mwai wa mbee", "Mwai wa kelĩ", "Mwai wa katatũ", "Mwai wa kana", "Mwai wa katano", "Mwai wa thanthatũ", "Mwai wa muonza", "Mwai wa nyaanya", "Mwai wa kenda", "Mwai wa ĩkumi", "Mwai wa ĩkumi na ĩmwe", "Mwai wa ĩkumi na ilĩ"},
 		MonthsShort:   []string{"Mbe", "Kel", "Ktũ", "Kan", "Ktn", "Tha", "Moo", "Nya", "Knd", "Ĩku", "Ĩkm", "Ĩkl"},
 		Weekdays:      []string{"Wa kyumwa", "Wa kwambĩlĩlya", "Wa kelĩ", "Wa katatũ", "Wa kana", "Wa katano", "Wa thanthatũ"},
@@ -3286,7 +3286,7 @@ func init() {
 	locales["kbd"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"щӏышылэм", "мазаем", "гъатхэпэм", "мэлыжьыхьэм", "накъыгъэм", "мэкъуауэгъуэм", "бадзэуэгъуэм", "шыщхьэӏум", "фокӏадэм", "жэпуэгъуэм", "щакӏуэгъуэм", "дыгъэгъазэм"},
 		MonthsShort:   []string{"щӏышылэм", "мазаем", "гъатхэпэм", "мэлыжьыхьэм", "накъыгъэм", "мэкъуауэгъуэм", "бадзэуэгъуэм", "шыщхьэӏум", "фокӏадэм", "жэпуэгъуэм", "щакӏуэгъуэм", "дыгъэгъазэм"},
 		Weekdays:      []string{"тхьэмахуэ", "блыщхьэ", "гъубж", "бэрэжей", "махуэку", "мэрем", "щэбэт"},
@@ -3296,7 +3296,7 @@ func init() {
 	locales["kbd-tr"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"щӏышылэм", "мазаем", "гъатхэпэм", "мэлыжьыхьэм", "накъыгъэм", "мэкъуауэгъуэм", "бадзэуэгъуэм", "шыщхьэӏум", "фокӏадэм", "жэпуэгъуэм", "щакӏуэгъуэм", "дыгъэгъазэм"},
 		MonthsShort:   []string{"щӏышылэм", "мазаем", "гъатхэпэм", "мэлыжьыхьэм", "накъыгъэм", "мэкъуауэгъуэм", "бадзэуэгъуэм", "шыщхьэӏум", "фокӏадэм", "жэпуэгъуэм", "щакӏуэгъуэм", "дыгъэгъазэм"},
 		Weekdays:      []string{"тхьэмахуэ", "блыщхьэ", "гъубж", "бэрэжей", "махуэку", "мэрем", "щэбэт"},
@@ -3306,7 +3306,7 @@ func init() {
 	locales["kde"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Mwedi Ntandi", "Mwedi wa Pili", "Mwedi wa Tatu", "Mwedi wa Nchechi", "Mwedi wa Nnyano", "Mwedi wa Nnyano na Umo", "Mwedi wa Nnyano na Mivili", "Mwedi wa Nnyano na Mitatu", "Mwedi wa Nnyano na Nchechi", "Mwedi wa Nnyano na Nnyano", "Mwedi wa Nnyano na Nnyano na U", "Mwedi wa Nnyano na Nnyano na M"},
 		MonthsShort:   []string{"Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ago", "Sep", "Okt", "Nov", "Des"},
 		Weekdays:      []string{"Liduva lyapili", "Liduva lyatatu", "Liduva lyanchechi", "Liduva lyannyano", "Liduva lyannyano na linji", "Liduva lyannyano na mavili", "Liduva litandi"},
@@ -3316,7 +3316,7 @@ func init() {
 	locales["kea"] = Format{
 		Date: "j\\ \\d\\i\\ F\\ \\d\\i\\ Y", Time: "H\\:i", DateTime: "j\\ \\d\\i\\ F\\ \\d\\i\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Janeru", "Febreru", "Marsu", "Abril", "Maiu", "Junhu", "Julhu", "Agostu", "Setenbru", "Otubru", "Nuvenbru", "Dizenbru"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Otu", "Nuv", "Diz"},
 		Weekdays:      []string{"dumingu", "sigunda-fera", "tersa-fera", "kuarta-fera", "kinta-fera", "sesta-fera", "sábadu"},
@@ -3326,7 +3326,7 @@ func init() {
 	locales["kek"] = Format{
 		Date: "j\\,\\ F\\,\\ Y", Time: "H\\:i", DateTime: "j\\,\\ F\\,\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Xbʼeen Po", "Xkabʼ Po", "Rox Po", "Xkaa Po", "Roʼ Po", "Xwaq Po", "Xwuuq Po", "Xwaqxaq Po", "Xbʼelee Po", "Xlajee Po", "Xjunlaj Po", "Xkabʼlaj Po"},
 		MonthsShort:   []string{"Xbʼeen Po", "Xkabʼ Po", "Rox Po", "Xkaa Po", "Roʼ Po", "Xwaq Po", "Xwuuq Po", "Xwaqxaq Po", "Xbʼelee Po", "Xlajee Po", "Xjunlaj Po", "Xkabʼlaj Po"},
 		Weekdays:      []string{"Doʼkutan", "Luʼkutan", "Markutan", "Merkutan", "JueʼKutan", "Vierkutan", "Sabʼkutan"},
@@ -3336,7 +3336,7 @@ func init() {
 	locales["kgp"] = Format{
 		Date: "j\\ \\n\\e\\ F\\,\\ Y", Time: "H\\:i", DateTime: "j\\ \\n\\e\\ F\\,\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"1-Kysã", "2-Kysã", "3-Kysã", "4-Kysã", "5-Kysã", "6-Kysã", "7-Kysã", "8-Kysã", "9-Kysã", "10-Kysã", "11-Kysã", "12-Kysã"},
 		MonthsShort:   []string{"1Ky.", "2Ky.", "3Ky.", "4Ky.", "5Ky.", "6Ky.", "7Ky.", "8Ky.", "9Ky.", "10Ky.", "11Ky.", "12Ky."},
 		Weekdays:      []string{"numĩggu", "pir-kurã-há", "régre-kurã-há", "tẽgtũ-kurã-há", "vẽnhkãgra-kurã-há", "pénkar-kurã-há", "savnu"},
@@ -3346,7 +3346,7 @@ func init() {
 	locales["khq"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: " ", NumberGrouping: 3,
+		Decimal: ".", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Žanwiye", "Feewiriye", "Marsi", "Awiril", "Me", "Žuweŋ", "Žuyye", "Ut", "Sektanbur", "Oktoobur", "Noowanbur", "Deesanbur"},
 		MonthsShort:   []string{"Žan", "Fee", "Mar", "Awi", "Me", "Žuw", "Žuy", "Ut", "Sek", "Okt", "Noo", "Dee"},
 		Weekdays:      []string{"Alhadi", "Atini", "Atalata", "Alarba", "Alhamiisa", "Aljuma", "Assabdu"},
@@ -3356,7 +3356,7 @@ func init() {
 	locales["ki"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Mũgaa", "Mũgetho", "Kĩhu", "Mũthatũ", "Mũgiranjara", "Gathathanwa", "Gathano", "Mworia Nyoni", "Mũgaa wa Kerĩ", "Mwania Thenge", "Kanyua Hũngũ", "Gatumu"},
 		MonthsShort:   []string{"MGA", "MGE", "KH", "MŨTH", "MGNJ", "GATH", "GATHN", "MWNY", "MŨGK", "MWTH", "KNY", "GAT"},
 		Weekdays:      []string{"Kiumia", "Mwambĩrĩrio", "Waĩrĩ", "Wetatũ", "Wena", "Wetano", "Njuuma"},
@@ -3366,7 +3366,7 @@ func init() {
 	locales["kk-arab"] = Format{
 		Date: "Y\\،\\ j\\-F", Time: "H\\:i", DateTime: "Y\\،\\ j\\-F\\،\\ H\\:i",
 		ShortDate: "d\\-m\\-Y", ShortDateTime: "d\\-m\\-Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: " ", NumberGrouping: 3,
+		Decimal: ".", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"قاڭتار", "اقپان", "ناۋرىز", "ءساۋىر", "مامىر", "ماۋسىم", "شىلدە", "تامىز", "قىركۇيەك", "قازان", "قاراشا", "جەلتوقسان"},
 		MonthsShort:   []string{"قاڭتار", "اقپان", "ناۋرىز", "ءساۋىر", "مامىر", "ماۋسىم", "شىلدە", "تامىز", "قىركۇيەك", "قازان", "قاراشا", "جەلتوقسان"},
 		Weekdays:      []string{"جەكسەنبى", "دۇيسەنبى", "سەيسەنبى", "سارسەنبى", "بەيسەنبى", "جۇما", "سەنبى"},
@@ -3376,7 +3376,7 @@ func init() {
 	locales["kk-cyrl"] = Format{
 		Date: "Y\\ \\ж\\.\\ j\\ F", Time: "H\\:i", DateTime: "Y\\ \\ж\\.\\ j\\ F\\,\\ H\\:i",
 		ShortDate: "d\\.m\\.y", ShortDateTime: "d\\.m\\.y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"қаңтар", "ақпан", "наурыз", "сәуір", "мамыр", "маусым", "шілде", "тамыз", "қыркүйек", "қазан", "қараша", "желтоқсан"},
 		MonthsShort:   []string{"қаң.", "ақп.", "нау.", "сәу.", "мам.", "мау.", "шіл.", "там.", "қыр.", "қаз.", "қар.", "жел."},
 		Weekdays:      []string{"жексенбі", "дүйсенбі", "сейсенбі", "сәрсенбі", "бейсенбі", "жұма", "сенбі"},
@@ -3386,7 +3386,7 @@ func init() {
 	locales["kk-kz"] = Format{
 		Date: "Y\\ \\ж\\.\\ j\\ F", Time: "H\\:i", DateTime: "Y\\ \\ж\\.\\ j\\ F\\,\\ H\\:i",
 		ShortDate: "d\\.m\\.y", ShortDateTime: "d\\.m\\.y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"қаңтар", "ақпан", "наурыз", "сәуір", "мамыр", "маусым", "шілде", "тамыз", "қыркүйек", "қазан", "қараша", "желтоқсан"},
 		MonthsShort:   []string{"қаң.", "ақп.", "нау.", "сәу.", "мам.", "мау.", "шіл.", "там.", "қыр.", "қаз.", "қар.", "жел."},
 		Weekdays:      []string{"жексенбі", "дүйсенбі", "сейсенбі", "сәрсенбі", "бейсенбі", "жұма", "сенбі"},
@@ -3396,7 +3396,7 @@ func init() {
 	locales["kkj"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\ Y", ShortDateTime: "d\\/m\\ Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"pamba", "wanja", "mbiyɔ mɛndoŋgɔ", "Nyɔlɔmbɔŋgɔ", "Mɔnɔ ŋgbanja", "Nyaŋgwɛ ŋgbanja", "kuŋgwɛ", "fɛ", "njapi", "nyukul", "M11", "ɓulɓusɛ"},
 		MonthsShort:   []string{"pamba", "wanja", "mbiyɔ mɛndoŋgɔ", "Nyɔlɔmbɔŋgɔ", "Mɔnɔ ŋgbanja", "Nyaŋgwɛ ŋgbanja", "kuŋgwɛ", "fɛ", "njapi", "nyukul", "M11", "ɓulɓusɛ"},
 		Weekdays:      []string{"sɔndi", "lundi", "mardi", "mɛrkɛrɛdi", "yedi", "vaŋdɛrɛdi", "mɔnɔ sɔndi"},
@@ -3406,7 +3406,7 @@ func init() {
 	locales["kl"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\.i", DateTime: "Y\\ F\\ j\\ H\\.i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\.i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"januaarip", "februaarip", "marsip", "apriilip", "maajip", "juunip", "juulip", "aggustip", "septembarip", "oktobarip", "novembarip", "decembarip"},
 		MonthsShort:   []string{"jan", "febr", "mar", "apr", "maj", "jun", "jul", "aug", "sept", "okt", "nov", "dec"},
 		Weekdays:      []string{"sapaat", "ataasinngorneq", "marlunngorneq", "pingasunngorneq", "sisamanngorneq", "tallimanngorneq", "arfininngorneq"},
@@ -3416,7 +3416,7 @@ func init() {
 	locales["kln"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Mulgul", "Ng’atyaato", "Kiptaamo", "Iwootkuut", "Mamuut", "Paagi", "Ng’eiyeet", "Rooptui", "Bureet", "Epeeso", "Kipsuunde ne taai", "Kipsuunde nebo aeng’"},
 		MonthsShort:   []string{"Mul", "Ngat", "Taa", "Iwo", "Mam", "Paa", "Nge", "Roo", "Bur", "Epe", "Kpt", "Kpa"},
 		Weekdays:      []string{"Kotisap", "Kotaai", "Koaeng’", "Kosomok", "Koang’wan", "Komuut", "Kolo"},
@@ -3426,7 +3426,7 @@ func init() {
 	locales["ko-cn"] = Format{
 		Date: "Y\\년\\ F\\ j\\일", Time: "H\\:i", DateTime: "Y\\년\\ F\\ j\\일\\ H\\:i",
 		ShortDate: "y\\.\\ n\\.\\ j\\.", ShortDateTime: "y\\.\\ n\\.\\ j\\.\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월"},
 		MonthsShort:   []string{"1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월"},
 		Weekdays:      []string{"일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"},
@@ -3436,7 +3436,7 @@ func init() {
 	locales["ko-kp"] = Format{
 		Date: "Y\\년\\ F\\ j\\일", Time: "a\\ g\\:i", DateTime: "Y\\년\\ F\\ j\\일\\ a\\ g\\:i",
 		ShortDate: "y\\.\\ n\\.\\ j\\.", ShortDateTime: "y\\.\\ n\\.\\ j\\.\\ a\\ g\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월"},
 		MonthsShort:   []string{"1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월"},
 		Weekdays:      []string{"일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"},
@@ -3446,7 +3446,7 @@ func init() {
 	locales["kok-deva"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\-n\\-y", ShortDateTime: "j\\-n\\-y\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 2,
 		Months:        []string{"जानेवारी", "फेब्रुवारी", "मार्च", "एप्रील", "मे", "जून", "जुलय", "ऑगस्ट", "सप्टेंबर", "ऑक्टोबर", "नोव्हेंबर", "डिसेंबर"},
 		MonthsShort:   []string{"जाने", "फेब्रु", "मार्च", "एप्री", "मे", "जून", "जुल", "ऑग", "सप्टें", "ऑक्टो", "नोव्हें", "डिसें"},
 		Weekdays:      []string{"आयतार", "सोमार", "मंगळार", "बुधवार", "बिरेस्तार", "शुक्रार", "शेनवार"},
@@ -3456,7 +3456,7 @@ func init() {
 	locales["kok-latn"] = Format{
 		Date: "j\\ F\\,\\ Y", Time: "a\\ g\\:i", DateTime: "j\\ F\\,\\ Y\\,\\ a\\ g\\:i",
 		ShortDate: "j\\-n\\-y", ShortDateTime: "j\\-n\\-y\\,\\ a\\ g\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 2,
 		Months:        []string{"Janer", "Febrer", "Mars", "Abril", "Mai", "Jun", "Julai", "Agost", "Setembr", "Otubr", "Novembr", "Dezembr"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Otu", "Nov", "Dez"},
 		Weekdays:      []string{"Aitar", "Somar", "Mongllar", "Budhvar", "Birestar", "Sukrar", "Sonvar"},
@@ -3466,7 +3466,7 @@ func init() {
 	locales["ks"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "g\\:i\\ a", DateTime: "F\\ j\\,\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "n\\/j\\/y", ShortDateTime: "n\\/j\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"جنوری", "فروری", "مارچ", "اپریل", "مئی", "جوٗن", "جُلایی", "اگست", "ستمبر", "اکتوٗبر", "نومبر", "دسمبر"},
 		MonthsShort:   []string{"جنوری", "فروری", "مارچ", "اپریل", "مئی", "جوٗن", "جُلایی", "اگست", "ستمبر", "اکتوٗبر", "نومبر", "دسمبر"},
 		Weekdays:      []string{"آتھوار", "ژٔندرٕروار", "بۆموار", "بودوار", "برؠسوار", "جُمہ", "بٹوار"},
@@ -3476,7 +3476,7 @@ func init() {
 	locales["ks-arab"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "g\\:i\\ a", DateTime: "F\\ j\\,\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "n\\/j\\/y", ShortDateTime: "n\\/j\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"جنوری", "فروری", "مارچ", "اپریل", "مئی", "جوٗن", "جُلایی", "اگست", "ستمبر", "اکتوٗبر", "نومبر", "دسمبر"},
 		MonthsShort:   []string{"جنوری", "فروری", "مارچ", "اپریل", "مئی", "جوٗن", "جُلایی", "اگست", "ستمبر", "اکتوٗبر", "نومبر", "دسمبر"},
 		Weekdays:      []string{"آتھوار", "ژٔندرٕروار", "بۆموار", "بودوار", "برؠسوار", "جُمہ", "بٹوار"},
@@ -3486,7 +3486,7 @@ func init() {
 	locales["ks-deva"] = Format{
 		Date: "j\\ F\\ Y", Time: "a\\ g\\:i", DateTime: "j\\ F\\ Y\\,\\ a\\ g\\:i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ a\\ g\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सतमबर", "अक्तूबर", "नवमबर", "दसमबर"},
 		MonthsShort:   []string{"जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सतुंबर", "अक्तूबर", "नवूमबर", "दसमबर"},
 		Weekdays:      []string{"आथवार", "च़ंदिरवार", "बोमवार", "बोदवार", "ब्रेसवार", "जुमा", "बटवार"},
@@ -3496,7 +3496,7 @@ func init() {
 	locales["ksb"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januali", "Febluali", "Machi", "Aplili", "Mei", "Juni", "Julai", "Agosti", "Septemba", "Oktoba", "Novemba", "Desemba"},
 		MonthsShort:   []string{"Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ago", "Sep", "Okt", "Nov", "Des"},
 		Weekdays:      []string{"Jumaapii", "Jumaatatu", "Jumaane", "Jumaatano", "Alhamisi", "Ijumaa", "Jumaamosi"},
@@ -3506,7 +3506,7 @@ func init() {
 	locales["ksf"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ŋwíí a ntɔ́ntɔ", "ŋwíí akǝ bɛ́ɛ", "ŋwíí akǝ ráá", "ŋwíí akǝ nin", "ŋwíí akǝ táan", "ŋwíí akǝ táafɔk", "ŋwíí akǝ táabɛɛ", "ŋwíí akǝ táaraa", "ŋwíí akǝ táanin", "ŋwíí akǝ ntɛk", "ŋwíí akǝ ntɛk di bɔ́k", "ŋwíí akǝ ntɛk di bɛ́ɛ"},
 		MonthsShort:   []string{"ŋ1", "ŋ2", "ŋ3", "ŋ4", "ŋ5", "ŋ6", "ŋ7", "ŋ8", "ŋ9", "ŋ10", "ŋ11", "ŋ12"},
 		Weekdays:      []string{"sɔ́ndǝ", "lǝndí", "maadí", "mɛkrɛdí", "jǝǝdí", "júmbá", "samdí"},
@@ -3516,7 +3516,7 @@ func init() {
 	locales["ksh"] = Format{
 		Date: "j\\.\\ F\\ Y", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\.\\ n\\.\\ Y", ShortDateTime: "j\\.\\ n\\.\\ Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Jannewa", "Fäbrowa", "Määz", "Aprell", "Mai", "Juuni", "Juuli", "Oujoß", "Septämber", "Oktohber", "Novämber", "Dezämber"},
 		MonthsShort:   []string{"Jan", "Fäb", "Mäz", "Apr", "Mai", "Jun", "Jul", "Ouj", "Säp", "Okt", "Nov", "Dez"},
 		Weekdays:      []string{"Sunndaach", "Mohndaach", "Dinnsdaach", "Metwoch", "Dunnersdaach", "Friidaach", "Samsdaach"},
@@ -3526,7 +3526,7 @@ func init() {
 	locales["ku"] = Format{
 		Date: "j\\ê\\ F\\a\\ Y\\a\\n", Time: "H\\:i", DateTime: "j\\ê\\ F\\a\\ Y\\a\\n\\ H\\:i",
 		ShortDate: "d\\.m\\.Y", ShortDateTime: "d\\.m\\.Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"rêbendan", "sibat", "adar", "nîsan", "gulan", "hezîran", "tîrmeh", "tebax", "îlon", "cotmeh", "mijdar", "berfanbar"},
 		MonthsShort:   []string{"rbn", "sbt", "adr", "nsn", "gln", "hzr", "trm", "tbx", "îln", "cot", "mjd", "brf"},
 		Weekdays:      []string{"yekşem", "duşem", "sêşem", "çarşem", "pêncşem", "înî", "şemî"},
@@ -3536,7 +3536,7 @@ func init() {
 	locales["ku-latn"] = Format{
 		Date: "j\\ê\\ F\\a\\ Y\\a\\n", Time: "H\\:i", DateTime: "j\\ê\\ F\\a\\ Y\\a\\n\\ H\\:i",
 		ShortDate: "d\\.m\\.Y", ShortDateTime: "d\\.m\\.Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"rêbendan", "sibat", "adar", "nîsan", "gulan", "hezîran", "tîrmeh", "tebax", "îlon", "cotmeh", "mijdar", "berfanbar"},
 		MonthsShort:   []string{"rbn", "sbt", "adr", "nsn", "gln", "hzr", "trm", "tbx", "îln", "cot", "mjd", "brf"},
 		Weekdays:      []string{"yekşem", "duşem", "sêşem", "çarşem", "pêncşem", "înî", "şemî"},
@@ -3546,7 +3546,7 @@ func init() {
 	locales["ku-latn-iq"] = Format{
 		Date: "j\\ê\\ F\\a\\ Y\\a\\n", Time: "H\\:i", DateTime: "j\\ê\\ F\\a\\ Y\\a\\n\\ H\\:i",
 		ShortDate: "d\\.m\\.Y", ShortDateTime: "d\\.m\\.Y\\ H\\:i", FirstDayOfWeek: 6,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"rêbendan", "sibat", "adar", "nîsan", "gulan", "hezîran", "tîrmeh", "tebax", "îlon", "cotmeh", "mijdar", "berfanbar"},
 		MonthsShort:   []string{"rbn", "sbt", "adr", "nsn", "gln", "hzr", "trm", "tbx", "îln", "cot", "mjd", "brf"},
 		Weekdays:      []string{"yekşem", "duşem", "sêşem", "çarşem", "pêncşem", "înî", "şemî"},
@@ -3556,7 +3556,7 @@ func init() {
 	locales["ku-latn-sy"] = Format{
 		Date: "j\\ê\\ F\\a\\ Y\\a\\n", Time: "H\\:i", DateTime: "j\\ê\\ F\\a\\ Y\\a\\n\\ H\\:i",
 		ShortDate: "d\\.m\\.Y", ShortDateTime: "d\\.m\\.Y\\ H\\:i", FirstDayOfWeek: 6,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"rêbendan", "sibat", "adar", "nîsan", "gulan", "hezîran", "tîrmeh", "tebax", "îlon", "cotmeh", "mijdar", "berfanbar"},
 		MonthsShort:   []string{"rbn", "sbt", "adr", "nsn", "gln", "hzr", "trm", "tbx", "îln", "cot", "mjd", "brf"},
 		Weekdays:      []string{"yekşem", "duşem", "sêşem", "çarşem", "pêncşem", "înî", "şemî"},
@@ -3566,7 +3566,7 @@ func init() {
 	locales["ku-tr"] = Format{
 		Date: "j\\ê\\ F\\a\\ Y\\a\\n", Time: "H\\:i", DateTime: "j\\ê\\ F\\a\\ Y\\a\\n\\ H\\:i",
 		ShortDate: "d\\.m\\.Y", ShortDateTime: "d\\.m\\.Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"rêbendan", "sibat", "adar", "nîsan", "gulan", "hezîran", "tîrmeh", "tebax", "îlon", "cotmeh", "mijdar", "berfanbar"},
 		MonthsShort:   []string{"rbn", "sbt", "adr", "nsn", "gln", "hzr", "trm", "tbx", "îln", "cot", "mjd", "brf"},
 		Weekdays:      []string{"yekşem", "duşem", "sêşem", "çarşem", "pêncşem", "înî", "şemî"},
@@ -3576,7 +3576,7 @@ func init() {
 	locales["kxv"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 2,
 		Months:        []string{"pusu lenju", "maha lenju", "pagu lenju", "hire lenju", "bese lenju", "jaṭṭa lenju", "aasaḍi lenju", "srabĩ lenju", "bado lenju", "dasara lenju", "divi lenju", "pande lenju"},
 		MonthsShort:   []string{"pusu", "maha", "pagu", "hire", "bese", "jaṭṭa", "aasaḍi", "srabĩ", "bado", "dasara", "divi", "pande"},
 		Weekdays:      []string{"aadi vara", "smbara", "mangaḍa", "pudara", "laki vara", "sukru vara", "sani vara"},
@@ -3586,7 +3586,7 @@ func init() {
 	locales["kxv-deva"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ \\आ\\ँ\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 2,
 		Months:        []string{"पुसु लेञ्जु", "माहाका लेञ्जु", "पागुणी लेञ्जु", "हिरे लेञ्जु", "बेसे लेञ्जु", "जाटा लेञ्जु", "आसाड़ी लेञ्जु", "स्राबाँ लेञ्जु", "बोदो लेञ्जु", "दसारा लेञ्जु", "दिवी लेञ्जु", "पान्डे लेञ्जु"},
 		MonthsShort:   []string{"पुसु", "माहा", "पागु", "हिर्रे", "बेसे", "जाट्टा", "आसाड़ी", "स्राबाँ", "बाॅदो", "दासारा", "दिवी", "पान्डे"},
 		Weekdays:      []string{"आदि वारा", "साॅम्वारा", "मंगाड़ा", "पुद्दारा", "लाक्कि वारा", "सुकुरु वारा", "सान्नि वारा"},
@@ -3596,7 +3596,7 @@ func init() {
 	locales["kxv-latn"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 2,
 		Months:        []string{"pusu lenju", "maha lenju", "pagu lenju", "hire lenju", "bese lenju", "jaṭṭa lenju", "aasaḍi lenju", "srabĩ lenju", "bado lenju", "dasara lenju", "divi lenju", "pande lenju"},
 		MonthsShort:   []string{"pusu", "maha", "pagu", "hire", "bese", "jaṭṭa", "aasaḍi", "srabĩ", "bado", "dasara", "divi", "pande"},
 		Weekdays:      []string{"aadi vara", "smbara", "mangaḍa", "pudara", "laki vara", "sukru vara", "sani vara"},
@@ -3606,7 +3606,7 @@ func init() {
 	locales["kxv-orya"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ \\ଆ\\ଁ\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 2,
 		Months:        []string{"ପୁସୁ ଲେଞ୍ଜୁ", "ମାହାକା ଲେଞ୍ଜୁ", "ପାଗୁଣି ଲେଞ୍ଜୁ", "ହିରେ ଲେଞ୍ଜୁ", "ବେସେ ଲେଞ୍ଜୁ", "ଜାଟା ଲେଞ୍ଜୁ", "ଆସାଡ଼ି ଲେଞ୍ଜୁ", "ସ୍ରାବାଁ ଲେଞ୍ଜୁ", "ବଦ ଲେଞ୍ଜୁ", "ଦାସାରା ଲେଞ୍ଜୁ", "ଦିୱିଡ଼ି ଲେଞ୍ଜୁ", "ପାଣ୍ଡେ ଲେଞ୍ଜୁ"},
 		MonthsShort:   []string{"ପୁସୁ", "ମାହା", "ପାଗୁ", "ହିରେ", "ବେସେ", "ଜାଟା", "ଆସାଡ଼ି", "ସ୍ରାବାଁ", "ବଦ", "ଦାସାରା", "ଦିୱି", "ପାଣ୍ଡେ"},
 		Weekdays:      []string{"ଆଦି ୱାରା", "ସମ୍ବାରା", "ମାଙ୍ଗାଡ଼ା", "ପୁଦାରା", "ଲାକି ୱାରା", "ସୁକ୍ରୁ ୱାରା", "ସାନି ୱାରା"},
@@ -3616,7 +3616,7 @@ func init() {
 	locales["kxv-telu"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ \\త\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 2,
 		Months:        []string{"మాగ", "గుండు", "హిరెఇ", "బెసెకి", "లండి", "రాత", "బాన్దపాణా", "బార్సి", "అస్ర", "దివెడి", "పాండు", "పుసు"},
 		MonthsShort:   []string{"మాగ", "గుండు", "హిరెఇ", "బెసెకి", "లండి", "రాత", "బాన్దపాణా", "బార్సి", "అస్ర", "దివెడి", "పాండు", "పుసు"},
 		Weekdays:      []string{"వారమి", "నమారా", "మాంగాడా", "వుదారా", "లాకివరా", "నుక్ వరా", "సానివరా"},
@@ -3626,7 +3626,7 @@ func init() {
 	locales["lag"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Kʉfúngatɨ", "Kʉnaanɨ", "Kʉkeenda", "Kwiikumi", "Kwiinyambála", "Kwiidwaata", "Kʉmʉʉnchɨ", "Kʉvɨɨrɨ", "Kʉsaatʉ", "Kwiinyi", "Kʉsaano", "Kʉsasatʉ"},
 		MonthsShort:   []string{"Fúngatɨ", "Naanɨ", "Keenda", "Ikúmi", "Inyambala", "Idwaata", "Mʉʉnchɨ", "Vɨɨrɨ", "Saatʉ", "Inyi", "Saano", "Sasatʉ"},
 		Weekdays:      []string{"Jumapíiri", "Jumatátu", "Jumaíne", "Jumatáano", "Alamíisi", "Ijumáa", "Jumamóosi"},
@@ -3636,7 +3636,7 @@ func init() {
 	locales["lij"] = Format{
 		Date: "j\\ F\\ \\d\\o\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ \\d\\o\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"de zenâ", "de frevâ", "de marso", "d’arvî", "de mazzo", "de zugno", "de luggio", "d’agosto", "de settembre", "d’ottobre", "de novembre", "de dexembre"},
 		MonthsShort:   []string{"de zen.", "de fre.", "de mar.", "d’arv.", "de maz.", "de zug.", "de lug.", "d’ago.", "de set.", "d’ott.", "de nov.", "de dex."},
 		Weekdays:      []string{"domenega", "lunesdì", "mätesdì", "mäcordì", "zeuggia", "venardì", "sabbo"},
@@ -3646,7 +3646,7 @@ func init() {
 	locales["lkt"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "g\\:i\\ a", DateTime: "F\\ j\\,\\ Y\\ g\\:i\\ a",
 		ShortDate: "n\\/j\\/y", ShortDateTime: "n\\/j\\/y\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Wiótheȟika Wí", "Thiyóȟeyuŋka Wí", "Ištáwičhayazaŋ Wí", "Pȟežítȟo Wí", "Čhaŋwápetȟo Wí", "Wípazukȟa-wašté Wí", "Čhaŋpȟásapa Wí", "Wasútȟuŋ Wí", "Čhaŋwápeǧi Wí", "Čhaŋwápe-kasná Wí", "Waníyetu Wí", "Tȟahékapšuŋ Wí"},
 		MonthsShort:   []string{"Wiótheȟika Wí", "Thiyóȟeyuŋka Wí", "Ištáwičhayazaŋ Wí", "Pȟežítȟo Wí", "Čhaŋwápetȟo Wí", "Wípazukȟa-wašté Wí", "Čhaŋpȟásapa Wí", "Wasútȟuŋ Wí", "Čhaŋwápeǧi Wí", "Čhaŋwápe-kasná Wí", "Waníyetu Wí", "Tȟahékapšuŋ Wí"},
 		Weekdays:      []string{"Aŋpétuwakȟaŋ", "Aŋpétuwaŋži", "Aŋpétunuŋpa", "Aŋpétuyamni", "Aŋpétutopa", "Aŋpétuzaptaŋ", "Owáŋgyužažapi"},
@@ -3656,7 +3656,7 @@ func init() {
 	locales["lld"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\.m\\.y", ShortDateTime: "d\\.m\\.y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"de jená", "de forá", "de merz", "d’aurí", "de ma", "de jügn", "de messé", "d’aost", "de setëmber", "d’otober", "de novëmber", "de dezëmber"},
 		MonthsShort:   []string{"de jená", "de forá", "de merz", "d’aurí", "de ma", "de jügn", "de messé", "d’aost", "de setëmber", "d’otober", "de novëmber", "de dezëmber"},
 		Weekdays:      []string{"domënia", "lönesc", "mertesc", "mercui", "jöbia", "vëndres", "sabeda"},
@@ -3666,7 +3666,7 @@ func init() {
 	locales["lmo"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: "'", NumberGrouping: 3,
+		Decimal: ",", Thousand: "'", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"sginer", "fevrer", "marz", "avril", "masg", "sgiugn", "luj", "avost", "setember", "otover", "november", "dicember"},
 		MonthsShort:   []string{"sginer", "fevrer", "marz", "avril", "masg", "sgiugn", "luj", "avost", "setember", "otover", "november", "dicember"},
 		Weekdays:      []string{"domenega", "lundì", "mardì", "mercoldì", "sgiovedì", "venerdì", "sabet"},
@@ -3676,7 +3676,7 @@ func init() {
 	locales["ln"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"sánzá ya yambo", "sánzá ya míbalé", "sánzá ya mísáto", "sánzá ya mínei", "sánzá ya mítáno", "sánzá ya motóbá", "sánzá ya nsambo", "sánzá ya mwambe", "sánzá ya libwa", "sánzá ya zómi", "sánzá ya zómi na mɔ̌kɔ́", "sánzá ya zómi na míbalé"},
 		MonthsShort:   []string{"yan", "fbl", "msi", "apl", "mai", "yun", "yul", "agt", "stb", "ɔtb", "nvb", "dsb"},
 		Weekdays:      []string{"eyenga", "mokɔlɔ mwa yambo", "mokɔlɔ mwa míbalé", "mokɔlɔ mwa mísáto", "mokɔlɔ ya mínéi", "mokɔlɔ ya mítáno", "mpɔ́sɔ"},
@@ -3686,7 +3686,7 @@ func init() {
 	locales["ln-ao"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"sánzá ya yambo", "sánzá ya míbalé", "sánzá ya mísáto", "sánzá ya mínei", "sánzá ya mítáno", "sánzá ya motóbá", "sánzá ya nsambo", "sánzá ya mwambe", "sánzá ya libwa", "sánzá ya zómi", "sánzá ya zómi na mɔ̌kɔ́", "sánzá ya zómi na míbalé"},
 		MonthsShort:   []string{"yan", "fbl", "msi", "apl", "mai", "yun", "yul", "agt", "stb", "ɔtb", "nvb", "dsb"},
 		Weekdays:      []string{"eyenga", "mokɔlɔ mwa yambo", "mokɔlɔ mwa míbalé", "mokɔlɔ mwa mísáto", "mokɔlɔ ya mínéi", "mokɔlɔ ya mítáno", "mpɔ́sɔ"},
@@ -3696,7 +3696,7 @@ func init() {
 	locales["ln-cf"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"sánzá ya yambo", "sánzá ya míbalé", "sánzá ya mísáto", "sánzá ya mínei", "sánzá ya mítáno", "sánzá ya motóbá", "sánzá ya nsambo", "sánzá ya mwambe", "sánzá ya libwa", "sánzá ya zómi", "sánzá ya zómi na mɔ̌kɔ́", "sánzá ya zómi na míbalé"},
 		MonthsShort:   []string{"yan", "fbl", "msi", "apl", "mai", "yun", "yul", "agt", "stb", "ɔtb", "nvb", "dsb"},
 		Weekdays:      []string{"eyenga", "mokɔlɔ mwa yambo", "mokɔlɔ mwa míbalé", "mokɔlɔ mwa mísáto", "mokɔlɔ ya mínéi", "mokɔlɔ ya mítáno", "mpɔ́sɔ"},
@@ -3706,7 +3706,7 @@ func init() {
 	locales["ln-cg"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"sánzá ya yambo", "sánzá ya míbalé", "sánzá ya mísáto", "sánzá ya mínei", "sánzá ya mítáno", "sánzá ya motóbá", "sánzá ya nsambo", "sánzá ya mwambe", "sánzá ya libwa", "sánzá ya zómi", "sánzá ya zómi na mɔ̌kɔ́", "sánzá ya zómi na míbalé"},
 		MonthsShort:   []string{"yan", "fbl", "msi", "apl", "mai", "yun", "yul", "agt", "stb", "ɔtb", "nvb", "dsb"},
 		Weekdays:      []string{"eyenga", "mokɔlɔ mwa yambo", "mokɔlɔ mwa míbalé", "mokɔlɔ mwa mísáto", "mokɔlɔ ya mínéi", "mokɔlɔ ya mítáno", "mpɔ́sɔ"},
@@ -3716,7 +3716,7 @@ func init() {
 	locales["lrc"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 6,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"جانڤیە", "فئڤریە", "مارس", "آڤریل", "مئی", "جوٙأن", "جوٙلا", "آگوست", "سئپتامر", "ئوکتوڤر", "نوڤامر", "دئسامر"},
 		MonthsShort:   []string{"جانڤیە", "فئڤریە", "مارس", "آڤریل", "مئی", "جوٙأن", "جوٙلا", "آگوست", "سئپتامر", "ئوکتوڤر", "نوڤامر", "دئسامر"},
 		Weekdays:      []string{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"},
@@ -3726,7 +3726,7 @@ func init() {
 	locales["lrc-iq"] = Format{
 		Date: "Y\\ F\\ j", Time: "g\\:i\\ a", DateTime: "Y\\ F\\ j\\ g\\:i\\ a",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ g\\:i\\ a", FirstDayOfWeek: 6,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"جانڤیە", "فئڤریە", "مارس", "آڤریل", "مئی", "جوٙأن", "جوٙلا", "آگوست", "سئپتامر", "ئوکتوڤر", "نوڤامر", "دئسامر"},
 		MonthsShort:   []string{"جانڤیە", "فئڤریە", "مارس", "آڤریل", "مئی", "جوٙأن", "جوٙلا", "آگوست", "سئپتامر", "ئوکتوڤر", "نوڤامر", "دئسامر"},
 		Weekdays:      []string{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"},
@@ -3736,7 +3736,7 @@ func init() {
 	locales["lu"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Ciongo", "Lùishi", "Lusòlo", "Mùuyà", "Lumùngùlù", "Lufuimi", "Kabàlàshìpù", "Lùshìkà", "Lutongolo", "Lungùdi", "Kaswèkèsè", "Ciswà"},
 		MonthsShort:   []string{"Cio", "Lui", "Lus", "Muu", "Lum", "Luf", "Kab", "Lush", "Lut", "Lun", "Kas", "Cis"},
 		Weekdays:      []string{"Lumingu", "Nkodya", "Ndàayà", "Ndangù", "Njòwa", "Ngòvya", "Lubingu"},
@@ -3746,7 +3746,7 @@ func init() {
 	locales["luo"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Dwe mar Achiel", "Dwe mar Ariyo", "Dwe mar Adek", "Dwe mar Ang’wen", "Dwe mar Abich", "Dwe mar Auchiel", "Dwe mar Abiriyo", "Dwe mar Aboro", "Dwe mar Ochiko", "Dwe mar Apar", "Dwe mar gi achiel", "Dwe mar Apar gi ariyo"},
 		MonthsShort:   []string{"DAC", "DAR", "DAD", "DAN", "DAH", "DAU", "DAO", "DAB", "DOC", "DAP", "DGI", "DAG"},
 		Weekdays:      []string{"Jumapil", "Wuok Tich", "Tich Ariyo", "Tich Adek", "Tich Ang’wen", "Tich Abich", "Ngeso"},
@@ -3756,7 +3756,7 @@ func init() {
 	locales["luy"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januari", "Februari", "Machi", "Aprili", "Mei", "Juni", "Julai", "Agosti", "Septemba", "Oktoba", "Novemba", "Desemba"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Ago", "Sep", "Okt", "Nov", "Des"},
 		Weekdays:      []string{"Jumapiri", "Jumatatu", "Jumanne", "Jumatano", "Murwa wa Kanne", "Murwa wa Katano", "Jumamosi"},
@@ -3766,7 +3766,7 @@ func init() {
 	locales["mai"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"जनवरी", "फरवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्तूबर", "नवंबर", "दिसंबर"},
 		MonthsShort:   []string{"जन॰", "फ़र॰", "मार्च", "अप्रैल", "मई", "जून", "जुल॰", "अग॰", "सित॰", "अक्तू॰", "नव॰", "दिस॰"},
 		Weekdays:      []string{"रवि दिन", "सोम दिन", "मंगल दिन", "बुध दिन", "बृहस्पति दिन", "शुक्र दिन", "शनि दिन"},
@@ -3776,7 +3776,7 @@ func init() {
 	locales["mas"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Oladalʉ́", "Arát", "Ɔɛnɨ́ɔɨŋɔk", "Olodoyíóríê inkókúâ", "Oloilépūnyīē inkókúâ", "Kújúɔrɔk", "Mórusásin", "Ɔlɔ́ɨ́bɔ́rárɛ", "Kúshîn", "Olgísan", "Pʉshʉ́ka", "Ntʉ́ŋʉ́s"},
 		MonthsShort:   []string{"Dal", "Ará", "Ɔɛn", "Doy", "Lép", "Rok", "Sás", "Bɔ́r", "Kús", "Gís", "Shʉ́", "Ntʉ́"},
 		Weekdays:      []string{"Jumapílí", "Jumatátu", "Jumane", "Jumatánɔ", "Alaámisi", "Jumáa", "Jumamósi"},
@@ -3786,7 +3786,7 @@ func init() {
 	locales["mas-tz"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Oladalʉ́", "Arát", "Ɔɛnɨ́ɔɨŋɔk", "Olodoyíóríê inkókúâ", "Oloilépūnyīē inkókúâ", "Kújúɔrɔk", "Mórusásin", "Ɔlɔ́ɨ́bɔ́rárɛ", "Kúshîn", "Olgísan", "Pʉshʉ́ka", "Ntʉ́ŋʉ́s"},
 		MonthsShort:   []string{"Dal", "Ará", "Ɔɛn", "Doy", "Lép", "Rok", "Sás", "Bɔ́r", "Kús", "Gís", "Shʉ́", "Ntʉ́"},
 		Weekdays:      []string{"Jumapílí", "Jumatátu", "Jumane", "Jumatánɔ", "Alaámisi", "Jumáa", "Jumamósi"},
@@ -3796,7 +3796,7 @@ func init() {
 	locales["mer"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januarĩ", "Feburuarĩ", "Machi", "Ĩpurũ", "Mĩĩ", "Njuni", "Njuraĩ", "Agasti", "Septemba", "Oktũba", "Novemba", "Dicemba"},
 		MonthsShort:   []string{"JAN", "FEB", "MAC", "ĨPU", "MĨĨ", "NJU", "NJR", "AGA", "SPT", "OKT", "NOV", "DEC"},
 		Weekdays:      []string{"Kiumia", "Muramuko", "Wairi", "Wethatu", "Wena", "Wetano", "Jumamosi"},
@@ -3806,7 +3806,7 @@ func init() {
 	locales["mfe"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: " ", NumberGrouping: 3,
+		Decimal: ".", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"zanvie", "fevriye", "mars", "avril", "me", "zin", "zilye", "out", "septam", "oktob", "novam", "desam"},
 		MonthsShort:   []string{"zan", "fev", "mar", "avr", "me", "zin", "zil", "out", "sep", "okt", "nov", "des"},
 		Weekdays:      []string{"dimans", "lindi", "mardi", "merkredi", "zedi", "vandredi", "samdi"},
@@ -3816,7 +3816,7 @@ func init() {
 	locales["mgh"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Mweri wo kwanza", "Mweri wo unayeli", "Mweri wo uneraru", "Mweri wo unecheshe", "Mweri wo unethanu", "Mweri wo thanu na mocha", "Mweri wo saba", "Mweri wo nane", "Mweri wo tisa", "Mweri wo kumi", "Mweri wo kumi na moja", "Mweri wo kumi na yel’li"},
 		MonthsShort:   []string{"Kwa", "Una", "Rar", "Che", "Tha", "Moc", "Sab", "Nan", "Tis", "Kum", "Moj", "Yel"},
 		Weekdays:      []string{"Sabato", "Jumatatu", "Jumanne", "Jumatano", "Arahamisi", "Ijumaa", "Jumamosi"},
@@ -3826,7 +3826,7 @@ func init() {
 	locales["mgo"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"iməg mbegtug", "imeg àbùbì", "imeg mbəŋchubi", "iməg ngwə̀t", "iməg fog", "iməg ichiibɔd", "iməg àdùmbə̀ŋ", "iməg ichika", "iməg kud", "iməg tèsiʼe", "iməg zò", "iməg krizmed"},
 		MonthsShort:   []string{"mbegtug", "imeg àbùbì", "imeg mbəŋchubi", "iməg ngwə̀t", "iməg fog", "iməg ichiibɔd", "iməg àdùmbə̀ŋ", "iməg ichika", "iməg kud", "iməg tèsiʼe", "iməg zò", "iməg krizmed"},
 		Weekdays:      []string{"Aneg 1", "Aneg 2", "Aneg 3", "Aneg 4", "Aneg 5", "Aneg 6", "Aneg 7"},
@@ -3836,7 +3836,7 @@ func init() {
 	locales["mn"] = Format{
 		Date: "Y\\ \\о\\н\\ы\\ F\\ы\\н\\ j", Time: "H\\:i", DateTime: "Y\\ \\о\\н\\ы\\ F\\ы\\н\\ j\\ H\\:i",
 		ShortDate: "Y\\.m\\.d", ShortDateTime: "Y\\.m\\.d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"нэгдүгээр сар", "хоёрдугаар сар", "гуравдугаар сар", "дөрөвдүгээр сар", "тавдугаар сар", "зургаадугаар сар", "долоодугаар сар", "наймдугаар сар", "есдүгээр сар", "аравдугаар сар", "арван нэгдүгээр сар", "арван хоёрдугаар сар"},
 		MonthsShort:   []string{"1-р сар", "2-р сар", "3-р сар", "4-р сар", "5-р сар", "6-р сар", "7-р сар", "8-р сар", "9-р сар", "10-р сар", "11-р сар", "12-р сар"},
 		Weekdays:      []string{"ням", "даваа", "мягмар", "лхагва", "пүрэв", "баасан", "бямба"},
@@ -3846,7 +3846,7 @@ func init() {
 	locales["mni"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "g\\:i\\ a", DateTime: "F\\ j\\,\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"জনুৱারী", "ফেব্রুৱারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "‌ওগষ্ট", "সেপ্টেম্বর", "ওক্টোবর", "নভেম্বর", "ডিসেম্বর"},
 		MonthsShort:   []string{"জন", "ফেব্রুৱারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "ওগ", "সেপ্টেম্বর", "ওক্টোবর", "নভেম্বর", "ডিসেম্বর"},
 		Weekdays:      []string{"নোংমাইজিং", "নিংথৌকাবা", "লৈবাকপোকপা", "য়ুমশকৈশা", "শগোলশেন", "ইরাই", "থাংজ"},
@@ -3856,7 +3856,7 @@ func init() {
 	locales["mni-beng"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "g\\:i\\ a", DateTime: "F\\ j\\,\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"জনুৱারী", "ফেব্রুৱারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "‌ওগষ্ট", "সেপ্টেম্বর", "ওক্টোবর", "নভেম্বর", "ডিসেম্বর"},
 		MonthsShort:   []string{"জন", "ফেব্রুৱারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "ওগ", "সেপ্টেম্বর", "ওক্টোবর", "নভেম্বর", "ডিসেম্বর"},
 		Weekdays:      []string{"নোংমাইজিং", "নিংথৌকাবা", "লৈবাকপোকপা", "য়ুমশকৈশা", "শগোলশেন", "ইরাই", "থাংজ"},
@@ -3866,7 +3866,7 @@ func init() {
 	locales["ms-bn"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\/m\\/y", ShortDateTime: "j\\/m\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember"},
 		MonthsShort:   []string{"Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogo", "Sep", "Okt", "Nov", "Dis"},
 		Weekdays:      []string{"Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"},
@@ -3876,7 +3876,7 @@ func init() {
 	locales["ms-id"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\.i", DateTime: "j\\ F\\ Y\\ H\\.i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\,\\ H\\.i", FirstDayOfWeek: 0,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember"},
 		MonthsShort:   []string{"Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogo", "Sep", "Okt", "Nov", "Dis"},
 		Weekdays:      []string{"Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"},
@@ -3886,7 +3886,7 @@ func init() {
 	locales["ms-sg"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\/m\\/y", ShortDateTime: "j\\/m\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember"},
 		MonthsShort:   []string{"Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogo", "Sep", "Okt", "Nov", "Dis"},
 		Weekdays:      []string{"Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"},
@@ -3896,7 +3896,7 @@ func init() {
 	locales["mua"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Fĩi Loo", "Cokcwaklaŋne", "Cokcwaklii", "Fĩi Marfoo", "Madǝǝuutǝbijaŋ", "Mamǝŋgwãafahbii", "Mamǝŋgwãalii", "Madǝmbii", "Fĩi Dǝɓlii", "Fĩi Mundaŋ", "Fĩi Gwahlle", "Fĩi Yuru"},
 		MonthsShort:   []string{"FLO", "CLA", "CKI", "FMF", "MAD", "MBI", "MLI", "MAM", "FDE", "FMU", "FGW", "FYU"},
 		Weekdays:      []string{"Com’yakke", "Comlaaɗii", "Comzyiiɗii", "Comkolle", "Comkaldǝɓlii", "Comgaisuu", "Comzyeɓsuu"},
@@ -3906,7 +3906,7 @@ func init() {
 	locales["mzn"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 6,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ژانویه", "فوریه", "مارس", "آوریل", "مه", "ژوئن", "ژوئیه", "اوت", "سپتامبر", "اکتبر", "نوامبر", "دسامبر"},
 		MonthsShort:   []string{"ژانویه", "فوریه", "مارس", "آوریل", "مه", "ژوئن", "ژوئیه", "اوت", "سپتامبر", "اکتبر", "نوامبر", "دسامبر"},
 		Weekdays:      []string{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"},
@@ -3916,7 +3916,7 @@ func init() {
 	locales["naq"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ǃKhanni", "ǃKhanǀgôab", "ǀKhuuǁkhâb", "ǃHôaǂkhaib", "ǃKhaitsâb", "Gamaǀaeb", "ǂKhoesaob", "Aoǁkhuumûǁkhâb", "Taraǀkhuumûǁkhâb", "ǂNûǁnâiseb", "ǀHooǂgaeb", "Hôasoreǁkhâb"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"},
 		Weekdays:      []string{"Sontaxtsees", "Mantaxtsees", "Denstaxtsees", "Wunstaxtsees", "Dondertaxtsees", "Fraitaxtsees", "Satertaxtsees"},
@@ -3926,7 +3926,7 @@ func init() {
 	locales["nb-sj"] = Format{
 		Date: "j\\.\\ F\\ Y", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\.m\\.Y", ShortDateTime: "d\\.m\\.Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"januar", "februar", "mars", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "desember"},
 		MonthsShort:   []string{"jan.", "feb.", "mars", "apr.", "mai", "juni", "juli", "aug.", "sep.", "okt.", "nov.", "des."},
 		Weekdays:      []string{"søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag"},
@@ -3936,7 +3936,7 @@ func init() {
 	locales["nd"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Zibandlela", "Nhlolanja", "Mbimbitho", "Mabasa", "Nkwenkwezi", "Nhlangula", "Ntulikazi", "Ncwabakazi", "Mpandula", "Mfumfu", "Lwezi", "Mpalakazi"},
 		MonthsShort:   []string{"Zib", "Nhlo", "Mbi", "Mab", "Nkw", "Nhla", "Ntu", "Ncw", "Mpan", "Mfu", "Lwe", "Mpal"},
 		Weekdays:      []string{"Sonto", "Mvulo", "Sibili", "Sithathu", "Sine", "Sihlanu", "Mgqibelo"},
@@ -3946,7 +3946,7 @@ func init() {
 	locales["nds"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januaar", "Februaar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktover", "November", "Dezember"},
 		MonthsShort:   []string{"Januaar", "Februaar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktover", "November", "Dezember"},
 		Weekdays:      []string{"Sünndag", "Maandag", "Dingsdag", "Middeweken", "Dunnersdag", "Freedag", "Sünnavend"},
@@ -3956,7 +3956,7 @@ func init() {
 	locales["nds-nl"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januaar", "Februaar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktover", "November", "Dezember"},
 		MonthsShort:   []string{"Januaar", "Februaar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktover", "November", "Dezember"},
 		Weekdays:      []string{"Sünndag", "Maandag", "Dingsdag", "Middeweken", "Dunnersdag", "Freedag", "Sünnavend"},
@@ -3966,7 +3966,7 @@ func init() {
 	locales["ne-in"] = Format{
 		Date: "Y\\ F\\ j", Time: "g\\:i\\ a", DateTime: "Y\\ F\\ j\\ g\\:i\\ a",
 		ShortDate: "y\\/n\\/j", ShortDateTime: "y\\/n\\/j\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 2,
 		Months:        []string{"जनवरी", "फेब्रुअरी", "मार्च", "अप्रिल", "मे", "जुन", "जुलाई", "अगस्ट", "सेप्टेम्बर", "अक्टोबर", "नोभेम्बर", "डिसेम्बर"},
 		MonthsShort:   []string{"जनवरी", "फेब्रुअरी", "मार्च", "अप्रिल", "मे", "जुन", "जुलाई", "अगस्ट", "सेप्टेम्बर", "अक्टोबर", "नोभेम्बर", "डिसेम्बर"},
 		Weekdays:      []string{"आइतबार", "सोमबार", "मङ्गलबार", "बुधबार", "बिहिबार", "शुक्रबार", "शनिबार"},
@@ -3976,7 +3976,7 @@ func init() {
 	locales["nl-aw"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\-m\\-Y", ShortDateTime: "d\\-m\\-Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"},
 		MonthsShort:   []string{"jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"},
 		Weekdays:      []string{"zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"},
@@ -3986,7 +3986,7 @@ func init() {
 	locales["nl-be"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "j\\/m\\/Y", ShortDateTime: "j\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"},
 		MonthsShort:   []string{"jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"},
 		Weekdays:      []string{"zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"},
@@ -3996,7 +3996,7 @@ func init() {
 	locales["nl-bq"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\-m\\-Y", ShortDateTime: "d\\-m\\-Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"},
 		MonthsShort:   []string{"jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"},
 		Weekdays:      []string{"zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"},
@@ -4006,7 +4006,7 @@ func init() {
 	locales["nl-cw"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\-m\\-Y", ShortDateTime: "d\\-m\\-Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"},
 		MonthsShort:   []string{"jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"},
 		Weekdays:      []string{"zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"},
@@ -4016,7 +4016,7 @@ func init() {
 	locales["nl-sr"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\-m\\-Y", ShortDateTime: "d\\-m\\-Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"},
 		MonthsShort:   []string{"jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"},
 		Weekdays:      []string{"zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"},
@@ -4026,7 +4026,7 @@ func init() {
 	locales["nl-sx"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\-m\\-Y", ShortDateTime: "d\\-m\\-Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"},
 		MonthsShort:   []string{"jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"},
 		Weekdays:      []string{"zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"},
@@ -4036,7 +4036,7 @@ func init() {
 	locales["nmg"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ngwɛn matáhra", "ngwɛn ńmba", "ngwɛn ńlal", "ngwɛn ńna", "ngwɛn ńtan", "ngwɛn ńtuó", "ngwɛn hɛmbuɛrí", "ngwɛn lɔmbi", "ngwɛn rɛbvuâ", "ngwɛn wum", "ngwɛn wum navǔr", "krísimin"},
 		MonthsShort:   []string{"ng1", "ng2", "ng3", "ng4", "ng5", "ng6", "ng7", "ng8", "ng9", "ng10", "ng11", "kris"},
 		Weekdays:      []string{"sɔ́ndɔ", "mɔ́ndɔ", "sɔ́ndɔ mafú mába", "sɔ́ndɔ mafú málal", "sɔ́ndɔ mafú mána", "mabágá má sukul", "sásadi"},
@@ -4046,7 +4046,7 @@ func init() {
 	locales["nn"] = Format{
 		Date: "j\\.\\ F\\ Y", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\ \\'\\k\\l\\'\\.\\ H\\:i",
 		ShortDate: "d\\.m\\.Y", ShortDateTime: "d\\.m\\.Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"januar", "februar", "mars", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "desember"},
 		MonthsShort:   []string{"jan.", "feb.", "mars", "apr.", "mai", "juni", "juli", "aug.", "sep.", "okt.", "nov.", "des."},
 		Weekdays:      []string{"søndag", "måndag", "tysdag", "onsdag", "torsdag", "fredag", "laurdag"},
@@ -4056,7 +4056,7 @@ func init() {
 	locales["nnh"] = Format{
 		Date: "\\l\\y\\ɛ\\̌\\ʼ\\ j\\ \\n\\a\\ F\\,\\ Y", Time: "H\\:i", DateTime: "\\l\\y\\ɛ\\̌\\ʼ\\ j\\ \\n\\a\\ F\\,\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"saŋ tsetsɛ̀ɛ lùm", "saŋ kàg ngwóŋ", "saŋ lepyè shúm", "saŋ cÿó", "saŋ tsɛ̀ɛ cÿó", "saŋ njÿoláʼ", "saŋ tyɛ̀b tyɛ̀b mbʉ̀ŋ", "saŋ mbʉ̀ŋ", "saŋ ngwɔ̀ʼ mbÿɛ", "saŋ tàŋa tsetsáʼ", "saŋ mejwoŋó", "saŋ lùm"},
 		MonthsShort:   []string{"saŋ tsetsɛ̀ɛ lùm", "saŋ kàg ngwóŋ", "saŋ lepyè shúm", "saŋ cÿó", "saŋ tsɛ̀ɛ cÿó", "saŋ njÿoláʼ", "saŋ tyɛ̀b tyɛ̀b mbʉ̀ŋ", "saŋ mbʉ̀ŋ", "saŋ ngwɔ̀ʼ mbÿɛ", "saŋ tàŋa tsetsáʼ", "saŋ mejwoŋó", "saŋ lùm"},
 		Weekdays:      []string{"lyɛʼɛ́ sẅíŋtè", "mvfò lyɛ̌ʼ", "mbɔ́ɔntè mvfò lyɛ̌ʼ", "tsètsɛ̀ɛ lyɛ̌ʼ", "mbɔ́ɔntè tsetsɛ̀ɛ lyɛ̌ʼ", "mvfò màga lyɛ̌ʼ", "màga lyɛ̌ʼ"},
@@ -4066,7 +4066,7 @@ func init() {
 	locales["nqo"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: "،", NumberGrouping: 3,
+		Decimal: ".", Thousand: "،", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ߓߌ߲ߠߊߥߎߟߋ߲", "ߞߏ߲ߞߏߜߍ", "ߕߙߊߓߊ", "ߞߏ߲ߞߏߘߌ߬ߓߌ", "ߘߓߊ߬ߕߊ", "ߥߊ߬ߛߌ߬ߥߙߊ", "ߞߊ߬ߙߌߝߐ߭", "ߘߓߊ߬ߓߌߟߊ", "ߕߎߟߊߝߌ߲", "ߞߏ߲ߓߌߕߌ߮", "ߣߍߣߍߓߊ", "ߞߏߟߌ߲ߞߏߟߌ߲"},
 		MonthsShort:   []string{"ߓߌ߲ߠ", "ߞߏ߲ߞ", "ߕߙߊ", "ߞߏ߲ߘ", "ߘߓߊ߬ߕ", "ߥߊ߬ߛ", "ߞߊ߬ߙ", "ߘߓߊ߬ߓ", "ߕߎߟߊߝߌ߲", "ߞߏ߲ߓ", "ߣߍߣ", "ߞߏߟ"},
 		Weekdays:      []string{"ߞߊ߯ߙߌߟߏ߲", "ߞߐ߬ߓߊ߬ߟߏ߲", "ߞߐ߬ߟߏ߲", "ߞߎߣߎ߲ߟߏ߲", "ߓߌߟߏ߲", "ߛߌ߬ߣߌ߲߬ߟߏ߲", "ߞߍ߲ߘߍߟߏ߲"},
@@ -4076,7 +4076,7 @@ func init() {
 	locales["nso"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ \\'\\k\\a\\'\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\,\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Janeware", "Febereware", "Matšhe", "Aporele", "Mei", "June", "Julae", "Agosetose", "Setemere", "Oktobore", "Nofemere", "Disemere"},
 		MonthsShort:   []string{"Jan", "Feb", "Mat", "Apo", "Mei", "Jun", "Jul", "Ago", "Sep", "Okt", "Nof", "Dis"},
 		Weekdays:      []string{"Lamorena", "Mošupologo", "Labobedi", "Laboraro", "Labone", "Labohlano", "Mokibelo"},
@@ -4086,7 +4086,7 @@ func init() {
 	locales["nus"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\/m\\/Y", ShortDateTime: "j\\/m\\/Y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Tiop thar pɛt", "Pɛt", "Duɔ̱ɔ̱ŋ", "Guak", "Duät", "Kornyoot", "Pay yie̱tni", "Tho̱o̱r", "Tɛɛr", "Laath", "Kur", "Tio̱p in di̱i̱t"},
 		MonthsShort:   []string{"Tiop", "Pɛt", "Duɔ̱ɔ̱", "Guak", "Duä", "Kor", "Pay", "Thoo", "Tɛɛ", "Laa", "Kur", "Tid"},
 		Weekdays:      []string{"Cäŋ kuɔth", "Jiec la̱t", "Rɛw lätni", "Diɔ̱k lätni", "Ŋuaan lätni", "Dhieec lätni", "Bäkɛl lätni"},
@@ -4096,7 +4096,7 @@ func init() {
 	locales["nyn"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Okwokubanza", "Okwakabiri", "Okwakashatu", "Okwakana", "Okwakataana", "Okwamukaaga", "Okwamushanju", "Okwamunaana", "Okwamwenda", "Okwaikumi", "Okwaikumi na kumwe", "Okwaikumi na ibiri"},
 		MonthsShort:   []string{"KBZ", "KBR", "KST", "KKN", "KTN", "KMK", "KMS", "KMN", "KMW", "KKM", "KNK", "KNB"},
 		Weekdays:      []string{"Sande", "Orwokubanza", "Orwakabiri", "Orwakashatu", "Orwakana", "Orwakataano", "Orwamukaaga"},
@@ -4106,7 +4106,7 @@ func init() {
 	locales["oc-es"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"de genièr", "de febrièr", "de març", "d’abril", "de mai", "de junh", "de julhet", "d’agost", "de setembre", "d’octòbre", "de novembre", "de decembre"},
 		MonthsShort:   []string{"de genièr", "de febrièr", "de març", "d’abril", "de mai", "de junh", "de julhet", "d’agost", "de setembre", "d’octòbre", "de novembre", "de decembre"},
 		Weekdays:      []string{"dimenge", "diluns", "dimars", "dimècres", "dijòus", "divendres", "dissabte"},
@@ -4116,7 +4116,7 @@ func init() {
 	locales["om-ke"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "H\\:i", DateTime: "F\\ j\\,\\ Y\\,\\ H\\:i",
 		ShortDate: "n\\/j\\/y", ShortDateTime: "n\\/j\\/y\\,\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Amajjii", "Guraandhala", "Bitootessa", "Eebila", "Caamsaa", "Waxabajjii", "Adoolessa", "Hagayya", "Fulbaana", "Onkoloolessa", "Sadaasa", "Mudde"},
 		MonthsShort:   []string{"Ama", "Gur", "Bitootessa", "Elb", "Cam", "Wax", "Ado", "Hag", "Ful", "Onk", "Sadaasa", "Mud"},
 		Weekdays:      []string{"Dilbata", "Wiixata", "Kibxata", "Roobii", "Kamisa", "Jimaata", "Sanbata"},
@@ -4126,7 +4126,7 @@ func init() {
 	locales["os"] = Format{
 		Date: "j\\ F\\,\\ Y\\ \\а\\з", Time: "H\\:i", DateTime: "j\\ F\\,\\ Y\\ \\а\\з\\,\\ H\\:i",
 		ShortDate: "d\\.m\\.y", ShortDateTime: "d\\.m\\.y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"январы", "февралы", "мартъийы", "апрелы", "майы", "июны", "июлы", "августы", "сентябры", "октябры", "ноябры", "декабры"},
 		MonthsShort:   []string{"янв.", "фев.", "мар.", "апр.", "майы", "июны", "июлы", "авг.", "сен.", "окт.", "ноя.", "дек."},
 		Weekdays:      []string{"хуыцаубон", "къуырисӕр", "дыццӕг", "ӕртыццӕг", "цыппӕрӕм", "майрӕмбон", "сабат"},
@@ -4136,7 +4136,7 @@ func init() {
 	locales["os-ru"] = Format{
 		Date: "j\\ F\\,\\ Y\\ \\а\\з", Time: "H\\:i", DateTime: "j\\ F\\,\\ Y\\ \\а\\з\\,\\ H\\:i",
 		ShortDate: "d\\.m\\.y", ShortDateTime: "d\\.m\\.y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"январы", "февралы", "мартъийы", "апрелы", "майы", "июны", "июлы", "августы", "сентябры", "октябры", "ноябры", "декабры"},
 		MonthsShort:   []string{"янв.", "фев.", "мар.", "апр.", "майы", "июны", "июлы", "авг.", "сен.", "окт.", "ноя.", "дек."},
 		Weekdays:      []string{"хуыцаубон", "къуырисӕр", "дыццӕг", "ӕртыццӕг", "цыппӕрӕм", "майрӕмбон", "сабат"},
@@ -4146,7 +4146,7 @@ func init() {
 	locales["pa-arab"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"جنوری", "فروری", "مارچ", "اپریل", "مئ", "جون", "جولائی", "اگست", "ستمبر", "اکتوبر", "نومبر", "دسمبر"},
 		MonthsShort:   []string{"جنوری", "فروری", "مارچ", "اپریل", "مئ", "جون", "جولائی", "اگست", "ستمبر", "اکتوبر", "نومبر", "دسمبر"},
 		Weekdays:      []string{"اتوار", "پیر", "منگل", "بُدھ", "جمعرات", "جمعہ", "ہفتہ"},
@@ -4156,7 +4156,7 @@ func init() {
 	locales["pa-guru"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 2,
 		Months:        []string{"ਜਨਵਰੀ", "ਫ਼ਰਵਰੀ", "ਮਾਰਚ", "ਅਪ੍ਰੈਲ", "ਮਈ", "ਜੂਨ", "ਜੁਲਾਈ", "ਅਗਸਤ", "ਸਤੰਬਰ", "ਅਕਤੂਬਰ", "ਨਵੰਬਰ", "ਦਸੰਬਰ"},
 		MonthsShort:   []string{"ਜਨ", "ਫ਼ਰ", "ਮਾਰਚ", "ਅਪ੍ਰੈ", "ਮਈ", "ਜੂਨ", "ਜੁਲਾ", "ਅਗ", "ਸਤੰ", "ਅਕਤੂ", "ਨਵੰ", "ਦਸੰ"},
 		Weekdays:      []string{"ਐਤਵਾਰ", "ਸੋਮਵਾਰ", "ਮੰਗਲਵਾਰ", "ਬੁੱਧਵਾਰ", "ਵੀਰਵਾਰ", "ਸ਼ੁੱਕਰਵਾਰ", "ਸ਼ਨੀਵਾਰ"},
@@ -4166,7 +4166,7 @@ func init() {
 	locales["pcm"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Jénúári", "Fẹ́búári", "Mach", "Éprel", "Mee", "Jun", "Julai", "Ọgọst", "Sẹptẹ́mba", "Ọktóba", "Nọvẹ́mba", "Disẹ́mba"},
 		MonthsShort:   []string{"Jén", "Fẹ́b", "Mach", "Épr", "Mee", "Jun", "Jul", "Ọgọ", "Sẹp", "Ọkt", "Nọv", "Dis"},
 		Weekdays:      []string{"Sọ́ndè", "Mọ́ndè", "Tiúzdè", "Wẹ́nẹ́zdè", "Tọ́zdè", "Fraídè", "Sátọdè"},
@@ -4176,7 +4176,7 @@ func init() {
 	locales["pms"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"gené", "fërvé", "mars", "avril", "magg", "giugn", "lugn", "agost", "stèmber", "utuber", "novèmber", "dzèmber"},
 		MonthsShort:   []string{"gené", "fërvé", "mars", "avril", "magg", "giugn", "lugn", "agost", "stèmber", "utuber", "novèmber", "dzèmber"},
 		Weekdays:      []string{"dumìnica", "lun-es", "màrtes", "merco", "giòbia", "vënner", "saba"},
@@ -4186,7 +4186,7 @@ func init() {
 	locales["prg"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"rags", "wassarins", "pūlis", "sakkis", "zallaws", "sīmenis", "līpa", "daggis", "sillins", "spallins", "lapkrūtis", "sallaws"},
 		MonthsShort:   []string{"rags", "wassarins", "pūlis", "sakkis", "zallaws", "sīmenis", "līpa", "daggis", "sillins", "spallins", "lapkrūtis", "sallaws"},
 		Weekdays:      []string{"nadīli", "panadīli", "wisasīdis", "pussisawaiti", "ketwirtiks", "pēntniks", "sabattika"},
@@ -4196,7 +4196,7 @@ func init() {
 	locales["ps-pk"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "Y\\/n\\/j", ShortDateTime: "Y\\/n\\/j\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"جنوري", "فبروري", "مارچ", "اپریل", "مۍ", "جون", "جولای", "اګست", "سېپتمبر", "اکتوبر", "نومبر", "دسمبر"},
 		MonthsShort:   []string{"جنوري", "فبروري", "مارچ", "اپریل", "مۍ", "جون", "جولای", "اګست", "سېپتمبر", "اکتوبر", "نومبر", "دسمبر"},
 		Weekdays:      []string{"یکشنبه", "دوشنبه", "سه شنبه", "چهارشنبه", "پنج شنبه", "جمعه", "اونۍ"},
@@ -4206,7 +4206,7 @@ func init() {
 	locales["pt-ao"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "H\\:i", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"},
 		MonthsShort:   []string{"jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."},
 		Weekdays:      []string{"domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"},
@@ -4216,7 +4216,7 @@ func init() {
 	locales["pt-ch"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "H\\:i", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"},
 		MonthsShort:   []string{"jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."},
 		Weekdays:      []string{"domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"},
@@ -4226,7 +4226,7 @@ func init() {
 	locales["pt-cv"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "H\\:i", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"},
 		MonthsShort:   []string{"jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."},
 		Weekdays:      []string{"domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"},
@@ -4236,7 +4236,7 @@ func init() {
 	locales["pt-gq"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "H\\:i", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"},
 		MonthsShort:   []string{"jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."},
 		Weekdays:      []string{"domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"},
@@ -4246,7 +4246,7 @@ func init() {
 	locales["pt-gw"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "H\\:i", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"},
 		MonthsShort:   []string{"jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."},
 		Weekdays:      []string{"domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"},
@@ -4256,7 +4256,7 @@ func init() {
 	locales["pt-lu"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "H\\:i", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"},
 		MonthsShort:   []string{"jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."},
 		Weekdays:      []string{"domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"},
@@ -4266,7 +4266,7 @@ func init() {
 	locales["pt-mo"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"},
 		MonthsShort:   []string{"jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."},
 		Weekdays:      []string{"domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"},
@@ -4276,7 +4276,7 @@ func init() {
 	locales["pt-mz"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "H\\:i", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\,\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"},
 		MonthsShort:   []string{"jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."},
 		Weekdays:      []string{"domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"},
@@ -4286,7 +4286,7 @@ func init() {
 	locales["pt-pt"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "H\\:i", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\,\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"},
 		MonthsShort:   []string{"jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."},
 		Weekdays:      []string{"domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"},
@@ -4296,7 +4296,7 @@ func init() {
 	locales["pt-st"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "H\\:i", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"},
 		MonthsShort:   []string{"jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."},
 		Weekdays:      []string{"domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"},
@@ -4306,7 +4306,7 @@ func init() {
 	locales["pt-tl"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "H\\:i", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"},
 		MonthsShort:   []string{"jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."},
 		Weekdays:      []string{"domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"},
@@ -4316,7 +4316,7 @@ func init() {
 	locales["qu"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "g\\:i\\ a\\ j\\ F\\ Y",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Setiembre", "Octubre", "Noviembre", "Diciembre"},
 		MonthsShort:   []string{"Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Set", "Oct", "Nov", "Dic"},
 		Weekdays:      []string{"Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"},
@@ -4326,7 +4326,7 @@ func init() {
 	locales["qu-bo"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "g\\:i\\ a\\ j\\ F\\ Y",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Setiembre", "Octubre", "Noviembre", "Diciembre"},
 		MonthsShort:   []string{"Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Set", "Oct", "Nov", "Dic"},
 		Weekdays:      []string{"Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"},
@@ -4336,7 +4336,7 @@ func init() {
 	locales["qu-ec"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "g\\:i\\ a\\ j\\ F\\ Y",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Setiembre", "Octubre", "Noviembre", "Diciembre"},
 		MonthsShort:   []string{"Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Set", "Oct", "Nov", "Dic"},
 		Weekdays:      []string{"Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"},
@@ -4346,7 +4346,7 @@ func init() {
 	locales["quc"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Nabʼe ikʼ", "Ukabʼ ikʼ", "Urox ikʼ", "Ukaj ikʼ", "Uroʼ ikʼ", "Uwaq ikʼ", "Uwuq ikʼ", "Uwajxaq ikʼ", "Ubʼelej ikʼ", "Ulajuj ikʼ", "Rujulaʼj ikʼ", "Rukabʼlaʼj ikʼ"},
 		MonthsShort:   []string{"Nabʼe ikʼ", "Ukabʼ ikʼ", "Urox ikʼ", "Ukaj ikʼ", "Uroʼ ikʼ", "Uwaq ikʼ", "Uwuq ikʼ", "Uwajxaq ikʼ", "Ubʼelej ikʼ", "Ulajuj ikʼ", "Rujulaʼj ikʼ", "Rukabʼlaʼj ikʼ"},
 		Weekdays:      []string{"Nabʼe qʼij", "Ukabʼ qʼij", "Urox qʼij", "Ukaj qʼij", "Roʼ qʼij", "Uwaq qʼij", "Wuq qʼij"},
@@ -4356,7 +4356,7 @@ func init() {
 	locales["raj"] = Format{
 		Date: "Y\\ F\\ j", Time: "g\\:i\\ a", DateTime: "Y\\ F\\ j\\ g\\:i\\ a",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"जनवरी", "फरवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितम्बर", "अक्टूबर", "नवंबर", "दिसंबर"},
 		MonthsShort:   []string{"जनवरी", "फरवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितम्बर", "अक्टूबर", "नवंबर", "दिसंबर"},
 		Weekdays:      []string{"रविवार", "सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार"},
@@ -4366,7 +4366,7 @@ func init() {
 	locales["rn"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Nzero", "Ruhuhuma", "Ntwarante", "Ndamukiza", "Rusama", "Ruheshi", "Mukakaro", "Nyandagaro", "Nyakanga", "Gitugutu", "Munyonyo", "Kigarama"},
 		MonthsShort:   []string{"Mut.", "Gas.", "Wer.", "Mat.", "Gic.", "Kam.", "Nya.", "Kan.", "Nze.", "Ukw.", "Ugu.", "Uku."},
 		Weekdays:      []string{"Ku w’indwi", "Ku wa mbere", "Ku wa kabiri", "Ku wa gatatu", "Ku wa kane", "Ku wa gatanu", "Ku wa gatandatu"},
@@ -4376,7 +4376,7 @@ func init() {
 	locales["ro-md"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\.m\\.Y", ShortDateTime: "d\\.m\\.Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie"},
 		MonthsShort:   []string{"ian.", "feb.", "mar.", "apr.", "mai", "iun.", "iul.", "aug.", "sept.", "oct.", "nov.", "dec."},
 		Weekdays:      []string{"duminică", "luni", "marți", "miercuri", "joi", "vineri", "sâmbătă"},
@@ -4386,7 +4386,7 @@ func init() {
 	locales["rof"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Mweri wa kwanza", "Mweri wa kaili", "Mweri wa katatu", "Mweri wa kaana", "Mweri wa tanu", "Mweri wa sita", "Mweri wa saba", "Mweri wa nane", "Mweri wa tisa", "Mweri wa ikumi", "Mweri wa ikumi na moja", "Mweri wa ikumi na mbili"},
 		MonthsShort:   []string{"M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10", "M11", "M12"},
 		Weekdays:      []string{"Ijumapili", "Ijumatatu", "Ijumanne", "Ijumatano", "Alhamisi", "Ijumaa", "Ijumamosi"},
@@ -4396,7 +4396,7 @@ func init() {
 	locales["ru-by"] = Format{
 		Date: "j\\ F\\ Y\\ \\г\\.", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ \\г\\.\\,\\ H\\:i",
 		ShortDate: "d\\.m\\.Y", ShortDateTime: "d\\.m\\.Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"},
 		MonthsShort:   []string{"янв.", "февр.", "мар.", "апр.", "мая", "июн.", "июл.", "авг.", "сент.", "окт.", "нояб.", "дек."},
 		Weekdays:      []string{"воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"},
@@ -4406,7 +4406,7 @@ func init() {
 	locales["ru-kg"] = Format{
 		Date: "j\\ F\\ Y\\ \\г\\.", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ \\г\\.\\,\\ H\\:i",
 		ShortDate: "d\\.m\\.Y", ShortDateTime: "d\\.m\\.Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"},
 		MonthsShort:   []string{"янв.", "февр.", "мар.", "апр.", "мая", "июн.", "июл.", "авг.", "сент.", "окт.", "нояб.", "дек."},
 		Weekdays:      []string{"воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"},
@@ -4416,7 +4416,7 @@ func init() {
 	locales["ru-kz"] = Format{
 		Date: "j\\ F\\ Y\\ \\г\\.", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ \\г\\.\\,\\ H\\:i",
 		ShortDate: "d\\.m\\.Y", ShortDateTime: "d\\.m\\.Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"},
 		MonthsShort:   []string{"янв.", "февр.", "мар.", "апр.", "мая", "июн.", "июл.", "авг.", "сент.", "окт.", "нояб.", "дек."},
 		Weekdays:      []string{"воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"},
@@ -4426,7 +4426,7 @@ func init() {
 	locales["ru-md"] = Format{
 		Date: "j\\ F\\ Y\\ \\г\\.", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ \\г\\.\\,\\ H\\:i",
 		ShortDate: "d\\.m\\.Y", ShortDateTime: "d\\.m\\.Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"},
 		MonthsShort:   []string{"янв.", "февр.", "мар.", "апр.", "мая", "июн.", "июл.", "авг.", "сент.", "окт.", "нояб.", "дек."},
 		Weekdays:      []string{"воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"},
@@ -4436,7 +4436,7 @@ func init() {
 	locales["ru-ua"] = Format{
 		Date: "j\\ F\\ Y\\ \\г\\.", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ \\г\\.\\,\\ H\\:i",
 		ShortDate: "d\\.m\\.Y", ShortDateTime: "d\\.m\\.Y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"},
 		MonthsShort:   []string{"янв.", "февр.", "мар.", "апр.", "мая", "июн.", "июл.", "авг.", "сент.", "окт.", "нояб.", "дек."},
 		Weekdays:      []string{"воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"},
@@ -4446,7 +4446,7 @@ func init() {
 	locales["rwk"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januari", "Februari", "Machi", "Aprilyi", "Mei", "Junyi", "Julyai", "Agusti", "Septemba", "Oktoba", "Novemba", "Desemba"},
 		MonthsShort:   []string{"Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ago", "Sep", "Okt", "Nov", "Des"},
 		Weekdays:      []string{"Jumapilyi", "Jumatatuu", "Jumanne", "Jumatanu", "Alhamisi", "Ijumaa", "Jumamosi"},
@@ -4456,7 +4456,7 @@ func init() {
 	locales["sah"] = Format{
 		Date: "Y\\,\\ F\\ j", Time: "H\\:i", DateTime: "Y\\,\\ F\\ j\\ H\\:i",
 		ShortDate: "y\\/n\\/j", ShortDateTime: "y\\/n\\/j\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Тохсунньу", "Олунньу", "Кулун тутар", "Муус устар", "Ыам ыйын", "Бэс ыйын", "От ыйын", "Атырдьых ыйын", "Балаҕан ыйын", "Алтынньы", "Сэтинньи", "ахсынньы"},
 		MonthsShort:   []string{"Тохс", "Олун", "Клн", "Мсу", "Ыам", "Бэс", "Отй", "Атр", "Блҕ", "Алт", "Сэт", "Ахс"},
 		Weekdays:      []string{"баскыһыанньа", "бэнидиэнньик", "оптуорунньук", "сэрэдэ", "чэппиэр", "Бээтиҥсэ", "субуота"},
@@ -4466,7 +4466,7 @@ func init() {
 	locales["saq"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Lapa le obo", "Lapa le waare", "Lapa le okuni", "Lapa le ong’wan", "Lapa le imet", "Lapa le ile", "Lapa le sapa", "Lapa le isiet", "Lapa le saal", "Lapa le tomon", "Lapa le tomon obo", "Lapa le tomon waare"},
 		MonthsShort:   []string{"Obo", "Waa", "Oku", "Ong", "Ime", "Ile", "Sap", "Isi", "Saa", "Tom", "Tob", "Tow"},
 		Weekdays:      []string{"Mderot ee are", "Mderot ee kuni", "Mderot ee ong’wan", "Mderot ee inet", "Mderot ee ile", "Mderot ee sapa", "Mderot ee kwe"},
@@ -4476,7 +4476,7 @@ func init() {
 	locales["sat"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ᱡᱟᱱᱣᱟᱨᱤ", "ᱯᱷᱟᱨᱣᱟᱨᱤ", "ᱢᱟᱨᱪ", "ᱟᱯᱨᱮᱞ", "ᱢᱮ", "ᱡᱩᱱ", "ᱡᱩᱞᱟᱭ", "ᱟᱜᱟᱥᱛ", "ᱥᱮᱯᱴᱮᱢᱵᱟᱨ", "ᱚᱠᱴᱚᱵᱟᱨ", "ᱱᱟᱣᱟᱢᱵᱟᱨ", "ᱫᱤᱥᱟᱢᱵᱟᱨ"},
 		MonthsShort:   []string{"ᱡᱟᱱ", "ᱯᱷᱟ", "ᱢᱟᱨ", "ᱟᱯᱨ", "ᱢᱮ", "ᱡᱩᱱ", "ᱡᱩᱞ", "ᱟᱜᱟ", "ᱥᱮᱯ", "ᱚᱠᱴ", "ᱱᱟᱣ", "ᱫᱤᱥ"},
 		Weekdays:      []string{"ᱥᱤᱸᱜᱮ", "ᱚᱛᱮ", "ᱵᱟᱞᱮ", "ᱥᱟᱹᱜᱩᱱ", "ᱥᱟᱹᱨᱫᱤ", "ᱡᱟᱹᱨᱩᱢ", "ᱧᱩᱦᱩᱢ"},
@@ -4486,7 +4486,7 @@ func init() {
 	locales["sat-olck"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ᱡᱟᱱᱣᱟᱨᱤ", "ᱯᱷᱟᱨᱣᱟᱨᱤ", "ᱢᱟᱨᱪ", "ᱟᱯᱨᱮᱞ", "ᱢᱮ", "ᱡᱩᱱ", "ᱡᱩᱞᱟᱭ", "ᱟᱜᱟᱥᱛ", "ᱥᱮᱯᱴᱮᱢᱵᱟᱨ", "ᱚᱠᱴᱚᱵᱟᱨ", "ᱱᱟᱣᱟᱢᱵᱟᱨ", "ᱫᱤᱥᱟᱢᱵᱟᱨ"},
 		MonthsShort:   []string{"ᱡᱟᱱ", "ᱯᱷᱟ", "ᱢᱟᱨ", "ᱟᱯᱨ", "ᱢᱮ", "ᱡᱩᱱ", "ᱡᱩᱞ", "ᱟᱜᱟ", "ᱥᱮᱯ", "ᱚᱠᱴ", "ᱱᱟᱣ", "ᱫᱤᱥ"},
 		Weekdays:      []string{"ᱥᱤᱸᱜᱮ", "ᱚᱛᱮ", "ᱵᱟᱞᱮ", "ᱥᱟᱹᱜᱩᱱ", "ᱥᱟᱹᱨᱫᱤ", "ᱡᱟᱹᱨᱩᱢ", "ᱧᱩᱦᱩᱢ"},
@@ -4496,7 +4496,7 @@ func init() {
 	locales["sbp"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Mupalangulwa", "Mwitope", "Mushende", "Munyi", "Mushende Magali", "Mujimbi", "Mushipepo", "Mupuguto", "Munyense", "Mokhu", "Musongandembwe", "Muhaano"},
 		MonthsShort:   []string{"Mup", "Mwi", "Msh", "Mun", "Mag", "Muj", "Msp", "Mpg", "Mye", "Mok", "Mus", "Muh"},
 		Weekdays:      []string{"Mulungu", "Jumatatu", "Jumanne", "Jumatano", "Alahamisi", "Ijumaa", "Jumamosi"},
@@ -4506,7 +4506,7 @@ func init() {
 	locales["scn"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"jinnaru", "frivaru", "marzu", "aprili", "maju", "giugnu", "giugnettu", "agustu", "sittèmmiru", "uttùviru", "nuvèmmiru", "dicèmmiru"},
 		MonthsShort:   []string{"jin", "fri", "mar", "apr", "maj", "giu", "gnt", "agu", "sit", "utt", "nuv", "dic"},
 		Weekdays:      []string{"dumìnica", "lunnidìa", "martidìa", "mercuridìa", "jovidìa", "venniridìa", "sàbbatu"},
@@ -4516,7 +4516,7 @@ func init() {
 	locales["sd-arab"] = Format{
 		Date: "Y\\ F\\ j", Time: "g\\:i\\ a", DateTime: "Y\\ F\\ j\\ g\\:i\\ a",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: "٬", NumberGrouping: 3,
+		Decimal: ".", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"جنوري", "فيبروري", "مارچ", "اپريل", "مئي", "جون", "جولاءِ", "آگسٽ", "سيپٽمبر", "آڪٽوبر", "نومبر", "ڊسمبر"},
 		MonthsShort:   []string{"جنوري", "فيبروري", "مارچ", "اپريل", "مئي", "جون", "جولاءِ", "آگسٽ", "سيپٽمبر", "آڪٽوبر", "نومبر", "ڊسمبر"},
 		Weekdays:      []string{"آچر", "سومر", "اڱارو", "اربع", "خميس", "جمعو", "ڇنڇر"},
@@ -4526,7 +4526,7 @@ func init() {
 	locales["sd-deva"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "g\\:i\\ a", DateTime: "F\\ j\\,\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "n\\/j\\/y", ShortDateTime: "n\\/j\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"जनवरी", "फेबरवरी", "मार्चु", "अप्रेल", "मई", "जून", "जुलाई", "आगस्ट", "सप्टेंबर", "आक्टोबर", "नवंबर", "डिसंबर"},
 		MonthsShort:   []string{"जन", "फर", "मार्च", "अप्रै", "मई", "जून", "जु", "अग", "सप्टे", "ऑक्टो", "नवं", "डिसं"},
 		Weekdays:      []string{"आर्तवार", "सूमर", "मंगलु", "ॿुधर", "विस्पत", "जुमो", "छंछर"},
@@ -4536,7 +4536,7 @@ func init() {
 	locales["se-fi"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\.m\\.Y", ShortDateTime: "d\\.m\\.Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ođđajagemánnu", "guovvamánnu", "njukčamánnu", "cuoŋománnu", "miessemánnu", "geassemánnu", "suoidnemánnu", "borgemánnu", "čakčamánnu", "golggotmánnu", "skábmamánnu", "juovlamánnu"},
 		MonthsShort:   []string{"ođđj", "guov", "njuk", "cuoŋ", "mies", "geas", "suoi", "borg", "čakč", "golg", "skáb", "juov"},
 		Weekdays:      []string{"sotnabeaivi", "mánnodat", "disdat", "gaskavahkku", "duorastat", "bearjadat", "lávvordat"},
@@ -4546,7 +4546,7 @@ func init() {
 	locales["se-se"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ođđajagemánnu", "guovvamánnu", "njukčamánnu", "cuoŋománnu", "miessemánnu", "geassemánnu", "suoidnemánnu", "borgemánnu", "čakčamánnu", "golggotmánnu", "skábmamánnu", "juovlamánnu"},
 		MonthsShort:   []string{"ođđj", "guov", "njuk", "cuo", "mies", "geas", "suoi", "borg", "čakč", "golg", "skáb", "juov"},
 		Weekdays:      []string{"sotnabeaivi", "vuossárga", "maŋŋebárga", "gaskavahkku", "duorasdat", "bearjadat", "lávvardat"},
@@ -4556,7 +4556,7 @@ func init() {
 	locales["seh"] = Format{
 		Date: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y", Time: "H\\:i", DateTime: "j\\ \\d\\e\\ F\\ \\d\\e\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Janeiro", "Fevreiro", "Marco", "Abril", "Maio", "Junho", "Julho", "Augusto", "Setembro", "Otubro", "Novembro", "Decembro"},
 		MonthsShort:   []string{"Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Aug", "Set", "Otu", "Nov", "Dec"},
 		Weekdays:      []string{"Dimingu", "Chiposi", "Chipiri", "Chitatu", "Chinai", "Chishanu", "Sabudu"},
@@ -4566,7 +4566,7 @@ func init() {
 	locales["ses"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: " ", NumberGrouping: 3,
+		Decimal: ".", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Žanwiye", "Feewiriye", "Marsi", "Awiril", "Me", "Žuweŋ", "Žuyye", "Ut", "Sektanbur", "Oktoobur", "Noowanbur", "Deesanbur"},
 		MonthsShort:   []string{"Žan", "Fee", "Mar", "Awi", "Me", "Žuw", "Žuy", "Ut", "Sek", "Okt", "Noo", "Dee"},
 		Weekdays:      []string{"Alhadi", "Atinni", "Atalaata", "Alarba", "Alhamiisa", "Alzuma", "Asibti"},
@@ -4576,7 +4576,7 @@ func init() {
 	locales["sg"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Nyenye", "Fulundïgi", "Mbängü", "Ngubùe", "Bêläwü", "Föndo", "Lengua", "Kükürü", "Mvuka", "Ngberere", "Nabändüru", "Kakauka"},
 		MonthsShort:   []string{"Nye", "Ful", "Mbä", "Ngu", "Bêl", "Fön", "Len", "Kük", "Mvu", "Ngb", "Nab", "Kak"},
 		Weekdays:      []string{"Bikua-ôko", "Bïkua-ûse", "Bïkua-ptâ", "Bïkua-usïö", "Bïkua-okü", "Lâpôsö", "Lâyenga"},
@@ -4586,7 +4586,7 @@ func init() {
 	locales["shi"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ⵉⵏⵏⴰⵢⵔ", "ⴱⵕⴰⵢⵕ", "ⵎⴰⵕⵚ", "ⵉⴱⵔⵉⵔ", "ⵎⴰⵢⵢⵓ", "ⵢⵓⵏⵢⵓ", "ⵢⵓⵍⵢⵓⵣ", "ⵖⵓⵛⵜ", "ⵛⵓⵜⴰⵏⴱⵉⵔ", "ⴽⵜⵓⴱⵔ", "ⵏⵓⵡⴰⵏⴱⵉⵔ", "ⴷⵓⵊⴰⵏⴱⵉⵔ"},
 		MonthsShort:   []string{"ⵉⵏⵏ", "ⴱⵕⴰ", "ⵎⴰⵕ", "ⵉⴱⵔ", "ⵎⴰⵢ", "ⵢⵓⵏ", "ⵢⵓⵍ", "ⵖⵓⵛ", "ⵛⵓⵜ", "ⴽⵜⵓ", "ⵏⵓⵡ", "ⴷⵓⵊ"},
 		Weekdays:      []string{"ⴰⵙⴰⵎⴰⵙ", "ⴰⵢⵏⴰⵙ", "ⴰⵙⵉⵏⴰⵙ", "ⴰⴽⵕⴰⵙ", "ⴰⴽⵡⴰⵙ", "ⵙⵉⵎⵡⴰⵙ", "ⴰⵙⵉⴹⵢⴰⵙ"},
@@ -4596,7 +4596,7 @@ func init() {
 	locales["shi-latn"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"innayr", "bṛayṛ", "maṛṣ", "ibrir", "mayyu", "yunyu", "yulyuz", "ɣuct", "cutanbir", "ktubr", "nuwanbir", "dujanbir"},
 		MonthsShort:   []string{"inn", "bṛa", "maṛ", "ibr", "may", "yun", "yul", "ɣuc", "cut", "ktu", "nuw", "duj"},
 		Weekdays:      []string{"asamas", "aynas", "asinas", "akṛas", "akwas", "asimwas", "asiḍyas"},
@@ -4606,7 +4606,7 @@ func init() {
 	locales["shi-tfng"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ⵉⵏⵏⴰⵢⵔ", "ⴱⵕⴰⵢⵕ", "ⵎⴰⵕⵚ", "ⵉⴱⵔⵉⵔ", "ⵎⴰⵢⵢⵓ", "ⵢⵓⵏⵢⵓ", "ⵢⵓⵍⵢⵓⵣ", "ⵖⵓⵛⵜ", "ⵛⵓⵜⴰⵏⴱⵉⵔ", "ⴽⵜⵓⴱⵔ", "ⵏⵓⵡⴰⵏⴱⵉⵔ", "ⴷⵓⵊⴰⵏⴱⵉⵔ"},
 		MonthsShort:   []string{"ⵉⵏⵏ", "ⴱⵕⴰ", "ⵎⴰⵕ", "ⵉⴱⵔ", "ⵎⴰⵢ", "ⵢⵓⵏ", "ⵢⵓⵍ", "ⵖⵓⵛ", "ⵛⵓⵜ", "ⴽⵜⵓ", "ⵏⵓⵡ", "ⴷⵓⵊ"},
 		Weekdays:      []string{"ⴰⵙⴰⵎⴰⵙ", "ⴰⵢⵏⴰⵙ", "ⴰⵙⵉⵏⴰⵙ", "ⴰⴽⵕⴰⵙ", "ⴰⴽⵡⴰⵙ", "ⵙⵉⵎⵡⴰⵙ", "ⴰⵙⵉⴹⵢⴰⵙ"},
@@ -4616,7 +4616,7 @@ func init() {
 	locales["shn"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ၸၼ်ႇဝႃႇရီႇ", "ၾႅပ်ႇဝႃႇရီႇ", "မၢတ်ႉၶျ်", "ဢေႇပရႄႇ", "မေႇ", "ၸုၼ်ႇ", "ၸူႇလၢႆႇ", "ဢေႃးၵၢတ်ႉ", "သႅပ်ႇထႅမ်ႇပႃႇ", "ဢွၵ်ႇထူဝ်ႇပႃႇ", "ၼူဝ်ႇဝႅမ်ႇပႃႇ", "တီႇသႅမ်ႇပႃႇ"},
 		MonthsShort:   []string{"ၸၼ်ႇ", "ၾႅပ်ႇ", "မၢတ်ႉၶျ်", "ဢေႇ", "မေႇ", "ၸုၼ်ႇ", "ၸူႇ", "ဢေႃး", "သႅပ်ႇ", "ဢွၵ်ႇ", "ၼူဝ်ႇ", "တီႇ"},
 		Weekdays:      []string{"ဝၼ်းဢႃးတိတ်ႉ", "ဝၼ်းၸၼ်", "ဝၼ်းဢင်းၵၢၼ်း", "ဝၼ်းပုတ်ႉ", "ဝၼ်းၽတ်း", "ဝၼ်းသုၵ်း", "ဝၼ်းသဝ်"},
@@ -4626,7 +4626,7 @@ func init() {
 	locales["shn-th"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ၸၼ်ႇဝႃႇရီႇ", "ၾႅပ်ႇဝႃႇရီႇ", "မၢတ်ႉၶျ်", "ဢေႇပရႄႇ", "မေႇ", "ၸုၼ်ႇ", "ၸူႇလၢႆႇ", "ဢေႃးၵၢတ်ႉ", "သႅပ်ႇထႅမ်ႇပႃႇ", "ဢွၵ်ႇထူဝ်ႇပႃႇ", "ၼူဝ်ႇဝႅမ်ႇပႃႇ", "တီႇသႅမ်ႇပႃႇ"},
 		MonthsShort:   []string{"ၸၼ်ႇ", "ၾႅပ်ႇ", "မၢတ်ႉၶျ်", "ဢေႇ", "မေႇ", "ၸုၼ်ႇ", "ၸူႇ", "ဢေႃး", "သႅပ်ႇ", "ဢွၵ်ႇ", "ၼူဝ်ႇ", "တီႇ"},
 		Weekdays:      []string{"ဝၼ်းဢႃးတိတ်ႉ", "ဝၼ်းၸၼ်", "ဝၼ်းဢင်းၵၢၼ်း", "ဝၼ်းပုတ်ႉ", "ဝၼ်းၽတ်း", "ဝၼ်းသုၵ်း", "ဝၼ်းသဝ်"},
@@ -4636,7 +4636,7 @@ func init() {
 	locales["smn"] = Format{
 		Date: "F\\ j\\.\\ Y", Time: "G\\.i", DateTime: "F\\ j\\.\\ Y\\ G\\.i",
 		ShortDate: "j\\.n\\.Y", ShortDateTime: "j\\.n\\.Y\\ G\\.i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"uđđâivemáánu", "kuovâmáánu", "njuhčâmáánu", "cuáŋuimáánu", "vyesimáánu", "kesimáánu", "syeinimáánu", "porgemáánu", "čohčâmáánu", "roovvâdmáánu", "skammâmáánu", "juovlâmáánu"},
 		MonthsShort:   []string{"uđiv", "kuovâ", "njuhčâ", "cuáŋui", "vyesi", "kesi", "syeini", "porge", "čohčâ", "roovvâd", "skammâ", "juovlâ"},
 		Weekdays:      []string{"pasepeeivi", "vuossaargâ", "majebaargâ", "koskoho", "tuorâstuv", "vástuppeeivi", "lávurduv"},
@@ -4646,7 +4646,7 @@ func init() {
 	locales["so-dj"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "g\\:i\\ a", DateTime: "F\\ j\\,\\ Y\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\ g\\:i\\ a", FirstDayOfWeek: 6,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Janaayo", "Febraayo", "Maarso", "Abriil", "Maayo", "Juun", "Luulyo", "Agosto", "Sebtembar", "Oktoobar", "Noofeembar", "Diseembar"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Abr", "May", "Jun", "Lul", "Ogs", "Seb", "Okt", "Nof", "Dis"},
 		Weekdays:      []string{"Axad", "Isniin", "Talaado", "Arbaco", "Khamiis", "Jimco", "Sabti"},
@@ -4656,7 +4656,7 @@ func init() {
 	locales["so-et"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "g\\:i\\ a", DateTime: "F\\ j\\,\\ Y\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Janaayo", "Febraayo", "Maarso", "Abriil", "Maayo", "Juun", "Luulyo", "Agosto", "Sebtembar", "Oktoobar", "Noofeembar", "Diseembar"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Abr", "May", "Jun", "Lul", "Ogs", "Seb", "Okt", "Nof", "Dis"},
 		Weekdays:      []string{"Axad", "Isniin", "Talaado", "Arbaco", "Khamiis", "Jimco", "Sabti"},
@@ -4666,7 +4666,7 @@ func init() {
 	locales["so-ke"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "H\\:i", DateTime: "F\\ j\\,\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Janaayo", "Febraayo", "Maarso", "Abriil", "Maayo", "Juun", "Luulyo", "Agosto", "Sebtembar", "Oktoobar", "Noofeembar", "Diseembar"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Abr", "May", "Jun", "Lul", "Ogs", "Seb", "Okt", "Nof", "Dis"},
 		Weekdays:      []string{"Axad", "Isniin", "Talaado", "Arbaco", "Khamiis", "Jimco", "Sabti"},
@@ -4676,7 +4676,7 @@ func init() {
 	locales["sq-mk"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "j\\.n\\.y", ShortDateTime: "j\\.n\\.y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janar", "shkurt", "mars", "prill", "maj", "qershor", "korrik", "gusht", "shtator", "tetor", "nëntor", "dhjetor"},
 		MonthsShort:   []string{"jan", "shk", "mar", "pri", "maj", "qer", "korr", "gush", "sht", "tet", "nën", "dhj"},
 		Weekdays:      []string{"e diel", "e hënë", "e martë", "e mërkurë", "e enjte", "e premte", "e shtunë"},
@@ -4686,7 +4686,7 @@ func init() {
 	locales["sq-xk"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "j\\.n\\.y", ShortDateTime: "j\\.n\\.y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janar", "shkurt", "mars", "prill", "maj", "qershor", "korrik", "gusht", "shtator", "tetor", "nëntor", "dhjetor"},
 		MonthsShort:   []string{"jan", "shk", "mar", "pri", "maj", "qer", "korr", "gush", "sht", "tet", "nën", "dhj"},
 		Weekdays:      []string{"e diel", "e hënë", "e martë", "e mërkurë", "e enjte", "e premte", "e shtunë"},
@@ -4696,7 +4696,7 @@ func init() {
 	locales["sr-cyrl"] = Format{
 		Date: "j\\.\\ F\\ Y\\.", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\.\\ H\\:i",
 		ShortDate: "j\\.\\ n\\.\\ Y\\.", ShortDateTime: "j\\.\\ n\\.\\ Y\\.\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"јануар", "фебруар", "март", "април", "мај", "јун", "јул", "август", "септембар", "октобар", "новембар", "децембар"},
 		MonthsShort:   []string{"јан", "феб", "мар", "апр", "мај", "јун", "јул", "авг", "сеп", "окт", "нов", "дец"},
 		Weekdays:      []string{"недеља", "понедељак", "уторак", "среда", "четвртак", "петак", "субота"},
@@ -4706,7 +4706,7 @@ func init() {
 	locales["sr-cyrl-ba"] = Format{
 		Date: "j\\.\\ F\\ Y\\.", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\.\\ H\\:i",
 		ShortDate: "j\\.\\ n\\.\\ Y\\.", ShortDateTime: "j\\.\\ n\\.\\ Y\\.\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"јануар", "фебруар", "март", "април", "мај", "јун", "јул", "август", "септембар", "октобар", "новембар", "децембар"},
 		MonthsShort:   []string{"јан", "феб", "мар", "апр", "мај", "јун", "јул", "авг", "сеп", "окт", "нов", "дец"},
 		Weekdays:      []string{"недјеља", "понедјељак", "уторак", "сриједа", "четвртак", "петак", "субота"},
@@ -4716,7 +4716,7 @@ func init() {
 	locales["sr-cyrl-me"] = Format{
 		Date: "j\\.\\ F\\ Y\\.", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\.\\ H\\:i",
 		ShortDate: "j\\.\\ n\\.\\ Y\\.", ShortDateTime: "j\\.\\ n\\.\\ Y\\.\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"јануар", "фебруар", "март", "април", "мај", "јун", "јул", "август", "септембар", "октобар", "новембар", "децембар"},
 		MonthsShort:   []string{"јан", "феб", "март", "апр", "мај", "јун", "јул", "авг", "септ", "окт", "нов", "дец"},
 		Weekdays:      []string{"недјеља", "понедељак", "уторак", "сриједа", "четвртак", "петак", "субота"},
@@ -4726,7 +4726,7 @@ func init() {
 	locales["sr-cyrl-xk"] = Format{
 		Date: "j\\.\\ F\\ Y\\.", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\.\\ H\\:i",
 		ShortDate: "j\\.\\ n\\.\\ Y\\.", ShortDateTime: "j\\.\\ n\\.\\ Y\\.\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"јануар", "фебруар", "март", "април", "мај", "јун", "јул", "август", "септембар", "октобар", "новембар", "децембар"},
 		MonthsShort:   []string{"јан", "феб", "март", "апр", "мај", "јун", "јул", "авг", "септ", "окт", "нов", "дец"},
 		Weekdays:      []string{"недеља", "понедељак", "уторак", "среда", "четвртак", "петак", "субота"},
@@ -4736,7 +4736,7 @@ func init() {
 	locales["sr-latn"] = Format{
 		Date: "j\\.\\ F\\ Y\\.", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\.\\ H\\:i",
 		ShortDate: "j\\.\\ n\\.\\ Y\\.", ShortDateTime: "j\\.\\ n\\.\\ Y\\.\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"januar", "februar", "mart", "april", "maj", "jun", "jul", "avgust", "septembar", "oktobar", "novembar", "decembar"},
 		MonthsShort:   []string{"jan", "feb", "mar", "apr", "maj", "jun", "jul", "avg", "sep", "okt", "nov", "dec"},
 		Weekdays:      []string{"nedelja", "ponedeljak", "utorak", "sreda", "četvrtak", "petak", "subota"},
@@ -4746,7 +4746,7 @@ func init() {
 	locales["sr-latn-ba"] = Format{
 		Date: "j\\.\\ F\\ Y\\.", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\.\\ H\\:i",
 		ShortDate: "j\\.\\ n\\.\\ Y\\.", ShortDateTime: "j\\.\\ n\\.\\ Y\\.\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"januar", "februar", "mart", "april", "maj", "jun", "jul", "avgust", "septembar", "oktobar", "novembar", "decembar"},
 		MonthsShort:   []string{"jan", "feb", "mar", "apr", "maj", "jun", "jul", "avg", "sep", "okt", "nov", "dec"},
 		Weekdays:      []string{"nedjelja", "ponedjeljak", "utorak", "srijeda", "četvrtak", "petak", "subota"},
@@ -4756,7 +4756,7 @@ func init() {
 	locales["sr-latn-me"] = Format{
 		Date: "j\\.\\ F\\ Y\\.", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\.\\ H\\:i",
 		ShortDate: "j\\.\\ n\\.\\ Y\\.", ShortDateTime: "j\\.\\ n\\.\\ Y\\.\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"januar", "februar", "mart", "april", "maj", "jun", "jul", "avgust", "septembar", "oktobar", "novembar", "decembar"},
 		MonthsShort:   []string{"jan", "feb", "mart", "apr", "maj", "jun", "jul", "avg", "sept", "okt", "nov", "dec"},
 		Weekdays:      []string{"nedjelja", "ponedeljak", "utorak", "srijeda", "četvrtak", "petak", "subota"},
@@ -4766,7 +4766,7 @@ func init() {
 	locales["sr-latn-xk"] = Format{
 		Date: "j\\.\\ F\\ Y\\.", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\.\\ H\\:i",
 		ShortDate: "j\\.\\ n\\.\\ Y\\.", ShortDateTime: "j\\.\\ n\\.\\ Y\\.\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"januar", "februar", "mart", "april", "maj", "jun", "jul", "avgust", "septembar", "oktobar", "novembar", "decembar"},
 		MonthsShort:   []string{"jan", "feb", "mart", "apr", "maj", "jun", "jul", "avg", "sept", "okt", "nov", "dec"},
 		Weekdays:      []string{"nedelja", "ponedeljak", "utorak", "sreda", "četvrtak", "petak", "subota"},
@@ -4776,7 +4776,7 @@ func init() {
 	locales["st-ls"] = Format{
 		Date: "Y\\ F\\ j", Time: "g\\:i\\ a", DateTime: "Y\\ F\\ j\\ g\\:i\\ a",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Pherekgong", "Hlakola", "Hlakubele", "Mmesa", "Motsheanong", "Phupjane", "Phupu", "Phato", "Lwetse", "Mphalane", "Pudungwana", "Tshitwe"},
 		MonthsShort:   []string{"Phe", "Kol", "Hlb", "Mme", "Mot", "Jan", "Upu", "Pha", "Leo", "Mph", "Pun", "Tsh"},
 		Weekdays:      []string{"Sontaha", "Mantaha", "Labobedi", "Laboraro", "Labone", "Labohlano", "Moqebelo"},
@@ -4786,7 +4786,7 @@ func init() {
 	locales["su-latn"] = Format{
 		Date: "j\\ F\\ Y", Time: "G\\.i", DateTime: "j\\ F\\ Y\\,\\ G\\.i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ G\\.i", FirstDayOfWeek: 0,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januari", "Pébruari", "Maret", "April", "Méi", "Juni", "Juli", "Agustus", "Séptémber", "Oktober", "Nopémber", "Désémber"},
 		MonthsShort:   []string{"Jan", "Péb", "Mar", "Apr", "Méi", "Jun", "Jul", "Ags", "Sép", "Okt", "Nop", "Dés"},
 		Weekdays:      []string{"Minggu", "Senén", "Salasa", "Rebo", "Kemis", "Jumaah", "Saptu"},
@@ -4796,7 +4796,7 @@ func init() {
 	locales["suz-sunu"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"𑯏𑯈𑯍𑯈𑯅𑯄𑯃", "𑯙𑯂𑯎𑯅𑯄𑯈𑯄𑯃", "𑯇𑯖𑯄𑯌", "𑯈𑯉𑯄𑯃𑯐", "𑯇𑯂", "𑯏𑯅𑯍", "𑯏𑯅𑯐𑯖𑯃", "𑯈𑯊𑯈𑯒𑯞", "𑯒𑯂𑯉𑯞𑯃𑯇𑯎𑯈𑯄", "𑯈𑯆𑯞𑯅𑯎𑯈𑯄", "𑯍𑯑𑯎𑯂𑯇𑯎𑯈𑯄", "𑯀𑯃𑯒𑯂𑯇𑯎𑯈𑯄"},
 		MonthsShort:   []string{"𑯏𑯈𑯍𑯈𑯅𑯄𑯃", "𑯙𑯂𑯎𑯅𑯄𑯈𑯄𑯃", "𑯇𑯖𑯄𑯌", "𑯈𑯉𑯄𑯃𑯐", "𑯇𑯂", "𑯏𑯅𑯍", "𑯏𑯅𑯐𑯖𑯃", "𑯈𑯊𑯈𑯒𑯞", "𑯒𑯂𑯉𑯞𑯃𑯇𑯎𑯈𑯄", "𑯈𑯆𑯞𑯅𑯎𑯈𑯄", "𑯍𑯑𑯎𑯂𑯇𑯎𑯈𑯄", "𑯀𑯃𑯒𑯂𑯇𑯎𑯈𑯄"},
 		Weekdays:      []string{"𑯌𑯂𑯄𑯂𑯍𑯖̍𑯠𑯁𑯃", "𑯁𑯖̍𑯒𑯍𑯖̍𑯠𑯁𑯃", "𑯄𑯃𑯇𑯒𑯃𑯍𑯖̍𑯠𑯁𑯃", "𑯀𑯅𑯇𑯒𑯃𑯍𑯖̍𑯠𑯁𑯃", "𑯋𑯑𑯐𑯙𑯖𑯍𑯖̍𑯠𑯁𑯃", "𑯊𑯃𑯐𑯙𑯖𑯍𑯖̍𑯠𑯁𑯃", "𑯄𑯂𑯐𑯙𑯖𑯍𑯖̍𑯠𑯁𑯃"},
@@ -4806,7 +4806,7 @@ func init() {
 	locales["sv-ax"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\.n\\.Y", ShortDateTime: "j\\.n\\.Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december"},
 		MonthsShort:   []string{"jan.", "feb.", "mars", "apr.", "maj", "juni", "juli", "aug.", "sep.", "okt.", "nov.", "dec."},
 		Weekdays:      []string{"söndag", "måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag"},
@@ -4816,7 +4816,7 @@ func init() {
 	locales["sv-fi"] = Format{
 		Date: "j\\ F\\ Y", Time: "G\\.i", DateTime: "j\\ F\\ Y\\ G\\.i",
 		ShortDate: "j\\.n\\.Y", ShortDateTime: "j\\.n\\.Y\\ G\\.i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december"},
 		MonthsShort:   []string{"jan.", "feb.", "mars", "apr.", "maj", "juni", "juli", "aug.", "sep.", "okt.", "nov.", "dec."},
 		Weekdays:      []string{"söndag", "måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag"},
@@ -4826,7 +4826,7 @@ func init() {
 	locales["sw-cd"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januari", "Februari", "Machi", "Aprili", "Mei", "Juni", "Julai", "Agosti", "Septemba", "Oktoba", "Novemba", "Desemba"},
 		MonthsShort:   []string{"Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ago", "Sep", "Okt", "Nov", "Des"},
 		Weekdays:      []string{"Jumapili", "Jumatatu", "Jumanne", "Jumatano", "Alhamisi", "Ijumaa", "Jumamosi"},
@@ -4836,7 +4836,7 @@ func init() {
 	locales["sw-ke"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januari", "Februari", "Machi", "Aprili", "Mei", "Juni", "Julai", "Agosti", "Septemba", "Oktoba", "Novemba", "Desemba"},
 		MonthsShort:   []string{"Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ago", "Sep", "Okt", "Nov", "Des"},
 		Weekdays:      []string{"Jumapili", "Jumatatu", "Jumanne", "Jumatano", "Alhamisi", "Ijumaa", "Jumamosi"},
@@ -4846,7 +4846,7 @@ func init() {
 	locales["sw-ug"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januari", "Februari", "Machi", "Aprili", "Mei", "Juni", "Julai", "Agosti", "Septemba", "Oktoba", "Novemba", "Desemba"},
 		MonthsShort:   []string{"Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ago", "Sep", "Okt", "Nov", "Des"},
 		Weekdays:      []string{"Jumapili", "Jumatatu", "Jumanne", "Jumatano", "Alhamisi", "Ijumaa", "Jumamosi"},
@@ -4856,7 +4856,7 @@ func init() {
 	locales["syr"] = Format{
 		Date: "j\\ \\ܒF\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ \\ܒF\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\-m\\-Y", ShortDateTime: "j\\-m\\-Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 6,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ܟܢܘܢ ܐܚܪܝܐ", "ܫܒܛ", "ܐܕܪ", "ܢܝܣܢ", "ܐܝܪ", "ܚܙܝܪܢ", "ܬܡܘܙ", "ܐܒ", "ܐܝܠܘܠ", "ܬܫܪܝܢ ܩܕܡܝܐ", "ܬܫܪܝܢ ܐܚܪܝܐ", "ܟܢܘܢ ܩܕܡܝܐ"},
 		MonthsShort:   []string{"ܟܢܘܢ ܒ", "ܫܒܛ", "ܐܕܪ", "ܢܝܣܢ", "ܐܝܪ", "ܚܙܝܪܢ", "ܬܡܘܙ", "ܐܒ", "ܐܝܠܘܠ", "ܬܫܪܝܢ ܐ", "ܬܫܪܝܢ ܒ", "ܟܢܘܢ ܐ"},
 		Weekdays:      []string{"ܚܕܒܫܒܐ", "ܬܪܝܢܒܫܒܐ", "ܬܠܬܒܫܒܐ", "ܐܪܒܥܒܫܒܐ", "ܚܡܫܒܫܒܐ", "ܥܪܘܒܬܐ", "ܫܒܬܐ"},
@@ -4866,7 +4866,7 @@ func init() {
 	locales["syr-sy"] = Format{
 		Date: "j\\ \\ܒF\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ \\ܒF\\ Y\\،\\ g\\:i\\ a",
 		ShortDate: "j\\-m\\-Y", ShortDateTime: "j\\-m\\-Y\\،\\ g\\:i\\ a", FirstDayOfWeek: 6,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ܟܢܘܢ ܐܚܪܝܐ", "ܫܒܛ", "ܐܕܪ", "ܢܝܣܢ", "ܐܝܪ", "ܚܙܝܪܢ", "ܬܡܘܙ", "ܐܒ", "ܐܝܠܘܠ", "ܬܫܪܝܢ ܩܕܡܝܐ", "ܬܫܪܝܢ ܐܚܪܝܐ", "ܟܢܘܢ ܩܕܡܝܐ"},
 		MonthsShort:   []string{"ܟܢܘܢ ܒ", "ܫܒܛ", "ܐܕܪ", "ܢܝܣܢ", "ܐܝܪ", "ܚܙܝܪܢ", "ܬܡܘܙ", "ܐܒ", "ܐܝܠܘܠ", "ܬܫܪܝܢ ܐ", "ܬܫܪܝܢ ܒ", "ܟܢܘܢ ܐ"},
 		Weekdays:      []string{"ܚܕܒܫܒܐ", "ܬܪܝܢܒܫܒܐ", "ܬܠܬܒܫܒܐ", "ܐܪܒܥܒܫܒܐ", "ܚܡܫܒܫܒܐ", "ܥܪܘܒܬܐ", "ܫܒܬܐ"},
@@ -4876,7 +4876,7 @@ func init() {
 	locales["szl"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"stycznia", "lutego", "marca", "kwietnia", "moja", "czyrwca", "lipca", "siyrpnia", "września", "października", "listopada", "grudnia"},
 		MonthsShort:   []string{"stycznia", "lutego", "marca", "kwietnia", "moja", "czyrwca", "lipca", "siyrpnia", "września", "października", "listopada", "grudnia"},
 		Weekdays:      []string{"niydziela", "pyńdziałek", "wtorek", "strzoda", "sztwortek", "piōntek", "sobota"},
@@ -4886,7 +4886,7 @@ func init() {
 	locales["ta-lk"] = Format{
 		Date: "j\\ F\\,\\ Y", Time: "H\\:i", DateTime: "j\\ F\\,\\ Y\\,\\ H\\:i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 2,
 		Months:        []string{"ஜனவரி", "பிப்ரவரி", "மார்ச்", "ஏப்ரல்", "மே", "ஜூன்", "ஜூலை", "ஆகஸ்ட்", "செப்டம்பர்", "அக்டோபர்", "நவம்பர்", "டிசம்பர்"},
 		MonthsShort:   []string{"ஜன.", "பிப்.", "மார்.", "ஏப்.", "மே", "ஜூன்", "ஜூலை", "ஆக.", "செப்.", "அக்.", "நவ.", "டிச."},
 		Weekdays:      []string{"ஞாயிறு", "திங்கள்", "செவ்வாய்", "புதன்", "வியாழன்", "வெள்ளி", "சனி"},
@@ -4896,7 +4896,7 @@ func init() {
 	locales["ta-my"] = Format{
 		Date: "j\\ F\\,\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\,\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ஜனவரி", "பிப்ரவரி", "மார்ச்", "ஏப்ரல்", "மே", "ஜூன்", "ஜூலை", "ஆகஸ்ட்", "செப்டம்பர்", "அக்டோபர்", "நவம்பர்", "டிசம்பர்"},
 		MonthsShort:   []string{"ஜன.", "பிப்.", "மார்.", "ஏப்.", "மே", "ஜூன்", "ஜூலை", "ஆக.", "செப்.", "அக்.", "நவ.", "டிச."},
 		Weekdays:      []string{"ஞாயிறு", "திங்கள்", "செவ்வாய்", "புதன்", "வியாழன்", "வெள்ளி", "சனி"},
@@ -4906,7 +4906,7 @@ func init() {
 	locales["ta-sg"] = Format{
 		Date: "j\\ F\\,\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\,\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ஜனவரி", "பிப்ரவரி", "மார்ச்", "ஏப்ரல்", "மே", "ஜூன்", "ஜூலை", "ஆகஸ்ட்", "செப்டம்பர்", "அக்டோபர்", "நவம்பர்", "டிசம்பர்"},
 		MonthsShort:   []string{"ஜன.", "பிப்.", "மார்.", "ஏப்.", "மே", "ஜூன்", "ஜூலை", "ஆக.", "செப்.", "அக்.", "நவ.", "டிச."},
 		Weekdays:      []string{"ஞாயிறு", "திங்கள்", "செவ்வாய்", "புதன்", "வியாழன்", "வெள்ளி", "சனி"},
@@ -4916,7 +4916,7 @@ func init() {
 	locales["teo"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Orara", "Omuk", "Okwamg’", "Odung’el", "Omaruk", "Omodok’king’ol", "Ojola", "Opedel", "Osokosokoma", "Otibar", "Olabor", "Opoo"},
 		MonthsShort:   []string{"Rar", "Muk", "Kwa", "Dun", "Mar", "Mod", "Jol", "Ped", "Sok", "Tib", "Lab", "Poo"},
 		Weekdays:      []string{"Nakaejuma", "Nakaebarasa", "Nakaare", "Nakauni", "Nakaung’on", "Nakakany", "Nakasabiti"},
@@ -4926,7 +4926,7 @@ func init() {
 	locales["teo-ke"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Orara", "Omuk", "Okwamg’", "Odung’el", "Omaruk", "Omodok’king’ol", "Ojola", "Opedel", "Osokosokoma", "Otibar", "Olabor", "Opoo"},
 		MonthsShort:   []string{"Rar", "Muk", "Kwa", "Dun", "Mar", "Mod", "Jol", "Ped", "Sok", "Tib", "Lab", "Poo"},
 		Weekdays:      []string{"Nakaejuma", "Nakaebarasa", "Nakaare", "Nakauni", "Nakaung’on", "Nakakany", "Nakasabiti"},
@@ -4936,7 +4936,7 @@ func init() {
 	locales["tg"] = Format{
 		Date: "d\\ F\\ Y", Time: "H\\:i", DateTime: "d\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Январ", "Феврал", "Март", "Апрел", "Май", "Июн", "Июл", "Август", "Сентябр", "Октябр", "Ноябр", "Декабр"},
 		MonthsShort:   []string{"Янв", "Фев", "Мар", "Апр", "Май", "Июн", "Июл", "Авг", "Сен", "Окт", "Ноя", "Дек"},
 		Weekdays:      []string{"Якшанбе", "Душанбе", "Сешанбе", "Чоршанбе", "Панҷшанбе", "Ҷумъа", "Шанбе"},
@@ -4946,7 +4946,7 @@ func init() {
 	locales["ti-er"] = Format{
 		Date: "F\\ j\\,\\ Y", Time: "g\\:i\\ a", DateTime: "F\\ j\\,\\ Y\\ g\\:i\\ a",
 		ShortDate: "n\\/j\\/y", ShortDateTime: "n\\/j\\/y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ጥሪ", "ለካቲት", "መጋቢት", "ሚያዝያ", "ጉንበት", "ሰነ", "ሓምለ", "ነሓሰ", "መስከረም", "ጥቅምቲ", "ሕዳር", "ታሕሳስ"},
 		MonthsShort:   []string{"ጥሪ", "ለካ", "መጋ", "ሚያ", "ግን", "ሰነ", "ሓም", "ነሓ", "መስ", "ጥቅ", "ሕዳ", "ታሕ"},
 		Weekdays:      []string{"ሰንበት", "ሰኑይ", "ሰሉስ", "ረቡዕ", "ሓሙስ", "ዓርቢ", "ቀዳም"},
@@ -4956,7 +4956,7 @@ func init() {
 	locales["tk"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\.m\\.Y", ShortDateTime: "d\\.m\\.Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ýanwar", "fewral", "mart", "aprel", "maý", "iýun", "iýul", "awgust", "sentýabr", "oktýabr", "noýabr", "dekabr"},
 		MonthsShort:   []string{"ýan", "few", "mart", "apr", "maý", "iýun", "iýul", "awg", "sen", "okt", "noý", "dek"},
 		Weekdays:      []string{"ýekşenbe", "duşenbe", "sişenbe", "çarşenbe", "penşenbe", "anna", "şenbe"},
@@ -4966,7 +4966,7 @@ func init() {
 	locales["tn-bw"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ \\'\\k\\a\\'\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\,\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Ferikgong", "Tlhakole", "Mopitlo", "Moranang", "Motsheganong", "Seetebosigo", "Phukwi", "Phatwe", "Lwetse", "Diphalane", "Ngwanatsele", "Sedimonthole"},
 		MonthsShort:   []string{"Fer", "Tlh", "Mop", "Mor", "Mot", "See", "Phu", "Pha", "Lwe", "Dip", "Ngw", "Sed"},
 		Weekdays:      []string{"Tshipi", "Mosupologo", "Labobedi", "Laboraro", "Labone", "Labotlhano", "Matlhatso"},
@@ -4976,7 +4976,7 @@ func init() {
 	locales["tok"] = Format{
 		Date: "\\t\\e\\n\\p\\o\\ \\s\\i\\k\\e\\ \\#Y\\ \\l\\a\\ \\t\\e\\n\\p\\o\\ F\\ \\l\\a\\ \\t\\e\\n\\p\\o\\ \\s\\u\\n\\o\\ \\#j", Time: "H\\:i", DateTime: "\\t\\e\\n\\p\\o\\ \\s\\i\\k\\e\\ \\#Y\\ \\l\\a\\ \\t\\e\\n\\p\\o\\ F\\ \\l\\a\\ \\t\\e\\n\\p\\o\\ \\s\\u\\n\\o\\ \\#j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 2, NumberGroupingSecondary: 2,
 		Months:        []string{"tenpo mun #1", "tenpo mun #2", "tenpo mun #3", "tenpo mun #4", "tenpo mun #5", "tenpo mun #6", "tenpo mun #7", "tenpo mun #8", "tenpo mun #9", "tenpo mun #10", "tenpo mun #11", "tenpo mun #12"},
 		MonthsShort:   []string{"tenpo mun #1", "tenpo mun #2", "tenpo mun #3", "tenpo mun #4", "tenpo mun #5", "tenpo mun #6", "tenpo mun #7", "tenpo mun #8", "tenpo mun #9", "tenpo mun #10", "tenpo mun #11", "tenpo mun #12"},
 		Weekdays:      []string{"suno esun #7", "suno esun #1", "suno esun #2", "suno esun #3", "suno esun #4", "suno esun #5", "suno esun #6"},
@@ -4986,7 +4986,7 @@ func init() {
 	locales["tr-cy"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\.m\\.Y", ShortDateTime: "j\\.m\\.Y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"},
 		MonthsShort:   []string{"Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"},
 		Weekdays:      []string{"Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"},
@@ -4996,7 +4996,7 @@ func init() {
 	locales["tt"] = Format{
 		Date: "j\\ F\\,\\ Y\\ \\е\\л", Time: "G\\:i", DateTime: "j\\ F\\,\\ Y\\ \\е\\л\\,\\ G\\:i",
 		ShortDate: "d\\.m\\.Y", ShortDateTime: "d\\.m\\.Y\\,\\ G\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"гыйнвар", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"},
 		MonthsShort:   []string{"гыйн.", "фев.", "мар.", "апр.", "май", "июнь", "июль", "авг.", "сент.", "окт.", "нояб.", "дек."},
 		Weekdays:      []string{"якшәмбе", "дүшәмбе", "сишәмбе", "чәршәмбе", "пәнҗешәмбе", "җомга", "шимбә"},
@@ -5006,7 +5006,7 @@ func init() {
 	locales["twq"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: " ", NumberGrouping: 3,
+		Decimal: ".", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Žanwiye", "Feewiriye", "Marsi", "Awiril", "Me", "Žuweŋ", "Žuyye", "Ut", "Sektanbur", "Oktoobur", "Noowanbur", "Deesanbur"},
 		MonthsShort:   []string{"Žan", "Fee", "Mar", "Awi", "Me", "Žuw", "Žuy", "Ut", "Sek", "Okt", "Noo", "Dee"},
 		Weekdays:      []string{"Alhadi", "Atinni", "Atalaata", "Alarba", "Alhamiisa", "Alzuma", "Asibti"},
@@ -5016,7 +5016,7 @@ func init() {
 	locales["tyv"] = Format{
 		Date: "Y\\ч\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ч\\ F\\ j\\,\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: " ", NumberGrouping: 3,
+		Decimal: ".", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"},
 		MonthsShort:   []string{"Янв.", "Февр.", "Мар.", "Апр.", "Май", "Июн.", "Июл.", "Авг.", "Сент.", "Окт.", "Нояб.", "Дек."},
 		Weekdays:      []string{"Улуг-хүн", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"},
@@ -5026,7 +5026,7 @@ func init() {
 	locales["tzm"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Yennayer", "Yebrayer", "Mars", "Ibrir", "Mayyu", "Yunyu", "Yulyuz", "Ɣuct", "Cutanbir", "Kṭuber", "Nwanbir", "Dujanbir"},
 		MonthsShort:   []string{"Yen", "Yeb", "Mar", "Ibr", "May", "Yun", "Yul", "Ɣuc", "Cut", "Kṭu", "Nwa", "Duj"},
 		Weekdays:      []string{"Asamas", "Aynas", "Asinas", "Akras", "Akwas", "Asimwas", "Asiḍyas"},
@@ -5036,7 +5036,7 @@ func init() {
 	locales["ug"] = Format{
 		Date: "j\\-F\\،\\ Y", Time: "H\\:i", DateTime: "j\\-F\\،\\ Y\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\،\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"يانۋار", "فېۋرال", "مارت", "ئاپرېل", "ماي", "ئىيۇن", "ئىيۇل", "ئاۋغۇست", "سېنتەبىر", "ئۆكتەبىر", "نويابىر", "دېكابىر"},
 		MonthsShort:   []string{"يانۋار", "فېۋرال", "مارت", "ئاپرېل", "ماي", "ئىيۇن", "ئىيۇل", "ئاۋغۇست", "سېنتەبىر", "ئۆكتەبىر", "نويابىر", "دېكابىر"},
 		Weekdays:      []string{"يەكشەنبە", "دۈشەنبە", "سەيشەنبە", "چارشەنبە", "پەيشەنبە", "جۈمە", "شەنبە"},
@@ -5046,7 +5046,7 @@ func init() {
 	locales["und"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"M01", "M02", "M03", "M04", "M05", "M06", "M07", "M08", "M09", "M10", "M11", "M12"},
 		MonthsShort:   []string{"M01", "M02", "M03", "M04", "M05", "M06", "M07", "M08", "M09", "M10", "M11", "M12"},
 		Weekdays:      []string{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"},
@@ -5056,7 +5056,7 @@ func init() {
 	locales["ur-in"] = Format{
 		Date: "j\\ F\\،\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\،\\ Y\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"جنوری", "فروری", "مارچ", "اپریل", "مئی", "جون", "جولائی", "اگست", "ستمبر", "اکتوبر", "نومبر", "دسمبر"},
 		MonthsShort:   []string{"جنوری", "فروری", "مارچ", "اپریل", "مئی", "جون", "جولائی", "اگست", "ستمبر", "اکتوبر", "نومبر", "دسمبر"},
 		Weekdays:      []string{"اتوار", "پیر", "منگل", "بدھ", "جمعرات", "جمعہ", "ہفتہ"},
@@ -5066,7 +5066,7 @@ func init() {
 	locales["uz-arab"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 6,
-		Decimal: "٫", Thousand: "٬", NumberGrouping: 3,
+		Decimal: "٫", Thousand: "٬", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"جنوری", "فبروری", "مارچ", "اپریل", "می", "جون", "جولای", "اگست", "سپتمبر", "اکتوبر", "نومبر", "دسمبر"},
 		MonthsShort:   []string{"جنو", "فبر", "مار", "اپر", "می", "جون", "جول", "اگس", "سپت", "اکت", "نوم", "دسم"},
 		Weekdays:      []string{"یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"},
@@ -5076,7 +5076,7 @@ func init() {
 	locales["uz-cyrl"] = Format{
 		Date: "j\\ F\\,\\ Y", Time: "H\\:i", DateTime: "j\\ F\\,\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"январ", "феврал", "март", "апрел", "май", "июн", "июл", "август", "сентябр", "октябр", "ноябр", "декабр"},
 		MonthsShort:   []string{"янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"},
 		Weekdays:      []string{"якшанба", "душанба", "сешанба", "чоршанба", "пайшанба", "жума", "шанба"},
@@ -5086,7 +5086,7 @@ func init() {
 	locales["uz-latn"] = Format{
 		Date: "j\\-F\\,\\ Y", Time: "H\\:i", DateTime: "j\\-F\\,\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"},
 		MonthsShort:   []string{"yan", "fev", "mar", "apr", "may", "iyn", "iyl", "avg", "sen", "okt", "noy", "dek"},
 		Weekdays:      []string{"yakshanba", "dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba"},
@@ -5096,7 +5096,7 @@ func init() {
 	locales["vai"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ꖨꖕ ꕪꕴ ꔞꔀꕮꕊ", "ꕒꕡꖝꖕ", "ꕾꖺ", "ꖢꖕ", "ꖑꕱ", "ꖱꘋ", "ꖱꕞꔤ", "ꗛꔕ", "ꕢꕌ", "ꕭꖃ", "ꔞꘋꕔꕿ ꕸꖃꗏ", "ꖨꖕ ꕪꕴ ꗏꖺꕮꕊ"},
 		MonthsShort:   []string{"ꖨꖕꔞ", "ꕒꕡ", "ꕾꖺ", "ꖢꖕ", "ꖑꕱ", "ꖱꘋ", "ꖱꕞ", "ꗛꔕ", "ꕢꕌ", "ꕭꖃ", "ꔞꘋ", "ꖨꖕꗏ"},
 		Weekdays:      []string{"ꕞꕌꔵ", "ꗳꗡꘉ", "ꕚꕞꕚ", "ꕉꕞꕒ", "ꕉꔤꕆꕢ", "ꕉꔤꕀꕮ", "ꔻꔬꔳ"},
@@ -5106,7 +5106,7 @@ func init() {
 	locales["vai-latn"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"M01", "M02", "M03", "M04", "M05", "M06", "M07", "M08", "M09", "M10", "M11", "M12"},
 		MonthsShort:   []string{"M01", "M02", "M03", "M04", "M05", "M06", "M07", "M08", "M09", "M10", "M11", "M12"},
 		Weekdays:      []string{"lahadi", "tɛɛnɛɛ", "talata", "alaba", "aimisa", "aijima", "siɓiti"},
@@ -5116,7 +5116,7 @@ func init() {
 	locales["vai-vaii"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ g\\:i\\ a", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ꖨꖕ ꕪꕴ ꔞꔀꕮꕊ", "ꕒꕡꖝꖕ", "ꕾꖺ", "ꖢꖕ", "ꖑꕱ", "ꖱꘋ", "ꖱꕞꔤ", "ꗛꔕ", "ꕢꕌ", "ꕭꖃ", "ꔞꘋꕔꕿ ꕸꖃꗏ", "ꖨꖕ ꕪꕴ ꗏꖺꕮꕊ"},
 		MonthsShort:   []string{"ꖨꖕꔞ", "ꕒꕡ", "ꕾꖺ", "ꖢꖕ", "ꖑꕱ", "ꖱꘋ", "ꖱꕞ", "ꗛꔕ", "ꕢꕌ", "ꕭꖃ", "ꔞꘋ", "ꖨꖕꗏ"},
 		Weekdays:      []string{"ꕞꕌꔵ", "ꗳꗡꘉ", "ꕚꕞꕚ", "ꕉꕞꕒ", "ꕉꔤꕆꕢ", "ꕉꔤꕀꕮ", "ꔻꔬꔳ"},
@@ -5126,7 +5126,7 @@ func init() {
 	locales["vec"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\,\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\,\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"jenaro", "febraro", "marso", "aprile", "majo", "jugno", "lujo", "agosto", "setenbre", "otobre", "novenbre", "dezenbre"},
 		MonthsShort:   []string{"jen", "feb", "mar", "apr", "maj", "jug", "luj", "ago", "set", "oto", "nov", "dez"},
 		Weekdays:      []string{"doménega", "luni", "marti", "mèrcore", "zoba", "vènare", "sabo"},
@@ -5136,7 +5136,7 @@ func init() {
 	locales["vmw"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"janeiru", "fevereiru", "marsu", "abril", "maiu", "junyu", "julyu", "agostu", "setembru", "outubru", "novembru", "dezembru"},
 		MonthsShort:   []string{"janeiru", "fevereiru", "marsu", "abril", "maiu", "junyu", "julyu", "agostu", "setembru", "outubru", "novembru", "dezembru"},
 		Weekdays:      []string{"ettiminku", "nihiku noolempwa", "namaanli", "namararu", "namaxexe", "namathanu", "esaabadu"},
@@ -5146,7 +5146,7 @@ func init() {
 	locales["vun"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Januari", "Februari", "Machi", "Aprilyi", "Mei", "Junyi", "Julyai", "Agusti", "Septemba", "Oktoba", "Novemba", "Desemba"},
 		MonthsShort:   []string{"Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ago", "Sep", "Okt", "Nov", "Des"},
 		Weekdays:      []string{"Jumapilyi", "Jumatatuu", "Jumanne", "Jumatanu", "Alhamisi", "Ijumaa", "Jumamosi"},
@@ -5156,7 +5156,7 @@ func init() {
 	locales["wae"] = Format{
 		Date: "j\\.\\ F\\ Y", Time: "H\\:i", DateTime: "j\\.\\ F\\ Y\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: "'", NumberGrouping: 3,
+		Decimal: ",", Thousand: "'", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Jenner", "Hornig", "Märze", "Abrille", "Meije", "Bráčet", "Heiwet", "Öigšte", "Herbštmánet", "Wímánet", "Wintermánet", "Chrištmánet"},
 		MonthsShort:   []string{"Jen", "Hor", "Mär", "Abr", "Mei", "Brá", "Hei", "Öig", "Her", "Wím", "Win", "Chr"},
 		Weekdays:      []string{"Sunntag", "Mäntag", "Zištag", "Mittwuč", "Fróntag", "Fritag", "Samštag"},
@@ -5166,7 +5166,7 @@ func init() {
 	locales["xnr"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\,\\ g\\:i\\ a",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\,\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 2,
 		Months:        []string{"जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्तूबर", "नवंबर", "दिसंबर"},
 		MonthsShort:   []string{"जन॰", "फ़र॰", "मार्च", "अप्रैल", "मई", "जून", "जुल॰", "अग॰", "सित॰", "अक्तू॰", "नव॰", "दिस॰"},
 		Weekdays:      []string{"तोआर", "सोआर", "मंगलवार", "बुधवार", "वीरवार", "शुक्करवार", "शनिच्चरवार"},
@@ -5176,7 +5176,7 @@ func init() {
 	locales["xog"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Janwaliyo", "Febwaliyo", "Marisi", "Apuli", "Maayi", "Juuni", "Julaayi", "Agusito", "Sebuttemba", "Okitobba", "Novemba", "Desemba"},
 		MonthsShort:   []string{"Jan", "Feb", "Mar", "Apu", "Maa", "Juu", "Jul", "Agu", "Seb", "Oki", "Nov", "Des"},
 		Weekdays:      []string{"Sabiiti", "Balaza", "Owokubili", "Owokusatu", "Olokuna", "Olokutaanu", "Olomukaaga"},
@@ -5186,7 +5186,7 @@ func init() {
 	locales["yav"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"pikítíkítie, oólí ú kutúan", "siɛyɛ́, oóli ú kándíɛ", "ɔnsúmbɔl, oóli ú kátátúɛ", "mesiŋ, oóli ú kénie", "ensil, oóli ú kátánuɛ", "ɔsɔn", "efute", "pisuyú", "imɛŋ i puɔs", "imɛŋ i putúk,oóli ú kátíɛ", "makandikɛ", "pilɔndɔ́"},
 		MonthsShort:   []string{"o.1", "o.2", "o.3", "o.4", "o.5", "o.6", "o.7", "o.8", "o.9", "o.10", "o.11", "o.12"},
 		Weekdays:      []string{"sɔ́ndiɛ", "móndie", "muányáŋmóndie", "metúkpíápɛ", "kúpélimetúkpiapɛ", "feléte", "séselé"},
@@ -5196,7 +5196,7 @@ func init() {
 	locales["yi"] = Format{
 		Date: "j\\ט\\ן\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ט\\ן\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"יאַנואַר", "פֿעברואַר", "מערץ", "אַפּריל", "מיי", "יוני", "יולי", "אויגוסט", "סעפּטעמבער", "אקטאבער", "נאוועמבער", "דעצעמבער"},
 		MonthsShort:   []string{"יאַנואַר", "פֿעברואַר", "מערץ", "אַפּריל", "מיי", "יוני", "יולי", "אויגוסט", "סעפּטעמבער", "אקטאבער", "נאוועמבער", "דעצעמבער"},
 		Weekdays:      []string{"זונטיק", "מאָנטיק", "דינסטיק", "מיטוואך", "דאנערשטיק", "פֿרײַטיק", "שבת"},
@@ -5206,7 +5206,7 @@ func init() {
 	locales["yo-bj"] = Format{
 		Date: "j\\ M\\ Y", Time: "G\\:i", DateTime: "j\\ M\\ Y\\ G\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ G\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"Oshù Shɛ́rɛ́", "Oshù Èrèlè", "Oshù Ɛrɛ̀nà", "Oshù Ìgbé", "Oshù Ɛ̀bibi", "Oshù Òkúdu", "Oshù Agɛmɔ", "Oshù Ògún", "Oshù Owewe", "Oshù Ɔ̀wàrà", "Oshù Bélú", "Oshù Ɔ̀pɛ̀"},
 		MonthsShort:   []string{"Oshù Shɛ́rɛ́", "Oshù Èrèlè", "Oshù Ɛrɛ̀nà", "Oshù Ìgbé", "Oshù Ɛ̀bibi", "Oshù Òkúdu", "Oshù Agɛmɔ", "Oshù Ògún", "Oshù Owewe", "Oshù Ɔ̀wàrà", "Oshù Bélú", "Oshù Ɔ̀pɛ̀"},
 		Weekdays:      []string{"Ɔjɔ́ Àìkú", "Ɔjɔ́ Ajé", "Ɔjɔ́ Ìsɛ́gun", "Ɔjɔ́rú", "Ɔjɔ́bɔ", "Ɔjɔ́ Ɛtì", "Ɔjɔ́ Àbámɛ́ta"},
@@ -5216,7 +5216,7 @@ func init() {
 	locales["yrl"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ H\\:i", FirstDayOfWeek: 0,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"yepé", "mukũi", "musapíri", "irũdí", "pú", "pú-yepé", "pú-mukũi", "pú-musapíri", "pú-irũdí", "yepé-putimaã", "yepé-yepé", "yepé-mukũi"},
 		MonthsShort:   []string{"ye", "mk", "ms", "id", "pu", "py", "pm", "ps", "pi", "yp", "yy", "ym"},
 		Weekdays:      []string{"mituú", "murakipí", "murakí-mukũi", "murakí-musapíri", "supapá", "yukuakú", "saurú"},
@@ -5226,7 +5226,7 @@ func init() {
 	locales["yrl-co"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"yepé", "mukũi", "musapíri", "irũdí", "pú", "pú-yepé", "pú-mukũi", "pú-musapíri", "pú-irũdí", "yepé-putimaã", "yepé-yepé", "yepé-mukũi"},
 		MonthsShort:   []string{"ye", "mk", "ms", "id", "pu", "py", "pm", "ps", "pi", "yp", "yy", "ym"},
 		Weekdays:      []string{"mituú", "murakipí", "murakí-mukũi", "murakí-musapíri", "supapá", "yukuakú", "saurú"},
@@ -5236,7 +5236,7 @@ func init() {
 	locales["yrl-ve"] = Format{
 		Date: "j\\ F\\ Y", Time: "g\\:i\\ a", DateTime: "j\\ F\\ Y\\ g\\:i\\ a",
 		ShortDate: "d\\/m\\/Y", ShortDateTime: "d\\/m\\/Y\\ g\\:i\\ a", FirstDayOfWeek: 0,
-		Decimal: ",", Thousand: ".", NumberGrouping: 3,
+		Decimal: ",", Thousand: ".", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"yepé", "mukũi", "musapíri", "irũdí", "pú", "pú-yepé", "pú-mukũi", "pú-musapíri", "pú-irũdí", "yepé-putimaã", "yepé-yepé", "yepé-mukũi"},
 		MonthsShort:   []string{"ye", "mk", "ms", "id", "pu", "py", "pm", "ps", "pi", "yp", "yy", "ym"},
 		Weekdays:      []string{"mituú", "murakipí", "murakí-mukũi", "murakí-musapíri", "supapá", "yukuakú", "saurú"},
@@ -5246,7 +5246,7 @@ func init() {
 	locales["yue"] = Format{
 		Date: "Y\\年n\\月j\\日", Time: "ag\\:i", DateTime: "Y\\年n\\月j\\日\\ ag\\:i",
 		ShortDate: "Y\\/n\\/j", ShortDateTime: "Y\\/n\\/j\\ ag\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		MonthsShort:   []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		Weekdays:      []string{"星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"},
@@ -5256,7 +5256,7 @@ func init() {
 	locales["yue-hans"] = Format{
 		Date: "Y\\年n\\月j\\日", Time: "H\\:i", DateTime: "Y\\年n\\月j\\日\\ H\\:i",
 		ShortDate: "Y\\/n\\/j", ShortDateTime: "Y\\/n\\/j\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		MonthsShort:   []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		Weekdays:      []string{"星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"},
@@ -5266,7 +5266,7 @@ func init() {
 	locales["yue-hant"] = Format{
 		Date: "Y\\年n\\月j\\日", Time: "ag\\:i", DateTime: "Y\\年n\\月j\\日\\ ag\\:i",
 		ShortDate: "Y\\/n\\/j", ShortDateTime: "Y\\/n\\/j\\ ag\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		MonthsShort:   []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		Weekdays:      []string{"星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"},
@@ -5276,7 +5276,7 @@ func init() {
 	locales["yue-hant-cn"] = Format{
 		Date: "Y\\年n\\月j\\日", Time: "H\\:i", DateTime: "Y\\年n\\月j\\日\\ H\\:i",
 		ShortDate: "Y\\/n\\/j", ShortDateTime: "Y\\/n\\/j\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		MonthsShort:   []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		Weekdays:      []string{"星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"},
@@ -5286,7 +5286,7 @@ func init() {
 	locales["yue-hant-mo"] = Format{
 		Date: "Y\\年n\\月j\\日", Time: "ag\\:i", DateTime: "Y\\年n\\月j\\日\\ ag\\:i",
 		ShortDate: "Y\\/n\\/j", ShortDateTime: "Y\\/n\\/j\\ ag\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		MonthsShort:   []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		Weekdays:      []string{"星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"},
@@ -5296,7 +5296,7 @@ func init() {
 	locales["za"] = Format{
 		Date: "Y\\ F\\ j", Time: "H\\:i", DateTime: "Y\\ F\\ j\\ H\\:i",
 		ShortDate: "Y\\-m\\-d", ShortDateTime: "Y\\-m\\-d\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ndwenit", "ndwenngeih", "ndwensam", "ndwenseiq", "ndwenngux", "ndwenloeg", "ndwencaet", "ndwenbet", "ndwengouj", "ndwencib", "ndwencib’it", "ndwencibngeih"},
 		MonthsShort:   []string{"ndwenit", "ndwenngeih", "ndwensam", "ndwenseiq", "ndwenngux", "ndwenloeg", "ndwencaet", "ndwenbet", "ndwengouj", "ndwencib", "ndwencib’it", "ndwencibngeih"},
 		Weekdays:      []string{"ngoenzsinghgiz", "singhgizit", "singhgizngeih", "singhgizsam", "singhgizseiq", "singhgizhaj", "singhgizroek"},
@@ -5306,7 +5306,7 @@ func init() {
 	locales["zgh"] = Format{
 		Date: "j\\ F\\ Y", Time: "H\\:i", DateTime: "j\\ F\\ Y\\ H\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ",", Thousand: " ", NumberGrouping: 3,
+		Decimal: ",", Thousand: " ", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"ⵉⵏⵏⴰⵢⵔ", "ⴱⵕⴰⵢⵕ", "ⵎⴰⵕⵚ", "ⵉⴱⵔⵉⵔ", "ⵎⴰⵢⵢⵓ", "ⵢⵓⵏⵢⵓ", "ⵢⵓⵍⵢⵓⵣ", "ⵖⵓⵛⵜ", "ⵛⵓⵜⴰⵏⴱⵉⵔ", "ⴽⵜⵓⴱⵔ", "ⵏⵓⵡⴰⵏⴱⵉⵔ", "ⴷⵓⵊⴰⵏⴱⵉⵔ"},
 		MonthsShort:   []string{"ⵉⵏⵏ", "ⴱⵕⴰ", "ⵎⴰⵕ", "ⵉⴱⵔ", "ⵎⴰⵢ", "ⵢⵓⵏ", "ⵢⵓⵍ", "ⵖⵓⵛ", "ⵛⵓⵜ", "ⴽⵜⵓ", "ⵏⵓⵡ", "ⴷⵓⵊ"},
 		Weekdays:      []string{"ⴰⵙⴰⵎⴰⵙ", "ⴰⵢⵏⴰⵙ", "ⴰⵙⵉⵏⴰⵙ", "ⴰⴽⵕⴰⵙ", "ⴰⴽⵡⴰⵙ", "ⴰⵙⵉⵎⵡⴰⵙ", "ⴰⵙⵉⴹⵢⴰⵙ"},
@@ -5316,7 +5316,7 @@ func init() {
 	locales["zh-hans"] = Format{
 		Date: "Y\\年n\\月j\\日", Time: "H\\:i", DateTime: "Y\\年n\\月j\\日\\ H\\:i",
 		ShortDate: "Y\\/n\\/j", ShortDateTime: "Y\\/n\\/j\\ H\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"},
 		MonthsShort:   []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		Weekdays:      []string{"星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"},
@@ -5326,7 +5326,7 @@ func init() {
 	locales["zh-hans-hk"] = Format{
 		Date: "Y\\年n\\月j\\日", Time: "ag\\:i", DateTime: "Y\\年n\\月j\\日\\ ag\\:i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\ ag\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"},
 		MonthsShort:   []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		Weekdays:      []string{"星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"},
@@ -5336,7 +5336,7 @@ func init() {
 	locales["zh-hans-mo"] = Format{
 		Date: "Y\\年n\\月j\\日", Time: "ag\\:i", DateTime: "Y\\年n\\月j\\日\\ ag\\:i",
 		ShortDate: "j\\/n\\/y", ShortDateTime: "j\\/n\\/y\\ ag\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"},
 		MonthsShort:   []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		Weekdays:      []string{"星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"},
@@ -5346,7 +5346,7 @@ func init() {
 	locales["zh-hans-my"] = Format{
 		Date: "Y\\年n\\月j\\日", Time: "ag\\:i", DateTime: "Y\\年n\\月j\\日\\ ag\\:i",
 		ShortDate: "Y\\/n\\/j", ShortDateTime: "Y\\/n\\/j\\ ag\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"},
 		MonthsShort:   []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		Weekdays:      []string{"星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"},
@@ -5356,7 +5356,7 @@ func init() {
 	locales["zh-hans-sg"] = Format{
 		Date: "Y\\年n\\月j\\日", Time: "ag\\:i", DateTime: "Y\\年n\\月j\\日\\ ag\\:i",
 		ShortDate: "d\\/m\\/y", ShortDateTime: "d\\/m\\/y\\ ag\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"},
 		MonthsShort:   []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		Weekdays:      []string{"星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"},
@@ -5366,7 +5366,7 @@ func init() {
 	locales["zh-hant"] = Format{
 		Date: "Y\\年n\\月j\\日", Time: "ag\\:i", DateTime: "Y\\年n\\月j\\日\\ ag\\:i",
 		ShortDate: "Y\\/n\\/j", ShortDateTime: "Y\\/n\\/j\\ ag\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		MonthsShort:   []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		Weekdays:      []string{"星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"},
@@ -5376,7 +5376,7 @@ func init() {
 	locales["zh-hant-hk"] = Format{
 		Date: "Y\\年n\\月j\\日", Time: "ag\\:i", DateTime: "Y\\年n\\月j\\日\\ ag\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ ag\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		MonthsShort:   []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		Weekdays:      []string{"星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"},
@@ -5386,7 +5386,7 @@ func init() {
 	locales["zh-hant-mo"] = Format{
 		Date: "Y\\年n\\月j\\日", Time: "ag\\:i", DateTime: "Y\\年n\\月j\\日\\ ag\\:i",
 		ShortDate: "j\\/n\\/Y", ShortDateTime: "j\\/n\\/Y\\ ag\\:i", FirstDayOfWeek: 0,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		MonthsShort:   []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		Weekdays:      []string{"星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"},
@@ -5396,7 +5396,7 @@ func init() {
 	locales["zh-hant-my"] = Format{
 		Date: "Y\\年n\\月j\\日", Time: "ag\\:i", DateTime: "Y\\年n\\月j\\日\\ ag\\:i",
 		ShortDate: "Y\\/n\\/j", ShortDateTime: "Y\\/n\\/j\\ ag\\:i", FirstDayOfWeek: 1,
-		Decimal: ".", Thousand: ",", NumberGrouping: 3,
+		Decimal: ".", Thousand: ",", NumberGrouping: 3, NumberGroupingSecondary: 3,
 		Months:        []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		MonthsShort:   []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"},
 		Weekdays:      []string{"星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"},

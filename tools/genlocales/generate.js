@@ -256,12 +256,26 @@ function buildFormat(locale) {
 
   let decimal = '.';
   let thousand = ',';
+  let grouping = 3;
+  let groupingSecondary = 3;
   if (numbers) {
     const system = numbers.defaultNumberingSystem || 'latn';
     const symbols = numbers[`symbols-numberSystem-${system}`] || numbers['symbols-numberSystem-latn'];
     if (symbols) {
       decimal = symbols.decimal || decimal;
       thousand = symbols.group || thousand;
+    }
+    const decimalFormat = numbers[`decimalFormats-numberSystem-${system}`]?.standard;
+    if (decimalFormat) {
+      const groups = decimalFormat
+        .split('.')[0]
+        .split(',')
+        .map((group) => group.replace(/[^0#]/g, ''))
+        .filter(Boolean);
+      if (groups.length >= 2) {
+        grouping = groups[groups.length - 1].length;
+        groupingSecondary = groups.length >= 3 ? groups[groups.length - 2].length : grouping;
+      }
     }
   }
 
@@ -278,7 +292,8 @@ function buildFormat(locale) {
     FirstDayOfWeek: firstDay,
     Decimal: decimal,
     Thousand: thousand,
-    NumberGrouping: 3,
+    NumberGrouping: grouping,
+    NumberGroupingSecondary: groupingSecondary,
     Months: months,
     MonthsShort: monthsShort,
     Weekdays: weekdays,
@@ -303,7 +318,7 @@ function render(locale, format) {
   lines.push(`\tlocales[${goString(locale)}] = Format{`);
   lines.push(`\t\tDate: ${goString(format.Date)}, Time: ${goString(format.Time)}, DateTime: ${goString(format.DateTime)},`);
   lines.push(`\t\tShortDate: ${goString(format.ShortDate)}, ShortDateTime: ${goString(format.ShortDateTime)}, FirstDayOfWeek: ${format.FirstDayOfWeek},`);
-  lines.push(`\t\tDecimal: ${goString(format.Decimal)}, Thousand: ${goString(format.Thousand)}, NumberGrouping: ${format.NumberGrouping},`);
+  lines.push(`\t\tDecimal: ${goString(format.Decimal)}, Thousand: ${goString(format.Thousand)}, NumberGrouping: ${format.NumberGrouping}, NumberGroupingSecondary: ${format.NumberGroupingSecondary},`);
   lines.push(`\t\tMonths:        ${goSlice(format.Months)},`);
   lines.push(`\t\tMonthsShort:   ${goSlice(format.MonthsShort)},`);
   lines.push(`\t\tWeekdays:      ${goSlice(format.Weekdays)},`);

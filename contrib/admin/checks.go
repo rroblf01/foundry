@@ -390,6 +390,16 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 							Message: fmt.Sprintf("Admin %s searches %s field %q as exact text.",
 								registered.Name, field.Type, operatorName)})
 					}
+					if field.Type == "BooleanField" {
+						out = append(out, checks.Check{ID: "admin.E327", Level: checks.Warning,
+							Message: fmt.Sprintf("Admin %s searches boolean field %q as exact text.",
+								registered.Name, operatorName)})
+					}
+					if field.Type == "FileField" || field.Type == "ImageField" {
+						out = append(out, checks.Check{ID: "admin.E328", Level: checks.Warning,
+							Message: fmt.Sprintf("Admin %s searches file field %q as exact text.",
+								registered.Name, operatorName)})
+					}
 				}
 			}
 			if parts := strings.Split(name, "__"); len(parts) > 1 && isLookupSuffix(parts[len(parts)-1]) {

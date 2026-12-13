@@ -219,3 +219,5 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E324` | warning | Admin … searches … field … as exact text. |
 | `admin.E325` | warning | Admin … sorts … field … in SortableBy. |
 | `admin.E326` | warning | Admin … sorts file field … in SortableBy. |
+| `admin.E327` | warning | Admin … searches boolean field … as exact text. |
+| `admin.E328` | warning | Admin … searches file field … as exact text. |

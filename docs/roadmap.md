@@ -9,8 +9,8 @@ gaps, platform work and the release criteria for `v1.0.0`.
 The documented core scope and the v1.0.0 release checklist are complete.
 Post-1.0.0 hardening now includes global request rate limiting, per-request CSP
 nonces, direct-to-storage streaming uploads and streaming multipart binding in
-forms and the admin. Further `admin.E*` checks and additional CLDR refinements
-remain tracked.
+forms and the admin. Indian-style number grouping is implemented; further
+`admin.E*` checks and currency formatting remain tracked.
 
 The original planning notes below are kept for the post-1.0.0 roadmap.
 

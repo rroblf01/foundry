@@ -1870,3 +1870,48 @@ func TestAdminSortableDurationAndFileChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminExactBooleanAndFileSearchChecks(t *testing.T) {
+	itemSchema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	booleanKey := "admin/checkexactbooleansesearch"
+	DefaultSite.store(booleanKey, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   itemSchema.Name,
+		Key:    booleanKey,
+		Schema: itemSchema,
+		Options: Options{
+			ListDisplay:  []string{"ID", "Name"},
+			SearchFields: []string{"=Active"},
+		},
+	})
+	defer DefaultSite.remove(booleanKey)
+	fileSchema, err := orm.SchemaFor[checkEditableFields]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	fileKey := "admin/checkexactfilesearch"
+	DefaultSite.store(fileKey, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   fileSchema.Name,
+		Key:    fileKey,
+		Schema: fileSchema,
+		Options: Options{
+			ListDisplay:  []string{"ID", "Doc"},
+			SearchFields: []string{"=Doc"},
+		},
+	})
+	defer DefaultSite.remove(fileKey)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E327", "admin.E328"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}

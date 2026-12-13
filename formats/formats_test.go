@@ -434,3 +434,12 @@ func TestCLDRPatternsUseSupportedTokens(t *testing.T) {
 		}
 	}
 }
+
+func TestIndianNumberGrouping(t *testing.T) {
+	if got := NumberFormat(12345678, 0, true, "hi"); got != "1,23,45,678" {
+		t.Errorf("hi grouping = %q", got)
+	}
+	if got := NumberFormat(12345678, 0, true, "en-us"); got != "12,345,678" {
+		t.Errorf("en-us grouping = %q", got)
+	}
+}
