@@ -601,6 +601,16 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s sorts relation %q by its raw ID.",
 						registered.Name, name)})
 			}
+			if field, ok := relations[name]; ok && (field.Type == "JSONField" || field.Type == "BinaryField") {
+				out = append(out, checks.Check{ID: "admin.E308", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s sorts unsupported field %q in SortableBy.",
+						registered.Name, name)})
+			}
+			if field, ok := relations[name]; ok && field.Type == "TextField" {
+				out = append(out, checks.Check{ID: "admin.E309", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s sorts TextField %q in SortableBy.",
+						registered.Name, name)})
+			}
 		}
 		for _, name := range sortedMapKeys(registered.Options.DisplayLabels) {
 			if !displayNames[name] {

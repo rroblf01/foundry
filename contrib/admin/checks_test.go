@@ -1446,3 +1446,48 @@ func TestAdminSortableDisplayAndRelationChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminSortableUnsupportedFieldChecks(t *testing.T) {
+	jsonSchema, err := orm.SchemaFor[adminJSONItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	jsonKey := "admin/checksortablejson"
+	DefaultSite.store(jsonKey, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   jsonSchema.Name,
+		Key:    jsonKey,
+		Schema: jsonSchema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Data"},
+			SortableBy:  []string{"Data"},
+		},
+	})
+	defer DefaultSite.remove(jsonKey)
+	noteSchema, err := orm.SchemaFor[adminNote]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	textKey := "admin/checksortabletext"
+	DefaultSite.store(textKey, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   noteSchema.Name,
+		Key:    textKey,
+		Schema: noteSchema,
+		Options: Options{
+			ListDisplay: []string{"Item", "Body"},
+			SortableBy:  []string{"Body"},
+		},
+	})
+	defer DefaultSite.remove(textKey)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E308", "admin.E309"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}

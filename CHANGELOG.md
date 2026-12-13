@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.21 - 2026-12-13
+
+- Add admin checks `E308`/`E309` for sorting JSON/binary and TextField columns
+  in `SortableBy`.
+
 ## 1.0.20 - 2026-12-13
 
 - Add admin checks `E306`/`E307` for sorting a `DisplayFuncs` column by its

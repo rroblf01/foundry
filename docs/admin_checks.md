@@ -200,3 +200,5 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E305` | warning | Admin … sets both disabled and readonly in FieldOverrides …. |
 | `admin.E306` | warning | Admin … sorts … by its raw value despite DisplayFuncs. |
 | `admin.E307` | warning | Admin … sorts relation … by its raw ID. |
+| `admin.E308` | warning | Admin … sorts unsupported field … in SortableBy. |
+| `admin.E309` | warning | Admin … sorts TextField … in SortableBy. |
