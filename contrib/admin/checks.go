@@ -262,6 +262,15 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 							registered.Name, operatorName)})
 				}
 			}
+			if !strings.HasPrefix(trimmed, "=") && !strings.HasPrefix(trimmed, "^") && !strings.HasPrefix(trimmed, "@") {
+				if field, ok := searchPathFinalField(models, model, name); ok &&
+					field.TargetTable == "" && field.Type != "JSONField" && field.Type != "BinaryField" &&
+					!isTextFieldType(field.Type) {
+					out = append(out, checks.Check{ID: "admin.E276", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s uses contains search on non-text field %q.",
+							registered.Name, name)})
+				}
+			}
 			if parts := strings.Split(name, "__"); len(parts) > 1 && isLookupSuffix(parts[len(parts)-1]) {
 				out = append(out, checks.Check{ID: "admin.E269", Level: checks.Warning,
 					Message: fmt.Sprintf("Admin %s includes lookup %q in SearchFields; use an operator prefix.",
@@ -881,6 +890,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			if inline.CanDelete && !inline.editable {
 				out = append(out, checks.Check{ID: "admin.E248", Level: checks.Warning,
 					Message: fmt.Sprintf("Inline %s on %s enables CanDelete but is not editable.",
+						inline.Label, registered.Name)})
+			}
+			if inline.CanDelete && inline.MaxNum > 0 && inline.MinNum == inline.MaxNum {
+				out = append(out, checks.Check{ID: "admin.E277", Level: checks.Warning,
+					Message: fmt.Sprintf("Inline %s on %s enables CanDelete with a fixed row count.",
 						inline.Label, registered.Name)})
 			}
 			if inline.Extra > 0 && !inline.editable {

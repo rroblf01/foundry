@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5 - 2026-12-13
+
+- Add admin checks `E276`/`E277` for plain contains searches on non-text
+  fields and `CanDelete` on inlines with a fixed row count.
+
 ## 1.0.4 - 2026-12-13
 
 - Add global fixed-window rate limiting middleware and wire it into `serve`

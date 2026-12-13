@@ -897,3 +897,37 @@ func TestAdminShowAllAndListEditableOverrideChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminPlainSearchAndFixedInlineChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[editableItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	inline := EditableInlineFor[editableNote]("Item", "Body")
+	inline.MinNum = 1
+	inline.MaxNum = 1
+	inline.CanDelete = true
+	key := "admin/checkplainsearchfixedinline"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay:  []string{"ID", "Name"},
+			SearchFields: []string{"Active"},
+			Inlines:      []Inline{inline},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E276", "admin.E277"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}

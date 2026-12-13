@@ -169,3 +169,5 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E273` | warning | Admin … edits … in ListEditable, so its DisplayFuncs is ignored. |
 | `admin.E274` | warning | Admin … cannot show all results when ListMaxShowAll equals ListPerPage. |
 | `admin.E275` | warning | Admin … overrides list-editable field …; the changelist editor ignores the override. |
+| `admin.E276` | warning | Admin … uses contains search on non-text field …. |
+| `admin.E277` | warning | Inline … on … enables CanDelete with a fixed row count. |
