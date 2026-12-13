@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.9 - 2026-12-13
+
+- Add admin checks `E286`-`E288` for whitespace-only display labels and empty
+  or whitespace-containing `FieldOverrides` attribute names.
+
 ## 1.0.8 - 2026-12-13
 
 - Add admin checks `E282`-`E285` for whitespace-only fieldset and field

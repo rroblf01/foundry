@@ -179,3 +179,6 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E283` | warning | Admin … has a whitespace-only fieldset Description. |
 | `admin.E284` | warning | Admin … has a whitespace-only field Classes. |
 | `admin.E285` | warning | Admin … has a whitespace-only field Description. |
+| `admin.E286` | warning | Admin … has a whitespace-only DisplayLabels value for …. |
+| `admin.E287` | error | Admin … has an empty attribute name in FieldOverrides …. |
+| `admin.E288` | error | Admin … has whitespace in FieldOverrides attribute …. |

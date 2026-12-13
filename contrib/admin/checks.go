@@ -70,6 +70,19 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s overrides list-editable field %q; the changelist editor ignores the override.",
 						registered.Name, key)})
 			}
+			for _, attribute := range sortedMapKeys(override.Attrs) {
+				if attribute == "" {
+					out = append(out, checks.Check{ID: "admin.E287", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s has an empty attribute name in FieldOverrides %q.",
+							registered.Name, key)})
+					continue
+				}
+				if strings.ContainsAny(attribute, " \t\r\n") {
+					out = append(out, checks.Check{ID: "admin.E288", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s has whitespace in FieldOverrides attribute %q.",
+							registered.Name, attribute)})
+				}
+			}
 			if fields[key] || m2mFields[key] || fieldTypes[key] {
 				continue
 			}
@@ -503,6 +516,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			if !displayNames[name] {
 				out = append(out, checks.Check{ID: "admin.E234", Level: checks.Warning,
 					Message: fmt.Sprintf("Admin %s labels %q, which is not in ListDisplay.",
+						registered.Name, name)})
+			}
+			if label := registered.Options.DisplayLabels[name]; label != "" && strings.TrimSpace(label) == "" {
+				out = append(out, checks.Check{ID: "admin.E286", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s has a whitespace-only DisplayLabels value for %q.",
 						registered.Name, name)})
 			}
 		}
