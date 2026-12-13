@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.34 - 2026-12-13
+
+- Add admin checks `E329`/`E330` for editing `TimeField` in the changelist and
+  exact-text searches on numeric fields.
+- Add CLDR currency symbols, codes, placement and decimal precision, with
+  `formats.CurrencyFormat`.
+
 ## 1.0.33 - 2026-12-13
 
 - Add admin checks `E327`/`E328` for exact-text searches on boolean and

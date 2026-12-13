@@ -1915,3 +1915,55 @@ func TestAdminExactBooleanAndFileSearchChecks(t *testing.T) {
 		}
 	}
 }
+
+type checkTimeItem struct {
+	orm.Model
+	At time.Time `foundry:"TimeField"`
+}
+
+func init() { _ = orm.TryRegister[checkTimeItem]() }
+
+func TestAdminTimeAndNumericExactChecks(t *testing.T) {
+	timeSchema, err := orm.SchemaFor[checkTimeItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	timeKey := "admin/checktimeeditable"
+	DefaultSite.store(timeKey, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   timeSchema.Name,
+		Key:    timeKey,
+		Schema: timeSchema,
+		Options: Options{
+			ListDisplay:  []string{"ID", "At"},
+			ListEditable: []string{"At"},
+		},
+	})
+	defer DefaultSite.remove(timeKey)
+	itemSchema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	numericKey := "admin/checknumericexactsearch"
+	DefaultSite.store(numericKey, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   itemSchema.Name,
+		Key:    numericKey,
+		Schema: itemSchema,
+		Options: Options{
+			ListDisplay:  []string{"ID", "Name"},
+			SearchFields: []string{"=ID"},
+		},
+	})
+	defer DefaultSite.remove(numericKey)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E329", "admin.E330"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}

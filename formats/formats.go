@@ -25,6 +25,10 @@ type Format struct {
 	Thousand                string
 	NumberGrouping          int
 	NumberGroupingSecondary int
+	Currency                string
+	CurrencyCode            string
+	CurrencyBefore          bool
+	CurrencyDecimals        int
 	Months                  []string
 	MonthsShort             []string
 	Weekdays                []string
@@ -203,6 +207,24 @@ func NumberFormat(value float64, decimalPlaces int, useGrouping bool, locale str
 		out = "-" + out
 	}
 	return out
+}
+
+// CurrencyFormat formats value using the locale's default currency symbol and
+// decimal precision.
+func CurrencyFormat(value float64, locale string) string {
+	format := ForLocale(locale)
+	amount := NumberFormat(value, format.CurrencyDecimals, true, locale)
+	symbol := format.Currency
+	if symbol == "" {
+		symbol = format.CurrencyCode
+	}
+	if symbol == "" {
+		return amount
+	}
+	if format.CurrencyBefore {
+		return symbol + amount
+	}
+	return amount + " " + symbol
 }
 
 // DjangoLayout converts a Django pattern to a Go time layout. It covers the

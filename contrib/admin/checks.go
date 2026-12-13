@@ -229,41 +229,6 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 		checkFields(registered.Options.ListDisplay, "ListDisplay", "admin.E002")
 		checkDuplicates(registered.Options.ListFilter, "ListFilter", "admin.E146")
 		for _, name := range registered.Options.ListFilter {
-			if strings.TrimSpace(name) == "" {
-				out = append(out, checks.Check{ID: "admin.E183", Level: checks.Error,
-					Message: fmt.Sprintf("Admin %s has an empty ListFilter entry.", registered.Name)})
-			}
-		}
-		checkFields(registered.Options.ListFilter, "ListFilter", "admin.E003")
-		for _, term := range registered.Options.Ordering {
-			name := strings.TrimSpace(term)
-			if strings.HasPrefix(name, "-") {
-				name = strings.TrimSpace(name[1:])
-			}
-			lower := strings.ToLower(name)
-			switch {
-			case strings.HasSuffix(lower, "__nulls_first"):
-				name = name[:len(name)-len("__nulls_first")]
-			case strings.HasSuffix(lower, "__nulls_last"):
-				name = name[:len(name)-len("__nulls_last")]
-			}
-			name = strings.TrimSpace(name)
-			if name == "" {
-				out = append(out, checks.Check{ID: "admin.E240", Level: checks.Error,
-					Message: fmt.Sprintf("Admin %s has an empty Ordering entry.", registered.Name)})
-				continue
-			}
-			if m2mFields[name] {
-				out = append(out, checks.Check{ID: "admin.E242", Level: checks.Error,
-					Message: fmt.Sprintf("Admin %s orders by M2M field %q.", registered.Name, name)})
-				continue
-			}
-			if !fields[name] {
-				out = append(out, checks.Check{ID: "admin.E241", Level: checks.Error,
-					Message: fmt.Sprintf("Admin %s references unknown field %q in Ordering.", registered.Name, name)})
-			}
-		}
-		for _, name := range registered.Options.ListFilter {
 			if m2mFields[name] {
 				out = append(out, checks.Check{ID: "admin.E221", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s lists M2M field %q in ListFilter.",
@@ -298,6 +263,40 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 				out = append(out, checks.Check{ID: "admin.E212", Level: checks.Warning,
 					Message: fmt.Sprintf("Admin %s filters on TextField %q; this may be expensive.",
 						registered.Name, name)})
+			}
+		}
+		for _, name := range registered.Options.ListFilter {
+			if strings.TrimSpace(name) == "" {
+				out = append(out, checks.Check{ID: "admin.E183", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s has an empty ListFilter entry.", registered.Name)})
+			}
+		}
+		for _, term := range registered.Options.Ordering {
+			name := strings.TrimSpace(term)
+			if strings.HasPrefix(name, "-") {
+				name = strings.TrimSpace(name[1:])
+			}
+			lower := strings.ToLower(name)
+			switch {
+			case strings.HasSuffix(lower, "__nulls_first"):
+				name = name[:len(name)-len("__nulls_first")]
+			case strings.HasSuffix(lower, "__nulls_last"):
+				name = name[:len(name)-len("__nulls_last")]
+			}
+			name = strings.TrimSpace(name)
+			if name == "" {
+				out = append(out, checks.Check{ID: "admin.E240", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s has an empty Ordering entry.", registered.Name)})
+				continue
+			}
+			if m2mFields[name] {
+				out = append(out, checks.Check{ID: "admin.E242", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s orders by M2M field %q.", registered.Name, name)})
+				continue
+			}
+			if !fields[name] {
+				out = append(out, checks.Check{ID: "admin.E241", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s references unknown field %q in Ordering.", registered.Name, name)})
 			}
 		}
 		if strings.Contains(registered.Options.DateHierarchy, "__") {
@@ -398,6 +397,15 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					if field.Type == "FileField" || field.Type == "ImageField" {
 						out = append(out, checks.Check{ID: "admin.E328", Level: checks.Warning,
 							Message: fmt.Sprintf("Admin %s searches file field %q as exact text.",
+								registered.Name, operatorName)})
+					}
+					switch field.Type {
+					case "IntegerField", "BigIntegerField", "SmallIntegerField",
+						"PositiveIntegerField", "PositiveBigIntegerField", "PositiveSmallIntegerField",
+						"AutoField", "BigAutoField", "SmallAutoField",
+						"FloatField", "DecimalField":
+						out = append(out, checks.Check{ID: "admin.E330", Level: checks.Warning,
+							Message: fmt.Sprintf("Admin %s searches numeric field %q as exact text.",
 								registered.Name, operatorName)})
 					}
 				}
@@ -930,27 +938,7 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			}
 			if field, ok := relations[name]; ok && (field.Type == "JSONField" || field.Type == "BinaryField") {
 				out = append(out, checks.Check{ID: "admin.E226", Level: checks.Error,
-					Message: fmt.Sprintf("Admin %s filters unsupported field %q.",
-						registered.Name, name)})
-			}
-			if field, ok := relations[name]; ok && (field.Type == "FileField" || field.Type == "ImageField") {
-				out = append(out, checks.Check{ID: "admin.E268", Level: checks.Warning,
-					Message: fmt.Sprintf("Admin %s filters file field %q as text.",
-						registered.Name, name)})
-			}
-			if field, ok := relations[name]; ok && (field.Type == "DurationField" || field.Type == "TimeField") {
-				out = append(out, checks.Check{ID: "admin.E321", Level: checks.Warning,
-					Message: fmt.Sprintf("Admin %s filters %s field %q as text.",
-						registered.Name, field.Type, name)})
-			}
-			if field, ok := relations[name]; ok && (field.Type == "DateField" || field.Type == "DateTimeField") {
-				out = append(out, checks.Check{ID: "admin.E322", Level: checks.Warning,
-					Message: fmt.Sprintf("Admin %s filters %s field %q as text.",
-						registered.Name, field.Type, name)})
-			}
-			if field, ok := relations[name]; ok && field.TargetTable != "" && !adminTables[field.TargetTable] {
-				out = append(out, checks.Check{ID: "admin.E223", Level: checks.Warning,
-					Message: fmt.Sprintf("Admin %s filters relation %q whose target has no admin.",
+					Message: fmt.Sprintf("Admin %s lists unsupported field %q in ListEditable.",
 						registered.Name, name)})
 			}
 			if field, ok := relations[name]; ok && field.Type == "TextField" {
@@ -982,6 +970,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 				if field.Type == "FileField" || field.Type == "ImageField" {
 					out = append(out, checks.Check{ID: "admin.E267", Level: checks.Warning,
 						Message: fmt.Sprintf("Admin %s edits file field %q in the changelist.",
+							registered.Name, name)})
+				}
+				if field.Type == "TimeField" {
+					out = append(out, checks.Check{ID: "admin.E329", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s edits unsupported TimeField %q in the changelist.",
 							registered.Name, name)})
 				}
 				if field.Type == "ForeignKey" || field.Type == "OneToOne" || field.Type == "ManyToMany" {

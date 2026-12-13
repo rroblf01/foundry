@@ -28,6 +28,9 @@ const weekData = JSON.parse(
 const likelySubtags = JSON.parse(
   fs.readFileSync(path.join(cldrCore, 'supplemental', 'likelySubtags.json'), 'utf8'),
 ).supplemental.likelySubtags;
+const currencyData = JSON.parse(
+  fs.readFileSync(path.join(cldrCore, 'supplemental', 'currencyData.json'), 'utf8'),
+).supplemental.currencyData.region;
 
 function curatedLocales() {
   const keys = new Set();
@@ -192,6 +195,23 @@ function pickDayPeriod(periods, key) {
   return '';
 }
 
+function defaultCurrency(region) {
+  const entries = currencyData[region] || currencyData['001'] || [];
+  let best = null;
+  for (const entry of entries) {
+    for (const [code, meta] of Object.entries(entry)) {
+      if (meta._to) {
+        continue;
+      }
+      const from = meta._from || '';
+      if (!best || from >= best.from) {
+        best = { code, from };
+      }
+    }
+  }
+  return best ? best.code : 'USD';
+}
+
 function regionFor(locale) {
   const parts = locale.split('-');
   for (let i = parts.length - 1; i >= 1; i -= 1) {
@@ -282,6 +302,34 @@ function buildFormat(locale) {
   const periods = gregorian.dayPeriods.format;
   const region = regionFor(locale);
   const firstDay = WEEKDAY_INDEX[weekData[region] || weekData['001']] ?? 1;
+  let currencyCode = defaultCurrency(region);
+  let currencySymbol = currencyCode;
+  let currencyBefore = true;
+  let currencyDecimals = 2;
+  const currencyDoc = loadJSON(path.join(cldrNumbers, 'main', locale, 'currencies.json'));
+  if (currencyDoc && currencyDoc.main && currencyDoc.main[locale]) {
+    const currencies = currencyDoc.main[locale].numbers.currencies;
+    const info = currencies && currencies[currencyCode];
+    if (info && info.symbol) {
+      currencySymbol = info.symbol;
+    }
+  }
+  if (numbers) {
+    const system = numbers.defaultNumberingSystem || 'latn';
+    const pattern = numbers[`currencyFormats-numberSystem-${system}`]?.standard;
+    if (pattern) {
+      const trimmed = pattern.trim();
+      currencyBefore = trimmed.startsWith('¤');
+      const dot = trimmed.indexOf('.');
+      if (dot >= 0) {
+        const tail = trimmed.slice(dot + 1);
+        const match = tail.match(/^0+/);
+        currencyDecimals = match ? match[0].length : 0;
+      } else {
+        currencyDecimals = 0;
+      }
+    }
+  }
 
   return {
     Date: longDate,
@@ -294,6 +342,10 @@ function buildFormat(locale) {
     Thousand: thousand,
     NumberGrouping: grouping,
     NumberGroupingSecondary: groupingSecondary,
+    Currency: currencySymbol,
+    CurrencyCode: currencyCode,
+    CurrencyBefore: currencyBefore,
+    CurrencyDecimals: currencyDecimals,
     Months: months,
     MonthsShort: monthsShort,
     Weekdays: weekdays,
@@ -319,6 +371,7 @@ function render(locale, format) {
   lines.push(`\t\tDate: ${goString(format.Date)}, Time: ${goString(format.Time)}, DateTime: ${goString(format.DateTime)},`);
   lines.push(`\t\tShortDate: ${goString(format.ShortDate)}, ShortDateTime: ${goString(format.ShortDateTime)}, FirstDayOfWeek: ${format.FirstDayOfWeek},`);
   lines.push(`\t\tDecimal: ${goString(format.Decimal)}, Thousand: ${goString(format.Thousand)}, NumberGrouping: ${format.NumberGrouping}, NumberGroupingSecondary: ${format.NumberGroupingSecondary},`);
+  lines.push(`\t\tCurrency: ${goString(format.Currency)}, CurrencyCode: ${goString(format.CurrencyCode)}, CurrencyBefore: ${format.CurrencyBefore}, CurrencyDecimals: ${format.CurrencyDecimals},`);
   lines.push(`\t\tMonths:        ${goSlice(format.Months)},`);
   lines.push(`\t\tMonthsShort:   ${goSlice(format.MonthsShort)},`);
   lines.push(`\t\tWeekdays:      ${goSlice(format.Weekdays)},`);

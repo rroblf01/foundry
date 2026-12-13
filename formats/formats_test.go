@@ -349,6 +349,9 @@ func TestCLDRLocaleIntegrity(t *testing.T) {
 		if format.Decimal == "" || format.Thousand == "" || format.NumberGrouping <= 0 {
 			t.Errorf("%s: invalid number format: %+v", locale, format)
 		}
+		if format.CurrencyCode != "" && (format.Currency == "" || format.CurrencyDecimals < 0) {
+			t.Errorf("%s: invalid currency format: %+v", locale, format)
+		}
 	}
 	for _, locale := range []string{
 		"ady", "ar-EG", "az-Cyrl", "ba", "be", "bm", "bo",
@@ -441,5 +444,23 @@ func TestIndianNumberGrouping(t *testing.T) {
 	}
 	if got := NumberFormat(12345678, 0, true, "en-us"); got != "12,345,678" {
 		t.Errorf("en-us grouping = %q", got)
+	}
+}
+
+func TestCurrencyFormat(t *testing.T) {
+	cases := []struct {
+		locale string
+		value  float64
+		want   string
+	}{
+		{"en", 1234.5, "$1,234.50"},
+		{"es", 1234.5, "1.234,50 €"},
+		{"ja", 1234, "￥1,234"},
+		{"hi", 12345678, "₹1,23,45,678.00"},
+	}
+	for _, test := range cases {
+		if got := CurrencyFormat(test.value, test.locale); got != test.want {
+			t.Errorf("CurrencyFormat(%v, %q) = %q, want %q", test.value, test.locale, got, test.want)
+		}
 	}
 }

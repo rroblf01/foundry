@@ -11,7 +11,6 @@ Regenerate with `python3 tools/genadminchecks.py`.
 |---|---|---|
 | `admin.E001` | error | Admin model … is not registered in the ORM. |
 | `admin.E002` | error | `ListDisplay` references an unknown field. |
-| `admin.E003` | error | `ListFilter` references an unknown field. |
 | `admin.E004` | error | `SearchFields` references an unknown field. |
 | `admin.E005` | warning | Inline on … has no label. |
 | `admin.E006` | error | Inline … on … references unknown field …. |
@@ -119,7 +118,7 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E223` | warning | Admin … filters relation … whose target has no admin. |
 | `admin.E224` | error | Admin … search path … ends in a relation. |
 | `admin.E225` | error | Admin … searches unsupported field …. |
-| `admin.E226` | error | Admin … filters unsupported field …. |
+| `admin.E226` | error | Admin … lists unsupported field … in ListEditable. |
 | `admin.E227` | error | Lists the same field in both `filter widgets` and `Exclude`. |
 | `admin.E228` | error | Lists the same field in both `raw/autocomplete fields` and `Exclude`. |
 | `admin.E229` | error | Lists the same field in both `RadioFields` and `Exclude`. |
@@ -221,3 +220,5 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E326` | warning | Admin … sorts file field … in SortableBy. |
 | `admin.E327` | warning | Admin … searches boolean field … as exact text. |
 | `admin.E328` | warning | Admin … searches file field … as exact text. |
+| `admin.E329` | warning | Admin … edits unsupported TimeField … in the changelist. |
+| `admin.E330` | warning | Admin … searches numeric field … as exact text. |
