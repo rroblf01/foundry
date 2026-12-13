@@ -159,3 +159,6 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E263` | warning | Admin … overrides excluded field …. |
 | `admin.E264` | warning | Admin … lists M2M field … in ListDisplay without DisplayFuncs. |
 | `admin.E265` | warning | Admin … links M2M field … without DisplayFuncs. |
+| `admin.E266` | error | Admin … lists editable=false field … in ListEditable. |
+| `admin.E267` | warning | Admin … edits file field … in the changelist. |
+| `admin.E268` | warning | Admin … filters file field … as text. |

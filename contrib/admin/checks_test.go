@@ -725,3 +725,43 @@ func TestAdminM2MDisplayChecks(t *testing.T) {
 		}
 	}
 }
+
+type checkEditableFields struct {
+	orm.Model
+	Name   string `foundry:"CharField,max_length=20"`
+	Hidden string `foundry:"CharField,max_length=20,editable=false"`
+	Doc    string `foundry:"FileField,max_length=200"`
+	Image  string `foundry:"ImageField,max_length=200"`
+}
+
+func init() { _ = orm.TryRegister[checkEditableFields]() }
+
+func TestAdminListEditableFileChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[checkEditableFields]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checklisteditablefiles"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay:  []string{"ID", "Name", "Hidden", "Doc", "Image"},
+			ListEditable: []string{"Hidden", "Doc", "Image"},
+			ListFilter:   []string{"Doc", "Image"},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E266", "admin.E267", "admin.E268"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}

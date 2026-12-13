@@ -161,6 +161,8 @@
   fields.
 - Add admin checks `E264`/`E265` for M2M changelist columns and links without
   a `DisplayFuncs` renderer.
+- Add admin checks `E266`-`E268` for `editable=false` fields and file/image
+  fields in `ListEditable` or `ListFilter`.
 - Generate CLDR date, time, number, month and weekday data for every locale
   with date data (664 locale identifiers in total), preserving the curated
   Django-parity entries.

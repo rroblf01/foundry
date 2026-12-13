@@ -167,6 +167,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s filters unsupported field %q.",
 						registered.Name, name)})
 			}
+			if field, ok := relations[name]; ok && (field.Type == "FileField" || field.Type == "ImageField") {
+				out = append(out, checks.Check{ID: "admin.E268", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s filters file field %q as text.",
+						registered.Name, name)})
+			}
 			if field, ok := relations[name]; ok && field.TargetTable != "" && !adminTables[field.TargetTable] {
 				out = append(out, checks.Check{ID: "admin.E223", Level: checks.Warning,
 					Message: fmt.Sprintf("Admin %s filters relation %q whose target has no admin.",
@@ -675,6 +680,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s filters unsupported field %q.",
 						registered.Name, name)})
 			}
+			if field, ok := relations[name]; ok && (field.Type == "FileField" || field.Type == "ImageField") {
+				out = append(out, checks.Check{ID: "admin.E268", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s filters file field %q as text.",
+						registered.Name, name)})
+			}
 			if field, ok := relations[name]; ok && field.TargetTable != "" && !adminTables[field.TargetTable] {
 				out = append(out, checks.Check{ID: "admin.E223", Level: checks.Warning,
 					Message: fmt.Sprintf("Admin %s filters relation %q whose target has no admin.",
@@ -694,6 +704,16 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 				if field.PrimaryKey || field.Auto || field.AutoNow || field.AutoNowAdd {
 					out = append(out, checks.Check{ID: "admin.E166", Level: checks.Error,
 						Message: fmt.Sprintf("Admin %s lists non-editable field %q in ListEditable.",
+							registered.Name, name)})
+				}
+				if !field.Editable {
+					out = append(out, checks.Check{ID: "admin.E266", Level: checks.Error,
+						Message: fmt.Sprintf("Admin %s lists editable=false field %q in ListEditable.",
+							registered.Name, name)})
+				}
+				if field.Type == "FileField" || field.Type == "ImageField" {
+					out = append(out, checks.Check{ID: "admin.E267", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s edits file field %q in the changelist.",
 							registered.Name, name)})
 				}
 				if field.Type == "ForeignKey" || field.Type == "OneToOne" || field.Type == "ManyToMany" {
