@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.29 - 2026-12-13
+
+- Add admin check `E321` for `ListFilter` on duration/time fields, which are
+  compared as text.
+
 ## 1.0.28 - 2026-12-13
 
 - Add admin check `E320` for empty `DisplayLabels` values.

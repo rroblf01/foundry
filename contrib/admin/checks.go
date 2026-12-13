@@ -279,6 +279,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s filters file field %q as text.",
 						registered.Name, name)})
 			}
+			if field, ok := relations[name]; ok && (field.Type == "DurationField" || field.Type == "TimeField") {
+				out = append(out, checks.Check{ID: "admin.E321", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s filters %s field %q as text.",
+						registered.Name, field.Type, name)})
+			}
 			if field, ok := relations[name]; ok && field.TargetTable != "" && !adminTables[field.TargetTable] {
 				out = append(out, checks.Check{ID: "admin.E223", Level: checks.Warning,
 					Message: fmt.Sprintf("Admin %s filters relation %q whose target has no admin.",
@@ -892,6 +897,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 				out = append(out, checks.Check{ID: "admin.E268", Level: checks.Warning,
 					Message: fmt.Sprintf("Admin %s filters file field %q as text.",
 						registered.Name, name)})
+			}
+			if field, ok := relations[name]; ok && (field.Type == "DurationField" || field.Type == "TimeField") {
+				out = append(out, checks.Check{ID: "admin.E321", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s filters %s field %q as text.",
+						registered.Name, field.Type, name)})
 			}
 			if field, ok := relations[name]; ok && field.TargetTable != "" && !adminTables[field.TargetTable] {
 				out = append(out, checks.Check{ID: "admin.E223", Level: checks.Warning,

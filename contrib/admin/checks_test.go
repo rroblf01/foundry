@@ -1715,3 +1715,39 @@ func TestAdminEmptyDisplayLabelCheck(t *testing.T) {
 		t.Fatalf("missing admin.E320 in %v", results)
 	}
 }
+
+type checkDurationItem struct {
+	orm.Model
+	Wait time.Duration `foundry:"DurationField"`
+}
+
+func init() { _ = orm.TryRegister[checkDurationItem]() }
+
+func TestAdminDurationFilterCheck(t *testing.T) {
+	schema, err := orm.SchemaFor[checkDurationItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkdurationfilter"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Wait"},
+			ListFilter:  []string{"Wait"},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	found := false
+	for _, result := range results {
+		if result.ID == "admin.E321" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("missing admin.E321 in %v", results)
+	}
+}
