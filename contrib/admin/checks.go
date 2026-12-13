@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/rroblf01/foundry/checks"
@@ -153,6 +154,25 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					out = append(out, checks.Check{ID: "admin.E335", Level: checks.Warning,
 						Message: fmt.Sprintf("Admin %s sets a whitespace-only alt in FieldOverrides %q.",
 							registered.Name, key)})
+				}
+				if strings.EqualFold(attribute, "role") && strings.TrimSpace(override.Attrs[attribute]) == "" {
+					out = append(out, checks.Check{ID: "admin.E336", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s sets an empty role in FieldOverrides %q.",
+							registered.Name, key)})
+				}
+				if strings.EqualFold(attribute, "tabindex") {
+					raw := strings.TrimSpace(override.Attrs[attribute])
+					index, err := strconv.Atoi(raw)
+					switch {
+					case err != nil:
+						out = append(out, checks.Check{ID: "admin.E338", Level: checks.Warning,
+							Message: fmt.Sprintf("Admin %s sets a non-integer tabindex %q in FieldOverrides %q.",
+								registered.Name, raw, key)})
+					case index > 0:
+						out = append(out, checks.Check{ID: "admin.E337", Level: checks.Warning,
+							Message: fmt.Sprintf("Admin %s sets positive tabindex %d in FieldOverrides %q.",
+								registered.Name, index, key)})
+					}
 				}
 				hasAttr := func(name string) bool {
 					for candidate := range override.Attrs {

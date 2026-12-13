@@ -227,3 +227,6 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E333` | warning | Admin … sets a whitespace-only placeholder in FieldOverrides …. |
 | `admin.E334` | warning | Admin … sets a whitespace-only title in FieldOverrides …. |
 | `admin.E335` | warning | Admin … sets a whitespace-only alt in FieldOverrides …. |
+| `admin.E336` | warning | Admin … sets an empty role in FieldOverrides …. |
+| `admin.E337` | warning | Admin … sets positive tabindex … in FieldOverrides …. |
+| `admin.E338` | warning | Admin … sets a non-integer tabindex … in FieldOverrides …. |

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.38 - 2026-12-13
+
+- Add admin checks `E336`-`E338` for empty `role` and invalid or positive
+  `tabindex` values in `FieldOverrides`.
+
 ## 1.0.37 - 2026-12-13
 
 - Add admin checks `E334`/`E335` for whitespace-only `title` and `alt`
