@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.25 - 2026-12-13
+
+- Add admin checks `E315`/`E316` for add/delete permissions on actions that do
+  not log additions/deletions.
+
 ## 1.0.24 - 2026-12-13
 
 - Add admin checks `E313`/`E314` for editable inlines gated by a view

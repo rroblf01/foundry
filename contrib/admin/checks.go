@@ -803,6 +803,16 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s add action %q does not require an add permission.",
 						registered.Name, action.Name)})
 			}
+			if action.Permission != "" && action.LogAction != "add" && strings.HasPrefix(action.Permission, "add_") {
+				out = append(out, checks.Check{ID: "admin.E315", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s action %q requires an add permission but does not log additions.",
+						registered.Name, action.Name)})
+			}
+			if action.Permission != "" && action.LogAction != "delete" && strings.HasPrefix(action.Permission, "delete_") {
+				out = append(out, checks.Check{ID: "admin.E316", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s action %q requires a delete permission but does not log deletions.",
+						registered.Name, action.Name)})
+			}
 			if action.LogMessage != "" && strings.TrimSpace(action.LogMessage) == "" {
 				out = append(out, checks.Check{ID: "admin.E203", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s action %q has a whitespace-only LogMessage.",
