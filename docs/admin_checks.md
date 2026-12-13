@@ -211,3 +211,4 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E316` | warning | Admin … action … requires a delete permission but does not log deletions. |
 | `admin.E317` | warning | Admin … has a very large ListPerPage (…). |
 | `admin.E318` | warning | Admin … has a very large ListMaxShowAll (…). |
+| `admin.E319` | warning | Inline … on … renders extra rows despite a fixed row count. |

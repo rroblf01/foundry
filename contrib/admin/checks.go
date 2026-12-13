@@ -1106,6 +1106,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Inline %s on %s enables CanDelete with a fixed row count.",
 						inline.Label, registered.Name)})
 			}
+			if inline.Extra > 0 && inline.MaxNum > 0 && inline.MinNum == inline.MaxNum {
+				out = append(out, checks.Check{ID: "admin.E319", Level: checks.Warning,
+					Message: fmt.Sprintf("Inline %s on %s renders extra rows despite a fixed row count.",
+						inline.Label, registered.Name)})
+			}
 			if inline.Extra > 0 && !inline.editable {
 				out = append(out, checks.Check{ID: "admin.E251", Level: checks.Warning,
 					Message: fmt.Sprintf("Inline %s on %s renders extra rows but is not editable.",

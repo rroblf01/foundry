@@ -1653,3 +1653,36 @@ func TestAdminLargePaginationChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminFixedInlineExtraRowsCheck(t *testing.T) {
+	schema, err := orm.SchemaFor[editableItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	inline := EditableInlineFor[editableNote]("Item", "Body")
+	inline.Extra = 1
+	inline.MinNum = 1
+	inline.MaxNum = 1
+	key := "admin/checkfixedinlineextra"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Name"},
+			Inlines:     []Inline{inline},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	found := false
+	for _, result := range results {
+		if result.ID == "admin.E319" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("missing admin.E319 in %v", results)
+	}
+}

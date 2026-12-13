@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.27 - 2026-12-13
+
+- Add admin check `E319` for inline extra rows combined with a fixed
+  `MinNum == MaxNum` row count.
+
 ## 1.0.26 - 2026-12-13
 
 - Add admin checks `E317`/`E318` for very large `ListPerPage` and
