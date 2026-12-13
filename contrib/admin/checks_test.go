@@ -1686,3 +1686,32 @@ func TestAdminFixedInlineExtraRowsCheck(t *testing.T) {
 		t.Fatalf("missing admin.E319 in %v", results)
 	}
 }
+
+func TestAdminEmptyDisplayLabelCheck(t *testing.T) {
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkemptydisplaylabel"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay:   []string{"ID", "Name"},
+			DisplayLabels: map[string]string{"Name": ""},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	found := false
+	for _, result := range results {
+		if result.ID == "admin.E320" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("missing admin.E320 in %v", results)
+	}
+}

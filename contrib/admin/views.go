@@ -509,8 +509,11 @@ func addView(w http.ResponseWriter, r *web.Request) {
 		web.ServerError(w, r, err)
 		return
 	}
+	if closer, ok := form.(interface{ Close() error }); ok {
+		defer closer.Close()
+	}
 	if r.Method == http.MethodPost {
-		if err := form.BindRequest(r.Request); err != nil {
+		if err := bindFormRequest(form, r); err != nil {
 			web.BadRequest(w, r, "Could not read the form.")
 			return
 		}
@@ -594,6 +597,9 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 		web.ServerError(w, r, err)
 		return
 	}
+	if closer, ok := form.(interface{ Close() error }); ok {
+		defer closer.Close()
+	}
 	var beforeValues map[string]any
 	if values, err := admin.rowValues(r.Context(), id); err == nil {
 		form.SetInitial(values)
@@ -604,7 +610,7 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 		return
 	}
 	if r.Method == http.MethodPost {
-		if err := form.BindRequest(r.Request); err != nil {
+		if err := bindFormRequest(form, r); err != nil {
 			web.BadRequest(w, r, "Could not read the form.")
 			return
 		}
@@ -740,6 +746,15 @@ func deleteView(w http.ResponseWriter, r *web.Request) {
 	fmt.Fprintf(&builder, `<form method="post">%s<button class="button" type="submit">%s</button> <a class="button secondary" href="%s">%s</a></form>`,
 		csrfField(r), html.EscapeString(siteText(r.Context(), "Delete")), html.EscapeString(listPath(admin)), html.EscapeString(siteText(r.Context(), "Cancel")))
 	page(w, r, user, "Delete "+admin.VerboseName, builder.String())
+}
+
+func bindFormRequest(form Form, r *web.Request) error {
+	if strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "multipart/form-data") {
+		if streamer, ok := form.(interface{ BindStreamingRequest(*http.Request) error }); ok {
+			return streamer.BindStreamingRequest(r.Request)
+		}
+	}
+	return form.BindRequest(r.Request)
 }
 
 func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *auth.User, form Form, title string, objectID *int64) {

@@ -3,6 +3,7 @@ package forms
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -160,6 +161,76 @@ func (fs *FormSet) BindFiles(uploaded map[int]map[string][]*files.UploadedFile) 
 		}
 	}
 	return fs
+}
+
+// BindStreamingRequest parses multipart formset data with MultipartReader and
+// stores file parts in temporary files. Call Close when done.
+func (fs *FormSet) BindStreamingRequest(r *http.Request) error {
+	if !strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "multipart/form-data") {
+		return fs.BindRequest(r)
+	}
+	reader, err := r.MultipartReader()
+	if err != nil {
+		return err
+	}
+	values := make(url.Values)
+	uploaded := make(map[int]map[string][]*files.UploadedFile)
+	for {
+		part, err := reader.NextPart()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		name := part.FormName()
+		if name == "" {
+			part.Close()
+			continue
+		}
+		if part.FileName() == "" {
+			data, err := io.ReadAll(io.LimitReader(part, 1<<20))
+			part.Close()
+			if err != nil {
+				return err
+			}
+			values.Add(name, string(data))
+			continue
+		}
+		index, field, ok := fs.parseFileKey(name)
+		if !ok {
+			part.Close()
+			continue
+		}
+		file, err := files.FromPartStream(part, 64<<20)
+		part.Close()
+		if err != nil {
+			return err
+		}
+		if uploaded[index] == nil {
+			uploaded[index] = make(map[string][]*files.UploadedFile)
+		}
+		uploaded[index][field] = append(uploaded[index][field], file)
+	}
+	fs.Bind(values)
+	fs.BindFiles(uploaded)
+	return nil
+}
+
+// Close releases temporary files backing uploaded files.
+func (fs *FormSet) Close() error {
+	var first error
+	for _, fields := range fs.files {
+		for _, list := range fields {
+			for _, file := range list {
+				if err := file.Close(); err != nil && first == nil {
+					first = err
+				}
+			}
+		}
+	}
+	fs.files = nil
+	return first
 }
 
 // BindRequest parses urlencoded or multipart formset data.

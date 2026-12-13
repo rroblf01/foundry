@@ -87,6 +87,8 @@ repository root on the release commit.
 - [x] Global rate limiting middleware with `serve` flags and tests.
 - [x] Per-request CSP nonces with `{{nonce}}`/`$NONCE` substitution.
 - [x] `files.StreamToStorage`/`files.StreamMultipart` for large uploads.
+- [x] Forms/formsets/admin `BindStreamingRequest` with temp-file uploads and
+      `Close` cleanup.
 
 ## Explicit exclusions
 

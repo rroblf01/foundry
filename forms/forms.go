@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"html"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
@@ -782,6 +783,67 @@ func (f *Form) BindRequest(r *http.Request) error {
 	}
 	f.Bind(r.PostForm)
 	return nil
+}
+
+// BindStreamingRequest parses a multipart request with MultipartReader and
+// stores file parts in temporary files instead of buffering them in memory.
+// Call Close when the form is no longer needed.
+func (f *Form) BindStreamingRequest(r *http.Request) error {
+	if !strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "multipart/form-data") {
+		return f.BindRequest(r)
+	}
+	reader, err := r.MultipartReader()
+	if err != nil {
+		return err
+	}
+	values := make(url.Values)
+	uploaded := make(map[string][]*files.UploadedFile)
+	for {
+		part, err := reader.NextPart()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		name := part.FormName()
+		if name == "" {
+			part.Close()
+			continue
+		}
+		if part.FileName() == "" {
+			data, err := io.ReadAll(io.LimitReader(part, 1<<20))
+			part.Close()
+			if err != nil {
+				return err
+			}
+			values.Add(name, string(data))
+			continue
+		}
+		file, err := files.FromPartStream(part, 64<<20)
+		part.Close()
+		if err != nil {
+			return err
+		}
+		uploaded[name] = append(uploaded[name], file)
+	}
+	f.Bind(values)
+	f.BindFiles(uploaded)
+	return nil
+}
+
+// Close releases temporary files backing uploaded files.
+func (f *Form) Close() error {
+	var first error
+	for _, list := range f.uploaded {
+		for _, file := range list {
+			if err := file.Close(); err != nil && first == nil {
+				first = err
+			}
+		}
+	}
+	f.uploaded = nil
+	return first
 }
 
 // IsValid validates the form once and reports whether it has no errors.

@@ -171,7 +171,7 @@ func bindInlineFormSet[T any](r *web.Request, prefix string, fields []string, ro
 		if inline.MinNum > 0 || inline.MaxNum > 0 {
 			formset.SetLimits(inline.MinNum, inline.MaxNum)
 		}
-		if err := formset.BindRequest(r.Request); err != nil {
+		if err := formset.BindStreamingRequest(r.Request); err != nil {
 			return nil, nil, err
 		}
 		ids := make([]string, formset.TotalForms())
@@ -211,6 +211,7 @@ func bindInlineFormSet[T any](r *web.Request, prefix string, fields []string, ro
 }
 
 func renderInlineFormSet(formset *forms.FormSet, r *web.Request, prefix, label string, ids []string, inline Inline, basePath string) string {
+	defer formset.Close()
 	var builder strings.Builder
 	class := "inline-formset"
 	if inline.Style != "" {
@@ -268,11 +269,12 @@ func saveInlineFormSet[T any](ctx context.Context, r *web.Request, parentID int6
 	if err != nil {
 		return err
 	}
+	defer formset.Close()
 	formset.SetCanDelete(inline.CanDelete)
 	if inline.MinNum > 0 || inline.MaxNum > 0 {
 		formset.SetLimits(inline.MinNum, inline.MaxNum)
 	}
-	if err := formset.BindRequest(r.Request); err != nil {
+	if err := formset.BindStreamingRequest(r.Request); err != nil {
 		return err
 	}
 	total := formset.TotalForms()

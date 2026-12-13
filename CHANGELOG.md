@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.28 - 2026-12-13
+
+- Add admin check `E320` for empty `DisplayLabels` values.
+- Add `BindStreamingRequest` to forms/formsets and admin, backed by
+  `MultipartReader` and temporary-file `UploadedFile` values.
+
 ## 1.0.27 - 2026-12-13
 
 - Add admin check `E319` for inline extra rows combined with a fixed

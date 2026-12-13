@@ -455,3 +455,24 @@ func TestUploadValidationAndPerFieldUploadTo(t *testing.T) {
 		t.Fatalf("upload paths = %q / %q", item.Attachment, item.Picture)
 	}
 }
+
+func TestFormBindStreamingRequest(t *testing.T) {
+	form := New(Char("title", Required()), File("attachment", Required()))
+	request := multipartRequest(t,
+		map[string]string{"title": "Streamed"},
+		map[string]uploadFile{"attachment": {name: "stream.txt", contentType: "text/plain", content: []byte("streamed content")}},
+	)
+	if err := form.BindStreamingRequest(request); err != nil {
+		t.Fatal(err)
+	}
+	if !form.IsValid() {
+		t.Fatalf("errors = %v", form.Errors())
+	}
+	uploaded, ok := form.CleanedData()["attachment"].(*files.UploadedFile)
+	if !ok || uploaded.Filename != "stream.txt" || string(uploaded.Bytes()) != "streamed content" {
+		t.Fatalf("upload = %#v", form.CleanedData()["attachment"])
+	}
+	if err := form.Close(); err != nil {
+		t.Fatal(err)
+	}
+}

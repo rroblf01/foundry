@@ -28,8 +28,10 @@ type UploadedFile struct {
 	// Size is the number of bytes in the file.
 	Size int64
 
-	content []byte
-	offset  int64
+	content  []byte
+	offset   int64
+	file     *os.File
+	tempPath string
 }
 
 // NewUploadedFile builds an UploadedFile from memory.
@@ -70,6 +72,11 @@ func FromMultipart(header *multipart.FileHeader) (*UploadedFile, error) {
 
 // Read implements io.Reader.
 func (f *UploadedFile) Read(p []byte) (int, error) {
+	if f.file != nil {
+		n, err := f.file.Read(p)
+		f.offset += int64(n)
+		return n, err
+	}
 	if f.offset >= int64(len(f.content)) {
 		return 0, io.EOF
 	}
@@ -80,6 +87,13 @@ func (f *UploadedFile) Read(p []byte) (int, error) {
 
 // Seek implements io.Seeker.
 func (f *UploadedFile) Seek(offset int64, whence int) (int64, error) {
+	if f.file != nil {
+		target, err := f.file.Seek(offset, whence)
+		if err == nil {
+			f.offset = target
+		}
+		return target, err
+	}
 	var target int64
 	switch whence {
 	case io.SeekStart:
@@ -99,7 +113,34 @@ func (f *UploadedFile) Seek(offset int64, whence int) (int64, error) {
 }
 
 // Bytes returns a copy of the content.
-func (f *UploadedFile) Bytes() []byte { return append([]byte(nil), f.content...) }
+func (f *UploadedFile) Bytes() []byte {
+	if f.file == nil {
+		return append([]byte(nil), f.content...)
+	}
+	if _, err := f.file.Seek(0, io.SeekStart); err != nil {
+		return nil
+	}
+	data, err := io.ReadAll(f.file)
+	f.offset = 0
+	if err != nil {
+		return nil
+	}
+	return data
+}
+
+// Close releases any temporary file backing the upload.
+func (f *UploadedFile) Close() error {
+	if f.file != nil {
+		err := f.file.Close()
+		f.file = nil
+		if f.tempPath != "" {
+			_ = os.Remove(f.tempPath)
+			f.tempPath = ""
+		}
+		return err
+	}
+	return nil
+}
 
 // Save writes the file to storage under name and returns the stored name.
 func (f *UploadedFile) Save(storage Storage, name string) (string, error) {
@@ -108,6 +149,9 @@ func (f *UploadedFile) Save(storage Storage, name string) (string, error) {
 	}
 	if _, err := f.Seek(0, io.SeekStart); err != nil {
 		return "", err
+	}
+	if f.file != nil {
+		return storage.Save(name, f.file)
 	}
 	return storage.Save(name, bytes.NewReader(f.content))
 }
@@ -121,6 +165,60 @@ func (r *countingReader) Read(p []byte) (int, error) {
 	n, err := r.reader.Read(p)
 	r.count += int64(n)
 	return n, err
+}
+
+// FromReaderStream copies source into a temporary file and returns an
+// UploadedFile backed by it. The caller must call Close to remove the file.
+func FromReaderStream(filename, contentType string, source io.Reader, maxSize int64) (*UploadedFile, error) {
+	if source == nil {
+		return nil, errors.New("files: no upload source")
+	}
+	if maxSize <= 0 {
+		maxSize = 64 << 20
+	}
+	file, err := os.CreateTemp("", "foundry-upload-*")
+	if err != nil {
+		return nil, fmt.Errorf("files: create upload temp file: %w", err)
+	}
+	cleanup := func() {
+		file.Close()
+		os.Remove(file.Name())
+	}
+	counter := &countingReader{reader: source}
+	if _, err := io.Copy(file, io.LimitReader(counter, maxSize+1)); err != nil {
+		cleanup()
+		return nil, fmt.Errorf("files: write upload %q: %w", filename, err)
+	}
+	if counter.count > maxSize {
+		cleanup()
+		return nil, fmt.Errorf("files: upload %q exceeds %d bytes", filename, maxSize)
+	}
+	if contentType == "" {
+		if _, err := file.Seek(0, io.SeekStart); err == nil {
+			head := make([]byte, 512)
+			n, _ := io.ReadFull(file, head)
+			contentType = http.DetectContentType(head[:n])
+		}
+	}
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		cleanup()
+		return nil, err
+	}
+	return &UploadedFile{
+		Filename:    filepath.Base(filename),
+		ContentType: contentType,
+		Size:        counter.count,
+		file:        file,
+		tempPath:    file.Name(),
+	}, nil
+}
+
+// FromPartStream copies a multipart part into a temporary file.
+func FromPartStream(part *multipart.Part, maxSize int64) (*UploadedFile, error) {
+	if part == nil {
+		return nil, errors.New("files: nil multipart part")
+	}
+	return FromReaderStream(part.FileName(), part.Header.Get("Content-Type"), part, maxSize)
 }
 
 // StreamToStorage copies source directly into storage under name without

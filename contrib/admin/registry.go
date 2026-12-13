@@ -316,6 +316,12 @@ func (m *modelForm[T]) Bind(values url.Values) { m.inner.Bind(values) }
 func (m *modelForm[T]) BindRequest(request *http.Request) error {
 	return m.inner.BindRequest(request)
 }
+
+func (m *modelForm[T]) BindStreamingRequest(request *http.Request) error {
+	return m.inner.BindStreamingRequest(request)
+}
+
+func (m *modelForm[T]) Close() error    { return m.inner.Close() }
 func (m *modelForm[T]) Enctype() string { return m.inner.Enctype() }
 func (m *modelForm[T]) IsValid() bool   { return m.inner.IsValid() }
 func (m *modelForm[T]) Errors() map[string][]string {

@@ -61,5 +61,7 @@ rate-limit tests pass.
 - CSP nonces are generated per request when the policy contains `{{nonce}}` or
   `$NONCE`; handlers can read the value with `middleware.CSPNonce`.
 - Large uploads can bypass in-memory buffering with
-  `files.StreamToStorage` and `files.StreamMultipart`. Multipart forms still
-  use Go's `ParseMultipartForm` for validation and small uploads.
+  `files.StreamToStorage` and `files.StreamMultipart`. Forms and the admin use
+  `BindStreamingRequest`, which reads `MultipartReader` parts into temporary
+  files; `Form.Close`/`FormSet.Close` remove them. The legacy buffered
+  `BindRequest` remains for compatibility.

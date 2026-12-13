@@ -633,6 +633,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s has a whitespace-only DisplayLabels value for %q.",
 						registered.Name, name)})
 			}
+			if label := registered.Options.DisplayLabels[name]; label == "" {
+				out = append(out, checks.Check{ID: "admin.E320", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s has an empty DisplayLabels value for %q.",
+						registered.Name, name)})
+			}
 		}
 		for _, name := range sortedMapKeys(registered.Options.DisplayFuncs) {
 			if !displayNames[name] {

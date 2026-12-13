@@ -209,3 +209,48 @@ func TestStreamMultipart(t *testing.T) {
 		t.Fatal("nil header accepted")
 	}
 }
+
+func TestFromPartStream(t *testing.T) {
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	partWriter, err := writer.CreateFormFile("attachment", "stream.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := partWriter.Write([]byte("streamed content")); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest("POST", "/", &body)
+	request.Header.Set("Content-Type", writer.FormDataContentType())
+	reader, err := request.MultipartReader()
+	if err != nil {
+		t.Fatal(err)
+	}
+	part, err := reader.NextPart()
+	if err != nil {
+		t.Fatal(err)
+	}
+	file, err := FromPartStream(part, 1<<20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if file.Filename != "stream.txt" || file.Size != int64(len("streamed content")) {
+		t.Fatalf("file = %+v", file)
+	}
+	if string(file.Bytes()) != "streamed content" {
+		t.Fatalf("content = %q", file.Bytes())
+	}
+	tempPath := file.tempPath
+	if _, err := os.Stat(tempPath); err != nil {
+		t.Fatalf("temp file missing: %v", err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(tempPath); !os.IsNotExist(err) {
+		t.Fatalf("temp file still exists: %v", err)
+	}
+}
