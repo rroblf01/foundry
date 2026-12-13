@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.15 - 2026-12-13
+
+- Add admin checks `E295`/`E296` for SVG data URIs and `srcdoc` attributes in
+  `FieldOverrides`.
+
 ## 1.0.14 - 2026-12-13
 
 - Add admin check `E294` for raw JSON/binary fields in `ListDisplay` without

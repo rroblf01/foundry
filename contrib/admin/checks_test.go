@@ -1232,3 +1232,37 @@ func TestAdminRawJSONListDisplayCheck(t *testing.T) {
 		t.Fatalf("missing admin.E294 in %v", results)
 	}
 }
+
+func TestAdminFieldOverrideSVGAndSrcdocChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkoverridesvgsrcdoc"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Name"},
+			FieldOverrides: map[string]FieldOverride{
+				"Name": {Attrs: map[string]string{
+					"href":   "data:image/svg+xml,<svg/>",
+					"srcdoc": "<script>alert(1)</script>",
+				}},
+			},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E295", "admin.E296"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}

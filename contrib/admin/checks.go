@@ -98,6 +98,15 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 						Message: fmt.Sprintf("Admin %s uses a dangerous URL scheme in FieldOverrides attribute %q.",
 							registered.Name, attribute)})
 				}
+				if strings.Contains(value, "data:image/svg+xml") {
+					out = append(out, checks.Check{ID: "admin.E295", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s uses an SVG data URI in FieldOverrides attribute %q.",
+							registered.Name, attribute)})
+				}
+				if strings.EqualFold(attribute, "srcdoc") {
+					out = append(out, checks.Check{ID: "admin.E296", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s uses srcdoc in FieldOverrides.", registered.Name)})
+				}
 				if strings.EqualFold(attribute, "style") && strings.Contains(value, "expression(") {
 					out = append(out, checks.Check{ID: "admin.E293", Level: checks.Warning,
 						Message: fmt.Sprintf("Admin %s uses a CSS expression in FieldOverrides style.",
