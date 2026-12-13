@@ -82,6 +82,12 @@ repository root on the release commit.
       `a11y`.
 - [x] Tag `v1.0.0` with release notes and publish benchmarks.
 
+## Post-1.0.0 production hardening
+
+- [x] Global rate limiting middleware with `serve` flags and tests.
+- [x] Per-request CSP nonces with `{{nonce}}`/`$NONCE` substitution.
+- [x] `files.StreamToStorage`/`files.StreamMultipart` for large uploads.
+
 ## Explicit exclusions
 
 - ASGI is not implemented: Go's goroutines and `net/http` replace it.

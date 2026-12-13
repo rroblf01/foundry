@@ -52,11 +52,14 @@ No critical or high-severity issues were found in the reviewed v1.0.0 scope.
 The negative permission matrix, CSRF/session tests, security-header tests and
 rate-limit tests pass.
 
-## Residual risks and post-1.0.0 work
+## Production hardening (post-1.0.0)
 
-These production-hardening items remain on the roadmap and are explicitly
-outside the v1.0.0 release gate:
-
-- Global (non-auth) request rate limiting.
-- Streaming multipart uploads for very large files.
-- Per-request CSP nonces for inline scripts.
+- Global fixed-window rate limiting is available as
+  `middleware.RateLimit` and through
+  `serve --rate-limit N --rate-window 1m` (optionally
+  `--rate-limit-trust-proxy`).
+- CSP nonces are generated per request when the policy contains `{{nonce}}` or
+  `$NONCE`; handlers can read the value with `middleware.CSPNonce`.
+- Large uploads can bypass in-memory buffering with
+  `files.StreamToStorage` and `files.StreamMultipart`. Multipart forms still
+  use Go's `ParseMultipartForm` for validation and small uploads.

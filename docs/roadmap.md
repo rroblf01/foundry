@@ -6,10 +6,10 @@ gaps, platform work and the release criteria for `v1.0.0`.
 
 ## Status (v1.0.0)
 
-The documented core scope and the v1.0.0 release checklist are complete. The
-following production-hardening items are tracked for post-1.0.0: global
-request rate limiting, streaming multipart uploads, per-request CSP nonces,
-further `admin.E*` checks and additional CLDR refinements.
+The documented core scope and the v1.0.0 release checklist are complete.
+Post-1.0.0 hardening now includes global request rate limiting, per-request CSP
+nonces and direct-to-storage streaming uploads. Further `admin.E*` checks and
+additional CLDR refinements remain tracked.
 
 The original planning notes below are kept for the post-1.0.0 roadmap.
 

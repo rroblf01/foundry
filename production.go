@@ -16,6 +16,7 @@ import (
 
 	"github.com/rroblf01/foundry/conf"
 	"github.com/rroblf01/foundry/internal/cli"
+	"github.com/rroblf01/foundry/middleware"
 	"github.com/rroblf01/foundry/web"
 )
 
@@ -36,6 +37,15 @@ type ProductionOptions struct {
 	// StaticMaxAge sets Cache-Control max-age for static files. Zero disables
 	// the header.
 	StaticMaxAge time.Duration
+
+	// RateLimit is the maximum requests per RateWindow per client IP. Zero
+	// disables global rate limiting.
+	RateLimit int
+	// RateWindow is the fixed rate-limit window. Zero selects one minute.
+	RateWindow time.Duration
+	// RateLimitTrustProxy uses the first X-Forwarded-For address as the
+	// client key when running behind a trusted reverse proxy.
+	RateLimitTrustProxy bool
 
 	// Listener overrides Addr. It is used by tests and embedding.
 	Listener net.Listener
@@ -87,6 +97,9 @@ func runServe(ctx context.Context, env *cli.Env, args []string) error {
 	shutdownTimeout := flags.Duration("shutdown-timeout", 10*time.Second, "graceful shutdown timeout")
 	maxBody := flags.Int64("max-body-bytes", 10<<20, "maximum request body size")
 	staticMaxAge := flags.Duration("static-max-age", time.Hour, "Cache-Control max-age for static files")
+	rateLimit := flags.Int("rate-limit", 0, "maximum requests per rate window per client IP (0 disables)")
+	rateWindow := flags.Duration("rate-window", time.Minute, "fixed rate-limit window")
+	rateTrustProxy := flags.Bool("rate-limit-trust-proxy", false, "use X-Forwarded-For for the rate-limit key")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -94,16 +107,19 @@ func runServe(ctx context.Context, env *cli.Env, args []string) error {
 		return errors.New("serve: Settings.RootHandler is not set")
 	}
 	return serveProduction(ctx, env.Settings, ProductionOptions{
-		Addr:              *addr,
-		CertFile:          *cert,
-		KeyFile:           *key,
-		ReadHeaderTimeout: *readHeader,
-		ReadTimeout:       *readTimeout,
-		WriteTimeout:      *writeTimeout,
-		IdleTimeout:       *idleTimeout,
-		ShutdownTimeout:   *shutdownTimeout,
-		MaxBodyBytes:      *maxBody,
-		StaticMaxAge:      *staticMaxAge,
+		Addr:                *addr,
+		CertFile:            *cert,
+		KeyFile:             *key,
+		ReadHeaderTimeout:   *readHeader,
+		ReadTimeout:         *readTimeout,
+		WriteTimeout:        *writeTimeout,
+		IdleTimeout:         *idleTimeout,
+		ShutdownTimeout:     *shutdownTimeout,
+		MaxBodyBytes:        *maxBody,
+		StaticMaxAge:        *staticMaxAge,
+		RateLimit:           *rateLimit,
+		RateWindow:          *rateWindow,
+		RateLimitTrustProxy: *rateTrustProxy,
 	}, env.Out)
 }
 
@@ -160,6 +176,14 @@ func serveProduction(ctx context.Context, settings *conf.Settings, options Produ
 
 func newProductionServer(settings *conf.Settings, options ProductionOptions) *http.Server {
 	handler := productionHandler(settings, options)
+	if options.RateLimit > 0 {
+		limiter := middleware.RateLimit{
+			Limit:      options.RateLimit,
+			Window:     options.RateWindow,
+			TrustProxy: options.RateLimitTrustProxy,
+		}
+		handler = limiter.Process(handler)
+	}
 	if options.MaxBodyBytes > 0 {
 		handler = limitRequestBody(handler, options.MaxBodyBytes)
 	}

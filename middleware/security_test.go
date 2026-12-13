@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 )
 
@@ -120,5 +121,31 @@ func TestSecurityRedirectPreservesQuery(t *testing.T) {
 	parsed, err := url.Parse(location)
 	if err != nil || parsed.Scheme != "https" || parsed.Host != "example.com" || parsed.Query().Get("b") != "two words" {
 		t.Fatalf("location = %q, %v", location, err)
+	}
+}
+
+func TestSecurityCSPNonce(t *testing.T) {
+	security := NewSecurity(SecurityOptions{
+		ContentSecurityPolicy: "default-src 'self'; script-src 'nonce-{{nonce}}'",
+	})
+	var seen []string
+	handler := security.Process(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seen = append(seen, CSPNonce(r))
+		w.WriteHeader(http.StatusOK)
+	}))
+	for i := 0; i < 2; i++ {
+		request := httptest.NewRequest(http.MethodGet, "http://example.com/", nil)
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, request)
+		policy := recorder.Header().Get("Content-Security-Policy")
+		if strings.Contains(policy, "{{nonce}}") || strings.Contains(policy, "$NONCE") {
+			t.Fatalf("CSP nonce was not substituted: %q", policy)
+		}
+		if seen[i] == "" || !strings.Contains(policy, "'nonce-"+seen[i]+"'") {
+			t.Fatalf("CSP nonce = %q, policy = %q", seen[i], policy)
+		}
+	}
+	if seen[0] == seen[1] {
+		t.Fatal("CSP nonce was reused across requests")
 	}
 }

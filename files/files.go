@@ -112,6 +112,50 @@ func (f *UploadedFile) Save(storage Storage, name string) (string, error) {
 	return storage.Save(name, bytes.NewReader(f.content))
 }
 
+type countingReader struct {
+	reader io.Reader
+	count  int64
+}
+
+func (r *countingReader) Read(p []byte) (int, error) {
+	n, err := r.reader.Read(p)
+	r.count += int64(n)
+	return n, err
+}
+
+// StreamToStorage copies source directly into storage under name without
+// buffering it in memory. It returns the stored name and the number of bytes
+// written.
+func StreamToStorage(storage Storage, name string, source io.Reader) (string, int64, error) {
+	if storage == nil {
+		return "", 0, errors.New("files: no storage configured")
+	}
+	if source == nil {
+		return "", 0, errors.New("files: no upload source")
+	}
+	counter := &countingReader{reader: source}
+	stored, err := storage.Save(name, counter)
+	if err != nil {
+		return "", 0, err
+	}
+	return stored, counter.count, nil
+}
+
+// StreamMultipart copies a multipart upload directly into storage without
+// buffering it in memory. It is intended for large uploads and custom views
+// that do not need the in-memory UploadedFile API.
+func StreamMultipart(header *multipart.FileHeader, storage Storage, name string) (string, int64, error) {
+	if header == nil {
+		return "", 0, errors.New("files: nil multipart header")
+	}
+	source, err := header.Open()
+	if err != nil {
+		return "", 0, fmt.Errorf("files: open upload %q: %w", header.Filename, err)
+	}
+	defer source.Close()
+	return StreamToStorage(storage, name, source)
+}
+
 // IsImage reports whether content is a PNG, JPEG or GIF image.
 func IsImage(content []byte) bool {
 	_, format, err := imageConfig(content)

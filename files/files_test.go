@@ -6,6 +6,8 @@ import (
 	"image/color"
 	"image/png"
 	"io"
+	"mime/multipart"
+	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
@@ -145,5 +147,65 @@ func TestCleanName(t *testing.T) {
 		if _, err := CleanName(input); err == nil {
 			t.Errorf("CleanName(%q) accepted", input)
 		}
+	}
+}
+
+func TestStreamToStorage(t *testing.T) {
+	storage := NewInMemoryStorage()
+	content := strings.Repeat("streamed-", 1024)
+	name, size, err := StreamToStorage(storage, "docs/stream.txt", strings.NewReader(content))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if name != "docs/stream.txt" || size != int64(len(content)) {
+		t.Fatalf("name = %q, size = %d", name, size)
+	}
+	reader, err := storage.Open(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Close()
+	data, err := io.ReadAll(reader)
+	if err != nil || string(data) != content {
+		t.Fatalf("content length = %d, err = %v", len(data), err)
+	}
+}
+
+func TestStreamMultipart(t *testing.T) {
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	part, err := writer.CreateFormFile("attachment", "large.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	content := strings.Repeat("x", 4096)
+	if _, err := part.Write([]byte(content)); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest("POST", "/", &body)
+	request.Header.Set("Content-Type", writer.FormDataContentType())
+	if err := request.ParseMultipartForm(1 << 20); err != nil {
+		t.Fatal(err)
+	}
+	header := request.MultipartForm.File["attachment"][0]
+	storage := NewInMemoryStorage()
+	name, size, err := StreamMultipart(header, storage, "uploads/large.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if name != "uploads/large.txt" || size != int64(len(content)) {
+		t.Fatalf("name = %q, size = %d", name, size)
+	}
+	if _, _, err := StreamToStorage(nil, "x", strings.NewReader("x")); err == nil {
+		t.Fatal("nil storage accepted")
+	}
+	if _, _, err := StreamToStorage(storage, "x", nil); err == nil {
+		t.Fatal("nil source accepted")
+	}
+	if _, _, err := StreamMultipart(nil, storage, "x"); err == nil {
+		t.Fatal("nil header accepted")
 	}
 }

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.4 - 2026-12-13
+
+- Add global fixed-window rate limiting middleware and wire it into `serve`
+  with `--rate-limit`, `--rate-window` and `--rate-limit-trust-proxy`.
+- Add per-request CSP nonces with `{{nonce}}`/`$NONCE` substitution and
+  `middleware.CSPNonce`.
+- Add `files.StreamToStorage` and `files.StreamMultipart` for direct-to-storage
+  uploads without in-memory buffering.
+
 ## 1.0.3 - 2026-12-13
 
 - Add admin checks `E274`/`E275` for an unreachable show-all cap and field

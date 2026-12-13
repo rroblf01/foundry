@@ -244,3 +244,22 @@ func TestProductionBodyLimit(t *testing.T) {
 		t.Fatalf("explicit limit overwritten: %d", options.MaxBodyBytes)
 	}
 }
+
+func TestProductionServerRateLimit(t *testing.T) {
+	settings := &conf.Settings{
+		RootHandler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusOK)
+		}),
+	}
+	server := newProductionServer(settings, ProductionOptions{
+		RateLimit:  1,
+		RateWindow: time.Minute,
+	})
+	for i, want := range []int{http.StatusOK, http.StatusTooManyRequests} {
+		recorder := httptest.NewRecorder()
+		server.Handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
+		if recorder.Code != want {
+			t.Fatalf("request %d = %d, want %d", i+1, recorder.Code, want)
+		}
+	}
+}

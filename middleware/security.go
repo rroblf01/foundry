@@ -1,9 +1,13 @@
 package middleware
 
 import (
+	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/rroblf01/foundry/conf"
 )
@@ -124,7 +128,14 @@ func (s Security) Process(next http.Handler) http.Handler {
 			w.Header().Set("Referrer-Policy", referrer)
 		}
 		if s.ContentSecurityPolicy != "" {
-			w.Header().Set("Content-Security-Policy", s.ContentSecurityPolicy)
+			policy := s.ContentSecurityPolicy
+			if strings.Contains(policy, "{{nonce}}") || strings.Contains(policy, "$NONCE") {
+				nonce := newCSPNonce()
+				policy = strings.ReplaceAll(policy, "{{nonce}}", nonce)
+				policy = strings.ReplaceAll(policy, "$NONCE", nonce)
+				r = r.WithContext(context.WithValue(r.Context(), cspNonceContextKey{}, nonce))
+			}
+			w.Header().Set("Content-Security-Policy", policy)
 		}
 		if secure && s.HSTSSeconds > 0 {
 			value := "max-age=" + strconv.Itoa(s.HSTSSeconds)
@@ -164,3 +175,20 @@ func isSecureRequest(r *http.Request) bool {
 var (
 	_ conf.Middleware = Security{}
 )
+
+type cspNonceContextKey struct{}
+
+// CSPNonce returns the per-request Content-Security-Policy nonce, or an empty
+// string when the configured policy has no nonce placeholder.
+func CSPNonce(r *http.Request) string {
+	nonce, _ := r.Context().Value(cspNonceContextKey{}).(string)
+	return nonce
+}
+
+func newCSPNonce() string {
+	var raw [16]byte
+	if _, err := rand.Read(raw[:]); err == nil {
+		return base64.RawURLEncoding.EncodeToString(raw[:])
+	}
+	return strconv.FormatInt(time.Now().UnixNano(), 36)
+}
