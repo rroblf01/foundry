@@ -12,6 +12,7 @@ import (
 	"github.com/rroblf01/foundry/checks"
 	"github.com/rroblf01/foundry/conf"
 	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/web"
 )
 
 func TestAdminSystemChecks(t *testing.T) {
@@ -618,6 +619,43 @@ func TestAdminDisplayInlineLimitChecks(t *testing.T) {
 		ids[result.ID] = true
 	}
 	for _, want := range []string{"admin.E252", "admin.E253", "admin.E254", "admin.E255", "admin.E256"} {
+		if !ids[want] {
+			t.Errorf("missing %s in %v", want, results)
+		}
+	}
+}
+
+func TestAdminSearchOperatorAndCustomInlineChecks(t *testing.T) {
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	custom := CustomInline(CustomInlineOptions{
+		Label:    "Custom",
+		Editable: true,
+		Render:   func(*web.Request, int64) (string, error) { return "", nil },
+		Save:     func(context.Context, *web.Request, int64) error { return nil },
+	})
+	custom.ShowChangeLink = true
+	key := "admin/checksearchoperatorcustominline"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay:  []string{"ID", "Name"},
+			SearchFields: []string{"@Active"},
+			Inlines:      []Inline{custom},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	ids := make(map[string]bool)
+	for _, result := range results {
+		ids[result.ID] = true
+	}
+	for _, want := range []string{"admin.E257", "admin.E258"} {
 		if !ids[want] {
 			t.Errorf("missing %s in %v", want, results)
 		}

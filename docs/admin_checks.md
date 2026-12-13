@@ -150,3 +150,5 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E254` | error | Admin … caps ListMaxShowAll below ListPerPage. |
 | `admin.E255` | warning | Inline … on … sets MinNum but is not editable. |
 | `admin.E256` | warning | Inline … on … sets MaxNum but is not editable. |
+| `admin.E257` | warning | Admin … uses a text search operator on non-text field …. |
+| `admin.E258` | warning | Inline … on … links to a custom inline without a model. |

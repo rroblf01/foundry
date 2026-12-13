@@ -213,6 +213,16 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 				}
 			}
 			trimmed := strings.TrimSpace(token)
+			if strings.HasPrefix(trimmed, "^") || strings.HasPrefix(trimmed, "@") {
+				operatorName := searchFieldName(trimmed)
+				if field, ok := searchPathFinalField(models, model, operatorName); ok &&
+					field.TargetTable == "" && field.Type != "JSONField" && field.Type != "BinaryField" &&
+					!isTextFieldType(field.Type) {
+					out = append(out, checks.Check{ID: "admin.E257", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s uses a text search operator on non-text field %q.",
+							registered.Name, operatorName)})
+				}
+			}
 			if strings.TrimSpace(searchFieldName(token)) == "" {
 				out = append(out, checks.Check{ID: "admin.E178", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s has an empty SearchFields entry.", registered.Name)})
@@ -762,6 +772,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Inline %s on %s has invalid Style %q.",
 						inline.Label, registered.Name, inline.Style)})
 			}
+			if inline.ShowChangeLink && inline.schema.Table == "" {
+				out = append(out, checks.Check{ID: "admin.E258", Level: checks.Warning,
+					Message: fmt.Sprintf("Inline %s on %s links to a custom inline without a model.",
+						inline.Label, registered.Name)})
+			}
 			if inline.ShowChangeLink && inline.schema.Table != "" && !adminTables[inline.schema.Table] {
 				out = append(out, checks.Check{ID: "admin.E247", Level: checks.Warning,
 					Message: fmt.Sprintf("Inline %s on %s links to a model without an admin.",
@@ -825,6 +840,14 @@ func containsString(values []string, want string) bool {
 		if value == want {
 			return true
 		}
+	}
+	return false
+}
+
+func isTextFieldType(fieldType string) bool {
+	switch fieldType {
+	case "CharField", "TextField", "SlugField", "EmailField", "URLField":
+		return true
 	}
 	return false
 }

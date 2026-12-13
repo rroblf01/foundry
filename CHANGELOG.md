@@ -154,6 +154,8 @@
   regenerate it.
 - Add admin checks `E252`-`E256` for whitespace-only display labels, a
   show-all cap below the page size, and inline row limits on read-only inlines.
+- Add admin checks `E257`/`E258` for text search operators on non-text fields
+  and change links on custom inlines without a model.
 - Generate CLDR date, time, number, month and weekday data for every locale
   with date data (664 locale identifiers in total), preserving the curated
   Django-parity entries.
