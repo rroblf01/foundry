@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2 - 2026-12-13
+
+- Add admin check `E273` for columns that are both `ListEditable` and
+  `DisplayFuncs`, where the changelist editor ignores the display function.
+
 ## 1.0.1 - 2026-12-13
 
 - Add admin checks `E269`-`E272` for explicit lookup suffixes in

@@ -716,6 +716,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s lists read-only field %q in ListEditable.",
 						registered.Name, name)})
 			}
+			if _, ok := registered.Options.DisplayFuncs[name]; ok {
+				out = append(out, checks.Check{ID: "admin.E273", Level: checks.Warning,
+					Message: fmt.Sprintf("Admin %s edits %q in ListEditable, so its DisplayFuncs is ignored.",
+						registered.Name, name)})
+			}
 			if field, ok := relations[name]; ok {
 				if field.PrimaryKey || field.Auto || field.AutoNow || field.AutoNowAdd {
 					out = append(out, checks.Check{ID: "admin.E166", Level: checks.Error,

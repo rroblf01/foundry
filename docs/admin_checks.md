@@ -166,3 +166,4 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E270` | warning | Inline … on … has Permission … for another model. |
 | `admin.E271` | warning | Admin … action … has Permission … for another model. |
 | `admin.E272` | warning | Admin … action … has non-standard Permission …. |
+| `admin.E273` | warning | Admin … edits … in ListEditable, so its DisplayFuncs is ignored. |

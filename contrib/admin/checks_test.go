@@ -831,3 +831,35 @@ func TestAdminActionPermissionTargetChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminDisplayEditableConflictCheck(t *testing.T) {
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkdisplayeditableconflict"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay:  []string{"ID", "Name"},
+			ListEditable: []string{"Name"},
+			DisplayFuncs: map[string]func(context.Context, any) string{
+				"Name": func(context.Context, any) string { return "custom" },
+			},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	found := false
+	for _, result := range results {
+		if result.ID == "admin.E273" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("missing admin.E273 in %v", results)
+	}
+}
