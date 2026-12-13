@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.11 - 2026-12-13
+
+- Add admin check `E290` for inline event-handler attributes in
+  `FieldOverrides`.
+
 ## 1.0.10 - 2026-12-13
 
 - Add admin check `E289` for `PrepopulatedFields` sources that are not text

@@ -1108,3 +1108,34 @@ func TestAdminPrepopulatedNonTextSourceCheck(t *testing.T) {
 		t.Fatalf("missing admin.E289 in %v", results)
 	}
 }
+
+func TestAdminFieldOverrideEventHandlerCheck(t *testing.T) {
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkoverrideeventhandler"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Name"},
+			FieldOverrides: map[string]FieldOverride{
+				"Name": {Attrs: map[string]string{"onclick": "alert(1)"}},
+			},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	found := false
+	for _, result := range results {
+		if result.ID == "admin.E290" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("missing admin.E290 in %v", results)
+	}
+}

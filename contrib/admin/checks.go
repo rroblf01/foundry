@@ -82,6 +82,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 						Message: fmt.Sprintf("Admin %s has whitespace in FieldOverrides attribute %q.",
 							registered.Name, attribute)})
 				}
+				if strings.HasPrefix(strings.ToLower(attribute), "on") {
+					out = append(out, checks.Check{ID: "admin.E290", Level: checks.Warning,
+						Message: fmt.Sprintf("Admin %s uses inline event handler attribute %q.",
+							registered.Name, attribute)})
+				}
 			}
 			if fields[key] || m2mFields[key] || fieldTypes[key] {
 				continue
