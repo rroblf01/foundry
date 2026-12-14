@@ -165,3 +165,83 @@ func TestPluralCategoryMatchesCLDRSamples(t *testing.T) {
 		t.Errorf("samples = %d, want at least 5000", samples)
 	}
 }
+
+func TestPluralCategoryMatchesCLDRDecimals(t *testing.T) {
+	file, err := os.Open("testdata/cldr_plural_decimals.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	samples := 0
+	locales := make(map[string]bool)
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		line := scanner.Text()
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		parts := strings.Split(line, "|")
+		if len(parts) != 3 {
+			t.Fatalf("malformed decimal sample %q", line)
+		}
+		samples++
+		locales[parts[0]] = true
+		got, err := PluralCategoryDecimal(parts[0], parts[1])
+		if err != nil {
+			t.Errorf("PluralCategoryDecimal(%q, %q): %v", parts[0], parts[1], err)
+			continue
+		}
+		if got != parts[2] {
+			t.Errorf("PluralCategoryDecimal(%q, %q) = %q, want %q", parts[0], parts[1], got, parts[2])
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if len(locales) != 225 {
+		t.Errorf("decimal sample locales = %d, want 225", len(locales))
+	}
+	if samples < 1000 {
+		t.Errorf("decimal samples = %d, want at least 1000", samples)
+	}
+}
+
+func TestPluralDecimalOperands(t *testing.T) {
+	cases := []struct {
+		locale string
+		value  string
+		want   string
+	}{
+		{"en", "1", "one"},
+		{"en", "1.0", "other"},
+		{"en", "1.5", "other"},
+		{"tr", "1.0", "one"},
+		{"fr", "1.5", "one"},
+		{"cs", "1.5", "many"},
+		{"bs", "1.2", "few"},
+		{"bs", "1.0", "other"},
+		{"ru", "1.5", "other"},
+	}
+	for _, test := range cases {
+		got, err := PluralCategoryDecimal(test.locale, test.value)
+		if err != nil {
+			t.Fatalf("%s/%s: %v", test.locale, test.value, err)
+		}
+		if got != test.want {
+			t.Errorf("PluralCategoryDecimal(%q, %q) = %q, want %q", test.locale, test.value, got, test.want)
+		}
+	}
+	if got := PluralCategoryFloat("en", 1.5); got != "other" {
+		t.Errorf("PluralCategoryFloat = %q", got)
+	}
+	if got := PluralCategoryFloat("en", 1); got != "one" {
+		t.Errorf("PluralCategoryFloat integer = %q", got)
+	}
+	categories := PluralCategoriesFloat("cs")
+	joined := strings.Join(categories, ",")
+	for _, want := range []string{"one", "few", "many", "other"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("PluralCategoriesFloat(cs) = %v, missing %s", categories, want)
+		}
+	}
+}

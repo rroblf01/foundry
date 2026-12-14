@@ -2,6 +2,7 @@ package i18n
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 )
@@ -11,8 +12,8 @@ import (
 var pluralCategoryOrder = []string{"zero", "one", "two", "few", "many", "other"}
 
 type pluralRange struct {
-	low  int
-	high int
+	low  float64
+	high float64
 }
 
 type pluralRelation struct {
@@ -25,8 +26,9 @@ type pluralRelation struct {
 type pluralCondition []pluralRelation
 
 type pluralRuleSet struct {
-	order []string
-	rules map[string][]pluralCondition
+	order    []string
+	allOrder []string
+	rules    map[string][]pluralCondition
 }
 
 var pluralPrograms = buildPluralPrograms()
@@ -64,11 +66,11 @@ func buildPluralPrograms() map[string]*pluralRuleSet {
 				}
 				conditions = parsed
 			}
-			if !pluralCategoryReachable(conditions) {
-				continue
-			}
-			set.order = append(set.order, category)
+			set.allOrder = append(set.allOrder, category)
 			set.rules[category] = conditions
+			if pluralCategoryReachable(conditions) {
+				set.order = append(set.order, category)
+			}
 		}
 		programs[locale] = set
 	}
@@ -77,8 +79,9 @@ func buildPluralPrograms() map[string]*pluralRuleSet {
 
 func pluralCategoryReachable(conditions []pluralCondition) bool {
 	for _, n := range pluralProbes {
+		operands := integerOperands(n)
 		for _, condition := range conditions {
-			if condition.matches(n) {
+			if condition.matches(operands) {
 				return true
 			}
 		}
@@ -140,58 +143,168 @@ func parsePluralRelation(part string) (pluralRelation, error) {
 	return relation, nil
 }
 
-func parsePluralRange(item string) (int, int, error) {
+func parsePluralRange(item string) (float64, float64, error) {
 	if bounds := strings.Split(item, ".."); len(bounds) == 2 {
-		low, err := strconv.Atoi(bounds[0])
+		low, err := strconv.ParseFloat(bounds[0], 64)
 		if err != nil {
 			return 0, 0, fmt.Errorf("invalid range %q", item)
 		}
-		high, err := strconv.Atoi(bounds[1])
+		high, err := strconv.ParseFloat(bounds[1], 64)
 		if err != nil {
 			return 0, 0, fmt.Errorf("invalid range %q", item)
 		}
 		return low, high, nil
 	}
-	value, err := strconv.Atoi(item)
+	value, err := strconv.ParseFloat(item, 64)
 	if err != nil {
 		return 0, 0, fmt.Errorf("invalid value %q", item)
 	}
 	return value, value, nil
 }
 
-func pluralOperandValue(operand string, n int) int {
+type pluralOperands struct {
+	n float64
+	i float64
+	v float64
+	w float64
+	f float64
+	t float64
+	e float64
+	c float64
+}
+
+func integerOperands(n int) pluralOperands {
+	value := float64(n)
+	return pluralOperands{n: value, i: value}
+}
+
+func pluralOperandValue(operand string, operands pluralOperands) float64 {
 	switch operand {
-	case "n", "i":
-		return n
-	case "v", "w", "f", "t", "e", "c":
-		// PluralCategory handles integer counts, so all decimal operands are
-		// zero and the exponent/compact operands are absent.
-		return 0
+	case "n":
+		return operands.n
+	case "i":
+		return operands.i
+	case "v":
+		return operands.v
+	case "w":
+		return operands.w
+	case "f":
+		return operands.f
+	case "t":
+		return operands.t
+	case "e":
+		return operands.e
+	case "c":
+		return operands.c
 	default:
 		return 0
 	}
 }
 
-func (relation pluralRelation) matches(n int) bool {
-	value := pluralOperandValue(relation.operand, n)
+func (relation pluralRelation) matches(operands pluralOperands) bool {
+	value := pluralOperandValue(relation.operand, operands)
 	if relation.mod > 0 {
-		value %= relation.mod
+		value = math.Mod(value, float64(relation.mod))
 	}
+	// CLDR range lists (for example 0..1) enumerate integer values; a
+	// fractional n such as 0.5 is not inside 0..1.
+	integral := math.Trunc(value) == value
 	for _, candidate := range relation.ranges {
-		if value >= candidate.low && value <= candidate.high {
+		if integral && value >= candidate.low && value <= candidate.high {
 			return !relation.negate
 		}
 	}
 	return relation.negate
 }
 
-func (condition pluralCondition) matches(n int) bool {
+func (condition pluralCondition) matches(operands pluralOperands) bool {
 	for _, relation := range condition {
-		if !relation.matches(n) {
+		if !relation.matches(operands) {
 			return false
 		}
 	}
 	return true
+}
+
+// PluralCategoryDecimal returns the CLDR plural category for a decimal string,
+// preserving visible fraction digits (for example "1" and "1.0" differ).
+func PluralCategoryDecimal(locale, value string) (string, error) {
+	operands, err := decimalOperands(value)
+	if err != nil {
+		return "", err
+	}
+	set := pluralRulesFor(locale)
+	if set == nil {
+		if operands.n == 1 && operands.v == 0 {
+			return "one", nil
+		}
+		return "other", nil
+	}
+	for _, category := range set.allOrder {
+		for _, condition := range set.rules[category] {
+			if condition.matches(operands) {
+				return category, nil
+			}
+		}
+	}
+	return "other", nil
+}
+
+func decimalOperands(value string) (pluralOperands, error) {
+	text := strings.TrimSpace(value)
+	if text == "" {
+		return pluralOperands{}, fmt.Errorf("plural: empty decimal")
+	}
+	text = strings.TrimPrefix(text, "+")
+	text = strings.TrimPrefix(text, "-")
+	if strings.ContainsAny(text, "eEcC") {
+		number, err := strconv.ParseFloat(text, 64)
+		if err != nil {
+			return pluralOperands{}, err
+		}
+		return integerOperands(int(math.Abs(number))), nil
+	}
+	parts := strings.SplitN(text, ".", 2)
+	integerText := parts[0]
+	if integerText == "" {
+		integerText = "0"
+	}
+	fractionText := ""
+	if len(parts) == 2 {
+		fractionText = parts[1]
+	}
+	integer, err := strconv.ParseFloat(integerText, 64)
+	if err != nil {
+		return pluralOperands{}, err
+	}
+	fraction := 0.0
+	if fractionText != "" {
+		fraction, err = strconv.ParseFloat("0."+fractionText, 64)
+		if err != nil {
+			return pluralOperands{}, err
+		}
+	}
+	n := integer + fraction
+	visible := float64(len(fractionText))
+	trimmed := strings.TrimRight(fractionText, "0")
+	withoutTrailing := float64(len(trimmed))
+	fractionValue := 0.0
+	if fractionText != "" {
+		fractionValue, err = strconv.ParseFloat(fractionText, 64)
+		if err != nil {
+			// Very long fractions can overflow ParseFloat; keep the visible
+			// digits as a normalized float instead.
+			fractionValue, _ = strconv.ParseFloat("0."+fractionText, 64)
+			fractionValue *= math.Pow10(len(fractionText))
+		}
+	}
+	trimmedValue := 0.0
+	if trimmed != "" {
+		trimmedValue, _ = strconv.ParseFloat(trimmed, 64)
+	}
+	return pluralOperands{
+		n: n, i: integer, v: visible, w: withoutTrailing, f: fractionValue, t: trimmedValue,
+	}, nil
 }
 
 func pluralRulesFor(locale string) *pluralRuleSet {
@@ -221,9 +334,10 @@ func PluralCategory(locale string, n int) string {
 		}
 		return "other"
 	}
+	operands := integerOperands(n)
 	for _, category := range set.order {
 		for _, condition := range set.rules[category] {
-			if condition.matches(n) {
+			if condition.matches(operands) {
 				return category
 			}
 		}
@@ -231,11 +345,30 @@ func PluralCategory(locale string, n int) string {
 	return "other"
 }
 
+// PluralCategoryFloat returns the CLDR category for a float using its shortest
+// decimal representation. Use PluralCategoryDecimal to preserve trailing zeros.
+func PluralCategoryFloat(locale string, value float64) string {
+	category, err := PluralCategoryDecimal(locale, strconv.FormatFloat(math.Abs(value), 'f', -1, 64))
+	if err != nil {
+		return "other"
+	}
+	return category
+}
+
 // PluralCategories returns the gettext plural-form order for locale. The order
 // follows the CLDR categories present for the locale.
 func PluralCategories(locale string) []string {
 	if set := pluralRulesFor(locale); set != nil {
 		return append([]string(nil), set.order...)
+	}
+	return []string{"one", "other"}
+}
+
+// PluralCategoriesFloat returns every CLDR category for the locale, including
+// categories that only occur with decimal operands.
+func PluralCategoriesFloat(locale string) []string {
+	if set := pluralRulesFor(locale); set != nil {
+		return append([]string(nil), set.allOrder...)
 	}
 	return []string{"one", "other"}
 }

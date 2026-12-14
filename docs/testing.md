@@ -81,6 +81,18 @@ It reports destructive operations, missing backfills for non-nullable fields,
 irreversible `RunPython`/`RunSQL`, duplicate fields and dependency cycles.
 The command exits non-zero when any finding is present.
 
+## i18n fixtures
+
+The plural suites are generated from CLDR `plurals.json`:
+
+```sh
+python3 tools/genpluralrules.py
+python3 tools/genpluraldecimals.py
+```
+
+`TestPluralCategoryMatchesCLDRSamples` covers the `@integer` fixture and
+`TestPluralCategoryMatchesCLDRDecimals` the `@decimal` fixture.
+
 ## Migration graph and squash
 
 `showmigrations --graph` prints the dependency graph without touching the

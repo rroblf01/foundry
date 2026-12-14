@@ -29,14 +29,27 @@ type Format struct {
 	CurrencyCode            string
 	CurrencyBefore          bool
 	CurrencyDecimals        int
-	Months                  []string
-	MonthsShort             []string
-	Weekdays                []string
-	WeekdaysShort           []string
-	AM                      string
-	PM                      string
-	Midnight                string
-	Noon                    string
+	// Digits maps ASCII digits to the locale numbering system. Empty means
+	// Latin digits.
+	Digits string
+	// Exponential is the exponent marker (for example "E").
+	Exponential string
+	// PercentSymbol, placement and default precision.
+	PercentSymbol   string
+	PercentBefore   bool
+	PercentSpace    bool
+	PercentDecimals int
+	// Compact maps a power-of-ten scale to its short suffix (for example
+	// 1000 -> "K").
+	Compact       map[int64]string
+	Months        []string
+	MonthsShort   []string
+	Weekdays      []string
+	WeekdaysShort []string
+	AM            string
+	PM            string
+	Midnight      string
+	Noon          string
 }
 
 var locales = map[string]Format{
@@ -206,7 +219,26 @@ func NumberFormat(value float64, decimalPlaces int, useGrouping bool, locale str
 	if negative {
 		out = "-" + out
 	}
-	return out
+	return localizeDigits(out, format)
+}
+
+func localizeDigits(text string, format Format) string {
+	if format.Digits == "" {
+		return text
+	}
+	digits := []rune(format.Digits)
+	if len(digits) != 10 {
+		return text
+	}
+	var builder strings.Builder
+	for _, r := range text {
+		if r >= '0' && r <= '9' {
+			builder.WriteRune(digits[r-'0'])
+			continue
+		}
+		builder.WriteRune(r)
+	}
+	return builder.String()
 }
 
 // CurrencyFormat formats value using the locale's default currency symbol and
@@ -225,6 +257,161 @@ func CurrencyFormat(value float64, locale string) string {
 		return symbol + amount
 	}
 	return amount + " " + symbol
+}
+
+// PercentFormat renders value as a percentage using the locale pattern.
+// decimalPlaces < 0 uses the locale default.
+func PercentFormat(value float64, decimalPlaces int, locale string) string {
+	format := ForLocale(locale)
+	if decimalPlaces < 0 {
+		decimalPlaces = format.PercentDecimals
+	}
+	amount := NumberFormat(value*100, decimalPlaces, true, locale)
+	symbol := format.PercentSymbol
+	if symbol == "" {
+		symbol = "%"
+	}
+	separator := ""
+	if format.PercentSpace {
+		separator = " "
+	}
+	if format.PercentBefore {
+		return symbol + separator + amount
+	}
+	return amount + separator + symbol
+}
+
+// ScientificFormat renders value in scientific notation using the locale's
+// decimal separator, exponent marker and digits.
+func ScientificFormat(value float64, decimalPlaces int, locale string) string {
+	format := ForLocale(locale)
+	if decimalPlaces < 0 {
+		decimalPlaces = 0
+	}
+	negative := value < 0
+	text := strconv.FormatFloat(math.Abs(value), 'e', decimalPlaces, 64)
+	parts := strings.SplitN(text, "e", 2)
+	mantissa := parts[0]
+	exponent := ""
+	if len(parts) == 2 {
+		exponent = parts[1]
+	}
+	mantissa = strings.Replace(mantissa, ".", format.Decimal, 1)
+	marker := format.Exponential
+	if marker == "" {
+		marker = "E"
+	}
+	sign := ""
+	if strings.HasPrefix(exponent, "+") {
+		exponent = exponent[1:]
+		sign = "+"
+	} else if strings.HasPrefix(exponent, "-") {
+		exponent = exponent[1:]
+		sign = "-"
+	}
+	exponent = strings.TrimLeft(exponent, "0")
+	if exponent == "" {
+		exponent = "0"
+	}
+	out := mantissa + marker + sign + exponent
+	if negative {
+		out = "-" + out
+	}
+	return localizeDigits(out, format)
+}
+
+// CompactFormat renders value with the locale's short scale suffix.
+func CompactFormat(value float64, decimalPlaces int, locale string) string {
+	format := ForLocale(locale)
+	absolute := math.Abs(value)
+	var scale int64
+	for candidate := range format.Compact {
+		if candidate > scale && absolute >= float64(candidate) {
+			scale = candidate
+		}
+	}
+	if scale == 0 {
+		return NumberFormat(value, decimalPlaces, true, locale)
+	}
+	pattern := format.Compact[scale]
+	zeros := 0
+	for zeros < len(pattern) && pattern[zeros] == '0' {
+		zeros++
+	}
+	if zeros == 0 {
+		return NumberFormat(value, decimalPlaces, true, locale)
+	}
+	suffix := unquotePattern(pattern[zeros:])
+	divisor := float64(scale) / math.Pow10(zeros-1)
+	scaled := value / divisor
+	if decimalPlaces < 0 {
+		if math.Abs(scaled) < 10 {
+			decimalPlaces = 1
+		} else {
+			decimalPlaces = 0
+		}
+	}
+	body := NumberFormat(scaled, decimalPlaces, true, locale)
+	body = strings.TrimSuffix(body, format.Decimal+"0")
+	return body + suffix
+}
+
+func unquotePattern(pattern string) string {
+	var builder strings.Builder
+	quoted := false
+	for i := 0; i < len(pattern); i++ {
+		if pattern[i] == '\'' {
+			if quoted && i+1 < len(pattern) && pattern[i+1] == '\'' {
+				builder.WriteByte('\'')
+				i++
+				continue
+			}
+			quoted = !quoted
+			continue
+		}
+		builder.WriteByte(pattern[i])
+	}
+	return builder.String()
+}
+
+// Ordinal renders an integer ordinal using common CLDR suffix conventions.
+func Ordinal(value int, locale string) string {
+	format := ForLocale(locale)
+	absolute := value
+	if absolute < 0 {
+		absolute = -absolute
+	}
+	number := NumberFormat(float64(absolute), 0, false, locale)
+	base := strings.ToLower(strings.SplitN(normalize(locale), "-", 2)[0])
+	switch base {
+	case "en":
+		suffix := "th"
+		if absolute%100 < 11 || absolute%100 > 13 {
+			switch absolute % 10 {
+			case 1:
+				suffix = "st"
+			case 2:
+				suffix = "nd"
+			case 3:
+				suffix = "rd"
+			}
+		}
+		return number + suffix
+	case "fr":
+		if absolute == 1 {
+			return number + "er"
+		}
+		return number + "e"
+	case "es", "it", "pt":
+		return number + "º"
+	case "de", "nl", "sv", "da", "no", "nb", "nn", "fi":
+		return number + "."
+	default:
+		if format.Digits != "" {
+			return number + "."
+		}
+		return number + "th"
+	}
 }
 
 // DjangoLayout converts a Django pattern to a Go time layout. It covers the

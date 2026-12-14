@@ -488,3 +488,48 @@ func TestCuratedLocaleCurrencies(t *testing.T) {
 		}
 	}
 }
+
+func TestAdvancedNumberFormats(t *testing.T) {
+	cases := []struct {
+		name string
+		got  string
+		want string
+	}{
+		{"en percent", PercentFormat(0.25, -1, "en"), "25%"},
+		{"fr percent", PercentFormat(0.25, -1, "fr"), "25 %"},
+		{"en percent decimals", PercentFormat(0.25, 2, "en"), "25.00%"},
+		{"en scientific", ScientificFormat(1234, 2, "en"), "1.23E+3"},
+		{"en compact thousands", CompactFormat(12345, -1, "en"), "12K"},
+		{"en compact millions", CompactFormat(1234567, -1, "en"), "1.2M"},
+		{"en ordinal 21", Ordinal(21, "en"), "21st"},
+		{"en ordinal 12", Ordinal(12, "en"), "12th"},
+		{"es ordinal", Ordinal(21, "es"), "21º"},
+		{"fr ordinal", Ordinal(1, "fr"), "1er"},
+		{"de ordinal", Ordinal(21, "de"), "21."},
+		{"ar-eg digits", NumberFormat(1234.5, 1, true, "ar-eg"), "١٬٢٣٤٫٥"},
+	}
+	for _, test := range cases {
+		if test.got != test.want {
+			t.Errorf("%s = %q, want %q", test.name, test.got, test.want)
+		}
+	}
+}
+
+func TestCLDRNumberExtras(t *testing.T) {
+	for _, locale := range SupportedLocales() {
+		format := ForLocale(locale)
+		if len([]rune(format.Digits)) != 10 {
+			t.Errorf("%s: digits = %q", locale, format.Digits)
+		}
+		if format.Exponential == "" || format.PercentSymbol == "" || format.PercentDecimals < 0 {
+			t.Errorf("%s: incomplete number extras: %+v", locale, format)
+		}
+	}
+	format := ForLocale("ar-eg")
+	if format.Digits != "٠١٢٣٤٥٦٧٨٩" {
+		t.Errorf("ar-eg digits = %q", format.Digits)
+	}
+	if got := NumberFormat(1234.5, 1, true, "ar-eg"); got != "١٬٢٣٤٫٥" {
+		t.Errorf("ar-eg number = %q", got)
+	}
+}

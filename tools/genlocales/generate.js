@@ -15,6 +15,7 @@ const root = path.resolve(__dirname, '..', '..');
 const formatsDir = path.join(root, 'formats');
 const output = path.join(formatsDir, 'zz_locales_cldr.go');
 const currencyOutput = path.join(formatsDir, 'zz_locales_currency_cldr.go');
+const numberOutput = path.join(formatsDir, 'zz_locales_numbers_cldr.go');
 
 const cldrCore = path.join(__dirname, 'node_modules', 'cldr-core');
 const cldrDates = path.join(__dirname, 'node_modules', 'cldr-dates-full');
@@ -32,6 +33,9 @@ const likelySubtags = JSON.parse(
 const currencyData = JSON.parse(
   fs.readFileSync(path.join(cldrCore, 'supplemental', 'currencyData.json'), 'utf8'),
 ).supplemental.currencyData.region;
+const numberingSystems = JSON.parse(
+  fs.readFileSync(path.join(cldrCore, 'supplemental', 'numberingSystems.json'), 'utf8'),
+).supplemental.numberingSystems;
 
 function curatedLocales() {
   const keys = new Set();
@@ -240,6 +244,115 @@ function loadJSON(file) {
   }
 }
 
+function compactSuffix(pattern) {
+  let last = -1;
+  for (let i = 0; i < pattern.length; i += 1) {
+    if (pattern[i] === '0') {
+      last = i;
+    }
+  }
+  if (last < 0) {
+    return '';
+  }
+  let raw = pattern.slice(last + 1);
+  let out = '';
+  let quoted = false;
+  for (let i = 0; i < raw.length; i += 1) {
+    const ch = raw[i];
+    if (ch === "'") {
+      if (quoted && raw[i + 1] === "'") {
+        out += "'";
+        i += 1;
+        continue;
+      }
+      quoted = !quoted;
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+function numberExtras(locale, numbers) {
+  let system = 'latn';
+  let symbols = null;
+  if (numbers) {
+    system = numbers.defaultNumberingSystem || 'latn';
+    symbols = numbers[`symbols-numberSystem-${system}`] || numbers['symbols-numberSystem-latn'];
+  }
+  const numbering = numberingSystems[system] || numberingSystems.latn;
+  const digits = numbering && numbering._digits ? numbering._digits : '0123456789';
+  let exponential = (symbols && symbols.exponential) || 'E';
+  let percentSymbol = (symbols && symbols.percentSign) || '%';
+  let percentBefore = false;
+  let percentSpace = false;
+  let percentDecimals = 0;
+  if (numbers) {
+    const pattern = numbers[`percentFormats-numberSystem-${system}`]?.standard || '';
+    if (pattern) {
+      const symbolIndex = pattern.indexOf('%');
+      const zeroIndex = pattern.search(/[0#]/);
+      percentBefore = symbolIndex >= 0 && zeroIndex >= 0 && symbolIndex < zeroIndex;
+      if (symbolIndex >= 0 && zeroIndex >= 0) {
+        const between = percentBefore
+          ? pattern.slice(symbolIndex + 1, zeroIndex)
+          : pattern.slice(zeroIndex, symbolIndex);
+        percentSpace = /\s/.test(between);
+      }
+      const decimal = pattern.match(/\.(0+)/);
+      percentDecimals = decimal ? decimal[1].length : 0;
+    }
+  }
+  const compact = {};
+  if (numbers) {
+    const short = numbers[`decimalFormats-numberSystem-${system}`]?.short?.decimalFormat || {};
+    for (const [key, pattern] of Object.entries(short)) {
+      if (!key.endsWith('-count-other')) {
+        continue;
+      }
+      const scale = parseInt(key, 10);
+      if (scale > 0 && scale <= 1000000000000000000 && pattern) {
+        compact[scale] = pattern;
+      }
+    }
+  }
+  return {
+    Digits: digits,
+    Exponential: exponential,
+    PercentSymbol: percentSymbol,
+    PercentBefore: percentBefore,
+    PercentSpace: percentSpace,
+    PercentDecimals: percentDecimals,
+    Compact: compact,
+  };
+}
+
+function renderNumberExtras(locale, extras) {
+  const lines = [];
+  lines.push(`\tif format, ok := locales[${goString(locale)}]; ok {`);
+  lines.push(`\t\tif format.Digits == "" { format.Digits = ${goString(extras.Digits)} }`);
+  lines.push(`\t\tif format.Exponential == "" { format.Exponential = ${goString(extras.Exponential)} }`);
+  lines.push(`\t\tif format.PercentSymbol == "" { format.PercentSymbol = ${goString(extras.PercentSymbol)} }`);
+  lines.push(`\t\tif format.PercentDecimals == 0 { format.PercentDecimals = ${extras.PercentDecimals} }`);
+  if (extras.PercentBefore) {
+    lines.push(`\t\tformat.PercentBefore = true`);
+  }
+  if (extras.PercentSpace) {
+    lines.push(`\t\tformat.PercentSpace = true`);
+  }
+  if (extras.Compact && Object.keys(extras.Compact).length > 0) {
+    lines.push(`\t\tif len(format.Compact) == 0 {`);
+    const entries = Object.entries(extras.Compact)
+      .map(([scale, suffix]) => `${scale}: ${goString(suffix)}`)
+      .sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+    lines.push(`\t\t\tformat.Compact = map[int64]string{${entries.join(', ')}}`);
+    lines.push(`\t\t}`);
+  }
+  lines.push(`\t\tlocales[${goString(locale)}] = format`);
+  lines.push(`\t}`);
+  return lines.join('\n');
+}
+
 function currencyFor(locale, numbers) {
   const region = regionFor(locale);
   let currencyCode = defaultCurrency(region);
@@ -442,6 +555,7 @@ function main() {
   console.log(`generated ${generated.length} locales in ${path.relative(root, output)}`);
 
   const currencies = [];
+  const originalLocale = new Map(available.map((locale) => [locale.toLowerCase(), locale]));
   const seenCurrencies = new Set();
   const currencyLocales = new Set(available.map((locale) => locale.toLowerCase()));
   for (const locale of curated) {
@@ -451,10 +565,11 @@ function main() {
     if (seenCurrencies.has(key)) {
       continue;
     }
-    const numberDoc = loadJSON(path.join(cldrNumbers, 'main', key, 'numbers.json'));
-    const numbers = numberDoc && numberDoc.main && numberDoc.main[key] && numberDoc.main[key].numbers;
+    const sourceLocale = originalLocale.get(key) || key;
+    const numberDoc = loadJSON(path.join(cldrNumbers, 'main', sourceLocale, 'numbers.json'));
+    const numbers = numberDoc && numberDoc.main && numberDoc.main[sourceLocale] && numberDoc.main[sourceLocale].numbers;
     seenCurrencies.add(key);
-    currencies.push([key, currencyFor(key, numbers)]);
+    currencies.push([key, currencyFor(sourceLocale, numbers)]);
   }
   currencies.sort((a, b) => a[0].localeCompare(b[0]));
 
@@ -471,6 +586,23 @@ function main() {
   currencyParts.push('');
   fs.writeFileSync(currencyOutput, currencyParts.join('\n'));
   console.log(`generated currency data for ${currencies.length} locales in ${path.relative(root, currencyOutput)}`);
+
+  const numbersParts = [];
+  numbersParts.push('// Code generated by tools/genlocales; DO NOT EDIT.');
+  numbersParts.push('');
+  numbersParts.push('package formats');
+  numbersParts.push('');
+  numbersParts.push('func init() {');
+  for (const [key] of currencies) {
+    const sourceLocale = originalLocale.get(key) || key;
+    const numberDoc = loadJSON(path.join(cldrNumbers, 'main', sourceLocale, 'numbers.json'));
+    const numbers = numberDoc && numberDoc.main && numberDoc.main[sourceLocale] && numberDoc.main[sourceLocale].numbers;
+    numbersParts.push(renderNumberExtras(key, numberExtras(sourceLocale, numbers)));
+  }
+  numbersParts.push('}');
+  numbersParts.push('');
+  fs.writeFileSync(numberOutput, numbersParts.join('\n'));
+  console.log(`generated number extras for ${currencies.length} locales in ${path.relative(root, numberOutput)}`);
 }
 
 main();

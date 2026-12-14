@@ -11,15 +11,15 @@ func init() {
 		locales["ady"] = format
 	}
 	if format, ok := locales["ady-jo"]; ok && format.CurrencyCode == "" {
-		format.Currency = "RUB"
-		format.CurrencyCode = "RUB"
+		format.Currency = "JOD"
+		format.CurrencyCode = "JOD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ady-jo"] = format
 	}
 	if format, ok := locales["ady-tr"]; ok && format.CurrencyCode == "" {
-		format.Currency = "RUB"
-		format.CurrencyCode = "RUB"
+		format.Currency = "TRY"
+		format.CurrencyCode = "TRY"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ady-tr"] = format
@@ -32,8 +32,8 @@ func init() {
 		locales["af"] = format
 	}
 	if format, ok := locales["af-na"]; ok && format.CurrencyCode == "" {
-		format.Currency = "ZAR"
-		format.CurrencyCode = "ZAR"
+		format.Currency = "$"
+		format.CurrencyCode = "NAD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["af-na"] = format
@@ -67,191 +67,191 @@ func init() {
 		locales["ar"] = format
 	}
 	if format, ok := locales["ar-ae"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "د.إ.‏"
+		format.CurrencyCode = "AED"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-ae"] = format
 	}
 	if format, ok := locales["ar-bh"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "د.ب.‏"
+		format.CurrencyCode = "BHD"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-bh"] = format
 	}
 	if format, ok := locales["ar-dj"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "Fdj"
+		format.CurrencyCode = "DJF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-dj"] = format
 	}
 	if format, ok := locales["ar-dz"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "د.ج.‏"
+		format.CurrencyCode = "DZD"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-dz"] = format
 	}
 	if format, ok := locales["ar-eg"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
+		format.Currency = "ج.م.‏"
 		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-eg"] = format
 	}
 	if format, ok := locales["ar-eh"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "د.م.‏"
+		format.CurrencyCode = "MAD"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-eh"] = format
 	}
 	if format, ok := locales["ar-er"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "Nfk"
+		format.CurrencyCode = "ERN"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-er"] = format
 	}
 	if format, ok := locales["ar-il"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "₪"
+		format.CurrencyCode = "ILS"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-il"] = format
 	}
 	if format, ok := locales["ar-iq"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "د.ع.‏"
+		format.CurrencyCode = "IQD"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-iq"] = format
 	}
 	if format, ok := locales["ar-jo"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "د.أ.‏"
+		format.CurrencyCode = "JOD"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-jo"] = format
 	}
 	if format, ok := locales["ar-km"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "CF"
+		format.CurrencyCode = "KMF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-km"] = format
 	}
 	if format, ok := locales["ar-kw"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "د.ك.‏"
+		format.CurrencyCode = "KWD"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-kw"] = format
 	}
 	if format, ok := locales["ar-lb"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "ل.ل.‏"
+		format.CurrencyCode = "LBP"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-lb"] = format
 	}
 	if format, ok := locales["ar-ly"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "د.ل.‏"
+		format.CurrencyCode = "LYD"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-ly"] = format
 	}
 	if format, ok := locales["ar-ma"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "د.م.‏"
+		format.CurrencyCode = "MAD"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-ma"] = format
 	}
 	if format, ok := locales["ar-mr"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "أ.م."
+		format.CurrencyCode = "MRU"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-mr"] = format
 	}
 	if format, ok := locales["ar-om"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "ر.ع.‏"
+		format.CurrencyCode = "OMR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-om"] = format
 	}
 	if format, ok := locales["ar-ps"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "د.أ.‏"
+		format.CurrencyCode = "JOD"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-ps"] = format
 	}
 	if format, ok := locales["ar-qa"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "ر.ق.‏"
+		format.CurrencyCode = "QAR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-qa"] = format
 	}
 	if format, ok := locales["ar-sa"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "ر.س.‏"
+		format.CurrencyCode = "SAR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-sa"] = format
 	}
 	if format, ok := locales["ar-sd"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "ج.س."
+		format.CurrencyCode = "SDG"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-sd"] = format
 	}
 	if format, ok := locales["ar-so"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "S"
+		format.CurrencyCode = "SOS"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-so"] = format
 	}
 	if format, ok := locales["ar-ss"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "£"
+		format.CurrencyCode = "SSP"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-ss"] = format
 	}
 	if format, ok := locales["ar-sy"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "ل.س.‏"
+		format.CurrencyCode = "SYP"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-sy"] = format
 	}
 	if format, ok := locales["ar-td"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "FCFA"
+		format.CurrencyCode = "XAF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-td"] = format
 	}
 	if format, ok := locales["ar-tn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "د.ت.‏"
+		format.CurrencyCode = "TND"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-tn"] = format
 	}
 	if format, ok := locales["ar-ye"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EGP"
-		format.CurrencyCode = "EGP"
-		format.CurrencyBefore = true
+		format.Currency = "ر.ي.‏"
+		format.CurrencyCode = "YER"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ar-ye"] = format
 	}
@@ -284,16 +284,16 @@ func init() {
 		locales["az"] = format
 	}
 	if format, ok := locales["az-cyrl"]; ok && format.CurrencyCode == "" {
-		format.Currency = "AZN"
+		format.Currency = "₼"
 		format.CurrencyCode = "AZN"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["az-cyrl"] = format
 	}
 	if format, ok := locales["az-latn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "AZN"
+		format.Currency = "₼"
 		format.CurrencyCode = "AZN"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["az-latn"] = format
 	}
@@ -305,7 +305,7 @@ func init() {
 		locales["ba"] = format
 	}
 	if format, ok := locales["bal-latn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "PKR"
+		format.Currency = "PKRS"
 		format.CurrencyCode = "PKR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
@@ -389,8 +389,8 @@ func init() {
 		locales["bn"] = format
 	}
 	if format, ok := locales["bn-in"]; ok && format.CurrencyCode == "" {
-		format.Currency = "BDT"
-		format.CurrencyCode = "BDT"
+		format.Currency = "₹"
+		format.CurrencyCode = "INR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["bn-in"] = format
@@ -403,8 +403,8 @@ func init() {
 		locales["bo"] = format
 	}
 	if format, ok := locales["bo-in"]; ok && format.CurrencyCode == "" {
-		format.Currency = "CNH"
-		format.CurrencyCode = "CNH"
+		format.Currency = "₹"
+		format.CurrencyCode = "INR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["bo-in"] = format
@@ -431,16 +431,16 @@ func init() {
 		locales["bs"] = format
 	}
 	if format, ok := locales["bs-cyrl"]; ok && format.CurrencyCode == "" {
-		format.Currency = "BAM"
+		format.Currency = "КМ"
 		format.CurrencyCode = "BAM"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["bs-cyrl"] = format
 	}
 	if format, ok := locales["bs-latn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "BAM"
+		format.Currency = "KM"
 		format.CurrencyCode = "BAM"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["bs-latn"] = format
 	}
@@ -459,30 +459,30 @@ func init() {
 		locales["ca"] = format
 	}
 	if format, ok := locales["ca-ad"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ca-ad"] = format
 	}
 	if format, ok := locales["ca-es-valencia"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ca-es-valencia"] = format
 	}
 	if format, ok := locales["ca-fr"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ca-fr"] = format
 	}
 	if format, ok := locales["ca-it"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ca-it"] = format
 	}
@@ -494,9 +494,9 @@ func init() {
 		locales["ccp"] = format
 	}
 	if format, ok := locales["ccp-in"]; ok && format.CurrencyCode == "" {
-		format.Currency = "BDT"
-		format.CurrencyCode = "BDT"
-		format.CurrencyBefore = true
+		format.Currency = "₹"
+		format.CurrencyCode = "INR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ccp-in"] = format
 	}
@@ -536,9 +536,9 @@ func init() {
 		locales["ckb"] = format
 	}
 	if format, ok := locales["ckb-ir"]; ok && format.CurrencyCode == "" {
-		format.Currency = "IQD"
-		format.CurrencyCode = "IQD"
-		format.CurrencyBefore = true
+		format.Currency = "IRR"
+		format.CurrencyCode = "IRR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ckb-ir"] = format
 	}
@@ -592,9 +592,9 @@ func init() {
 		locales["da"] = format
 	}
 	if format, ok := locales["da-gl"]; ok && format.CurrencyCode == "" {
-		format.Currency = "DKK"
+		format.Currency = "kr."
 		format.CurrencyCode = "DKK"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["da-gl"] = format
 	}
@@ -613,44 +613,44 @@ func init() {
 		locales["de"] = format
 	}
 	if format, ok := locales["de-at"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["de-at"] = format
 	}
 	if format, ok := locales["de-be"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["de-be"] = format
 	}
 	if format, ok := locales["de-ch"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "CHF"
+		format.CurrencyCode = "CHF"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["de-ch"] = format
 	}
 	if format, ok := locales["de-it"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["de-it"] = format
 	}
 	if format, ok := locales["de-li"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "CHF"
+		format.CurrencyCode = "CHF"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["de-li"] = format
 	}
 	if format, ok := locales["de-lu"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["de-lu"] = format
 	}
@@ -711,8 +711,8 @@ func init() {
 		locales["ee"] = format
 	}
 	if format, ok := locales["ee-tg"]; ok && format.CurrencyCode == "" {
-		format.Currency = "GHS"
-		format.CurrencyCode = "GHS"
+		format.Currency = "F CFA"
+		format.CurrencyCode = "XOF"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ee-tg"] = format
@@ -725,9 +725,9 @@ func init() {
 		locales["el"] = format
 	}
 	if format, ok := locales["el-cy"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["el-cy"] = format
 	}
@@ -760,848 +760,848 @@ func init() {
 		locales["en-150"] = format
 	}
 	if format, ok := locales["en-ae"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "AED"
+		format.CurrencyCode = "AED"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-ae"] = format
 	}
 	if format, ok := locales["en-ag"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "XCD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-ag"] = format
 	}
 	if format, ok := locales["en-ai"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "XCD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-ai"] = format
 	}
 	if format, ok := locales["en-as"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
+		format.Currency = "$"
 		format.CurrencyCode = "USD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-as"] = format
 	}
 	if format, ok := locales["en-at"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-at"] = format
 	}
 	if format, ok := locales["en-au"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "AUD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-au"] = format
 	}
 	if format, ok := locales["en-bb"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "BBD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-bb"] = format
 	}
 	if format, ok := locales["en-be"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["en-be"] = format
 	}
 	if format, ok := locales["en-bi"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "FBu"
+		format.CurrencyCode = "BIF"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-bi"] = format
 	}
 	if format, ok := locales["en-bm"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "BMD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-bm"] = format
 	}
 	if format, ok := locales["en-bs"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "BSD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-bs"] = format
 	}
 	if format, ok := locales["en-bw"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "P"
+		format.CurrencyCode = "BWP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-bw"] = format
 	}
 	if format, ok := locales["en-bz"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "BZD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-bz"] = format
 	}
 	if format, ok := locales["en-ca"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "CAD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-ca"] = format
 	}
 	if format, ok := locales["en-cc"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "AUD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-cc"] = format
 	}
 	if format, ok := locales["en-ch"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "CHF"
+		format.CurrencyCode = "CHF"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-ch"] = format
 	}
 	if format, ok := locales["en-ck"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "NZD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-ck"] = format
 	}
 	if format, ok := locales["en-cm"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "FCFA"
+		format.CurrencyCode = "XAF"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-cm"] = format
 	}
 	if format, ok := locales["en-cx"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "AUD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-cx"] = format
 	}
 	if format, ok := locales["en-cy"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-cy"] = format
 	}
 	if format, ok := locales["en-cz"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
-		format.CurrencyBefore = true
+		format.Currency = "CZK"
+		format.CurrencyCode = "CZK"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["en-cz"] = format
 	}
 	if format, ok := locales["en-de"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["en-de"] = format
 	}
 	if format, ok := locales["en-dg"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
+		format.Currency = "US$"
 		format.CurrencyCode = "USD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-dg"] = format
 	}
 	if format, ok := locales["en-dk"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
-		format.CurrencyBefore = true
+		format.Currency = "kr."
+		format.CurrencyCode = "DKK"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["en-dk"] = format
 	}
 	if format, ok := locales["en-dm"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "XCD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-dm"] = format
 	}
 	if format, ok := locales["en-ee"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["en-ee"] = format
 	}
 	if format, ok := locales["en-er"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "Nfk"
+		format.CurrencyCode = "ERN"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-er"] = format
 	}
 	if format, ok := locales["en-es"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["en-es"] = format
 	}
 	if format, ok := locales["en-fi"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["en-fi"] = format
 	}
 	if format, ok := locales["en-fj"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "FJD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-fj"] = format
 	}
 	if format, ok := locales["en-fk"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "£"
+		format.CurrencyCode = "FKP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-fk"] = format
 	}
 	if format, ok := locales["en-fm"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
+		format.Currency = "US$"
 		format.CurrencyCode = "USD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-fm"] = format
 	}
 	if format, ok := locales["en-fr"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["en-fr"] = format
 	}
 	if format, ok := locales["en-gb"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "£"
+		format.CurrencyCode = "GBP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-gb"] = format
 	}
 	if format, ok := locales["en-gd"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "XCD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-gd"] = format
 	}
 	if format, ok := locales["en-ge"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
-		format.CurrencyBefore = true
+		format.Currency = "₾"
+		format.CurrencyCode = "GEL"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["en-ge"] = format
 	}
 	if format, ok := locales["en-gg"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "£"
+		format.CurrencyCode = "GBP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-gg"] = format
 	}
 	if format, ok := locales["en-gh"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "GH₵"
+		format.CurrencyCode = "GHS"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-gh"] = format
 	}
 	if format, ok := locales["en-gi"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "£"
+		format.CurrencyCode = "GIP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-gi"] = format
 	}
 	if format, ok := locales["en-gm"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "D"
+		format.CurrencyCode = "GMD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-gm"] = format
 	}
 	if format, ok := locales["en-gs"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "£"
+		format.CurrencyCode = "GBP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-gs"] = format
 	}
 	if format, ok := locales["en-gu"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
+		format.Currency = "$"
 		format.CurrencyCode = "USD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-gu"] = format
 	}
 	if format, ok := locales["en-gy"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "GYD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-gy"] = format
 	}
 	if format, ok := locales["en-hk"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "HK$"
+		format.CurrencyCode = "HKD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-hk"] = format
 	}
 	if format, ok := locales["en-hu"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
-		format.CurrencyBefore = true
+		format.Currency = "HUF"
+		format.CurrencyCode = "HUF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["en-hu"] = format
 	}
 	if format, ok := locales["en-id"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "Rp"
+		format.CurrencyCode = "IDR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-id"] = format
 	}
 	if format, ok := locales["en-ie"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-ie"] = format
 	}
 	if format, ok := locales["en-il"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "₪"
+		format.CurrencyCode = "ILS"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-il"] = format
 	}
 	if format, ok := locales["en-im"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "£"
+		format.CurrencyCode = "GBP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-im"] = format
 	}
 	if format, ok := locales["en-in"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "₹"
+		format.CurrencyCode = "INR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-in"] = format
 	}
 	if format, ok := locales["en-io"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
+		format.Currency = "US$"
 		format.CurrencyCode = "USD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-io"] = format
 	}
 	if format, ok := locales["en-it"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["en-it"] = format
 	}
 	if format, ok := locales["en-je"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "£"
+		format.CurrencyCode = "GBP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-je"] = format
 	}
 	if format, ok := locales["en-jm"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "JMD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-jm"] = format
 	}
 	if format, ok := locales["en-jp"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "¥"
+		format.CurrencyCode = "JPY"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-jp"] = format
 	}
 	if format, ok := locales["en-ke"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "Ksh"
+		format.CurrencyCode = "KES"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-ke"] = format
 	}
 	if format, ok := locales["en-ki"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "AUD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-ki"] = format
 	}
 	if format, ok := locales["en-kn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "XCD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-kn"] = format
 	}
 	if format, ok := locales["en-ky"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "KYD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-ky"] = format
 	}
 	if format, ok := locales["en-lc"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "XCD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-lc"] = format
 	}
 	if format, ok := locales["en-lr"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "LRD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-lr"] = format
 	}
 	if format, ok := locales["en-ls"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "LSL"
+		format.CurrencyCode = "LSL"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-ls"] = format
 	}
 	if format, ok := locales["en-lt"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["en-lt"] = format
 	}
 	if format, ok := locales["en-lv"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["en-lv"] = format
 	}
 	if format, ok := locales["en-mg"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "Ar"
+		format.CurrencyCode = "MGA"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-mg"] = format
 	}
 	if format, ok := locales["en-mh"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
+		format.Currency = "$"
 		format.CurrencyCode = "USD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-mh"] = format
 	}
 	if format, ok := locales["en-mo"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "MOP$"
+		format.CurrencyCode = "MOP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-mo"] = format
 	}
 	if format, ok := locales["en-mp"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
+		format.Currency = "$"
 		format.CurrencyCode = "USD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-mp"] = format
 	}
 	if format, ok := locales["en-ms"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "XCD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-ms"] = format
 	}
 	if format, ok := locales["en-mt"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-mt"] = format
 	}
 	if format, ok := locales["en-mu"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "Rs"
+		format.CurrencyCode = "MUR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-mu"] = format
 	}
 	if format, ok := locales["en-mv"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "Rf"
+		format.CurrencyCode = "MVR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-mv"] = format
 	}
 	if format, ok := locales["en-mw"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "MK"
+		format.CurrencyCode = "MWK"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-mw"] = format
 	}
 	if format, ok := locales["en-my"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "RM"
+		format.CurrencyCode = "MYR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-my"] = format
 	}
 	if format, ok := locales["en-na"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "NAD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-na"] = format
 	}
 	if format, ok := locales["en-nf"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "AUD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-nf"] = format
 	}
 	if format, ok := locales["en-ng"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "₦"
+		format.CurrencyCode = "NGN"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-ng"] = format
 	}
 	if format, ok := locales["en-nl"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-nl"] = format
 	}
 	if format, ok := locales["en-no"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
-		format.CurrencyBefore = true
+		format.Currency = "kr"
+		format.CurrencyCode = "NOK"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["en-no"] = format
 	}
 	if format, ok := locales["en-nr"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "AUD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-nr"] = format
 	}
 	if format, ok := locales["en-nu"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "NZD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-nu"] = format
 	}
 	if format, ok := locales["en-nz"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "NZD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-nz"] = format
 	}
 	if format, ok := locales["en-pg"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "K"
+		format.CurrencyCode = "PGK"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-pg"] = format
 	}
 	if format, ok := locales["en-ph"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "₱"
+		format.CurrencyCode = "PHP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-ph"] = format
 	}
 	if format, ok := locales["en-pk"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "Rs"
+		format.CurrencyCode = "PKR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-pk"] = format
 	}
 	if format, ok := locales["en-pl"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
-		format.CurrencyBefore = true
+		format.Currency = "PLN"
+		format.CurrencyCode = "PLN"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["en-pl"] = format
 	}
 	if format, ok := locales["en-pn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "NZD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-pn"] = format
 	}
 	if format, ok := locales["en-pr"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
+		format.Currency = "$"
 		format.CurrencyCode = "USD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-pr"] = format
 	}
 	if format, ok := locales["en-pt"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["en-pt"] = format
 	}
 	if format, ok := locales["en-pw"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
+		format.Currency = "US$"
 		format.CurrencyCode = "USD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-pw"] = format
 	}
 	if format, ok := locales["en-ro"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
-		format.CurrencyBefore = true
+		format.Currency = "RON"
+		format.CurrencyCode = "RON"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["en-ro"] = format
 	}
 	if format, ok := locales["en-rw"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "RF"
+		format.CurrencyCode = "RWF"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-rw"] = format
 	}
 	if format, ok := locales["en-sb"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "SBD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-sb"] = format
 	}
 	if format, ok := locales["en-sc"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "SR"
+		format.CurrencyCode = "SCR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-sc"] = format
 	}
 	if format, ok := locales["en-sd"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "SDG"
+		format.CurrencyCode = "SDG"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-sd"] = format
 	}
 	if format, ok := locales["en-se"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
-		format.CurrencyBefore = true
+		format.Currency = "kr"
+		format.CurrencyCode = "SEK"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["en-se"] = format
 	}
 	if format, ok := locales["en-sg"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "SGD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-sg"] = format
 	}
 	if format, ok := locales["en-sh"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "£"
+		format.CurrencyCode = "SHP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-sh"] = format
 	}
 	if format, ok := locales["en-si"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["en-si"] = format
 	}
 	if format, ok := locales["en-sk"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["en-sk"] = format
 	}
 	if format, ok := locales["en-sl"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "Le"
+		format.CurrencyCode = "SLE"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-sl"] = format
 	}
 	if format, ok := locales["en-ss"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "£"
+		format.CurrencyCode = "SSP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-ss"] = format
 	}
 	if format, ok := locales["en-sx"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "Cg."
+		format.CurrencyCode = "XCG"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-sx"] = format
 	}
 	if format, ok := locales["en-sz"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "E"
+		format.CurrencyCode = "SZL"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-sz"] = format
 	}
 	if format, ok := locales["en-tc"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
+		format.Currency = "US$"
 		format.CurrencyCode = "USD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-tc"] = format
 	}
 	if format, ok := locales["en-tk"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "NZD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-tk"] = format
 	}
 	if format, ok := locales["en-to"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "T$"
+		format.CurrencyCode = "TOP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-to"] = format
 	}
 	if format, ok := locales["en-tt"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "TTD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-tt"] = format
 	}
 	if format, ok := locales["en-tv"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "AUD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-tv"] = format
 	}
 	if format, ok := locales["en-tz"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "TSh"
+		format.CurrencyCode = "TZS"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-tz"] = format
 	}
 	if format, ok := locales["en-ua"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
-		format.CurrencyBefore = true
+		format.Currency = "UAH"
+		format.CurrencyCode = "UAH"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["en-ua"] = format
 	}
 	if format, ok := locales["en-ug"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "USh"
+		format.CurrencyCode = "UGX"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-ug"] = format
 	}
 	if format, ok := locales["en-um"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
+		format.Currency = "$"
 		format.CurrencyCode = "USD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-um"] = format
 	}
 	if format, ok := locales["en-vc"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "$"
+		format.CurrencyCode = "XCD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-vc"] = format
 	}
 	if format, ok := locales["en-vg"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
+		format.Currency = "US$"
 		format.CurrencyCode = "USD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-vg"] = format
 	}
 	if format, ok := locales["en-vi"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
+		format.Currency = "$"
 		format.CurrencyCode = "USD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-vi"] = format
 	}
 	if format, ok := locales["en-vu"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "VT"
+		format.CurrencyCode = "VUV"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-vu"] = format
 	}
 	if format, ok := locales["en-ws"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "WS$"
+		format.CurrencyCode = "WST"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-ws"] = format
 	}
 	if format, ok := locales["en-za"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "R"
+		format.CurrencyCode = "ZAR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-za"] = format
 	}
 	if format, ok := locales["en-zm"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "K"
+		format.CurrencyCode = "ZMW"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-zm"] = format
 	}
 	if format, ok := locales["en-zw"]; ok && format.CurrencyCode == "" {
-		format.Currency = "USD"
-		format.CurrencyCode = "USD"
+		format.Currency = "ZWG"
+		format.CurrencyCode = "ZWG"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["en-zw"] = format
@@ -1628,183 +1628,183 @@ func init() {
 		locales["es-419"] = format
 	}
 	if format, ok := locales["es-ar"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "$"
+		format.CurrencyCode = "ARS"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-ar"] = format
 	}
 	if format, ok := locales["es-bo"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "Bs"
+		format.CurrencyCode = "BOB"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-bo"] = format
 	}
 	if format, ok := locales["es-br"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "R$"
+		format.CurrencyCode = "BRL"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-br"] = format
 	}
 	if format, ok := locales["es-bz"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "$"
+		format.CurrencyCode = "BZD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-bz"] = format
 	}
 	if format, ok := locales["es-cl"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "$"
+		format.CurrencyCode = "CLP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-cl"] = format
 	}
 	if format, ok := locales["es-co"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "$"
+		format.CurrencyCode = "COP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-co"] = format
 	}
 	if format, ok := locales["es-cr"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "₡"
+		format.CurrencyCode = "CRC"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-cr"] = format
 	}
 	if format, ok := locales["es-cu"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "$"
+		format.CurrencyCode = "CUP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-cu"] = format
 	}
 	if format, ok := locales["es-do"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "RD$"
+		format.CurrencyCode = "DOP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-do"] = format
 	}
 	if format, ok := locales["es-ea"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["es-ea"] = format
 	}
 	if format, ok := locales["es-ec"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "$"
+		format.CurrencyCode = "USD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-ec"] = format
 	}
 	if format, ok := locales["es-gq"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "FCFA"
+		format.CurrencyCode = "XAF"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-gq"] = format
 	}
 	if format, ok := locales["es-gt"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "Q"
+		format.CurrencyCode = "GTQ"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-gt"] = format
 	}
 	if format, ok := locales["es-hn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "L"
+		format.CurrencyCode = "HNL"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-hn"] = format
 	}
 	if format, ok := locales["es-ic"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["es-ic"] = format
 	}
 	if format, ok := locales["es-mx"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "$"
+		format.CurrencyCode = "MXN"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-mx"] = format
 	}
 	if format, ok := locales["es-ni"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "C$"
+		format.CurrencyCode = "NIO"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-ni"] = format
 	}
 	if format, ok := locales["es-pa"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "USD"
+		format.CurrencyCode = "USD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-pa"] = format
 	}
 	if format, ok := locales["es-pe"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "S/"
+		format.CurrencyCode = "PEN"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-pe"] = format
 	}
 	if format, ok := locales["es-ph"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "₱"
+		format.CurrencyCode = "PHP"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["es-ph"] = format
 	}
 	if format, ok := locales["es-pr"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "$"
+		format.CurrencyCode = "USD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-pr"] = format
 	}
 	if format, ok := locales["es-py"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "Gs."
+		format.CurrencyCode = "PYG"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-py"] = format
 	}
 	if format, ok := locales["es-sv"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "$"
+		format.CurrencyCode = "USD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-sv"] = format
 	}
 	if format, ok := locales["es-us"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "$"
+		format.CurrencyCode = "USD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-us"] = format
 	}
 	if format, ok := locales["es-uy"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "$"
+		format.CurrencyCode = "UYU"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-uy"] = format
 	}
 	if format, ok := locales["es-ve"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "Bs.S"
+		format.CurrencyCode = "VES"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["es-ve"] = format
@@ -1838,8 +1838,8 @@ func init() {
 		locales["fa"] = format
 	}
 	if format, ok := locales["fa-af"]; ok && format.CurrencyCode == "" {
-		format.Currency = "IRR"
-		format.CurrencyCode = "IRR"
+		format.Currency = "؋"
+		format.CurrencyCode = "AFN"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["fa-af"] = format
@@ -1852,170 +1852,170 @@ func init() {
 		locales["ff"] = format
 	}
 	if format, ok := locales["ff-adlm"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
-		format.CurrencyCode = "XOF"
+		format.Currency = "FG"
+		format.CurrencyCode = "GNF"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ff-adlm"] = format
 	}
 	if format, ok := locales["ff-adlm-bf"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
+		format.Currency = "𞤅𞤊𞤀"
 		format.CurrencyCode = "XOF"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ff-adlm-bf"] = format
 	}
 	if format, ok := locales["ff-adlm-cm"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
-		format.CurrencyCode = "XOF"
+		format.Currency = "𞤊𞤅𞤊𞤀"
+		format.CurrencyCode = "XAF"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ff-adlm-cm"] = format
 	}
 	if format, ok := locales["ff-adlm-gh"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
-		format.CurrencyCode = "XOF"
+		format.Currency = "GH₵"
+		format.CurrencyCode = "GHS"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ff-adlm-gh"] = format
 	}
 	if format, ok := locales["ff-adlm-gm"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
-		format.CurrencyCode = "XOF"
+		format.Currency = "D"
+		format.CurrencyCode = "GMD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ff-adlm-gm"] = format
 	}
 	if format, ok := locales["ff-adlm-gw"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
+		format.Currency = "𞤅𞤊𞤀"
 		format.CurrencyCode = "XOF"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ff-adlm-gw"] = format
 	}
 	if format, ok := locales["ff-adlm-lr"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
-		format.CurrencyCode = "XOF"
+		format.Currency = "$"
+		format.CurrencyCode = "LRD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ff-adlm-lr"] = format
 	}
 	if format, ok := locales["ff-adlm-mr"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
-		format.CurrencyCode = "XOF"
+		format.Currency = "UM"
+		format.CurrencyCode = "MRU"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ff-adlm-mr"] = format
 	}
 	if format, ok := locales["ff-adlm-ne"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
+		format.Currency = "𞤅𞤊𞤀"
 		format.CurrencyCode = "XOF"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ff-adlm-ne"] = format
 	}
 	if format, ok := locales["ff-adlm-ng"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
-		format.CurrencyCode = "XOF"
+		format.Currency = "₦"
+		format.CurrencyCode = "NGN"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ff-adlm-ng"] = format
 	}
 	if format, ok := locales["ff-adlm-sl"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
-		format.CurrencyCode = "XOF"
+		format.Currency = "Le"
+		format.CurrencyCode = "SLE"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ff-adlm-sl"] = format
 	}
 	if format, ok := locales["ff-adlm-sn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
+		format.Currency = "𞤅𞤊𞤀"
 		format.CurrencyCode = "XOF"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ff-adlm-sn"] = format
 	}
 	if format, ok := locales["ff-latn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
+		format.Currency = "F CFA"
 		format.CurrencyCode = "XOF"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ff-latn"] = format
 	}
 	if format, ok := locales["ff-latn-bf"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
+		format.Currency = "F CFA"
 		format.CurrencyCode = "XOF"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ff-latn-bf"] = format
 	}
 	if format, ok := locales["ff-latn-cm"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
-		format.CurrencyCode = "XOF"
-		format.CurrencyBefore = true
+		format.Currency = "FCFA"
+		format.CurrencyCode = "XAF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ff-latn-cm"] = format
 	}
 	if format, ok := locales["ff-latn-gh"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
-		format.CurrencyCode = "XOF"
-		format.CurrencyBefore = true
+		format.Currency = "GH₵"
+		format.CurrencyCode = "GHS"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ff-latn-gh"] = format
 	}
 	if format, ok := locales["ff-latn-gm"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
-		format.CurrencyCode = "XOF"
-		format.CurrencyBefore = true
+		format.Currency = "D"
+		format.CurrencyCode = "GMD"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ff-latn-gm"] = format
 	}
 	if format, ok := locales["ff-latn-gn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
-		format.CurrencyCode = "XOF"
-		format.CurrencyBefore = true
+		format.Currency = "FG"
+		format.CurrencyCode = "GNF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ff-latn-gn"] = format
 	}
 	if format, ok := locales["ff-latn-gw"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
+		format.Currency = "F CFA"
 		format.CurrencyCode = "XOF"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ff-latn-gw"] = format
 	}
 	if format, ok := locales["ff-latn-lr"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
-		format.CurrencyCode = "XOF"
-		format.CurrencyBefore = true
+		format.Currency = "$"
+		format.CurrencyCode = "LRD"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ff-latn-lr"] = format
 	}
 	if format, ok := locales["ff-latn-mr"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
-		format.CurrencyCode = "XOF"
-		format.CurrencyBefore = true
+		format.Currency = "UM"
+		format.CurrencyCode = "MRU"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ff-latn-mr"] = format
 	}
 	if format, ok := locales["ff-latn-ne"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
+		format.Currency = "F CFA"
 		format.CurrencyCode = "XOF"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ff-latn-ne"] = format
 	}
 	if format, ok := locales["ff-latn-ng"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
-		format.CurrencyCode = "XOF"
-		format.CurrencyBefore = true
+		format.Currency = "₦"
+		format.CurrencyCode = "NGN"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ff-latn-ng"] = format
 	}
 	if format, ok := locales["ff-latn-sl"]; ok && format.CurrencyCode == "" {
-		format.Currency = "XOF"
-		format.CurrencyCode = "XOF"
-		format.CurrencyBefore = true
+		format.Currency = "Le"
+		format.CurrencyCode = "SLE"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ff-latn-sl"] = format
 	}
@@ -2041,9 +2041,9 @@ func init() {
 		locales["fo"] = format
 	}
 	if format, ok := locales["fo-dk"]; ok && format.CurrencyCode == "" {
-		format.Currency = "DKK"
+		format.Currency = "kr."
 		format.CurrencyCode = "DKK"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fo-dk"] = format
 	}
@@ -2055,317 +2055,317 @@ func init() {
 		locales["fr"] = format
 	}
 	if format, ok := locales["fr-be"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-be"] = format
 	}
 	if format, ok := locales["fr-bf"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "F CFA"
+		format.CurrencyCode = "XOF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-bf"] = format
 	}
 	if format, ok := locales["fr-bi"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "FBu"
+		format.CurrencyCode = "BIF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-bi"] = format
 	}
 	if format, ok := locales["fr-bj"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "F CFA"
+		format.CurrencyCode = "XOF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-bj"] = format
 	}
 	if format, ok := locales["fr-bl"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-bl"] = format
 	}
 	if format, ok := locales["fr-ca"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "$"
+		format.CurrencyCode = "CAD"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-ca"] = format
 	}
 	if format, ok := locales["fr-cd"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "FC"
+		format.CurrencyCode = "CDF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-cd"] = format
 	}
 	if format, ok := locales["fr-cf"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "FCFA"
+		format.CurrencyCode = "XAF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-cf"] = format
 	}
 	if format, ok := locales["fr-cg"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "FCFA"
+		format.CurrencyCode = "XAF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-cg"] = format
 	}
 	if format, ok := locales["fr-ch"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "CHF"
+		format.CurrencyCode = "CHF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-ch"] = format
 	}
 	if format, ok := locales["fr-ci"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "F CFA"
+		format.CurrencyCode = "XOF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-ci"] = format
 	}
 	if format, ok := locales["fr-cm"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "FCFA"
+		format.CurrencyCode = "XAF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-cm"] = format
 	}
 	if format, ok := locales["fr-dj"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "Fdj"
+		format.CurrencyCode = "DJF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-dj"] = format
 	}
 	if format, ok := locales["fr-dz"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "DA"
+		format.CurrencyCode = "DZD"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-dz"] = format
 	}
 	if format, ok := locales["fr-ga"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "FCFA"
+		format.CurrencyCode = "XAF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-ga"] = format
 	}
 	if format, ok := locales["fr-gf"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-gf"] = format
 	}
 	if format, ok := locales["fr-gn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "FG"
+		format.CurrencyCode = "GNF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-gn"] = format
 	}
 	if format, ok := locales["fr-gp"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-gp"] = format
 	}
 	if format, ok := locales["fr-gq"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "FCFA"
+		format.CurrencyCode = "XAF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-gq"] = format
 	}
 	if format, ok := locales["fr-ht"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "$US"
+		format.CurrencyCode = "USD"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-ht"] = format
 	}
 	if format, ok := locales["fr-km"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "CF"
+		format.CurrencyCode = "KMF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-km"] = format
 	}
 	if format, ok := locales["fr-lu"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-lu"] = format
 	}
 	if format, ok := locales["fr-ma"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "MAD"
+		format.CurrencyCode = "MAD"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-ma"] = format
 	}
 	if format, ok := locales["fr-mc"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-mc"] = format
 	}
 	if format, ok := locales["fr-mf"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-mf"] = format
 	}
 	if format, ok := locales["fr-mg"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "Ar"
+		format.CurrencyCode = "MGA"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-mg"] = format
 	}
 	if format, ok := locales["fr-ml"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "F CFA"
+		format.CurrencyCode = "XOF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-ml"] = format
 	}
 	if format, ok := locales["fr-mq"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-mq"] = format
 	}
 	if format, ok := locales["fr-mr"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "UM"
+		format.CurrencyCode = "MRU"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-mr"] = format
 	}
 	if format, ok := locales["fr-mu"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "Rs"
+		format.CurrencyCode = "MUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-mu"] = format
 	}
 	if format, ok := locales["fr-nc"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "FCFP"
+		format.CurrencyCode = "XPF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-nc"] = format
 	}
 	if format, ok := locales["fr-ne"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "F CFA"
+		format.CurrencyCode = "XOF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-ne"] = format
 	}
 	if format, ok := locales["fr-pf"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "FCFP"
+		format.CurrencyCode = "XPF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-pf"] = format
 	}
 	if format, ok := locales["fr-pm"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-pm"] = format
 	}
 	if format, ok := locales["fr-re"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-re"] = format
 	}
 	if format, ok := locales["fr-rw"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "RF"
+		format.CurrencyCode = "RWF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-rw"] = format
 	}
 	if format, ok := locales["fr-sc"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "SR"
+		format.CurrencyCode = "SCR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-sc"] = format
 	}
 	if format, ok := locales["fr-sn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "F CFA"
+		format.CurrencyCode = "XOF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-sn"] = format
 	}
 	if format, ok := locales["fr-sy"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "LS"
+		format.CurrencyCode = "SYP"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-sy"] = format
 	}
 	if format, ok := locales["fr-td"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "FCFA"
+		format.CurrencyCode = "XAF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-td"] = format
 	}
 	if format, ok := locales["fr-tg"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "F CFA"
+		format.CurrencyCode = "XOF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-tg"] = format
 	}
 	if format, ok := locales["fr-tn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "DT"
+		format.CurrencyCode = "TND"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-tn"] = format
 	}
 	if format, ok := locales["fr-vu"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "VT"
+		format.CurrencyCode = "VUV"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-vu"] = format
 	}
 	if format, ok := locales["fr-wf"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "FCFP"
+		format.CurrencyCode = "XPF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-wf"] = format
 	}
 	if format, ok := locales["fr-yt"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["fr-yt"] = format
 	}
@@ -2391,8 +2391,8 @@ func init() {
 		locales["ga"] = format
 	}
 	if format, ok := locales["ga-gb"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "£"
+		format.CurrencyCode = "GBP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ga-gb"] = format
@@ -2426,16 +2426,16 @@ func init() {
 		locales["gsw"] = format
 	}
 	if format, ok := locales["gsw-fr"]; ok && format.CurrencyCode == "" {
-		format.Currency = "CHF"
-		format.CurrencyCode = "CHF"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["gsw-fr"] = format
 	}
 	if format, ok := locales["gsw-li"]; ok && format.CurrencyCode == "" {
 		format.Currency = "CHF"
 		format.CurrencyCode = "CHF"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["gsw-li"] = format
 	}
@@ -2468,15 +2468,15 @@ func init() {
 		locales["ha"] = format
 	}
 	if format, ok := locales["ha-gh"]; ok && format.CurrencyCode == "" {
-		format.Currency = "NGN"
-		format.CurrencyCode = "NGN"
+		format.Currency = "GH₵"
+		format.CurrencyCode = "GHS"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ha-gh"] = format
 	}
 	if format, ok := locales["ha-ne"]; ok && format.CurrencyCode == "" {
-		format.Currency = "NGN"
-		format.CurrencyCode = "NGN"
+		format.Currency = "F CFA"
+		format.CurrencyCode = "XOF"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ha-ne"] = format
@@ -2503,7 +2503,7 @@ func init() {
 		locales["hi"] = format
 	}
 	if format, ok := locales["hi-latn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "INR"
+		format.Currency = "₹"
 		format.CurrencyCode = "INR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
@@ -2517,9 +2517,9 @@ func init() {
 		locales["hr"] = format
 	}
 	if format, ok := locales["hr-ba"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.Currency = "KM"
+		format.CurrencyCode = "BAM"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["hr-ba"] = format
 	}
@@ -2601,23 +2601,23 @@ func init() {
 		locales["it"] = format
 	}
 	if format, ok := locales["it-ch"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "CHF"
+		format.CurrencyCode = "CHF"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["it-ch"] = format
 	}
 	if format, ok := locales["it-sm"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["it-sm"] = format
 	}
 	if format, ok := locales["it-va"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["it-va"] = format
 	}
@@ -2678,8 +2678,8 @@ func init() {
 		locales["kbd"] = format
 	}
 	if format, ok := locales["kbd-tr"]; ok && format.CurrencyCode == "" {
-		format.Currency = "RUB"
-		format.CurrencyCode = "RUB"
+		format.Currency = "TRY"
+		format.CurrencyCode = "TRY"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["kbd-tr"] = format
@@ -2734,23 +2734,23 @@ func init() {
 		locales["kk"] = format
 	}
 	if format, ok := locales["kk-arab"]; ok && format.CurrencyCode == "" {
-		format.Currency = "KZT"
-		format.CurrencyCode = "KZT"
-		format.CurrencyBefore = true
+		format.Currency = "CNH"
+		format.CurrencyCode = "CNH"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["kk-arab"] = format
 	}
 	if format, ok := locales["kk-cyrl"]; ok && format.CurrencyCode == "" {
-		format.Currency = "KZT"
+		format.Currency = "₸"
 		format.CurrencyCode = "KZT"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["kk-cyrl"] = format
 	}
 	if format, ok := locales["kk-kz"]; ok && format.CurrencyCode == "" {
-		format.Currency = "KZT"
+		format.Currency = "₸"
 		format.CurrencyCode = "KZT"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["kk-kz"] = format
 	}
@@ -2797,15 +2797,15 @@ func init() {
 		locales["ko"] = format
 	}
 	if format, ok := locales["ko-cn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "KRW"
-		format.CurrencyCode = "KRW"
+		format.Currency = "CNH"
+		format.CurrencyCode = "CNH"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ko-cn"] = format
 	}
 	if format, ok := locales["ko-kp"]; ok && format.CurrencyCode == "" {
-		format.Currency = "KRW"
-		format.CurrencyCode = "KRW"
+		format.Currency = "KPW"
+		format.CurrencyCode = "KPW"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ko-kp"] = format
@@ -2818,14 +2818,14 @@ func init() {
 		locales["kok"] = format
 	}
 	if format, ok := locales["kok-deva"]; ok && format.CurrencyCode == "" {
-		format.Currency = "INR"
+		format.Currency = "₹"
 		format.CurrencyCode = "INR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["kok-deva"] = format
 	}
 	if format, ok := locales["kok-latn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "INR"
+		format.Currency = "₹"
 		format.CurrencyCode = "INR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
@@ -2839,14 +2839,14 @@ func init() {
 		locales["ks"] = format
 	}
 	if format, ok := locales["ks-arab"]; ok && format.CurrencyCode == "" {
-		format.Currency = "INR"
+		format.Currency = "₹"
 		format.CurrencyCode = "INR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ks-arab"] = format
 	}
 	if format, ok := locales["ks-deva"]; ok && format.CurrencyCode == "" {
-		format.Currency = "INR"
+		format.Currency = "₹"
 		format.CurrencyCode = "INR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
@@ -2881,30 +2881,30 @@ func init() {
 		locales["ku"] = format
 	}
 	if format, ok := locales["ku-latn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "TRY"
+		format.Currency = "₺"
 		format.CurrencyCode = "TRY"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ku-latn"] = format
 	}
 	if format, ok := locales["ku-latn-iq"]; ok && format.CurrencyCode == "" {
-		format.Currency = "TRY"
-		format.CurrencyCode = "TRY"
-		format.CurrencyBefore = true
+		format.Currency = "IQD"
+		format.CurrencyCode = "IQD"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ku-latn-iq"] = format
 	}
 	if format, ok := locales["ku-latn-sy"]; ok && format.CurrencyCode == "" {
-		format.Currency = "TRY"
-		format.CurrencyCode = "TRY"
-		format.CurrencyBefore = true
+		format.Currency = "SYP"
+		format.CurrencyCode = "SYP"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ku-latn-sy"] = format
 	}
 	if format, ok := locales["ku-tr"]; ok && format.CurrencyCode == "" {
-		format.Currency = "TRY"
+		format.Currency = "₺"
 		format.CurrencyCode = "TRY"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ku-tr"] = format
 	}
@@ -2923,28 +2923,28 @@ func init() {
 		locales["kxv"] = format
 	}
 	if format, ok := locales["kxv-deva"]; ok && format.CurrencyCode == "" {
-		format.Currency = "INR"
+		format.Currency = "₹"
 		format.CurrencyCode = "INR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["kxv-deva"] = format
 	}
 	if format, ok := locales["kxv-latn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "INR"
+		format.Currency = "₹"
 		format.CurrencyCode = "INR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["kxv-latn"] = format
 	}
 	if format, ok := locales["kxv-orya"]; ok && format.CurrencyCode == "" {
-		format.Currency = "INR"
+		format.Currency = "₹"
 		format.CurrencyCode = "INR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["kxv-orya"] = format
 	}
 	if format, ok := locales["kxv-telu"]; ok && format.CurrencyCode == "" {
-		format.Currency = "INR"
+		format.Currency = "₹"
 		format.CurrencyCode = "INR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
@@ -3021,23 +3021,23 @@ func init() {
 		locales["ln"] = format
 	}
 	if format, ok := locales["ln-ao"]; ok && format.CurrencyCode == "" {
-		format.Currency = "CDF"
-		format.CurrencyCode = "CDF"
-		format.CurrencyBefore = true
+		format.Currency = "Kz"
+		format.CurrencyCode = "AOA"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ln-ao"] = format
 	}
 	if format, ok := locales["ln-cf"]; ok && format.CurrencyCode == "" {
-		format.Currency = "CDF"
-		format.CurrencyCode = "CDF"
-		format.CurrencyBefore = true
+		format.Currency = "FCFA"
+		format.CurrencyCode = "XAF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ln-cf"] = format
 	}
 	if format, ok := locales["ln-cg"]; ok && format.CurrencyCode == "" {
-		format.Currency = "CDF"
-		format.CurrencyCode = "CDF"
-		format.CurrencyBefore = true
+		format.Currency = "FCFA"
+		format.CurrencyCode = "XAF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ln-cg"] = format
 	}
@@ -3056,8 +3056,8 @@ func init() {
 		locales["lrc"] = format
 	}
 	if format, ok := locales["lrc-iq"]; ok && format.CurrencyCode == "" {
-		format.Currency = "IRR"
-		format.CurrencyCode = "IRR"
+		format.Currency = "د.ع.‏"
+		format.CurrencyCode = "IQD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["lrc-iq"] = format
@@ -3112,8 +3112,8 @@ func init() {
 		locales["mas"] = format
 	}
 	if format, ok := locales["mas-tz"]; ok && format.CurrencyCode == "" {
-		format.Currency = "KES"
-		format.CurrencyCode = "KES"
+		format.Currency = "TSh"
+		format.CurrencyCode = "TZS"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["mas-tz"] = format
@@ -3189,7 +3189,7 @@ func init() {
 		locales["mni"] = format
 	}
 	if format, ok := locales["mni-beng"]; ok && format.CurrencyCode == "" {
-		format.Currency = "INR"
+		format.Currency = "₹"
 		format.CurrencyCode = "INR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
@@ -3210,22 +3210,22 @@ func init() {
 		locales["ms"] = format
 	}
 	if format, ok := locales["ms-bn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "MYR"
-		format.CurrencyCode = "MYR"
+		format.Currency = "$"
+		format.CurrencyCode = "BND"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ms-bn"] = format
 	}
 	if format, ok := locales["ms-id"]; ok && format.CurrencyCode == "" {
-		format.Currency = "MYR"
-		format.CurrencyCode = "MYR"
+		format.Currency = "Rp"
+		format.CurrencyCode = "IDR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ms-id"] = format
 	}
 	if format, ok := locales["ms-sg"]; ok && format.CurrencyCode == "" {
-		format.Currency = "MYR"
-		format.CurrencyCode = "MYR"
+		format.Currency = "$"
+		format.CurrencyCode = "SGD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ms-sg"] = format
@@ -3273,9 +3273,9 @@ func init() {
 		locales["nb"] = format
 	}
 	if format, ok := locales["nb-sj"]; ok && format.CurrencyCode == "" {
-		format.Currency = "NOK"
+		format.Currency = "kr"
 		format.CurrencyCode = "NOK"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["nb-sj"] = format
 	}
@@ -3294,9 +3294,9 @@ func init() {
 		locales["nds"] = format
 	}
 	if format, ok := locales["nds-nl"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["nds-nl"] = format
 	}
@@ -3308,8 +3308,8 @@ func init() {
 		locales["ne"] = format
 	}
 	if format, ok := locales["ne-in"]; ok && format.CurrencyCode == "" {
-		format.Currency = "NPR"
-		format.CurrencyCode = "NPR"
+		format.Currency = "₹"
+		format.CurrencyCode = "INR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ne-in"] = format
@@ -3322,43 +3322,43 @@ func init() {
 		locales["nl"] = format
 	}
 	if format, ok := locales["nl-aw"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "Afl."
+		format.CurrencyCode = "AWG"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["nl-aw"] = format
 	}
 	if format, ok := locales["nl-be"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["nl-be"] = format
 	}
 	if format, ok := locales["nl-bq"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "$"
+		format.CurrencyCode = "USD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["nl-bq"] = format
 	}
 	if format, ok := locales["nl-cw"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "Cg."
+		format.CurrencyCode = "XCG"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["nl-cw"] = format
 	}
 	if format, ok := locales["nl-sr"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "$"
+		format.CurrencyCode = "SRD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["nl-sr"] = format
 	}
 	if format, ok := locales["nl-sx"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
-		format.CurrencyCode = "EUR"
+		format.Currency = "Cg."
+		format.CurrencyCode = "XCG"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["nl-sx"] = format
@@ -3434,9 +3434,9 @@ func init() {
 		locales["oc"] = format
 	}
 	if format, ok := locales["oc-es"]; ok && format.CurrencyCode == "" {
-		format.Currency = "EUR"
+		format.Currency = "€"
 		format.CurrencyCode = "EUR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["oc-es"] = format
 	}
@@ -3448,8 +3448,8 @@ func init() {
 		locales["om"] = format
 	}
 	if format, ok := locales["om-ke"]; ok && format.CurrencyCode == "" {
-		format.Currency = "ETB"
-		format.CurrencyCode = "ETB"
+		format.Currency = "Ksh"
+		format.CurrencyCode = "KES"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["om-ke"] = format
@@ -3469,8 +3469,8 @@ func init() {
 		locales["os"] = format
 	}
 	if format, ok := locales["os-ru"]; ok && format.CurrencyCode == "" {
-		format.Currency = "GEL"
-		format.CurrencyCode = "GEL"
+		format.Currency = "₽"
+		format.CurrencyCode = "RUB"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["os-ru"] = format
@@ -3483,14 +3483,14 @@ func init() {
 		locales["pa"] = format
 	}
 	if format, ok := locales["pa-arab"]; ok && format.CurrencyCode == "" {
-		format.Currency = "INR"
-		format.CurrencyCode = "INR"
+		format.Currency = "ر"
+		format.CurrencyCode = "PKR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["pa-arab"] = format
 	}
 	if format, ok := locales["pa-guru"]; ok && format.CurrencyCode == "" {
-		format.Currency = "INR"
+		format.Currency = "₹"
 		format.CurrencyCode = "INR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
@@ -3532,8 +3532,8 @@ func init() {
 		locales["ps"] = format
 	}
 	if format, ok := locales["ps-pk"]; ok && format.CurrencyCode == "" {
-		format.Currency = "AFN"
-		format.CurrencyCode = "AFN"
+		format.Currency = "Rs"
+		format.CurrencyCode = "PKR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ps-pk"] = format
@@ -3546,9 +3546,9 @@ func init() {
 		locales["pt"] = format
 	}
 	if format, ok := locales["pt-ao"]; ok && format.CurrencyCode == "" {
-		format.Currency = "BRL"
-		format.CurrencyCode = "BRL"
-		format.CurrencyBefore = true
+		format.Currency = "Kz"
+		format.CurrencyCode = "AOA"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["pt-ao"] = format
 	}
@@ -3560,72 +3560,72 @@ func init() {
 		locales["pt-br"] = format
 	}
 	if format, ok := locales["pt-ch"]; ok && format.CurrencyCode == "" {
-		format.Currency = "BRL"
-		format.CurrencyCode = "BRL"
-		format.CurrencyBefore = true
+		format.Currency = "CHF"
+		format.CurrencyCode = "CHF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["pt-ch"] = format
 	}
 	if format, ok := locales["pt-cv"]; ok && format.CurrencyCode == "" {
-		format.Currency = "BRL"
-		format.CurrencyCode = "BRL"
-		format.CurrencyBefore = true
+		format.Currency = "​"
+		format.CurrencyCode = "CVE"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["pt-cv"] = format
 	}
 	if format, ok := locales["pt-gq"]; ok && format.CurrencyCode == "" {
-		format.Currency = "BRL"
-		format.CurrencyCode = "BRL"
-		format.CurrencyBefore = true
+		format.Currency = "FCFA"
+		format.CurrencyCode = "XAF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["pt-gq"] = format
 	}
 	if format, ok := locales["pt-gw"]; ok && format.CurrencyCode == "" {
-		format.Currency = "BRL"
-		format.CurrencyCode = "BRL"
-		format.CurrencyBefore = true
+		format.Currency = "F CFA"
+		format.CurrencyCode = "XOF"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["pt-gw"] = format
 	}
 	if format, ok := locales["pt-lu"]; ok && format.CurrencyCode == "" {
-		format.Currency = "BRL"
-		format.CurrencyCode = "BRL"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["pt-lu"] = format
 	}
 	if format, ok := locales["pt-mo"]; ok && format.CurrencyCode == "" {
-		format.Currency = "BRL"
-		format.CurrencyCode = "BRL"
-		format.CurrencyBefore = true
+		format.Currency = "MOP$"
+		format.CurrencyCode = "MOP"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["pt-mo"] = format
 	}
 	if format, ok := locales["pt-mz"]; ok && format.CurrencyCode == "" {
-		format.Currency = "BRL"
-		format.CurrencyCode = "BRL"
-		format.CurrencyBefore = true
+		format.Currency = "MTn"
+		format.CurrencyCode = "MZN"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["pt-mz"] = format
 	}
 	if format, ok := locales["pt-pt"]; ok && format.CurrencyCode == "" {
-		format.Currency = "BRL"
-		format.CurrencyCode = "BRL"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["pt-pt"] = format
 	}
 	if format, ok := locales["pt-st"]; ok && format.CurrencyCode == "" {
-		format.Currency = "BRL"
-		format.CurrencyCode = "BRL"
-		format.CurrencyBefore = true
+		format.Currency = "Db"
+		format.CurrencyCode = "STN"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["pt-st"] = format
 	}
 	if format, ok := locales["pt-tl"]; ok && format.CurrencyCode == "" {
-		format.Currency = "BRL"
-		format.CurrencyCode = "BRL"
-		format.CurrencyBefore = true
+		format.Currency = "US$"
+		format.CurrencyCode = "USD"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["pt-tl"] = format
 	}
@@ -3637,15 +3637,15 @@ func init() {
 		locales["qu"] = format
 	}
 	if format, ok := locales["qu-bo"]; ok && format.CurrencyCode == "" {
-		format.Currency = "PEN"
-		format.CurrencyCode = "PEN"
+		format.Currency = "Bs"
+		format.CurrencyCode = "BOB"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["qu-bo"] = format
 	}
 	if format, ok := locales["qu-ec"]; ok && format.CurrencyCode == "" {
-		format.Currency = "PEN"
-		format.CurrencyCode = "PEN"
+		format.Currency = "$"
+		format.CurrencyCode = "USD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["qu-ec"] = format
@@ -3686,9 +3686,9 @@ func init() {
 		locales["ro"] = format
 	}
 	if format, ok := locales["ro-md"]; ok && format.CurrencyCode == "" {
-		format.Currency = "RON"
-		format.CurrencyCode = "RON"
-		format.CurrencyBefore = true
+		format.Currency = "L"
+		format.CurrencyCode = "MDL"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ro-md"] = format
 	}
@@ -3707,37 +3707,37 @@ func init() {
 		locales["ru"] = format
 	}
 	if format, ok := locales["ru-by"]; ok && format.CurrencyCode == "" {
-		format.Currency = "RUB"
-		format.CurrencyCode = "RUB"
-		format.CurrencyBefore = true
+		format.Currency = "Br"
+		format.CurrencyCode = "BYN"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ru-by"] = format
 	}
 	if format, ok := locales["ru-kg"]; ok && format.CurrencyCode == "" {
-		format.Currency = "RUB"
-		format.CurrencyCode = "RUB"
-		format.CurrencyBefore = true
+		format.Currency = "сом"
+		format.CurrencyCode = "KGS"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ru-kg"] = format
 	}
 	if format, ok := locales["ru-kz"]; ok && format.CurrencyCode == "" {
-		format.Currency = "RUB"
-		format.CurrencyCode = "RUB"
-		format.CurrencyBefore = true
+		format.Currency = "₸"
+		format.CurrencyCode = "KZT"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ru-kz"] = format
 	}
 	if format, ok := locales["ru-md"]; ok && format.CurrencyCode == "" {
-		format.Currency = "RUB"
-		format.CurrencyCode = "RUB"
-		format.CurrencyBefore = true
+		format.Currency = "L"
+		format.CurrencyCode = "MDL"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ru-md"] = format
 	}
 	if format, ok := locales["ru-ua"]; ok && format.CurrencyCode == "" {
-		format.Currency = "RUB"
-		format.CurrencyCode = "RUB"
-		format.CurrencyBefore = true
+		format.Currency = "₴"
+		format.CurrencyCode = "UAH"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["ru-ua"] = format
 	}
@@ -3784,7 +3784,7 @@ func init() {
 		locales["sat"] = format
 	}
 	if format, ok := locales["sat-olck"]; ok && format.CurrencyCode == "" {
-		format.Currency = "INR"
+		format.Currency = "₹"
 		format.CurrencyCode = "INR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
@@ -3819,15 +3819,15 @@ func init() {
 		locales["sd"] = format
 	}
 	if format, ok := locales["sd-arab"]; ok && format.CurrencyCode == "" {
-		format.Currency = "PKR"
+		format.Currency = "Rs"
 		format.CurrencyCode = "PKR"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["sd-arab"] = format
 	}
 	if format, ok := locales["sd-deva"]; ok && format.CurrencyCode == "" {
-		format.Currency = "PKR"
-		format.CurrencyCode = "PKR"
+		format.Currency = "₹"
+		format.CurrencyCode = "INR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["sd-deva"] = format
@@ -3840,16 +3840,16 @@ func init() {
 		locales["se"] = format
 	}
 	if format, ok := locales["se-fi"]; ok && format.CurrencyCode == "" {
-		format.Currency = "NOK"
-		format.CurrencyCode = "NOK"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["se-fi"] = format
 	}
 	if format, ok := locales["se-se"]; ok && format.CurrencyCode == "" {
-		format.Currency = "NOK"
-		format.CurrencyCode = "NOK"
-		format.CurrencyBefore = true
+		format.Currency = "kr"
+		format.CurrencyCode = "SEK"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["se-se"] = format
 	}
@@ -3884,14 +3884,14 @@ func init() {
 	if format, ok := locales["shi-latn"]; ok && format.CurrencyCode == "" {
 		format.Currency = "MAD"
 		format.CurrencyCode = "MAD"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["shi-latn"] = format
 	}
 	if format, ok := locales["shi-tfng"]; ok && format.CurrencyCode == "" {
 		format.Currency = "MAD"
 		format.CurrencyCode = "MAD"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["shi-tfng"] = format
 	}
@@ -3903,8 +3903,8 @@ func init() {
 		locales["shn"] = format
 	}
 	if format, ok := locales["shn-th"]; ok && format.CurrencyCode == "" {
-		format.Currency = "MMK"
-		format.CurrencyCode = "MMK"
+		format.Currency = "THB"
+		format.CurrencyCode = "THB"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["shn-th"] = format
@@ -3959,22 +3959,22 @@ func init() {
 		locales["so"] = format
 	}
 	if format, ok := locales["so-dj"]; ok && format.CurrencyCode == "" {
-		format.Currency = "SOS"
-		format.CurrencyCode = "SOS"
+		format.Currency = "Fdj"
+		format.CurrencyCode = "DJF"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["so-dj"] = format
 	}
 	if format, ok := locales["so-et"]; ok && format.CurrencyCode == "" {
-		format.Currency = "SOS"
-		format.CurrencyCode = "SOS"
+		format.Currency = "Br"
+		format.CurrencyCode = "ETB"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["so-et"] = format
 	}
 	if format, ok := locales["so-ke"]; ok && format.CurrencyCode == "" {
-		format.Currency = "SOS"
-		format.CurrencyCode = "SOS"
+		format.Currency = "Ksh"
+		format.CurrencyCode = "KES"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["so-ke"] = format
@@ -3987,16 +3987,16 @@ func init() {
 		locales["sq"] = format
 	}
 	if format, ok := locales["sq-mk"]; ok && format.CurrencyCode == "" {
-		format.Currency = "ALL"
-		format.CurrencyCode = "ALL"
-		format.CurrencyBefore = true
+		format.Currency = "den"
+		format.CurrencyCode = "MKD"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["sq-mk"] = format
 	}
 	if format, ok := locales["sq-xk"]; ok && format.CurrencyCode == "" {
-		format.Currency = "ALL"
-		format.CurrencyCode = "ALL"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["sq-xk"] = format
 	}
@@ -4010,56 +4010,56 @@ func init() {
 	if format, ok := locales["sr-cyrl"]; ok && format.CurrencyCode == "" {
 		format.Currency = "RSD"
 		format.CurrencyCode = "RSD"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["sr-cyrl"] = format
 	}
 	if format, ok := locales["sr-cyrl-ba"]; ok && format.CurrencyCode == "" {
-		format.Currency = "RSD"
-		format.CurrencyCode = "RSD"
-		format.CurrencyBefore = true
+		format.Currency = "КМ"
+		format.CurrencyCode = "BAM"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["sr-cyrl-ba"] = format
 	}
 	if format, ok := locales["sr-cyrl-me"]; ok && format.CurrencyCode == "" {
-		format.Currency = "RSD"
-		format.CurrencyCode = "RSD"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["sr-cyrl-me"] = format
 	}
 	if format, ok := locales["sr-cyrl-xk"]; ok && format.CurrencyCode == "" {
-		format.Currency = "RSD"
-		format.CurrencyCode = "RSD"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["sr-cyrl-xk"] = format
 	}
 	if format, ok := locales["sr-latn"]; ok && format.CurrencyCode == "" {
 		format.Currency = "RSD"
 		format.CurrencyCode = "RSD"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["sr-latn"] = format
 	}
 	if format, ok := locales["sr-latn-ba"]; ok && format.CurrencyCode == "" {
-		format.Currency = "RSD"
-		format.CurrencyCode = "RSD"
-		format.CurrencyBefore = true
+		format.Currency = "KM"
+		format.CurrencyCode = "BAM"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["sr-latn-ba"] = format
 	}
 	if format, ok := locales["sr-latn-me"]; ok && format.CurrencyCode == "" {
-		format.Currency = "RSD"
-		format.CurrencyCode = "RSD"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["sr-latn-me"] = format
 	}
 	if format, ok := locales["sr-latn-xk"]; ok && format.CurrencyCode == "" {
-		format.Currency = "RSD"
-		format.CurrencyCode = "RSD"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["sr-latn-xk"] = format
 	}
@@ -4071,8 +4071,8 @@ func init() {
 		locales["st"] = format
 	}
 	if format, ok := locales["st-ls"]; ok && format.CurrencyCode == "" {
-		format.Currency = "ZAR"
-		format.CurrencyCode = "ZAR"
+		format.Currency = "M"
+		format.CurrencyCode = "LSL"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["st-ls"] = format
@@ -4085,7 +4085,7 @@ func init() {
 		locales["su"] = format
 	}
 	if format, ok := locales["su-latn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "IDR"
+		format.Currency = "Rp"
 		format.CurrencyCode = "IDR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
@@ -4106,16 +4106,16 @@ func init() {
 		locales["sv"] = format
 	}
 	if format, ok := locales["sv-ax"]; ok && format.CurrencyCode == "" {
-		format.Currency = "SEK"
-		format.CurrencyCode = "SEK"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["sv-ax"] = format
 	}
 	if format, ok := locales["sv-fi"]; ok && format.CurrencyCode == "" {
-		format.Currency = "SEK"
-		format.CurrencyCode = "SEK"
-		format.CurrencyBefore = true
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["sv-fi"] = format
 	}
@@ -4127,22 +4127,22 @@ func init() {
 		locales["sw"] = format
 	}
 	if format, ok := locales["sw-cd"]; ok && format.CurrencyCode == "" {
-		format.Currency = "TZS"
-		format.CurrencyCode = "TZS"
+		format.Currency = "FC"
+		format.CurrencyCode = "CDF"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["sw-cd"] = format
 	}
 	if format, ok := locales["sw-ke"]; ok && format.CurrencyCode == "" {
-		format.Currency = "TZS"
-		format.CurrencyCode = "TZS"
+		format.Currency = "Ksh"
+		format.CurrencyCode = "KES"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["sw-ke"] = format
 	}
 	if format, ok := locales["sw-ug"]; ok && format.CurrencyCode == "" {
-		format.Currency = "TZS"
-		format.CurrencyCode = "TZS"
+		format.Currency = "USh"
+		format.CurrencyCode = "UGX"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["sw-ug"] = format
@@ -4155,8 +4155,8 @@ func init() {
 		locales["syr"] = format
 	}
 	if format, ok := locales["syr-sy"]; ok && format.CurrencyCode == "" {
-		format.Currency = "IQD"
-		format.CurrencyCode = "IQD"
+		format.Currency = "ل.س.‏"
+		format.CurrencyCode = "SYP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["syr-sy"] = format
@@ -4176,22 +4176,22 @@ func init() {
 		locales["ta"] = format
 	}
 	if format, ok := locales["ta-lk"]; ok && format.CurrencyCode == "" {
-		format.Currency = "INR"
-		format.CurrencyCode = "INR"
+		format.Currency = "Rs."
+		format.CurrencyCode = "LKR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ta-lk"] = format
 	}
 	if format, ok := locales["ta-my"]; ok && format.CurrencyCode == "" {
-		format.Currency = "INR"
-		format.CurrencyCode = "INR"
+		format.Currency = "RM"
+		format.CurrencyCode = "MYR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ta-my"] = format
 	}
 	if format, ok := locales["ta-sg"]; ok && format.CurrencyCode == "" {
-		format.Currency = "INR"
-		format.CurrencyCode = "INR"
+		format.Currency = "$"
+		format.CurrencyCode = "SGD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ta-sg"] = format
@@ -4211,8 +4211,8 @@ func init() {
 		locales["teo"] = format
 	}
 	if format, ok := locales["teo-ke"]; ok && format.CurrencyCode == "" {
-		format.Currency = "UGX"
-		format.CurrencyCode = "UGX"
+		format.Currency = "Ksh"
+		format.CurrencyCode = "KES"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["teo-ke"] = format
@@ -4239,8 +4239,8 @@ func init() {
 		locales["ti"] = format
 	}
 	if format, ok := locales["ti-er"]; ok && format.CurrencyCode == "" {
-		format.Currency = "ETB"
-		format.CurrencyCode = "ETB"
+		format.Currency = "Nfk"
+		format.CurrencyCode = "ERN"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ti-er"] = format
@@ -4260,8 +4260,8 @@ func init() {
 		locales["tn"] = format
 	}
 	if format, ok := locales["tn-bw"]; ok && format.CurrencyCode == "" {
-		format.Currency = "ZAR"
-		format.CurrencyCode = "ZAR"
+		format.Currency = "P"
+		format.CurrencyCode = "BWP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["tn-bw"] = format
@@ -4288,8 +4288,8 @@ func init() {
 		locales["tr"] = format
 	}
 	if format, ok := locales["tr-cy"]; ok && format.CurrencyCode == "" {
-		format.Currency = "TRY"
-		format.CurrencyCode = "TRY"
+		format.Currency = "€"
+		format.CurrencyCode = "EUR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["tr-cy"] = format
@@ -4358,8 +4358,8 @@ func init() {
 		locales["ur"] = format
 	}
 	if format, ok := locales["ur-in"]; ok && format.CurrencyCode == "" {
-		format.Currency = "PKR"
-		format.CurrencyCode = "PKR"
+		format.Currency = "₹"
+		format.CurrencyCode = "INR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["ur-in"] = format
@@ -4372,23 +4372,23 @@ func init() {
 		locales["uz"] = format
 	}
 	if format, ok := locales["uz-arab"]; ok && format.CurrencyCode == "" {
-		format.Currency = "UZS"
-		format.CurrencyCode = "UZS"
+		format.Currency = "؋"
+		format.CurrencyCode = "AFN"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["uz-arab"] = format
 	}
 	if format, ok := locales["uz-cyrl"]; ok && format.CurrencyCode == "" {
-		format.Currency = "UZS"
+		format.Currency = "сўм"
 		format.CurrencyCode = "UZS"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["uz-cyrl"] = format
 	}
 	if format, ok := locales["uz-latn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "UZS"
+		format.Currency = "soʻm"
 		format.CurrencyCode = "UZS"
-		format.CurrencyBefore = true
+		format.CurrencyBefore = false
 		format.CurrencyDecimals = 2
 		locales["uz-latn"] = format
 	}
@@ -4400,14 +4400,14 @@ func init() {
 		locales["vai"] = format
 	}
 	if format, ok := locales["vai-latn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "LRD"
+		format.Currency = "$"
 		format.CurrencyCode = "LRD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["vai-latn"] = format
 	}
 	if format, ok := locales["vai-vaii"]; ok && format.CurrencyCode == "" {
-		format.Currency = "LRD"
+		format.Currency = "$"
 		format.CurrencyCode = "LRD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
@@ -4498,8 +4498,8 @@ func init() {
 		locales["yo"] = format
 	}
 	if format, ok := locales["yo-bj"]; ok && format.CurrencyCode == "" {
-		format.Currency = "NGN"
-		format.CurrencyCode = "NGN"
+		format.Currency = "F CFA"
+		format.CurrencyCode = "XOF"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["yo-bj"] = format
@@ -4512,15 +4512,15 @@ func init() {
 		locales["yrl"] = format
 	}
 	if format, ok := locales["yrl-co"]; ok && format.CurrencyCode == "" {
-		format.Currency = "BRL"
-		format.CurrencyCode = "BRL"
+		format.Currency = "$"
+		format.CurrencyCode = "COP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["yrl-co"] = format
 	}
 	if format, ok := locales["yrl-ve"]; ok && format.CurrencyCode == "" {
-		format.Currency = "BRL"
-		format.CurrencyCode = "BRL"
+		format.Currency = "Bs.S"
+		format.CurrencyCode = "VES"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["yrl-ve"] = format
@@ -4533,29 +4533,29 @@ func init() {
 		locales["yue"] = format
 	}
 	if format, ok := locales["yue-hans"]; ok && format.CurrencyCode == "" {
-		format.Currency = "HKD"
-		format.CurrencyCode = "HKD"
+		format.Currency = "CNH"
+		format.CurrencyCode = "CNH"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["yue-hans"] = format
 	}
 	if format, ok := locales["yue-hant"]; ok && format.CurrencyCode == "" {
-		format.Currency = "HKD"
+		format.Currency = "HK$"
 		format.CurrencyCode = "HKD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["yue-hant"] = format
 	}
 	if format, ok := locales["yue-hant-cn"]; ok && format.CurrencyCode == "" {
-		format.Currency = "HKD"
-		format.CurrencyCode = "HKD"
+		format.Currency = "CNH"
+		format.CurrencyCode = "CNH"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["yue-hant-cn"] = format
 	}
 	if format, ok := locales["yue-hant-mo"]; ok && format.CurrencyCode == "" {
-		format.Currency = "HKD"
-		format.CurrencyCode = "HKD"
+		format.Currency = "MOP"
+		format.CurrencyCode = "MOP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["yue-hant-mo"] = format
@@ -4589,57 +4589,57 @@ func init() {
 		locales["zh-hans"] = format
 	}
 	if format, ok := locales["zh-hans-hk"]; ok && format.CurrencyCode == "" {
-		format.Currency = "CNH"
-		format.CurrencyCode = "CNH"
+		format.Currency = "HK$"
+		format.CurrencyCode = "HKD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["zh-hans-hk"] = format
 	}
 	if format, ok := locales["zh-hans-mo"]; ok && format.CurrencyCode == "" {
-		format.Currency = "CNH"
-		format.CurrencyCode = "CNH"
+		format.Currency = "MOP$"
+		format.CurrencyCode = "MOP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["zh-hans-mo"] = format
 	}
 	if format, ok := locales["zh-hans-my"]; ok && format.CurrencyCode == "" {
-		format.Currency = "CNH"
-		format.CurrencyCode = "CNH"
+		format.Currency = "MYR"
+		format.CurrencyCode = "MYR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["zh-hans-my"] = format
 	}
 	if format, ok := locales["zh-hans-sg"]; ok && format.CurrencyCode == "" {
-		format.Currency = "CNH"
-		format.CurrencyCode = "CNH"
+		format.Currency = "$"
+		format.CurrencyCode = "SGD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["zh-hans-sg"] = format
 	}
 	if format, ok := locales["zh-hant"]; ok && format.CurrencyCode == "" {
-		format.Currency = "CNH"
-		format.CurrencyCode = "CNH"
+		format.Currency = "$"
+		format.CurrencyCode = "TWD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["zh-hant"] = format
 	}
 	if format, ok := locales["zh-hant-hk"]; ok && format.CurrencyCode == "" {
-		format.Currency = "CNH"
-		format.CurrencyCode = "CNH"
+		format.Currency = "HK$"
+		format.CurrencyCode = "HKD"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["zh-hant-hk"] = format
 	}
 	if format, ok := locales["zh-hant-mo"]; ok && format.CurrencyCode == "" {
-		format.Currency = "CNH"
-		format.CurrencyCode = "CNH"
+		format.Currency = "MOP$"
+		format.CurrencyCode = "MOP"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["zh-hant-mo"] = format
 	}
 	if format, ok := locales["zh-hant-my"]; ok && format.CurrencyCode == "" {
-		format.Currency = "CNH"
-		format.CurrencyCode = "CNH"
+		format.Currency = "MYR"
+		format.CurrencyCode = "MYR"
 		format.CurrencyBefore = true
 		format.CurrencyDecimals = 2
 		locales["zh-hant-my"] = format

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.16 - 2026-12-14
+
+- i18n: `PluralCategoryDecimal`, `PluralCategoryFloat` and
+  `PluralCategoriesFloat` with CLDR n/i/v/w/f/t/e/c operands; the decimal
+  fixture covers 4,631 `@decimal` samples across 225 locales.
+- Formats: `PercentFormat`, `ScientificFormat`, `CompactFormat` and
+  `Ordinal`, CLDR percent placement/precision, compact scale patterns and
+  native numbering-system digits for all 664 locale identifiers.
+
 ## 1.1.15 - 2026-12-14
 
 - Admin theming: `AdminSite.Theme` palette, `Logo`, `Favicon`, `Language` and
