@@ -49,6 +49,14 @@ startup; the `check` command also reports configuration problems.
 - `ListFilter` renders typed filters for booleans, choices and relations.
 - `SearchFields` supports `=` exact, `^` prefix, `@` full-text-style contains
   and `field__lookup` paths.
+- Sidebar filters (`ListFilter`) render accessible selects that auto-apply on
+  change (with the **Apply** button as the no-JavaScript fallback). An active
+  search/filter set adds **Clear filters**, preserving ordering.
+- Autocomplete fields (`AutocompleteFields`) render a combobox with
+  debounced search, keyboard navigation (arrows, Enter, Escape, Tab),
+  `aria-expanded`/`aria-activedescendant`, a live status region and
+  remove buttons with accessible labels. The standard hidden inputs keep
+  form submission and validation unchanged.
 - `Ordering` sets the default order; column headers sort within the current
   query.
 - `ListPerPage`, `ListMaxShowAll` and `ShowFullResultCount` control
@@ -66,6 +74,9 @@ startup; the `check` command also reports configuration problems.
   dependencies.
 - `RawIdFields`, `AutocompleteFields`, `FilterHorizontal`, `FilterVertical` and
   `RadioFields` choose relationship widgets.
+- `GET /admin/autocomplete/` returns JSON (`results` + `pagination.more`) and
+  enforces `view` permission on the related model, a registered target admin
+  and the `AutocompleteFields` allow-list.
 - `SaveAs`, `SaveOnTop`, `SplitDateTimeFields` and `SensitiveFields` customise
   saving, layout and masking.
 

@@ -123,8 +123,12 @@ func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body st
 		html.EscapeString(site.Prefix()), html.EscapeString(site.Text(r.Context(), "History")),
 		html.EscapeString(user.Username), html.EscapeString(site.Prefix()),
 		csrfField(r), html.EscapeString(site.Text(r.Context(), "Log out")),
-		html.EscapeString(title), renderMessages(r), body, layoutJS+site.JS)
+		html.EscapeString(title), renderMessages(r), body, layoutJS+filterJS+site.JS)
 }
+
+// filterJS auto-applies changelist filter selects while keeping the Apply
+// button as the no-JavaScript fallback.
+const filterJS = `<script>(function(){var form=document.getElementById('changelist-filters');if(!form)return;var timer=null;form.querySelectorAll('.filter-select').forEach(function(select){select.addEventListener('change',function(){form.setAttribute('aria-busy','true');clearTimeout(timer);timer=setTimeout(function(){form.submit();},150);});});})();</script>`
 
 // layoutJS is the dependency-free admin enhancement layer: select-all and
 // the indeterminate counter for changelist actions.
@@ -434,12 +438,30 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 		builder.WriteString(`</ul>`)
 	}
 	builder.WriteString(renderDateHierarchy(r, hierarchy))
-	builder.WriteString(`<form method="get" class="actions">`)
+	builder.WriteString(`<form method="get" id="changelist-filters" class="actions" data-auto-submit="1">`)
 	fmt.Fprintf(&builder, `<input type="text" name="q" value="%s" placeholder="Search" aria-label="Search">`, html.EscapeString(query.Get("q")))
 	for _, name := range listFilters {
 		builder.WriteString(admin.renderFilter(ctx, name, query.Get(name)))
 	}
-	builder.WriteString(`<button class="button" type="submit">Apply</button></form>`)
+	builder.WriteString(`<button class="button" type="submit">Apply</button>`)
+	activeFilter := strings.TrimSpace(query.Get("q")) != ""
+	for _, name := range listFilters {
+		if query.Get(name) != "" {
+			activeFilter = true
+			break
+		}
+	}
+	if activeFilter {
+		clearQuery := copyValues(query)
+		clearQuery.Del("q")
+		for _, name := range listFilters {
+			clearQuery.Del(name)
+		}
+		builder.WriteString(`<a class="button secondary" href="?`)
+		builder.WriteString(html.EscapeString(clearQuery.Encode()))
+		builder.WriteString(`" aria-label="Clear filters">Clear filters</a>`)
+	}
+	builder.WriteString(`</form>`)
 
 	if counted {
 		fmt.Fprintf(&builder, `<p class="muted">%d object(s)</p>`, total)

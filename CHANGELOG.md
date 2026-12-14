@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.5.0 - 2026-12-14
+
+- Admin UX: autocomplete is now an accessible combobox/listbox with debounced
+  fetch, keyboard navigation, live status, `aria-*` state and labelled remove
+  buttons. Hidden inputs and server-side validation are unchanged.
+- Changelist filters auto-apply on change with the Apply button as fallback,
+  expose `filter-select` metadata, and add a Clear filters link when a search
+  or filter is active.
+- Layout CSS for the suggestions, selected state and filter controls; admin
+  goldens regenerated.
+- Docs/admin guide, README, roadmap, release checklist and examples updated to
+  3.5.0.
+
 ## 3.4.0 - 2026-12-14
 
 - MySQL/MariaDB: TLS transport (`disable`, `prefer`, `require`/`skip-verify`,

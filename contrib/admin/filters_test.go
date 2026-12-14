@@ -39,11 +39,11 @@ func TestFilterChoices(t *testing.T) {
 	if len(choices) != 3 || choices[1].Value != "draft" || choices[2].Label != "Published" {
 		t.Fatalf("choice filters = %+v", choices)
 	}
-	if text := admin.renderFilter(context.Background(), "Active", "true"); !strings.Contains(text, `<select name="Active" aria-label="Active">`) ||
+	if text := admin.renderFilter(context.Background(), "Active", "true"); !strings.Contains(text, `<select class="filter-select" data-auto-submit="1" name="Active" aria-label="Active">`) ||
 		!strings.Contains(text, `value="true" selected`) {
 		t.Fatalf("boolean filter = %s", text)
 	}
-	if text := admin.renderFilter(context.Background(), "Name", ""); !strings.Contains(text, `<input type="text" name="Name" aria-label="Name"`) {
+	if text := admin.renderFilter(context.Background(), "Name", ""); !strings.Contains(text, `<input type="text" class="filter-text" name="Name" aria-label="Name"`) {
 		t.Fatalf("text filter = %s", text)
 	}
 }

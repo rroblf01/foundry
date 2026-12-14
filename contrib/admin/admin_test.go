@@ -402,3 +402,24 @@ func TestChangelistJSEnhancements(t *testing.T) {
 		}
 	}
 }
+
+func TestChangelistFilterInteractions(t *testing.T) {
+	handler, cookie, ctx := newAdmin(t)
+	createItem(t, ctx, "Alpha", true)
+	body := do(handler, http.MethodGet, "/admin/admin/adminitem/?Active=true&q=Alpha", cookie, nil).Body.String()
+	for _, want := range []string{
+		`id="changelist-filters"`,
+		`data-auto-submit="1"`,
+		`class="filter-select"`,
+		`Clear filters`,
+		`getElementById('changelist-filters')`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("filtered changelist missing %q", want)
+		}
+	}
+	plain := do(handler, http.MethodGet, "/admin/admin/adminitem/", cookie, nil).Body.String()
+	if strings.Contains(plain, `Clear filters`) {
+		t.Error("unfiltered changelist rendered a clear link")
+	}
+}

@@ -136,6 +136,10 @@ func TestAutocompleteWidgetAndSaving(t *testing.T) {
 		`data-multiple="1"`,
 		`field=Author`,
 		`field=Tags`,
+		`role="combobox"`,
+		`aria-autocomplete="list"`,
+		`role="listbox"`,
+		`role="status"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("add widget missing %q", want)
@@ -169,6 +173,9 @@ func TestAutocompleteWidgetAndSaving(t *testing.T) {
 	body = change.Body.String()
 	if !strings.Contains(body, `<span>Alice</span><input type="hidden" name="Author" value="`+strconv.FormatInt(alice.ID, 10)+`">`) {
 		t.Error("selected FK label or hidden id missing")
+	}
+	if !strings.Contains(body, `aria-label="Remove Alice"`) {
+		t.Error("autocomplete remove button is missing its accessible label")
 	}
 	if !strings.Contains(body, `<span>golang</span><input type="hidden" name="Tags" value="`+strconv.FormatInt(tag.ID, 10)+`">`) {
 		t.Error("selected M2M label or hidden id missing")

@@ -251,6 +251,17 @@ repository root on the release commit.
 - [x] CI runs a dedicated `mysql8` job; Docs/testing/production updated.
 - [x] Tag `v3.4.0` after the full gate passes on CI.
 
+## v3.5.0 admin UX
+
+- [x] Autocomplete renders combobox/listbox roles, keyboard navigation,
+      debounced fetch, status region and labelled remove buttons.
+- [x] Autocomplete endpoint still enforces view permission, target admin and
+      the field allow-list; tests pass.
+- [x] Changelist filters auto-submit with an Apply fallback and render Clear
+      filters when active.
+- [x] Admin goldens regenerated and all admin tests pass.
+- [x] Tag `v3.5.0` after the full gate passes on CI.
+
 ## Explicit exclusions
 
 - ASGI is not implemented: Go's goroutines and `net/http` replace it.

@@ -67,12 +67,12 @@ func (admin *ModelAdmin) filterChoices(ctx context.Context, name string) []filte
 func (admin *ModelAdmin) renderFilter(ctx context.Context, name, current string) string {
 	choices := admin.filterChoices(ctx, name)
 	if len(choices) == 0 {
-		return `<input type="text" name="` + html.EscapeString(name) + `" aria-label="` +
+		return `<input type="text" class="filter-text" name="` + html.EscapeString(name) + `" aria-label="` +
 			html.EscapeString(name) + `" value="` +
 			html.EscapeString(current) + `" placeholder="` + html.EscapeString(name) + `">`
 	}
 	var builder strings.Builder
-	builder.WriteString(`<select name="`)
+	builder.WriteString(`<select class="filter-select" data-auto-submit="1" name="`)
 	builder.WriteString(html.EscapeString(name))
 	builder.WriteString(`" aria-label="`)
 	builder.WriteString(html.EscapeString(name))
