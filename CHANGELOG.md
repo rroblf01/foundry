@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.5 - 2026-12-14
+
+- PostgreSQL `pg_trgm`: `%`, `%>` and `%>>` lookups, `<->` distance and
+  `similarity`/`word_similarity`/`strict_word_similarity` expressions via
+  `orm.TrigramSimilar`, `TrigramWordSimilar`, `TrigramStrictWordSimilar`,
+  `TrigramDistance`, `Similarity`, `WordSimilarity`, `StrictWordSimilarity`
+  and `QuerySet.OrderByExpr`.
+- Migration indexes accept `Using` (`gin`, `gist`, ...) and per-column
+  `OpClasses`; the PostgreSQL compiler emits `USING gin (col gin_trgm_ops)`.
+- CI enables `pg_trgm`; driver, ORM and migration tests cover operators,
+  ordering and GIN indexes.
+
 ## 1.1.4 - 2026-12-14
 
 - SQLite raw SQL: support `HAVING`, scalar and `IN`/`NOT IN` subqueries,

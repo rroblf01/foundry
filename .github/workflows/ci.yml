@@ -76,6 +76,10 @@ jobs:
           go-version: "1.27.x"
           check-latest: true
           cache: false
+      - name: Enable pg_trgm
+        env:
+          PGPASSWORD: foundry
+        run: psql -h 127.0.0.1 -U foundry -d foundry -c 'CREATE EXTENSION IF NOT EXISTS pg_trgm'
       - name: PostgreSQL integration suite
         env:
           TEST_DATABASE_URL: postgres://foundry:foundry@127.0.0.1:5432/foundry?sslmode=disable

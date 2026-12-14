@@ -28,8 +28,9 @@ go test ./orm ./migrations ./forms ./contrib/admin ./fixtures ./sessions ./cache
 ```
 
 Tests that need the server skip themselves when `TEST_DATABASE_URL` is unset.
-PostgreSQL extension tests (`hstore`, `citext`, `ltree`) skip when an extension
-is unavailable.
+PostgreSQL extension tests (`hstore`, `citext`, `ltree`, `pg_trgm`) skip when an
+extension is unavailable. CI runs `CREATE EXTENSION IF NOT EXISTS pg_trgm`
+before the integration suite; locally you can do the same with `psql`.
 
 ### PostGIS union oracle
 

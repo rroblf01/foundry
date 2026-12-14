@@ -126,3 +126,60 @@ func TestIndexOperationsPostgres(t *testing.T) {
 	t.Cleanup(func() { pool.Close() })
 	runIndexOpsScenario(t, pool, "indexops_pg", "index_ops_items_pg")
 }
+
+func TestTrigramIndexPostgres(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("set TEST_DATABASE_URL to run PostgreSQL migration tests")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	pool, err := postgres.OpenDSN(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { pool.Close() })
+	if _, err := pool.Exec(ctx, `CREATE EXTENSION IF NOT EXISTS pg_trgm`); err != nil {
+		t.Skipf("pg_trgm is unavailable: %v", err)
+	}
+	const table = "trgm_docs"
+	_, _ = pool.Exec(ctx, `DROP TABLE IF EXISTS `+table)
+	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `DROP TABLE IF EXISTS `+table) })
+	if err := ensureRecorder(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `DELETE FROM foundry_migrations WHERE app = $1`, "trgm_index_app"); err != nil {
+		t.Fatal(err)
+	}
+	migration := &Migration{
+		App:  "trgm_index_app",
+		Name: "0001_initial",
+		Operations: []Operation{
+			CreateModel{Name: "TrigramDoc", Table: table, Fields: []FieldDef{
+				{Name: "ID", Column: "id", Type: "AutoField", SQLType: "BIGSERIAL", PrimaryKey: true, Auto: true},
+				{Name: "Title", Column: "title", Type: "CharField", SQLType: "TEXT"},
+			}},
+			CreateIndex{
+				Table: table, Name: table + "_title_trgm", Fields: []string{"title"},
+				Using: "gin", OpClasses: []string{"gin_trgm_ops"},
+			},
+		},
+	}
+	if _, err := Apply(ctx, pool, []*Migration{migration}); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+	if !indexExists(t, pool, table, table+"_title_trgm") {
+		t.Fatal("trigram GIN index was not created")
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO `+table+` (title) VALUES ('Django trigrams'), ('PostgreSQL')`); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := pool.Query(ctx, `SELECT title FROM `+table+` WHERE title % $1`, "django")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	if !rows.Next() {
+		t.Fatal("trigram operator returned no rows")
+	}
+}

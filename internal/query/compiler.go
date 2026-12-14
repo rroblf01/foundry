@@ -446,10 +446,50 @@ func (c *compiler) createIndexStmt(b *strings.Builder, s *CreateIndex) error {
 	b.WriteString(c.quote(s.Name))
 	b.WriteString(" ON ")
 	b.WriteString(c.quote(s.Table))
+	if s.Using != "" {
+		if !validIndexMethod(s.Using) {
+			return fmt.Errorf("query: invalid index method %q", s.Using)
+		}
+		b.WriteString(" USING ")
+		b.WriteString(s.Using)
+	}
 	b.WriteString(" (")
-	c.identList(b, s.Columns)
+	for i, column := range s.Columns {
+		if i > 0 {
+			b.WriteString(", ")
+		}
+		b.WriteString(c.quote(column))
+		if i < len(s.OpClasses) && s.OpClasses[i] != "" {
+			if !validIndexIdentifier(s.OpClasses[i]) {
+				return fmt.Errorf("query: invalid operator class %q", s.OpClasses[i])
+			}
+			b.WriteString(" ")
+			b.WriteString(s.OpClasses[i])
+		}
+	}
 	b.WriteString(")")
 	return nil
+}
+
+func validIndexMethod(method string) bool {
+	switch strings.ToLower(method) {
+	case "btree", "hash", "gist", "gin", "spgist", "brin":
+		return true
+	}
+	return false
+}
+
+func validIndexIdentifier(value string) bool {
+	if value == "" {
+		return false
+	}
+	for _, r := range value {
+		if r == '_' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' {
+			continue
+		}
+		return false
+	}
+	return true
 }
 
 func (c *compiler) identList(b *strings.Builder, names []string) {

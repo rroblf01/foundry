@@ -367,6 +367,9 @@ the integer-reachable `many` category for `fr`/`pt`/`es`/`it`/`ca`.
 - External-schema rewrites preserve column/table CHECK and UNIQUE constraints,
   defaults, foreign keys, references, COLLATE clauses, generated columns and
   WITHOUT ROWID clauses.
+- PostgreSQL supports pg_trgm `%`/`%>`/`%>>` operators, `<->` distance,
+  `similarity`/`word_similarity`/`strict_word_similarity` expressions and
+  GIN/GiST index options in migrations.
 - ORM supports `FILTER (WHERE ...)` on window aggregates and the ordered-set
   `MODE` aggregate, with SQLite/PostgreSQL tests.
 - Phase 5 portable scope is complete: advanced SQL/window/date expressions,

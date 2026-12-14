@@ -302,3 +302,22 @@ func TestSelectCTEAndDerivedTable(t *testing.T) {
 		t.Fatalf("derived sql =\n%s\nwant\n%s", sql, want)
 	}
 }
+
+func TestCreateTrigramIndex(t *testing.T) {
+	statement := &CreateIndex{
+		Name:      "docs_title_trgm",
+		Table:     "docs",
+		Columns:   []string{"title"},
+		Using:     "gin",
+		OpClasses: []string{"gin_trgm_ops"},
+	}
+	sql, _ := compileWith(t, statement)
+	want := `CREATE INDEX "docs_title_trgm" ON "docs" USING gin ("title" gin_trgm_ops)`
+	if sql != want {
+		t.Fatalf("sql = %q, want %q", sql, want)
+	}
+	bad := &CreateIndex{Name: "x", Table: "docs", Columns: []string{"title"}, Using: "evil; DROP"}
+	if _, _, err := Compile(questionDialect{}, bad); err == nil {
+		t.Fatal("invalid index method was accepted")
+	}
+}

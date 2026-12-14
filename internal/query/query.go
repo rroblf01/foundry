@@ -155,6 +155,10 @@ type CreateIndex struct {
 	Columns     []string
 	Unique      bool
 	IfNotExists bool
+	// Using selects the index method (for example "gin" or "gist").
+	Using string
+	// OpClasses optionally names the operator class for each column.
+	OpClasses []string
 }
 
 // DropIndex drops an index.

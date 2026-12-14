@@ -52,9 +52,11 @@ type ModelState struct {
 
 // IndexDef is an index in the migration IR. Fields are column names.
 type IndexDef struct {
-	Name   string
-	Fields []string
-	Unique bool
+	Name      string
+	Fields    []string
+	Unique    bool
+	Using     string
+	OpClasses []string
 }
 
 // State is the schema reconstructed from a set of migrations.
@@ -133,10 +135,12 @@ func (op DeleteModel) apply(state *State) error {
 
 // CreateIndex adds an index to an existing table.
 type CreateIndex struct {
-	Table  string
-	Name   string
-	Fields []string
-	Unique bool
+	Table     string
+	Name      string
+	Fields    []string
+	Unique    bool
+	Using     string
+	OpClasses []string
 }
 
 func (op CreateIndex) Describe() string { return "CreateIndex " + op.Name }
@@ -152,9 +156,11 @@ func (op CreateIndex) apply(state *State) error {
 		}
 	}
 	model.Indexes = append(model.Indexes, IndexDef{
-		Name:   op.Name,
-		Fields: append([]string(nil), op.Fields...),
-		Unique: op.Unique,
+		Name:      op.Name,
+		Fields:    append([]string(nil), op.Fields...),
+		Unique:    op.Unique,
+		Using:     op.Using,
+		OpClasses: append([]string(nil), op.OpClasses...),
 	})
 	return nil
 }
@@ -307,7 +313,11 @@ func (op AddIndex) apply(state *State) error {
 		}
 	}
 	model.Indexes = append(filtered, IndexDef{
-		Name: op.Index.Name, Fields: append([]string(nil), op.Index.Fields...), Unique: op.Index.Unique,
+		Name:      op.Index.Name,
+		Fields:    append([]string(nil), op.Index.Fields...),
+		Unique:    op.Index.Unique,
+		Using:     op.Index.Using,
+		OpClasses: append([]string(nil), op.Index.OpClasses...),
 	})
 	return nil
 }

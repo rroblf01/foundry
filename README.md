@@ -20,7 +20,7 @@ Foundry is under active development. The public API is not frozen yet.
 
 - [x] Bootstrap: module, license, CI, zero-dependency guard
 - [x] Core: settings, app registry, management commands
-- [x] PostgreSQL driver (wire protocol, SCRAM, pool with `Stats()` observability, transactions, text/binary COPY, LISTEN/NOTIFY, query cancellation, prepared-statement cache, arrays/UUID/network/JSON/hstore/citext/ltree/pgvector/PostGIS types plus text fallback for unknown types)
+- [x] PostgreSQL driver (wire protocol, SCRAM, pool with `Stats()` observability, transactions, text/binary COPY, LISTEN/NOTIFY, query cancellation, pg_trgm operators and GIN/GiST index options, prepared-statement cache, arrays/UUID/network/JSON/hstore/citext/ltree/pgvector/PostGIS types plus text fallback for unknown types)
 - [x] Query IR and SQL compiler
 - [x] ORM: models, fields, querysets, lookups, `InBulkBy` generic keys
 - [x] Transactions with savepoints, aggregates, bulk create and raw SQL

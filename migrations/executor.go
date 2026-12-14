@@ -1048,16 +1048,21 @@ type sqliteIndexer interface {
 
 func applyCreateIndex(ctx context.Context, tx db.Tx, isSQLite bool, table string, index IndexDef) error {
 	if isSQLite {
+		if index.Using != "" || len(index.OpClasses) > 0 {
+			return fmt.Errorf("migrations: SQLite does not support index method %q or operator classes", index.Using)
+		}
 		if indexer, ok := tx.(sqliteIndexer); ok {
 			return indexer.CreateIndex(ctx, table, index.Name, index.Fields, index.Unique)
 		}
 		return fmt.Errorf("migrations: SQLite index support is unavailable")
 	}
 	return execStatement(ctx, tx, &query.CreateIndex{
-		Name:    index.Name,
-		Table:   table,
-		Columns: index.Fields,
-		Unique:  index.Unique,
+		Name:      index.Name,
+		Table:     table,
+		Columns:   index.Fields,
+		Unique:    index.Unique,
+		Using:     index.Using,
+		OpClasses: index.OpClasses,
 	})
 }
 

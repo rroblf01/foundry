@@ -128,6 +128,27 @@ func (qs *QuerySet[T]) OrderBy(names ...string) *QuerySet[T] {
 	return next
 }
 
+// OrderByExpr appends a scalar expression to the ordering. It is useful for
+// PostgreSQL-specific expressions such as pg_trgm distance.
+func (qs *QuerySet[T]) OrderByExpr(expr Expr, desc bool) *QuerySet[T] {
+	next := qs.Clone()
+	if next.err != nil {
+		return next
+	}
+	if expr == nil {
+		next.err = errs.ImproperlyConfigured("foundry: OrderByExpr needs an expression")
+		return next
+	}
+	built, err := expr.buildExpr(next.meta)
+	if err != nil {
+		next.err = err
+		return next
+	}
+	next.ordering = append(next.ordering, query.Order{Expr: built, Desc: desc})
+	next.orderingSet = true
+	return next
+}
+
 // Limit caps the number of rows.
 func (qs *QuerySet[T]) Limit(n int64) *QuerySet[T] {
 	next := qs.Clone()

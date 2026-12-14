@@ -217,6 +217,20 @@ func (m *ModelMeta) buildCondition(lookup string, value any) (query.Expr, error)
 			Escape:      `\`,
 		}, nil
 
+	case "trigram_similar", "trigram", "trigram_word_similar", "trigram_strict_word_similar":
+		text, ok := value.(string)
+		if !ok {
+			return nil, errs.ImproperlyConfigured("foundry: %s expects a string, got %T", operator, value)
+		}
+		operatorSQL := "%"
+		switch operator {
+		case "trigram_word_similar":
+			operatorSQL = "%>"
+		case "trigram_strict_word_similar":
+			operatorSQL = "%>>"
+		}
+		return query.Cmp{Op: operatorSQL, Left: column, Right: query.Value{V: text}}, nil
+
 	case "in":
 		values, err := sliceValues(value)
 		if err != nil {
@@ -337,7 +351,8 @@ func isLookupOperator(operator string) bool {
 	switch operator {
 	case "", "exact", "iexact", "contains", "icontains", "startswith", "istartswith",
 		"endswith", "iendswith", "in", "gt", "gte", "lt", "lte", "range", "isnull",
-		"regex", "iregex", "year", "month", "day", "hour", "minute", "second",
+		"regex", "iregex", "trigram_similar", "trigram", "trigram_word_similar",
+		"trigram_strict_word_similar", "year", "month", "day", "hour", "minute", "second",
 		"week", "quarter", "iso_year", "iso_week", "day_of_year", "week_day",
 		"date", "time":
 		return true
