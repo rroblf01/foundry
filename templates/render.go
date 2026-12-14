@@ -1,11 +1,16 @@
 package templates
 
 import (
+	"bytes"
 	"fmt"
 	"io"
+	"math"
 	"reflect"
 	"regexp"
 	"strings"
+	"time"
+
+	"github.com/rroblf01/foundry/v3/formats"
 )
 
 var spacelessPattern = regexp.MustCompile(`>\s+<`)
@@ -188,6 +193,131 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 		}
 		return writeValue(w, output, state.autoescape)
 
+	case nowNode:
+		pattern := typed.pattern
+		if pattern == "" {
+			pattern = "N j, Y"
+		}
+		_, err := io.WriteString(w, formats.DateFormat(time.Now(), pattern, formats.DefaultLocale()))
+		return err
+
+	case firstOfNode:
+		for _, candidate := range typed.values {
+			value, err := eval(candidate, state, ctx)
+			if err != nil {
+				return fmt.Errorf("line %d: %w", typed.line, err)
+			}
+			if truthy(value) {
+				return writeValue(w, value, state.autoescape)
+			}
+		}
+		return nil
+
+	case *cycleNode:
+		values := make([]any, len(typed.values))
+		for i, candidate := range typed.values {
+			value, err := eval(candidate, state, ctx)
+			if err != nil {
+				return fmt.Errorf("line %d: %w", typed.line, err)
+			}
+			values[i] = value
+		}
+		index := state.cycles[typed] % len(values)
+		state.cycles[typed] = index + 1
+		value := values[index]
+		if typed.name != "" {
+			ctx.set(typed.name, value)
+		}
+		if typed.silent || typed.name != "" {
+			return nil
+		}
+		return writeValue(w, value, state.autoescape)
+
+	case widthRatioNode:
+		value, err := eval(typed.value, state, ctx)
+		if err != nil {
+			return fmt.Errorf("line %d: %w", typed.line, err)
+		}
+		maximum, err := eval(typed.max, state, ctx)
+		if err != nil {
+			return fmt.Errorf("line %d: %w", typed.line, err)
+		}
+		width, err := eval(typed.width, state, ctx)
+		if err != nil {
+			return fmt.Errorf("line %d: %w", typed.line, err)
+		}
+		v, _ := number(value)
+		m, _ := number(maximum)
+		widthValue, _ := number(width)
+		if m == 0 {
+			_, err := io.WriteString(w, "0")
+			return err
+		}
+		result := int64(math.Round(v * widthValue / m))
+		_, err = io.WriteString(w, fmt.Sprint(result))
+		return err
+
+	case templateTagNode:
+		_, err := io.WriteString(w, typed.kind)
+		return err
+
+	case *ifChangedNode:
+		var output string
+		if len(typed.values) == 0 {
+			var buffer bytes.Buffer
+			if err := renderNodes(typed.body, state, ctx, &buffer); err != nil {
+				return err
+			}
+			output = buffer.String()
+		} else {
+			parts := make([]string, len(typed.values))
+			for i, candidate := range typed.values {
+				value, err := eval(candidate, state, ctx)
+				if err != nil {
+					return fmt.Errorf("line %d: %w", typed.line, err)
+				}
+				parts[i] = fmt.Sprint(value)
+			}
+			output = strings.Join(parts, "\x00")
+		}
+		if previous, ok := state.ifchanged[typed]; ok && previous == output {
+			return nil
+		}
+		state.ifchanged[typed] = output
+		if len(typed.values) == 0 {
+			_, err := io.WriteString(w, output)
+			return err
+		}
+		return renderNodes(typed.body, state, ctx, w)
+
+	case filterBlockNode:
+		var buffer bytes.Buffer
+		if err := renderNodes(typed.body, state, ctx, &buffer); err != nil {
+			return err
+		}
+		var value any = buffer.String()
+		for _, call := range typed.filters {
+			next, err := applyFilter(value, call, state, ctx)
+			if err != nil {
+				return fmt.Errorf("line %d: %w", typed.line, err)
+			}
+			value = next
+		}
+		return writeValue(w, value, state.autoescape)
+
+	case loremNode:
+		_, err := io.WriteString(w, loremText(typed.count, typed.mode))
+		return err
+
+	case regroupNode:
+		sequence, err := eval(typed.sequence, state, ctx)
+		if err != nil {
+			return fmt.Errorf("line %d: %w", typed.line, err)
+		}
+		groups := regroupSequence(sequence, typed.attribute)
+		ctx.set(typed.name, groups)
+		return nil
+
 	case transNode:
 		value, err := eval(typed.value, state, ctx)
 		if err != nil {
@@ -340,4 +470,105 @@ func assignLoopVariables(data map[string]any, names []string, element any) {
 		return
 	}
 	data[names[0]] = element
+}
+
+func regroupSequence(sequence any, attribute string) []any {
+	value := reflect.ValueOf(sequence)
+	for value.IsValid() && (value.Kind() == reflect.Pointer || value.Kind() == reflect.Interface) {
+		if value.IsNil() {
+			return nil
+		}
+		value = value.Elem()
+	}
+	if !value.IsValid() || (value.Kind() != reflect.Slice && value.Kind() != reflect.Array) {
+		return nil
+	}
+	type group struct {
+		Grouper any
+		List    []any
+	}
+	var groups []group
+	index := map[string]int{}
+	for i := 0; i < value.Len(); i++ {
+		item := value.Index(i).Interface()
+		grouper := attributeValue(item, attribute)
+		key := fmt.Sprint(grouper)
+		position, ok := index[key]
+		if !ok {
+			position = len(groups)
+			index[key] = position
+			groups = append(groups, group{Grouper: grouper})
+		}
+		groups[position].List = append(groups[position].List, item)
+	}
+	out := make([]any, len(groups))
+	for i := range groups {
+		out[i] = groups[i]
+	}
+	return out
+}
+
+func attributeValue(item any, attribute string) any {
+	value := reflect.ValueOf(item)
+	for value.IsValid() && (value.Kind() == reflect.Pointer || value.Kind() == reflect.Interface) {
+		if value.IsNil() {
+			return nil
+		}
+		value = value.Elem()
+	}
+	if !value.IsValid() {
+		return nil
+	}
+	switch value.Kind() {
+	case reflect.Struct:
+		field := value.FieldByName(attribute)
+		if !field.IsValid() {
+			field = value.FieldByNameFunc(func(name string) bool { return strings.EqualFold(name, attribute) })
+		}
+		if field.IsValid() && field.CanInterface() {
+			return field.Interface()
+		}
+	case reflect.Map:
+		key := reflect.ValueOf(attribute)
+		if key.Type().AssignableTo(value.Type().Key()) {
+			result := value.MapIndex(key)
+			if result.IsValid() && result.CanInterface() {
+				return result.Interface()
+			}
+		}
+	}
+	return nil
+}
+
+var loremWords = []string{
+	"lorem", "ipsum", "dolor", "sit", "amet", "consectetur", "adipisicing", "elit",
+	"sed", "do", "eiusmod", "tempor", "incididunt", "ut", "labore", "et", "dolore",
+	"magna", "aliqua", "enim", "ad", "minim", "veniam", "quis", "nostrud",
+}
+
+func loremText(count int, mode string) string {
+	if count < 1 {
+		count = 1
+	}
+	words := make([]string, 0, count*len(loremWords))
+	for len(words) < count*50 {
+		words = append(words, loremWords...)
+	}
+	switch mode {
+	case "p":
+		paragraphs := make([]string, count)
+		for i := range paragraphs {
+			sentence := strings.Join(words[i*20:(i+1)*20], " ")
+			paragraphs[i] = "<p>" + sentence + ".</p>"
+		}
+		return strings.Join(paragraphs, "\n")
+	case "b":
+		blocks := make([]string, count)
+		for i := range blocks {
+			blocks[i] = strings.Join(words[i*30:(i+1)*30], " ")
+		}
+		return strings.Join(blocks, "\n\n")
+	default:
+		return strings.Join(words[:count], " ")
+	}
 }

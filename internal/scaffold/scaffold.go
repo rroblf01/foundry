@@ -50,7 +50,7 @@ func StartProject(options ProjectOptions) error {
 	}
 	version := options.FoundryVersion
 	if version == "" {
-		version = "v3.0.0"
+		version = "v3.1.0"
 	}
 	secret, err := randomSecret()
 	if err != nil {

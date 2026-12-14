@@ -2,6 +2,7 @@ package templates
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 )
 
@@ -98,6 +99,61 @@ type customTagNode struct {
 	line int
 }
 
+type nowNode struct {
+	pattern string
+	line    int
+}
+
+type firstOfNode struct {
+	values []expr
+	line   int
+}
+
+type cycleNode struct {
+	values []expr
+	name   string
+	silent bool
+	line   int
+}
+
+type widthRatioNode struct {
+	value expr
+	max   expr
+	width expr
+	line  int
+}
+
+type templateTagNode struct {
+	kind string
+	line int
+}
+
+type ifChangedNode struct {
+	values []expr
+	body   []node
+	line   int
+}
+
+type filterBlockNode struct {
+	filters []filterCall
+	body    []node
+	line    int
+}
+
+type loremNode struct {
+	count  int
+	mode   string
+	random bool
+	line   int
+}
+
+type regroupNode struct {
+	sequence  expr
+	attribute string
+	name      string
+	line      int
+}
+
 type templateParser struct {
 	tokens []token
 	pos    int
@@ -162,6 +218,56 @@ func (p *templateParser) parseNodes(stop map[string]bool) ([]node, string, error
 		}
 	}
 	return nodes, "", nil
+}
+
+func unquote(value string) string {
+	value = strings.TrimSpace(value)
+	if len(value) >= 2 && ((value[0] == '"' && value[len(value)-1] == '"') || (value[0] == '\'' && value[len(value)-1] == '\'')) {
+		return value[1 : len(value)-1]
+	}
+	return value
+}
+
+func (p *templateParser) parseCycle(rest string, line int) (*cycleNode, error) {
+	words, err := splitWords(rest)
+	if err != nil {
+		return nil, fmt.Errorf("line %d: %w", line, err)
+	}
+	cycle := cycleNode{line: line}
+	for i := 0; i < len(words); i++ {
+		switch {
+		case words[i] == "as":
+			if i+1 >= len(words) {
+				return nil, fmt.Errorf("line %d: cycle as needs a name", line)
+			}
+			cycle.name = words[i+1]
+			i++
+		case words[i] == "silent":
+			cycle.silent = true
+		default:
+			value, err := parseValue(words[i])
+			if err != nil {
+				return nil, fmt.Errorf("line %d: %w", line, err)
+			}
+			cycle.values = append(cycle.values, value)
+		}
+	}
+	if len(cycle.values) == 0 {
+		return nil, fmt.Errorf("line %d: cycle needs at least one value", line)
+	}
+	return &cycle, nil
+}
+
+func (p *templateParser) parseRegroup(rest string, line int) (node, error) {
+	words, err := splitWords(rest)
+	if err != nil || len(words) != 5 || words[1] != "by" || words[3] != "as" {
+		return nil, fmt.Errorf("line %d: regroup syntax is list by attribute as name", line)
+	}
+	sequence, err := parseValue(words[0])
+	if err != nil {
+		return nil, fmt.Errorf("line %d: %w", line, err)
+	}
+	return regroupNode{sequence: sequence, attribute: words[2], name: words[4], line: line}, nil
 }
 
 func (p *templateParser) parseTag(name, rest string, line int) ([]node, error) {
@@ -239,6 +345,119 @@ func (p *templateParser) parseTag(name, rest string, line int) ([]node, error) {
 			return nil, fmt.Errorf("line %d: missing endautoescape", line)
 		}
 		return []node{autoescapeNode{on: on, body: body, line: line}}, nil
+	case "now":
+		return []node{nowNode{pattern: unquote(rest), line: line}}, nil
+	case "firstof":
+		words, err := splitWords(rest)
+		if err != nil {
+			return nil, fmt.Errorf("line %d: %w", line, err)
+		}
+		values := make([]expr, len(words))
+		for i, word := range words {
+			value, err := parseValue(word)
+			if err != nil {
+				return nil, fmt.Errorf("line %d: %w", line, err)
+			}
+			values[i] = value
+		}
+		return []node{firstOfNode{values: values, line: line}}, nil
+	case "cycle":
+		cycle, err := p.parseCycle(rest, line)
+		if err != nil {
+			return nil, err
+		}
+		return []node{cycle}, nil
+	case "widthratio":
+		words, err := splitWords(rest)
+		if err != nil || len(words) != 3 {
+			return nil, fmt.Errorf("line %d: widthratio needs value max width", line)
+		}
+		value, err := parseValue(words[0])
+		if err != nil {
+			return nil, fmt.Errorf("line %d: %w", line, err)
+		}
+		maximum, err := parseValue(words[1])
+		if err != nil {
+			return nil, fmt.Errorf("line %d: %w", line, err)
+		}
+		width, err := parseValue(words[2])
+		if err != nil {
+			return nil, fmt.Errorf("line %d: %w", line, err)
+		}
+		return []node{widthRatioNode{value: value, max: maximum, width: width, line: line}}, nil
+	case "templatetag":
+		kind := strings.TrimSpace(rest)
+		allowed := map[string]string{
+			"openblock": "{%", "closeblock": "%}", "openvariable": "{{", "closevariable": "}}",
+			"openbrace": "{", "closebrace": "}", "opencomment": "{#", "closecomment": "#}",
+		}
+		value, ok := allowed[kind]
+		if !ok {
+			return nil, fmt.Errorf("line %d: unknown templatetag %q", line, kind)
+		}
+		return []node{templateTagNode{kind: value, line: line}}, nil
+	case "ifchanged":
+		words, err := splitWords(rest)
+		if err != nil {
+			return nil, fmt.Errorf("line %d: %w", line, err)
+		}
+		values := make([]expr, len(words))
+		for i, word := range words {
+			value, err := parseValue(word)
+			if err != nil {
+				return nil, fmt.Errorf("line %d: %w", line, err)
+			}
+			values[i] = value
+		}
+		body, stop, err := p.parseNodes(map[string]bool{"endifchanged": true})
+		if err != nil {
+			return nil, err
+		}
+		if stop != "endifchanged" {
+			return nil, fmt.Errorf("line %d: missing endifchanged", line)
+		}
+		return []node{&ifChangedNode{values: values, body: body, line: line}}, nil
+	case "filter":
+		value, filters, err := parseVariable("x|" + rest)
+		if err != nil || len(filters) == 0 {
+			return nil, fmt.Errorf("line %d: filter needs at least one filter", line)
+		}
+		_ = value
+		body, stop, err := p.parseNodes(map[string]bool{"endfilter": true})
+		if err != nil {
+			return nil, err
+		}
+		if stop != "endfilter" {
+			return nil, fmt.Errorf("line %d: missing endfilter", line)
+		}
+		return []node{filterBlockNode{filters: filters, body: body, line: line}}, nil
+	case "lorem":
+		words, err := splitWords(rest)
+		if err != nil {
+			return nil, fmt.Errorf("line %d: %w", line, err)
+		}
+		count := 1
+		mode := "w"
+		random := false
+		for _, word := range words {
+			switch {
+			case word == "random":
+				random = true
+			case word == "w" || word == "p" || word == "b":
+				mode = word
+			default:
+				if parsed, err := strconv.Atoi(word); err == nil {
+					count = parsed
+				}
+			}
+		}
+		return []node{loremNode{count: count, mode: mode, random: random, line: line}}, nil
+	case "regroup":
+		regroup, err := p.parseRegroup(rest, line)
+		if err != nil {
+			return nil, err
+		}
+		return []node{regroup}, nil
 	case "url":
 		return p.parseURL(rest, line)
 	case "csrf_token":

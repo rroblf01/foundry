@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.1.0 - 2026-12-14
+
+- Contrib apps: `sites` (Site model + current-site middleware), `redirects`
+  (model + middleware), `flatpages` (model + view + login redirect) and
+  `humanize` template filters.
+- Feeds and SEO: `sitemaps` XML/handler and `syndication` RSS 2.0/Atom 1.0
+  documents and handlers, with XML escaping.
+- Templates: new `{% now %}`, `{% firstof %}`, `{% cycle %}`, `{% widthratio %}`,
+  `{% templatetag %}`, `{% ifchanged %}`, `{% filter %}`, `{% lorem %}` and
+  `{% regroup %}` tags; new `addslashes`, `center`, `dictsort`, `divisibleby`,
+  `escapejs`, `filesizeformat`, `get_digit`, `json_script`, `linebreaks`,
+  `linenumbers`, `make_list`, `phone2numeric`, `safeseq`, `slice`, `slugify`,
+  `stringformat`, `striptags`, `timesince`, `timeuntil`, HTML truncation,
+  `urlize` and `wordwrap` filters.
+- New `docs/contrib.md`; views/templates, ecosystem, README and release
+  checklist updated to 3.1.0.
+
 ## 3.0.0 - 2026-12-14
 
 - **Module path:** published as `github.com/rroblf01/foundry/v3`; all imports,

@@ -1,10 +1,13 @@
 package templates
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"net/url"
 	"reflect"
+	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -201,6 +204,193 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 			return "", nil
 		}
 		return suffix, nil
+	case "addslashes":
+		textValue := text()
+		textValue = strings.ReplaceAll(textValue, "\\", "\\\\")
+		textValue = strings.ReplaceAll(textValue, "\"", "\\\"")
+		textValue = strings.ReplaceAll(textValue, "'", "\\'")
+		return textValue, nil
+	case "center":
+		width := intArg(args, 0)
+		runes := []rune(text())
+		if width <= len(runes) {
+			return string(runes), nil
+		}
+		left := (width - len(runes)) / 2
+		right := width - len(runes) - left
+		return strings.Repeat(" ", left) + string(runes) + strings.Repeat(" ", right), nil
+	case "ljust":
+		width := intArg(args, 0)
+		runes := []rune(text())
+		if width <= len(runes) {
+			return string(runes), nil
+		}
+		return string(runes) + strings.Repeat(" ", width-len(runes)), nil
+	case "rjust":
+		width := intArg(args, 0)
+		runes := []rune(text())
+		if width <= len(runes) {
+			return string(runes), nil
+		}
+		return strings.Repeat(" ", width-len(runes)) + string(runes), nil
+	case "dictsort", "dictsortreversed":
+		key := ""
+		if len(args) > 0 {
+			key = fmt.Sprint(args[0])
+		}
+		return dictSort(value, key, call.name == "dictsortreversed"), nil
+	case "divisibleby":
+		if len(args) == 0 {
+			return false, nil
+		}
+		left, ok1 := number(value)
+		right, ok2 := number(args[0])
+		if !ok1 || !ok2 || right == 0 {
+			return false, nil
+		}
+		return math.Mod(left, right) == 0, nil
+	case "escapejs":
+		encoded, _ := json.Marshal(text())
+		return strings.Trim(string(encoded), `"`), nil
+	case "filesizeformat":
+		bytesValue, ok := number(value)
+		if !ok {
+			return text(), nil
+		}
+		return formatFileSize(bytesValue), nil
+	case "get_digit":
+		if len(args) == 0 {
+			return "", nil
+		}
+		position := intArg(args, 0)
+		digits := fmt.Sprint(value)
+		if position < 1 {
+			position = 1
+		}
+		if position > len(digits) {
+			return "0", nil
+		}
+		return string(digits[len(digits)-position]), nil
+	case "json_script":
+		elementID := ""
+		if len(args) > 0 {
+			elementID = fmt.Sprint(args[0])
+		}
+		encoded, err := json.Marshal(value)
+		if err != nil {
+			return nil, err
+		}
+		encoded = []byte(strings.ReplaceAll(strings.ReplaceAll(string(encoded), "<", "\\u003c"), ">", "\\u003e"))
+		return safeString(`<script id="` + escapeHTML(elementID) + `" type="application/json">` + string(encoded) + `</script>`), nil
+	case "linebreaks":
+		escaped := escapeHTML(text())
+		paragraphs := regexp.MustCompile(`\r?\n\s*\r?\n`).Split(escaped, -1)
+		for i := range paragraphs {
+			paragraphs[i] = "<p>" + strings.ReplaceAll(paragraphs[i], "\n", "<br>") + "</p>"
+		}
+		return safeString(strings.Join(paragraphs, "\n\n")), nil
+	case "linenumbers":
+		lines := strings.Split(text(), "\n")
+		for i := range lines {
+			lines[i] = fmt.Sprintf("%d. %s", i+1, lines[i])
+		}
+		return strings.Join(lines, "\n"), nil
+	case "make_list":
+		if value == nil {
+			return []string{}, nil
+		}
+		runes := []rune(fmt.Sprint(value))
+		out := make([]string, len(runes))
+		for i, r := range runes {
+			out[i] = string(r)
+		}
+		return out, nil
+	case "phone2numeric":
+		return phone2numeric(text()), nil
+	case "pprint":
+		return fmt.Sprintf("%#v", value), nil
+	case "safeseq":
+		items := listValues(value)
+		out := make([]any, len(items))
+		for i, item := range items {
+			out[i] = safeString(fmt.Sprint(item))
+		}
+		return out, nil
+	case "slice":
+		start, end := 0, -1
+		if len(args) > 0 {
+			parts := strings.SplitN(fmt.Sprint(args[0]), ":", 2)
+			if len(parts) == 2 {
+				if parts[0] != "" {
+					start, _ = strconv.Atoi(parts[0])
+				}
+				if parts[1] != "" {
+					end, _ = strconv.Atoi(parts[1])
+				}
+			} else {
+				end, _ = strconv.Atoi(parts[0])
+			}
+		}
+		return sliceValue(value, start, end), nil
+	case "slugify":
+		return slugify(text()), nil
+	case "stringformat":
+		format := "%s"
+		if len(args) > 0 {
+			format = fmt.Sprint(args[0])
+			if !strings.Contains(format, "%") {
+				format = "%" + format
+			}
+			if strings.Contains(format, "%(") {
+				format = "%s"
+			}
+		}
+		return fmt.Sprintf(format, value), nil
+	case "striptags":
+		return stripTags(text()), nil
+	case "timesince", "timeuntil":
+		stamp, ok := asTime(value)
+		if !ok {
+			return "", nil
+		}
+		now := time.Now()
+		if len(args) > 0 {
+			if reference, ok := asTime(args[0]); ok {
+				now = reference
+			}
+		}
+		delta := now.Sub(stamp)
+		if call.name == "timeuntil" {
+			delta = -delta
+		}
+		if delta < 0 {
+			delta = -delta
+		}
+		return humanDuration(delta), nil
+	case "truncatechars_html":
+		if len(args) == 0 {
+			return text(), nil
+		}
+		limit := intArg(args, 0)
+		return safeString(truncateHTML(text(), limit, false)), nil
+	case "truncatewords_html":
+		if len(args) == 0 {
+			return text(), nil
+		}
+		limit := intArg(args, 0)
+		return safeString(truncateHTML(text(), limit, true)), nil
+	case "urlize", "urlizetrunc":
+		limit := 0
+		if call.name == "urlizetrunc" && len(args) > 0 {
+			limit = intArg(args, 0)
+		}
+		return safeString(urlize(text(), limit)), nil
+	case "wordwrap":
+		width := intArg(args, 0)
+		if width <= 0 {
+			return text(), nil
+		}
+		return wordWrap(text(), width), nil
 	}
 	return nil, fmt.Errorf("unknown filter %q", call.name)
 }
@@ -317,4 +507,262 @@ func asTime(value any) (time.Time, bool) {
 		}
 	}
 	return time.Time{}, false
+}
+
+func intArg(args []any, index int) int {
+	if index >= len(args) {
+		return 0
+	}
+	if value, ok := number(args[index]); ok {
+		return int(value)
+	}
+	parsed, _ := strconv.Atoi(strings.TrimSpace(fmt.Sprint(args[index])))
+	return parsed
+}
+
+func formatFileSize(bytes float64) string {
+	units := []string{"bytes", "KB", "MB", "GB", "TB", "PB"}
+	if math.Abs(bytes) < 1024 {
+		return fmt.Sprintf("%.0f bytes", bytes)
+	}
+	value := bytes
+	unit := 0
+	for math.Abs(value) >= 1024 && unit < len(units)-1 {
+		value /= 1024
+		unit++
+	}
+	return fmt.Sprintf("%.1f %s", value, units[unit])
+}
+
+func dictSort(value any, key string, reverse bool) []any {
+	rv := reflect.ValueOf(value)
+	for rv.IsValid() && (rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Interface) {
+		if rv.IsNil() {
+			return nil
+		}
+		rv = rv.Elem()
+	}
+	if !rv.IsValid() || (rv.Kind() != reflect.Slice && rv.Kind() != reflect.Array) {
+		return listValues(value)
+	}
+	items := listValues(value)
+	sort.SliceStable(items, func(i, j int) bool {
+		left := sortAttribute(items[i], key)
+		right := sortAttribute(items[j], key)
+		comparison := strings.Compare(fmt.Sprint(left), fmt.Sprint(right))
+		if reverse {
+			return comparison > 0
+		}
+		return comparison < 0
+	})
+	return items
+}
+
+func sortAttribute(item any, key string) any {
+	rv := reflect.ValueOf(item)
+	for rv.IsValid() && (rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Interface) {
+		if rv.IsNil() {
+			return nil
+		}
+		rv = rv.Elem()
+	}
+	if !rv.IsValid() {
+		return nil
+	}
+	switch rv.Kind() {
+	case reflect.Map:
+		if rv.Type().Key().Kind() == reflect.String {
+			result := rv.MapIndex(reflect.ValueOf(key).Convert(rv.Type().Key()))
+			if result.IsValid() && result.CanInterface() {
+				return result.Interface()
+			}
+		}
+	case reflect.Struct:
+		field := rv.FieldByName(key)
+		if field.IsValid() && field.CanInterface() {
+			return field.Interface()
+		}
+	}
+	return nil
+}
+
+func listValues(value any) []any {
+	rv := reflect.ValueOf(value)
+	for rv.IsValid() && (rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Interface) {
+		if rv.IsNil() {
+			return nil
+		}
+		rv = rv.Elem()
+	}
+	if !rv.IsValid() || (rv.Kind() != reflect.Slice && rv.Kind() != reflect.Array) {
+		return nil
+	}
+	out := make([]any, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		out[i] = rv.Index(i).Interface()
+	}
+	return out
+}
+
+func sliceValue(value any, start, end int) any {
+	rv := reflect.ValueOf(value)
+	for rv.IsValid() && (rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Interface) {
+		if rv.IsNil() {
+			return nil
+		}
+		rv = rv.Elem()
+	}
+	if !rv.IsValid() || (rv.Kind() != reflect.Slice && rv.Kind() != reflect.Array) {
+		if text, ok := value.(string); ok {
+			runes := []rune(text)
+			if start < 0 {
+				start = 0
+			}
+			if end < 0 || end > len(runes) {
+				end = len(runes)
+			}
+			if start > end {
+				return ""
+			}
+			return string(runes[start:end])
+		}
+		return value
+	}
+	length := rv.Len()
+	if start < 0 {
+		start = 0
+	}
+	if end < 0 || end > length {
+		end = length
+	}
+	if start > length {
+		start = length
+	}
+	if start > end {
+		start = end
+	}
+	out := make([]any, 0, end-start)
+	for i := start; i < end; i++ {
+		out = append(out, rv.Index(i).Interface())
+	}
+	return out
+}
+
+func slugify(text string) string {
+	var builder strings.Builder
+	lastDash := false
+	for _, r := range strings.ToLower(text) {
+		switch {
+		case unicode.IsLetter(r) || unicode.IsDigit(r):
+			builder.WriteRune(r)
+			lastDash = false
+		case unicode.IsSpace(r) || r == '-' || r == '_' || unicode.IsPunct(r):
+			if !lastDash && builder.Len() > 0 {
+				builder.WriteByte('-')
+				lastDash = true
+			}
+		}
+	}
+	return strings.Trim(builder.String(), "-")
+}
+
+func stripTags(text string) string {
+	re := regexp.MustCompile(`<[^>]*>`)
+	return re.ReplaceAllString(text, "")
+}
+
+func humanDuration(duration time.Duration) string {
+	minutes := int(duration.Minutes())
+	if minutes < 1 {
+		return "0 minutes"
+	}
+	units := []struct {
+		name   string
+		amount int
+	}{
+		{"year", 525600}, {"month", 43800}, {"week", 10080},
+		{"day", 1440}, {"hour", 60}, {"minute", 1},
+	}
+	var parts []string
+	remaining := minutes
+	for _, unit := range units {
+		count := remaining / unit.amount
+		if count == 0 {
+			continue
+		}
+		remaining %= unit.amount
+		label := unit.name
+		if count != 1 {
+			label += "s"
+		}
+		parts = append(parts, fmt.Sprintf("%d %s", count, label))
+		if len(parts) == 2 {
+			break
+		}
+	}
+	return strings.Join(parts, ", ")
+}
+
+func truncateHTML(text string, limit int, words bool) string {
+	if limit <= 0 {
+		return ""
+	}
+	if words {
+		stripped := stripTags(text)
+		fields := strings.Fields(stripped)
+		if len(fields) <= limit {
+			return strings.Join(fields, " ")
+		}
+		return strings.Join(fields[:limit], " ") + "…"
+	}
+	stripped := stripTags(text)
+	runes := []rune(stripped)
+	if len(runes) <= limit {
+		return stripped
+	}
+	return string(runes[:limit]) + "…"
+}
+
+var urlizePattern = regexp.MustCompile(`(https?://[^\s<]+)`)
+
+func urlize(text string, limit int) string {
+	escaped := escapeHTML(text)
+	return urlizePattern.ReplaceAllStringFunc(escaped, func(match string) string {
+		label := match
+		if limit > 0 && len(label) > limit {
+			label = label[:limit] + "…"
+		}
+		return `<a href="` + match + `">` + escapeHTML(label) + `</a>`
+	})
+}
+
+func wordWrap(text string, width int) string {
+	words := strings.Fields(text)
+	if len(words) == 0 {
+		return text
+	}
+	var lines []string
+	current := words[0]
+	for _, word := range words[1:] {
+		if len([]rune(current))+1+len([]rune(word)) > width {
+			lines = append(lines, current)
+			current = word
+		} else {
+			current += " " + word
+		}
+	}
+	lines = append(lines, current)
+	return strings.Join(lines, "\n")
+}
+
+func phone2numeric(text string) string {
+	var builder strings.Builder
+	for _, r := range strings.ToUpper(text) {
+		if r >= 'A' && r <= 'Z' {
+			builder.WriteByte("22233344455566677778889999"[r-'A'])
+		} else {
+			builder.WriteRune(r)
+		}
+	}
+	return builder.String()
 }

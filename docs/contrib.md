@@ -1,0 +1,95 @@
+# Contrib apps guide
+
+Foundry ships the Django contrib packages that applications commonly depend
+on. Each package is independent and uses the normal ORM, middleware and
+template hooks.
+
+## 1. Sites
+
+```go
+import "github.com/rroblf01/foundry/v3/contrib/sites"
+
+handler = sites.Middleware(sites.MiddlewareOptions{Required: true})(handler)
+site, ok := sites.FromContext(r.Context())
+```
+
+`Site` uses the `django_site` table. The middleware resolves the host
+(`example.com:8080` → `example.com`), stores it in the request context and can
+reject requests without a matching site. Use `sites.WithSite` for explicit
+overrides (tests, background jobs, admin).
+
+## 2. Redirects
+
+```go
+import "github.com/rroblf01/foundry/v3/contrib/redirects"
+
+handler = redirects.Middleware(nil)(handler)
+```
+
+`Redirect` uses `django_redirect` and matches exact paths plus trailing-slash
+variants. The middleware only handles `GET`/`HEAD`, preserves the query string
+and returns 301 (`Permanent`) or 302. A redirect to the same path is ignored to
+avoid loops.
+
+## 3. Flatpages
+
+```go
+import "github.com/rroblf01/foundry/v3/contrib/flatpages"
+
+root.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+    flatpages.View(nil)(w, &web.Request{Request: r, Params: map[string]string{}})
+}))
+```
+
+`FlatPage` uses `django_flatpage` with `URL`, `Title`, `Content`,
+`TemplateName` (default `flatpages/default.html`) and `LoginRequired`. The view
+tries exact and trailing-slash URLs, redirects anonymous users to
+`/accounts/login/?next=...` when required, and renders the page template with
+`flatpage` in the context.
+
+## 4. Humanize filters
+
+```go
+import "github.com/rroblf01/foundry/v3/contrib/humanize"
+
+humanize.Register(engine)
+```
+
+Adds `intcomma`, `intword`, `ordinal`, `apnumber`, `naturaltime` and
+`naturalday`. Example: `{{ 1234567|intcomma }}` → `1,234,567`.
+
+## 5. Sitemaps
+
+```go
+import "github.com/rroblf01/foundry/v3/contrib/sitemaps"
+
+handler := sitemaps.Handler(func(r *web.Request) []sitemaps.URL {
+    return []sitemaps.URL{{Loc: "https://example.com/", ChangeFreq: "daily", Priority: 1}}
+})
+```
+
+Generates a sitemap `urlset` with `loc`, `lastmod`, `changefreq` and
+`priority`, escaping values and serving `application/xml`.
+
+## 6. Syndication
+
+```go
+import "github.com/rroblf01/foundry/v3/contrib/syndication"
+
+rss := syndication.RSSHandler(func(r *web.Request) syndication.Feed {
+    return syndication.Feed{Title: "News", Link: "https://example.com/", Items: items}
+})
+atom := syndication.AtomHandler(...)
+```
+
+`RSS` emits RSS 2.0 and `Atom` emits Atom 1.0, including GUID/ID, author,
+publication/update dates and escaped text. Handlers serve the matching
+`application/rss+xml` / `application/atom+xml` content type.
+
+## 7. Registration and tests
+
+The models register themselves on import (`orm.TryRegister`). Create the tables
+with migrations or a small `CREATE TABLE` in tests. The packages avoid global
+state except the model registry; middleware and handlers are safe for
+concurrent requests. Add negative tests for login-required flatpages, redirect
+loops and unknown sites.

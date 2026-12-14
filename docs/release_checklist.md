@@ -206,6 +206,18 @@ repository root on the release commit.
 - [x] Tag `v3.0.0` after the full gate (race, coverage, PostgreSQL, PostGIS,
       MySQL, examples, a11y) passes on CI.
 
+## v3.1.0 Django contrib and templates
+
+- [x] `contrib/sites` resolves hosts and exposes the current site.
+- [x] `contrib/redirects` serves permanent/temporary redirects and preserves
+      query strings.
+- [x] `contrib/flatpages` serves pages and redirects login-required pages.
+- [x] `contrib/humanize` registers the Django humanize filters.
+- [x] `contrib/sitemaps` and `contrib/syndication` emit valid XML/RSS/Atom.
+- [x] Template tags/filters cover the common Django built-ins, with tests.
+- [x] `docs/contrib.md` documents the packages.
+- [x] Tag `v3.1.0` after the full gate passes on CI.
+
 ## Explicit exclusions
 
 - ASGI is not implemented: Go's goroutines and `net/http` replace it.

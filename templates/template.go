@@ -208,7 +208,10 @@ func (e *Engine) RenderRequest(w io.Writer, name string, data D, req *http.Reque
 
 // Render writes the template with the given context.
 func (t *Template) Render(w io.Writer, data D) error {
-	state := &renderState{engine: t.engine, autoescape: true}
+	state := &renderState{
+		engine: t.engine, autoescape: true,
+		cycles: make(map[*cycleNode]int), ifchanged: make(map[*ifChangedNode]string),
+	}
 	return t.render(state, &context{data: data}, w)
 }
 
@@ -251,6 +254,13 @@ func (c *context) child(data map[string]any) *context {
 	return &context{data: data, parent: c}
 }
 
+func (c *context) set(name string, value any) {
+	if c.data == nil {
+		c.data = make(map[string]any)
+	}
+	c.data[name] = value
+}
+
 func (c *context) flatten() D {
 	var chain []*context
 	for current := c; current != nil; current = current.parent {
@@ -275,6 +285,8 @@ type renderState struct {
 	autoescape bool
 	overrides  map[string][]*blockNode
 	frames     []blockFrame
+	cycles     map[*cycleNode]int
+	ifchanged  map[*ifChangedNode]string
 }
 
 func cloneOverrides(input map[string][]*blockNode) map[string][]*blockNode {

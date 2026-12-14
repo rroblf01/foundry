@@ -115,7 +115,26 @@ engine.RegisterFilter("shout", func(value any, args []any) (any, error) {
 Tag results are HTML-escaped unless wrapped in `templates.SafeString`.
 Unknown tags still fail at parse time.
 
-## 6. Admin select-all
+## 6. Additional built-in tags and filters
+
+Tags: `{% now "Y" %}`, `{% firstof a b "fallback" %}`, `{% cycle "a" "b" %}`,
+`{% cycle ... as name silent %}`, `{% widthratio value max width %}`,
+`{% templatetag openblock %}`, `{% ifchanged %}...{% endifchanged %}`,
+`{% filter upper %}...{% endfilter %}`, `{% lorem 3 w %}` and
+`{% regroup items by Category as groups %}`.
+
+Filters include `addslashes`, `center`, `ljust`/`rjust`, `dictsort`,
+`dictsortreversed`, `divisibleby`, `escapejs`, `filesizeformat`, `get_digit`,
+`json_script`, `linebreaks`, `linenumbers`, `make_list`, `phone2numeric`,
+`pprint`, `safeseq`, `slice`, `slugify`, `stringformat`, `striptags`,
+`timesince`, `timeuntil`, `truncatechars_html`, `truncatewords_html`,
+`urlize`, `urlizetrunc` and `wordwrap`.
+
+The humanize filters (`intcomma`, `intword`, `ordinal`, `apnumber`,
+`naturaltime`, `naturalday`) live in `contrib/humanize`; see
+`docs/contrib.md`.
+
+## 7. Admin select-all
 
 Changelists with actions render a header checkbox (`#action-toggle`) and a
 dependency-free script that selects or clears every row and shows the
