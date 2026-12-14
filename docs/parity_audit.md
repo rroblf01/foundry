@@ -265,9 +265,12 @@ the curated Django-parity entries. `formats/testdata/cldr_locales.txt` records
 the CLDR list and `TestEveryCLDRLocaleHasData` fails if any locale is missing or
 has incomplete months, weekdays, date/time patterns, number grouping or
 currency data. The currency table in `formats/zz_locales_currency_cldr.go` is
-generated for all 664 identifiers, and `i18n.PluralCategory` implements the
-CLDR cardinal rules for integer counts, including the `many` category for
-`fr`/`pt`/`es`/`it`/`ca` and the regional `pt-PT` rule.
+generated for all 664 identifiers, and `i18n.PluralCategory` evaluates the
+generated CLDR cardinal rules for integer counts. `tools/genpluralrules.py`
+emits `i18n/zz_plural_rules_cldr.go` from CLDR `plurals.json`;
+`TestPluralCategoryMatchesCLDRSamples` checks all 5,715 `@integer` samples
+across 225 locales, including `fil`, `pt-PT`, the Indic zero/one languages and
+the integer-reachable `many` category for `fr`/`pt`/`es`/`it`/`ca`.
 
 ## Recently closed gaps
 

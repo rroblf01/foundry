@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.1 - 2026-12-14
+
+- Replace the hand-written plural switch with a generated CLDR rule table and
+  a small evaluator (`tools/genpluralrules.py`,
+  `i18n/zz_plural_rules_cldr.go`).
+- Validate plural categories against all 5,715 CLDR `@integer` samples across
+  225 locales (`i18n/testdata/cldr_plural_samples.txt`,
+  `TestPluralCategoryMatchesCLDRSamples`), fixing Bosnian, Cornish, Manx,
+  Northern Sami, Scottish Gaelic, Marathi and other families.
+
 ## 1.1.0 - 2026-12-14
 
 - Close the admin check family against the Django 5.2 matrix in

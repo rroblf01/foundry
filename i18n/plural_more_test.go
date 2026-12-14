@@ -1,6 +1,9 @@
 package i18n
 
 import (
+	"bufio"
+	"os"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -55,20 +58,20 @@ func TestPluralCategoriesByLocale(t *testing.T) {
 		{"ha", 2, "other"}, {"zu", 1, "one"}, {"xh", 2, "other"},
 		{"st", 1, "one"}, {"tn", 2, "other"}, {"ny", 1, "one"}, {"rw", 2, "other"},
 		{"hu", 1, "one"}, {"fa", 1, "one"}, {"bs", 21, "one"},
-		{"bs", 2, "few"}, {"bs", 5, "many"}, {"lb", 1, "one"},
-		{"eo", 2, "other"}, {"fo", 1, "one"}, {"se", 2, "other"},
-		{"gd", 1, "one"}, {"gd", 2, "two"}, {"gd", 3, "few"}, {"gd", 11, "other"},
+		{"bs", 2, "few"}, {"bs", 5, "other"}, {"lb", 1, "one"},
+		{"eo", 2, "other"}, {"fo", 1, "one"}, {"se", 2, "two"},
+		{"gd", 1, "one"}, {"gd", 2, "two"}, {"gd", 3, "few"}, {"gd", 11, "one"},
 		{"la", 1, "one"},
 		{"kw", 0, "zero"}, {"kw", 1, "one"}, {"kw", 2, "two"},
-		{"kw", 3, "few"}, {"kw", 6, "many"}, {"kw", 4, "other"},
-		{"gv", 1, "one"}, {"gv", 2, "two"}, {"gv", 3, "few"}, {"gv", 11, "other"},
+		{"kw", 3, "few"}, {"kw", 21, "many"}, {"kw", 4, "other"},
+		{"gv", 1, "one"}, {"gv", 2, "two"}, {"gv", 20, "few"}, {"gv", 11, "one"},
 		{"ti", 0, "one"}, {"ti", 2, "other"}, {"om", 1, "one"},
 		{"sn", 2, "other"}, {"lg", 1, "one"}, {"ak", 0, "one"}, {"ee", 2, "other"},
 		{"fil", 4, "other"}, {"fil", 5, "one"}, {"fil", 9, "other"}, {"fil", 10, "one"},
 		{"pt-PT", 0, "other"}, {"pt-PT", 1, "one"}, {"pt", 0, "one"},
 		{"pt", 1000000, "many"}, {"fr", 1000000, "many"}, {"es", 1000000, "many"},
 		{"it", 1000000, "many"}, {"ca", 1000000, "many"},
-		{"mr", 0, "one"}, {"kn", 0, "one"}, {"vi", 0, "one"}, {"as", 0, "one"},
+		{"mr", 0, "other"}, {"kn", 0, "one"}, {"vi", 0, "one"}, {"as", 0, "one"},
 		{"fa", 0, "one"}, {"hy", 0, "one"}, {"zu", 0, "one"}, {"xh", 0, "other"},
 	}
 	for _, test := range cases {
@@ -121,5 +124,44 @@ func TestNGettextUsesCLDRCategories(t *testing.T) {
 		if got := catalog.NGettext("item", "items", test.n); got != test.want {
 			t.Errorf("%s/%d = %q, want %q", test.locale, test.n, got, test.want)
 		}
+	}
+}
+
+func TestPluralCategoryMatchesCLDRSamples(t *testing.T) {
+	file, err := os.Open("testdata/cldr_plural_samples.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	samples := 0
+	locales := make(map[string]bool)
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		line := scanner.Text()
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		parts := strings.Split(line, "|")
+		if len(parts) != 3 {
+			t.Fatalf("malformed sample %q", line)
+		}
+		n, err := strconv.Atoi(parts[1])
+		if err != nil {
+			t.Fatalf("malformed count in %q", line)
+		}
+		samples++
+		locales[parts[0]] = true
+		if got := PluralCategory(parts[0], n); got != parts[2] {
+			t.Errorf("PluralCategory(%q, %d) = %q, want %q", parts[0], n, got, parts[2])
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if len(locales) != 225 {
+		t.Errorf("sample locales = %d, want 225", len(locales))
+	}
+	if samples < 5000 {
+		t.Errorf("samples = %d, want at least 5000", samples)
 	}
 }

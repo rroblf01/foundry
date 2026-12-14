@@ -4,7 +4,7 @@ This document is the working plan for the next major Foundry releases. It
 covers the administrative interface in depth, the remaining database-engine
 gaps, platform work and the release criteria for `v1.0.0`.
 
-## Status (v1.1.0)
+## Status (v1.1.1)
 
 The documented core scope, the v1.0.0 release checklist and the v1.1.0
 closure criteria below are complete.
@@ -18,10 +18,12 @@ closure criteria below are complete.
   curated locales (664 total). Every locale carries date/time patterns,
   number grouping (including Indian 3,2 grouping) and currency code, symbol,
   placement and precision.
-- CLDR plural rules cover every cardinal family with non-default integer
-  behaviour, including `fil`, `pt-PT`, `is`, `si`, `ti`, `am`, the Indic
-  one-for-zero languages, and the `many` category for `fr`, `pt`, `es`, `it`
-  and `ca`.
+- CLDR plural rules are generated from `supplemental/plurals.json` by
+  `tools/genpluralrules.py` and evaluated by a small rule engine. The
+  implementation is validated against all 5,715 CLDR integer samples across
+  225 locales, including `fil`, `pt-PT`, `is`, the Indic one-for-zero
+  languages and the integer-reachable `many` category for
+  `fr`/`pt`/`es`/`it`/`ca`.
 - Post-1.0.0 hardening includes global request rate limiting, per-request CSP
   nonces, direct-to-storage streaming uploads and streaming multipart binding
   in forms and the admin.
@@ -29,7 +31,7 @@ closure criteria below are complete.
 The original planning notes below are kept as historical context for optional
 post-1.1 work. They are no longer an open checklist for the 1.0 line.
 
-### v1.1.0 closure criteria
+### v1.1.x closure criteria
 
 1. `docs/admin_parity.md` lists every Django 5.2 admin check with a Foundry
    equivalent, a compile-time guarantee, a documented divergence or n/a.
@@ -38,7 +40,7 @@ post-1.1 work. They are no longer an open checklist for the 1.0 line.
 3. The release gate in `docs/release_checklist.md` passes, including the
    PostgreSQL 16 matrix, the PostGIS oracle, fuzzing and the admin
    golden/a11y/perf checks.
-4. `v1.1.0` is tagged and CI is green on the release commit.
+4. `v1.1.1` is tagged and CI is green on the release commit.
 
 ---
 
@@ -221,7 +223,7 @@ Each check has a test and an actionable message.
 - Query cancellation.
 - Pool observability.
 
-## B6. i18n (complete in v1.1.0)
+## B6. i18n (complete in v1.1.x)
 
 - [x] All 657 CLDR locales plus curated extras.
 - [x] Plural rules for integer counts across CLDR cardinal families.
