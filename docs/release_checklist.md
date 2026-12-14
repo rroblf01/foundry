@@ -101,15 +101,18 @@ repository root on the release commit.
       by `TestCLDRLocaleIntegrity`, `TestEveryCLDRLocaleHasData` and
       `TestCuratedLocaleCurrencies`.
 - [x] The Admin 2.0 A2–A5 surface is audited option by option in
-      `docs/parity_audit.md` (64 options: 44 implemented, 4 alternative, 3
-      partial, 13 out of scope), enforced by `TestAdminSurfaceAudit`.
+      `docs/parity_audit.md` (64 options: 50 implemented, 4 alternative, 3
+      partial, 7 out of scope), enforced by `TestAdminSurfaceAudit`.
 - [x] CLDR plural rules are generated from `plurals.json`
       (`tools/genpluralrules.py` -> `i18n/zz_plural_rules_cldr.go`) and
       `TestPluralCategoryMatchesCLDRSamples` validates all 5,715 integer
       samples across 225 locales.
 - [x] `docs/roadmap.md` records the closure criteria and no longer tracks an
       open-ended `admin.E*` numbering target.
-- Tag `v1.1.2` only after the full gate passes on CI.
+- [x] `tools/coverage.sh` enforces the 70% coverage floor in CI.
+- [x] `fuzz-nightly` runs longer fuzzers with a cached corpus.
+- [x] Benchmark smoke covers ORM, forms, migrations, admin and templates.
+- Tag `v1.1.17` only after the full gate passes on CI.
 
 ## Explicit exclusions
 
