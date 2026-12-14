@@ -159,6 +159,15 @@ func init() {
 The API reference is published on
 [pkg.go.dev](https://pkg.go.dev/github.com/rroblf01/foundry).
 
+- [Tutorial](docs/tutorial.md)
+- [Admin guide](docs/admin_guide.md)
+- [Customization guide](docs/customization.md)
+- [Production guide](docs/production.md)
+- [Migrating 1.x to 2.0](docs/migration_1.x_to_2.0.md)
+- [Testing](docs/testing.md), [parity audit](docs/parity_audit.md),
+  [admin checks](docs/admin_checks.md) and
+  [Django admin parity](docs/admin_parity.md)
+
 ## Development
 
 ```sh

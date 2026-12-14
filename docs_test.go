@@ -1,0 +1,61 @@
+package foundry_test
+
+import (
+	"os"
+	"strings"
+	"testing"
+)
+
+func TestRequiredGuidesExist(t *testing.T) {
+	required := []string{
+		"docs/tutorial.md",
+		"docs/admin_guide.md",
+		"docs/customization.md",
+		"docs/production.md",
+		"docs/migration_1.x_to_2.0.md",
+		"docs/parity_audit.md",
+		"docs/admin_checks.md",
+		"docs/admin_parity.md",
+		"docs/testing.md",
+		"docs/release_checklist.md",
+	}
+	for _, path := range required {
+		info, err := os.Stat(path)
+		if err != nil {
+			t.Errorf("missing documentation %s: %v", path, err)
+			continue
+		}
+		if info.Size() == 0 {
+			t.Errorf("empty documentation %s", path)
+		}
+	}
+}
+
+func TestReadmeLinksGuides(t *testing.T) {
+	data, err := os.ReadFile("README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, link := range []string{
+		"docs/admin_guide.md",
+		"docs/customization.md",
+		"docs/production.md",
+		"docs/migration_1.x_to_2.0.md",
+	} {
+		if !strings.Contains(string(data), link) {
+			t.Errorf("README does not link %s", link)
+		}
+	}
+}
+
+func TestExampleDocsExist(t *testing.T) {
+	for _, path := range []string{
+		"examples/blog/README.md",
+		"examples/saas/README.md",
+		"examples/custom-admin/README.md",
+	} {
+		if info, err := os.Stat(path); err != nil || info.Size() == 0 {
+			t.Errorf("missing example documentation %s: %v", path, err)
+		}
+	}
+}

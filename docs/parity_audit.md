@@ -372,6 +372,12 @@ Indic zero/one languages and the `many` category for
 digits, percent patterns, compact suffixes and exponent markers, backing
 `PercentFormat`, `ScientificFormat`, `CompactFormat` and `Ordinal`.
 
+## Guides and examples
+
+The tutorial, admin guide, customization guide, production guide and
+1.x→2.0 migration guide live in `docs/`. `examples/blog`, `examples/saas` and
+`examples/custom-admin` are separate modules built and tested in CI.
+
 ## Recently closed gaps
 
 - SQLite window-function SQL (ROW_NUMBER, RANK, DENSE_RANK, aggregates,

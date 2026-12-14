@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.18 - 2026-12-14
+
+- Documentation: admin, customization, production and 1.x→2.0 migration
+  guides, linked from README and enforced by `TestRequiredGuidesExist`.
+- Examples: `examples/saas` (tenant-scoped admin) and
+  `examples/custom-admin` (themed site, masking, dry-run action), both built
+  and tested in CI.
+
 ## 1.1.17 - 2026-12-14
 
 - Quality: `tools/check_coverage.sh` enforces a 68% floor (configurable via

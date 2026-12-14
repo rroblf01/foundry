@@ -32,6 +32,12 @@ jobs:
         env:
           TZ: UTC
         run: go test -race -count=1 ./...
+      - name: Example projects
+        run: |
+          set -e
+          for dir in examples/blog examples/saas examples/custom-admin; do
+            (cd "$dir" && GOPROXY=off go build ./... && GOPROXY=off go test ./...)
+          done
       - name: Coverage
         env:
           TZ: UTC

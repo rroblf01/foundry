@@ -1,0 +1,219 @@
+# Admin guide
+
+Foundry's admin is a Django-style administrative interface built from your
+registered models. This guide covers registration, the daily workflows and the
+extension points. API details live in the Go documentation; the admin check
+catalog is in `docs/admin_checks.md`.
+
+## 1. Install and mount
+
+Create the history table once (normally through a migration) and mount the
+site in your root URL configuration:
+
+```go
+if err := admin.Install(ctx, connection); err != nil {
+    log.Fatal(err)
+}
+root.Handle("/admin/", admin.URLs())
+```
+
+`admin.URLs()` uses `DefaultSite`. For independent sites use
+`site.URLs()` and mount it at `site.Prefix()`.
+
+Create the first login with:
+
+```sh
+go run . createsuperuser --username admin --email admin@example.com --password change-me
+```
+
+## 2. Register a model
+
+```go
+admin.Register[Post](admin.Options{
+    VerboseName:  "Posts",
+    ListDisplay:  []string{"Title", "Slug", "Published", "Created"},
+    ListFilter:   []string{"Published"},
+    SearchFields: []string{"Title", "Body", "^Slug", "=ID"},
+    Ordering:     []string{"-Created"},
+    ListPerPage:  50,
+})
+```
+
+Registering validates field names and relation types. Invalid options fail at
+startup; the `check` command also reports configuration problems.
+
+### Changelist
+
+- `ListDisplay` selects and orders columns.
+- `ListDisplayLinks` marks columns that link to the change form.
+- `ListFilter` renders typed filters for booleans, choices and relations.
+- `SearchFields` supports `=` exact, `^` prefix, `@` full-text-style contains
+  and `field__lookup` paths.
+- `Ordering` sets the default order; column headers sort within the current
+  query.
+- `ListPerPage`, `ListMaxShowAll` and `ShowFullResultCount` control
+  pagination and counting.
+- `EmptyValueDisplay` replaces the default `-` for empty values.
+- `ListSelectRelated` loads related labels in one query per relation.
+- `DateHierarchy` enables year/month/day navigation.
+
+### Change form
+
+- `Fields` or `Fieldsets` select and group fields.
+- `Exclude` removes fields.
+- `ReadOnlyFields` renders values as text.
+- `PrepopulatedFields` fills slugs from other fields without JavaScript
+  dependencies.
+- `RawIdFields`, `AutocompleteFields`, `FilterHorizontal`, `FilterVertical` and
+  `RadioFields` choose relationship widgets.
+- `SaveAs`, `SaveOnTop`, `SplitDateTimeFields` and `SensitiveFields` customise
+  saving, layout and masking.
+
+## 3. Permissions
+
+Every route checks the `view`, `add`, `change` and `delete` codenames. The
+`HasViewPermission`, `HasAddPermission`, `HasChangePermission` and
+`HasDeletePermission` hooks can replace the default check per object;
+superusers bypass hooks.
+
+```go
+admin.Register[Project](admin.Options{
+    HasChangePermission: func(ctx context.Context, user *auth.User, object any) bool {
+        return canEditProject(ctx, user, object)
+    },
+})
+```
+
+Actions can declare their own `Permission`. Inline permissions are checked
+both when rendering and when saving.
+
+## 4. Dynamic hooks
+
+The following hooks run on every request and fall back to the static options
+when nil:
+
+```go
+GetListDisplay    func(ctx context.Context) []string
+GetListFilter     func(ctx context.Context) []string
+GetSearchFields   func(ctx context.Context) []string
+GetOrdering       func(ctx context.Context) []string
+GetReadonlyFields func(ctx context.Context) []string
+```
+
+Use them to vary columns by tenant, role or feature flag. Dynamic read-only
+fields are removed from the generated form and rendered as text.
+
+Typed queryset hooks are registered with `RegisterWith`:
+
+```go
+admin.RegisterWith[Project](admin.DefaultSite, options, admin.TypedHooks[Project]{
+    GetQueryset: func(ctx context.Context, qs *orm.QuerySet[Project]) *orm.QuerySet[Project] {
+        return qs.Filter("Tenant__Slug", tenantFrom(ctx))
+    },
+    GetSearchResults: func(ctx context.Context, qs *orm.QuerySet[Project], term string) *orm.QuerySet[Project] {
+        return qs.Filter("Name__icontains", term)
+    },
+})
+```
+
+## 5. Inlines
+
+```go
+inline := admin.TabularInlineFor[Task]("Project", "Title", "Done")
+inline.Extra = 1
+inline.MinNum = 0
+inline.MaxNum = 20
+inline.CanDelete = true
+inline.CanDeleteExtra = false
+inline.GetExtra = func(ctx context.Context) int { return 2 }
+inline.GetMinNum = func(ctx context.Context) int { return 1 }
+inline.GetMaxNum = func(ctx context.Context) int { return 10 }
+admin.InlineQueryset(&inline, "Project", func(ctx context.Context, qs *orm.QuerySet[Task]) *orm.QuerySet[Task] {
+    return qs.Filter("Archived", false)
+})
+inline.FormfieldForDbField = func(ctx context.Context, object any, field orm.SchemaField, formField *forms.Field) {
+    formField.Attrs = map[string]string{"placeholder": field.VerboseName}
+}
+inline.Bind() // required only when the inline is mutated after construction
+```
+
+`CanDeleteExtra = false` hides the delete checkbox on new rows and ignores
+submitted deletes for them. `CustomInline` remains available for fully custom
+rendering and saving.
+
+## 6. Actions
+
+```go
+action := admin.ActionFunc("archive", "Archive selected",
+    func(ctx context.Context, ids []int64) error { return archiveProjects(ctx, ids) },
+    admin.ActionPermission("change_project"),
+    admin.ActionRequiresConfirmation(),
+    admin.ActionBatchSize(100),
+    admin.ActionLog("change", "Archived projects"),
+)
+action.Preview = func(ctx context.Context, ids []int64) (string, error) {
+    return fmt.Sprintf("%d projects would be archived", len(ids)), nil
+}
+```
+
+A preview enables the **Dry run** button. Dry runs call `Preview` only: they
+never execute `Run` and never write history. Use `Action.Preview` for counts,
+sample rows and warnings.
+
+## 7. History and revert
+
+Every add/change/delete records a `LogEntry`. Entries created with snapshots
+show a **Revert** button on the per-object history page:
+
+- `add` → deletes the object.
+- `change` → restores the previous values.
+- `delete` → recreates the row with its original primary key.
+
+Sensitive fields are omitted from snapshots and masked in messages, so revert
+leaves their current values untouched. Reverting is a POST with CSRF and the
+matching permission (`delete` for add, `add` for delete, `change` for change).
+
+## 8. Sensitive fields
+
+```go
+admin.Register[UserProfile](admin.Options{
+    SensitiveFields: []string{"APIKey", "SSN"},
+})
+```
+
+The mask is applied to changelist cells, related labels, autocomplete results,
+read-only values, history messages and snapshots. `DisplayFuncs` cannot bypass
+the mask.
+
+## 9. Theming and RTL
+
+```go
+site := admin.NewSite("Acme")
+site.BasePath = "/acme-admin/"
+site.Language = "ar"
+site.Direction = "rtl"
+site.Logo = "/static/logo.svg"
+site.Favicon = "/static/favicon.ico"
+site.Theme = admin.Theme{
+    Accent: "#0b6bcb",
+    Header: "#101828",
+    HeaderText: "#ffffff",
+}
+site.CSS = ".dashboard-extra{outline:1px solid var(--admin-border)}"
+```
+
+Theme values override the default CSS variables; `site.CSS` and `site.JS` are
+injected last so project styles win. Invalid `Direction` values are rendered
+as given but only `rtl` changes the layout rules.
+
+## 10. Checks
+
+Run all checks, including admin validation:
+
+```sh
+go run . check
+```
+
+`docs/admin_checks.md` lists every `admin.E*` check. `docs/admin_parity.md`
+maps the family against Django 5.2. Checks run at registration for structural
+errors and through the `check` command for project-level configuration.

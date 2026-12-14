@@ -112,7 +112,10 @@ repository root on the release commit.
 - [x] `tools/check_coverage.sh` enforces the 68% coverage floor in CI.
 - [x] `fuzz-nightly` runs longer fuzzers with a cached corpus.
 - [x] Benchmark smoke covers ORM, forms, migrations, admin and templates.
-- Tag `v1.1.17` only after the full gate passes on CI.
+- [x] Guides exist for admin, customization, production and 1.x→2.0
+      migration, linked from README.
+- [x] `examples/saas` and `examples/custom-admin` build and test in CI.
+- Tag `v1.1.18` only after the full gate passes on CI.
 
 ## Explicit exclusions
 
