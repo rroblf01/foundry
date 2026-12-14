@@ -123,8 +123,12 @@ func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body st
 		html.EscapeString(site.Prefix()), html.EscapeString(site.Text(r.Context(), "History")),
 		html.EscapeString(user.Username), html.EscapeString(site.Prefix()),
 		csrfField(r), html.EscapeString(site.Text(r.Context(), "Log out")),
-		html.EscapeString(title), renderMessages(r), body, site.JS)
+		html.EscapeString(title), renderMessages(r), body, layoutJS+site.JS)
 }
+
+// layoutJS is the dependency-free admin enhancement layer: select-all and
+// the indeterminate counter for changelist actions.
+const layoutJS = `<script>(function(){var t=document.getElementById('action-toggle');if(!t)return;var b=document.querySelectorAll('input[name="_selected"]');function s(){var n=0;for(var i=0;i<b.length;i++){if(b[i].checked)n++}t.checked=n>0&&n===b.length;t.indeterminate=n>0&&n<b.length}for(var i=0;i<b.length;i++){b[i].addEventListener('change',s)}t.addEventListener('change',function(){for(var i=0;i<b.length;i++){b[i].checked=t.checked}s()});s()})();</script>`
 
 func rtlCSS(direction string) string {
 	if !strings.EqualFold(direction, "rtl") {
@@ -449,7 +453,13 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	if showTop {
 		builder.WriteString(admin.renderActions(r, false))
 	}
-	builder.WriteString(`<table><thead><tr><th scope="col"><span class="visually-hidden">Select</span></th>`)
+	builder.WriteString(`<table><thead><tr><th scope="col">`)
+	if len(admin.Options.Actions) > 0 {
+		builder.WriteString(`<input type="checkbox" id="action-toggle" aria-label="Select all rows">`)
+	} else {
+		builder.WriteString(`<span class="visually-hidden">Select</span>`)
+	}
+	builder.WriteString(`</th>`)
 	sortable := make(map[string]bool, len(admin.Options.SortableBy))
 	for _, name := range admin.Options.SortableBy {
 		sortable[name] = true

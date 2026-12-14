@@ -46,7 +46,7 @@ func Render(w http.ResponseWriter, r *web.Request, name string, data templates.D
 		}
 	}
 	var buffer bytes.Buffer
-	if err := Engine.Render(&buffer, response.Name, templates.D(response.Context)); err != nil {
+	if err := Engine.RenderRequest(&buffer, response.Name, templates.D(response.Context), r.Request); err != nil {
 		web.ServerError(w, r, err)
 		return
 	}

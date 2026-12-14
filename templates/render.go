@@ -157,6 +157,37 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 		}
 		return writeValue(w, url, state.autoescape)
 
+	case staticNode:
+		value, err := eval(typed.value, state, ctx)
+		if err != nil {
+			return fmt.Errorf("line %d: %w", typed.line, err)
+		}
+		name := strings.TrimPrefix(fmt.Sprint(value), "/")
+		prefix := state.engine.StaticURL
+		if prefix == "" {
+			prefix = "/static/"
+		}
+		if !strings.HasSuffix(prefix, "/") {
+			prefix += "/"
+		}
+		_, err = io.WriteString(w, escapeHTML(prefix+name))
+		return err
+
+	case customTagNode:
+		args := make([]any, len(typed.args))
+		for i, arg := range typed.args {
+			value, err := eval(arg, state, ctx)
+			if err != nil {
+				return fmt.Errorf("line %d: %w", typed.line, err)
+			}
+			args[i] = value
+		}
+		output, err := typed.fn(args, ctx.flatten())
+		if err != nil {
+			return fmt.Errorf("line %d: %w", typed.line, err)
+		}
+		return writeValue(w, output, state.autoescape)
+
 	case transNode:
 		value, err := eval(typed.value, state, ctx)
 		if err != nil {

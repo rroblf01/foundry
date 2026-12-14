@@ -23,6 +23,9 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 		}
 		args[i] = evaluated
 	}
+	if custom, ok := state.engine.customFilter(call.name); ok {
+		return custom(value, args)
+	}
 	text := func() string {
 		if value == nil {
 			return ""

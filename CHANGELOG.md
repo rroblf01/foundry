@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.1.0 - 2026-12-14
+
+- Generic CRUD views: `CreateView`, `UpdateView`, `DeleteView` and `FormView`
+  with model-form binding, 404 handling, redirects and extra context.
+- Pagination: `Paginator`, `Page`, `PageFromRequest`, `PaginateSlice` and
+  `PaginatedListView` with `page_obj`, `paginator` and `is_paginated` template
+  values.
+- Templates: `{% static %}`, request context processors
+  (`Engine.ContextProcessors`), `Engine.RenderRequest`, custom inline tags
+  (`RegisterTag`) and custom filters (`RegisterFilter`) with
+  `templates.SafeString` for trusted markup.
+- Admin: changelist select-all checkbox and a dependency-free indeterminate
+  selection script. Goldens regenerated.
+- New `docs/views_and_templates.md` guide; README and scaffolding updated to
+  2.1.0.
+
 ## 2.0.0 - 2026-12-14
 
 - **Module path:** published as `github.com/rroblf01/foundry/v2`; all imports,

@@ -87,6 +87,17 @@ type transNode struct {
 	line  int
 }
 
+type staticNode struct {
+	value expr
+	line  int
+}
+
+type customTagNode struct {
+	fn   TagFunc
+	args []expr
+	line int
+}
+
 type templateParser struct {
 	tokens []token
 	pos    int
@@ -238,6 +249,12 @@ func (p *templateParser) parseTag(name, rest string, line int) ([]node, error) {
 			return nil, fmt.Errorf("line %d: %w", line, err)
 		}
 		return []node{transNode{value: value, line: line}}, nil
+	case "static":
+		value, err := parseValue(rest)
+		if err != nil {
+			return nil, fmt.Errorf("line %d: %w", line, err)
+		}
+		return []node{staticNode{value: value, line: line}}, nil
 	case "load":
 		return nil, nil
 	case "comment", "raw", "verbatim":
@@ -245,6 +262,21 @@ func (p *templateParser) parseTag(name, rest string, line int) ([]node, error) {
 	case "":
 		return nil, fmt.Errorf("line %d: empty tag", line)
 	default:
+		if fn, ok := p.t.engine.customTag(name); ok {
+			words, err := splitWords(rest)
+			if err != nil {
+				return nil, fmt.Errorf("line %d: %w", line, err)
+			}
+			args := make([]expr, len(words))
+			for i, word := range words {
+				value, err := parseValue(word)
+				if err != nil {
+					return nil, fmt.Errorf("line %d: %w", line, err)
+				}
+				args[i] = value
+			}
+			return []node{customTagNode{fn: fn, args: args, line: line}}, nil
+		}
 		return nil, fmt.Errorf("line %d: unknown tag %q", line, name)
 	}
 }

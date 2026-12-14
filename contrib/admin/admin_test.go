@@ -386,3 +386,19 @@ func TestPermissions(t *testing.T) {
 		t.Errorf("anonymous redirect = %q", anonymous.Header().Get("Location"))
 	}
 }
+
+func TestChangelistJSEnhancements(t *testing.T) {
+	handler, cookie, ctx := newAdmin(t)
+	createItem(t, ctx, "Toggle", true)
+	body := do(handler, http.MethodGet, "/admin/admin/adminitem/", cookie, nil).Body.String()
+	for _, want := range []string{
+		`id="action-toggle"`,
+		`aria-label="Select all rows"`,
+		`getElementById('action-toggle')`,
+		`name="_selected"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("changelist missing %q", want)
+		}
+	}
+}

@@ -3,6 +3,7 @@ package templates
 import (
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -36,9 +37,76 @@ type Engine struct {
 	// message ids are rendered unchanged.
 	Translate func(msgid string) string
 
-	mu    sync.RWMutex
-	cache map[string]*Template
+	// StaticURL prefixes {% static "path" %}. It defaults to "/static/".
+	StaticURL string
+
+	// ContextProcessors add values to every RenderRequest call. Request data
+	// wins over processor output when keys collide.
+	ContextProcessors []ContextProcessor
+
+	mu      sync.RWMutex
+	cache   map[string]*Template
+	tags    map[string]TagFunc
+	filters map[string]FilterFunc
 }
+
+// TagFunc implements a custom {% name %} tag. It receives the evaluated
+// arguments and a snapshot of the render context. The returned string is
+// escaped unless it is wrapped in SafeString.
+type TagFunc func(args []any, data D) (any, error)
+
+// FilterFunc implements a custom |name filter. It receives the input value
+// and the evaluated filter arguments.
+type FilterFunc func(value any, args []any) (any, error)
+
+// ContextProcessor derives template values from the current HTTP request.
+type ContextProcessor func(*http.Request) D
+
+// RegisterTag adds a custom inline tag. Register tags before parsing
+// templates; parsed templates keep the function they were compiled with.
+func (e *Engine) RegisterTag(name string, fn TagFunc) {
+	name = strings.ToLower(strings.TrimSpace(name))
+	if name == "" || fn == nil {
+		return
+	}
+	e.mu.Lock()
+	if e.tags == nil {
+		e.tags = make(map[string]TagFunc)
+	}
+	e.tags[name] = fn
+	e.mu.Unlock()
+}
+
+// RegisterFilter adds a custom template filter.
+func (e *Engine) RegisterFilter(name string, fn FilterFunc) {
+	name = strings.ToLower(strings.TrimSpace(name))
+	if name == "" || fn == nil {
+		return
+	}
+	e.mu.Lock()
+	if e.filters == nil {
+		e.filters = make(map[string]FilterFunc)
+	}
+	e.filters[name] = fn
+	e.mu.Unlock()
+}
+
+func (e *Engine) customTag(name string) (TagFunc, bool) {
+	e.mu.RLock()
+	fn, ok := e.tags[strings.ToLower(name)]
+	e.mu.RUnlock()
+	return fn, ok
+}
+
+func (e *Engine) customFilter(name string) (FilterFunc, bool) {
+	e.mu.RLock()
+	fn, ok := e.filters[strings.ToLower(name)]
+	e.mu.RUnlock()
+	return fn, ok
+}
+
+// SafeString marks template output as already escaped.
+func SafeString(value string) safeString { return safeString(value) }
 
 // New returns an engine rooted at the given directories.
 func New(dirs ...string) *Engine {
@@ -120,6 +188,24 @@ func (e *Engine) RenderString(w io.Writer, name, source string, data D) error {
 	return template.Render(w, data)
 }
 
+// RenderRequest renders a template after running the configured context
+// processors against req.
+func (e *Engine) RenderRequest(w io.Writer, name string, data D, req *http.Request) error {
+	if len(e.ContextProcessors) > 0 {
+		merged := make(D, len(data)+len(e.ContextProcessors))
+		for _, processor := range e.ContextProcessors {
+			for key, value := range processor(req) {
+				merged[key] = value
+			}
+		}
+		for key, value := range data {
+			merged[key] = value
+		}
+		data = merged
+	}
+	return e.Render(w, name, data)
+}
+
 // Render writes the template with the given context.
 func (t *Template) Render(w io.Writer, data D) error {
 	state := &renderState{engine: t.engine, autoescape: true}
@@ -163,6 +249,20 @@ func (c *context) get(name string) (any, bool) {
 
 func (c *context) child(data map[string]any) *context {
 	return &context{data: data, parent: c}
+}
+
+func (c *context) flatten() D {
+	var chain []*context
+	for current := c; current != nil; current = current.parent {
+		chain = append(chain, current)
+	}
+	out := make(D)
+	for i := len(chain) - 1; i >= 0; i-- {
+		for key, value := range chain[i].data {
+			out[key] = value
+		}
+	}
+	return out
 }
 
 type blockFrame struct {

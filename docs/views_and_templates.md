@@ -1,0 +1,122 @@
+# Views and templates guide
+
+This guide covers the v2.1 developer-experience layer: generic CRUD views,
+pagination, static files, context processors and custom template tags/filters.
+
+## 1. Generic views
+
+`views.CreateView`, `UpdateView` and `DeleteView` wrap a generated
+`forms.ModelForm[T]` and the ORM. Each option returns the redirect target:
+
+```go
+var PostCreate = views.CreateView(views.CreateViewOptions[Post]{
+    Template: "posts/form.html",
+    Form:     func() (*forms.ModelForm[Post], error) { return forms.NewModelForm[Post]() },
+    SuccessURL: func(r *web.Request, post *Post) string {
+        return fmt.Sprintf("/posts/%d/", post.ID)
+    },
+})
+
+var PostUpdate = views.UpdateView(views.UpdateViewOptions[Post]{
+    Template: "posts/form.html",
+    Fetch: func(r *web.Request) (*Post, error) {
+        return orm.Objects[Post]().Get(r.Context(), "ID", r.ParamIntDefault("id", 0))
+    },
+    Form:       func() (*forms.ModelForm[Post], error) { return forms.NewModelForm[Post]() },
+    SuccessURL: func(r *web.Request, post *Post) string { return "/posts/" },
+})
+
+var PostDelete = views.DeleteView(views.DeleteViewOptions[Post]{
+    Template:   "posts/confirm_delete.html",
+    Fetch:      fetchPost,
+    SuccessURL: func(r *web.Request, post *Post) string { return "/posts/" },
+})
+```
+
+`GET` renders the form (or the delete confirmation); `POST` validates, saves
+or deletes, and redirects. Invalid submissions re-render with HTTP 200 and the
+form errors. The templates receive `form` and, for update/delete, `object`.
+
+Use `views.FormView` for forms that are not tied to a model:
+
+```go
+var Contact = views.FormView(views.FormViewOptions{
+    Template: "contact.html",
+    Form:     func() *forms.Form { return forms.New(forms.Email("Email", forms.Required())) },
+    OnValid: func(ctx context.Context, form *forms.Form) error {
+        return email.Send(ctx, "team@example.com", "Contact", form.CleanedData()["Email"].(string))
+    },
+    SuccessURL: func(*web.Request) string { return "/thanks/" },
+})
+```
+
+Render generated HTML with `|safe`: `{{ form.AsDiv|safe }}`.
+
+## 2. Pagination
+
+```go
+var PostList = views.PaginatedListView("posts/list.html", func(r *web.Request) *orm.QuerySet[Post] {
+    return orm.Objects[Post]().OrderBy("-Created")
+}, 20)
+```
+
+The template receives:
+
+- `object_list`: the current page rows.
+- `page_obj`: `Number`, `StartIndex`, `EndIndex`, `HasNext`, `HasPrev`,
+  `NextPageNumber`, `PreviousPageNumber` and `Items`.
+- `paginator`: `Count`, `PerPage`, `NumPages` and `PageRange`.
+- `is_paginated`.
+
+`?page=N` selects the page (1-based). Out-of-range pages return 404. Use
+`views.NewPaginator`/`PaginateSlice` directly for custom handlers.
+
+## 3. Static files
+
+```html
+<link rel="stylesheet" href="{% static "css/app.css" %}">
+```
+
+Set `templates.Engine.StaticURL` (normally from `Settings.StaticURL`). It
+defaults to `/static/`.
+
+## 4. Context processors
+
+```go
+engine.ContextProcessors = []templates.ContextProcessor{
+    func(r *http.Request) templates.D {
+        return templates.D{"current_user": auth.UserFromRequest(r)}
+    },
+}
+```
+
+Processors run for every `views.Render` call. Explicit view data wins when
+keys collide.
+
+## 5. Custom tags and filters
+
+Register before parsing templates:
+
+```go
+engine.RegisterTag("badge", func(args []any, data templates.D) (any, error) {
+    label := fmt.Sprint(args[0])
+    return templates.SafeString(`<span class="badge">` + html.EscapeString(label) + `</span>`), nil
+})
+
+engine.RegisterFilter("shout", func(value any, args []any) (any, error) {
+    return strings.ToUpper(fmt.Sprint(value)) + "!", nil
+})
+```
+
+```html
+{% badge "new" %} {{ title|shout }}
+```
+
+Tag results are HTML-escaped unless wrapped in `templates.SafeString`.
+Unknown tags still fail at parse time.
+
+## 6. Admin select-all
+
+Changelists with actions render a header checkbox (`#action-toggle`) and a
+dependency-free script that selects or clears every row and shows the
+indeterminate state.

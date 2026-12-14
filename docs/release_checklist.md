@@ -138,6 +138,19 @@ repository root on the release commit.
       floor, PostgreSQL 16, PostGIS, fuzz and the example projects pass.
 - [x] Tag `v2.0.0` with release notes and verify CI.
 
+## v2.1.0 developer experience
+
+- [x] `CreateView`, `UpdateView`, `DeleteView` and `FormView` cover the
+      model-form CRUD lifecycle.
+- [x] `Paginator`/`PaginatedListView` expose `page_obj`, `paginator` and
+      `is_paginated`, with 404 for out-of-range pages.
+- [x] `{% static %}`, context processors, `RegisterTag` and `RegisterFilter`
+      are covered by `templates/extensions_test.go`.
+- [x] Admin changelists render a select-all checkbox and enhancement script.
+- [x] `docs/views_and_templates.md` documents the new layer.
+- [x] Tag `v2.1.0` after the full gate (race, coverage, PostgreSQL, PostGIS,
+      examples, a11y) passes on CI.
+
 ## Explicit exclusions
 
 - ASGI is not implemented: Go's goroutines and `net/http` replace it.
