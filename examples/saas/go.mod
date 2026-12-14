@@ -2,6 +2,6 @@ module github.com/rroblf01/foundry/v2/examples/saas
 
 go 1.27
 
-require github.com/rroblf01/foundry/v2 v2.1.0
+require github.com/rroblf01/foundry/v2 v2.2.0
 
 replace github.com/rroblf01/foundry/v2 => ../..

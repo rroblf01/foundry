@@ -13,6 +13,7 @@ func TestRequiredGuidesExist(t *testing.T) {
 		"docs/customization.md",
 		"docs/production.md",
 		"docs/views_and_templates.md",
+		"docs/api.md",
 		"docs/migration_1.x_to_2.0.md",
 		"docs/parity_audit.md",
 		"docs/admin_checks.md",
@@ -42,6 +43,7 @@ func TestReadmeLinksGuides(t *testing.T) {
 		"docs/customization.md",
 		"docs/production.md",
 		"docs/views_and_templates.md",
+		"docs/api.md",
 		"docs/migration_1.x_to_2.0.md",
 	} {
 		if !strings.Contains(string(data), link) {

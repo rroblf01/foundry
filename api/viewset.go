@@ -1,0 +1,427 @@
+package api
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v2/views"
+	"github.com/rroblf01/foundry/v2/web"
+)
+
+// ViewSet exposes a model over JSON. It implements list, create, retrieve,
+// update, partial update and delete.
+type ViewSet[T any] struct {
+	Serializer *Serializer[T]
+
+	// Queryset returns the base query. It runs per request, so tenant and
+	// permission filters can use the request context.
+	Queryset func(*web.Request) *orm.QuerySet[T]
+
+	// LookupField is the model field used by detail routes. It defaults to ID.
+	LookupField string
+
+	// LookupParam is the path parameter name. It defaults to id.
+	LookupParam string
+
+	PerPage    int
+	MaxPerPage int
+
+	// FilterFields lists query parameters accepted as exact filters. Names
+	// may be Go fields or JSON names.
+	FilterFields []string
+
+	// SearchFields lists fields matched by ?search= with icontains.
+	SearchFields []string
+
+	// OrderingFields lists fields accepted by ?ordering=. A leading minus
+	// sorts descending.
+	OrderingFields []string
+
+	// Authenticator enables bearer authentication when set.
+	Authenticator Authenticator
+
+	// Permission runs after authentication. A false result returns 403.
+	Permission func(*web.Request, *Principal) bool
+}
+
+// Collection returns the handler for the collection route.
+func (v *ViewSet[T]) Collection() web.Handler {
+	return func(w http.ResponseWriter, r *web.Request) {
+		if v == nil || v.Serializer == nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]any{"detail": "ViewSet is not configured."})
+			return
+		}
+		principal, ok := v.authenticate(w, r)
+		if !ok {
+			return
+		}
+		if !v.allowed(r, principal) {
+			writeForbidden(w)
+			return
+		}
+		switch r.Method {
+		case http.MethodGet, http.MethodHead:
+			v.list(w, r)
+		case http.MethodPost:
+			v.create(w, r)
+		default:
+			w.Header().Set("Allow", "GET, HEAD, POST")
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"detail": "Method not allowed."})
+		}
+	}
+}
+
+// Detail returns the handler for the detail route.
+func (v *ViewSet[T]) Detail() web.Handler {
+	return func(w http.ResponseWriter, r *web.Request) {
+		if v == nil || v.Serializer == nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]any{"detail": "ViewSet is not configured."})
+			return
+		}
+		principal, ok := v.authenticate(w, r)
+		if !ok {
+			return
+		}
+		if !v.allowed(r, principal) {
+			writeForbidden(w)
+			return
+		}
+		switch r.Method {
+		case http.MethodGet, http.MethodHead:
+			v.retrieve(w, r)
+		case http.MethodPut, http.MethodPatch:
+			v.update(w, r)
+		case http.MethodDelete:
+			v.destroy(w, r)
+		default:
+			w.Header().Set("Allow", "GET, HEAD, PUT, PATCH, DELETE")
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"detail": "Method not allowed."})
+		}
+	}
+}
+
+func (v *ViewSet[T]) authenticate(w http.ResponseWriter, r *web.Request) (*Principal, bool) {
+	if v.Authenticator == nil {
+		return nil, true
+	}
+	principal, err := v.Authenticator.Authenticate(r.Request)
+	if err != nil {
+		writeUnauthorized(w)
+		return nil, false
+	}
+	r.Request = r.Request.WithContext(ContextWithPrincipal(r.Context(), principal))
+	return principal, true
+}
+
+func (v *ViewSet[T]) allowed(r *web.Request, principal *Principal) bool {
+	return v.Permission == nil || v.Permission(r, principal)
+}
+
+func (v *ViewSet[T]) queryset(r *web.Request) *orm.QuerySet[T] {
+	if v.Queryset != nil {
+		return v.Queryset(r)
+	}
+	return orm.Objects[T]()
+}
+
+func (v *ViewSet[T]) list(w http.ResponseWriter, r *web.Request) {
+	qs := v.queryset(r)
+	if qs == nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]any{"detail": "The queryset is not configured."})
+		return
+	}
+	qs, err := v.applyFilters(qs, r)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"detail": err.Error()})
+		return
+	}
+	count, err := qs.Count(r.Context())
+	if err != nil {
+		writeServerError(w, err)
+		return
+	}
+	perPage := v.PerPage
+	if perPage <= 0 {
+		perPage = 20
+	}
+	if raw := r.URL.Query().Get("page_size"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil || parsed < 1 {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"detail": "page_size must be a positive integer."})
+			return
+		}
+		perPage = parsed
+	}
+	maxPerPage := v.MaxPerPage
+	if maxPerPage <= 0 {
+		maxPerPage = 100
+	}
+	if perPage > maxPerPage {
+		perPage = maxPerPage
+	}
+	paginator := views.NewPaginator(int(count), perPage)
+	page, err := views.PageFromRequest(r, paginator)
+	if err != nil {
+		writeJSON(w, http.StatusNotFound, map[string]any{"detail": "Invalid page."})
+		return
+	}
+	offset := int64((page.Number - 1) * paginator.PerPage)
+	items, err := qs.Limit(int64(paginator.PerPage)).Offset(offset).All(r.Context())
+	if err != nil {
+		writeServerError(w, err)
+		return
+	}
+	results := v.Serializer.SerializeMany(items)
+	response := map[string]any{
+		"count":    count,
+		"next":     pageURL(r, page.Number+1, page.HasNext),
+		"previous": pageURL(r, page.Number-1, page.HasPrev),
+		"results":  results,
+	}
+	writeJSON(w, http.StatusOK, response)
+}
+
+func (v *ViewSet[T]) retrieve(w http.ResponseWriter, r *web.Request) {
+	object, err := v.fetch(r)
+	if err != nil {
+		writeObjectError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, v.Serializer.Serialize(object))
+}
+
+func (v *ViewSet[T]) create(w http.ResponseWriter, r *web.Request) {
+	input, err := decodeJSON(r)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"detail": err.Error()})
+		return
+	}
+	object, err := v.Serializer.Save(r.Context(), input, nil, false)
+	if err != nil {
+		writeSaveError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, v.Serializer.Serialize(object))
+}
+
+func (v *ViewSet[T]) update(w http.ResponseWriter, r *web.Request) {
+	object, err := v.fetch(r)
+	if err != nil {
+		writeObjectError(w, err)
+		return
+	}
+	input, err := decodeJSON(r)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"detail": err.Error()})
+		return
+	}
+	partial := r.Method == http.MethodPatch
+	updated, err := v.Serializer.Save(r.Context(), input, object, partial)
+	if err != nil {
+		writeSaveError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, v.Serializer.Serialize(updated))
+}
+
+func (v *ViewSet[T]) destroy(w http.ResponseWriter, r *web.Request) {
+	object, err := v.fetch(r)
+	if err != nil {
+		writeObjectError(w, err)
+		return
+	}
+	if err := orm.Delete(r.Context(), object); err != nil {
+		writeServerError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (v *ViewSet[T]) fetch(r *web.Request) (*T, error) {
+	field := v.LookupField
+	if field == "" {
+		field = "ID"
+	}
+	param := v.LookupParam
+	if param == "" {
+		param = "id"
+	}
+	raw := r.Param(param)
+	if raw == "" {
+		return nil, errs.ErrDoesNotExist
+	}
+	value := any(raw)
+	if schemaField, ok := v.Serializer.byName[normalize(field)]; ok && isIntegerType(schemaField.Type) {
+		parsed, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil {
+			return nil, errs.ErrDoesNotExist
+		}
+		value = parsed
+	}
+	return v.queryset(r).Filter(field, value).Get(r.Context())
+}
+
+func (v *ViewSet[T]) applyFilters(qs *orm.QuerySet[T], r *web.Request) (*orm.QuerySet[T], error) {
+	query := r.URL.Query()
+	if term := strings.TrimSpace(query.Get("search")); term != "" && len(v.SearchFields) > 0 {
+		var condition *orm.QExpr
+		for _, field := range v.SearchFields {
+			name := v.fieldName(field)
+			if name == "" {
+				continue
+			}
+			next := orm.Q(name+"__icontains", term)
+			if condition == nil {
+				condition = next
+			} else {
+				condition = condition.Or(next)
+			}
+		}
+		if condition != nil {
+			qs = qs.FilterQ(condition)
+		}
+	}
+	if ordering := strings.TrimSpace(query.Get("ordering")); ordering != "" && len(v.OrderingFields) > 0 {
+		allowed := make(map[string]bool, len(v.OrderingFields))
+		for _, field := range v.OrderingFields {
+			if name := v.fieldName(field); name != "" {
+				allowed[name] = true
+			}
+		}
+		var terms []string
+		for _, term := range strings.Split(ordering, ",") {
+			term = strings.TrimSpace(term)
+			if term == "" {
+				continue
+			}
+			sign := ""
+			name := term
+			if strings.HasPrefix(term, "-") {
+				sign = "-"
+				name = term[1:]
+			}
+			canonical := v.fieldName(name)
+			if canonical == "" || !allowed[canonical] {
+				return nil, errors.New("ordering field " + term + " is not allowed")
+			}
+			terms = append(terms, sign+canonical)
+		}
+		if len(terms) > 0 {
+			qs = qs.OrderBy(terms...)
+		}
+	}
+	for _, field := range v.FilterFields {
+		name := v.fieldName(field)
+		if name == "" {
+			continue
+		}
+		raw, ok := query[name]
+		if !ok {
+			raw, ok = query[strings.ToLower(name)]
+		}
+		if !ok || len(raw) == 0 {
+			continue
+		}
+		value, err := v.filterValue(name, raw[0])
+		if err != nil {
+			return nil, err
+		}
+		qs = qs.Filter(name, value)
+	}
+	return qs, nil
+}
+
+func (v *ViewSet[T]) fieldName(name string) string {
+	field, ok := v.Serializer.byName[normalize(name)]
+	if !ok {
+		return ""
+	}
+	return field.Name
+}
+
+func (v *ViewSet[T]) filterValue(name, raw string) (any, error) {
+	field, ok := v.Serializer.byName[normalize(name)]
+	if !ok {
+		return raw, nil
+	}
+	switch {
+	case isIntegerType(field.Type):
+		parsed, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil {
+			return nil, errors.New(name + " must be an integer")
+		}
+		return parsed, nil
+	case field.Type == "FloatField" || field.Type == "DecimalField":
+		parsed, err := strconv.ParseFloat(raw, 64)
+		if err != nil {
+			return nil, errors.New(name + " must be a number")
+		}
+		return parsed, nil
+	case field.Type == "BooleanField":
+		return raw == "1" || strings.EqualFold(raw, "true") || strings.EqualFold(raw, "yes"), nil
+	default:
+		return raw, nil
+	}
+}
+
+func isIntegerType(kind string) bool {
+	switch kind {
+	case "IntegerField", "BigIntegerField", "SmallIntegerField", "AutoField", "BigAutoField", "PositiveIntegerField", "PositiveSmallIntegerField":
+		return true
+	default:
+		return false
+	}
+}
+
+func decodeJSON(r *web.Request) (map[string]any, error) {
+	decoder := json.NewDecoder(io.LimitReader(r.Body, 10<<20))
+	var input map[string]any
+	if err := decoder.Decode(&input); err != nil {
+		return nil, errors.New("invalid JSON body: " + err.Error())
+	}
+	if input == nil {
+		return nil, errors.New("JSON body must be an object")
+	}
+	return input, nil
+}
+
+func pageURL(r *web.Request, page int, ok bool) any {
+	if !ok {
+		return nil
+	}
+	query := r.URL.Query()
+	query.Set("page", strconv.Itoa(page))
+	return r.URL.Path + "?" + query.Encode()
+}
+
+func writeObjectError(w http.ResponseWriter, err error) {
+	if errors.Is(err, errs.ErrDoesNotExist) {
+		writeJSON(w, http.StatusNotFound, map[string]any{"detail": "Not found."})
+		return
+	}
+	writeServerError(w, err)
+}
+
+func writeSaveError(w http.ResponseWriter, err error) {
+	var validation *ValidationError
+	if errors.As(err, &validation) {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"errors": validation.Errors})
+		return
+	}
+	writeServerError(w, err)
+}
+
+func writeForbidden(w http.ResponseWriter) {
+	writeJSON(w, http.StatusForbidden, map[string]any{"detail": "You do not have permission to perform this action."})
+}
+
+func writeServerError(w http.ResponseWriter, err error) {
+	writeJSON(w, http.StatusInternalServerError, map[string]any{"detail": "Internal server error."})
+	_ = err
+}

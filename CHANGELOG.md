@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.2.0 - 2026-12-14
+
+- New `api` package: reflection-based `Serializer[T]` reusing `ModelForm`
+  validation, `ViewSet[T]` CRUD, `Router` with collection/detail routes,
+  pagination (`page`, `page_size`), exact filters, `search`, `ordering`,
+  permissions and JSON error envelopes.
+- Authentication: HS256 `JWTAuth` (issue/verify with `sub`/`iat`/`exp`/`iss`),
+  `StaticTokenAuth`, `RequireAuth` and `PrincipalFromContext` without external
+  dependencies.
+- OpenAPI 3.0 document and JSON handler generated from registered ViewSets,
+  including model schemas, query parameters and `bearerAuth`.
+- New `docs/api.md` guide; README, roadmap, release checklist and scaffolding
+  updated to 2.2.0.
+
 ## 2.1.0 - 2026-12-14
 
 - Generic CRUD views: `CreateView`, `UpdateView`, `DeleteView` and `FormView`

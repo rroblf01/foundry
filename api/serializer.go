@@ -1,0 +1,319 @@
+// Package api provides JSON serializers, view sets, routing, authentication
+// and OpenAPI generation for Foundry models.
+package api
+
+import (
+	"context"
+	"fmt"
+	"net/url"
+	"reflect"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+
+	"github.com/rroblf01/foundry/v2/forms"
+	"github.com/rroblf01/foundry/v2/orm"
+)
+
+// FieldInfo describes one serialized field.
+type FieldInfo struct {
+	Name     string
+	GoName   string
+	Type     string
+	Required bool
+	ReadOnly bool
+	Null     bool
+}
+
+// ValidationError reports field-level validation failures.
+type ValidationError struct {
+	Errors map[string][]string
+}
+
+func (e *ValidationError) Error() string {
+	if len(e.Errors) == 0 {
+		return "api: validation failed"
+	}
+	parts := make([]string, 0, len(e.Errors))
+	for field, messages := range e.Errors {
+		parts = append(parts, field+": "+strings.Join(messages, ", "))
+	}
+	return "api: validation failed: " + strings.Join(parts, "; ")
+}
+
+// Serializer maps a model to and from JSON-friendly maps.
+type Serializer[T any] struct {
+	schema  orm.SchemaModel
+	fields  []orm.SchemaField
+	byName  map[string]orm.SchemaField
+	jsonOf  map[string]string
+	include map[string]bool
+}
+
+// NewSerializer creates a serializer. With no field names it exposes every
+// editable field plus the primary key. Names may be Go fields (Title) or JSON
+// names (title).
+func NewSerializer[T any](fields ...string) (*Serializer[T], error) {
+	schema, err := orm.SchemaFor[T]()
+	if err != nil {
+		return nil, err
+	}
+	include := make(map[string]bool, len(fields))
+	for _, name := range fields {
+		include[normalize(name)] = true
+	}
+	s := &Serializer[T]{
+		schema:  schema,
+		byName:  make(map[string]orm.SchemaField),
+		jsonOf:  make(map[string]string),
+		include: include,
+	}
+	for _, field := range schema.Fields {
+		jsonName := fieldJSONName(field.Name)
+		s.jsonOf[field.Name] = jsonName
+		s.byName[normalize(field.Name)] = field
+		s.byName[normalize(jsonName)] = field
+		if len(include) == 0 || include[normalize(field.Name)] || include[normalize(jsonName)] {
+			s.fields = append(s.fields, field)
+		}
+	}
+	return s, nil
+}
+
+// Fields returns the serialized field metadata.
+func (s *Serializer[T]) Fields() []FieldInfo {
+	out := make([]FieldInfo, 0, len(s.fields))
+	for _, field := range s.fields {
+		out = append(out, FieldInfo{
+			Name:     s.jsonOf[field.Name],
+			GoName:   field.Name,
+			Type:     field.Type,
+			Required: !field.PrimaryKey && !field.Auto && !field.AutoNow && !field.AutoNowAdd && !field.Null && !field.Blank && !field.HasDefault,
+			ReadOnly: field.PrimaryKey || field.Auto || field.AutoNow || field.AutoNowAdd || !field.Editable,
+			Null:     field.Null,
+		})
+	}
+	return out
+}
+
+// Serialize converts a model to a JSON-friendly map.
+func (s *Serializer[T]) Serialize(model *T) map[string]any {
+	out := make(map[string]any, len(s.fields))
+	if model == nil {
+		return out
+	}
+	value := reflect.ValueOf(model).Elem()
+	for _, field := range s.fields {
+		out[s.jsonOf[field.Name]] = serializeValue(value, field)
+	}
+	return out
+}
+
+// SerializeMany converts a slice of models.
+func (s *Serializer[T]) SerializeMany(models []T) []map[string]any {
+	out := make([]map[string]any, 0, len(models))
+	for i := range models {
+		out = append(out, s.Serialize(&models[i]))
+	}
+	return out
+}
+
+// Save validates input and creates or updates a model. When existing is not
+// nil the form is loaded with its initial values; partial skips required
+// checks for fields that are absent and copies the current value instead.
+func (s *Serializer[T]) Save(ctx context.Context, input map[string]any, existing *T, _ bool) (*T, error) {
+	form, err := forms.NewModelForm[T]()
+	if err != nil {
+		return nil, err
+	}
+	form.SetContext(ctx)
+	if existing != nil {
+		if err := form.SetInitialModel(ctx, existing); err != nil {
+			return nil, err
+		}
+	}
+	values := make(url.Values)
+	for _, field := range s.fields {
+		if field.PrimaryKey || field.Auto || field.AutoNow || field.AutoNowAdd || !field.Editable {
+			continue
+		}
+		jsonName := s.jsonOf[field.Name]
+		raw, ok := lookupInput(input, field.Name, jsonName)
+		if !ok {
+			// PUT and PATCH both treat absent fields as unchanged.
+			if existing != nil {
+				values[field.Name] = []string{scalarString(serializeValue(reflect.ValueOf(existing).Elem(), field))}
+				continue
+			}
+			continue
+		}
+		for _, item := range flattenValue(raw) {
+			values[field.Name] = append(values[field.Name], scalarString(item))
+		}
+	}
+	form.Bind(values)
+	if !form.IsValid() {
+		return nil, &ValidationError{Errors: form.Errors()}
+	}
+	model := existing
+	if model == nil {
+		model = new(T)
+	}
+	if err := form.Save(ctx, model); err != nil {
+		return nil, err
+	}
+	return model, nil
+}
+
+func lookupInput(input map[string]any, names ...string) (any, bool) {
+	for _, name := range names {
+		if value, ok := input[name]; ok {
+			return value, true
+		}
+	}
+	for key, value := range input {
+		for _, name := range names {
+			if strings.EqualFold(key, name) {
+				return value, true
+			}
+		}
+	}
+	return nil, false
+}
+
+func flattenValue(value any) []any {
+	switch typed := value.(type) {
+	case []any:
+		return typed
+	case []string:
+		out := make([]any, len(typed))
+		for i := range typed {
+			out[i] = typed[i]
+		}
+		return out
+	case nil:
+		return []any{""}
+	default:
+		return []any{typed}
+	}
+}
+
+func scalarString(value any) string {
+	switch typed := value.(type) {
+	case nil:
+		return ""
+	case string:
+		return typed
+	case bool:
+		if typed {
+			return "on"
+		}
+		return ""
+	case float64:
+		if typed == float64(int64(typed)) {
+			return strconv.FormatInt(int64(typed), 10)
+		}
+		return strconv.FormatFloat(typed, 'f', -1, 64)
+	case float32:
+		return strconv.FormatFloat(float64(typed), 'f', -1, 32)
+	case int:
+		return strconv.Itoa(typed)
+	case int64:
+		return strconv.FormatInt(typed, 10)
+	case time.Time:
+		return typed.Format(time.RFC3339Nano)
+	case map[string]any:
+		for _, key := range []string{"id", "ID"} {
+			if id, ok := typed[key]; ok {
+				return scalarString(id)
+			}
+		}
+		return fmt.Sprint(typed)
+	default:
+		return fmt.Sprint(typed)
+	}
+}
+
+func serializeValue(value reflect.Value, field orm.SchemaField) any {
+	fieldValue := value.FieldByName(field.Name)
+	if !fieldValue.IsValid() {
+		return nil
+	}
+	if field.Type == "ForeignKey" || field.Type == "OneToOne" {
+		if key := fieldValue.FieldByName("Key"); key.IsValid() && key.Kind() == reflect.Interface && !key.IsNil() {
+			return key.Interface()
+		}
+		if id := fieldValue.FieldByName("ID"); id.IsValid() && id.Kind() == reflect.Int64 {
+			return id.Int()
+		}
+	}
+	return serializeReflect(fieldValue)
+}
+
+func serializeReflect(value reflect.Value) any {
+	if !value.IsValid() {
+		return nil
+	}
+	if value.Kind() == reflect.Pointer {
+		if value.IsNil() {
+			return nil
+		}
+		return serializeReflect(value.Elem())
+	}
+	if value.CanInterface() {
+		raw := value.Interface()
+		if typed, ok := raw.(time.Time); ok {
+			return typed.Format(time.RFC3339Nano)
+		}
+		switch value.Kind() {
+		case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+			return value.Int()
+		case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+			return value.Uint()
+		case reflect.Float32, reflect.Float64:
+			return value.Float()
+		case reflect.Bool:
+			return value.Bool()
+		case reflect.String:
+			return value.String()
+		case reflect.Slice:
+			if value.Type().Elem().Kind() == reflect.Uint8 {
+				return value.Bytes()
+			}
+		}
+		return raw
+	}
+	return nil
+}
+
+func serializeScalar(value reflect.Value) string {
+	return scalarString(serializeReflect(value))
+}
+
+func fieldJSONName(name string) string {
+	runes := []rune(name)
+	var builder strings.Builder
+	for i, r := range runes {
+		if unicode.IsUpper(r) {
+			if i > 0 {
+				previous := runes[i-1]
+				nextLower := i+1 < len(runes) && unicode.IsLower(runes[i+1])
+				if unicode.IsLower(previous) || unicode.IsDigit(previous) || (unicode.IsUpper(previous) && nextLower) {
+					builder.WriteByte('_')
+				}
+			}
+			builder.WriteRune(unicode.ToLower(r))
+			continue
+		}
+		builder.WriteRune(r)
+	}
+	return builder.String()
+}
+
+func normalize(name string) string {
+	return strings.ToLower(strings.ReplaceAll(name, "_", ""))
+}
+
+// ModelName returns the registered Go model name.
+func (s *Serializer[T]) ModelName() string { return s.schema.Name }

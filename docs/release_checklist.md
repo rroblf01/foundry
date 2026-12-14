@@ -151,6 +151,19 @@ repository root on the release commit.
 - [x] Tag `v2.1.0` after the full gate (race, coverage, PostgreSQL, PostGIS,
       examples, a11y) passes on CI.
 
+## v2.2.0 API layer
+
+- [x] `api.NewSerializer[T]` covers scalar and foreign-key fields with
+      `ModelForm` validation.
+- [x] `ViewSet[T]`, `Router`, pagination (`page`/`page_size`), exact filters,
+      `search` and `ordering` are covered by `api/api_test.go`.
+- [x] `JWTAuth` (HS256), `StaticTokenAuth`, `RequireAuth` and permissions
+      enforce bearer authentication.
+- [x] `Router.OpenAPI` emits an OpenAPI 3.0 document and JSON handler.
+- [x] `docs/api.md` documents the package and its limits.
+- [x] Tag `v2.2.0` after the full gate (race, coverage, PostgreSQL, PostGIS,
+      examples, a11y) passes on CI.
+
 ## Explicit exclusions
 
 - ASGI is not implemented: Go's goroutines and `net/http` replace it.
