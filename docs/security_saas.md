@@ -1,0 +1,127 @@
+# Security and SaaS guide
+
+This guide covers the v2.4 security and multi-tenant layer: modern password
+hashers, TOTP, OAuth2/OIDC, object permissions, audit logging and tenant
+scoping.
+
+## 1. Password hashers
+
+`contrib/auth` verifies every supported format through `CheckPassword`:
+
+| Algorithm | Function | Encoded form |
+|---|---|---|
+| PBKDF2-SHA256 | `HashPasswordWith` | `pbkdf2_sha256$iterations$salt$hash` |
+| Argon2id | `HashArgon2` / `HashArgon2With` | `$argon2id$v=19$m=...,t=...,p=...$salt$hash` |
+| scrypt | `HashScrypt` / `HashScryptWith` | `scrypt$n$r$p$salt$hash` |
+| bcrypt | `HashBcrypt` / `HashBcryptWith` | `$2a$...` |
+
+`HashPassword` uses `DefaultAlgorithm`; change it at startup:
+
+```go
+if err := auth.SetDefaultAlgorithm(auth.Argon2Algorithm); err != nil {
+    log.Fatal(err)
+}
+```
+
+`auth.NeedsRehash(encoded)` reports hashes produced by another algorithm so a
+login handler can transparently upgrade them. Argon2id, scrypt, bcrypt,
+Blake2b and Blowfish are vendored under `internal/` with the Go Authors' BSD
+license; the module still has no external dependencies.
+
+## 2. TOTP (RFC 6238)
+
+```go
+secret, _ := auth.GenerateTOTPSecret()
+totp := auth.DefaultTOTP(secret)
+code, _ := totp.Code(time.Now())
+if !totp.Verify(submitted, time.Now()) {
+    // reject
+}
+uri := totp.URL("Acme", "ada@example.com") // otpauth:// provisioning URI
+```
+
+`TOTP` supports SHA1/SHA256/SHA512, 6–10 digits, configurable periods and a
+`Skew` window. The implementation is validated against the RFC 4226 and
+RFC 6238 vectors.
+
+## 3. OAuth2 / OIDC
+
+```go
+provider, err := oauth.Discover(ctx, "https://accounts.example.com",
+    clientID, clientSecret, "https://app.example.com/callback")
+
+state, _ := oauth.RandomState()
+redirect := provider.AuthCodeURL(state)
+
+token, err := provider.Exchange(ctx, code)
+claims, err := provider.VerifyIDToken(ctx, token.IDToken, nonce)
+user, err := provider.FetchUserInfo(ctx, token.AccessToken)
+```
+
+- Authorization-code flow with `client_secret_basic` and optional PKCE
+  (`oauth.RandomCodeVerifier`, `oauth.CodeChallengeS256`).
+- OIDC discovery (`.well-known/openid-configuration`) and JWKS caching.
+- RS256 ID-token verification with `iss`, `aud`, `exp` and `nonce` checks.
+- `Config.PublicKey` verifies tokens without a JWKS endpoint.
+
+## 4. Object permissions
+
+```go
+auth.RegisterObjectPermission(auth.ObjectPermissionFunc(
+    func(ctx context.Context, user *auth.User, codename string, object any) (bool, error) {
+        post, ok := object.(*Post)
+        return ok && codename == "change_post" && post.OwnerID == user.ID, nil
+    },
+))
+
+if !user.HasObjectPerm(ctx, "change_post", post) {
+    // 403
+}
+```
+
+Superusers always pass. With no checkers, object checks fall back to the
+global permission. Checkers run in registration order; an error denies access.
+
+## 5. Audit log
+
+```go
+log := audit.NewLog(connection)
+if err := log.Install(ctx); err != nil {
+    log.Fatal(err)
+}
+id, err := log.Record(ctx, audit.Entry{
+    ActorID: user.ID, Actor: user.Username, Action: "change_post",
+    ObjectType: "post", ObjectID: "42", Changes: `{"title":"new"}`,
+})
+entries, err := log.List(ctx, audit.Filter{ActorID: user.ID, Limit: 50})
+```
+
+`audit.Middleware` records every mutating request after it completes, with
+actor, action, object, IP and user agent. `List` filters by actor, action,
+object, time range and pagination. Entries are append-only.
+
+## 6. Multi-tenancy
+
+```go
+tenants := map[string]*tenancy.Tenant{"acme": {ID: 1, Slug: "acme"}}
+resolver := tenancy.HeaderResolver("X-Tenant", func(ctx context.Context, slug string) (*tenancy.Tenant, error) {
+    return tenants[slug], nil
+})
+handler = tenancy.Middleware(tenancy.MiddlewareOptions{Resolver: resolver, Required: true})(handler)
+
+posts, err := tenancy.Scope(ctx, orm.Objects[Post](), "TenantID").All(ctx)
+```
+
+`SubdomainResolver` derives the slug from `acme.example.com`. `Scope` applies
+the tenant filter only when a tenant is present; combine it with
+`tenancy.Require` when every request must be tenant-scoped. For stronger
+isolation, also enable PostgreSQL row-level security or separate schemas.
+
+## 7. Deployment checklist
+
+- Use Argon2id or scrypt for new passwords and rehash on login.
+- Require TOTP for staff and privileged accounts.
+- Validate OAuth `state` and `nonce`, and allow-list redirect URLs.
+- Register object checkers for every mutable model.
+- Ship audit entries to append-only storage and alert on failures.
+- Scope every tenant query and test cross-tenant access negatively.

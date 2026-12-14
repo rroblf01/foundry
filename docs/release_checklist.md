@@ -178,6 +178,21 @@ repository root on the release commit.
 - [x] Tag `v2.3.0` after the full gate (race, coverage, PostgreSQL, PostGIS,
       examples, a11y) passes on CI.
 
+## v2.4.0 security and SaaS
+
+- [x] `contrib/auth` verifies PBKDF2, Argon2id, scrypt and bcrypt, with
+      `DefaultAlgorithm` and `NeedsRehash`.
+- [x] TOTP passes the RFC 4226 and RFC 6238 vectors.
+- [x] OAuth2/OIDC supports discovery, code exchange, PKCE and RS256 ID-token
+      verification against JWKS/public keys.
+- [x] Object permission checkers and `User.HasObjectPerm` are covered by
+      tests.
+- [x] `audit.Log` + middleware record and filter mutating requests.
+- [x] `tenancy` provides context, resolvers, middleware and ORM scoping.
+- [x] `docs/security_saas.md` and `THIRD_PARTY_NOTICES.md` are present.
+- [x] Tag `v2.4.0` after the full gate (race, coverage, PostgreSQL, PostGIS,
+      examples, a11y) passes on CI.
+
 ## Explicit exclusions
 
 - ASGI is not implemented: Go's goroutines and `net/http` replace it.

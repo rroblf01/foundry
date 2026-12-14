@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.4.0 - 2026-12-14
+
+- Passwords: Argon2id, scrypt and bcrypt hashers with Django-compatible
+  verification, `DefaultAlgorithm`/`SetDefaultAlgorithm` and `NeedsRehash`.
+  Argon2id/BLAKE2b/scrypt/Blowfish/bcrypt are vendored under `internal/` with
+  the Go Authors' BSD license; no external dependencies were added.
+- MFA: RFC 6238 TOTP with SHA1/SHA256/SHA512, configurable digits/period/skew,
+  provisioning URLs and RFC 4226/6238 vector tests.
+- OAuth2/OIDC: authorization-code flow, PKCE helpers, discovery, JWKS caching,
+  RS256 ID-token verification (`iss`/`aud`/`exp`/`nonce`) and UserInfo.
+- Authorization: object-permission checker registry and `User.HasObjectPerm`.
+- Audit: append-only `audit.Log` table with filters/pagination and mutating
+  request middleware.
+- Tenancy: request-scoped tenants, header/subdomain resolvers, middleware and
+  ORM `Scope`.
+- New `docs/security_saas.md` guide and `THIRD_PARTY_NOTICES.md`; README,
+  roadmap, release checklist and scaffolding updated to 2.4.0.
+
 ## 2.3.0 - 2026-12-14
 
 - Jobs: persistent `jobs.Queue` (SQLite/PostgreSQL), worker with exponential

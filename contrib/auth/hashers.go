@@ -22,10 +22,15 @@ const (
 	keyLength  = 32
 )
 
-// HashPassword hashes password in Django's pbkdf2_sha256$iterations$salt$hash
-// format.
+// HashPassword hashes password with DefaultAlgorithm. The built-in default is
+// Django's pbkdf2_sha256$iterations$salt$hash format.
 func HashPassword(password string) (string, error) {
-	return HashPasswordWith(password, DefaultIterations)
+	switch DefaultAlgorithm {
+	case "", Algorithm:
+		return HashPasswordWith(password, DefaultIterations)
+	default:
+		return HashPasswordAlgorithm(password, DefaultAlgorithm)
+	}
 }
 
 // HashPasswordWith is HashPassword with an explicit iteration count.
@@ -45,6 +50,14 @@ func HashPasswordWith(password string, iterations int) (string, error) {
 // CheckPassword reports whether password matches the encoded hash. It is safe
 // to call with malformed hashes, which simply fail.
 func CheckPassword(encoded, password string) bool {
+	switch {
+	case strings.HasPrefix(encoded, "$argon2id$"):
+		return checkArgon2(encoded, password)
+	case strings.HasPrefix(encoded, ScryptAlgorithm+"$"):
+		return checkScrypt(encoded, password)
+	case strings.HasPrefix(encoded, "$2a$"), strings.HasPrefix(encoded, "$2b$"), strings.HasPrefix(encoded, "$2y$"):
+		return checkBcrypt(encoded, password)
+	}
 	parts := strings.Split(encoded, "$")
 	if len(parts) != 4 || parts[0] != Algorithm {
 		return false
@@ -64,12 +77,43 @@ func CheckPassword(encoded, password string) bool {
 
 // IsPasswordHash reports whether the string looks like a Django password hash.
 func IsPasswordHash(encoded string) bool {
+	switch {
+	case strings.HasPrefix(encoded, "$argon2id$"):
+		return checkArgon2Format(encoded)
+	case strings.HasPrefix(encoded, ScryptAlgorithm+"$"):
+		parts := strings.Split(encoded, "$")
+		if len(parts) != 6 {
+			return false
+		}
+		for i := 1; i <= 3; i++ {
+			if _, err := strconv.Atoi(parts[i]); err != nil {
+				return false
+			}
+		}
+		return true
+	case strings.HasPrefix(encoded, "$2a$"), strings.HasPrefix(encoded, "$2b$"), strings.HasPrefix(encoded, "$2y$"):
+		return len(encoded) == 60
+	}
 	parts := strings.Split(encoded, "$")
 	if len(parts) != 4 || parts[0] != Algorithm {
 		return false
 	}
 	_, err := strconv.Atoi(parts[1])
 	return err == nil
+}
+
+func checkArgon2Format(encoded string) bool {
+	parts := strings.Split(encoded, "$")
+	return len(parts) == 6 && parts[1] == Argon2Algorithm && parts[2] == "v=19" &&
+		strings.Contains(parts[3], "m=") && strings.Contains(parts[3], "t=") && strings.Contains(parts[3], "p=")
+}
+
+func randomBytes(length int) ([]byte, error) {
+	out := make([]byte, length)
+	if _, err := rand.Read(out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func randomSalt() (string, error) {
