@@ -225,6 +225,19 @@ type Inline struct {
 	MaxNum int
 	// CanDelete enables the per-row delete checkbox.
 	CanDelete bool
+	// CanDeleteExtra also renders the delete checkbox on new (extra) rows.
+	// EditableInlineFor defaults it to true.
+	CanDeleteExtra bool
+	// Dynamic inline hooks. Nil falls back to the static fields above.
+	GetExtra  func(ctx context.Context) int
+	GetMinNum func(ctx context.Context) int
+	GetMaxNum func(ctx context.Context) int
+	Queryset  func(ctx context.Context, parentID int64) ([]map[string]any, error)
+	// Per-inline formfield hooks mirror the admin-wide hooks.
+	FormfieldForDbField     func(ctx context.Context, object any, field orm.SchemaField, formField *forms.Field)
+	FormfieldForForeignKey  func(ctx context.Context, object any, field orm.SchemaField, formField *forms.Field)
+	FormfieldForManyToMany  func(ctx context.Context, object any, field orm.SchemaField, formField *forms.Field)
+	FormfieldForChoiceField func(ctx context.Context, object any, field orm.SchemaField, formField *forms.Field)
 	// Style is "tabular" or "stacked"; it only affects CSS classes.
 	Style string
 	// ShowChangeLink links each saved row to its own admin change page.

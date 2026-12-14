@@ -24,14 +24,15 @@ type FormSet struct {
 	data       url.Values
 	files      map[int]map[string][]*files.UploadedFile
 
-	total     int
-	initial   int
-	minNum    int
-	maxNum    int
-	canDelete bool
-	bound     bool
-	errors    []string
-	ctx       context.Context
+	total          int
+	initial        int
+	minNum         int
+	maxNum         int
+	canDelete      bool
+	canDeleteExtra bool
+	bound          bool
+	errors         []string
+	ctx            context.Context
 }
 
 // NewFormSet creates count forms with the given prefix. factory must return a
@@ -41,11 +42,12 @@ func NewFormSet(prefix string, factory func() *Form, count int) *FormSet {
 		count = 0
 	}
 	formset := &FormSet{
-		Prefix:  prefix,
-		factory: factory,
-		total:   count,
-		initial: count,
-		maxNum:  1000,
+		Prefix:         prefix,
+		factory:        factory,
+		total:          count,
+		initial:        count,
+		maxNum:         1000,
+		canDeleteExtra: true,
 	}
 	formset.forms = make([]*Form, count)
 	formset.deleted = make([]bool, count)
@@ -80,6 +82,10 @@ func (fs *FormSet) SetCanDelete(enabled bool) { fs.canDelete = enabled }
 // CanDelete reports whether deletion is enabled.
 func (fs *FormSet) CanDelete() bool { return fs.canDelete }
 
+// SetCanDeleteExtra controls whether DELETE checkboxes are rendered for extra
+// (new) rows. Existing rows always keep their checkbox when deletion is on.
+func (fs *FormSet) SetCanDeleteExtra(enabled bool) { fs.canDeleteExtra = enabled }
+
 // SetLimits sets MIN_NUM_FORMS and MAX_NUM_FORMS.
 func (fs *FormSet) SetLimits(min, max int) {
 	if min < 0 {
@@ -96,11 +102,27 @@ func (fs *FormSet) Forms() []*Form { return fs.forms }
 
 // Deleted reports whether form index is marked for deletion.
 func (fs *FormSet) Deleted(index int) bool {
+	if !fs.canDeleteExtra && index >= fs.initial {
+		return false
+	}
 	return index >= 0 && index < len(fs.deleted) && fs.deleted[index]
 }
 
 // InitialForms returns INITIAL_FORMS.
 func (fs *FormSet) InitialForms() int { return fs.initial }
+
+// SetInitialForms marks the first n rows as existing (initial) rows. Extra
+// rows start at index n and are the only ones affected by
+// SetCanDeleteExtra(false).
+func (fs *FormSet) SetInitialForms(count int) {
+	if count < 0 {
+		count = 0
+	}
+	if count > len(fs.forms) {
+		count = len(fs.forms)
+	}
+	fs.initial = count
+}
 
 // TotalForms returns TOTAL_FORMS.
 func (fs *FormSet) TotalForms() int { return len(fs.forms) }
@@ -448,7 +470,7 @@ func (fs *FormSet) AsDivWith(extra func(index int) string) string {
 			builder.WriteString(extra(index))
 		}
 		builder.WriteString(form.AsDiv())
-		if fs.canDelete {
+		if fs.canDelete && (fs.canDeleteExtra || index < fs.initial) {
 			fmt.Fprintf(&builder, `<label><input type="checkbox" name="%s" value="on"> Delete</label>`,
 				fs.indexedKey(index, "DELETE"))
 		}

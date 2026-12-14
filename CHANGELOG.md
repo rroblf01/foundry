@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.13 - 2026-12-14
+
+- Admin inlines: `CanDeleteExtra` hides the delete checkbox on extra rows and
+  ignores submitted extra-row deletes; `FormSet.SetInitialForms` distinguishes
+  existing from extra rows.
+- Admin inlines: dynamic `GetExtra`, `GetMinNum`, `GetMaxNum` and `Queryset`
+  hooks, plus the typed `InlineQueryset[T]` helper.
+- Admin inlines: per-inline `FormfieldForDbField`, `FormfieldForForeignKey`,
+  `FormfieldForManyToMany` and `FormfieldForChoiceField` hooks.
+
 ## 1.1.12 - 2026-12-14
 
 - Admin: per-request changelist hooks `GetListDisplay`, `GetListFilter`,

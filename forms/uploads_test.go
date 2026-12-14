@@ -476,3 +476,31 @@ func TestFormBindStreamingRequest(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestFormSetCanDeleteExtra(t *testing.T) {
+	factory := func() *Form { return New(Char("name", Required())) }
+	values := url.Values{
+		"items-TOTAL_FORMS":   {"2"},
+		"items-INITIAL_FORMS": {"1"},
+		"items-0-name":        {"existing"},
+		"items-1-name":        {"extra"},
+		"items-1-DELETE":      {"on"},
+	}
+	formset := NewFormSet("items", factory, 1)
+	formset.SetCanDelete(true)
+	formset.SetCanDeleteExtra(false)
+	formset.Bind(values)
+	html := formset.AsDiv()
+	if count := strings.Count(html, `value="on"> Delete`); count != 1 {
+		t.Fatalf("delete checkboxes = %d, want 1:\n%s", count, html)
+	}
+	if formset.Deleted(1) {
+		t.Fatal("delete on an extra row was accepted")
+	}
+
+	formset.SetCanDeleteExtra(true)
+	html = formset.AsDiv()
+	if count := strings.Count(html, `value="on"> Delete`); count != 2 {
+		t.Fatalf("delete checkboxes with extra = %d, want 2", count)
+	}
+}

@@ -198,12 +198,12 @@ API with the same capability, **partial** (a documented subset), or
 | A3 | `prepopulated_fields` JavaScript without dependencies | implemented | `prepopulatedScript` is inline and dependency-free. |
 | A4 | `TabularInline` / `StackedInline` | implemented | `TabularInlineFor`/`StackedInlineFor`; `inlines.go`; inlines tests. |
 | A4 | `extra`, `min_num`, `max_num`, `can_delete` | implemented | `Inline.Extra`/`MinNum`/`MaxNum`/`CanDelete`; `forms.FormSet.SetLimits`; checks `E140`/`E141`/`E179`. |
-| A4 | `can_delete_extra` | out of scope | `CanDelete` applies to every rendered row; there is no separate flag for extra blank rows. |
+| A4 | `can_delete_extra` | implemented | `Inline.CanDeleteExtra` and `FormSet.SetCanDeleteExtra`; extra rows omit the checkbox and ignore submitted deletes. |
 | A4 | `show_change_link` | implemented | `Inline.ShowChangeLink`; check `E247`; change links in `inlines.go`. |
 | A4 | `fk_name` | alternative | The parent field is an explicit argument to `InlineFor[T](parentField, fields...)`. |
 | A4 | Custom formset type | out of scope | `InlineFor` builds a `forms.ModelFormSet`; arbitrary formset classes are replaced by `CustomInline` render/save hooks. |
-| A4 | `get_extra`, `get_max_num`, `get_min_num`, `get_queryset` | out of scope | Inline options are static; `CustomInline` provides dynamic rendering and saving. |
-| A4 | Per-inline `formfield_for_*` | out of scope | `FormfieldFor*` hooks are admin-wide; there is no per-inline override. |
+| A4 | `get_extra`, `get_max_num`, `get_min_num`, `get_queryset` | implemented | `Inline.GetExtra`/`GetMinNum`/`GetMaxNum` and `Queryset`, plus the typed `InlineQueryset[T]` helper. |
+| A4 | Per-inline `formfield_for_*` | implemented | `Inline.FormfieldForDbField`/`ForeignKey`/`ManyToMany`/`ChoiceField`, applied to every inline row form. |
 | A4 | Per-inline permissions | implemented | `Inline.Permission`; checks `E195`/`E270`/`E312`/`E313`; `TestInlinePermissions`. |
 | A4 | Read-only inlines | implemented | `InlineFor` read-only rendering; `EditableInlineFor` for editing. |
 | A4 | Nested inlines | partial | `forms.InlineFormSet` supports nested formsets with binding, rendering and save ordering; the admin `Inline` type itself does not nest inlines. |
@@ -222,9 +222,9 @@ API with the same capability, **partial** (a documented subset), or
 | A5 | Revert from history | out of scope | `LogEntry` stores messages, not snapshots; there is no revert endpoint. |
 | A5 | Audit entries for bulk actions | implemented | Bulk actions log the action and selected IDs in `history.go`. |
 
-Summary: **64** options audited, **45** implemented,
+Summary: **64** options audited, **48** implemented,
 **4** alternative API, **3** partial and
-**12** explicitly out of scope. No option is unclassified.
+**9** explicitly out of scope. No option is unclassified.
 
 
 ## Auth

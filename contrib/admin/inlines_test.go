@@ -1,13 +1,16 @@
 package admin
 
 import (
+	"context"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/rroblf01/foundry/contrib/auth"
+	"github.com/rroblf01/foundry/forms"
 	"github.com/rroblf01/foundry/orm"
 	"github.com/rroblf01/foundry/sessions"
 	"github.com/rroblf01/foundry/web"
@@ -245,5 +248,66 @@ func TestInlineOptions(t *testing.T) {
 	}
 	if strings.Contains(body, `name="inline-editablenote-0-DELETE"`) {
 		t.Errorf("CanDelete=false rendered a delete checkbox")
+	}
+}
+
+func TestAdvancedInlineHooks(t *testing.T) {
+	_, _, ctx := newAdmin(t)
+	parent := &editableItem{Name: "Hooks"}
+	if err := orm.Create(ctx, parent); err != nil {
+		t.Fatal(err)
+	}
+	for _, body := range []string{"visible", "hidden"} {
+		note := &editableNote{Body: body}
+		if err := note.Item.Set(parent); err != nil {
+			t.Fatal(err)
+		}
+		if err := orm.Create(ctx, note); err != nil {
+			t.Fatal(err)
+		}
+	}
+	inline := EditableInlineFor[editableNote]("Item", "Body")
+	inline.GetExtra = func(context.Context) int { return 2 }
+	inline.GetMinNum = func(context.Context) int { return 1 }
+	inline.GetMaxNum = func(context.Context) int { return 5 }
+	inline.CanDeleteExtra = false
+	InlineQueryset(&inline, "Item", func(_ context.Context, qs *orm.QuerySet[editableNote]) *orm.QuerySet[editableNote] {
+		return qs.Exclude("Body", "hidden")
+	})
+	inline.FormfieldForDbField = func(_ context.Context, _ any, field orm.SchemaField, formField *forms.Field) {
+		if field.Name == "Body" {
+			if formField.Attrs == nil {
+				formField.Attrs = map[string]string{}
+			}
+			formField.Attrs["placeholder"] = "body text"
+		}
+	}
+	inline.Bind()
+	request := &web.Request{Request: httptest.NewRequest(http.MethodGet, "/", nil)}
+	html, err := inline.render(request, parent.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(html, ">hidden<") {
+		t.Fatalf("queryset hook did not filter rows:\n%s", html)
+	}
+	if count := strings.Count(html, `name="inline-editablenote-`); count != 0 {
+		// The check below counts the actual Body inputs instead.
+		_ = count
+	}
+	totalBody := strings.Count(html, "<textarea")
+	if totalBody != 3 {
+		t.Fatalf("Body inputs = %d, want 3 (1 existing + 2 extra):\n%s", totalBody, html)
+	}
+	if !strings.Contains(html, `placeholder="body text"`) {
+		t.Fatalf("per-inline formfield hook was not applied:\n%s", html)
+	}
+	if count := strings.Count(html, `value="on"> Delete`); count != 1 {
+		t.Fatalf("delete checkboxes = %d, want 1 (existing only):\n%s", count, html)
+	}
+	for _, want := range []string{`name="inline-editablenote-MIN_NUM_FORMS"`, `value="1"`, `name="inline-editablenote-MAX_NUM_FORMS"`, `value="5"`} {
+		if !strings.Contains(html, want) {
+			t.Errorf("inline HTML missing %q", want)
+		}
 	}
 }

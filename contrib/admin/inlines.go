@@ -34,14 +34,15 @@ func EditableInlineFor[T any](parentField string, fields ...string) Inline {
 	pkName := primaryKeyName(schema)
 	prefix := "inline-" + strings.ToLower(schema.Name)
 	inline := Inline{
-		Label:     schema.Name,
-		fields:    editableNames,
-		schema:    schema,
-		editable:  true,
-		prefix:    prefix,
-		Extra:     1,
-		CanDelete: true,
-		enctype:   "application/x-www-form-urlencoded",
+		Label:          schema.Name,
+		fields:         editableNames,
+		schema:         schema,
+		editable:       true,
+		prefix:         prefix,
+		Extra:          1,
+		CanDelete:      true,
+		CanDeleteExtra: true,
+		enctype:        "application/x-www-form-urlencoded",
 	}
 	for _, name := range editableNames {
 		field, _ := fieldByName(schema, name)
@@ -58,13 +59,9 @@ func EditableInlineFor[T any](parentField string, fields ...string) Inline {
 	}
 	bind := func(target *Inline) {
 		target.render = func(r *web.Request, parentID int64) (string, error) {
-			var rows []map[string]any
-			if parentID > 0 {
-				loaded, err := inlineRows[T](r.Context(), parentField, parentID, allNames)
-				if err != nil {
-					return "", err
-				}
-				rows = loaded
+			rows, err := loadInlineRows(r.Context(), parentID, *target)
+			if err != nil {
+				return "", err
 			}
 			formset, ids, err := bindInlineFormSet[T](r, prefix, editableNames, rows, *target)
 			if err != nil {
@@ -83,6 +80,15 @@ func EditableInlineFor[T any](parentField string, fields ...string) Inline {
 	inline.bind = bind
 	bind(&inline)
 	return inline
+}
+
+// Bind re-applies the inline's generated render/save functions after its
+// options were changed. Registrations do this automatically; direct callers
+// that mutate an inline returned by InlineFor must call it before use.
+func (inline *Inline) Bind() {
+	if inline.bind != nil {
+		inline.bind(inline)
+	}
 }
 
 // TabularInlineFor builds an editable inline rendered as a table.
@@ -161,6 +167,130 @@ func inlineRows[T any](ctx context.Context, parentField string, parentID int64, 
 	return out, nil
 }
 
+func loadInlineRows(ctx context.Context, parentID int64, inline Inline) ([]map[string]any, error) {
+	if parentID <= 0 {
+		return nil, nil
+	}
+	if inline.Queryset != nil {
+		return inline.Queryset(ctx, parentID)
+	}
+	if inline.list != nil {
+		return inline.list(ctx, parentID)
+	}
+	return nil, nil
+}
+
+func inlineExtra(inline Inline, ctx context.Context) int {
+	if inline.GetExtra != nil {
+		extra := inline.GetExtra(ctx)
+		if extra < 0 {
+			return 0
+		}
+		return extra
+	}
+	if inline.Extra <= 0 {
+		return 1
+	}
+	return inline.Extra
+}
+
+func inlineMinNum(inline Inline, ctx context.Context) int {
+	if inline.GetMinNum != nil {
+		value := inline.GetMinNum(ctx)
+		if value < 0 {
+			return 0
+		}
+		return value
+	}
+	return inline.MinNum
+}
+
+func inlineMaxNum(inline Inline, ctx context.Context) int {
+	if inline.GetMaxNum != nil {
+		value := inline.GetMaxNum(ctx)
+		if value < 0 {
+			return 0
+		}
+		return value
+	}
+	return inline.MaxNum
+}
+
+func applyInlineFormfieldHooks[T any](ctx context.Context, formset *forms.ModelFormSet[T], inline Inline) {
+	for _, modelForm := range formset.ModelForms() {
+		for _, formField := range modelForm.Fields() {
+			schemaField, ok := fieldByName(inline.schema, formField.Name)
+			if !ok {
+				for _, relation := range inline.schema.ManyToMany {
+					if relation.Name == formField.Name {
+						schemaField = orm.SchemaField{Name: relation.Name, Type: "ManyToMany"}
+						ok = true
+						break
+					}
+				}
+			}
+			if inline.FormfieldForDbField != nil {
+				inline.FormfieldForDbField(ctx, nil, schemaField, formField)
+			}
+			if !ok {
+				continue
+			}
+			switch schemaField.Type {
+			case "ForeignKey", "OneToOne":
+				if inline.FormfieldForForeignKey != nil {
+					inline.FormfieldForForeignKey(ctx, nil, schemaField, formField)
+				}
+			case "ManyToMany":
+				if inline.FormfieldForManyToMany != nil {
+					inline.FormfieldForManyToMany(ctx, nil, schemaField, formField)
+				}
+			}
+			if len(schemaField.Choices) > 0 && inline.FormfieldForChoiceField != nil {
+				inline.FormfieldForChoiceField(ctx, nil, schemaField, formField)
+			}
+		}
+	}
+}
+
+// InlineQueryset installs a typed queryset hook on an inline built with
+// InlineFor/EditableInlineFor. The hook runs before rows are loaded.
+func InlineQueryset[T any](inline *Inline, parentField string, hook func(ctx context.Context, qs *orm.QuerySet[T]) *orm.QuerySet[T]) {
+	if inline == nil {
+		return
+	}
+	schema := inline.schema
+	names := make([]string, 0, len(schema.Fields))
+	for _, field := range schema.Fields {
+		names = append(names, field.Name)
+	}
+	inline.Queryset = func(ctx context.Context, parentID int64) ([]map[string]any, error) {
+		if parentID <= 0 {
+			return nil, nil
+		}
+		qs := orm.Objects[T]().Filter(parentField, parentID)
+		if hook != nil {
+			qs = hook(ctx, qs)
+		}
+		records, err := qs.Values(ctx, names...)
+		if err != nil {
+			return nil, err
+		}
+		byName := make(map[string]orm.SchemaField, len(schema.Fields))
+		for _, field := range schema.Fields {
+			byName[field.Name] = field
+		}
+		rows := make([]map[string]any, 0, len(records))
+		for _, record := range records {
+			row := make(map[string]any, len(names))
+			for _, name := range names {
+				row[name] = record[byName[name].Column]
+			}
+			rows = append(rows, row)
+		}
+		return rows, nil
+	}
+}
+
 func bindInlineFormSet[T any](r *web.Request, prefix string, fields []string, rows []map[string]any, inline Inline) (*forms.ModelFormSet[T], []string, error) {
 	if r.Method == "POST" && r.PostFormValue(prefix+"-TOTAL_FORMS") != "" {
 		formset, err := forms.NewModelFormSet[T](prefix, 0, fields...)
@@ -168,9 +298,12 @@ func bindInlineFormSet[T any](r *web.Request, prefix string, fields []string, ro
 			return nil, nil, err
 		}
 		formset.SetCanDelete(inline.CanDelete)
-		if inline.MinNum > 0 || inline.MaxNum > 0 {
-			formset.SetLimits(inline.MinNum, inline.MaxNum)
+		formset.SetCanDeleteExtra(inline.CanDeleteExtra)
+		minNum, maxNum := inlineMinNum(inline, r.Context()), inlineMaxNum(inline, r.Context())
+		if minNum > 0 || maxNum > 0 {
+			formset.SetLimits(minNum, maxNum)
 		}
+		applyInlineFormfieldHooks(r.Context(), formset, inline)
 		if err := formset.BindStreamingRequest(r.Request); err != nil {
 			return nil, nil, err
 		}
@@ -189,17 +322,17 @@ func bindInlineFormSet[T any](r *web.Request, prefix string, fields []string, ro
 		}
 		return formset, ids, nil
 	}
-	extra := inline.Extra
-	if extra <= 0 {
-		extra = 1
-	}
+	extra := inlineExtra(inline, r.Context())
 	count := len(rows) + extra
 	formset, err := forms.NewModelFormSet[T](prefix, count, fields...)
 	if err != nil {
 		return nil, nil, err
 	}
+	formset.SetInitialForms(len(rows))
 	formset.SetCanDelete(inline.CanDelete)
-	formset.SetLimits(inline.MinNum, inline.MaxNum)
+	formset.SetCanDeleteExtra(inline.CanDeleteExtra)
+	formset.SetLimits(inlineMinNum(inline, r.Context()), inlineMaxNum(inline, r.Context()))
+	applyInlineFormfieldHooks(r.Context(), formset, inline)
 	ids := make([]string, count)
 	for index, row := range rows {
 		formset.ModelForms()[index].SetInitial(row)
@@ -271,9 +404,12 @@ func saveInlineFormSet[T any](ctx context.Context, r *web.Request, parentID int6
 	}
 	defer formset.Close()
 	formset.SetCanDelete(inline.CanDelete)
-	if inline.MinNum > 0 || inline.MaxNum > 0 {
-		formset.SetLimits(inline.MinNum, inline.MaxNum)
+	formset.SetCanDeleteExtra(inline.CanDeleteExtra)
+	minNum, maxNum := inlineMinNum(inline, ctx), inlineMaxNum(inline, ctx)
+	if minNum > 0 || maxNum > 0 {
+		formset.SetLimits(minNum, maxNum)
 	}
+	applyInlineFormfieldHooks(ctx, formset, inline)
 	if err := formset.BindStreamingRequest(r.Request); err != nil {
 		return err
 	}
