@@ -39,10 +39,28 @@ func (db *DB) Exec(ctx context.Context, query string, args ...any) (foundrydb.Re
 	return result, nil
 }
 
-// Query implements db.DB. SELECT execution lands with the IR executor; the
-// statement is rejected explicitly so callers never receive silent results.
-func (db *DB) Query(context.Context, string, ...any) (foundrydb.Rows, error) {
-	return nil, fmt.Errorf("%w: SELECT execution", ErrNotSupported)
+// Query implements db.DB by translating a raw SELECT into the relational IR.
+func (db *DB) Query(ctx context.Context, statement string, args ...any) (foundrydb.Rows, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	stmt, err := parseSelectSQL(statement, args)
+	if err != nil {
+		return nil, err
+	}
+	db.writeMu.Lock()
+	defer db.writeMu.Unlock()
+	if err := db.checkOpen(); err != nil {
+		return nil, err
+	}
+	if err := db.expandSelectStars(stmt); err != nil {
+		return nil, err
+	}
+	data, columns, err := db.execSelect(ctx, stmt)
+	if err != nil {
+		return nil, err
+	}
+	return &irRows{columns: columns, data: data}, nil
 }
 
 // Begin implements db.DB.
@@ -100,9 +118,26 @@ func (tx *Tx) Exec(ctx context.Context, query string, args ...any) (foundrydb.Re
 	return tx.db.execute(query, args)
 }
 
-// Query implements db.Tx.
-func (tx *Tx) Query(context.Context, string, ...any) (foundrydb.Rows, error) {
-	return nil, fmt.Errorf("%w: SELECT execution", ErrNotSupported)
+// Query implements db.Tx by translating a raw SELECT into the relational IR.
+func (tx *Tx) Query(ctx context.Context, statement string, args ...any) (foundrydb.Rows, error) {
+	if tx.done {
+		return nil, fmt.Errorf("sqlite: transaction already finished")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	stmt, err := parseSelectSQL(statement, args)
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.db.expandSelectStars(stmt); err != nil {
+		return nil, err
+	}
+	data, columns, err := tx.db.execSelect(ctx, stmt)
+	if err != nil {
+		return nil, err
+	}
+	return &irRows{columns: columns, data: data}, nil
 }
 
 // Commit implements db.Tx.

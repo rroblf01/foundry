@@ -1,6 +1,7 @@
 package sqlite
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"regexp"
@@ -23,6 +24,24 @@ func (db *DB) execute(query string, args []any) (foundrydb.Result, error) {
 
 	case *dropTableStmt:
 		if err := db.dropTable(statement.name, statement.ifExists); err != nil {
+			return foundrydb.Result{}, err
+		}
+		return foundrydb.Result{}, nil
+
+	case *createIndexStmt:
+		if err := db.createIndex(statement.table, statement.name, statement.columns, statement.unique); err != nil {
+			if statement.ifNotExists && errors.Is(err, ErrTableExists) {
+				return foundrydb.Result{}, nil
+			}
+			return foundrydb.Result{}, err
+		}
+		return foundrydb.Result{}, nil
+
+	case *dropIndexStmt:
+		if err := db.dropIndex(statement.name); err != nil {
+			if statement.ifExists && errors.Is(err, ErrNoSuchTable) {
+				return foundrydb.Result{}, nil
+			}
 			return foundrydb.Result{}, err
 		}
 		return foundrydb.Result{}, nil

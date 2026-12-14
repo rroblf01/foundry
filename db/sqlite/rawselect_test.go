@@ -1,0 +1,263 @@
+package sqlite
+
+import (
+	"context"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func rawSelectFixture(t *testing.T) *DB {
+	t.Helper()
+	db, err := Open(filepath.Join(t.TempDir(), "raw-select.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	ctx := context.Background()
+	for _, statement := range []string{
+		`CREATE TABLE people (id INTEGER PRIMARY KEY, name TEXT, age INTEGER)`,
+		`CREATE TABLE tags (id INTEGER PRIMARY KEY, person_id INTEGER, title TEXT)`,
+	} {
+		if _, err := db.Exec(ctx, statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, values := range [][]any{
+		{int64(1), "Ada", int64(36)},
+		{int64(2), "Bob", int64(41)},
+		{int64(3), "Cyd", int64(36)},
+	} {
+		if _, err := db.Exec(ctx, `INSERT INTO people (id, name, age) VALUES (?, ?, ?)`, values...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, values := range [][]any{
+		{int64(1), int64(1), "math"},
+		{int64(2), int64(2), "go"},
+		{int64(3), int64(2), "sql"},
+	} {
+		if _, err := db.Exec(ctx, `INSERT INTO tags (id, person_id, title) VALUES (?, ?, ?)`, values...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return db
+}
+
+func scanRawRows(t *testing.T, rows interface {
+	Columns() []string
+	Next() bool
+	Scan(...any) error
+	Err() error
+	Close() error
+}) ([]string, [][]any) {
+	t.Helper()
+	defer rows.Close()
+	columns := rows.Columns()
+	var out [][]any
+	for rows.Next() {
+		values := make([]any, len(columns))
+		dest := make([]any, len(columns))
+		for i := range values {
+			dest[i] = &values[i]
+		}
+		if err := rows.Scan(dest...); err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, values)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return columns, out
+}
+
+func TestRawSelectProjectionFilterOrderLimit(t *testing.T) {
+	db := rawSelectFixture(t)
+	rows, err := db.Query(context.Background(),
+		`SELECT name, age FROM people WHERE age >= ? ORDER BY age DESC, name ASC LIMIT 3`, int64(36))
+	if err != nil {
+		t.Fatal(err)
+	}
+	columns, values := scanRawRows(t, rows)
+	if strings.Join(columns, ",") != "name,age" {
+		t.Fatalf("columns = %v", columns)
+	}
+	if len(values) != 3 {
+		t.Fatalf("rows = %d, want 3", len(values))
+	}
+	if values[0][0] != "Bob" || values[0][1] != int64(41) {
+		t.Fatalf("first row = %v", values[0])
+	}
+}
+
+func TestRawSelectStarExpansion(t *testing.T) {
+	db := rawSelectFixture(t)
+	rows, err := db.Query(context.Background(), `SELECT * FROM people ORDER BY id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	columns, values := scanRawRows(t, rows)
+	if strings.Join(columns, ",") != "id,name,age" {
+		t.Fatalf("columns = %v", columns)
+	}
+	if len(values) != 3 || values[2][1] != "Cyd" {
+		t.Fatalf("rows = %v", values)
+	}
+}
+
+func TestRawSelectAggregateAlias(t *testing.T) {
+	db := rawSelectFixture(t)
+	rows, err := db.Query(context.Background(),
+		`SELECT COUNT(*) AS n, SUM(age) AS total FROM people`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	columns, values := scanRawRows(t, rows)
+	if strings.Join(columns, ",") != "n,total" {
+		t.Fatalf("columns = %v", columns)
+	}
+	if len(values) != 1 || values[0][0] != int64(3) || values[0][1] != int64(113) {
+		t.Fatalf("values = %v", values)
+	}
+}
+
+func TestRawSelectGroupBy(t *testing.T) {
+	db := rawSelectFixture(t)
+	rows, err := db.Query(context.Background(),
+		`SELECT age, COUNT(*) AS n FROM people GROUP BY age ORDER BY age`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, values := scanRawRows(t, rows)
+	if len(values) != 2 || values[0][0] != int64(36) || values[0][1] != int64(2) {
+		t.Fatalf("values = %v", values)
+	}
+}
+
+func TestRawSelectJoin(t *testing.T) {
+	db := rawSelectFixture(t)
+	rows, err := db.Query(context.Background(),
+		`SELECT p.name, t.title FROM people p JOIN tags t ON t.person_id = p.id ORDER BY t.id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, values := scanRawRows(t, rows)
+	if len(values) != 3 {
+		t.Fatalf("rows = %v", values)
+	}
+	if values[0][0] != "Ada" || values[0][1] != "math" {
+		t.Fatalf("first row = %v", values[0])
+	}
+
+	rows, err = db.Query(context.Background(),
+		`SELECT p.name, t.title FROM people p LEFT JOIN tags t ON t.person_id = p.id ORDER BY p.id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, values = scanRawRows(t, rows)
+	if len(values) != 4 || values[3][1] != nil {
+		t.Fatalf("left join = %v", values)
+	}
+}
+
+func TestRawSelectDistinctAndAliases(t *testing.T) {
+	db := rawSelectFixture(t)
+	rows, err := db.Query(context.Background(),
+		`SELECT DISTINCT age AS years FROM people ORDER BY years`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	columns, values := scanRawRows(t, rows)
+	if strings.Join(columns, ",") != "years" || len(values) != 2 {
+		t.Fatalf("columns=%v values=%v", columns, values)
+	}
+}
+
+func TestRawSelectLiteralWithoutFrom(t *testing.T) {
+	db := rawSelectFixture(t)
+	rows, err := db.Query(context.Background(), `SELECT 1 + 2 AS answer`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, values := scanRawRows(t, rows)
+	if len(values) != 1 {
+		t.Fatalf("values = %v", values)
+	}
+	if number, ok := numericValue(values[0][0]); !ok || number != 3 {
+		t.Fatalf("value = %v (%T)", values[0][0], values[0][0])
+	}
+}
+
+func TestRawSelectTransaction(t *testing.T) {
+	db := rawSelectFixture(t)
+	tx, err := db.Begin(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(context.Background()) }()
+	rows, err := tx.Query(context.Background(), `SELECT name FROM people WHERE id = ?`, int64(1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, values := scanRawRows(t, rows)
+	if len(values) != 1 || values[0][0] != "Ada" {
+		t.Fatalf("values = %v", values)
+	}
+}
+
+func TestRawSelectParameterisedLimit(t *testing.T) {
+	db := rawSelectFixture(t)
+	rows, err := db.Query(context.Background(), `SELECT name FROM people ORDER BY id LIMIT ? OFFSET ?`,
+		int64(2), int64(1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, values := scanRawRows(t, rows)
+	if len(values) != 2 || values[0][0] != "Bob" {
+		t.Fatalf("values = %v", values)
+	}
+}
+
+func TestRawSelectUnsupportedClauses(t *testing.T) {
+	db := rawSelectFixture(t)
+	cases := []string{
+		`SELECT age, COUNT(*) FROM people GROUP BY age HAVING COUNT(*) > 1`,
+		`SELECT * FROM people RIGHT JOIN tags ON tags.person_id = people.id`,
+	}
+	for _, statement := range cases {
+		if _, err := db.Query(context.Background(), statement, int64(1)); err == nil {
+			t.Errorf("%q unexpectedly succeeded", statement)
+		}
+	}
+}
+
+func TestRawIndexDDL(t *testing.T) {
+	db := rawSelectFixture(t)
+	ctx := context.Background()
+	if _, err := db.Exec(ctx, `CREATE INDEX idx_people_age ON people (age)`); err != nil {
+		t.Fatal(err)
+	}
+	indexes, err := db.indexesFor("people")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(indexes) != 1 || indexes[0].Name != "idx_people_age" || indexes[0].Unique {
+		t.Fatalf("indexes = %+v", indexes)
+	}
+	if _, err := db.Exec(ctx, `CREATE INDEX IF NOT EXISTS idx_people_age ON people (age)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `CREATE UNIQUE INDEX idx_people_name ON people (name)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `DROP INDEX idx_people_age`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `DROP INDEX IF EXISTS idx_people_age`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `DROP INDEX idx_people_missing`); err == nil {
+		t.Fatal("dropping a missing index succeeded")
+	}
+}

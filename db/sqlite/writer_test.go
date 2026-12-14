@@ -333,13 +333,15 @@ func TestWriteUnsupportedStatements(t *testing.T) {
 	if _, err := db.Exec(ctx, `CREATE TABLE t (a INTEGER)`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(ctx, `CREATE INDEX idx ON t (a)`); !errors.Is(err, ErrNotSupported) {
+	if _, err := db.Exec(ctx, `CREATE INDEX idx ON t (a)`); err != nil {
 		t.Errorf("CREATE INDEX error = %v", err)
 	}
 	if _, err := db.Exec(ctx, `SELECT * FROM t`); !errors.Is(err, ErrNotSupported) {
-		t.Errorf("SELECT error = %v", err)
+		t.Errorf("Exec SELECT error = %v", err)
 	}
-	if _, err := db.Query(ctx, `SELECT * FROM t`); !errors.Is(err, ErrNotSupported) {
-		t.Errorf("Query error = %v", err)
+	rows, err := db.Query(ctx, `SELECT * FROM t`)
+	if err != nil {
+		t.Fatalf("Query error = %v", err)
 	}
+	_ = rows.Close()
 }

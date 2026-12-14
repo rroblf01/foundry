@@ -63,6 +63,19 @@ go test ./db/sqlite ./internal/query ./orm
 No SQLite library is linked into Foundry; the pager, B-tree, journal and index
 code live in `db/sqlite`.
 
+## Migration lint
+
+`migrate --lint` analyses registered migrations without touching the database:
+
+```sh
+go run ./cmd/foundry migrate --lint
+go run ./cmd/foundry migrate --lint blog
+```
+
+It reports destructive operations, missing backfills for non-nullable fields,
+irreversible `RunPython`/`RunSQL`, duplicate fields and dependency cycles.
+The command exits non-zero when any finding is present.
+
 ## Make targets
 
 ```sh

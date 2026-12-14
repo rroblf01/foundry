@@ -21,6 +21,47 @@ type Pool struct {
 	idle   chan *conn
 	slots  chan struct{}
 	closed atomic.Bool
+
+	acquireCount atomic.Int64
+	waitCount    atomic.Int64
+	waitNanos    atomic.Int64
+}
+
+// Stats is a snapshot of pool usage.
+type Stats struct {
+	// MaxOpenConns is the configured connection limit.
+	MaxOpenConns int
+	// Open is the number of live connections, both idle and in use.
+	Open int
+	// Idle is the number of connections waiting for reuse.
+	Idle int
+	// InUse is the number of connections currently checked out.
+	InUse int
+	// AcquireCount is the number of successful acquires.
+	AcquireCount int64
+	// WaitCount is the number of acquires that had to wait for capacity.
+	WaitCount int64
+	// WaitDuration is the total time spent waiting for capacity.
+	WaitDuration time.Duration
+}
+
+// Stats returns a snapshot of pool usage.
+func (p *Pool) Stats() Stats {
+	idle := len(p.idle)
+	open := len(p.slots)
+	inUse := open - idle
+	if inUse < 0 {
+		inUse = 0
+	}
+	return Stats{
+		MaxOpenConns: cap(p.slots),
+		Open:         open,
+		Idle:         idle,
+		InUse:        inUse,
+		AcquireCount: p.acquireCount.Load(),
+		WaitCount:    p.waitCount.Load(),
+		WaitDuration: time.Duration(p.waitNanos.Load()),
+	}
 }
 
 func newPool(cfg Config) *Pool {
@@ -66,6 +107,22 @@ func (p *Pool) acquire(ctx context.Context) (*conn, error) {
 	if p.closed.Load() {
 		return nil, ErrClosed
 	}
+	start := time.Now()
+	waited := false
+	wait := func() {
+		if waited {
+			return
+		}
+		waited = true
+		p.waitCount.Add(1)
+	}
+	acquired := func(c *conn) *conn {
+		p.acquireCount.Add(1)
+		if waited {
+			p.waitNanos.Add(time.Since(start).Nanoseconds())
+		}
+		return c
+	}
 	for {
 		select {
 		case c := <-p.idle:
@@ -79,10 +136,13 @@ func (p *Pool) acquire(ctx context.Context) (*conn, error) {
 				<-p.slots
 				continue
 			}
-			return c, nil
+			return acquired(c), nil
 		default:
 		}
 
+		if len(p.slots) == cap(p.slots) {
+			wait()
+		}
 		select {
 		case p.slots <- struct{}{}:
 			if p.closed.Load() {
@@ -94,7 +154,7 @@ func (p *Pool) acquire(ctx context.Context) (*conn, error) {
 				<-p.slots
 				return nil, err
 			}
-			return c, nil
+			return acquired(c), nil
 		case c := <-p.idle:
 			if p.closed.Load() {
 				c.close()
@@ -106,8 +166,11 @@ func (p *Pool) acquire(ctx context.Context) (*conn, error) {
 				<-p.slots
 				continue
 			}
-			return c, nil
+			return acquired(c), nil
 		case <-ctx.Done():
+			if waited {
+				p.waitNanos.Add(time.Since(start).Nanoseconds())
+			}
 			return nil, ctx.Err()
 		}
 	}

@@ -214,6 +214,8 @@ func parseMakeMigrations(args []string) (makeMigrationsOptions, error) {
 
 func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
 	plan := false
+	lint := false
+	lintApps := []string{}
 	unapplyApp := ""
 	rollback := 0
 	for i := 0; i < len(args); i++ {
@@ -221,6 +223,8 @@ func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
 		switch {
 		case arg == "--plan":
 			plan = true
+		case arg == "--lint":
+			lint = true
 		case arg == "--unapply":
 			if i+1 >= len(args) {
 				return fmt.Errorf("--unapply needs an application label")
@@ -247,9 +251,34 @@ func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
 			rollback = value
 		case strings.HasPrefix(arg, "-"):
 			return fmt.Errorf("unknown migrate argument %q", arg)
+		case lint:
+			lintApps = append(lintApps, arg)
 		default:
 			return fmt.Errorf("migrate does not accept positional arguments yet: %q", arg)
 		}
+	}
+	if lint {
+		var selected []*Migration
+		if len(lintApps) == 0 {
+			selected = All()
+		} else {
+			for _, app := range lintApps {
+				migrations := ForApp(app)
+				if len(migrations) == 0 {
+					return fmt.Errorf("migrate: no migrations for app %q", app)
+				}
+				selected = append(selected, migrations...)
+			}
+		}
+		issues := Lint(selected)
+		for _, issue := range issues {
+			fmt.Fprintln(env.Out, issue.String())
+		}
+		if len(issues) > 0 {
+			return fmt.Errorf("migration lint found %d issue(s)", len(issues))
+		}
+		fmt.Fprintln(env.Out, "No migration lint issues found.")
+		return nil
 	}
 	connection, err := orm.Connection(ctx, "default")
 	if err != nil {

@@ -20,14 +20,14 @@ Foundry is under active development. The public API is not frozen yet.
 
 - [x] Bootstrap: module, license, CI, zero-dependency guard
 - [x] Core: settings, app registry, management commands
-- [x] PostgreSQL driver (wire protocol, SCRAM, pool, transactions, text/binary COPY, LISTEN/NOTIFY, query cancellation, prepared-statement cache, arrays/UUID/network/JSON/hstore/citext/ltree/pgvector/PostGIS types plus text fallback for unknown types)
+- [x] PostgreSQL driver (wire protocol, SCRAM, pool with `Stats()` observability, transactions, text/binary COPY, LISTEN/NOTIFY, query cancellation, prepared-statement cache, arrays/UUID/network/JSON/hstore/citext/ltree/pgvector/PostGIS types plus text fallback for unknown types)
 - [x] Query IR and SQL compiler
 - [x] ORM: models, fields, querysets, lookups, `InBulkBy` generic keys
 - [x] Transactions with savepoints, aggregates, bulk create and raw SQL
 - [x] Foreign keys, one-to-one, many-to-many, typed reverse relations, SelectRelated/PrefetchRelated and annotations
 - [x] SQLite reader: pager, B-tree, records, overflow pages, sqlite_master, UTF-16 and WAL
 - [x] SQLite writer: rollback journal, WAL replay/checkpoint, freelist, B-tree rebuild, VACUUM/ANALYZE, DDL/DML executor
-- [x] SQLite SELECT executor and ORM wiring
+- [x] SQLite SELECT executor, raw SQL `SELECT` with joins/aggregates/grouping and raw `CREATE`/`DROP INDEX` DDL, plus ORM wiring
 - [x] Migrations: operations IR, autodetector, codegen, executor, recorder and management commands
 - [x] Templates: inheritance, tags, filters, autoescape and loaders
 - [x] URLs, views, shortcuts, generic views, error pages and static serving
@@ -52,7 +52,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] JSON `dumpdata`/`loaddata` with filters, natural keys, relations, M2M, sequence resets and transactions
 - [x] `AlterPrimaryKey` migrations and SQLite NULL/DEFAULT/UNIQUE preservation on rewrites
 - [x] `RunPython`, constraints, index/model/order migration operations
-- [x] `makemigrations --empty/--merge/--run-python/--squash/--no-optimize/--check` and squashed replacement
+- [x] `makemigrations --empty/--merge/--run-python/--squash/--no-optimize/--check`, `migrate --lint` and squashed replacement
 - [x] `migrate --plan/--unapply` and `showmigrations --plan`
 - [x] RunPython `Backward`/`Elidable`/`Hints`, `Noop` and `RunSQL.ReverseSQL`
 - [x] `ModelChoiceField`, `ModelMultipleChoiceField` and ModelForm relations/M2M

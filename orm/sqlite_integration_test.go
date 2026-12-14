@@ -336,3 +336,21 @@ func TestDatesAndDatetimes(t *testing.T) {
 		t.Fatal("Datetimes accepted a non-date field")
 	}
 }
+
+func TestSQLiteRawQuery(t *testing.T) {
+	db, _ := sqliteFixture(t)
+	ctx := context.Background()
+	if err := Create(ctx, &sqAuthor{Name: "Raw Alice", Age: ptr(30)}); err != nil {
+		t.Fatal(err)
+	}
+	authors, err := Raw[sqAuthor](ctx, `SELECT * FROM sq_authors WHERE name = ? ORDER BY id`, "Raw Alice")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(authors) != 1 || authors[0].Name != "Raw Alice" {
+		t.Fatalf("authors = %+v", authors)
+	}
+	if _, err := db.Exec(ctx, `CREATE INDEX idx_raw_authors_name ON sq_authors (name)`); err != nil {
+		t.Fatal(err)
+	}
+}

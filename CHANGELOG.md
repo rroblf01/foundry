@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.3 - 2026-12-14
+
+- SQLite: execute raw `SELECT` statements (projection, `WHERE`, joins,
+  aggregates, `GROUP BY`, `ORDER BY`, `DISTINCT`, parameterised
+  `LIMIT`/`OFFSET`) and raw `CREATE INDEX`/`DROP INDEX`.
+- PostgreSQL: add `Pool.Stats()` with open/idle/in-use counts and
+  acquire/wait metrics.
+- Migrations: add dependency-ordered lint with destructive, irreversible and
+  backfill rules, exposed as `migrate --lint`.
+
 ## 1.1.2 - 2026-12-14
 
 - Audit the Admin 2.0 A2–A5 option surface against the code and record every

@@ -220,7 +220,16 @@ type sqlExpr interface{}
 
 type literalExpr struct{ value any }
 type paramExpr struct{ index int }
-type columnExpr struct{ name string }
+type columnExpr struct {
+	table string
+	name  string
+}
+type starExpr struct{ table string }
+type funcExpr struct {
+	name     string
+	args     []sqlExpr
+	distinct bool
+}
 type binaryExpr struct {
 	op    string
 	left  sqlExpr
@@ -285,12 +294,59 @@ type deleteStmt struct {
 	where sqlExpr
 }
 
+type createIndexStmt struct {
+	name        string
+	table       string
+	columns     []string
+	unique      bool
+	ifNotExists bool
+}
+
+type dropIndexStmt struct {
+	name     string
+	ifExists bool
+}
+
+type selectColumnStmt struct {
+	expr  sqlExpr
+	alias string
+}
+
+type selectOrderStmt struct {
+	expr       sqlExpr
+	desc       bool
+	nullsFirst bool
+	nullsLast  bool
+}
+
+type selectJoinStmt struct {
+	kind  string
+	table string
+	alias string
+	on    sqlExpr
+}
+
+type selectStmt struct {
+	distinct bool
+	columns  []selectColumnStmt
+	from     string
+	alias    string
+	joins    []selectJoinStmt
+	where    sqlExpr
+	groupBy  []sqlExpr
+	having   sqlExpr
+	orderBy  []selectOrderStmt
+	limit    *int64
+	offset   int64
+}
+
 // ---- parser ----
 
 type sqlParser struct {
 	tokens    []token
 	pos       int
 	nextParam int
+	args      []any
 }
 
 func parseSQL(sql string) (any, error) {
@@ -377,13 +433,16 @@ func (p *sqlParser) identifier() (string, error) {
 func (p *sqlParser) statement() (any, error) {
 	switch {
 	case p.acceptKeyword("CREATE"):
-		if p.acceptKeyword("TEMP") || p.acceptKeyword("TEMPORARY") {
+		p.acceptKeyword("TEMP")
+		p.acceptKeyword("TEMPORARY")
+		if p.acceptKeyword("UNIQUE") {
+			if err := p.expectKeyword("INDEX"); err != nil {
+				return nil, err
+			}
+			return p.createIndex(true)
 		}
-		if p.acceptKeyword("UNIQUE") || p.isKeyword("INDEX") {
-			return nil, fmt.Errorf("%w: CREATE INDEX", ErrNotSupported)
-		}
-		if p.isKeyword("INDEX") {
-			return nil, fmt.Errorf("%w: CREATE INDEX", ErrNotSupported)
+		if p.acceptKeyword("INDEX") {
+			return p.createIndex(false)
 		}
 		if err := p.expectKeyword("TABLE"); err != nil {
 			return nil, err
@@ -391,7 +450,7 @@ func (p *sqlParser) statement() (any, error) {
 		return p.createTable()
 	case p.acceptKeyword("DROP"):
 		if p.acceptKeyword("INDEX") {
-			return nil, fmt.Errorf("%w: DROP INDEX", ErrNotSupported)
+			return p.dropIndex()
 		}
 		if err := p.expectKeyword("TABLE"); err != nil {
 			return nil, err
@@ -404,7 +463,7 @@ func (p *sqlParser) statement() (any, error) {
 	case p.acceptKeyword("DELETE"):
 		return p.delete()
 	case p.isKeyword("SELECT"):
-		return nil, fmt.Errorf("%w: SELECT execution", ErrNotSupported)
+		return p.selectStatement()
 	default:
 		return nil, fmt.Errorf("%w: statement %q", ErrNotSupported, p.current().text)
 	}
@@ -1038,15 +1097,27 @@ func (p *sqlParser) primary() (sqlExpr, error) {
 			return literalExpr{value: int64(0)}, nil
 		}
 		name := tok.text
+		table := ""
 		// Support table-qualified column names: "t"."col" or t.col.
 		if p.acceptPunct(".") {
+			if p.acceptPunct("*") {
+				return starExpr{table: name}, nil
+			}
 			qualified, err := p.identifier()
 			if err != nil {
 				return nil, err
 			}
+			table = name
 			name = qualified
 		}
-		return columnExpr{name: name}, nil
+		if p.acceptPunct("(") {
+			args, distinct, err := p.callArguments()
+			if err != nil {
+				return nil, err
+			}
+			return funcExpr{name: strings.ToUpper(tok.text), args: args, distinct: distinct}, nil
+		}
+		return columnExpr{table: table, name: name}, nil
 	}
 	return nil, fmt.Errorf("%w: unexpected token %q", ErrInvalidFormat, tok.text)
 }
