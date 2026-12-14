@@ -1,0 +1,10 @@
+.git
+.gitignore
+examples/*/db.sqlite3
+examples/*/staticfiles
+examples/*/media
+tools/a11y/node_modules
+tools/a11y/playwright-report
+tools/a11y/test-results
+deploy
+docs

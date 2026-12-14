@@ -2,5 +2,5 @@ package foundry
 
 import "github.com/rroblf01/foundry/v3/internal/buildinfo"
 
-// Version is the Foundry release version, for example "3.6.0".
+// Version is the Foundry release version, for example "3.7.0".
 const Version = buildinfo.Version

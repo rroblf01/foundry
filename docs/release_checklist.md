@@ -272,6 +272,18 @@ repository root on the release commit.
 - [x] CI `mysql` and `mysql8` jobs run `./testcase`; docs updated.
 - [x] Tag `v3.6.0` after the full gate passes on CI.
 
+## v3.7.0 observability and deployment
+
+- [x] OTLP/HTTP JSON traces include traceparent propagation, service resource
+      and HTTP attributes; metrics include request sums and latency histograms.
+- [x] Flush retries retain buffered data after exporter errors.
+- [x] `ReadinessHandler` reports named checks and 503; `web.Adapt` bridges
+      standard handlers.
+- [x] Dockerfile, systemd unit and Kubernetes manifests parse and are
+      documented.
+- [x] The blog example exposes `/healthz` and `/readyz`.
+- [x] Tag `v3.7.0` after the full gate passes on CI.
+
 ## Explicit exclusions
 
 - ASGI is not implemented: Go's goroutines and `net/http` replace it.

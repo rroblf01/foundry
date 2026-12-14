@@ -42,5 +42,12 @@ func (r *Request) ParamIntDefault(name string, fallback int64) int64 {
 // Handler is the signature of a Foundry view.
 type Handler func(http.ResponseWriter, *Request)
 
+// Adapt converts a standard http.Handler into a Foundry Handler.
+func Adapt(handler http.Handler) Handler {
+	return func(w http.ResponseWriter, r *Request) {
+		handler.ServeHTTP(w, r.Request)
+	}
+}
+
 // Middleware wraps a handler.
 type Middleware func(http.Handler) http.Handler

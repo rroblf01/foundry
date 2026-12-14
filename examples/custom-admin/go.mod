@@ -2,6 +2,6 @@ module github.com/rroblf01/foundry/v3/examples/custom-admin
 
 go 1.27
 
-require github.com/rroblf01/foundry/v3 v3.6.0
+require github.com/rroblf01/foundry/v3 v3.7.0
 
 replace github.com/rroblf01/foundry/v3 => ../..

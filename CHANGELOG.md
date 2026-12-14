@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.7.0 - 2026-12-14
+
+- Observability: `observability.Exporter` for OTLP/HTTP JSON traces and
+  metrics, `middleware.Tracing`/`Metrics` adapters, W3C `traceparent`
+  propagation, request counters and latency histograms, buffered retry on
+  flush failure.
+- Health: `ReadinessHandler` with named dependency checks, JSON results and
+  503 on failure; `LivenessHandler`; `web.Adapt` for standard handlers. The blog
+  example exposes `/healthz` and `/readyz`.
+- Deployment: multi-stage non-root `Dockerfile`, `.dockerignore`, hardened
+  systemd unit and env example, Kubernetes namespace/configmap/secret/
+  serviceaccount/deployment/service/migrate Job/ingress/HPA/PDB/kustomization.
+- New `docs/deployment.md` and `docs/observability.md`; README, roadmap and
+  release checklist updated to 3.7.0.
+
 ## 3.6.0 - 2026-12-14
 
 - `testcase.WithMySQL`, `WithMySQLAdmin` and `WithMySQLFromEnv` create and drop

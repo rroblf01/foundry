@@ -1,0 +1,31 @@
+[Unit]
+Description=Foundry application
+Documentation=https://github.com/rroblf01/foundry
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=foundry
+Group=foundry
+WorkingDirectory=/opt/foundry
+EnvironmentFile=-/etc/foundry/foundry.env
+ExecStart=/opt/foundry/foundry serve --addr 127.0.0.1:8080
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=30
+KillSignal=SIGTERM
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/foundry/data /opt/foundry/staticfiles /opt/foundry/media
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+AmbientCapabilities=
+LockPersonality=true
+MemoryDenyWriteExecute=true
+
+[Install]
+WantedBy=multi-user.target

@@ -236,3 +236,14 @@ func TestChainOrder(t *testing.T) {
 		t.Errorf("order = %v", order)
 	}
 }
+
+func TestAdaptHTTPHandler(t *testing.T) {
+	handler := Adapt(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	recorder := httptest.NewRecorder()
+	handler(recorder, &Request{Request: httptest.NewRequest(http.MethodGet, "/", nil), Params: map[string]string{}})
+	if recorder.Code != http.StatusNoContent {
+		t.Fatalf("status = %d", recorder.Code)
+	}
+}

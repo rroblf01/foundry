@@ -25,3 +25,28 @@ func TestHealthHandler(t *testing.T) {
 		t.Fatalf("unhealthy = %d %s", recorder.Code, recorder.Body.String())
 	}
 }
+
+func TestReadinessHandler(t *testing.T) {
+	handler := foundry.ReadinessHandler(map[string]func(context.Context) error{
+		"database": func(context.Context) error { return nil },
+		"cache":    func(context.Context) error { return nil },
+	})
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/ready", nil))
+	if recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), `"status":"ready"`) {
+		t.Fatalf("ready = %d %s", recorder.Code, recorder.Body.String())
+	}
+	handler = foundry.ReadinessHandler(map[string]func(context.Context) error{
+		"database": func(context.Context) error { return errors.New("down") },
+		"nil":      nil,
+	})
+	recorder = httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/ready", nil))
+	if recorder.Code != http.StatusServiceUnavailable || !strings.Contains(recorder.Body.String(), `"status":"not_ready"`) ||
+		!strings.Contains(recorder.Body.String(), "database") || !strings.Contains(recorder.Body.String(), "nil") {
+		t.Fatalf("not ready = %d %s", recorder.Code, recorder.Body.String())
+	}
+	if foundry.LivenessHandler() == nil {
+		t.Fatal("LivenessHandler is nil")
+	}
+}
