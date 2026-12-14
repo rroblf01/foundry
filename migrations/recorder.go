@@ -33,6 +33,9 @@ func ensureRecorder(ctx context.Context, connection db.DB) error {
 	if isSQLite {
 		appliedType = "TEXT"
 		idType = "INTEGER PRIMARY KEY"
+	} else if strings.EqualFold(connection.Dialect().Name(), "mysql") {
+		appliedType = "DATETIME(6)"
+		idType = "BIGINT AUTO_INCREMENT PRIMARY KEY"
 	}
 	sql := fmt.Sprintf(
 		"CREATE TABLE IF NOT EXISTS foundry_migrations (id %s, app TEXT NOT NULL, name TEXT NOT NULL, applied %s NOT NULL)",
@@ -57,6 +60,9 @@ func ensureRecorder(ctx context.Context, connection db.DB) error {
 			}
 		}
 		return file.AddColumn(ctx, "foundry_migrations", "id", "INTEGER PRIMARY KEY", nil)
+	}
+	if strings.EqualFold(connection.Dialect().Name(), "mysql") {
+		return nil
 	}
 	_, err := connection.Exec(ctx,
 		"ALTER TABLE foundry_migrations ADD COLUMN IF NOT EXISTS id BIGSERIAL PRIMARY KEY")

@@ -8,15 +8,53 @@ import (
 	"time"
 
 	"github.com/rroblf01/foundry/v3/db"
+	"github.com/rroblf01/foundry/v3/db/sqlite"
+	"github.com/rroblf01/foundry/v3/errs"
 	"github.com/rroblf01/foundry/v3/internal/query"
 	"github.com/rroblf01/foundry/v3/orm"
 )
 
+// ApplyOptions customises a migration run.
+type ApplyOptions struct {
+	Fake        bool
+	FakeInitial bool
+	App         string
+	SkipLock    bool
+	LockTTL     time.Duration
+}
+
+// AppliedMigration reports one migration handled by a run.
+type AppliedMigration struct {
+	Name  string
+	Faked bool
+}
+
 // Apply executes every pending migration in order and records it. It returns
 // the names of the migrations that were applied.
 func Apply(ctx context.Context, connection db.DB, all []*Migration) ([]string, error) {
+	applied, err := ApplyWithOptions(ctx, connection, all, ApplyOptions{})
+	if err != nil {
+		return nil, err
+	}
+	names := make([]string, len(applied))
+	for i := range applied {
+		names[i] = applied[i].Name
+	}
+	return names, nil
+}
+
+// ApplyWithOptions applies migrations and reports whether each was faked.
+func ApplyWithOptions(ctx context.Context, connection db.DB, all []*Migration, options ApplyOptions) ([]AppliedMigration, error) {
 	if err := ensureRecorder(ctx, connection); err != nil {
 		return nil, err
+	}
+	if !options.SkipLock {
+		lock := &MigrationLock{DB: connection, TTL: options.LockTTL}
+		release, err := lock.Acquire(ctx)
+		if err != nil {
+			return nil, err
+		}
+		defer release()
 	}
 	applied, err := Applied(ctx, connection)
 	if err != nil {
@@ -26,7 +64,7 @@ func Apply(ctx context.Context, connection db.DB, all []*Migration) ([]string, e
 		return nil, err
 	}
 	state := NewState()
-	var newlyApplied []string
+	var newlyApplied []AppliedMigration
 	ordered, err := orderMigrations(all, applied)
 	if err != nil {
 		return nil, err
@@ -38,6 +76,28 @@ func Apply(ctx context.Context, connection db.DB, all []*Migration) ([]string, e
 			if err := state.Apply(migration.Operations); err != nil {
 				return nil, fmt.Errorf("%s: %w", key, err)
 			}
+			continue
+		}
+		if options.App != "" && migration.App != options.App {
+			continue
+		}
+		faked := options.Fake
+		if !faked && options.FakeInitial && strings.HasSuffix(migration.Name, "initial") {
+			exists, err := initialTablesExist(ctx, connection, migration)
+			if err != nil {
+				return nil, err
+			}
+			faked = exists
+		}
+		if faked {
+			if err := state.Apply(migration.Operations); err != nil {
+				return nil, fmt.Errorf("%s: %w", key, err)
+			}
+			if err := record(ctx, connection, migration.App, migration.Name); err != nil {
+				return nil, err
+			}
+			applied[key] = true
+			newlyApplied = append(newlyApplied, AppliedMigration{Name: key, Faked: true})
 			continue
 		}
 		if len(migration.Replaces) > 0 {
@@ -55,7 +115,7 @@ func Apply(ctx context.Context, connection db.DB, all []*Migration) ([]string, e
 					return nil, err
 				}
 				applied[key] = true
-				newlyApplied = append(newlyApplied, key)
+				newlyApplied = append(newlyApplied, AppliedMigration{Name: key})
 				continue
 			}
 			if replacedCount > 0 {
@@ -69,7 +129,7 @@ func Apply(ctx context.Context, connection db.DB, all []*Migration) ([]string, e
 			return nil, err
 		}
 		applied[key] = true
-		newlyApplied = append(newlyApplied, key)
+		newlyApplied = append(newlyApplied, AppliedMigration{Name: key})
 	}
 	return newlyApplied, nil
 }
@@ -1085,4 +1145,73 @@ func applyDropIndex(ctx context.Context, tx db.Tx, isSQLite bool, name string) e
 		return fmt.Errorf("migrations: SQLite index support is unavailable")
 	}
 	return execStatement(ctx, tx, &query.DropIndex{Name: name})
+}
+
+func initialTablesExist(ctx context.Context, connection db.DB, migration *Migration) (bool, error) {
+	tables := make([]string, 0)
+	for _, operation := range migration.Operations {
+		create, ok := operation.(CreateModel)
+		if !ok || create.Table == "" || create.Unmanaged {
+			continue
+		}
+		tables = append(tables, create.Table)
+	}
+	if len(tables) == 0 {
+		return false, nil
+	}
+	for _, table := range tables {
+		exists, err := tableExistsForMigration(ctx, connection, table)
+		if err != nil {
+			return false, err
+		}
+		if !exists {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
+func tableExistsForMigration(ctx context.Context, connection db.DB, table string) (bool, error) {
+	if file, ok := connection.(*sqlite.DB); ok {
+		_, exists := file.Table(table)
+		return exists, nil
+	}
+	dialect := connection.Dialect()
+	var statement string
+	switch strings.ToLower(dialect.Name()) {
+	case "sqlite":
+		statement = "SELECT name FROM sqlite_master WHERE type = 'table' AND name = " + dialect.Placeholder(1)
+	case "postgres":
+		statement = "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = " + dialect.Placeholder(1) + ")"
+	case "mysql":
+		statement = "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = " + dialect.Placeholder(1) + ")"
+	default:
+		return false, fmt.Errorf("%w: table existence on %s", errs.ErrNotSupported, dialect.Name())
+	}
+	rows, err := connection.Query(ctx, statement, table)
+	if err != nil {
+		return false, err
+	}
+	defer rows.Close()
+	if !rows.Next() {
+		return false, rows.Err()
+	}
+	var value any
+	if err := rows.Scan(&value); err != nil {
+		return false, err
+	}
+	switch typed := value.(type) {
+	case bool:
+		return typed, nil
+	case int64:
+		return typed != 0, nil
+	case int:
+		return typed != 0, nil
+	case string:
+		return typed == "1" || strings.EqualFold(typed, "true") || strings.EqualFold(typed, "t"), nil
+	case []byte:
+		return string(typed) == "1" || strings.EqualFold(string(typed), "true") || strings.EqualFold(string(typed), "t"), nil
+	default:
+		return false, nil
+	}
 }

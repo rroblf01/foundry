@@ -3,6 +3,7 @@ package migrations
 import (
 	"context"
 	"fmt"
+	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -31,6 +32,12 @@ func init() {
 		Usage:   "showmigrations [app]",
 		Summary: "List migrations and whether they are applied.",
 		Run:     runShowMigrations,
+	})
+	cli.Register(cli.Command{
+		Name:    "optimizemigration",
+		Usage:   "optimizemigration <app> <name> [--check]",
+		Summary: "Optimize the operations of one migration in place.",
+		Run:     runOptimizeMigration,
 	})
 	cli.Register(cli.Command{
 		Name:    "sqlmigrate",
@@ -215,6 +222,9 @@ func parseMakeMigrations(args []string) (makeMigrationsOptions, error) {
 func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
 	plan := false
 	lint := false
+	fake := false
+	fakeInitial := false
+	targetApp := ""
 	lintApps := []string{}
 	unapplyApp := ""
 	rollback := 0
@@ -225,6 +235,10 @@ func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
 			plan = true
 		case arg == "--lint":
 			lint = true
+		case arg == "--fake":
+			fake = true
+		case arg == "--fake-initial":
+			fakeInitial = true
 		case arg == "--unapply":
 			if i+1 >= len(args) {
 				return fmt.Errorf("--unapply needs an application label")
@@ -253,8 +267,18 @@ func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
 			return fmt.Errorf("unknown migrate argument %q", arg)
 		case lint:
 			lintApps = append(lintApps, arg)
+		case targetApp == "":
+			targetApp = arg
 		default:
-			return fmt.Errorf("migrate does not accept positional arguments yet: %q", arg)
+			return fmt.Errorf("migrate accepts at most one application label, got %q", arg)
+		}
+	}
+	if fake || fakeInitial {
+		if plan || lint || unapplyApp != "" || rollback > 0 {
+			return fmt.Errorf("migrate: --fake/--fake-initial cannot be combined with --plan, --lint, --unapply or --rollback")
+		}
+		if targetApp != "" && len(ForApp(targetApp)) == 0 {
+			return fmt.Errorf("migrate: no migrations for app %q", targetApp)
 		}
 	}
 	if lint {
@@ -341,7 +365,9 @@ func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
 		}
 		return nil
 	}
-	newly, err := Apply(ctx, connection, All())
+	newly, err := ApplyWithOptions(ctx, connection, All(), ApplyOptions{
+		Fake: fake, FakeInitial: fakeInitial, App: targetApp,
+	})
 	if err != nil {
 		return err
 	}
@@ -349,9 +375,78 @@ func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
 		fmt.Fprintln(env.Out, "No migrations to apply.")
 		return nil
 	}
-	for _, name := range newly {
-		fmt.Fprintf(env.Out, "Applied %s\n", name)
+	for _, applied := range newly {
+		if applied.Faked {
+			fmt.Fprintf(env.Out, "Faked %s\n", applied.Name)
+		} else {
+			fmt.Fprintf(env.Out, "Applied %s\n", applied.Name)
+		}
 	}
+	return nil
+}
+
+func runOptimizeMigration(ctx context.Context, env *cli.Env, args []string) error {
+	check := false
+	positional := []string{}
+	for _, arg := range args {
+		switch {
+		case arg == "--check":
+			check = true
+		case strings.HasPrefix(arg, "-"):
+			return fmt.Errorf("unknown optimizemigration argument %q", arg)
+		default:
+			positional = append(positional, arg)
+		}
+	}
+	if len(positional) != 2 {
+		return fmt.Errorf("usage: optimizemigration <app> <name> [--check]")
+	}
+	appLabel, name := positional[0], positional[1]
+	app, ok := apps.Get(appLabel)
+	if !ok {
+		app, ok = apps.ByName(appLabel)
+	}
+	if !ok {
+		return fmt.Errorf("optimizemigration: unknown application %q", appLabel)
+	}
+	if strings.TrimSpace(app.Path) == "" {
+		return fmt.Errorf("optimizemigration: app %q has no Path in its AppConfig", appLabel)
+	}
+	var migration *Migration
+	for _, candidate := range ForApp(app.Label) {
+		if candidate.Name == name {
+			migration = candidate
+			break
+		}
+	}
+	if migration == nil {
+		return fmt.Errorf("optimizemigration: migration %s.%s not found", app.Label, name)
+	}
+	optimized := optimizeOperations(migration.Operations)
+	source, err := GenerateWithDependencies(app.Label, migration.Name, optimized, migration.Dependencies)
+	if err != nil {
+		return err
+	}
+	path := filepath.Join(app.Path, "migrations", migration.Name+".go")
+	existing, err := os.ReadFile(path)
+	if err != nil {
+		return fmt.Errorf("optimizemigration: read %s: %w", path, err)
+	}
+	if string(existing) == string(source) {
+		fmt.Fprintf(env.Out, "No optimization needed for %s.%s.\n", migration.App, migration.Name)
+		return nil
+	}
+	if check {
+		return fmt.Errorf("optimizemigration: %s.%s can be optimized; run optimizemigration", migration.App, migration.Name)
+	}
+	if err := os.WriteFile(path+".bak", existing, 0o644); err != nil {
+		return fmt.Errorf("optimizemigration: backup: %w", err)
+	}
+	if err := os.WriteFile(path, source, 0o644); err != nil {
+		return fmt.Errorf("optimizemigration: write: %w", err)
+	}
+	fmt.Fprintf(env.Out, "Optimized %s.%s (%d -> %d operations)\n",
+		migration.App, migration.Name, len(migration.Operations), len(optimized))
 	return nil
 }
 

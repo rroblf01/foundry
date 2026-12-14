@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.3.0 - 2026-12-14
+
+- Migrations: `migrate --fake` and `migrate --fake-initial` with in-memory
+  state application, `foundry_migrations` recording and table detection across
+  SQLite/PostgreSQL/MySQL.
+- Migration runs now acquire a database row lock (`foundry_migration_lock`),
+  replace stale locks by TTL and return `ErrLocked` for concurrent runs.
+- New `optimizemigration <app> <name> [--check]` command that optimizes a
+  single migration in place, keeps a `.bak` backup and reports non-serializable
+  operations.
+- MySQL/MariaDB recorder uses `BIGINT AUTO_INCREMENT` and `DATETIME(6)`.
+- New `docs/migrations.md`; README, roadmap, release checklist and examples
+  updated to 3.3.0.
+
 ## 3.2.0 - 2026-12-14
 
 - ORM set operations: `QuerySet.Union`, `Intersection` and `Difference` with

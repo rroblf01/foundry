@@ -230,6 +230,17 @@ repository root on the release commit.
 - [x] `docs/orm.md` documents the semantics and backend differences.
 - [x] Tag `v3.2.0` after the full gate passes on CI.
 
+## v3.3.0 migrations completeness
+
+- [x] `migrate --fake` and `--fake-initial` work on SQLite, PostgreSQL and
+      MySQL with command-line flags and `ApplyOptions`.
+- [x] Concurrent runs return `ErrLocked`; stale locks expire by TTL.
+- [x] `optimizemigration` rewrites a single migration, writes a `.bak` and
+      supports `--check`.
+- [x] MySQL recorder DDL uses `BIGINT AUTO_INCREMENT` and `DATETIME(6)`.
+- [x] `docs/migrations.md` documents the workflows and backend notes.
+- [x] Tag `v3.3.0` after the full gate passes on CI.
+
 ## Explicit exclusions
 
 - ASGI is not implemented: Go's goroutines and `net/http` replace it.

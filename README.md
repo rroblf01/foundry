@@ -67,6 +67,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] `testcase` helpers: isolated SQLite/PostgreSQL test DBs, fixtures and rollback
 - [x] Admin: multiple independent sites, configurable title/header/ordering/base path/CSS/JS/localization, theme palette/logo/favicon/RTL, sensitive-field masking, list display links, empty-value display, sortable columns, top/bottom actions, field palettes, dashboard with recent actions, changelist, inline list editing (including `TimeField`), select-related labels, date hierarchy, raw-id and autocomplete fields, custom forms/inlines, dynamic inline extra/limits/querysets, per-inline formfield hooks, `CanDeleteExtra`, inline permissions, fields/exclude/readonly and fieldsets, dynamic per-request `GetListDisplay`/`GetListFilter`/`GetSearchFields`/`GetOrdering`/`GetReadonlyFields` hooks, history diffs with snapshot-based revert, action previews/dry runs, confirmed actions and permissions
 - [x] Interactive shell: go/parser evaluator, multi-value assignments, preloaded models, persistent history, TTY line editing/autocompletion, evaluation limits and --command
+- [x] Migrations `--fake`/`--fake-initial`, cross-process lock and `optimizemigration`
 - [x] ORM set operations (`Union`/`Intersection`/`Difference`), `None`, chunked `Iterator`, `Explain` and `SelectForUpdateOf`
 - [x] Django contrib apps: sites, redirects, flatpages, humanize, sitemaps and syndication; extended template tags/filters
 - [x] MySQL/MariaDB backend, realtime hub/SSE/WebSocket and a plugin registry with lifecycle/hooks
@@ -84,6 +85,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Release `v3.0.0` with MySQL/MariaDB, realtime channels, plugins and ecosystem docs
 - [x] Release `v3.1.0` with Django contrib apps and template completeness
 - [x] Release `v3.2.0` with ORM set operations, Explain, Iterator and locking
+- [x] Release `v3.3.0` with fake migrations, migration locking and optimizemigration
 - [x] Data integrity: ORM-enforced unique fields and `UniqueTogether`
 - [x] Native SQLite indexes and foreign key actions (`CASCADE`, `SET NULL`, `SET DEFAULT`, `RESTRICT`, `ON UPDATE`)
 - [x] Schema evolution: `AlterUniqueTogether` and foreign key/unique changes in `AlterField`
@@ -103,7 +105,7 @@ Foundry is under active development. The public API is not frozen yet.
 ## Quick start
 
 ```sh
-go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.2.0 startproject mysite
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.3.0 startproject mysite
 cd mysite
 go run . migrate
 go run . installadmin
@@ -186,6 +188,7 @@ The API reference is published on
 - [Ecosystem](docs/ecosystem.md)
 - [Contrib apps](docs/contrib.md)
 - [ORM guide](docs/orm.md)
+- [Migrations guide](docs/migrations.md)
 - [Customization guide](docs/customization.md)
 - [Production guide](docs/production.md)
 - [Migrating 1.x to 2.0](docs/migration_1.x_to_2.0.md)
