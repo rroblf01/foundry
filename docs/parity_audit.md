@@ -370,6 +370,8 @@ the integer-reachable `many` category for `fr`/`pt`/`es`/`it`/`ca`.
 - PostgreSQL supports pg_trgm `%`/`%>`/`%>>` operators, `<->` distance,
   `similarity`/`word_similarity`/`strict_word_similarity` expressions and
   GIN/GiST index options in migrations.
+- PostgreSQL supports pgvector `VectorField`, `<->`/`<=>`/`<#>` distances,
+  `VectorDistance`/`NearestNeighbors` helpers and HNSW index options.
 - ORM supports `FILTER (WHERE ...)` on window aggregates and the ordered-set
   `MODE` aggregate, with SQLite/PostgreSQL tests.
 - Phase 5 portable scope is complete: advanced SQL/window/date expressions,

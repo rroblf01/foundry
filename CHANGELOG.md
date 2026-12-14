@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.6 - 2026-12-14
+
+- PostgreSQL pgvector: `VectorField` schema support, `<->`/`<=>`/`<#>` distance
+  expressions, `orm.VectorDistance` and `QuerySet.NearestNeighbors`, plus
+  HNSW index creation.
+- CI uses the `pgvector/pgvector:pg16` service and enables both `pg_trgm` and
+  `vector`; driver and ORM tests cover the three metrics and the index.
+
 ## 1.1.5 - 2026-12-14
 
 - PostgreSQL `pg_trgm`: `%`, `%>` and `%>>` lookups, `<->` distance and

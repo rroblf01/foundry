@@ -37,6 +37,7 @@ const (
 	IPAddressField            = "IPAddressField"
 	UUIDField                 = "UUIDField"
 	JSONField                 = "JSONField"
+	VectorField               = "VectorField"
 	BinaryField               = "BinaryField"
 	FileField                 = "FileField"
 	ImageField                = "ImageField"
@@ -338,6 +339,8 @@ func sqlTypeFor(opts fieldOptions) (string, error) {
 		return "uuid", nil
 	case JSONField:
 		return "jsonb", nil
+	case VectorField:
+		return "vector", nil
 	case BinaryField:
 		return "bytea", nil
 	case FileField, ImageField:
@@ -394,6 +397,10 @@ func validateGoType(opts fieldOptions, t reflect.Type) error {
 	case DurationField:
 		if base != reflect.TypeOf(time.Duration(0)) {
 			return fmt.Errorf("DurationField needs a time.Duration field, got %s", t)
+		}
+	case VectorField:
+		if base.Kind() != reflect.Slice || (base.Elem().Kind() != reflect.Float32 && base.Elem().Kind() != reflect.Float64) {
+			return fmt.Errorf("VectorField needs a float slice, got %s", t)
 		}
 	case BinaryField:
 		if base.Kind() != reflect.Slice || base.Elem().Kind() != reflect.Uint8 {
