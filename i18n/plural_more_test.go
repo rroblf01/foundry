@@ -64,6 +64,12 @@ func TestPluralCategoriesByLocale(t *testing.T) {
 		{"gv", 1, "one"}, {"gv", 2, "two"}, {"gv", 3, "few"}, {"gv", 11, "other"},
 		{"ti", 0, "one"}, {"ti", 2, "other"}, {"om", 1, "one"},
 		{"sn", 2, "other"}, {"lg", 1, "one"}, {"ak", 0, "one"}, {"ee", 2, "other"},
+		{"fil", 4, "other"}, {"fil", 5, "one"}, {"fil", 9, "other"}, {"fil", 10, "one"},
+		{"pt-PT", 0, "other"}, {"pt-PT", 1, "one"}, {"pt", 0, "one"},
+		{"pt", 1000000, "many"}, {"fr", 1000000, "many"}, {"es", 1000000, "many"},
+		{"it", 1000000, "many"}, {"ca", 1000000, "many"},
+		{"mr", 0, "one"}, {"kn", 0, "one"}, {"vi", 0, "one"}, {"as", 0, "one"},
+		{"fa", 0, "one"}, {"hy", 0, "one"}, {"zu", 0, "one"}, {"xh", 0, "other"},
 	}
 	for _, test := range cases {
 		if got := PluralCategory(test.locale, test.n); got != test.want {
@@ -79,6 +85,8 @@ func TestPluralCategoryMetadata(t *testing.T) {
 		"cs": {"one", "few", "other"},
 		"ja": {"other"},
 		"en": {"one", "other"},
+		"fr": {"one", "many", "other"},
+		"pt": {"one", "many", "other"},
 	}
 	for locale, want := range expected {
 		got := PluralCategories(locale)

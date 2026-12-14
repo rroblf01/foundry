@@ -5,7 +5,18 @@ import "strings"
 // PluralCategory returns the CLDR plural category for an integer count in a
 // locale. Unknown locales use the one/other rule.
 func PluralCategory(locale string, n int) string {
-	base := pluralBase(locale)
+	full := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(locale), "_", "-"))
+	base := pluralBase(full)
+	if base == "pt" && full == "pt-pt" {
+		switch {
+		case n == 1:
+			return "one"
+		case n != 0 && n%1000000 == 0:
+			return "many"
+		default:
+			return "other"
+		}
+	}
 	switch base {
 	case "ar":
 		switch {
@@ -169,25 +180,57 @@ func PluralCategory(locale string, n int) string {
 			return "many"
 		}
 		return "other"
-	case "fr", "pt":
+	case "fr":
+		switch {
+		case n == 0 || n == 1:
+			return "one"
+		case n%1000000 == 0:
+			return "many"
+		default:
+			return "other"
+		}
+	case "pt":
+		switch {
+		case n == 0 || n == 1:
+			return "one"
+		case n%1000000 == 0:
+			return "many"
+		default:
+			return "other"
+		}
+	case "es", "it", "ca":
+		switch {
+		case n == 1:
+			return "one"
+		case n != 0 && n%1000000 == 0:
+			return "many"
+		default:
+			return "other"
+		}
+	case "fil":
+		if n == 1 || n == 2 || n == 3 {
+			return "one"
+		}
+		switch n % 10 {
+		case 4, 6, 9:
+			return "other"
+		default:
+			return "one"
+		}
+	case "hi", "bn", "gu", "pa", "am", "si", "ti", "ak", "as", "fa", "kn", "mr", "vi", "zu", "hy":
 		if n == 0 || n == 1 {
 			return "one"
 		}
 		return "other"
-	case "hi", "bn", "gu", "pa", "am", "si", "ti", "ak":
-		if n == 0 || n == 1 {
-			return "one"
-		}
-		return "other"
-	case "ur", "ta", "te", "ml", "kn", "mr", "sw", "fil", "az", "kk", "ky", "uz", "ne", "ka", "hy",
-		"so", "ha", "zu", "xh", "st", "tn", "ny", "rw", "om", "sn", "lg", "ee":
+	case "ur", "ta", "te", "ml", "sw", "az", "kk", "ky", "uz", "ne", "ka",
+		"so", "ha", "xh", "st", "tn", "ny", "rw", "om", "sn", "lg", "ee":
 		if n == 1 {
 			return "one"
 		}
 		return "other"
-	case "ja", "zh", "ko", "vi", "th", "id", "ms", "km", "lo", "my", "yo", "ig":
+	case "ja", "zh", "ko", "th", "id", "ms", "km", "lo", "my", "yo", "ig":
 		return "other"
-	case "es", "it", "ca", "gl", "eu", "tr", "fa":
+	case "gl", "eu", "tr":
 		if n == 1 {
 			return "one"
 		}
@@ -223,6 +266,11 @@ var pluralOrders = map[string][]string{
 	"gv": {"one", "two", "few", "other"},
 	"br": {"one", "two", "few", "many", "other"},
 	"mt": {"one", "few", "many", "other"},
+	"fr": {"one", "many", "other"},
+	"pt": {"one", "many", "other"},
+	"es": {"one", "many", "other"},
+	"it": {"one", "many", "other"},
+	"ca": {"one", "many", "other"},
 	"ja": {"other"},
 	"zh": {"other"},
 	"ko": {"other"},

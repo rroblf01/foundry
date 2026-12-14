@@ -90,6 +90,23 @@ repository root on the release commit.
 - [x] Forms/formsets/admin `BindStreamingRequest` with temp-file uploads and
       `Close` cleanup.
 
+## v1.1.0 closure (post-1.0.0)
+
+- [x] `docs/admin_parity.md` maps every Django 5.2 admin check to a Foundry
+      check, a compile-time type guarantee, a documented divergence or n/a;
+      `TestAdminParityMatrix` keeps the matrix and its counts in sync.
+- [x] `admin.E345` covers unknown `ListFilter` fields (Django `E116`).
+- [x] Every supported locale (664 identifiers, including all 657 CLDR
+      locales) has a currency code, symbol, placement and precision, enforced
+      by `TestCLDRLocaleIntegrity`, `TestEveryCLDRLocaleHasData` and
+      `TestCuratedLocaleCurrencies`.
+- [x] CLDR plural rules cover the non-default integer families, enforced by
+      `TestPluralCategoriesByLocale` (`fil`, `pt-PT`, Indic zero/one rules and
+      the `many` category).
+- [x] `docs/roadmap.md` records the closure criteria and no longer tracks an
+      open-ended `admin.E*` numbering target.
+- Tag `v1.1.0` only after the full gate passes on CI.
+
 ## Explicit exclusions
 
 - ASGI is not implemented: Go's goroutines and `net/http` replace it.

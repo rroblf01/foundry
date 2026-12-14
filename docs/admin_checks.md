@@ -236,3 +236,4 @@ Regenerate with `python3 tools/genadminchecks.py`.
 | `admin.E342` | warning | Admin … sets invalid inputmode … in FieldOverrides …. |
 | `admin.E343` | warning | Admin … sets an empty autocomplete in FieldOverrides …. |
 | `admin.E344` | warning | Admin … sets invalid dir … in FieldOverrides …. |
+| `admin.E345` | error | Admin … references unknown field … in ListFilter. |

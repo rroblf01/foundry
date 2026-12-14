@@ -315,6 +315,11 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 		checkFields(registered.Options.ListDisplay, "ListDisplay", "admin.E002")
 		checkDuplicates(registered.Options.ListFilter, "ListFilter", "admin.E146")
 		for _, name := range registered.Options.ListFilter {
+			if !fields[name] && !m2mFields[name] {
+				out = append(out, checks.Check{ID: "admin.E345", Level: checks.Error,
+					Message: fmt.Sprintf("Admin %s references unknown field %q in ListFilter.",
+						registered.Name, name)})
+			}
 			if m2mFields[name] {
 				out = append(out, checks.Check{ID: "admin.E221", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s lists M2M field %q in ListFilter.",

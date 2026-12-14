@@ -14,6 +14,7 @@ const path = require('path');
 const root = path.resolve(__dirname, '..', '..');
 const formatsDir = path.join(root, 'formats');
 const output = path.join(formatsDir, 'zz_locales_cldr.go');
+const currencyOutput = path.join(formatsDir, 'zz_locales_currency_cldr.go');
 
 const cldrCore = path.join(__dirname, 'node_modules', 'cldr-core');
 const cldrDates = path.join(__dirname, 'node_modules', 'cldr-dates-full');
@@ -35,7 +36,7 @@ const currencyData = JSON.parse(
 function curatedLocales() {
   const keys = new Set();
   for (const name of fs.readdirSync(formatsDir)) {
-    if (!name.endsWith('.go') || name === 'zz_locales_cldr.go' || name.endsWith('_test.go')) {
+    if (!name.endsWith('.go') || name.startsWith('zz_locales_') || name.endsWith('_test.go')) {
       continue;
     }
     const source = fs.readFileSync(path.join(formatsDir, name), 'utf8');
@@ -239,6 +240,44 @@ function loadJSON(file) {
   }
 }
 
+function currencyFor(locale, numbers) {
+  const region = regionFor(locale);
+  let currencyCode = defaultCurrency(region);
+  let currencySymbol = currencyCode;
+  let currencyBefore = true;
+  let currencyDecimals = 2;
+  const currencyDoc = loadJSON(path.join(cldrNumbers, 'main', locale, 'currencies.json'));
+  if (currencyDoc && currencyDoc.main && currencyDoc.main[locale]) {
+    const currencies = currencyDoc.main[locale].numbers.currencies;
+    const info = currencies && currencies[currencyCode];
+    if (info && info.symbol) {
+      currencySymbol = info.symbol;
+    }
+  }
+  if (numbers) {
+    const system = numbers.defaultNumberingSystem || 'latn';
+    const pattern = numbers[`currencyFormats-numberSystem-${system}`]?.standard;
+    if (pattern) {
+      const trimmed = pattern.trim();
+      currencyBefore = trimmed.startsWith('¤');
+      const dot = trimmed.indexOf('.');
+      if (dot >= 0) {
+        const tail = trimmed.slice(dot + 1);
+        const match = tail.match(/^0+/);
+        currencyDecimals = match ? match[0].length : 0;
+      } else {
+        currencyDecimals = 0;
+      }
+    }
+  }
+  return {
+    Currency: currencySymbol,
+    CurrencyCode: currencyCode,
+    CurrencyBefore: currencyBefore,
+    CurrencyDecimals: currencyDecimals,
+  };
+}
+
 function buildFormat(locale) {
   const dateDoc = loadJSON(path.join(cldrDates, 'main', locale, 'ca-gregorian.json'));
   if (!dateDoc || !dateDoc.main || !dateDoc.main[locale]) {
@@ -302,34 +341,7 @@ function buildFormat(locale) {
   const periods = gregorian.dayPeriods.format;
   const region = regionFor(locale);
   const firstDay = WEEKDAY_INDEX[weekData[region] || weekData['001']] ?? 1;
-  let currencyCode = defaultCurrency(region);
-  let currencySymbol = currencyCode;
-  let currencyBefore = true;
-  let currencyDecimals = 2;
-  const currencyDoc = loadJSON(path.join(cldrNumbers, 'main', locale, 'currencies.json'));
-  if (currencyDoc && currencyDoc.main && currencyDoc.main[locale]) {
-    const currencies = currencyDoc.main[locale].numbers.currencies;
-    const info = currencies && currencies[currencyCode];
-    if (info && info.symbol) {
-      currencySymbol = info.symbol;
-    }
-  }
-  if (numbers) {
-    const system = numbers.defaultNumberingSystem || 'latn';
-    const pattern = numbers[`currencyFormats-numberSystem-${system}`]?.standard;
-    if (pattern) {
-      const trimmed = pattern.trim();
-      currencyBefore = trimmed.startsWith('¤');
-      const dot = trimmed.indexOf('.');
-      if (dot >= 0) {
-        const tail = trimmed.slice(dot + 1);
-        const match = tail.match(/^0+/);
-        currencyDecimals = match ? match[0].length : 0;
-      } else {
-        currencyDecimals = 0;
-      }
-    }
-  }
+  const currency = currencyFor(locale, numbers);
 
   return {
     Date: longDate,
@@ -342,10 +354,10 @@ function buildFormat(locale) {
     Thousand: thousand,
     NumberGrouping: grouping,
     NumberGroupingSecondary: groupingSecondary,
-    Currency: currencySymbol,
-    CurrencyCode: currencyCode,
-    CurrencyBefore: currencyBefore,
-    CurrencyDecimals: currencyDecimals,
+    Currency: currency.Currency,
+    CurrencyCode: currency.CurrencyCode,
+    CurrencyBefore: currency.CurrencyBefore,
+    CurrencyDecimals: currency.CurrencyDecimals,
     Months: months,
     MonthsShort: monthsShort,
     Weekdays: weekdays,
@@ -377,6 +389,18 @@ function render(locale, format) {
   lines.push(`\t\tWeekdays:      ${goSlice(format.Weekdays)},`);
   lines.push(`\t\tWeekdaysShort: ${goSlice(format.WeekdaysShort)},`);
   lines.push(`\t\tAM: ${goString(format.AM)}, PM: ${goString(format.PM)}, Midnight: ${goString(format.Midnight)}, Noon: ${goString(format.Noon)},`);
+  lines.push('\t}');
+  return lines.join('\n');
+}
+
+function renderCurrency(locale, currency) {
+  const lines = [];
+  lines.push(`\tif format, ok := locales[${goString(locale)}]; ok && format.CurrencyCode == "" {`);
+  lines.push(`\t\tformat.Currency = ${goString(currency.Currency)}`);
+  lines.push(`\t\tformat.CurrencyCode = ${goString(currency.CurrencyCode)}`);
+  lines.push(`\t\tformat.CurrencyBefore = ${currency.CurrencyBefore ? 'true' : 'false'}`);
+  lines.push(`\t\tformat.CurrencyDecimals = ${currency.CurrencyDecimals}`);
+  lines.push(`\t\tlocales[${goString(locale)}] = format`);
   lines.push('\t}');
   return lines.join('\n');
 }
@@ -416,6 +440,37 @@ function main() {
 
   fs.writeFileSync(output, parts.join('\n'));
   console.log(`generated ${generated.length} locales in ${path.relative(root, output)}`);
+
+  const currencies = [];
+  const seenCurrencies = new Set();
+  const currencyLocales = new Set(available.map((locale) => locale.toLowerCase()));
+  for (const locale of curated) {
+    currencyLocales.add(locale);
+  }
+  for (const key of currencyLocales) {
+    if (seenCurrencies.has(key)) {
+      continue;
+    }
+    const numberDoc = loadJSON(path.join(cldrNumbers, 'main', key, 'numbers.json'));
+    const numbers = numberDoc && numberDoc.main && numberDoc.main[key] && numberDoc.main[key].numbers;
+    seenCurrencies.add(key);
+    currencies.push([key, currencyFor(key, numbers)]);
+  }
+  currencies.sort((a, b) => a[0].localeCompare(b[0]));
+
+  const currencyParts = [];
+  currencyParts.push('// Code generated by tools/genlocales; DO NOT EDIT.');
+  currencyParts.push('');
+  currencyParts.push('package formats');
+  currencyParts.push('');
+  currencyParts.push('func init() {');
+  for (const [locale, currency] of currencies) {
+    currencyParts.push(renderCurrency(locale, currency));
+  }
+  currencyParts.push('}');
+  currencyParts.push('');
+  fs.writeFileSync(currencyOutput, currencyParts.join('\n'));
+  console.log(`generated currency data for ${currencies.length} locales in ${path.relative(root, currencyOutput)}`);
 }
 
 main();

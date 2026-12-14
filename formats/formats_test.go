@@ -349,8 +349,9 @@ func TestCLDRLocaleIntegrity(t *testing.T) {
 		if format.Decimal == "" || format.Thousand == "" || format.NumberGrouping <= 0 {
 			t.Errorf("%s: invalid number format: %+v", locale, format)
 		}
-		if format.CurrencyCode != "" && (format.Currency == "" || format.CurrencyDecimals < 0) {
-			t.Errorf("%s: invalid currency format: %+v", locale, format)
+		if format.CurrencyCode == "" || format.Currency == "" ||
+			format.CurrencyDecimals < 0 || format.CurrencyDecimals > 3 {
+			t.Errorf("%s: incomplete currency format: %+v", locale, format)
 		}
 	}
 	for _, locale := range []string{
@@ -393,7 +394,9 @@ func TestEveryCLDRLocaleHasData(t *testing.T) {
 		if format.Date == "" || format.Time == "" || format.DateTime == "" ||
 			format.ShortDate == "" || format.ShortDateTime == "" ||
 			len(format.Months) != 12 || len(format.MonthsShort) != 12 ||
-			len(format.Weekdays) != 7 || len(format.WeekdaysShort) != 7 {
+			len(format.Weekdays) != 7 || len(format.WeekdaysShort) != 7 ||
+			format.CurrencyCode == "" || format.Currency == "" ||
+			format.CurrencyDecimals < 0 || format.CurrencyDecimals > 3 {
 			t.Errorf("CLDR locale %q has incomplete data", locale)
 		}
 	}
@@ -461,6 +464,27 @@ func TestCurrencyFormat(t *testing.T) {
 	for _, test := range cases {
 		if got := CurrencyFormat(test.value, test.locale); got != test.want {
 			t.Errorf("CurrencyFormat(%v, %q) = %q, want %q", test.value, test.locale, got, test.want)
+		}
+	}
+}
+
+func TestCuratedLocaleCurrencies(t *testing.T) {
+	cases := []struct {
+		locale string
+		code   string
+		symbol string
+	}{
+		{"uk", "UAH", "₴"},
+		{"th", "THB", "฿"},
+		{"bn", "BDT", "৳"},
+		{"is", "ISK", "kr."},
+		{"el", "EUR", "€"},
+	}
+	for _, test := range cases {
+		format := ForLocale(test.locale)
+		if format.CurrencyCode != test.code || format.Currency != test.symbol {
+			t.Errorf("%s currency = %q/%q, want %q/%q", test.locale,
+				format.CurrencyCode, format.Currency, test.code, test.symbol)
 		}
 	}
 }

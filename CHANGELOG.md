@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0 - 2026-12-14
+
+- Close the admin check family against the Django 5.2 matrix in
+  `docs/admin_parity.md`; add `E345` for unknown `ListFilter` fields and
+  `TestAdminParityMatrix` for documentation integrity.
+- Generate CLDR currency data for all 664 supported locales, including the
+  105 curated locales that previously had no symbol, and require strict
+  currency integrity in the locale tests.
+- Complete CLDR cardinal plural rules for integer counts: `fil`, `pt-PT`,
+  Indic zero/one languages, `hy`, and the `many` category for `fr`, `pt`,
+  `es`, `it` and `ca`.
+- Document the v1.1.0 closure criteria in `docs/roadmap.md` and the release
+  checklist.
+
 ## 1.0.40 - 2026-12-13
 
 - Add admin checks `E342`-`E344` for invalid `inputmode`, empty `autocomplete`

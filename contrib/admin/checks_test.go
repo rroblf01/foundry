@@ -2163,3 +2163,75 @@ func TestAdminFieldOverrideInputHintChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminUnknownListFilterFieldCheck(t *testing.T) {
+	schema, err := orm.SchemaFor[adminItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "admin/checkunknownlistfilterfield"
+	DefaultSite.store(key, &ModelAdmin{
+		Site:   DefaultSite,
+		Name:   schema.Name,
+		Key:    key,
+		Schema: schema,
+		Options: Options{
+			ListDisplay: []string{"ID", "Name"},
+			ListFilter:  []string{"Missing"},
+		},
+	})
+	defer DefaultSite.remove(key)
+	results := runAdminChecks(context.Background(), nil)
+	found := false
+	for _, result := range results {
+		if result.ID == "admin.E345" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("missing admin.E345 in %v", results)
+	}
+}
+
+func TestAdminParityMatrix(t *testing.T) {
+	data, err := os.ReadFile("../../docs/admin_parity.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalog, err := os.ReadFile("../../docs/admin_checks.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	known := make(map[string]bool)
+	for _, match := range regexp.MustCompile(`admin\.E\d+`).FindAllString(string(catalog), -1) {
+		known[match] = true
+	}
+	statusCounts := make(map[string]int)
+	rows := 0
+	for _, line := range strings.Split(string(data), "\n") {
+		if !strings.HasPrefix(line, "| `admin.") {
+			continue
+		}
+		columns := strings.Split(line, "|")
+		if len(columns) < 6 {
+			t.Fatalf("malformed parity row: %q", line)
+		}
+		rows++
+		status := strings.TrimSpace(columns[4])
+		statusCounts[status]++
+		for _, reference := range regexp.MustCompile(`E\d{3}`).FindAllString(columns[3], -1) {
+			if !known["admin."+reference] {
+				t.Errorf("parity row %s references missing check admin.%s", strings.TrimSpace(columns[1]), reference)
+			}
+		}
+	}
+	if rows != 83 {
+		t.Errorf("parity rows = %d, want 83", rows)
+	}
+	want := map[string]int{"covered": 36, "typed": 35, "divergence": 5, "n/a": 7}
+	for status, count := range want {
+		if statusCounts[status] != count {
+			t.Errorf("status %q = %d, want %d", status, statusCounts[status], count)
+		}
+	}
+}
