@@ -147,13 +147,14 @@ type Reference struct {
 
 // ColumnDef defines a column in a CREATE TABLE statement.
 type ColumnDef struct {
-	Name       string
-	Type       string
-	NotNull    bool
-	PrimaryKey bool
-	Unique     bool
-	Default    Expr
-	References *Reference
+	Name          string
+	Type          string
+	NotNull       bool
+	PrimaryKey    bool
+	AutoIncrement bool
+	Unique        bool
+	Default       Expr
+	References    *Reference
 }
 
 // CreateTable creates a table.

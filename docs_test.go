@@ -23,6 +23,7 @@ func TestRequiredGuidesExist(t *testing.T) {
 		"docs/contrib.md",
 		"docs/orm.md",
 		"docs/migrations.md",
+		"docs/testcase.md",
 		"docs/migration_1.x_to_2.0.md",
 		"docs/migration_2.x_to_3.0.md",
 		"docs/parity_audit.md",
@@ -63,6 +64,7 @@ func TestReadmeLinksGuides(t *testing.T) {
 		"docs/contrib.md",
 		"docs/orm.md",
 		"docs/migrations.md",
+		"docs/testcase.md",
 		"docs/migration_1.x_to_2.0.md",
 		"docs/migration_2.x_to_3.0.md",
 	} {

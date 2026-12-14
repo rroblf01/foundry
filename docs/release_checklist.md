@@ -262,6 +262,16 @@ repository root on the release commit.
 - [x] Admin goldens regenerated and all admin tests pass.
 - [x] Tag `v3.5.0` after the full gate passes on CI.
 
+## v3.6.0 testcase and factories
+
+- [x] `testcase.WithMySQL`/`WithMySQLAdmin` create/drop isolated databases and
+      run fixtures/transactions.
+- [x] MySQL migration DDL handles auto-increment, timestamps, blobs, JSON and
+      UUIDs.
+- [x] Generic `Factory[T]` covers Build/Create/CreateMany/Reset/Set.
+- [x] CI `mysql` and `mysql8` jobs run `./testcase`; docs updated.
+- [x] Tag `v3.6.0` after the full gate passes on CI.
+
 ## Explicit exclusions
 
 - ASGI is not implemented: Go's goroutines and `net/http` replace it.

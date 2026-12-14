@@ -487,6 +487,9 @@ func (c *compiler) columnDef(b *strings.Builder, column ColumnDef) error {
 	b.WriteString(c.quote(column.Name))
 	b.WriteString(" ")
 	b.WriteString(column.Type)
+	if column.AutoIncrement && strings.EqualFold(c.dialect.Name(), "mysql") {
+		b.WriteString(" AUTO_INCREMENT")
+	}
 	if column.PrimaryKey {
 		b.WriteString(" PRIMARY KEY")
 	}

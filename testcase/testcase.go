@@ -14,6 +14,9 @@ import (
 	"testing"
 
 	"github.com/rroblf01/foundry/v3/db"
+	"net/url"
+
+	"github.com/rroblf01/foundry/v3/db/mysql"
 	"github.com/rroblf01/foundry/v3/db/postgres"
 	"github.com/rroblf01/foundry/v3/db/sqlite"
 	"github.com/rroblf01/foundry/v3/fixtures"
@@ -29,6 +32,8 @@ type Environment struct {
 	Ctx context.Context
 	// Schema is the PostgreSQL schema used by the environment, when any.
 	Schema string
+	// MySQLDatabase is the temporary database used by the environment.
+	MySQLDatabase string
 
 	sqlitePath string
 	cleanup    func()
@@ -40,6 +45,9 @@ type Option func(*settings)
 type settings struct {
 	postgresDSN     string
 	requirePostgres bool
+	mysqlDSN        string
+	mysqlAdminDSN   string
+	requireMySQL    bool
 	sqlitePath      string
 	models          []orm.SchemaModel
 	migrations      []*migrations.Migration
@@ -65,6 +73,37 @@ func WithPostgresFromEnv() Option {
 			return
 		}
 		o.requirePostgres = os.Getenv("TEST_REQUIRE_POSTGRES") == "1"
+	}
+}
+
+// WithMySQL runs the test in a temporary MySQL/MariaDB database. The DSN user
+// must be able to create and drop databases unless WithMySQLAdmin supplies a
+// separate administrative DSN.
+func WithMySQL(dsn string) Option {
+	return func(o *settings) {
+		o.mysqlDSN = dsn
+		o.requireMySQL = true
+	}
+}
+
+// WithMySQLAdmin sets the administrative DSN used to create and drop the
+// temporary test database. It defaults to the WithMySQL DSN.
+func WithMySQLAdmin(dsn string) Option {
+	return func(o *settings) { o.mysqlAdminDSN = dsn }
+}
+
+// WithMySQLFromEnv uses TEST_MYSQL_URL when set, with TEST_MYSQL_ADMIN_URL as
+// the optional administrative DSN. Set TEST_REQUIRE_MYSQL=1 to fail instead of
+// falling back to SQLite.
+func WithMySQLFromEnv() Option {
+	return func(o *settings) {
+		if dsn := strings.TrimSpace(os.Getenv("TEST_MYSQL_URL")); dsn != "" {
+			o.mysqlDSN = dsn
+			o.mysqlAdminDSN = strings.TrimSpace(os.Getenv("TEST_MYSQL_ADMIN_URL"))
+			o.requireMySQL = true
+			return
+		}
+		o.requireMySQL = os.Getenv("TEST_REQUIRE_MYSQL") == "1"
 	}
 }
 
@@ -103,11 +142,20 @@ func New(t testing.TB, options ...Option) *Environment {
 
 	ctx := context.Background()
 	environment := &Environment{Ctx: ctx}
-	if config.postgresDSN != "" {
+	if config.postgresDSN != "" && config.mysqlDSN != "" {
+		t.Fatal("testcase: WithPostgres and WithMySQL are mutually exclusive")
+	}
+	switch {
+	case config.mysqlDSN != "":
+		openMySQL(t, environment, config)
+	case config.postgresDSN != "":
 		openPostgres(t, environment, config)
-	} else {
+	default:
 		if config.requirePostgres {
 			t.Fatal("testcase: PostgreSQL is required but no DSN was provided")
+		}
+		if config.requireMySQL {
+			t.Fatal("testcase: MySQL is required but no DSN was provided")
 		}
 		openSQLite(t, environment, config)
 	}
@@ -149,6 +197,47 @@ func openSQLite(t testing.TB, environment *Environment, config settings) {
 	environment.DB = connection
 	environment.sqlitePath = path
 	environment.cleanup = func() { _ = connection.Close() }
+}
+
+func openMySQL(t testing.TB, environment *Environment, config settings) {
+	t.Helper()
+	adminDSN := config.mysqlAdminDSN
+	if strings.TrimSpace(adminDSN) == "" {
+		adminDSN = config.mysqlDSN
+	}
+	admin, err := mysql.OpenDSN(environment.Ctx, adminDSN)
+	if err != nil {
+		t.Fatalf("testcase: open MySQL admin connection: %v", err)
+	}
+	database := "foundry_test_" + randomSuffix()
+	if _, err := admin.Exec(environment.Ctx, "CREATE DATABASE "+quoteMySQLIdent(database)+" CHARACTER SET utf8mb4"); err != nil {
+		_ = admin.Close()
+		t.Fatalf("testcase: create MySQL database (user needs CREATE/DROP privileges): %v", err)
+	}
+	parsed, err := url.Parse(adminDSN)
+	if err != nil {
+		_, _ = admin.Exec(environment.Ctx, "DROP DATABASE "+quoteMySQLIdent(database))
+		_ = admin.Close()
+		t.Fatalf("testcase: parse MySQL DSN: %v", err)
+	}
+	parsed.Path = "/" + database
+	connection, err := mysql.OpenDSN(environment.Ctx, parsed.String())
+	if err != nil {
+		_, _ = admin.Exec(environment.Ctx, "DROP DATABASE "+quoteMySQLIdent(database))
+		_ = admin.Close()
+		t.Fatalf("testcase: open MySQL test database: %v", err)
+	}
+	environment.DB = connection
+	environment.MySQLDatabase = database
+	environment.cleanup = func() {
+		_ = connection.Close()
+		_, _ = admin.Exec(context.Background(), "DROP DATABASE "+quoteMySQLIdent(database))
+		_ = admin.Close()
+	}
+}
+
+func quoteMySQLIdent(name string) string {
+	return "`" + strings.ReplaceAll(name, "`", "``") + "`"
 }
 
 func openPostgres(t testing.TB, environment *Environment, config settings) {

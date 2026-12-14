@@ -21,6 +21,7 @@ services:
     container_name: foundry-mysql
     environment:
       MARIADB_ROOT_PASSWORD: root
+      MARIADB_ROOT_HOST: "%"
       MARIADB_DATABASE: foundry
       MARIADB_USER: foundry
       MARIADB_PASSWORD: foundry
@@ -39,6 +40,7 @@ services:
     container_name: foundry-mysql8
     environment:
       MYSQL_ROOT_PASSWORD: root
+      MYSQL_ROOT_HOST: "%"
       MYSQL_DATABASE: foundry
       MYSQL_USER: foundry
       MYSQL_PASSWORD: foundry

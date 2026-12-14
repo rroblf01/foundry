@@ -318,7 +318,8 @@ type sqliteAlterer interface {
 }
 
 func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *State) error {
-	isSQLite := strings.EqualFold(tx.Dialect().Name(), "sqlite")
+	dialectName := tx.Dialect().Name()
+	isSQLite := strings.EqualFold(dialectName, "sqlite")
 	alterer, _ := tx.(sqliteAlterer)
 
 	switch op := operation.(type) {
@@ -329,12 +330,13 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 		columns := make([]query.ColumnDef, 0, len(op.Fields))
 		for _, field := range op.Fields {
 			def := query.ColumnDef{
-				Name:       field.Column,
-				Type:       columnType(isSQLite, field.SQLType),
-				NotNull:    !field.Null && !field.PrimaryKey,
-				PrimaryKey: field.PrimaryKey,
-				Unique:     field.Unique,
-				Default:    defaultExpr(field),
+				Name:          field.Column,
+				Type:          columnType(dialectName, field.SQLType),
+				NotNull:       !field.Null && !field.PrimaryKey,
+				PrimaryKey:    field.PrimaryKey,
+				AutoIncrement: field.Auto,
+				Unique:        field.Unique,
+				Default:       defaultExpr(field),
 			}
 			if field.TargetTable != "" {
 				def.References = &query.Reference{
@@ -531,7 +533,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 		}
 		if alterer != nil {
 			if err := alterer.AddColumn(ctx, model.Table, op.Field.Column,
-				columnType(true, op.Field.SQLType), fieldDefault(op.Field)); err != nil {
+				columnType(dialectName, op.Field.SQLType), fieldDefault(op.Field)); err != nil {
 				return err
 			}
 			if op.Field.TargetTable != "" {
@@ -595,7 +597,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 				}
 			}
 			if err := alterer.AlterColumnOptions(ctx, model.Table, op.Field.Column,
-				columnType(true, op.Field.SQLType), !op.Field.Null && !op.Field.PrimaryKey,
+				columnType(dialectName, op.Field.SQLType), !op.Field.Null && !op.Field.PrimaryKey,
 				defaultSQLForField(op.Field)); err != nil {
 				return err
 			}
@@ -920,11 +922,33 @@ func fieldByName(model *ModelState, name string) (FieldDef, error) {
 	return FieldDef{}, fmt.Errorf("migrations: field %s.%s does not exist", model.Name, name)
 }
 
-func columnType(isSQLite bool, sqlType string) string {
-	if !isSQLite {
+func columnType(dialectName, sqlType string) string {
+	lower := strings.ToLower(sqlType)
+	if strings.EqualFold(dialectName, "mysql") {
+		switch {
+		case strings.Contains(lower, "bigserial"):
+			return "BIGINT"
+		case strings.Contains(lower, "serial"):
+			return "INT"
+		case strings.Contains(lower, "timestamptz"), strings.Contains(lower, "timestamp"):
+			return "DATETIME(6)"
+		case strings.Contains(lower, "bytea"), strings.Contains(lower, "blob"):
+			return "BLOB"
+		case strings.Contains(lower, "jsonb"), strings.Contains(lower, "json"):
+			return "JSON"
+		case strings.Contains(lower, "boolean"), lower == "bool":
+			return "TINYINT(1)"
+		case strings.Contains(lower, "double precision"):
+			return "DOUBLE"
+		case strings.Contains(lower, "uuid"):
+			return "CHAR(36)"
+		default:
+			return sqlType
+		}
+	}
+	if !strings.EqualFold(dialectName, "sqlite") {
 		return sqlType
 	}
-	lower := strings.ToLower(sqlType)
 	switch {
 	case strings.Contains(lower, "serial"):
 		return "INTEGER"
@@ -992,7 +1016,8 @@ func sqlLiteral(value any) string {
 // structure changes are executed through the engine API, it returns
 // descriptions instead of a full script.
 func Preview(connection db.DB, migration *Migration) ([]string, error) {
-	isSQLite := strings.EqualFold(connection.Dialect().Name(), "sqlite")
+	dialectName := connection.Dialect().Name()
+	isSQLite := strings.EqualFold(dialectName, "sqlite")
 	state := NewState()
 	var out []string
 	for _, operation := range migration.Operations {
@@ -1003,12 +1028,13 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 			columns := make([]query.ColumnDef, 0, len(op.Fields))
 			for _, field := range op.Fields {
 				def := query.ColumnDef{
-					Name:       field.Column,
-					Type:       columnType(isSQLite, field.SQLType),
-					NotNull:    !field.Null && !field.PrimaryKey,
-					PrimaryKey: field.PrimaryKey,
-					Unique:     field.Unique,
-					Default:    defaultExpr(field),
+					Name:          field.Column,
+					Type:          columnType(dialectName, field.SQLType),
+					NotNull:       !field.Null && !field.PrimaryKey,
+					PrimaryKey:    field.PrimaryKey,
+					AutoIncrement: field.Auto,
+					Unique:        field.Unique,
+					Default:       defaultExpr(field),
 				}
 				if field.TargetTable != "" {
 					def.References = &query.Reference{

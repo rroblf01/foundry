@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.6.0 - 2026-12-14
+
+- `testcase.WithMySQL`, `WithMySQLAdmin` and `WithMySQLFromEnv` create and drop
+  a temporary MySQL/MariaDB database per test, synchronise the schema there and
+  clean up automatically.
+- Migrations now emit MySQL-compatible DDL: `bigserial`→`BIGINT
+  AUTO_INCREMENT`, `timestamptz`→`DATETIME(6)`, `bytea`/`jsonb`/`uuid`
+  mappings and `BIGINT`/`INT` serial handling.
+- Generic `testcase.Factory[T]` with sequences, defaults, overrides,
+  `Build`/`Create`/`CreateMany`, `Reset` and `Set` reflection helper.
+- `docs/testcase.md`; CI `mysql`/`mysql8` jobs run `./testcase` with
+  `TEST_MYSQL_ADMIN_URL`; Compose root-host access added.
+- Version bumped to 3.6.0.
+
 ## 3.5.0 - 2026-12-14
 
 - Admin UX: autocomplete is now an accessible combobox/listbox with debounced
