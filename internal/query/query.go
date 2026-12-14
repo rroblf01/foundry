@@ -70,6 +70,7 @@ type Join struct {
 // Select reads rows.
 type Select struct {
 	CTEs            []CTE
+	WithRecursive   bool
 	Distinct        bool
 	Columns         []SelectColumn
 	From            Table
@@ -84,6 +85,9 @@ type Select struct {
 	ForUpdate       bool
 	ForUpdateNoWait bool
 	ForUpdateSkip   bool
+	// Union, when non-nil, appends or deduplicates another select.
+	Union    *Select
+	UnionAll bool
 }
 
 // Assignment sets a column in an UPDATE.

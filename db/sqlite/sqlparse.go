@@ -352,6 +352,9 @@ type selectStmt struct {
 	orderBy   []selectOrderStmt
 	limit     *int64
 	offset    int64
+	union     *selectStmt
+	unionAll  bool
+	recursive bool
 }
 
 // ---- parser ----

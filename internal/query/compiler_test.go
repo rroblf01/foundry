@@ -321,3 +321,36 @@ func TestCreateTrigramIndex(t *testing.T) {
 		t.Fatal("invalid index method was accepted")
 	}
 }
+
+func TestSelectRecursiveCTEUnion(t *testing.T) {
+	statement := &Select{
+		WithRecursive: true,
+		CTEs: []CTE{{
+			Name:    "nums",
+			Columns: []string{"n"},
+			Query: &Select{
+				Columns: []SelectColumn{{Expr: Value{1}}},
+				Union: &Select{
+					Columns: []SelectColumn{{Expr: Bin{
+						Op:    "+",
+						Left:  Column{Name: "n"},
+						Right: Value{1},
+					}}},
+					From:  Table{Name: "nums"},
+					Where: Cmp{Op: "<", Left: Column{Name: "n"}, Right: Value{5}},
+				},
+				UnionAll: true,
+			},
+		}},
+		Columns: []SelectColumn{{Expr: Column{Name: "n"}}},
+		From:    Table{Name: "nums"},
+	}
+	sql, _ := compileWith(t, statement)
+	want := `WITH RECURSIVE "nums" ("n") AS (SELECT ? UNION ALL SELECT ("n" + ?) FROM "nums" WHERE ("n" < ?)) SELECT "n" FROM "nums"`
+	if sql != want {
+		t.Fatalf("recursive cte sql =\n%s\nwant\n%s", sql, want)
+	}
+	if strings.Contains(sql, "UNION ALL UNION") {
+		t.Fatalf("duplicated union: %s", sql)
+	}
+}

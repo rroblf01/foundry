@@ -261,6 +261,17 @@ func (p *sqlParser) parseSelect(nested bool) (*selectStmt, error) {
 		}
 		statement.offset = offset
 	}
+	if p.acceptKeyword("UNION") {
+		statement.unionAll = p.acceptKeyword("ALL")
+		if p.acceptKeyword("INTERSECT") || p.acceptKeyword("EXCEPT") {
+			return nil, fmt.Errorf("%w: %s", ErrNotSupported, p.current().text)
+		}
+		next, err := p.parseSelect(nested)
+		if err != nil {
+			return nil, err
+		}
+		statement.union = next
+	}
 	if p.current().kind != tokEOF && !p.isPunct(";") && !(nested && p.isPunct(")")) {
 		return nil, fmt.Errorf("%w: SELECT clause %q", ErrNotSupported, p.current().text)
 	}
@@ -388,9 +399,7 @@ func (p *sqlParser) nestedSelect() (*selectStmt, error) {
 
 func (p *sqlParser) withStatement(nested bool) (*selectStmt, error) {
 	p.advance() // WITH
-	if p.acceptKeyword("RECURSIVE") {
-		return nil, fmt.Errorf("%w: recursive CTEs", ErrNotSupported)
-	}
+	recursive := p.acceptKeyword("RECURSIVE")
 	var ctes []cteStmt
 	for {
 		name, err := p.identifier()
@@ -440,6 +449,7 @@ func (p *sqlParser) withStatement(nested bool) (*selectStmt, error) {
 		return nil, err
 	}
 	statement.ctes = ctes
+	statement.recursive = recursive
 	return statement, nil
 }
 
@@ -510,9 +520,18 @@ func integerLiteral(expr sqlExpr, args []any) (int64, error) {
 // expanded later because that needs the database schema.
 func (p *sqlParser) buildSelect(statement *selectStmt, args []any) (*query.Select, error) {
 	out := &query.Select{
-		Distinct: statement.distinct,
-		Limit:    statement.limit,
-		Offset:   statement.offset,
+		Distinct:      statement.distinct,
+		WithRecursive: statement.recursive,
+		Limit:         statement.limit,
+		Offset:        statement.offset,
+		UnionAll:      statement.unionAll,
+	}
+	if statement.union != nil {
+		union, err := p.buildSelect(statement.union, args)
+		if err != nil {
+			return nil, err
+		}
+		out.Union = union
 	}
 	for _, cte := range statement.ctes {
 		sub, err := p.buildSelect(cte.query, args)

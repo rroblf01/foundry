@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.20 - 2026-12-14
+
+- SQLite raw `SELECT`: `WITH RECURSIVE` CTEs, `UNION`/`UNION ALL` between
+  selects, column aliases on recursive CTEs, and join/filter/order on the
+  recursive result. Recursion is iterative, deduplicates `UNION` rows and
+  fails with `ErrNotSupported` after 1,000 iterations.
+- Query IR/compiler: `WithRecursive` and `Union`/`UnionAll` round-trip so the
+  same select can be compiled for PostgreSQL.
+- Tests compare recursive queries against the `sqlite3` CLI oracle (number
+  sequences, tree traversal, deduplication and `LIMIT`/`OFFSET`).
+- PostGIS union: overlapping `MultiPolygon` and polygon-only
+  `GeometryCollection` values are flattened, merged part by part (containment
+  and iterative overlap union), and normalised back to `Polygon`/`MultiPolygon`.
+  The PostGIS oracle covers both collection kinds.
+
 ## 1.1.19 - 2026-12-14
 
 - API freeze preparation: deprecate `orm.InBulk`, `QuerySet.InBulk` and

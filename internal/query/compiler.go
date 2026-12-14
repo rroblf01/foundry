@@ -123,6 +123,9 @@ func (c *compiler) fromTable(b *strings.Builder, t Table) error {
 func (c *compiler) selectStmt(b *strings.Builder, s *Select) error {
 	if len(s.CTEs) > 0 {
 		b.WriteString("WITH ")
+		if s.WithRecursive {
+			b.WriteString("RECURSIVE ")
+		}
 		for i, cte := range s.CTEs {
 			if i > 0 {
 				b.WriteString(", ")
@@ -262,6 +265,16 @@ func (c *compiler) selectStmt(b *strings.Builder, s *Select) error {
 			b.WriteString(" NOWAIT")
 		} else if s.ForUpdateSkip {
 			b.WriteString(" SKIP LOCKED")
+		}
+	}
+	if s.Union != nil {
+		if s.UnionAll {
+			b.WriteString(" UNION ALL ")
+		} else {
+			b.WriteString(" UNION ")
+		}
+		if err := c.selectStmt(b, s.Union); err != nil {
+			return err
 		}
 	}
 	return nil

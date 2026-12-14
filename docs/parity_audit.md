@@ -325,7 +325,8 @@ core arrays/UUID/network/JSON/date-time types, hstore/citext/ltree and
 pgvector `Vector` and PostGIS `Geometry` values (EWKB/SRID with Point,
 MultiPoint, MultiLineString, MultiPolygon and GeometryCollection parsing with
 Z/M coordinates, type codes, dimensions, bounding boxes, area/length,
-distance, simple convex/non-convex polygon union, rectilinear multi-intersection union,
+distance, convex/non-convex polygon union, overlapping MultiPolygon and
+polygon-only GeometryCollection union, rectilinear multi-intersection union,
 hole-aware intersection, SRID transforms and containment) are supported; the full `pg_type` catalog is loaded per connection and
 `Config.TypeDecoders` accepts custom decoders by type name. Other extension
 types fall back to their PostgreSQL text representation and remain readable. ASGI is a Python-specific server
@@ -427,8 +428,9 @@ The tutorial, admin guide, customization guide, production guide and
 - `serve` provides a production HTTP/HTTPS server with certificate/key flags,
   TLS 1.2 minimum, read/header/idle timeouts, graceful shutdown and static-file
   serving independent of debug mode.
-- PostGIS union handles self-tangent rings, multiple shared vertices and
-  partially covered holes, with a `ST_Union` oracle test in CI.
+- PostGIS union handles self-tangent rings, multiple shared vertices,
+  partially covered holes, overlapping MultiPolygons and polygon-only
+  GeometryCollections, with a `ST_Union` oracle test in CI.
 - i18n exposes CLDR plural categories (including decimal operands) and
   per-locale gettext ordering for Arabic, Slavic, Baltic, Celtic, Semitic and
   Asian families. Formats covers 664 locale identifiers with native digits,

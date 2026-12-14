@@ -4,7 +4,7 @@ This document is the working plan for the next major Foundry releases. It
 covers the administrative interface in depth, the remaining database-engine
 gaps, platform work and the release criteria for `v1.0.0`.
 
-## Status (v1.1.19)
+## Status (v1.1.20)
 
 The documented core scope, the v1.0.0 release checklist and the v1.1.0
 closure criteria below are complete.
@@ -29,10 +29,10 @@ closure criteria below are complete.
   alternative APIs, 3 partial and 13 explicitly out of scope. No option is
   unclassified.
 - Post-1.1.2 engine work: SQLite executes raw `SELECT` (including `HAVING`,
-  subqueries, non-recursive CTEs and derived tables) and raw
+  subqueries, recursive and non-recursive CTEs and derived tables) and raw
   `CREATE`/`DROP INDEX`; PostgreSQL exposes `Pool.Stats()`, pg_trgm operators,
   pgvector distance/nearest-neighbor expressions and GIN/GiST/HNSW index
-  options, the polygon union is validated by a randomized PostGIS oracle, and
+  options, the polygon/multi-polygon union is validated by a PostGIS oracle, and
   positive multi-level FK lookups compile to JOINs; migrations have a
   dependency-ordered lint (`migrate --lint`), a deep squash optimizer and a
   `showmigrations --graph` view with cycle/branch detection. The interactive

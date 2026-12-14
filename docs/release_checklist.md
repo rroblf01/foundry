@@ -119,7 +119,12 @@ repository root on the release commit.
       (`InBulk`, `ErrWithoutRowID`), with compatibility tests.
 - [x] The 1.x→2.0 migration guide lists deprecations and the API-freeze
       checklist.
-- Tag `v1.1.19` only after the full gate passes on CI.
+- [x] SQLite raw `SELECT` executes recursive CTEs (`WITH RECURSIVE`,
+      `UNION`/`UNION ALL`) with an oracle-tested evaluator and iteration
+      bound.
+- [x] PostGIS union normalises overlapping MultiPolygon and polygon-only
+      GeometryCollection values and is checked against `ST_Union`.
+- Tag `v1.1.20` only after the full gate passes on CI.
 
 ## Explicit exclusions
 

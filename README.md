@@ -27,7 +27,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Foreign keys, one-to-one, many-to-many, typed reverse relations, SelectRelated/PrefetchRelated and annotations
 - [x] SQLite reader: pager, B-tree, records, overflow pages, sqlite_master, UTF-16 and WAL
 - [x] SQLite writer: rollback journal, WAL replay/checkpoint, freelist, B-tree rebuild, VACUUM/ANALYZE, DDL/DML executor
-- [x] SQLite SELECT executor, raw SQL `SELECT` with joins/aggregates/`HAVING`/subqueries/CTEs/derived tables and raw `CREATE`/`DROP INDEX` DDL, plus ORM wiring
+- [x] SQLite SELECT executor, raw SQL `SELECT` with joins/aggregates/`HAVING`/subqueries/recursive CTEs/derived tables and raw `CREATE`/`DROP INDEX` DDL, plus ORM wiring
 - [x] Migrations: operations IR, autodetector, codegen, executor, recorder and management commands
 - [x] Templates: inheritance, tags, filters, autoescape and loaders
 - [x] URLs, views, shortcuts, generic views, error pages and static serving

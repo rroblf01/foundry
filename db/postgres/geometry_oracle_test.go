@@ -53,6 +53,13 @@ func oracleWKT(geometry Geometry) string {
 		}
 		return "(" + strings.Join(values, ", ") + ")"
 	}
+	if geometry.Kind == "GeometryCollection" {
+		parts := make([]string, len(geometry.Parts))
+		for i, part := range geometry.Parts {
+			parts[i] = oracleWKT(part)
+		}
+		return "GEOMETRYCOLLECTION(" + strings.Join(parts, ", ") + ")"
+	}
 	if geometry.Kind == "MultiPolygon" {
 		parts := make([]string, len(geometry.Parts))
 		for i, part := range geometry.Parts {
@@ -99,6 +106,23 @@ func TestGeometryUnionPostGISOracle(t *testing.T) {
 		{X: 0, Y: 0}, {X: 0, Y: 3}, {X: 1, Y: 3}, {X: 1, Y: 1},
 		{X: 3, Y: 1}, {X: 3, Y: 0}, {X: 0, Y: 0},
 	}}}
+	squareAt := func(minX, minY, maxX, maxY float64) Geometry {
+		return Geometry{Kind: "Polygon", Points: [][]Point{{
+			{X: minX, Y: minY}, {X: minX, Y: maxY}, {X: maxX, Y: maxY}, {X: maxX, Y: minY}, {X: minX, Y: minY},
+		}}}
+	}
+	multi := Geometry{Kind: "MultiPolygon", Parts: []Geometry{
+		squareAt(0, 0, 2, 2),
+		squareAt(3, 0, 5, 2),
+	}}
+	overlappingMulti := Geometry{Kind: "MultiPolygon", Parts: []Geometry{
+		squareAt(1, 1, 2.5, 2.5),
+		squareAt(4, -1, 6, 1),
+	}}
+	collection := Geometry{Kind: "GeometryCollection", Parts: []Geometry{
+		squareAt(0, 0, 2, 2),
+		squareAt(2, 0, 4, 2),
+	}}
 
 	cases := []struct {
 		name string
@@ -117,6 +141,9 @@ func TestGeometryUnionPostGISOracle(t *testing.T) {
 		{"disjoint", square, Geometry{Kind: "Polygon", Points: [][]Point{{
 			{X: 4, Y: 4}, {X: 5, Y: 4}, {X: 5, Y: 5}, {X: 4, Y: 5}, {X: 4, Y: 4},
 		}}}},
+		{"overlapping multipolygons", multi, overlappingMulti},
+		{"geometry collection", collection, squareAt(1, 1, 3, 3)},
+		{"multipolygon with disjoint polygon", multi, squareAt(10, 10, 12, 12)},
 	}
 
 	for _, test := range cases {

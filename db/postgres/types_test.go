@@ -829,3 +829,54 @@ func TestGeometryUnionSelfTangentRing(t *testing.T) {
 		}
 	}
 }
+
+func TestGeometryCollectionUnion(t *testing.T) {
+	square := func(minX, minY, maxX, maxY float64) Geometry {
+		return Geometry{Kind: "Polygon", Points: [][]Point{{
+			{X: minX, Y: minY}, {X: minX, Y: maxY}, {X: maxX, Y: maxY}, {X: maxX, Y: minY}, {X: minX, Y: minY},
+		}}}
+	}
+	multi := Geometry{Kind: "MultiPolygon", Parts: []Geometry{
+		square(0, 0, 2, 2),
+		square(3, 0, 5, 2),
+	}}
+	overlapping := Geometry{Kind: "MultiPolygon", Parts: []Geometry{
+		square(1, 1, 2.5, 2.5),
+		square(4, -1, 6, 1),
+	}}
+	union, err := multi.Union(overlapping)
+	if err != nil {
+		t.Fatalf("multipolygon union: %v", err)
+	}
+	if union.Kind != "MultiPolygon" || len(union.Parts) != 2 {
+		t.Fatalf("multipolygon union = %+v", union)
+	}
+	if math.Abs(union.Area()-12.25) > 1e-9 {
+		t.Fatalf("multipolygon area = %v, want 12.25", union.Area())
+	}
+
+	collection := Geometry{Kind: "GeometryCollection", Parts: []Geometry{
+		square(0, 0, 2, 2),
+		square(2, 0, 4, 2),
+	}}
+	cover := square(1, 1, 3, 3)
+	union, err = collection.Union(cover)
+	if err != nil {
+		t.Fatalf("collection union: %v", err)
+	}
+	if union.Kind != "Polygon" || math.Abs(union.Area()-10) > 1e-9 {
+		t.Fatalf("collection union = %+v area=%v", union, union.Area())
+	}
+
+	contained := square(0.5, 0.5, 1.5, 1.5)
+	union, err = multi.Union(contained)
+	if err != nil || union.Kind != "MultiPolygon" || math.Abs(union.Area()-8) > 1e-9 {
+		t.Fatalf("contained union = %+v, %v", union, err)
+	}
+
+	disjoint := square(10, 10, 12, 12)
+	union, err = multi.Union(disjoint)
+	if err != nil || union.Kind != "MultiPolygon" || len(union.Parts) != 3 || math.Abs(union.Area()-12) > 1e-9 {
+		t.Fatalf("disjoint union = %+v, %v", union, err)
+	}
+}

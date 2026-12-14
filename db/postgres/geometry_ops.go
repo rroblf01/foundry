@@ -89,6 +89,11 @@ func (g Geometry) Union(other Geometry) (Geometry, error) {
 			return g.clone(), nil
 		}
 	}
+	// MultiPolygon and polygon-only GeometryCollection values are flattened and
+	// merged part by part, so overlapping collections behave like their union.
+	if merged, ok := unionPolygonCollections(g, other); ok {
+		return merged, nil
+	}
 	if g.Intersects(other) {
 		if g.Kind == "Polygon" && other.Kind == "Polygon" {
 			if len(g.Points) == 1 && len(other.Points) == 1 {
@@ -118,6 +123,116 @@ func (g Geometry) Union(other Geometry) (Geometry, error) {
 		kind = "MultiPolygon"
 	}
 	return Geometry{Kind: kind, SRID: g.SRID, Parts: parts}, nil
+}
+
+// polygonParts flattens a Polygon, MultiPolygon or polygon-only
+// GeometryCollection into individual Polygon components.
+func polygonParts(g Geometry) ([]Geometry, bool) {
+	switch g.Kind {
+	case "Polygon":
+		if len(g.Points) == 0 {
+			return nil, false
+		}
+		return []Geometry{g.clone()}, true
+	case "MultiPolygon", "GeometryCollection":
+		var parts []Geometry
+		for _, part := range g.Parts {
+			sub, ok := polygonParts(part)
+			if !ok {
+				return nil, false
+			}
+			parts = append(parts, sub...)
+		}
+		return parts, len(parts) > 0
+	default:
+		return nil, false
+	}
+}
+
+func unionPolygonCollections(first, second Geometry) (Geometry, bool) {
+	left, ok := polygonParts(first)
+	if !ok {
+		return Geometry{}, false
+	}
+	right, ok := polygonParts(second)
+	if !ok {
+		return Geometry{}, false
+	}
+	parts, ok := mergePolygonParts(append(left, right...))
+	if !ok {
+		return Geometry{}, false
+	}
+	srid := first.SRID
+	if srid == 0 {
+		srid = second.SRID
+	}
+	if len(parts) == 1 {
+		result := parts[0]
+		result.SRID = srid
+		return result, true
+	}
+	return Geometry{Kind: "MultiPolygon", SRID: srid, Parts: parts}, true
+}
+
+// mergePolygonParts repeatedly unions overlapping parts until the list is
+// stable. Containment removes the covered part outright.
+func mergePolygonParts(parts []Geometry) ([]Geometry, bool) {
+	list := append([]Geometry(nil), parts...)
+	guard := 0
+	limit := len(parts)*8 + 16
+	for {
+		if guard > limit {
+			return nil, false
+		}
+		guard++
+		changed := false
+		for i := 0; i < len(list) && !changed; i++ {
+			for j := i + 1; j < len(list); j++ {
+				switch {
+				case list[i].Contains(list[j]):
+					list = append(list[:j], list[j+1:]...)
+					changed = true
+				case list[j].Contains(list[i]):
+					list = append(list[:i], list[i+1:]...)
+					changed = true
+				case list[i].Intersects(list[j]):
+					merged, ok := unionTwoPolygons(list[i], list[j])
+					if !ok {
+						return nil, false
+					}
+					replacement := merged.Parts
+					if merged.Kind != "MultiPolygon" {
+						replacement = []Geometry{merged}
+					}
+					next := make([]Geometry, 0, len(list))
+					next = append(next, list[:i]...)
+					next = append(next, replacement...)
+					next = append(next, list[i+1:j]...)
+					next = append(next, list[j+1:]...)
+					list = next
+					changed = true
+				}
+				if changed {
+					break
+				}
+			}
+		}
+		if !changed {
+			return list, true
+		}
+	}
+}
+
+func unionTwoPolygons(first, second Geometry) (Geometry, bool) {
+	if len(first.Points) == 1 && len(second.Points) == 1 {
+		if merged, ok := unionPolygons(first, second); ok {
+			return merged, true
+		}
+		if merged, ok := unionRectangles(first, second); ok {
+			return merged, true
+		}
+	}
+	return unionGeneralPolygons(first, second)
 }
 
 // Intersection returns the shared geometry for simple cases and clips convex

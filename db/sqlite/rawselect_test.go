@@ -2,7 +2,9 @@ package sqlite
 
 import (
 	"context"
+	"fmt"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -223,7 +225,6 @@ func TestRawSelectUnsupportedClauses(t *testing.T) {
 	db := rawSelectFixture(t)
 	cases := []string{
 		`SELECT * FROM people RIGHT JOIN tags ON tags.person_id = people.id`,
-		`WITH RECURSIVE nums(n) AS (SELECT 1) SELECT n FROM nums`,
 		`WITH dup AS (SELECT 1), dup AS (SELECT 2) SELECT * FROM dup`,
 	}
 	for _, statement := range cases {
@@ -379,4 +380,153 @@ func TestRawSelectDerivedTable(t *testing.T) {
 	if len(values) != 2 || values[0][1] != int64(1) || values[1][1] != int64(2) {
 		t.Fatalf("join values = %v", values)
 	}
+}
+
+func TestRawSelectRecursiveCTE(t *testing.T) {
+	db := rawSelectFixture(t)
+	ctx := context.Background()
+
+	rows, err := db.Query(ctx,
+		`WITH RECURSIVE nums(n) AS (
+		   SELECT 1
+		   UNION ALL
+		   SELECT n + 1 FROM nums WHERE n < 5
+		 ) SELECT n FROM nums ORDER BY n`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, values := scanRawRows(t, rows)
+	want := []int64{1, 2, 3, 4, 5}
+	if len(values) != len(want) {
+		t.Fatalf("values = %v", values)
+	}
+	for i := range want {
+		if rawInt(values[i][0]) != want[i] {
+			t.Fatalf("values = %v", values)
+		}
+	}
+
+	// UNION (not ALL) eliminates duplicate rows.
+	rows, err = db.Query(ctx,
+		`WITH RECURSIVE t(x) AS (
+		   SELECT 1
+		   UNION
+		   SELECT x + 1 FROM t WHERE x < 3
+		 ) SELECT x FROM t ORDER BY x`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, values = scanRawRows(t, rows)
+	if len(values) != 3 || rawInt(values[0][0]) != 1 || rawInt(values[2][0]) != 3 {
+		t.Fatalf("union values = %v", values)
+	}
+
+	// A non-recursive WITH RECURSIVE body still uses the CTE machinery.
+	rows, err = db.Query(ctx, `WITH RECURSIVE one(n) AS (SELECT 7) SELECT n FROM one`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, values = scanRawRows(t, rows)
+	if len(values) != 1 || rawInt(values[0][0]) != 7 {
+		t.Fatalf("plain recursive CTE values = %v", values)
+	}
+
+	// The recursive CTE can be joined and filtered like a table.
+	rows, err = db.Query(ctx,
+		`WITH RECURSIVE nums(n) AS (
+		   SELECT 1 UNION ALL SELECT n + 1 FROM nums WHERE n < 4
+		 ) SELECT p.name FROM nums JOIN people p ON p.id = nums.n ORDER BY nums.n`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, values = scanRawRows(t, rows)
+	if len(values) != 3 || values[0][0] != "Ada" || values[2][0] != "Cyd" {
+		t.Fatalf("join values = %v", values)
+	}
+}
+
+func TestRawSelectRecursiveCTEOracle(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "recursive-oracle.db")
+	runSQL(t, path,
+		`CREATE TABLE tree (id INTEGER PRIMARY KEY, parent_id INTEGER, name TEXT)`,
+		`INSERT INTO tree VALUES (1, NULL, 'root'), (2, 1, 'a'), (3, 1, 'b'), (4, 2, 'a1'), (5, 4, 'a11')`,
+	)
+	db, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx := context.Background()
+	queries := []string{
+		`WITH RECURSIVE nums(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM nums WHERE n < 5) SELECT n FROM nums ORDER BY n`,
+		`WITH RECURSIVE nums(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM nums WHERE n < 5) SELECT n FROM nums ORDER BY n DESC LIMIT 2 OFFSET 1`,
+		`WITH RECURSIVE subtree(id, name) AS (
+		   SELECT id, name FROM tree WHERE id = 1
+		   UNION ALL
+		   SELECT tree.id, tree.name FROM tree JOIN subtree ON tree.parent_id = subtree.id
+		 ) SELECT id, name FROM subtree ORDER BY id`,
+		`WITH RECURSIVE t(x) AS (SELECT 1 UNION SELECT x + 1 FROM t WHERE x < 4) SELECT x FROM t ORDER BY x`,
+	}
+	for _, query := range queries {
+		rows, err := db.Query(ctx, query)
+		if err != nil {
+			t.Fatalf("query %q: %v", query, err)
+		}
+		columns, values := scanRawRows(t, rows)
+		got := formatRawRows(columns, values)
+		want := querySQL(t, path, query)
+		if got != want {
+			t.Fatalf("query %q\n got: %q\nwant: %q", query, got, want)
+		}
+	}
+}
+
+func TestRawSelectRecursiveCTEBounds(t *testing.T) {
+	db := rawSelectFixture(t)
+	ctx := context.Background()
+	if _, err := db.Query(ctx,
+		`WITH RECURSIVE inf(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM inf) SELECT n FROM inf`); err == nil {
+		t.Fatal("unbounded recursion did not fail")
+	}
+	if _, err := db.Query(ctx,
+		`WITH RECURSIVE bad(a, b) AS (SELECT 1 UNION ALL SELECT a FROM bad WHERE a < 2) SELECT * FROM bad`); err == nil {
+		t.Fatal("column-count change did not fail")
+	}
+}
+
+func rawInt(value any) int64 {
+	switch typed := value.(type) {
+	case int:
+		return int64(typed)
+	case int64:
+		return typed
+	case float64:
+		return int64(typed)
+	default:
+		return -1
+	}
+}
+
+func formatRawRows(columns []string, values [][]any) string {
+	lines := make([]string, 0, len(values))
+	for _, row := range values {
+		cells := make([]string, len(row))
+		for i, value := range row {
+			switch typed := value.(type) {
+			case nil:
+				cells[i] = ""
+			case string:
+				cells[i] = typed
+			case int64:
+				cells[i] = strconv.FormatInt(typed, 10)
+			case float64:
+				cells[i] = strconv.FormatFloat(typed, 'g', -1, 64)
+			default:
+				cells[i] = fmt.Sprint(value)
+			}
+		}
+		lines = append(lines, strings.Join(cells, "|"))
+	}
+	_ = columns
+	return strings.Join(lines, "\n")
 }

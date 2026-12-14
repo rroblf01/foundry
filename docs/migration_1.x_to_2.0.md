@@ -94,13 +94,17 @@ breaking once the 2.0 release notes confirm them.
 
 ### 4.5 Database engine features
 
-- 1.x: SQLite supports raw `SELECT`, CTEs, subqueries, joins, aggregates and
-  index DDL; recursive CTEs and some MultiPolygon/GeometryCollection cases are
-  not supported.
+- 1.x: SQLite supports raw `SELECT`, recursive and non-recursive CTEs,
+  subqueries, joins, aggregates and index DDL. Recursive evaluation is
+  iterative, deduplicates `UNION` results, and fails with `ErrNotSupported`
+  after 1,000 iterations when a recursive member never terminates. PostGIS
+  unions overlap-safe MultiPolygon and polygon-only GeometryCollection values,
+  merging their parts iteratively.
 - 2.0: unsupported paths continue to return `ErrNotSupported`; they are not
   silently approximated.
-- Action: keep those queries on PostgreSQL or rewrite them; use the error as
-  the signal.
+- Action: bound recursive queries with a `WHERE` predicate. Mixed geometry
+  collections (points, lines and polygons together) still use their component
+  parts and are not dissolved by the polygon union.
 
 ## 5. Step-by-step upgrade
 

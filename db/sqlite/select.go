@@ -143,6 +143,37 @@ func (e *selectEngine) run(stmt *query.Select) ([][]any, []string, error) {
 	e.depth++
 	defer func() { e.depth-- }()
 
+	if stmt.Union != nil {
+		base := *stmt
+		base.Union = nil
+		left, columns, err := e.run(&base)
+		if err != nil {
+			return nil, nil, err
+		}
+		right, rightColumns, err := e.run(stmt.Union)
+		if err != nil {
+			return nil, nil, err
+		}
+		if len(rightColumns) != len(columns) {
+			return nil, nil, fmt.Errorf("%w: UNION column count %d != %d", ErrInvalidFormat, len(rightColumns), len(columns))
+		}
+		data := append(left, right...)
+		if !stmt.UnionAll {
+			seen := make(map[string]bool, len(data))
+			unique := data[:0]
+			for _, row := range data {
+				key := valuesKey(row)
+				if seen[key] {
+					continue
+				}
+				seen[key] = true
+				unique = append(unique, row)
+			}
+			data = unique
+		}
+		return data, columns, nil
+	}
+
 	if len(stmt.CTEs) > 0 {
 		previous := e.ctes
 		scope := make(map[string]cteSource, len(previous)+len(stmt.CTEs))
@@ -156,7 +187,7 @@ func (e *selectEngine) run(stmt *query.Select) ([][]any, []string, error) {
 			if _, exists := scope[name]; exists {
 				return nil, nil, fmt.Errorf("%w: duplicate CTE %s", ErrInvalidFormat, cte.Name)
 			}
-			data, columns, err := e.run(cte.Query)
+			data, columns, err := e.runCTE(cte, scope)
 			if err != nil {
 				return nil, nil, err
 			}
@@ -398,6 +429,69 @@ func (e *selectEngine) tableRows(table query.Table) ([]evalRow, []Column, error)
 		rows = append(rows, row)
 	}
 	return rows, columns, nil
+}
+
+const maxRecursiveCTEIterations = 1000
+
+func (e *selectEngine) runCTE(cte query.CTE, scope map[string]cteSource) ([][]any, []string, error) {
+	if cte.Query.Union == nil {
+		return e.run(cte.Query)
+	}
+	name := strings.ToLower(cte.Name)
+	anchor := *cte.Query
+	anchor.Union = nil
+	anchor.UnionAll = false
+	data, columns, err := e.run(&anchor)
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(cte.Columns) > 0 {
+		if len(cte.Columns) != len(columns) {
+			return nil, nil, fmt.Errorf("%w: CTE %s declares %d columns but returns %d",
+				ErrInvalidFormat, cte.Name, len(cte.Columns), len(columns))
+		}
+		columns = append([]string(nil), cte.Columns...)
+	}
+	all := append([][]any(nil), data...)
+	working := data
+	seen := make(map[string]bool, len(data))
+	for _, row := range data {
+		seen[valuesKey(row)] = true
+	}
+	defer delete(scope, name)
+	for iteration := 0; iteration < maxRecursiveCTEIterations && len(working) > 0; iteration++ {
+		scope[name] = cteSource{columns: columns, rows: working}
+		next, nextColumns, err := e.run(cte.Query.Union)
+		if err != nil {
+			return nil, nil, err
+		}
+		if len(nextColumns) != len(columns) {
+			return nil, nil, fmt.Errorf("%w: recursive CTE %s column count changed", ErrInvalidFormat, cte.Name)
+		}
+		if !cte.Query.UnionAll {
+			unique := next[:0]
+			for _, row := range next {
+				key := valuesKey(row)
+				if seen[key] {
+					continue
+				}
+				seen[key] = true
+				unique = append(unique, row)
+			}
+			next = unique
+		}
+		if len(next) == 0 {
+			working = nil
+			break
+		}
+		all = append(all, next...)
+		working = next
+	}
+	if len(working) > 0 {
+		return nil, nil, fmt.Errorf("%w: recursive CTE %s exceeded %d iterations",
+			ErrNotSupported, cte.Name, maxRecursiveCTEIterations)
+	}
+	return all, columns, nil
 }
 
 func sqliteColumns(names []string) []Column {
