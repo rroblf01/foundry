@@ -28,6 +28,7 @@ func TestRequiredGuidesExist(t *testing.T) {
 		"docs/observability.md",
 		"docs/postgres.md",
 		"docs/staticfiles.md",
+		"docs/gis.md",
 		"docs/migration_1.x_to_2.0.md",
 		"docs/migration_2.x_to_3.0.md",
 		"docs/parity_audit.md",
@@ -73,6 +74,7 @@ func TestReadmeLinksGuides(t *testing.T) {
 		"docs/observability.md",
 		"docs/postgres.md",
 		"docs/staticfiles.md",
+		"docs/gis.md",
 		"docs/migration_1.x_to_2.0.md",
 		"docs/migration_2.x_to_3.0.md",
 	} {

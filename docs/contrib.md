@@ -105,12 +105,18 @@ for generic relations and cross-app links.
 `contrib/postgres` adds `ArrayField`, `HStoreField` and `RangeField` values,
 migrations and `@>`/`&&` lookups. See `docs/postgres.md`.
 
-## 9. Static manifests
+## 9. GIS
+
+`contrib/gis` adds `PointField`/`GeometryField`, PostGIS migrations, spatial
+lookups (`within`, `contains`, `intersects`, `distance_lte`, `dwithin`, ...)
+and ModelForm/admin registration. See `docs/gis.md`.
+
+## 10. Static manifests
 
 `collectstatic --hashed` writes content-addressed copies and
 `staticfiles.json`; see `docs/staticfiles.md`.
 
-## 10. Registration and tests
+## 11. Registration and tests
 
 The models register themselves on import (`orm.TryRegister`). Create the tables
 with migrations or a small `CREATE TABLE` in tests. The packages avoid global

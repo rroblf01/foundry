@@ -177,6 +177,11 @@ func (m *ModelMeta) buildCondition(lookup string, value any) (query.Expr, error)
 		operator = parts[1]
 	}
 	column := query.Column{Name: field.Column}
+	if field.Type == GeometryField || field.Type == PointField {
+		if expr, handled, err := m.geometryCondition(field, column, operator, value); handled || err != nil {
+			return expr, err
+		}
+	}
 
 	switch operator {
 	case "", "exact":
@@ -347,6 +352,71 @@ func (m *ModelMeta) buildCondition(lookup string, value any) (query.Expr, error)
 	return nil, errs.ImproperlyConfigured("foundry: unsupported lookup %q", operator)
 }
 
+// Distance is a geometry and a distance for distance lookups.
+type Distance struct {
+	Geometry any
+	Value    float64
+}
+
+func (m *ModelMeta) geometryCondition(field *Field, column query.Column, operator string, value any) (query.Expr, bool, error) {
+	functions := map[string]string{
+		"contains": "ST_Contains", "within": "ST_Within", "intersects": "ST_Intersects",
+		"disjoint": "ST_Disjoint", "equals": "ST_Equals", "overlaps": "ST_Overlaps",
+		"touches": "ST_Touches", "crosses": "ST_Crosses", "covers": "ST_Covers",
+		"coveredby": "ST_CoveredBy", "bbcontains": "ST_Contains", "bboverlaps": "ST_Intersects",
+	}
+	if function, ok := functions[operator]; ok {
+		right, err := m.lookupValue(field, value)
+		if err != nil {
+			return nil, true, err
+		}
+		return query.Func{Name: function, Args: []query.Expr{column, right}}, true, nil
+	}
+	distanceOperators := map[string]string{
+		"distance_lt": "<", "distance_lte": "<=", "distance_gt": ">", "distance_gte": ">=",
+	}
+	distance, isDistance := value.(Distance)
+	if !isDistance {
+		if pair, ok := value.([]any); ok && len(pair) == 2 {
+			var distanceValue float64
+			switch typed := pair[1].(type) {
+			case float64:
+				distanceValue = typed
+			case float32:
+				distanceValue = float64(typed)
+			case int:
+				distanceValue = float64(typed)
+			case int64:
+				distanceValue = float64(typed)
+			}
+			distance = Distance{Geometry: pair[0], Value: distanceValue}
+			isDistance = true
+		}
+	}
+	if operator == "dwithin" && isDistance {
+		right, err := m.lookupValue(field, distance.Geometry)
+		if err != nil {
+			return nil, true, err
+		}
+		return query.Func{Name: "ST_DWithin", Args: []query.Expr{column, right, query.Value{V: distance.Value}}}, true, nil
+	}
+	if comparison, ok := distanceOperators[operator]; ok {
+		if !isDistance {
+			return nil, true, errs.ImproperlyConfigured("foundry: %s needs orm.Distance or [geometry, distance]", operator)
+		}
+		right, err := m.lookupValue(field, distance.Geometry)
+		if err != nil {
+			return nil, true, err
+		}
+		return query.Cmp{
+			Op:    comparison,
+			Left:  query.Func{Name: "ST_Distance", Args: []query.Expr{column, right}},
+			Right: query.Value{V: distance.Value},
+		}, true, nil
+	}
+	return nil, false, nil
+}
+
 func isLookupOperator(operator string) bool {
 	switch operator {
 	case "", "exact", "iexact", "contains", "icontains", "startswith", "istartswith",
@@ -354,7 +424,9 @@ func isLookupOperator(operator string) bool {
 		"regex", "iregex", "trigram_similar", "trigram", "trigram_word_similar",
 		"trigram_strict_word_similar", "year", "month", "day", "hour", "minute", "second",
 		"week", "quarter", "iso_year", "iso_week", "day_of_year", "week_day",
-		"date", "time":
+		"date", "time", "within", "intersects", "crosses", "disjoint", "equals",
+		"overlaps", "touches", "covers", "coveredby", "bbcontains", "bboverlaps",
+		"distance_lt", "distance_lte", "distance_gt", "distance_gte", "dwithin":
 		return true
 	}
 	return false

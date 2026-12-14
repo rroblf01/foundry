@@ -42,6 +42,8 @@ const (
 	ArrayField                = "ArrayField"
 	HStoreField               = "HStoreField"
 	RangeField                = "RangeField"
+	GeometryField             = "GeometryField"
+	PointField                = "PointField"
 	FileField                 = "FileField"
 	ImageField                = "ImageField"
 	FilePathField             = "FilePathField"
@@ -87,6 +89,7 @@ type fieldOptions struct {
 	uploadTo       string
 	baseType       string
 	rangeType      string
+	srid           int
 	extensions     []string
 	maxSize        int64
 	minWidth       int
@@ -96,7 +99,7 @@ type fieldOptions struct {
 }
 
 func parseTag(tag string) (fieldOptions, error) {
-	opts := fieldOptions{editable: true}
+	opts := fieldOptions{editable: true, srid: 4326}
 	parts := strings.Split(tag, ",")
 	opts.typ = strings.TrimSpace(parts[0])
 	if opts.typ == "" {
@@ -247,6 +250,12 @@ func parseTag(tag string) (fieldOptions, error) {
 				return opts, errs.ImproperlyConfigured("range_type needs a type")
 			}
 			opts.rangeType = value
+		case "srid":
+			parsed, err := strconv.Atoi(value)
+			if err != nil || parsed < 0 {
+				return opts, errs.ImproperlyConfigured("invalid srid %q", value)
+			}
+			opts.srid = parsed
 		case "upload_to":
 			if !hasValue || value == "" {
 				return opts, errs.ImproperlyConfigured("upload_to needs a value")
@@ -372,6 +381,16 @@ func sqlTypeFor(opts fieldOptions) (string, error) {
 			kind = "int4range"
 		}
 		return kind, nil
+	case GeometryField:
+		if opts.srid > 0 {
+			return fmt.Sprintf("geometry(Geometry,%d)", opts.srid), nil
+		}
+		return "geometry", nil
+	case PointField:
+		if opts.srid > 0 {
+			return fmt.Sprintf("geometry(Point,%d)", opts.srid), nil
+		}
+		return "geometry(Point)", nil
 	case FileField, ImageField:
 		return fmt.Sprintf("varchar(%d)", maxLen(100)), nil
 	case FilePathField:
@@ -438,6 +457,10 @@ func validateGoType(opts fieldOptions, t reflect.Type) error {
 	case RangeField:
 		if base.Kind() != reflect.Struct {
 			return fmt.Errorf("RangeField needs a struct, got %s", t)
+		}
+	case GeometryField, PointField:
+		if base.Kind() != reflect.Struct {
+			return fmt.Errorf("%s needs a Geometry struct, got %s", opts.typ, t)
 		}
 	case VectorField:
 		if base.Kind() != reflect.Slice || (base.Elem().Kind() != reflect.Float32 && base.Elem().Kind() != reflect.Float64) {

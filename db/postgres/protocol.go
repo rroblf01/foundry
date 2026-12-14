@@ -896,8 +896,14 @@ func (g Geometry) Dimensions() int {
 	return dimensions
 }
 
-// MarshalText implements encoding.TextMarshaler for query parameters.
-func (g Geometry) MarshalText() ([]byte, error) { return []byte(g.String()), nil }
+// MarshalText implements encoding.TextMarshaler for query parameters. A
+// structured geometry without EWKB is sent as EWKT, which PostGIS accepts.
+func (g Geometry) MarshalText() ([]byte, error) {
+	if len(g.EWKB) == 0 && g.Kind != "" {
+		return []byte(g.EWKT()), nil
+	}
+	return []byte(g.String()), nil
+}
 
 func decodeGeometry(text string) (Geometry, error) {
 	text = strings.TrimSpace(text)

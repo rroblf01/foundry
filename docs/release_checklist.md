@@ -306,6 +306,17 @@ repository root on the release commit.
 - [x] Docs/tests and README/roadmap/release checklist updated.
 - [x] Tag `v3.9.0` after the full gate passes on CI.
 
+## v3.10.0 GIS
+
+- [x] `GeometryField`/`PointField` schema types and migrations emit PostGIS
+      geometry columns with SRID.
+- [x] Geometry constructors/parsing and `SetDatabaseValue` scan WKT/EWKT/EWKB.
+- [x] Spatial lookups (contains/within/intersects/distance/dwithin/...) pass
+      against a real PostGIS oracle database.
+- [x] ModelForm and admin registration expose geometry fields and save EWKT.
+- [x] `docs/gis.md` documents fields, lookups, forms/admin and limits.
+- [x] Tag `v3.10.0` after the full gate passes on CI.
+
 ## Explicit exclusions
 
 - ASGI is not implemented: Go's goroutines and `net/http` replace it.

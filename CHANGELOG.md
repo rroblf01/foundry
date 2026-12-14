@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.10.0 - 2026-12-14
+
+- `contrib/gis`: `GeometryField`/`PointField` map to PostGIS `geometry(Point,
+  srid)`/`geometry(Geometry, srid)`; WKT/EWKT/EWKB parsing, constructors and
+  `SetDatabaseValue` scanning; `srid` model tag.
+- Spatial lookups: `within`, `contains`, `intersects`, `disjoint`, `equals`,
+  `overlaps`, `touches`, `crosses`, `covers`, `coveredby`, `bbcontains`,
+  `bboverlaps`, `distance_lt/lte/gt/gte` and `dwithin` via `orm.Distance`.
+- Forms/admin expose geometry fields as text inputs accepting EWKT/WKT/EWKB;
+  migrations emit PostGIS column types and SQLite/MySQL fallbacks.
+- `docs/gis.md`, contrib/README/roadmap/release checklist updated to 3.10.0.
+
 ## 3.9.0 - 2026-12-14
 
 - `contrib/postgres`: `ArrayField`, `HStoreField` and `RangeField` Go values

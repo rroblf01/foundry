@@ -55,7 +55,7 @@ func startProject(args []string) error {
 	dir := flags.String("dir", "", "destination directory (defaults to the project name)")
 	module := flags.String("module", "", "Go module path (defaults to the project name)")
 	replace := flags.String("replace", "", "local path to the Foundry module (development)")
-	version := flags.String("version", "v3.9.0", "Foundry module version")
+	version := flags.String("version", "v3.10.0", "Foundry module version")
 	name := ""
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		name = args[0]

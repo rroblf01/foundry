@@ -171,7 +171,7 @@ func formFieldFor(schema orm.SchemaField) *Field {
 		field.MinHeight = schema.MinHeight
 		field.MaxWidth = schema.MaxWidth
 		field.MaxHeight = schema.MaxHeight
-	case "FilePathField":
+	case "FilePathField", "GeometryField", "PointField":
 		field = Char(name, options...)
 	default:
 		return nil
