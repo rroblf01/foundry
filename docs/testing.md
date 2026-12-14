@@ -83,12 +83,12 @@ The command exits non-zero when any finding is present.
 
 ## Coverage floor
 
-`tools/coverage.sh` runs the suite with a cover profile and fails below the
+`tools/check_coverage.sh` runs the suite with a cover profile and fails below the
 repository floor (currently 68%, override with `COVERAGE_MIN`):
 
 ```sh
-tools/coverage.sh
-COVERAGE_MIN=75 tools/coverage.sh
+tools/check_coverage.sh
+COVERAGE_MIN=75 tools/check_coverage.sh
 ```
 
 CI uses the same script. The lowest-covered packages are printed for triage.

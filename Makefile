@@ -25,7 +25,7 @@ test-sqlite:
 	go test ./db/sqlite ./internal/query ./orm
 
 coverage:
-	tools/coverage.sh
+	tools/check_coverage.sh
 
 fuzz-smoke:
 	go test ./db/sqlite -run '^$$' -fuzz FuzzParseSQL -fuzztime=30s
