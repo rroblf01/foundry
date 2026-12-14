@@ -100,13 +100,16 @@ repository root on the release commit.
       locales) has a currency code, symbol, placement and precision, enforced
       by `TestCLDRLocaleIntegrity`, `TestEveryCLDRLocaleHasData` and
       `TestCuratedLocaleCurrencies`.
+- [x] The Admin 2.0 A2–A5 surface is audited option by option in
+      `docs/parity_audit.md` (64 options: 44 implemented, 4 alternative, 3
+      partial, 13 out of scope), enforced by `TestAdminSurfaceAudit`.
 - [x] CLDR plural rules are generated from `plurals.json`
       (`tools/genpluralrules.py` -> `i18n/zz_plural_rules_cldr.go`) and
       `TestPluralCategoryMatchesCLDRSamples` validates all 5,715 integer
       samples across 225 locales.
 - [x] `docs/roadmap.md` records the closure criteria and no longer tracks an
       open-ended `admin.E*` numbering target.
-- Tag `v1.1.1` only after the full gate passes on CI.
+- Tag `v1.1.2` only after the full gate passes on CI.
 
 ## Explicit exclusions
 

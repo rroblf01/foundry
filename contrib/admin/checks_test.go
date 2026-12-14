@@ -2235,3 +2235,51 @@ func TestAdminParityMatrix(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminSurfaceAudit(t *testing.T) {
+	data, err := os.ReadFile("../../docs/parity_audit.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	areaCounts := make(map[string]int)
+	statusCounts := make(map[string]int)
+	rows := 0
+	for _, line := range strings.Split(string(data), "\n") {
+		if !strings.HasPrefix(line, "| A") {
+			continue
+		}
+		columns := strings.Split(line, "|")
+		if len(columns) < 6 {
+			t.Fatalf("malformed surface row: %q", line)
+		}
+		area := strings.TrimSpace(columns[1])
+		if len(area) != 2 || area[0] != 'A' {
+			continue
+		}
+		rows++
+		areaCounts[area]++
+		statusCounts[strings.TrimSpace(columns[3])]++
+		if strings.TrimSpace(columns[4]) == "" {
+			t.Errorf("surface row %s has no evidence", strings.TrimSpace(columns[2]))
+		}
+	}
+	if rows != 64 {
+		t.Errorf("surface rows = %d, want 64", rows)
+	}
+	wantStatus := map[string]int{
+		"implemented":  44,
+		"alternative":  4,
+		"partial":      3,
+		"out of scope": 13,
+	}
+	for status, want := range wantStatus {
+		if statusCounts[status] != want {
+			t.Errorf("status %q = %d, want %d", status, statusCounts[status], want)
+		}
+	}
+	for _, area := range []string{"A2", "A3", "A4", "A5"} {
+		if areaCounts[area] == 0 {
+			t.Errorf("area %s has no audited options", area)
+		}
+	}
+}

@@ -136,9 +136,88 @@ guarantees, 5 documented divergences, 7 framework-specific n/a). The
 documented divergences are: explicit-through many-to-many fields remain
 editable (Django E013/E020), random `?` ordering is not supported
 (Django E032/E033), and `ReadOnlyFields` accepts field names while callables
-use `DisplayFuncs` (Django E035). The Admin 2.0 roadmap in `docs/roadmap.md`
-tracks optional surface polish, theming and accessibility work, not missing
-checks.
+use `DisplayFuncs` (Django E035). The A2–A5 option surface is audited below;
+the Admin 2.0 roadmap in `docs/roadmap.md` tracks optional surface polish,
+theming and accessibility work, not missing checks.
+
+### A2–A5 option audit (v1.1.x)
+
+The roadmap option lists were audited against the exported API and the
+tests. Every option is classified as **implemented**, an **alternative**
+API with the same capability, **partial** (a documented subset), or
+**out of scope** for Foundry's typed, server-rendered design.
+
+| Area | Roadmap option | Status | Evidence |
+|---|---|---|---|
+| A2 | `ListDisplayLinks` | implemented | `Options.ListDisplayLinks`; check `E133`; changelist links in `views.go`. |
+| A2 | `ListMaxShowAll` | implemented | `Options.ListMaxShowAll`; checks `E239`/`E254`/`E274`/`E318`; `?all=1` in `views.go`. |
+| A2 | `ShowFullResultCount` | implemented | `Options.ShowFullResultCount` (`*bool`); exact count vs probe in `registry.go`. |
+| A2 | `SortableBy` | implemented | `Options.SortableBy`; check `E134`; changelist sort links. |
+| A2 | `EmptyValueDisplay` (global) | implemented | `Options.EmptyValueDisplay`; check `E253`; `displayValue` in `views.go`. |
+| A2 | `EmptyValueDisplay` (per column) | alternative | Per-column formatting goes through `DisplayFuncs`; there is no separate per-column option. |
+| A2 | `ListDisplay` callables and short descriptions | implemented | `DisplayFuncs` plus `DisplayLabels`; boolean/time/nil rendering in `displayValue`. |
+| A2 | Callable ordering field | out of scope | Go callables are not database columns; ordering is expressed with `Ordering` and `SortableBy`. |
+| A2 | Typed list filters | partial | `filterChoices` covers boolean, choices and related all-values; other fields use a text input; date navigation uses `DateHierarchy`. Custom filter types are out of scope. |
+| A2 | `SearchFields` operators | implemented | `searchCondition` supports `=`, `^`, `@` and `__` nested lookups; checks `E190`/`E202`/`E204`. |
+| A2 | `SaveAs` | implemented | `Options.SaveAs`; `_saveasnew` handling in `views.go`; `saveButtons`. |
+| A2 | `SaveOnTop` | implemented | `Options.SaveOnTop`; second button group in `views.go`. |
+| A2 | `SaveAsNew` | implemented | The `SaveAs` button posts `_saveasnew` and creates a new object. |
+| A2 | `ShowSave*`, `ShowDelete`, `ShowClose` | out of scope | Save/cancel/delete controls are always rendered according to permissions; there are no per-button visibility flags. |
+| A2 | `PrepopulatedFields` | implemented | `Options.PrepopulatedFields`; dependency-free `prepopulatedScript`; checks `E136`/`E137`/`E196`. |
+| A2 | `FilterHorizontal` / `FilterVertical` | implemented | Options fields; `widgets.go`; checks `E155`/`E156`/`E162`/`E168`. |
+| A2 | `RadioFields` | implemented | `Options.RadioFields`; `widgets.go`; checks `E135`/`E157`. |
+| A2 | `ViewOnSite` | implemented | `Options.ViewOnSite`; change view renders the link. |
+| A2 | `GetQueryset` / `GetSearchResults` | implemented | `TypedHooks[T]` and `RegisterWith`; exercised by `hooks_test.go`. |
+| A2 | `GetListDisplay`, `GetListFilter`, `GetSearchFields`, `GetOrdering`, `GetReadonlyFields` | out of scope | Foundry exposes static `Options` validated by the check family; per-request recomputation of these lists is not part of the documented API. |
+| A2 | `GetFields`, `GetFieldsets`, `GetInlineInstances`, `GetForm`, `GetFormsets` | implemented | `Options.Get*` hooks; `dynamic.go`; tests in `dynamic_test.go`. |
+| A2 | `ResponseAdd` / `ResponseChange` / `ResponseDelete` | implemented | `Options.Response*`; change/add/delete views. |
+| A2 | `MessageUser` | implemented | `Options.MessageUser`; `messages.go`; tests in `options_test.go`. |
+| A2 | `LogAddition` / `LogChange` / `LogDeletion` | implemented | `Options.Log*`; `logging.go`. |
+| A2 | `ConstructChangeMessage` | alternative | `Options.ChangeMessage` builds the history message from before/after values. |
+| A2 | Permission hooks and object-level checks | implemented | `Options.Has*Permission`; `permissions.go`; negative permission matrix. |
+| A3 | `FormfieldForForeignKey`, `FormfieldForManyToMany`, `FormfieldForChoiceField`, `FormfieldForDbField` | implemented | `Options.FormfieldFor*`; `dynamic.go`; tests in `hooks_test.go`. |
+| A3 | `FormfieldOverrides` by type and field | alternative | `Options.FieldOverrides` keys on schema type or Go field name and customises attributes/widgets. |
+| A3 | `LabelForField`, `DisplayForField`, `DisplayForValue` | implemented | `display.go`. |
+| A3 | Admin date/time widget | implemented | `forms.Date`/`forms.DateTime`; `modelform.go` mapping; field overrides can replace the widget. |
+| A3 | Split datetime widget | out of scope | `forms.DateTime` renders a single `datetime-local` input; there is no split date+time control. |
+| A3 | File and image widgets | implemented | `forms.File`/`forms.Image`; streaming uploads; file checks `E328`. |
+| A3 | Autocomplete widget | implemented | `autocompleteWidget` and the permission-checked autocomplete endpoint; checks `E130`-`E132`. |
+| A3 | Filtered multi-select widget | implemented | `FilterHorizontal`/`FilterVertical` multi-select rendering in `widgets.go`. |
+| A3 | Raw-id widget | implemented | `RawIdFields` numeric relationship inputs; checks `E128`/`E129`. |
+| A3 | Fieldset `collapse` | implemented | `renderFieldsWith` emits `<details>` when the class contains `collapse`. |
+| A3 | Fieldset `wide` / `extrapretty` | partial | The class string is passed through to the rendered fieldset; there is no separate layout engine. |
+| A3 | Fieldset `tab` | out of scope | No tab JavaScript/widget is shipped; tab classes have no behaviour. |
+| A3 | `prepopulated_fields` JavaScript without dependencies | implemented | `prepopulatedScript` is inline and dependency-free. |
+| A4 | `TabularInline` / `StackedInline` | implemented | `TabularInlineFor`/`StackedInlineFor`; `inlines.go`; inlines tests. |
+| A4 | `extra`, `min_num`, `max_num`, `can_delete` | implemented | `Inline.Extra`/`MinNum`/`MaxNum`/`CanDelete`; `forms.FormSet.SetLimits`; checks `E140`/`E141`/`E179`. |
+| A4 | `can_delete_extra` | out of scope | `CanDelete` applies to every rendered row; there is no separate flag for extra blank rows. |
+| A4 | `show_change_link` | implemented | `Inline.ShowChangeLink`; check `E247`; change links in `inlines.go`. |
+| A4 | `fk_name` | alternative | The parent field is an explicit argument to `InlineFor[T](parentField, fields...)`. |
+| A4 | Custom formset type | out of scope | `InlineFor` builds a `forms.ModelFormSet`; arbitrary formset classes are replaced by `CustomInline` render/save hooks. |
+| A4 | `get_extra`, `get_max_num`, `get_min_num`, `get_queryset` | out of scope | Inline options are static; `CustomInline` provides dynamic rendering and saving. |
+| A4 | Per-inline `formfield_for_*` | out of scope | `FormfieldFor*` hooks are admin-wide; there is no per-inline override. |
+| A4 | Per-inline permissions | implemented | `Inline.Permission`; checks `E195`/`E270`/`E312`/`E313`; `TestInlinePermissions`. |
+| A4 | Read-only inlines | implemented | `InlineFor` read-only rendering; `EditableInlineFor` for editing. |
+| A4 | Nested inlines | partial | `forms.InlineFormSet` supports nested formsets with binding, rendering and save ordering; the admin `Inline` type itself does not nest inlines. |
+| A4 | Inline validation, deletion and limits | implemented | Formset binding, management errors, `SetLimits`, `SetCanDelete`; inline tests. |
+| A5 | `ActionFunc` helper | implemented | `actions.go` with `ActionRequiresConfirmation`, `ActionPermission`, `ActionLog`, `ActionBatchSize`. |
+| A5 | `ActionsOnTop` / `ActionsOnBottom` | implemented | Options fields; changelist placement in `views.go`. |
+| A5 | Selection counter | out of scope | Checkboxes are server-rendered; there is no live JavaScript count. |
+| A5 | `GetActions` / `GetAction` | out of scope | Actions are the static `Options.Actions` slice validated by the check family. |
+| A5 | Action confirmation | implemented | `Action.RequiresConfirmation`; confirmation page; check `E211`. |
+| A5 | Dry-run actions | out of scope | Actions execute directly; there is no dry-run mode. |
+| A5 | Action logging | implemented | `Action.LogAction`/`LogMessage`; history entries; checks `E182`/`E203`/`E331`. |
+| A5 | Batched execution | implemented | `Action.BatchSize`; check `E185`; batching tests. |
+| A5 | Structured history diffs | implemented | `history.go` records per-field before/after diffs in the change message. |
+| A5 | Per-object and global history views | implemented | `historyView` and `adminHistory`; golden `history.html`. |
+| A5 | History filters | implemented | Global history filters by app, model, actor, action and object text. |
+| A5 | Revert from history | out of scope | `LogEntry` stores messages, not snapshots; there is no revert endpoint. |
+| A5 | Audit entries for bulk actions | implemented | Bulk actions log the action and selected IDs in `history.go`. |
+
+Summary: **64** options audited, **44** implemented,
+**4** alternative API, **3** partial and
+**13** explicitly out of scope. No option is unclassified.
+
 
 ## Auth
 

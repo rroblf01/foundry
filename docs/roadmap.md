@@ -4,7 +4,7 @@ This document is the working plan for the next major Foundry releases. It
 covers the administrative interface in depth, the remaining database-engine
 gaps, platform work and the release criteria for `v1.0.0`.
 
-## Status (v1.1.1)
+## Status (v1.1.2)
 
 The documented core scope, the v1.0.0 release checklist and the v1.1.0
 closure criteria below are complete.
@@ -24,6 +24,10 @@ closure criteria below are complete.
   225 locales, including `fil`, `pt-PT`, `is`, the Indic one-for-zero
   languages and the integer-reachable `many` category for
   `fr`/`pt`/`es`/`it`/`ca`.
+- The Admin 2.0 A2–A5 option lists are audited option by option in
+  `docs/parity_audit.md`: 64 options classified as 44 implemented, 4
+  alternative APIs, 3 partial and 13 explicitly out of scope. No option is
+  unclassified.
 - Post-1.0.0 hardening includes global request rate limiting, per-request CSP
   nonces, direct-to-storage streaming uploads and streaming multipart binding
   in forms and the admin.
@@ -40,11 +44,16 @@ post-1.1 work. They are no longer an open checklist for the 1.0 line.
 3. The release gate in `docs/release_checklist.md` passes, including the
    PostgreSQL 16 matrix, the PostGIS oracle, fuzzing and the admin
    golden/a11y/perf checks.
-4. `v1.1.1` is tagged and CI is green on the release commit.
+4. The A2–A5 option surface has a per-option status and evidence in
+   `docs/parity_audit.md`, enforced by `TestAdminSurfaceAudit`.
+5. `v1.1.2` is tagged and CI is green on the release commit.
 
 ---
 
 # Phase A — Admin 2.0
+
+Status: the A1 architecture is implemented and the A2–A5 option lists are
+audited in `docs/parity_audit.md`; the notes below are historical targets.
 
 ## A1. Multi-site architecture
 

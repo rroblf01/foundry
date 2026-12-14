@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.2 - 2026-12-14
+
+- Audit the Admin 2.0 A2–A5 option surface against the code and record every
+  option's status and evidence in `docs/parity_audit.md` (64 options: 44
+  implemented, 4 alternative APIs, 3 partial, 13 out of scope).
+- Add `TestAdminSurfaceAudit` so the audit stays complete and classified.
+
 ## 1.1.1 - 2026-12-14
 
 - Replace the hand-written plural switch with a generated CLDR rule table and
