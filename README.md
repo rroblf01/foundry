@@ -65,7 +65,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Password change view with current-password check and session rotation
 - [x] Session auth hashes: password changes/resets invalidate existing sessions
 - [x] `testcase` helpers: isolated SQLite/PostgreSQL test DBs, fixtures and rollback
-- [x] Admin: multiple independent sites, configurable title/header/ordering/base path/CSS/JS/localization, list display links, empty-value display, sortable columns, top/bottom actions, field palettes, dashboard with recent actions, changelist, inline list editing (including `TimeField`), select-related labels, date hierarchy, raw-id and autocomplete fields, custom forms/inlines, inline permissions, fields/exclude/readonly and fieldsets, history diffs, confirmed actions and permissions
+- [x] Admin: multiple independent sites, configurable title/header/ordering/base path/CSS/JS/localization, list display links, empty-value display, sortable columns, top/bottom actions, field palettes, dashboard with recent actions, changelist, inline list editing (including `TimeField`), select-related labels, date hierarchy, raw-id and autocomplete fields, custom forms/inlines, inline permissions, fields/exclude/readonly and fieldsets, dynamic per-request `GetListDisplay`/`GetListFilter`/`GetSearchFields`/`GetOrdering`/`GetReadonlyFields` hooks, history diffs, confirmed actions and permissions
 - [x] Interactive shell: go/parser evaluator, multi-value assignments, preloaded models, persistent history, TTY line editing/autocompletion, evaluation limits and --command
 - [x] `startproject` / `startapp`, generated blog project, tutorial and benchmarks
 - [x] Release `v0.1.0`

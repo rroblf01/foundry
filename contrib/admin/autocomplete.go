@@ -97,14 +97,15 @@ func (target *ModelAdmin) autocompleteLabel(ctx context.Context, id string) stri
 	rows, _, err := target.listRows(ctx, listQuery{
 		Filters: map[string]string{pk: id},
 		Limit:   1,
-		Columns: target.Options.ListDisplay,
+		Columns: target.ListDisplayFor(ctx),
 	})
 	if err != nil || len(rows) == 0 {
 		return id
 	}
 	label := ""
-	if len(target.Options.ListDisplay) > 0 {
-		label = displayValue(rows[0][target.Options.ListDisplay[0]])
+	display := target.ListDisplayFor(ctx)
+	if len(display) > 0 {
+		label = displayValue(rows[0][display[0]])
 	}
 	if label == "" || label == "-" {
 		label = displayValue(rows[0]["__id"])
@@ -166,7 +167,9 @@ func autocompleteView(w http.ResponseWriter, r *web.Request) {
 		web.BadRequest(w, r, "The related model is not registered in the admin.")
 		return
 	}
-	if len(target.Options.SearchFields) == 0 {
+	ctx := r.Context()
+	searchFields := target.SearchFieldsFor(ctx)
+	if len(searchFields) == 0 {
 		web.BadRequest(w, r, "The related admin has no SearchFields.")
 		return
 	}
@@ -182,7 +185,7 @@ func autocompleteView(w http.ResponseWriter, r *web.Request) {
 	rows, _, err := target.listRows(r.Context(), listQuery{
 		Search:  query.Get("term"),
 		Limit:   limit,
-		Columns: target.Options.ListDisplay,
+		Columns: target.ListDisplayFor(ctx),
 	})
 	if err != nil {
 		web.ServerError(w, r, err)
@@ -195,8 +198,9 @@ func autocompleteView(w http.ResponseWriter, r *web.Request) {
 			continue
 		}
 		text := ""
-		if len(target.Options.ListDisplay) > 0 {
-			text = displayValue(row[target.Options.ListDisplay[0]])
+		display := target.ListDisplayFor(ctx)
+		if len(display) > 0 {
+			text = displayValue(row[display[0]])
 		}
 		if text == "" || text == "-" {
 			text = strconv.FormatInt(id, 10)

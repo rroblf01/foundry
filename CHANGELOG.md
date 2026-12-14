@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.12 - 2026-12-14
+
+- Admin: per-request changelist hooks `GetListDisplay`, `GetListFilter`,
+  `GetSearchFields`, `GetOrdering` and `GetReadonlyFields`, with static
+  fallbacks. Dynamic read-only fields are removed from add/change forms and
+  rendered as read-only values; autocomplete and relation filters use the
+  dynamic display/search fields.
+
 ## 1.1.11 - 2026-12-14
 
 - Forms: `SplitDateTime` renders separate `Name_date`/`Name_time` inputs,

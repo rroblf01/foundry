@@ -40,9 +40,10 @@ func (admin *ModelAdmin) filterChoices(ctx context.Context, name string) []filte
 			if candidate.Schema.Table != field.TargetTable {
 				continue
 			}
+			columns := candidate.ListDisplayFor(ctx)
 			rows, _, err := candidate.listRows(ctx, listQuery{
 				Limit:   200,
-				Columns: candidate.Options.ListDisplay,
+				Columns: columns,
 			})
 			if err != nil {
 				return nil
@@ -52,8 +53,8 @@ func (admin *ModelAdmin) filterChoices(ctx context.Context, name string) []filte
 			for _, row := range rows {
 				value := strconv.FormatInt(toInt64(row["__id"]), 10)
 				label := value
-				if len(candidate.Options.ListDisplay) > 0 {
-					label = candidate.displayValue(row[candidate.Options.ListDisplay[0]])
+				if len(columns) > 0 {
+					label = candidate.displayValue(row[columns[0]])
 				}
 				choices = append(choices, filterChoice{Value: value, Label: label})
 			}

@@ -4,7 +4,7 @@ This document is the working plan for the next major Foundry releases. It
 covers the administrative interface in depth, the remaining database-engine
 gaps, platform work and the release criteria for `v1.0.0`.
 
-## Status (v1.1.11)
+## Status (v1.1.12)
 
 The documented core scope, the v1.0.0 release checklist and the v1.1.0
 closure criteria below are complete.
@@ -38,7 +38,8 @@ closure criteria below are complete.
   `showmigrations --graph` view with cycle/branch detection. The interactive
   shell supports multi-value returns, TTY line editing/autocompletion and
   evaluation limits; the admin and forms handle `TimeField` and split
-  date/time inputs end to end.
+  date/time inputs end to end; changelist display/filter/search/ordering and
+  read-only fields can be computed per request.
 - Post-1.0.0 hardening includes global request rate limiting, per-request CSP
   nonces, direct-to-storage streaming uploads and streaming multipart binding
   in forms and the admin.

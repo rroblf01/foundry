@@ -124,6 +124,14 @@ type Options struct {
 	LogChange   func(ctx context.Context, user *auth.User, objectID int64, objectRepr, message string) error
 	LogDeletion func(ctx context.Context, user *auth.User, objectID int64, objectRepr string) error
 
+	// Dynamic changelist/form hooks. They run for every request; nil falls
+	// back to the static options above.
+	GetListDisplay    func(ctx context.Context) []string
+	GetListFilter     func(ctx context.Context) []string
+	GetSearchFields   func(ctx context.Context) []string
+	GetOrdering       func(ctx context.Context) []string
+	GetReadonlyFields func(ctx context.Context) []string
+
 	// Dynamic hooks. They receive the current object (nil on add pages).
 	GetFields          func(ctx context.Context, object any) []string
 	GetFieldsets       func(ctx context.Context, object any) []Fieldset
@@ -749,6 +757,12 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 		multiple[relation.Name] = true
 	}
 	buildForm := func(ctx context.Context, includeFields []string, object any) (Form, error) {
+		if len(includeFields) > 0 {
+			includeFields = filterFieldNames(includeFields, admin.ReadonlyFieldsFor(ctx))
+			if len(includeFields) == 0 {
+				includeFields = []string{"__foundry_no_fields__"}
+			}
+		}
 		inner, err := forms.NewModelForm[T](includeFields...)
 		if err != nil {
 			return nil, err
@@ -900,11 +914,12 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 			base = hooks.GetQueryset(ctx, base)
 		}
 		term := strings.TrimSpace(query.Search)
+		searchFields := admin.SearchFieldsFor(ctx)
 		if term != "" && hooks.GetSearchResults != nil {
 			base = hooks.GetSearchResults(ctx, base, term)
-		} else if term != "" && len(options.SearchFields) > 0 {
+		} else if term != "" && len(searchFields) > 0 {
 			var condition *orm.QExpr
-			for _, token := range options.SearchFields {
+			for _, token := range searchFields {
 				part := searchCondition(token, term)
 				if condition == nil {
 					condition = part
@@ -991,8 +1006,10 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 			}
 		}
 		order := query.Order
-		if order == "" && len(options.Ordering) > 0 {
-			order = options.Ordering[0]
+		if order == "" {
+			if ordering := admin.OrderingFor(ctx); len(ordering) > 0 {
+				order = ordering[0]
+			}
 		}
 		if order != "" {
 			base = base.OrderBy(order)

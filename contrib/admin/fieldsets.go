@@ -75,7 +75,7 @@ func (admin *ModelAdmin) renderFlatFields(form Form, loader *readonlyLoader) (st
 		return builder.String(), nil
 	}
 	builder.WriteString(form.AsDiv())
-	for _, name := range admin.Options.ReadOnlyFields {
+	for _, name := range admin.ReadonlyFieldsFor(loader.ctx) {
 		if admin.exclude[name] {
 			continue
 		}

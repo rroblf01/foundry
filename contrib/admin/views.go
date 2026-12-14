@@ -257,7 +257,9 @@ func listPage(r *web.Request) int {
 
 func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *auth.User, pageNumber int, messages []string, submitted map[int64]map[string]string) {
 	query := r.URL.Query()
-	display := admin.Options.ListDisplay
+	ctx := r.Context()
+	display := admin.ListDisplayFor(ctx)
+	listFilters := admin.ListFilterFor(ctx)
 	order := ""
 	if raw := query.Get("o"); raw != "" {
 		desc := strings.HasPrefix(raw, "-")
@@ -269,8 +271,8 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 			}
 		}
 	}
-	filters := make(map[string]string, len(admin.Options.ListFilter))
-	for _, name := range admin.Options.ListFilter {
+	filters := make(map[string]string, len(listFilters))
+	for _, name := range listFilters {
 		if value := query.Get(name); value != "" {
 			filters[name] = value
 		}
@@ -357,8 +359,8 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	builder.WriteString(renderDateHierarchy(r, hierarchy))
 	builder.WriteString(`<form method="get" class="actions">`)
 	fmt.Fprintf(&builder, `<input type="text" name="q" value="%s" placeholder="Search" aria-label="Search">`, html.EscapeString(query.Get("q")))
-	for _, name := range admin.Options.ListFilter {
-		builder.WriteString(admin.renderFilter(r.Context(), name, query.Get(name)))
+	for _, name := range listFilters {
+		builder.WriteString(admin.renderFilter(ctx, name, query.Get(name)))
 	}
 	builder.WriteString(`<button class="button" type="submit">Apply</button></form>`)
 
