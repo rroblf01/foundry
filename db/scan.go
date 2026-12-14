@@ -45,6 +45,12 @@ func setValue(dst reflect.Value, src any) error {
 
 	// time.Time is a struct with unexported fields, so it needs explicit
 	// handling before the generic struct path.
+	if dst.Kind() != reflect.Pointer && dst.CanAddr() {
+		if scanner, ok := dst.Addr().Interface().(interface{ SetDatabaseValue(any) error }); ok {
+			return scanner.SetDatabaseValue(src)
+		}
+	}
+
 	if dst.Type() == timeType {
 		switch v := src.(type) {
 		case time.Time:

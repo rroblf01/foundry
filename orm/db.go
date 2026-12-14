@@ -14,9 +14,10 @@ import (
 )
 
 var (
-	dbMu       sync.Mutex
-	dbCache    = make(map[string]db.DB)
-	dbOverride db.DB // set by tests
+	dbMu             sync.Mutex
+	dbCache          = make(map[string]db.DB)
+	dbOverride       db.DB // set by tests
+	dbAliasOverrides = make(map[string]db.DB)
 )
 
 type txContextKey struct{}
@@ -85,11 +86,17 @@ func database(ctx context.Context, alias string) (conn, error) {
 	if handle, ok := databaseFromContext(ctx); ok {
 		return handle, nil
 	}
-	if dbOverride != nil {
-		return dbOverride, nil
-	}
 	if alias == "" {
 		alias = "default"
+	}
+	dbMu.Lock()
+	if handle, ok := dbAliasOverrides[alias]; ok {
+		dbMu.Unlock()
+		return handle, nil
+	}
+	dbMu.Unlock()
+	if dbOverride != nil {
+		return dbOverride, nil
 	}
 	dbMu.Lock()
 	defer dbMu.Unlock()

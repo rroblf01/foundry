@@ -168,6 +168,9 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 			return fmt.Errorf("line %d: %w", typed.line, err)
 		}
 		name := strings.TrimPrefix(fmt.Sprint(value), "/")
+		if hashed, ok := state.engine.StaticManifest[name]; ok {
+			name = hashed
+		}
 		prefix := state.engine.StaticURL
 		if prefix == "" {
 			prefix = "/static/"

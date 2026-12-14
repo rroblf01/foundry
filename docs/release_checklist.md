@@ -295,6 +295,17 @@ repository root on the release commit.
 - [x] DateTime lookup normalization fixes SQLite archive comparisons.
 - [x] Tag `v3.8.0` after the full gate passes on CI.
 
+## v3.9.0 PostgreSQL fields, content types, static manifests and routers
+
+- [x] Array/HStore/Range values, migrations and lookups pass PostgreSQL tests.
+- [x] `contrib/contenttypes` installs, syncs and looks up models.
+- [x] `collectstatic --hashed` writes hashed copies/manifest and `{% static %}`
+      resolves it.
+- [x] Routers select read/write aliases; `SetDatabaseAlias` supports isolated
+      multi-database tests.
+- [x] Docs/tests and README/roadmap/release checklist updated.
+- [x] Tag `v3.9.0` after the full gate passes on CI.
+
 ## Explicit exclusions
 
 - ASGI is not implemented: Go's goroutines and `net/http` replace it.

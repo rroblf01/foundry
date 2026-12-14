@@ -90,6 +90,33 @@ func Create[T any](ctx context.Context, model *T) error {
 	return meta.insertValue(ctx, reflect.ValueOf(model).Elem(), "")
 }
 
+// CreateOn inserts a model into a specific database alias.
+func CreateOn[T any](ctx context.Context, model *T, alias string) error {
+	meta, err := metaFor[T]()
+	if err != nil {
+		return err
+	}
+	return meta.insertValue(ctx, reflect.ValueOf(model).Elem(), alias)
+}
+
+// SaveOn inserts or updates a model on a specific database alias.
+func SaveOn[T any](ctx context.Context, model *T, alias string) error {
+	meta, err := metaFor[T]()
+	if err != nil {
+		return err
+	}
+	return meta.saveValue(ctx, reflect.ValueOf(model).Elem(), alias)
+}
+
+// DeleteOn deletes a model from a specific database alias.
+func DeleteOn[T any](ctx context.Context, model *T, alias string) error {
+	meta, err := metaFor[T]()
+	if err != nil {
+		return err
+	}
+	return meta.deleteValue(ctx, reflect.ValueOf(model).Elem(), alias)
+}
+
 // CreateAny is Create for a model known only at runtime, as used by fixtures.
 func CreateAny(ctx context.Context, model any) error {
 	value, meta, err := valueAndMeta(model)

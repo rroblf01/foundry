@@ -86,7 +86,31 @@ atom := syndication.AtomHandler(...)
 publication/update dates and escaped text. Handlers serve the matching
 `application/rss+xml` / `application/atom+xml` content type.
 
-## 7. Registration and tests
+## 7. Content types
+
+```go
+import "github.com/rroblf01/foundry/v3/contrib/contenttypes"
+
+if err := contenttypes.Install(ctx, connection); err != nil { ... }
+ct, err := contenttypes.Get(ctx, "blog", "post")
+ct, err = contenttypes.ForModel[Post](ctx)
+```
+
+`Install` creates `django_content_type` and synchronises every registered model;
+`Sync` is idempotent. Content types are stable `(app_label, model)` identifiers
+for generic relations and cross-app links.
+
+## 8. PostgreSQL fields
+
+`contrib/postgres` adds `ArrayField`, `HStoreField` and `RangeField` values,
+migrations and `@>`/`&&` lookups. See `docs/postgres.md`.
+
+## 9. Static manifests
+
+`collectstatic --hashed` writes content-addressed copies and
+`staticfiles.json`; see `docs/staticfiles.md`.
+
+## 10. Registration and tests
 
 The models register themselves on import (`orm.TryRegister`). Create the tables
 with migrations or a small `CREATE TABLE` in tests. The packages avoid global

@@ -62,7 +62,25 @@ ANALYZE` on PostgreSQL when `analyze` is true). It returns one string per plan
 row. SQLite returns `errs.ErrNotSupported` because the built-in engine does not
 expose a query planner; use PostgreSQL or MySQL for plan inspection.
 
-## 5. Row locking
+## 5. Multi-database routing
+
+```go
+orm.RegisterRouter(myRouter{}) // DBForRead/DBForWrite return aliases
+
+posts, err := orm.Objects[Post]().Routed().All(ctx) // read alias
+post := &Post{Title: "new"}
+err = orm.CreateRouted(ctx, post)                  // write alias
+err = orm.SaveRouted(ctx, post)
+err = orm.DeleteRouted(ctx, post)
+```
+
+- `Routed` applies `ReadDatabaseFor(table)`; writes use `WriteDatabaseFor`.
+- Empty router results fall through to the next router and then `"default"`.
+- `orm.SetDatabaseAlias(alias, connection)` injects test/custom aliases.
+- Explicit aliases remain available with `Using`, `CreateOn`, `SaveOn` and
+  `DeleteOn`.
+
+## 6. Row locking
 
 ```go
 posts, err := orm.Objects[Post]().

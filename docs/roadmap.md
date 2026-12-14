@@ -4,7 +4,7 @@ This document is the working plan for the next major Foundry releases. It
 covers the administrative interface in depth, the remaining database-engine
 gaps, platform work and the release criteria for `v1.0.0`.
 
-## Status (v3.8.0)
+## Status (v3.9.0)
 
 The documented core scope, the v1.0.0 release checklist and the v1.1.0
 closure criteria below are complete.
@@ -51,6 +51,8 @@ closure criteria below are complete.
   guides are published, with multi-tenant and custom-admin examples. The 2.0
   preparation deprecates the legacy `InBulk` helpers and the obsolete
   `ErrWithoutRowID` sentinel, with compatibility tests and migration notes.
+- v3.9 closes the PostgreSQL-field, content-type, static-manifest and
+  multi-database routing block.
 - v3.8 closes the remaining generic-view and template-library block: date
   archives, date detail, RedirectView and real `{% load %}`.
 - v3.7 closes the delivery/observability block: OTLP traces/metrics, readiness

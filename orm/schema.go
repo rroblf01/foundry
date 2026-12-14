@@ -229,6 +229,27 @@ func SetDatabase(handle db.DB) func() {
 	return func() { dbOverride = previous }
 }
 
+// SetDatabaseAlias injects a connection for one database alias. It is intended
+// for tests and for custom multi-database wiring.
+func SetDatabaseAlias(alias string, handle db.DB) func() {
+	if alias == "" {
+		alias = "default"
+	}
+	dbMu.Lock()
+	previous, existed := dbAliasOverrides[alias]
+	dbAliasOverrides[alias] = handle
+	dbMu.Unlock()
+	return func() {
+		dbMu.Lock()
+		if existed {
+			dbAliasOverrides[alias] = previous
+		} else {
+			delete(dbAliasOverrides, alias)
+		}
+		dbMu.Unlock()
+	}
+}
+
 // Connection returns the pool for a database alias, opening it on first use.
 func Connection(ctx context.Context, alias string) (db.DB, error) {
 	handle, err := database(ctx, alias)

@@ -39,6 +39,9 @@ const (
 	JSONField                 = "JSONField"
 	VectorField               = "VectorField"
 	BinaryField               = "BinaryField"
+	ArrayField                = "ArrayField"
+	HStoreField               = "HStoreField"
+	RangeField                = "RangeField"
 	FileField                 = "FileField"
 	ImageField                = "ImageField"
 	FilePathField             = "FilePathField"
@@ -82,6 +85,8 @@ type fieldOptions struct {
 	relatedName    string
 	through        string
 	uploadTo       string
+	baseType       string
+	rangeType      string
 	extensions     []string
 	maxSize        int64
 	minWidth       int
@@ -232,6 +237,16 @@ func parseTag(tag string) (fieldOptions, error) {
 				return opts, errs.ImproperlyConfigured("through needs a model name")
 			}
 			opts.through = value
+		case "base_type":
+			if !hasValue || value == "" {
+				return opts, errs.ImproperlyConfigured("base_type needs a type")
+			}
+			opts.baseType = value
+		case "range_type":
+			if !hasValue || value == "" {
+				return opts, errs.ImproperlyConfigured("range_type needs a type")
+			}
+			opts.rangeType = value
 		case "upload_to":
 			if !hasValue || value == "" {
 				return opts, errs.ImproperlyConfigured("upload_to needs a value")
@@ -343,6 +358,20 @@ func sqlTypeFor(opts fieldOptions) (string, error) {
 		return "vector", nil
 	case BinaryField:
 		return "bytea", nil
+	case ArrayField:
+		base := strings.TrimSpace(opts.baseType)
+		if base == "" {
+			base = "text"
+		}
+		return base + "[]", nil
+	case HStoreField:
+		return "hstore", nil
+	case RangeField:
+		kind := strings.TrimSpace(opts.rangeType)
+		if kind == "" {
+			kind = "int4range"
+		}
+		return kind, nil
 	case FileField, ImageField:
 		return fmt.Sprintf("varchar(%d)", maxLen(100)), nil
 	case FilePathField:
@@ -397,6 +426,18 @@ func validateGoType(opts fieldOptions, t reflect.Type) error {
 	case DurationField:
 		if base != reflect.TypeOf(time.Duration(0)) {
 			return fmt.Errorf("DurationField needs a time.Duration field, got %s", t)
+		}
+	case ArrayField:
+		if base.Kind() != reflect.Slice && base.Kind() != reflect.Array {
+			return fmt.Errorf("ArrayField needs a slice or array, got %s", t)
+		}
+	case HStoreField:
+		if base.Kind() != reflect.Map {
+			return fmt.Errorf("HStoreField needs a map, got %s", t)
+		}
+	case RangeField:
+		if base.Kind() != reflect.Struct {
+			return fmt.Errorf("RangeField needs a struct, got %s", t)
 		}
 	case VectorField:
 		if base.Kind() != reflect.Slice || (base.Elem().Kind() != reflect.Float32 && base.Elem().Kind() != reflect.Float64) {

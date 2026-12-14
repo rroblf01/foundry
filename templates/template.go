@@ -39,6 +39,8 @@ type Engine struct {
 
 	// StaticURL prefixes {% static "path" %}. It defaults to "/static/".
 	StaticURL string
+	// StaticManifest maps original static paths to hashed names.
+	StaticManifest map[string]string
 
 	// ContextProcessors add values to every RenderRequest call. Request data
 	// wins over processor output when keys collide.

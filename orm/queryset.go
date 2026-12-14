@@ -941,3 +941,41 @@ func (qs *QuerySet[T]) setOperation(kind query.SetOpKind, other *QuerySet[T], al
 	next.setOps = append(next.setOps, query.SetOp{Kind: kind, All: all, Query: operand})
 	return next
 }
+
+// ArrayContains filters a PostgreSQL array field with @>.
+func (qs *QuerySet[T]) ArrayContains(field string, values any) *QuerySet[T] {
+	return qs.containerLookup(field, "@>", values)
+}
+
+// ArrayOverlap filters a PostgreSQL array field with &&.
+func (qs *QuerySet[T]) ArrayOverlap(field string, values any) *QuerySet[T] {
+	return qs.containerLookup(field, "&&", values)
+}
+
+// HStoreContains filters a PostgreSQL hstore field with @>.
+func (qs *QuerySet[T]) HStoreContains(field string, values any) *QuerySet[T] {
+	return qs.containerLookup(field, "@>", values)
+}
+
+// RangeContains filters a PostgreSQL range field with @>.
+func (qs *QuerySet[T]) RangeContains(field string, value any) *QuerySet[T] {
+	return qs.containerLookup(field, "@>", value)
+}
+
+func (qs *QuerySet[T]) containerLookup(field, operator string, value any) *QuerySet[T] {
+	next := qs.Clone()
+	if next.err != nil {
+		return next
+	}
+	modelField := next.meta.FieldFor(field)
+	if modelField == nil {
+		next.err = errs.ImproperlyConfigured("foundry: %s has no field %q", next.meta.GoType.Name(), field)
+		return next
+	}
+	next.conditions = append(next.conditions, query.Cmp{
+		Op:    operator,
+		Left:  query.Column{Name: modelField.Column},
+		Right: query.Value{V: value},
+	})
+	return next
+}

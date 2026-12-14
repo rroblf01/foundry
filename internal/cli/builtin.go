@@ -73,6 +73,11 @@ func runCollectStatic(ctx context.Context, env *Env, args []string) error {
 			options.Clear = true
 		case arg == "--dry-run":
 			options.DryRun = true
+		case arg == "--hashed":
+			options.Hashed = true
+		case strings.HasPrefix(arg, "--manifest="):
+			options.Hashed = true
+			options.ManifestPath = strings.TrimPrefix(arg, "--manifest=")
 		case arg == "--noinput" || arg == "--no-input":
 			// The collector is non-interactive by design.
 		case arg == "--verbosity" || arg == "-v":
@@ -113,6 +118,9 @@ func runCollectStatic(ctx context.Context, env *Env, args []string) error {
 	}
 	fmt.Fprintf(env.Out, "%d static file(s) copied to %q (%d skipped).\n",
 		result.Copied, env.Settings.StaticRoot, result.Skipped)
+	if options.Hashed {
+		fmt.Fprintf(env.Out, "%d manifest entr(ies) written.\n", len(result.Manifest))
+	}
 	return nil
 }
 

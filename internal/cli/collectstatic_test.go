@@ -31,6 +31,17 @@ func TestCollectStaticCommand(t *testing.T) {
 		t.Errorf("output = %q", out.String())
 	}
 
+	out.Reset()
+	if code := Main(context.Background(), env, []string{"collectstatic", "--hashed"}); code != 0 {
+		t.Fatalf("hashed exit = %d: %s", code, errOut.String())
+	}
+	if _, err := os.Stat(filepath.Join(root, "staticfiles.json")); err != nil {
+		t.Fatalf("manifest missing: %v", err)
+	}
+	if !strings.Contains(out.String(), "manifest entr") {
+		t.Errorf("hashed output = %q", out.String())
+	}
+
 	// Dry run reports but does not create the requested file.
 	if err := os.Remove(filepath.Join(root, "app.css")); err != nil {
 		t.Fatal(err)

@@ -924,8 +924,18 @@ func fieldByName(model *ModelState, name string) (FieldDef, error) {
 
 func columnType(dialectName, sqlType string) string {
 	lower := strings.ToLower(sqlType)
-	if strings.EqualFold(dialectName, "mysql") {
+	if strings.EqualFold(dialectName, "sqlite") {
+		lower := strings.ToLower(sqlType)
+		if strings.Contains(lower, "[]") || strings.Contains(lower, "hstore") ||
+			strings.Contains(lower, "range") {
+			return "TEXT"
+		}
+	} else if strings.EqualFold(dialectName, "mysql") {
 		switch {
+		case strings.Contains(lower, "[]"), strings.Contains(lower, "hstore"):
+			return "JSON"
+		case strings.Contains(lower, "range"):
+			return "VARCHAR(255)"
 		case strings.Contains(lower, "bigserial"):
 			return "BIGINT"
 		case strings.Contains(lower, "serial"):

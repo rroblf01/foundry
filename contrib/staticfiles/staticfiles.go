@@ -4,6 +4,9 @@ package staticfiles
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"io/fs"
@@ -115,6 +118,10 @@ type Options struct {
 	Verbose bool
 	Ignore  []string
 	Finders []Finder
+	// Hashed writes content-addressed copies and a staticfiles.json manifest.
+	Hashed bool
+	// ManifestPath overrides the manifest file name inside StaticRoot.
+	ManifestPath string
 }
 
 // Result describes what Collect did.
@@ -123,6 +130,37 @@ type Result struct {
 	Skipped  int
 	Removed  bool
 	Messages []string
+	Manifest Manifest
+}
+
+// Manifest maps original static paths to hashed names.
+type Manifest map[string]string
+
+// LoadManifest reads a staticfiles.json manifest.
+func LoadManifest(path string) (Manifest, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var document struct {
+		Paths Manifest `json:"paths"`
+	}
+	if err := json.Unmarshal(data, &document); err != nil {
+		return nil, err
+	}
+	if document.Paths == nil {
+		document.Paths = Manifest{}
+	}
+	return document.Paths, nil
+}
+
+// URL returns the hashed URL path for name, or name itself when unknown.
+func (m Manifest) URL(name string) string {
+	clean := strings.TrimPrefix(path.Clean("/"+name), "/")
+	if hashed, ok := m[clean]; ok {
+		return hashed
+	}
+	return clean
 }
 
 // Collect copies static files into settings.StaticRoot. The first finder that
@@ -209,10 +247,68 @@ func Collect(ctx context.Context, settings *conf.Settings, options Options) (Res
 			if options.Verbose {
 				result.Messages = append(result.Messages, "Copying "+clean)
 			}
+			if options.Hashed && !options.DryRun {
+				hashed, err := hashFile(source)
+				if err != nil {
+					return result, err
+				}
+				hashedPath := hashedName(clean, hashed)
+				target := filepath.Join(root, filepath.FromSlash(hashedPath))
+				if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+					return result, err
+				}
+				if err := copyFile(source, target); err != nil {
+					return result, err
+				}
+				if result.Manifest == nil {
+					result.Manifest = Manifest{}
+				}
+				result.Manifest[clean] = hashedPath
+			}
+		}
+	}
+	if options.Hashed && !options.DryRun {
+		if result.Manifest == nil {
+			result.Manifest = Manifest{}
+		}
+		name := options.ManifestPath
+		if name == "" {
+			name = "staticfiles.json"
+		}
+		manifestPath := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(manifestPath), 0o755); err != nil {
+			return result, err
+		}
+		data, err := json.MarshalIndent(struct {
+			Paths Manifest `json:"paths"`
+		}{Paths: result.Manifest}, "", "  ")
+		if err != nil {
+			return result, err
+		}
+		if err := os.WriteFile(manifestPath, append(data, '\n'), 0o644); err != nil {
+			return result, err
 		}
 	}
 	sort.Strings(result.Messages)
 	return result, nil
+}
+
+func hashFile(name string) (string, error) {
+	file, err := os.Open(name)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+	hash := sha256.New()
+	if _, err := io.Copy(hash, file); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(hash.Sum(nil))[:12], nil
+}
+
+func hashedName(name, hash string) string {
+	extension := path.Ext(name)
+	return strings.TrimSuffix(name, extension) + "." + hash + extension
 }
 
 // DefaultFinders returns STATICFILES_DIRS followed by app static directories.

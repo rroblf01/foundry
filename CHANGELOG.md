@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.9.0 - 2026-12-14
+
+- `contrib/postgres`: `ArrayField`, `HStoreField` and `RangeField` Go values
+  (`Array`, `HStore`, `IntRange`, `DateTimeRange`), PostgreSQL encoding and
+  scanning, migration SQL types, and `ArrayContains`/`ArrayOverlap`/
+  `HStoreContains`/`RangeContains` lookups.
+- `contrib/contenttypes`: `django_content_type` model, `Install`, idempotent
+  `Sync`, `Get` and `ForModel`.
+- `contrib/staticfiles`: `--hashed`/`--manifest` content-addressed copies,
+  `staticfiles.json`, `Manifest` loading/URL lookup and `{% static %}`
+  integration.
+- ORM multi-database routers: `RegisterRouter`, `ReadDatabaseFor`/
+  `WriteDatabaseFor`, `Routed`, `CreateRouted`/`SaveRouted`/`DeleteRouted`,
+  `CreateOn`/`SaveOn`/`DeleteOn` and `SetDatabaseAlias`.
+- Docs/tests, README, roadmap and release checklist updated to 3.9.0.
+
 ## 3.8.0 - 2026-12-14
 
 - Generic views: `RedirectView`, `ArchiveIndexView`, `YearArchiveView`,
