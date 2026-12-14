@@ -139,6 +139,36 @@ jobs:
           TZ: UTC
         run: go test -count=1 ./db/mysql ./orm ./conf
 
+  mysql8:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: foundry
+          MYSQL_USER: foundry
+          MYSQL_PASSWORD: foundry
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -ufoundry -pfoundry"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          check-latest: true
+          cache: false
+      - name: MySQL 8 caching_sha2/TLS suite
+        env:
+          TEST_MYSQL8_URL: mysql://foundry:foundry@127.0.0.1:3306/foundry
+          TZ: UTC
+        run: go test -count=1 ./db/mysql
+
   a11y:
     runs-on: ubuntu-latest
     steps:

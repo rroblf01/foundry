@@ -71,9 +71,13 @@ when you need HTTP/2 termination, compression, WAF or multiple backends.
   data migrations.
 - Keep `TEST_DATABASE_URL` and `TEST_MYSQL_URL` out of production.
 - MySQL/MariaDB use the built-in text-protocol driver (`EngineMySQL`, alias
-  `mariadb`). The driver supports `mysql_native_password`; for
-  `caching_sha2_password` full authentication, terminate TLS with a supported
-  proxy or use a MariaDB user with native password.
+  `mariadb`). It supports `mysql_native_password`, `caching_sha2_password`
+  fast/full authentication (RSA key exchange or cleartext over TLS), and TLS
+  transport modes `disable`, `prefer`, `require`/`skip-verify`, `verify-ca`
+  and `verify-full`, or a custom `TLSConfig`. Set `tls=require` (or
+  `tls=verify-full`) in the DSN; provide `servername` when the certificate name
+  differs from the dial host. MySQL 8 full authentication is covered by a
+  dedicated CI job.
 - Use the connection pool defaults or tune `MaxOpenConns`/`MaxIdleConns` for
   your workload. `Pool.Stats()` exposes open/idle/in-use and wait metrics.
 - Enable `pg_trgm` or `pgvector` only when the features are used; create the

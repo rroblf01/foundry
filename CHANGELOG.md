@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.4.0 - 2026-12-14
+
+- MySQL/MariaDB: TLS transport (`disable`, `prefer`, `require`/`skip-verify`,
+  `verify-ca`, `verify-full`, custom `TLSConfig`, DSN `tls=`/`servername=`)
+  and `caching_sha2_password` full authentication with RSA public-key
+  exchange (PKIX/PKCS#1 PEM, optional configured `PublicKey`, cleartext over
+  TLS).
+- Real MySQL 8 integration test covering caching_sha2 full auth over plaintext
+  RSA and TLS, a MariaDB TLS test, fake-server unit tests for the protocol
+  flows, and a dedicated `mysql8` CI job + Compose service.
+- Docs updated in `docs/testing.md` and `docs/production.md`.
+
 ## 3.3.0 - 2026-12-14
 
 - Migrations: `migrate --fake` and `migrate --fake-initial` with in-memory

@@ -7,9 +7,13 @@ import (
 	"bufio"
 	"context"
 	"crypto/rand"
+	"crypto/rsa"
 	"crypto/sha1"
 	"crypto/sha256"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/binary"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"io"
@@ -38,6 +42,18 @@ type Config struct {
 	MaxOpenConns    int
 	MaxIdleConns    int
 	ConnMaxLifetime time.Duration
+
+	// TLSMode controls transport encryption: "disable" (default), "prefer",
+	// "require"/"skip-verify", "verify-ca" or "verify-full"/"true". A custom
+	// TLSConfig overrides TLSMode and enables TLS.
+	TLSMode string
+	// TLSConfig overrides the generated TLS configuration.
+	TLSConfig *tls.Config
+	// ServerName overrides the hostname used for certificate verification.
+	ServerName string
+	// PublicKey skips requesting the server RSA key for caching_sha2_password
+	// full authentication. It is ignored for mysql_native_password.
+	PublicKey *rsa.PublicKey
 }
 
 // Dialect implements db.Dialect for MySQL.
@@ -121,6 +137,12 @@ func OpenDSN(ctx context.Context, dsn string) (*Pool, error) {
 	query := parsed.Query()
 	if query.Get("charset") != "" {
 		cfg.Charset = query.Get("charset")
+	}
+	if tlsMode := query.Get("tls"); tlsMode != "" {
+		cfg.TLSMode = tlsMode
+	}
+	if serverName := query.Get("servername"); serverName != "" {
+		cfg.ServerName = serverName
 	}
 	return Open(ctx, cfg)
 }
@@ -332,10 +354,12 @@ type conn struct {
 	cfg     Config
 	seq     uint8
 	created time.Time
+	secure  bool
 }
 
 const (
 	clientLongPassword     = 0x00000001
+	clientSSL              = 0x00000800
 	clientLongFlag         = 0x00000004
 	clientConnectWithDB    = 0x00000008
 	clientProtocol41       = 0x00000200
@@ -360,21 +384,49 @@ func (c *conn) handshake(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	tlsConfig, useTLS, err := c.resolveTLS(handshake.capabilities)
+	if err != nil {
+		return err
+	}
 	capabilities := uint32(clientLongPassword | clientLongFlag | clientProtocol41 | clientTransactions |
 		clientSecureConnection | clientMultiResults | clientPluginAuth)
 	if c.cfg.Database != "" {
 		capabilities |= clientConnectWithDB
 	}
+	if useTLS {
+		capabilities |= clientSSL
+	}
 	capabilities &= handshake.capabilities | clientProtocol41
+	if useTLS && capabilities&clientSSL == 0 {
+		return errors.New("mysql: server does not support the requested TLS mode")
+	}
 	plugin := handshake.plugin
 	if plugin == "" {
 		plugin = "mysql_native_password"
 	}
-	auth, err := authResponse(plugin, c.cfg.Password, handshake.salt)
+	salt := handshake.salt
+	auth, err := authResponse(plugin, c.cfg.Password, salt)
 	if err != nil {
 		return err
 	}
 	charset := byte(45)
+	if useTLS {
+		ssl := make([]byte, 0, 32)
+		ssl = appendUint32(ssl, capabilities)
+		ssl = append(ssl, 0, 0, 0, 0)
+		ssl = append(ssl, charset)
+		ssl = append(ssl, make([]byte, 23)...)
+		if err := c.writePacket(ssl); err != nil {
+			return err
+		}
+		tlsConn := tls.Client(c.Conn, tlsConfig)
+		if err := tlsConn.HandshakeContext(ctx); err != nil {
+			return fmt.Errorf("mysql: TLS handshake: %w", err)
+		}
+		c.Conn = tlsConn
+		c.br = bufio.NewReader(tlsConn)
+		c.secure = true
+	}
 	response := make([]byte, 0, 128)
 	response = appendUint32(response, capabilities)
 	response = append(response, 0, 0, 0, 0) // max packet size
@@ -414,8 +466,7 @@ func (c *conn) handshake(ctx context.Context) error {
 				return errors.New("mysql: malformed auth switch request")
 			}
 			plugin = string(rest[:index])
-			salt := rest[index+1:]
-			salt = trimAuthSalt(salt)
+			salt = trimAuthSalt(rest[index+1:])
 			auth, err = authResponse(plugin, c.cfg.Password, salt)
 			if err != nil {
 				return err
@@ -424,11 +475,23 @@ func (c *conn) handshake(ctx context.Context) error {
 				return err
 			}
 		case 0x01:
-			// caching_sha2_password fast-auth result.
-			if len(reply) >= 2 && reply[1] == 3 {
-				continue
+			if len(reply) < 2 {
+				return errors.New("mysql: malformed authentication continuation")
 			}
-			return errors.New("mysql: caching_sha2_password full authentication requires TLS or RSA, which this client does not implement")
+			if !strings.EqualFold(plugin, "caching_sha2_password") {
+				return fmt.Errorf("mysql: unexpected authentication continuation for %s", plugin)
+			}
+			switch reply[1] {
+			case 3: // fast authentication succeeded
+				continue
+			case 4: // full authentication required
+				if err := c.sendCachingSha2Password(salt); err != nil {
+					return err
+				}
+				continue
+			default:
+				return fmt.Errorf("mysql: unsupported caching_sha2_password state 0x%02x", reply[1])
+			}
 		default:
 			return fmt.Errorf("mysql: unexpected authentication packet 0x%02x", reply[0])
 		}
@@ -911,4 +974,146 @@ func RandomScramble() []byte {
 	raw := make([]byte, 20)
 	_, _ = rand.Read(raw)
 	return raw
+}
+
+func (c *conn) resolveTLS(serverCapabilities uint32) (*tls.Config, bool, error) {
+	mode := strings.ToLower(strings.TrimSpace(c.cfg.TLSMode))
+	if c.cfg.TLSConfig != nil {
+		return c.cfg.TLSConfig, true, nil
+	}
+	switch mode {
+	case "", "false", "disable", "disabled":
+		return nil, false, nil
+	case "prefer", "preferred":
+		if serverCapabilities&clientSSL == 0 {
+			return nil, false, nil
+		}
+		return c.insecureTLSConfig(), true, nil
+	case "require", "required", "skip-verify":
+		if serverCapabilities&clientSSL == 0 {
+			return nil, true, errors.New("mysql: server does not support TLS")
+		}
+		return c.insecureTLSConfig(), true, nil
+	case "verify-full", "true":
+		if serverCapabilities&clientSSL == 0 {
+			return nil, true, errors.New("mysql: server does not support TLS")
+		}
+		return &tls.Config{
+			MinVersion: tls.VersionTLS12,
+			ServerName: c.serverName(),
+		}, true, nil
+	case "verify-ca":
+		if serverCapabilities&clientSSL == 0 {
+			return nil, true, errors.New("mysql: server does not support TLS")
+		}
+		config := &tls.Config{
+			MinVersion:         tls.VersionTLS12,
+			InsecureSkipVerify: true,
+			ServerName:         c.serverName(),
+		}
+		config.VerifyPeerCertificate = func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
+			if len(rawCerts) == 0 {
+				return errors.New("mysql: server presented no certificate")
+			}
+			leaf, err := x509.ParseCertificate(rawCerts[0])
+			if err != nil {
+				return err
+			}
+			roots, err := x509.SystemCertPool()
+			if err != nil || roots == nil {
+				roots = x509.NewCertPool()
+			}
+			intermediates := x509.NewCertPool()
+			for _, raw := range rawCerts[1:] {
+				if cert, err := x509.ParseCertificate(raw); err == nil {
+					intermediates.AddCert(cert)
+				}
+			}
+			_, err = leaf.Verify(x509.VerifyOptions{
+				Roots: roots, Intermediates: intermediates,
+				KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+			})
+			return err
+		}
+		return config, true, nil
+	default:
+		return nil, false, fmt.Errorf("mysql: unknown TLS mode %q", c.cfg.TLSMode)
+	}
+}
+
+func (c *conn) serverName() string {
+	if c.cfg.ServerName != "" {
+		return c.cfg.ServerName
+	}
+	host := c.cfg.Host
+	if strings.HasPrefix(host, "[") && strings.HasSuffix(host, "]") {
+		host = strings.TrimPrefix(strings.TrimSuffix(host, "]"), "[")
+	}
+	return host
+}
+
+func (c *conn) insecureTLSConfig() *tls.Config {
+	return &tls.Config{
+		MinVersion:         tls.VersionTLS12,
+		InsecureSkipVerify: true,
+		ServerName:         c.serverName(),
+	}
+}
+
+func (c *conn) sendCachingSha2Password(salt []byte) error {
+	if c.secure {
+		return c.writePacket(append([]byte(c.cfg.Password), 0))
+	}
+	key := c.cfg.PublicKey
+	if key == nil {
+		if err := c.writePacket([]byte{0x02}); err != nil {
+			return err
+		}
+		reply, _, err := c.readPacket()
+		if err != nil {
+			return err
+		}
+		if len(reply) == 0 {
+			return errors.New("mysql: empty public key response")
+		}
+		if reply[0] == 0xff {
+			return parseError(reply)
+		}
+		if reply[0] != 0x01 || len(reply) < 2 {
+			return fmt.Errorf("mysql: unexpected public key packet 0x%02x", reply[0])
+		}
+		key, err = ParsePublicKey(reply[1:])
+		if err != nil {
+			return err
+		}
+	}
+	plain := append([]byte(c.cfg.Password), 0)
+	if len(salt) > 0 {
+		for i := range plain {
+			plain[i] ^= salt[i%len(salt)]
+		}
+	}
+	encrypted, err := rsa.EncryptOAEP(sha1.New(), rand.Reader, key, plain, nil)
+	if err != nil {
+		return fmt.Errorf("mysql: encrypt password: %w", err)
+	}
+	return c.writePacket(encrypted)
+}
+
+// ParsePublicKey parses a PEM-encoded PKIX or PKCS#1 RSA public key.
+func ParsePublicKey(data []byte) (*rsa.PublicKey, error) {
+	block, _ := pem.Decode(data)
+	if block == nil {
+		return nil, errors.New("mysql: invalid server public key")
+	}
+	if parsed, err := x509.ParsePKIXPublicKey(block.Bytes); err == nil {
+		if key, ok := parsed.(*rsa.PublicKey); ok {
+			return key, nil
+		}
+		return nil, errors.New("mysql: server public key is not RSA")
+	}
+	if key, err := x509.ParsePKCS1PublicKey(block.Bytes); err == nil {
+		return key, nil
+	}
+	return nil, errors.New("mysql: unsupported server public key")
 }

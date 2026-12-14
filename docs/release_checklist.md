@@ -241,6 +241,16 @@ repository root on the release commit.
 - [x] `docs/migrations.md` documents the workflows and backend notes.
 - [x] Tag `v3.3.0` after the full gate passes on CI.
 
+## v3.4.0 MySQL completeness
+
+- [x] TLS modes and custom TLSConfig work against fake and real servers
+      (MariaDB `require`, MySQL 8 `require`, `verify-full` unit test).
+- [x] `caching_sha2_password` full auth implements RSA key request/encryption
+      and cleartext-over-TLS.
+- [x] Fake protocol tests and real MySQL 8/MariaDB integration tests pass.
+- [x] CI runs a dedicated `mysql8` job; Docs/testing/production updated.
+- [x] Tag `v3.4.0` after the full gate passes on CI.
+
 ## Explicit exclusions
 
 - ASGI is not implemented: Go's goroutines and `net/http` replace it.

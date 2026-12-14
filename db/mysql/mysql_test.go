@@ -246,3 +246,64 @@ func TestQuoteValue(t *testing.T) {
 		t.Fatalf("interpolate = %q", statement)
 	}
 }
+
+func withTLSMode(dsn, mode string) string {
+	separator := "?"
+	if strings.Contains(dsn, "?") {
+		separator = "&"
+	}
+	return dsn + separator + "tls=" + mode
+}
+
+func TestTLSMariaDB(t *testing.T) {
+	dsn := os.Getenv("TEST_MYSQL_URL")
+	if dsn == "" {
+		t.Skip("set TEST_MYSQL_URL to run MariaDB TLS tests")
+	}
+	ctx := context.Background()
+	pool, err := OpenDSN(ctx, withTLSMode(dsn, "require"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	if err := pool.Ping(ctx); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := pool.Query(ctx, `SELECT 1`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows.Close()
+}
+
+func TestMySQL8CachingSha2(t *testing.T) {
+	dsn := os.Getenv("TEST_MYSQL8_URL")
+	if dsn == "" {
+		t.Skip("set TEST_MYSQL8_URL to run MySQL 8 caching_sha2 tests")
+	}
+	ctx := context.Background()
+	for _, mode := range []string{"disable", "require"} {
+		t.Run(mode, func(t *testing.T) {
+			pool, err := OpenDSN(ctx, withTLSMode(dsn, mode))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer pool.Close()
+			if err := pool.Ping(ctx); err != nil {
+				t.Fatal(err)
+			}
+			rows, err := pool.Query(ctx, `SELECT 1`)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer rows.Close()
+			if !rows.Next() {
+				t.Fatal("no row")
+			}
+			var value int64
+			if err := rows.Scan(&value); err != nil || value != 1 {
+				t.Fatalf("value = %d, %v", value, err)
+			}
+		})
+	}
+}

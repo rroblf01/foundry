@@ -34,6 +34,25 @@ services:
     volumes:
       - foundry-mysql:/var/lib/mysql
 
+  mysql8:
+    image: mysql:8
+    container_name: foundry-mysql8
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: foundry
+      MYSQL_USER: foundry
+      MYSQL_PASSWORD: foundry
+    ports:
+      - "3308:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-ufoundry", "-pfoundry"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - foundry-mysql8:/var/lib/mysql
+
 volumes:
   foundry-postgres:
   foundry-mysql:
+  foundry-mysql8:
