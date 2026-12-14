@@ -115,7 +115,11 @@ repository root on the release commit.
 - [x] Guides exist for admin, customization, production and 1.x→2.0
       migration, linked from README.
 - [x] `examples/saas` and `examples/custom-admin` build and test in CI.
-- Tag `v1.1.18` only after the full gate passes on CI.
+- [x] Deprecated APIs carry `Deprecated:` comments and replacement guidance
+      (`InBulk`, `ErrWithoutRowID`), with compatibility tests.
+- [x] The 1.x→2.0 migration guide lists deprecations and the API-freeze
+      checklist.
+- Tag `v1.1.19` only after the full gate passes on CI.
 
 ## Explicit exclusions
 

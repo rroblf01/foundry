@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.19 - 2026-12-14
+
+- API freeze preparation: deprecate `orm.InBulk`, `QuerySet.InBulk` and
+  `foundry.InBulk` in favor of `InBulkBy`/`InBulkKeys`, and
+  `sqlite.ErrWithoutRowID` now that `WITHOUT ROWID` is supported.
+- Compatibility tests keep the deprecated `InBulk` forms working and enforce
+  their `Deprecated:` documentation; the migration guide and release
+  checklist describe the 2.0 freeze policy.
+
 ## 1.1.18 - 2026-12-14
 
 - Documentation: admin, customization, production and 1.x→2.0 migration

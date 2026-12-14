@@ -230,6 +230,8 @@ func UpdateOrCreate[T any](ctx context.Context, defaults map[string]any, pairs .
 }
 
 // InBulk returns the rows with the given primary keys indexed by id.
+//
+// Deprecated: use InBulkBy or InBulkKeys. InBulk will be removed in 2.0.
 func InBulk[T any](ctx context.Context, ids []int64) (map[int64]*T, error) {
 	return orm.InBulk[T](ctx, ids)
 }

@@ -59,3 +59,25 @@ func TestExampleDocsExist(t *testing.T) {
 		}
 	}
 }
+
+func TestFoundryInBulkDeprecation(t *testing.T) {
+	data, err := os.ReadFile("foundry.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "Deprecated: use InBulkBy or InBulkKeys") {
+		t.Fatal("foundry.InBulk must carry a Deprecated comment")
+	}
+}
+
+func TestMigrationGuideCoversDeprecations(t *testing.T) {
+	data, err := os.ReadFile("docs/migration_1.x_to_2.0.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"InBulk", "InBulkBy", "InBulkKeys", "ErrWithoutRowID", "API freeze"} {
+		if !strings.Contains(string(data), want) {
+			t.Errorf("migration guide does not mention %s", want)
+		}
+	}
+}

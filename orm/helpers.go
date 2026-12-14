@@ -88,6 +88,8 @@ func (qs *QuerySet[T]) UpdateOrCreate(ctx context.Context, defaults map[string]a
 }
 
 // InBulk returns the rows with the given primary keys, indexed by id.
+//
+// Deprecated: use InBulkBy or InBulkKeys. InBulk will be removed in 2.0.
 func (qs *QuerySet[T]) InBulk(ctx context.Context, ids []int64) (map[int64]*T, error) {
 	out := make(map[int64]*T, len(ids))
 	if len(ids) == 0 {
@@ -215,7 +217,11 @@ func UpdateOrCreate[T any](ctx context.Context, defaults map[string]any, pairs .
 	return Objects[T]().UpdateOrCreate(ctx, defaults, pairs...)
 }
 
-// InBulk is the package-level form of QuerySet.InBulk.
+// InBulk loads models by int64 primary key. It is kept for compatibility with
+// the original API; new code should use InBulkBy for arbitrary comparable keys
+// or InBulkKeys for composite keys.
+//
+// Deprecated: use InBulkBy or InBulkKeys. InBulk will be removed in 2.0.
 func InBulk[T any](ctx context.Context, ids []int64) (map[int64]*T, error) {
 	return Objects[T]().InBulk(ctx, ids)
 }

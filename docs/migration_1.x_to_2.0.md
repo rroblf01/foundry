@@ -34,13 +34,27 @@
 3. Back up the database and uploaded files.
 4. Keep the previous binary available for rollback.
 
-## 3. Known 2.0 transition points
+## 3. Deprecations in the 1.x line
+
+The following symbols are deprecated in 1.1.x. They remain fully functional
+until 2.0, so upgrading within 1.x requires no code changes.
+
+| API | Replacement | Status |
+|---|---|---|
+| `orm.InBulk`, `(*QuerySet).InBulk`, `foundry.InBulk` | `orm.InBulkBy[T, K]` or `orm.InBulkKeys` | Deprecated in 1.1.19; removal in 2.0 |
+| `sqlite.ErrWithoutRowID` | none; `WITHOUT ROWID` is supported and the sentinel is no longer returned | Deprecated in 1.1.19; removal in 2.0 |
+
+The compatibility tests in `orm/deprecated_test.go` still exercise both
+`InBulk` forms, and `TestInBulkIsDocumentedAsDeprecated` enforces the
+`Deprecated:` documentation.
+
+## 4. Known 2.0 transition points
 
 The following areas are candidates for the 2.0 cleanup. Each item lists the
 1.x form, the intended 2.0 form and the migration action. Items are only
 breaking once the 2.0 release notes confirm them.
 
-### 3.1 Bulk helpers
+### 4.1 Bulk helpers
 
 - 1.x: `orm.InBulk[T](ctx, []int64)` keeps an `int64` key signature for
   compatibility.
@@ -49,7 +63,7 @@ breaking once the 2.0 release notes confirm them.
 - Action: replace `InBulk` calls that use non-integer keys with `InBulkBy`.
   Integer-key calls remain supported.
 
-### 3.2 Static-only admin options
+### 4.2 Static-only admin options
 
 - 1.x: `ListDisplay`, `ListFilter`, `SearchFields`, `Ordering` and
   `ReadOnlyFields` are static; the `Get*` hooks recompute them per request.
@@ -58,7 +72,7 @@ breaking once the 2.0 release notes confirm them.
 - Action: move tenant/role-dependent lists to the `Get*` hooks. No code change
   is required for static configurations.
 
-### 3.3 Admin checks
+### 4.3 Admin checks
 
 - 1.x: the `admin.E*` identifier is stable and catalogued in
   `docs/admin_checks.md`.
@@ -68,7 +82,7 @@ breaking once the 2.0 release notes confirm them.
 - Action: fix new errors before deploying; warnings can be accepted with a
   documented reason.
 
-### 3.4 Locale data
+### 4.4 Locale data
 
 - 1.x: curated and generated locale data in `formats`; runtime registration
   via `RegisterLocale`.
@@ -78,7 +92,7 @@ breaking once the 2.0 release notes confirm them.
   `tools/genpluraldecimals.py` only when updating CLDR; do not patch generated
   files by hand.
 
-### 3.5 Database engine features
+### 4.5 Database engine features
 
 - 1.x: SQLite supports raw `SELECT`, CTEs, subqueries, joins, aggregates and
   index DDL; recursive CTEs and some MultiPolygon/GeometryCollection cases are
@@ -88,7 +102,7 @@ breaking once the 2.0 release notes confirm them.
 - Action: keep those queries on PostgreSQL or rewrite them; use the error as
   the signal.
 
-## 4. Step-by-step upgrade
+## 5. Step-by-step upgrade
 
 1. Update the module requirement and run `go mod tidy` (Foundry has no
    external dependencies; a non-empty `require` block is an error).
@@ -101,7 +115,7 @@ breaking once the 2.0 release notes confirm them.
    metrics and the health endpoint.
 7. Remove the old binary only after the rollback window.
 
-## 5. Rollback
+## 6. Rollback
 
 - Stop the new binary and restore the previous binary.
 - If migrations are not backward compatible, restore the database backup
@@ -109,7 +123,7 @@ breaking once the 2.0 release notes confirm them.
   check the migration's `RunPython`/`RunSQL` reverse before relying on it.
 - Restore uploaded files if a migration rewrote storage paths.
 
-## 6. API freeze checklist (2.0)
+## 7. API freeze checklist (2.0)
 
 ```
 [ ] Public packages reviewed and documented with godoc.
