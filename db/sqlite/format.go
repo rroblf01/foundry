@@ -41,8 +41,11 @@ var (
 	// encoding. UTF-8, UTF-16LE and UTF-16BE are supported.
 	ErrUnsupportedEncoding = errors.New("sqlite: unsupported text encoding")
 
-	// ErrWithoutRowID reports a WITHOUT ROWID table, which uses an index
-	// B-tree instead of a table B-tree.
+	// ErrWithoutRowID is retained for compatibility. WITHOUT ROWID tables are
+	// supported and the engine no longer returns this sentinel.
+	//
+	// Deprecated: WITHOUT ROWID tables are supported; this sentinel will be
+	// removed in 2.0.
 	ErrWithoutRowID = errors.New("sqlite: WITHOUT ROWID tables are not supported yet")
 
 	// ErrCorrupt reports a structural problem inside the file.
