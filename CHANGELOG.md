@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.11 - 2026-12-14
+
+- Forms: `SplitDateTime` renders separate `Name_date`/`Name_time` inputs,
+  parses and validates them as one value, and supports initial values.
+- Admin: `SplitDateTimeFields` enables the widget per `DateTimeField` on
+  add/change forms, with registration validation and an end-to-end save test.
+
 ## 1.1.10 - 2026-12-14
 
 - Admin and forms: first-class `TimeField` support. `forms.Time` parses

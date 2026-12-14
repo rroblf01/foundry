@@ -125,3 +125,77 @@ func TestAdminTimeFieldListEditableSave(t *testing.T) {
 		t.Fatalf("saved time = %v", stamp)
 	}
 }
+
+type adminSplitItem struct {
+	orm.Model
+	At time.Time `foundry:"DateTimeField"`
+}
+
+func init() { _ = orm.TryRegister[adminSplitItem]() }
+
+func TestAdminSplitDateTimeForm(t *testing.T) {
+	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "splitdatetime.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	restore := orm.SetDatabase(connection)
+	defer restore()
+	ctx := context.Background()
+	schema, err := orm.SchemaFor[adminSplitItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := connection.Exec(ctx, `CREATE TABLE `+schema.Table+` (id INTEGER PRIMARY KEY, at TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	site := NewSite("split-site")
+	if err := RegisterOn[adminSplitItem](site, Options{
+		ListDisplay:         []string{"ID", "At"},
+		SplitDateTimeFields: []string{"At"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	admin := site.Registered()[0]
+	form, err := admin.newForm()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var split bool
+	for _, field := range form.Fields() {
+		if field.Name == "At" {
+			split = field.SplitDateTime
+		}
+	}
+	if !split {
+		t.Fatal("admin form did not enable SplitDateTime")
+	}
+	if !strings.Contains(form.AsDiv(), `name="At_date"`) {
+		t.Fatalf("form HTML: %s", form.AsDiv())
+	}
+	form.Bind(url.Values{
+		"At_date": {"2026-12-14"},
+		"At_time": {"11:22:33"},
+	})
+	if !form.IsValid() {
+		t.Fatalf("errors = %v", form.Errors())
+	}
+	object, err := form.SaveNew(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stamp := object.(*adminSplitItem).At
+	if stamp.Year() != 2026 || stamp.Hour() != 11 || stamp.Minute() != 22 || stamp.Second() != 33 {
+		t.Fatalf("saved = %v", stamp)
+	}
+}
+
+func TestAdminSplitDateTimeValidation(t *testing.T) {
+	site := NewSite("split-invalid")
+	if err := RegisterOn[adminSplitItem](site, Options{
+		ListDisplay:         []string{"ID", "At"},
+		SplitDateTimeFields: []string{"Missing"},
+	}); err == nil {
+		t.Fatal("unknown SplitDateTimeFields entry was accepted")
+	}
+}

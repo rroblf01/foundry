@@ -89,6 +89,10 @@ type Field struct {
 	// LabelFunc renders model choices. It defaults to fmt.Sprint.
 	LabelFunc func(any) string
 
+	// SplitDateTime renders a DateTime field as separate date and time inputs
+	// named Name_date and Name_time.
+	SplitDateTime bool
+
 	// Widget overrides the default HTML input. It receives the rendering
 	// context, submitted or initial values and the HTML name/id.
 	Widget func(ctx context.Context, values []string, name, id string) string
@@ -255,6 +259,14 @@ func DateTime(name string, opts ...Option) *Field {
 // Time is a time input such as "14:30" or "14:30:05".
 func Time(name string, opts ...Option) *Field {
 	return newField(TypeTime, name, opts...)
+}
+
+// SplitDateTime is a DateTime field rendered as separate date and time
+// inputs named Name_date and Name_time.
+func SplitDateTime(name string, opts ...Option) *Field {
+	field := newField(TypeDateTime, name, opts...)
+	field.SplitDateTime = true
+	return field
 }
 
 // ChoiceLabel sets a custom label renderer for model choices.
@@ -454,10 +466,8 @@ func (f *Field) cleanWithContext(ctx context.Context, raw []string, uploads ...*
 			}
 			return nil, ""
 		}
-		for _, layout := range []string{"15:04", "15:04:05", "15:04:05.999999999"} {
-			if value, err := time.Parse(layout, trimmed); err == nil {
-				return value, ""
-			}
+		if value, ok := parseTimeText(trimmed); ok {
+			return value, ""
 		}
 		return nil, translate(ctx, "Enter a valid time.")
 	case TypeDateTime:
@@ -481,6 +491,44 @@ func (f *Field) cleanWithContext(ctx context.Context, raw []string, uploads ...*
 		return nil, translate(ctx, "Enter a valid date and time.")
 	}
 	return value, ""
+}
+
+func (f *Field) cleanSplitDateTime(ctx context.Context, dateRaw, timeRaw []string) (any, string) {
+	dateText := ""
+	if len(dateRaw) > 0 {
+		dateText = strings.TrimSpace(dateRaw[0])
+	}
+	timeText := ""
+	if len(timeRaw) > 0 {
+		timeText = strings.TrimSpace(timeRaw[0])
+	}
+	if dateText == "" && timeText == "" {
+		if f.Required {
+			return nil, translate(ctx, "This field is required.")
+		}
+		return nil, ""
+	}
+	if dateText == "" || timeText == "" {
+		return nil, translate(ctx, "Enter a valid date and time.")
+	}
+	date, err := time.Parse("2006-01-02", dateText)
+	if err != nil {
+		return nil, translate(ctx, "Enter a valid date and time.")
+	}
+	clock, ok := parseTimeText(timeText)
+	if !ok {
+		return nil, translate(ctx, "Enter a valid date and time.")
+	}
+	return time.Date(date.Year(), date.Month(), date.Day(), clock.Hour(), clock.Minute(), clock.Second(), clock.Nanosecond(), time.UTC), ""
+}
+
+func parseTimeText(text string) (time.Time, bool) {
+	for _, layout := range []string{"15:04", "15:04:05", "15:04:05.999999999"} {
+		if value, err := time.Parse(layout, text); err == nil {
+			return value, true
+		}
+	}
+	return time.Time{}, false
 }
 
 func (f *Field) cleanDisabled(ctx context.Context) (any, string) {
@@ -895,7 +943,13 @@ func (f *Form) validate() {
 	f.cleaned = make(map[string]any)
 	f.errors = make(map[string][]string)
 	for _, field := range f.fields {
-		value, message := field.cleanWithContext(f.ctx, f.values[field.Name], f.uploaded[field.Name]...)
+		var value any
+		var message string
+		if field.SplitDateTime && !field.Disabled {
+			value, message = field.cleanSplitDateTime(f.ctx, f.values[field.Name+"_date"], f.values[field.Name+"_time"])
+		} else {
+			value, message = field.cleanWithContext(f.ctx, f.values[field.Name], f.uploaded[field.Name]...)
+		}
 		if message == "" {
 			for _, validator := range field.Validators {
 				if err := validator(value); err != nil {
@@ -1036,8 +1090,16 @@ func (f *Form) fieldDiv(field *Field, classes string) string {
 	builder.WriteString(`">`)
 	name := f.htmlName(field.Name)
 	id := f.htmlID(field.Name)
-	fmt.Fprintf(&builder, `<label for="%s">%s</label>`, html.EscapeString(id), html.EscapeString(field.Label))
-	builder.WriteString(renderWidget(field, f.Values(field.Name), name, id, f.ctx))
+	labelID := id
+	if field.SplitDateTime && field.Widget == nil {
+		labelID = f.htmlID(field.Name + "_date")
+	}
+	fmt.Fprintf(&builder, `<label for="%s">%s</label>`, html.EscapeString(labelID), html.EscapeString(field.Label))
+	if field.SplitDateTime && field.Widget == nil {
+		builder.WriteString(f.splitDateTimeInputs(field))
+	} else {
+		builder.WriteString(renderWidget(field, f.Values(field.Name), name, id, f.ctx))
+	}
 	if field.Help != "" {
 		fmt.Fprintf(&builder, `<p class="help">%s</p>`, html.EscapeString(field.Help))
 	}
@@ -1072,6 +1134,28 @@ func (f *Form) Media() Media {
 
 // String implements fmt.Stringer.
 func (f *Form) String() string { return f.AsDiv() }
+
+func (f *Form) splitDateTimeInputs(field *Field) string {
+	dateName := f.htmlName(field.Name + "_date")
+	timeName := f.htmlName(field.Name + "_time")
+	dateID := f.htmlID(field.Name + "_date")
+	timeID := f.htmlID(field.Name + "_time")
+	dateValue, timeValue := "", ""
+	if f.bound {
+		if values := f.values[field.Name+"_date"]; len(values) > 0 {
+			dateValue = values[0]
+		}
+		if values := f.values[field.Name+"_time"]; len(values) > 0 {
+			timeValue = values[0]
+		}
+	} else if stamp, ok := initialTime(field.Initial); ok {
+		dateValue = stamp.Format("2006-01-02")
+		timeValue = stamp.Format("15:04:05")
+	}
+	return fmt.Sprintf(`<span class="split-datetime"><input type="date" id="%s" name="%s" value="%s"%s> <input type="time" id="%s" name="%s" value="%s" step="1"%s></span>`,
+		html.EscapeString(dateID), html.EscapeString(dateName), html.EscapeString(dateValue), renderAttrs(field),
+		html.EscapeString(timeID), html.EscapeString(timeName), html.EscapeString(timeValue), renderAttrs(field))
+}
 
 func (f *Form) htmlName(name string) string {
 	if f.prefix == "" {

@@ -389,3 +389,36 @@ func TestTimeFieldModelFormMapping(t *testing.T) {
 		t.Fatalf("field = %#v", field)
 	}
 }
+
+func TestSplitDateTimeField(t *testing.T) {
+	initial := time.Date(2026, 12, 14, 9, 30, 5, 0, time.UTC)
+	field := SplitDateTime("At", Required(), Initial(initial))
+	form := New(field)
+	html := form.AsDiv()
+	for _, want := range []string{`name="At_date"`, `name="At_time"`, `value="2026-12-14"`, `value="09:30:05"`} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("split HTML missing %q:\n%s", want, html)
+		}
+	}
+	form.Bind(url.Values{
+		"At_date": {"2026-12-15"},
+		"At_time": {"14:45:30"},
+	})
+	if !form.IsValid() {
+		t.Fatalf("errors = %v", form.Errors())
+	}
+	value, ok := form.CleanedData()["At"].(time.Time)
+	if !ok || value.Year() != 2026 || value.Month() != time.December || value.Day() != 15 ||
+		value.Hour() != 14 || value.Minute() != 45 || value.Second() != 30 {
+		t.Fatalf("cleaned = %#v", form.CleanedData()["At"])
+	}
+
+	partial := New(SplitDateTime("At", Required()))
+	partial.Bind(url.Values{"At_date": {"2026-12-15"}})
+	if partial.IsValid() {
+		t.Fatal("partial split datetime accepted")
+	}
+	if got := partial.Errors()["At"]; len(got) == 0 || !strings.Contains(got[0], "date and time") {
+		t.Fatalf("errors = %v", partial.Errors())
+	}
+}

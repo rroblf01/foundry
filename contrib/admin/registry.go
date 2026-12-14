@@ -72,6 +72,9 @@ type Options struct {
 	// DateHierarchy names a DateField/DateTimeField used for year/month/day
 	// navigation in the changelist.
 	DateHierarchy string
+	// SplitDateTimeFields renders the named DateTimeFields as separate date
+	// and time inputs on add/change forms.
+	SplitDateTimeFields []string
 	// RadioFields renders choice fields as radio buttons instead of a select.
 	RadioFields []string
 	// FilterHorizontal and FilterVertical render many-to-many fields as a
@@ -536,6 +539,15 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 			return fmt.Errorf("admin: DateHierarchy field %q on %s is not a date", options.DateHierarchy, schema.Name)
 		}
 	}
+	for _, name := range options.SplitDateTimeFields {
+		field, ok := fields[name]
+		if !ok {
+			return fmt.Errorf("admin: SplitDateTimeFields references unknown field %q on %s", name, schema.Name)
+		}
+		if field.Type != "DateTimeField" {
+			return fmt.Errorf("admin: SplitDateTimeFields field %q on %s is not a DateTimeField", name, schema.Name)
+		}
+	}
 	for _, name := range options.RadioFields {
 		field, ok := fields[name]
 		if !ok {
@@ -747,6 +759,9 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 		}
 		for _, formField := range inner.Fields() {
 			schemaField, ok := fieldByName(schema, formField.Name)
+			if ok && containsString(options.SplitDateTimeFields, formField.Name) {
+				formField.SplitDateTime = true
+			}
 			if !ok {
 				if relations[formField.Name] && options.FormfieldForManyToMany != nil {
 					options.FormfieldForManyToMany(ctx, object, orm.SchemaField{Name: formField.Name}, formField)

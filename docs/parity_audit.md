@@ -24,7 +24,8 @@ listed explicitly as scope notes rather than unfinished core work.
 Implemented: automatic and custom/composite primary keys, `AutoField`,
 `BigAutoField`, `CharField`, `TextField`, `SlugField`, `EmailField`,
 `URLField`, integer variants, `DecimalField`, `FloatField`, `BooleanField`,
-date/time fields (including first-class `TimeField` forms/admin support),
+date/time fields (including first-class `TimeField` and split date/time admin
+forms),
 `DurationField`, `GenericIPAddressField`, `IPAddressField`,
 `UUIDField`, `JSONField`, `BinaryField`, `FileField`, `ImageField`,
 `ForeignKey`, `OneToOne`, `ManyToMany`, `Meta.TableName`,
