@@ -149,10 +149,14 @@ func listInputValue(field orm.SchemaField, value any) string {
 		return ""
 	}
 	if stamp, ok := value.(time.Time); ok {
-		if field.Type == "DateField" {
+		switch field.Type {
+		case "DateField":
 			return stamp.Format("2006-01-02")
+		case "TimeField":
+			return stamp.Format("15:04:05")
+		default:
+			return stamp.Format("2006-01-02 15:04:05")
 		}
-		return stamp.Format("2006-01-02 15:04:05")
 	}
 	if value == nil {
 		return ""
@@ -176,6 +180,13 @@ func listEditableInput(id int64, name string, field orm.SchemaField, value strin
 	case "FloatField", "DecimalField":
 		inputType = "number"
 		return `<input type="` + inputType + `" step="any" name="` + html.EscapeString(inputName) + `" value="` + html.EscapeString(value) + `">`
+	case "DateField":
+		inputType = "date"
+	case "DateTimeField":
+		inputType = "datetime-local"
+	case "TimeField":
+		inputType = "time"
+		return `<input type="` + inputType + `" step="1" name="` + html.EscapeString(inputName) + `" value="` + html.EscapeString(value) + `">`
 	}
 	return `<input type="` + inputType + `" name="` + html.EscapeString(inputName) + `" value="` + html.EscapeString(value) + `">`
 }

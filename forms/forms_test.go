@@ -355,3 +355,37 @@ func TestModelFormChoicesAndMetadata(t *testing.T) {
 		t.Fatalf("user = %+v", user)
 	}
 }
+
+func TestTimeField(t *testing.T) {
+	field := Time("At", Required(), Initial(time.Date(0, 1, 1, 14, 30, 0, 0, time.UTC)))
+	form := New(field)
+	html := form.AsDiv()
+	if !strings.Contains(html, `type="time"`) || !strings.Contains(html, `step="1"`) ||
+		!strings.Contains(html, `value="14:30:00"`) {
+		t.Fatalf("time HTML = %q", html)
+	}
+	form.Bind(url.Values{"At": {"14:45"}})
+	if !form.IsValid() {
+		t.Fatalf("errors = %v", form.Errors())
+	}
+	value, ok := form.CleanedData()["At"].(time.Time)
+	if !ok || value.Hour() != 14 || value.Minute() != 45 {
+		t.Fatalf("cleaned = %#v", form.CleanedData()["At"])
+	}
+
+	invalid := New(Time("At", Required()))
+	invalid.Bind(url.Values{"At": {"25:99"}})
+	if invalid.IsValid() {
+		t.Fatal("invalid time accepted")
+	}
+	if got := invalid.Errors()["At"]; len(got) == 0 || !strings.Contains(got[0], "valid time") {
+		t.Fatalf("errors = %v", invalid.Errors())
+	}
+}
+
+func TestTimeFieldModelFormMapping(t *testing.T) {
+	field := formFieldFor(orm.SchemaField{Name: "At", Type: "TimeField", Editable: true})
+	if field == nil || field.Type != TypeTime {
+		t.Fatalf("field = %#v", field)
+	}
+}

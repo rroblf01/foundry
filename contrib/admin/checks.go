@@ -1068,11 +1068,6 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 						Message: fmt.Sprintf("Admin %s edits file field %q in the changelist.",
 							registered.Name, name)})
 				}
-				if field.Type == "TimeField" {
-					out = append(out, checks.Check{ID: "admin.E329", Level: checks.Warning,
-						Message: fmt.Sprintf("Admin %s edits unsupported TimeField %q in the changelist.",
-							registered.Name, name)})
-				}
 				if field.Type == "ForeignKey" || field.Type == "OneToOne" || field.Type == "ManyToMany" {
 					out = append(out, checks.Check{ID: "admin.E167", Level: checks.Error,
 						Message: fmt.Sprintf("Admin %s lists relation %q in ListEditable.",

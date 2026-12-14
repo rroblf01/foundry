@@ -133,7 +133,7 @@ func writeNonFieldErrors(builder *strings.Builder, form Form) {
 }
 
 func (admin *ModelAdmin) readonlyField(field Field, value any) string {
-	text := admin.displayValue(value)
+	text := admin.displayFieldValue(field.Name, value)
 	label := field.Name
 	if schemaField, ok := admin.Field(field.Name); ok && schemaField.VerboseName != "" {
 		label = schemaField.VerboseName

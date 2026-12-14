@@ -50,6 +50,7 @@ const (
 	TypeBoolean       = "boolean"
 	TypeDate          = "date"
 	TypeDateTime      = "datetime"
+	TypeTime          = "time"
 	TypeDuration      = "duration"
 	TypeIP            = "ip"
 	TypeChoice        = "choice"
@@ -251,6 +252,11 @@ func DateTime(name string, opts ...Option) *Field {
 	return newField(TypeDateTime, name, opts...)
 }
 
+// Time is a time input such as "14:30" or "14:30:05".
+func Time(name string, opts ...Option) *Field {
+	return newField(TypeTime, name, opts...)
+}
+
 // ChoiceLabel sets a custom label renderer for model choices.
 func ChoiceLabel(fn func(any) string) Option {
 	return func(f *Field) { f.LabelFunc = fn }
@@ -441,6 +447,19 @@ func (f *Field) cleanWithContext(ctx context.Context, raw []string, uploads ...*
 			return nil, translate(ctx, "Enter a valid IP address.")
 		}
 		return trimmed, ""
+	case TypeTime:
+		if trimmed == "" {
+			if f.Required {
+				return nil, translate(ctx, "This field is required.")
+			}
+			return nil, ""
+		}
+		for _, layout := range []string{"15:04", "15:04:05", "15:04:05.999999999"} {
+			if value, err := time.Parse(layout, trimmed); err == nil {
+				return value, ""
+			}
+		}
+		return nil, translate(ctx, "Enter a valid time.")
 	case TypeDateTime:
 		if trimmed == "" {
 			if f.Required {
@@ -525,6 +544,10 @@ func (f *Field) initialValues() []string {
 	case TypeDateTime:
 		if value, ok := initialTime(initial); ok {
 			return []string{value.Format("2006-01-02T15:04")}
+		}
+	case TypeTime:
+		if value, ok := initialTime(initial); ok {
+			return []string{value.Format("15:04:05")}
 		}
 	}
 	value := reflect.ValueOf(initial)
@@ -645,9 +668,13 @@ func (f *Field) modelOptions(ctx context.Context) []Choice {
 }
 
 func modelChoiceValue(item any, pk orm.SchemaField) string {
+	if item == nil {
+		return ""
+	}
 	value := reflectValueField(item, pk.Name)
 	if !value.IsValid() {
-		return ""
+		// Initial values may already be primary keys rather than models.
+		return fmt.Sprint(item)
 	}
 	return fmt.Sprint(value.Interface())
 }
@@ -942,8 +969,8 @@ func (f *Form) Value(name string) string {
 			return values[0]
 		}
 	}
-	if field.Initial != nil {
-		return fmt.Sprint(field.Initial)
+	if values := field.initialValues(); len(values) > 0 {
+		return values[0]
 	}
 	return ""
 }
@@ -956,16 +983,8 @@ func (f *Form) Values(name string) []string {
 	if f.bound {
 		return append([]string(nil), f.values[name]...)
 	}
-	if field := f.field(name); field != nil && field.Initial != nil {
-		value := reflect.ValueOf(field.Initial)
-		if value.Kind() == reflect.Slice || value.Kind() == reflect.Array {
-			values := make([]string, 0, value.Len())
-			for i := 0; i < value.Len(); i++ {
-				values = append(values, fmt.Sprint(value.Index(i).Interface()))
-			}
-			return values
-		}
-		return []string{fmt.Sprint(field.Initial)}
+	if field := f.field(name); field != nil {
+		return field.initialValues()
 	}
 	return nil
 }
@@ -1213,6 +1232,8 @@ func renderWidget(field *Field, values []string, name, id string, ctx context.Co
 		inputType = "date"
 	case TypeDateTime:
 		inputType = "datetime-local"
+	case TypeTime:
+		inputType = "time"
 	case TypeDuration:
 		inputType = "text"
 	case TypeIP:
@@ -1221,6 +1242,9 @@ func renderWidget(field *Field, values []string, name, id string, ctx context.Co
 	step := ""
 	if field.Type == TypeFloat {
 		step = ` step="any"`
+	}
+	if field.Type == TypeTime {
+		step = ` step="1"`
 	}
 	maxLength := ""
 	if field.MaxLength > 0 {

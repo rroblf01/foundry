@@ -151,6 +151,8 @@ func formFieldFor(schema orm.SchemaField) *Field {
 		field = Date(name, options...)
 	case "DateTimeField":
 		field = DateTime(name, options...)
+	case "TimeField":
+		field = Time(name, options...)
 	case "DurationField":
 		field = Duration(name, options...)
 	case "GenericIPAddressField", "IPAddressField":

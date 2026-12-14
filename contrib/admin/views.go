@@ -408,7 +408,7 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 			fmt.Fprintf(&builder, `<input type="hidden" name="%s%d_presence" value="1">`, listEditablePrefix, id)
 		}
 		for i, name := range display {
-			value := admin.displayValue(row[name])
+			value := admin.displayFieldValue(name, row[name])
 			if labels := relatedLabels[name]; labels != nil {
 				if id := toInt64(row[name]); id > 0 {
 					if label, ok := labels[id]; ok {
@@ -951,6 +951,20 @@ func copyValues(values url.Values) url.Values {
 		out[key] = append([]string(nil), items...)
 	}
 	return out
+}
+
+func (admin *ModelAdmin) displayFieldValue(name string, value any) string {
+	if stamp, ok := value.(time.Time); ok {
+		if field, ok := admin.Field(name); ok {
+			switch field.Type {
+			case "TimeField":
+				return stamp.Format("15:04:05")
+			case "DateField":
+				return stamp.Format("2006-01-02")
+			}
+		}
+	}
+	return admin.displayValue(value)
 }
 
 func (admin *ModelAdmin) displayValue(value any) string {

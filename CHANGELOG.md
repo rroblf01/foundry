@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.10 - 2026-12-14
+
+- Admin and forms: first-class `TimeField` support. `forms.Time` parses
+  `15:04`, `15:04:05` and fractional seconds, renders `type="time"` with
+  `step="1"`, maps from ModelForm, and works in admin read-only values and
+  `ListEditable` (including save/validation). Removed the obsolete `E329`
+  warning and regenerated the check catalog (227 checks).
+
 ## 1.1.9 - 2026-12-14
 
 - Shell: assign multiple return values (`a, b := fn()`), with Go-style error

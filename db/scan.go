@@ -330,6 +330,9 @@ func ParseTime(s string) (time.Time, error) {
 		"2006-01-02T15:04:05.999999999",
 		time.RFC3339Nano,
 		"2006-01-02",
+		"15:04:05.999999999",
+		"15:04:05",
+		"15:04",
 	}
 	for _, layout := range layouts {
 		if t, err := time.Parse(layout, s); err == nil {

@@ -1961,10 +1961,11 @@ func TestAdminTimeAndNumericExactChecks(t *testing.T) {
 	for _, result := range results {
 		ids[result.ID] = true
 	}
-	for _, want := range []string{"admin.E329", "admin.E330"} {
-		if !ids[want] {
-			t.Errorf("missing %s in %v", want, results)
-		}
+	if !ids["admin.E330"] {
+		t.Errorf("missing admin.E330 in %v", results)
+	}
+	if ids["admin.E329"] {
+		t.Errorf("admin.E329 must not be emitted now that TimeField is supported: %v", results)
 	}
 }
 
