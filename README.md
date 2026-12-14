@@ -67,6 +67,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] `testcase` helpers: isolated SQLite/PostgreSQL test DBs, fixtures and rollback
 - [x] Admin: multiple independent sites, configurable title/header/ordering/base path/CSS/JS/localization, theme palette/logo/favicon/RTL, sensitive-field masking, list display links, empty-value display, sortable columns, top/bottom actions, field palettes, dashboard with recent actions, changelist, inline list editing (including `TimeField`), select-related labels, date hierarchy, raw-id and autocomplete fields, custom forms/inlines, dynamic inline extra/limits/querysets, per-inline formfield hooks, `CanDeleteExtra`, inline permissions, fields/exclude/readonly and fieldsets, dynamic per-request `GetListDisplay`/`GetListFilter`/`GetSearchFields`/`GetOrdering`/`GetReadonlyFields` hooks, history diffs with snapshot-based revert, action previews/dry runs, confirmed actions and permissions
 - [x] Interactive shell: go/parser evaluator, multi-value assignments, preloaded models, persistent history, TTY line editing/autocompletion, evaluation limits and --command
+- [x] Date-based generic views (`ArchiveIndexView`, year/month/day/today archives, `DateDetailView`, `RedirectView`) and real `{% load %}` template libraries
 - [x] Observability: OTLP/HTTP traces and metrics, traceparent, readiness checks and Docker/systemd/Kubernetes recipes
 - [x] Testcase MySQL/MariaDB isolation, MySQL-compatible migration DDL and generic test factories
 - [x] Admin UX: accessible autocomplete combobox, auto-applying filters and clear-filters affordance
@@ -94,6 +95,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Release `v3.5.0` with accessible autocomplete and dynamic changelist filters
 - [x] Release `v3.6.0` with MySQL testcase support, MySQL DDL and factories
 - [x] Release `v3.7.0` with OTLP observability, readiness checks and deployment recipes
+- [x] Release `v3.8.0` with date-based generic views and template libraries
 - [x] Data integrity: ORM-enforced unique fields and `UniqueTogether`
 - [x] Native SQLite indexes and foreign key actions (`CASCADE`, `SET NULL`, `SET DEFAULT`, `RESTRICT`, `ON UPDATE`)
 - [x] Schema evolution: `AlterUniqueTogether` and foreign key/unique changes in `AlterField`
@@ -113,7 +115,7 @@ Foundry is under active development. The public API is not frozen yet.
 ## Quick start
 
 ```sh
-go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.7.0 startproject mysite
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.8.0 startproject mysite
 cd mysite
 go run . migrate
 go run . installadmin

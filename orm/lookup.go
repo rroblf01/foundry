@@ -489,6 +489,10 @@ func normalizeValue(field *Field, value any) (any, error) {
 		if t, ok := value.(time.Time); ok {
 			return t.Format("2006-01-02"), nil
 		}
+	case DateTimeField:
+		if t, ok := value.(time.Time); ok {
+			return t.UTC().Format("2006-01-02 15:04:05.999999999Z07:00"), nil
+		}
 	case TimeField:
 		if t, ok := value.(time.Time); ok {
 			return t.Format("15:04:05.999999999"), nil

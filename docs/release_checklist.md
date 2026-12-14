@@ -284,6 +284,17 @@ repository root on the release commit.
 - [x] The blog example exposes `/healthz` and `/readyz`.
 - [x] Tag `v3.7.0` after the full gate passes on CI.
 
+## v3.8.0 generic views and template libraries
+
+- [x] RedirectView and archive/month/day/today/date-detail views pass tests,
+      including empty/future/invalid-date branches.
+- [x] `date_list` exposes numeric `DateValue` fields and `DateDetailView`
+      converts integer lookup parameters.
+- [x] `{% load %}` imports full libraries and `name ... from library`, is
+      scoped per template and errors on unknown libraries/members.
+- [x] DateTime lookup normalization fixes SQLite archive comparisons.
+- [x] Tag `v3.8.0` after the full gate passes on CI.
+
 ## Explicit exclusions
 
 - ASGI is not implemented: Go's goroutines and `net/http` replace it.

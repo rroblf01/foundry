@@ -52,6 +52,37 @@ var Contact = views.FormView(views.FormViewOptions{
 
 Render generated HTML with `|safe`: `{{ form.AsDiv|safe }}`.
 
+### Redirect and date-based views
+
+```go
+var OldPost = views.RedirectView(views.RedirectViewOptions{
+    Target:    func(r *web.Request) string { return "/posts/" + r.Param("slug") + "/" },
+    Permanent: true,
+})
+
+var Archive = views.ArchiveIndexView(views.ArchiveIndexViewOptions[Post]{
+    DateViewOptions: views.DateViewOptions[Post]{
+        Template:  "posts/archive.html",
+        Queryset:  func(r *web.Request) *orm.QuerySet[Post] { return orm.Objects[Post]() },
+        DateField: "Published",
+    },
+})
+```
+
+- `ArchiveIndexView` exposes `date_list` (years) and `latest`.
+- `YearArchiveView` exposes `year`, `date_list` (months) and `object_list`.
+- `MonthArchiveView` exposes `year`, `month`, `date_list` (days) and `object_list`.
+- `DayArchiveView` and `TodayArchiveView` expose `year`, `month`, `day`,
+  `object_list` (and `today`).
+- `DateDetailView` combines the date filters with `LookupField`/`LookupParam`
+  (`ID`/`id` by default) and exposes `object`.
+- `AllowEmpty` controls 404 on empty archives; `AllowFuture` controls whether
+  future dates are included. Invalid dates return 400.
+
+`date_list` entries are `views.DateValue` values with numeric `Year`, `Month`
+and `Day` fields plus `Time`, so templates can render `{{ d.Month }}` as a
+number.
+
 ## 2. Pagination
 
 ```go
@@ -94,6 +125,24 @@ Processors run for every `views.Render` call. Explicit view data wins when
 keys collide.
 
 ## 5. Custom tags and filters
+
+Libraries group tags/filters and are imported with a real `{% load %}`:
+
+```go
+engine.RegisterLibrary("posts", templates.Library{
+    Tags: map[string]templates.TagFunc{"badge": badgeTag},
+    Filters: map[string]templates.FilterFunc{"shout": shoutFilter},
+})
+```
+
+```html
+{% load posts %}
+{% load badge shout from posts %}
+{% badge "new" %} {{ title|shout }}
+```
+
+Unknown libraries or members fail at parse time. Loaded tags/filters are scoped
+to the template that loaded them.
 
 Register before parsing templates:
 

@@ -44,10 +44,18 @@ type Engine struct {
 	// wins over processor output when keys collide.
 	ContextProcessors []ContextProcessor
 
-	mu      sync.RWMutex
-	cache   map[string]*Template
-	tags    map[string]TagFunc
-	filters map[string]FilterFunc
+	mu        sync.RWMutex
+	cache     map[string]*Template
+	tags      map[string]TagFunc
+	filters   map[string]FilterFunc
+	libraries map[string]Library
+}
+
+// Library groups custom tags and filters that templates import with
+// {% load name %}.
+type Library struct {
+	Tags    map[string]TagFunc
+	Filters map[string]FilterFunc
 }
 
 // TagFunc implements a custom {% name %} tag. It receives the evaluated
@@ -105,6 +113,38 @@ func (e *Engine) customFilter(name string) (FilterFunc, bool) {
 	return fn, ok
 }
 
+// RegisterLibrary stores named tags/filters for {% load %}.
+func (e *Engine) RegisterLibrary(name string, library Library) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return
+	}
+	normalized := Library{Tags: make(map[string]TagFunc), Filters: make(map[string]FilterFunc)}
+	for tag, fn := range library.Tags {
+		if fn != nil {
+			normalized.Tags[strings.ToLower(strings.TrimSpace(tag))] = fn
+		}
+	}
+	for filter, fn := range library.Filters {
+		if fn != nil {
+			normalized.Filters[strings.ToLower(strings.TrimSpace(filter))] = fn
+		}
+	}
+	e.mu.Lock()
+	if e.libraries == nil {
+		e.libraries = make(map[string]Library)
+	}
+	e.libraries[name] = normalized
+	e.mu.Unlock()
+}
+
+func (e *Engine) library(name string) (Library, bool) {
+	e.mu.RLock()
+	library, ok := e.libraries[name]
+	e.mu.RUnlock()
+	return library, ok
+}
+
 // SafeString marks template output as already escaped.
 func SafeString(value string) safeString { return safeString(value) }
 
@@ -120,6 +160,8 @@ type Template struct {
 	nodes   []node
 	blocks  map[string]*blockNode
 	extends string
+	tags    map[string]TagFunc
+	filters map[string]FilterFunc
 }
 
 // Name returns the template name.
@@ -216,6 +258,9 @@ func (t *Template) Render(w io.Writer, data D) error {
 }
 
 func (t *Template) render(state *renderState, ctx *context, w io.Writer) error {
+	previousFilters := state.filters
+	state.filters = t.filters
+	defer func() { state.filters = previousFilters }()
 	if t.extends != "" {
 		overrides := cloneOverrides(state.overrides)
 		for name, block := range t.blocks {
@@ -282,6 +327,7 @@ type blockFrame struct {
 
 type renderState struct {
 	engine     *Engine
+	filters    map[string]FilterFunc
 	autoescape bool
 	overrides  map[string][]*blockNode
 	frames     []blockFrame

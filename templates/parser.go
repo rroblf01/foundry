@@ -166,9 +166,11 @@ func parseSource(engine *Engine, name, source string) (*Template, error) {
 		return nil, err
 	}
 	template := &Template{
-		engine: engine,
-		name:   name,
-		blocks: make(map[string]*blockNode),
+		engine:  engine,
+		name:    name,
+		blocks:  make(map[string]*blockNode),
+		tags:    make(map[string]TagFunc),
+		filters: make(map[string]FilterFunc),
 	}
 	parser := &templateParser{tokens: tokens, t: template}
 	nodes, stop, err := parser.parseNodes(nil)
@@ -268,6 +270,75 @@ func (p *templateParser) parseRegroup(rest string, line int) (node, error) {
 		return nil, fmt.Errorf("line %d: %w", line, err)
 	}
 	return regroupNode{sequence: sequence, attribute: words[2], name: words[4], line: line}, nil
+}
+
+func (p *templateParser) customTagNode(fn TagFunc, rest string, line int) ([]node, error) {
+	words, err := splitWords(rest)
+	if err != nil {
+		return nil, fmt.Errorf("line %d: %w", line, err)
+	}
+	args := make([]expr, len(words))
+	for i, word := range words {
+		value, err := parseValue(word)
+		if err != nil {
+			return nil, fmt.Errorf("line %d: %w", line, err)
+		}
+		args[i] = value
+	}
+	return []node{customTagNode{fn: fn, args: args, line: line}}, nil
+}
+
+func (p *templateParser) parseLoad(rest string, line int) ([]node, error) {
+	words, err := splitWords(rest)
+	if err != nil {
+		return nil, fmt.Errorf("line %d: %w", line, err)
+	}
+	if len(words) == 0 {
+		return nil, fmt.Errorf("line %d: load needs a library name", line)
+	}
+	from := -1
+	for i, word := range words {
+		if strings.EqualFold(word, "from") {
+			from = i
+			break
+		}
+	}
+	if from >= 0 {
+		if from == 0 || from != len(words)-2 {
+			return nil, fmt.Errorf("line %d: load syntax is load name ... from library", line)
+		}
+		libraryName := words[len(words)-1]
+		library, ok := p.t.engine.library(libraryName)
+		if !ok {
+			return nil, fmt.Errorf("line %d: unknown template library %q", line, libraryName)
+		}
+		for _, name := range words[:from] {
+			name = strings.ToLower(name)
+			if fn, ok := library.Tags[name]; ok {
+				p.t.tags[name] = fn
+				continue
+			}
+			if fn, ok := library.Filters[name]; ok {
+				p.t.filters[name] = fn
+				continue
+			}
+			return nil, fmt.Errorf("line %d: library %q has no tag or filter %q", line, libraryName, name)
+		}
+		return nil, nil
+	}
+	for _, name := range words {
+		library, ok := p.t.engine.library(name)
+		if !ok {
+			return nil, fmt.Errorf("line %d: unknown template library %q", line, name)
+		}
+		for tag, fn := range library.Tags {
+			p.t.tags[tag] = fn
+		}
+		for filter, fn := range library.Filters {
+			p.t.filters[filter] = fn
+		}
+	}
+	return nil, nil
 }
 
 func (p *templateParser) parseTag(name, rest string, line int) ([]node, error) {
@@ -475,12 +546,15 @@ func (p *templateParser) parseTag(name, rest string, line int) ([]node, error) {
 		}
 		return []node{staticNode{value: value, line: line}}, nil
 	case "load":
-		return nil, nil
+		return p.parseLoad(rest, line)
 	case "comment", "raw", "verbatim":
 		return nil, nil
 	case "":
 		return nil, fmt.Errorf("line %d: empty tag", line)
 	default:
+		if fn, ok := p.t.tags[name]; ok {
+			return p.customTagNode(fn, rest, line)
+		}
 		if fn, ok := p.t.engine.customTag(name); ok {
 			words, err := splitWords(rest)
 			if err != nil {

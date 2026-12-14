@@ -101,3 +101,39 @@ func TestContextProcessors(t *testing.T) {
 		t.Fatalf("processed context = %q", got)
 	}
 }
+
+func TestLoadLibrary(t *testing.T) {
+	engine := New()
+	engine.RegisterLibrary("strings", Library{
+		Tags: map[string]TagFunc{
+			"hello": func(args []any, data D) (any, error) {
+				return "hello " + fmt.Sprint(args[0]), nil
+			},
+		},
+		Filters: map[string]FilterFunc{
+			"shout": func(value any, args []any) (any, error) {
+				return strings.ToUpper(fmt.Sprint(value)) + "!", nil
+			},
+		},
+	})
+	got := renderString(t, engine, `{% load strings %}{% hello "world" %} {{ name|shout }}`, D{"name": "ada"}, nil)
+	if got != "hello world ADA!" {
+		t.Fatalf("loaded library = %q", got)
+	}
+	got = renderString(t, engine, `{% load hello shout from strings %}{% hello "x" %} {{ name|shout }}`, D{"name": "ada"}, nil)
+	if got != "hello x ADA!" {
+		t.Fatalf("selective load = %q", got)
+	}
+	if _, err := engine.Parse("unknown.html", `{% load missing %}`); err == nil {
+		t.Fatal("unknown library accepted")
+	}
+	if _, err := engine.Parse("empty.html", `{% load %}`); err == nil {
+		t.Fatal("empty load accepted")
+	}
+	if _, err := engine.Parse("missing-filter.html", `{% load name from strings %}`); err == nil {
+		t.Fatal("missing library member accepted")
+	}
+	if _, err := engine.Parse("not-loaded.html", `{% hello "x" %}`); err == nil {
+		t.Fatal("tag available without load")
+	}
+}

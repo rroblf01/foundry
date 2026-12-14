@@ -26,6 +26,11 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 		}
 		args[i] = evaluated
 	}
+	if state.filters != nil {
+		if custom, ok := state.filters[strings.ToLower(call.name)]; ok {
+			return custom(value, args)
+		}
+	}
 	if custom, ok := state.engine.customFilter(call.name); ok {
 		return custom(value, args)
 	}

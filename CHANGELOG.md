@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.8.0 - 2026-12-14
+
+- Generic views: `RedirectView`, `ArchiveIndexView`, `YearArchiveView`,
+  `MonthArchiveView`, `DayArchiveView`, `TodayArchiveView` and `DateDetailView`
+  with numeric `DateValue` archive entries, `AllowEmpty`/`AllowFuture`, date
+  validation and lookup conversion.
+- Templates: real `{% load %}` with `Engine.RegisterLibrary`, full and
+  `from <library>` imports, per-template scoping for loaded tags/filters and
+  parse-time errors for unknown libraries/members.
+- DateTime lookups normalize values to the stored UTC layout, fixing archive
+  `__lte` comparisons.
+- Docs/tests, README, roadmap and release checklist updated to 3.8.0.
+
 ## 3.7.0 - 2026-12-14
 
 - Observability: `observability.Exporter` for OTLP/HTTP JSON traces and
