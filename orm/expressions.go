@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
-	"github.com/rroblf01/foundry/errs"
-	"github.com/rroblf01/foundry/internal/query"
+	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v2/internal/query"
 )
 
 // Expr is a scalar SQL expression usable in filters and annotations.

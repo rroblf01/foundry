@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/v2/errs"
 )
 
 type uniqueConstraint struct {

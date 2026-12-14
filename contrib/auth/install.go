@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/v2/orm"
 )
 
 // Install creates the auth tables when they do not exist. Projects normally do

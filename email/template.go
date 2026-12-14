@@ -5,8 +5,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/rroblf01/foundry/i18n"
-	"github.com/rroblf01/foundry/templates"
+	"github.com/rroblf01/foundry/v2/i18n"
+	"github.com/rroblf01/foundry/v2/templates"
 )
 
 // TemplatedMessage is a Message whose Subject, Text and HTML fields are

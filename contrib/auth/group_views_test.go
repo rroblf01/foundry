@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/orm"
-	"github.com/rroblf01/foundry/sessions"
-	"github.com/rroblf01/foundry/web"
+	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v2/sessions"
+	"github.com/rroblf01/foundry/v2/web"
 )
 
 func groupTestHandler(t *testing.T) (http.Handler, *http.Cookie, *User) {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/v2/orm"
 )
 
 type tenantKey struct{}

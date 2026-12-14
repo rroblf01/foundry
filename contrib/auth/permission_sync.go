@@ -4,8 +4,8 @@ import (
 	"context"
 	"sync"
 
-	"github.com/rroblf01/foundry/orm"
-	"github.com/rroblf01/foundry/signals"
+	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v2/signals"
 )
 
 var (

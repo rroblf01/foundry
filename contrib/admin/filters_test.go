@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/v2/orm"
 )
 
 type adminFilterItem struct {

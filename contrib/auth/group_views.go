@@ -11,10 +11,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rroblf01/foundry/csrf"
-	"github.com/rroblf01/foundry/errs"
-	"github.com/rroblf01/foundry/orm"
-	"github.com/rroblf01/foundry/web"
+	"github.com/rroblf01/foundry/v2/csrf"
+	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v2/web"
 )
 
 func csrfField(r *web.Request) string {

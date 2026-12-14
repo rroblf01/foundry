@@ -1,9 +1,9 @@
 package main
 
 import (
-	"github.com/rroblf01/foundry"
-	"github.com/rroblf01/foundry/middleware"
-	"github.com/rroblf01/foundry/sessions"
+	"github.com/rroblf01/foundry/v2"
+	"github.com/rroblf01/foundry/v2/middleware"
+	"github.com/rroblf01/foundry/v2/sessions"
 )
 
 var sessionManager = sessions.NewCookieManager("saas-example-secret-key-change-in-production")
@@ -11,7 +11,7 @@ var sessionManager = sessions.NewCookieManager("saas-example-secret-key-change-i
 var Settings = foundry.Settings{
 	SecretKey:     "saas-example-secret-key-change-in-production",
 	Debug:         true,
-	InstalledApps: []string{"github.com/rroblf01/foundry/examples/saas/saas"},
+	InstalledApps: []string{"github.com/rroblf01/foundry/v2/examples/saas/saas"},
 	Databases: map[string]foundry.Database{
 		"default": {Engine: foundry.EngineSQLite, Path: "db.sqlite3"},
 	},

@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rroblf01/foundry/db"
-	"github.com/rroblf01/foundry/db/postgres"
-	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/v2/db"
+	"github.com/rroblf01/foundry/v2/db/postgres"
+	"github.com/rroblf01/foundry/v2/errs"
 )
 
 type itUser struct {

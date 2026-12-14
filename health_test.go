@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry"
+	"github.com/rroblf01/foundry/v2"
 )
 
 func TestHealthHandler(t *testing.T) {

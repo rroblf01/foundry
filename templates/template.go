@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/rroblf01/foundry/apps"
+	"github.com/rroblf01/foundry/v2/apps"
 )
 
 // D is a template context.

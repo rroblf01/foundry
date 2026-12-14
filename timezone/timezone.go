@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/rroblf01/foundry/conf"
+	"github.com/rroblf01/foundry/v2/conf"
 )
 
 type locationKey struct{}

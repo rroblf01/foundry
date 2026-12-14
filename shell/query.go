@@ -5,7 +5,7 @@ package shell
 import (
 	"context"
 
-	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/v2/orm"
 )
 
 // Model is a preloaded model variable.

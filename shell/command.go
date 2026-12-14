@@ -7,9 +7,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/rroblf01/foundry/internal/buildinfo"
-	"github.com/rroblf01/foundry/internal/cli"
-	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/v2/internal/buildinfo"
+	"github.com/rroblf01/foundry/v2/internal/cli"
+	"github.com/rroblf01/foundry/v2/orm"
 )
 
 func init() {

@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rroblf01/foundry/files"
+	"github.com/rroblf01/foundry/v2/files"
 )
 
 // FormSet manages multiple copies of a form, including Django's management

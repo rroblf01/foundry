@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rroblf01/foundry/templates"
+	"github.com/rroblf01/foundry/v2/templates"
 )
 
 var converterPatterns = map[string]string{

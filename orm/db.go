@@ -4,12 +4,12 @@ import (
 	"context"
 	"sync"
 
-	"github.com/rroblf01/foundry/conf"
-	"github.com/rroblf01/foundry/db"
-	"github.com/rroblf01/foundry/db/postgres"
-	"github.com/rroblf01/foundry/db/sqlite"
-	"github.com/rroblf01/foundry/errs"
-	"github.com/rroblf01/foundry/internal/query"
+	"github.com/rroblf01/foundry/v2/conf"
+	"github.com/rroblf01/foundry/v2/db"
+	"github.com/rroblf01/foundry/v2/db/postgres"
+	"github.com/rroblf01/foundry/v2/db/sqlite"
+	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v2/internal/query"
 )
 
 var (

@@ -10,11 +10,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/db/sqlite"
-	"github.com/rroblf01/foundry/internal/cli"
-	"github.com/rroblf01/foundry/orm"
-	"github.com/rroblf01/foundry/sessions"
-	"github.com/rroblf01/foundry/web"
+	"github.com/rroblf01/foundry/v2/db/sqlite"
+	"github.com/rroblf01/foundry/v2/internal/cli"
+	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v2/sessions"
+	"github.com/rroblf01/foundry/v2/web"
 )
 
 func TestHashers(t *testing.T) {

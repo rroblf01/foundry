@@ -4,9 +4,9 @@ import (
 	"bytes"
 	"net/http"
 
-	"github.com/rroblf01/foundry/i18n"
-	"github.com/rroblf01/foundry/templates"
-	"github.com/rroblf01/foundry/web"
+	"github.com/rroblf01/foundry/v2/i18n"
+	"github.com/rroblf01/foundry/v2/templates"
+	"github.com/rroblf01/foundry/v2/web"
 )
 
 // PasswordResetTemplates holds the HTML templates used by the password reset

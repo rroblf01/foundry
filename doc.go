@@ -36,5 +36,5 @@
 // # Status
 //
 // Foundry is under active development. The authoritative API reference lives
-// at https://pkg.go.dev/github.com/rroblf01/foundry.
+// at https://pkg.go.dev/github.com/rroblf01/foundry/v2.
 package foundry

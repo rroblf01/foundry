@@ -14,7 +14,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rroblf01/foundry/internal/cli"
+	"github.com/rroblf01/foundry/v2/internal/cli"
 )
 
 func init() {

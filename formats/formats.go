@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rroblf01/foundry/conf"
-	"github.com/rroblf01/foundry/timezone"
+	"github.com/rroblf01/foundry/v2/conf"
+	"github.com/rroblf01/foundry/v2/timezone"
 )
 
 // Format describes the localized formats of one locale.

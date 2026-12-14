@@ -12,11 +12,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rroblf01/foundry/contrib/auth"
-	"github.com/rroblf01/foundry/errs"
-	"github.com/rroblf01/foundry/forms"
-	"github.com/rroblf01/foundry/orm"
-	"github.com/rroblf01/foundry/web"
+	"github.com/rroblf01/foundry/v2/contrib/auth"
+	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v2/forms"
+	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v2/web"
 )
 
 // Options configures how a model appears in the admin.

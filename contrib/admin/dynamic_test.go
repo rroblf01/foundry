@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/rroblf01/foundry/contrib/auth"
-	"github.com/rroblf01/foundry/forms"
-	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/v2/contrib/auth"
+	"github.com/rroblf01/foundry/v2/forms"
+	"github.com/rroblf01/foundry/v2/orm"
 )
 
 func TestDynamicFieldsAndFieldsets(t *testing.T) {

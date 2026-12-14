@@ -8,8 +8,8 @@ import (
 	"encoding/hex"
 	"fmt"
 
-	"github.com/rroblf01/foundry/conf"
-	"github.com/rroblf01/foundry/sessions"
+	"github.com/rroblf01/foundry/v2/conf"
+	"github.com/rroblf01/foundry/v2/sessions"
 )
 
 var sessionHashSecret = func() []byte {

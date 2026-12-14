@@ -8,11 +8,11 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/rroblf01/foundry/csrf"
-	"github.com/rroblf01/foundry/errs"
-	"github.com/rroblf01/foundry/messages"
-	"github.com/rroblf01/foundry/templates"
-	"github.com/rroblf01/foundry/web"
+	"github.com/rroblf01/foundry/v2/csrf"
+	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v2/messages"
+	"github.com/rroblf01/foundry/v2/templates"
+	"github.com/rroblf01/foundry/v2/web"
 )
 
 // Engine is the template engine used by Render. Set it once during startup.

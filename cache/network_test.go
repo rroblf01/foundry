@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rroblf01/foundry/conf"
+	"github.com/rroblf01/foundry/v2/conf"
 )
 
 type fakeItem struct {

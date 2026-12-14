@@ -1,10 +1,10 @@
-# Foundry 1.0 roadmap
+# Foundry roadmap
 
 This document is the working plan for the next major Foundry releases. It
 covers the administrative interface in depth, the remaining database-engine
 gaps, platform work and the release criteria for `v1.0.0`.
 
-## Status (v1.1.20)
+## Status (v2.0.0)
 
 The documented core scope, the v1.0.0 release checklist and the v1.1.0
 closure criteria below are complete.
@@ -51,6 +51,9 @@ closure criteria below are complete.
   guides are published, with multi-tenant and custom-admin examples. The 2.0
   preparation deprecates the legacy `InBulk` helpers and the obsolete
   `ErrWithoutRowID` sentinel, with compatibility tests and migration notes.
+- The 2.0.0 release publishes the module as
+  `github.com/rroblf01/foundry/v2` and freezes the exported API; 1.1.x stays
+  available on the unsuffixed path for existing projects.
 - Post-1.0.0 hardening includes global request rate limiting, per-request CSP
   nonces, direct-to-storage streaming uploads and streaming multipart binding
   in forms and the admin.

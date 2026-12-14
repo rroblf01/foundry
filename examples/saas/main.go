@@ -1,9 +1,9 @@
 package main
 
 import (
-	"github.com/rroblf01/foundry"
+	"github.com/rroblf01/foundry/v2"
 
-	_ "github.com/rroblf01/foundry/examples/saas/saas"
+	_ "github.com/rroblf01/foundry/v2/examples/saas/saas"
 )
 
 func main() {

@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rroblf01/foundry/conf"
+	"github.com/rroblf01/foundry/v2/conf"
 )
 
 // Backend delivers an encoded message. Implementations may decrypt TLS, write

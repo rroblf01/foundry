@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/v2/orm"
 )
 
 // Options configures a Shell.

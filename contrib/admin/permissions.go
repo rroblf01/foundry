@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/rroblf01/foundry/contrib/auth"
+	"github.com/rroblf01/foundry/v2/contrib/auth"
 )
 
 func (admin *ModelAdmin) permissionHook(action string) func(context.Context, *auth.User, any) bool {

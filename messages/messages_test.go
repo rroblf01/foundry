@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/rroblf01/foundry/db/sqlite"
-	"github.com/rroblf01/foundry/sessions"
+	"github.com/rroblf01/foundry/v2/db/sqlite"
+	"github.com/rroblf01/foundry/v2/sessions"
 )
 
 func TestMessagesFlow(t *testing.T) {

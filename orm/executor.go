@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"github.com/rroblf01/foundry/db"
-	"github.com/rroblf01/foundry/errs"
-	"github.com/rroblf01/foundry/internal/query"
+	"github.com/rroblf01/foundry/v2/db"
+	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v2/internal/query"
 )
 
 // runSelect executes a SELECT through the backend's IR executor when it has

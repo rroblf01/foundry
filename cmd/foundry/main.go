@@ -7,8 +7,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/rroblf01/foundry/internal/buildinfo"
-	"github.com/rroblf01/foundry/internal/scaffold"
+	"github.com/rroblf01/foundry/v2/internal/buildinfo"
+	"github.com/rroblf01/foundry/v2/internal/scaffold"
 )
 
 func main() {
@@ -55,7 +55,7 @@ func startProject(args []string) error {
 	dir := flags.String("dir", "", "destination directory (defaults to the project name)")
 	module := flags.String("module", "", "Go module path (defaults to the project name)")
 	replace := flags.String("replace", "", "local path to the Foundry module (development)")
-	version := flags.String("version", "v0.1.0", "Foundry module version")
+	version := flags.String("version", "v2.0.0", "Foundry module version")
 	name := ""
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		name = args[0]
@@ -85,7 +85,7 @@ func startProject(args []string) error {
 	}
 	fmt.Printf("Project %s created in %s\n\nNext steps:\n  cd %s\n  go run . check\n  go run . migrate\n  go run . runserver\n", name, target, target)
 	if *replace == "" {
-		fmt.Printf("\nNote: the project requires github.com/rroblf01/foundry %s. Use --replace for a local checkout.\n", *version)
+		fmt.Printf("\nNote: the project requires github.com/rroblf01/foundry/v2 %s. Use --replace for a local checkout.\n", *version)
 	}
 	return nil
 }

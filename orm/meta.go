@@ -6,9 +6,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/rroblf01/foundry/apps"
-	"github.com/rroblf01/foundry/errs"
-	"github.com/rroblf01/foundry/internal/query"
+	"github.com/rroblf01/foundry/v2/apps"
+	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v2/internal/query"
 )
 
 // Meta customises a model's database mapping. A model may declare it with a

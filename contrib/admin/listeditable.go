@@ -11,10 +11,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rroblf01/foundry/contrib/auth"
-	"github.com/rroblf01/foundry/errs"
-	"github.com/rroblf01/foundry/orm"
-	"github.com/rroblf01/foundry/web"
+	"github.com/rroblf01/foundry/v2/contrib/auth"
+	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v2/web"
 )
 
 const listEditablePrefix = "list_editable_"

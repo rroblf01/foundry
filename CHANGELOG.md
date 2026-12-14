@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.0 - 2026-12-14
+
+- **Module path:** published as `github.com/rroblf01/foundry/v2`; all imports,
+  examples and scaffolding use the `/v2` suffix required by Go modules. This
+  is the only breaking change in the release.
+- **API freeze:** the 2.x line follows semantic versioning. Deprecated
+  `InBulk`/`QuerySet.InBulk`/`foundry.InBulk` and `sqlite.ErrWithoutRowID`
+  remain available through 2.x and are scheduled for removal in 3.0.
+- Includes everything through 1.1.20: guides and runnable examples,
+  deprecation policy, recursive SQLite CTEs (`WITH RECURSIVE`,
+  `UNION`/`UNION ALL`), and MultiPolygon/GeometryCollection union in PostGIS.
+- `foundry.Version` and the scaffolder default to 2.0.0.
+
 ## 1.1.20 - 2026-12-14
 
 - SQLite raw `SELECT`: `WITH RECURSIVE` CTEs, `UNION`/`UNION ALL` between

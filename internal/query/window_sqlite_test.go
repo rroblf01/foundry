@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/db/sqlite"
-	"github.com/rroblf01/foundry/internal/query"
+	"github.com/rroblf01/foundry/v2/db/sqlite"
+	"github.com/rroblf01/foundry/v2/internal/query"
 )
 
 func TestSQLiteWindowSQLOracle(t *testing.T) {

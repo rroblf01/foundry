@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rroblf01/foundry/forms"
-	"github.com/rroblf01/foundry/orm"
-	"github.com/rroblf01/foundry/web"
+	"github.com/rroblf01/foundry/v2/forms"
+	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v2/web"
 )
 
 func radioWidget(field orm.SchemaField, values []string, name, id string) string {

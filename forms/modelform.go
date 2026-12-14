@@ -6,10 +6,10 @@ import (
 	"path"
 	"reflect"
 
-	"github.com/rroblf01/foundry/db"
-	"github.com/rroblf01/foundry/errs"
-	"github.com/rroblf01/foundry/files"
-	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/v2/db"
+	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v2/files"
+	"github.com/rroblf01/foundry/v2/orm"
 )
 
 // ModelForm is a form generated from a Foundry model.

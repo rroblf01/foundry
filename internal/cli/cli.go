@@ -20,8 +20,8 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/rroblf01/foundry/conf"
-	"github.com/rroblf01/foundry/internal/buildinfo"
+	"github.com/rroblf01/foundry/v2/conf"
+	"github.com/rroblf01/foundry/v2/internal/buildinfo"
 )
 
 // Env is the execution environment handed to every management command.

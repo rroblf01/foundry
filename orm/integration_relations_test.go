@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rroblf01/foundry/db/postgres"
-	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/v2/db/postgres"
+	"github.com/rroblf01/foundry/v2/errs"
 )
 
 type itRelAuthor struct {

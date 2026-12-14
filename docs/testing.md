@@ -13,7 +13,7 @@ go test -race ./...
 
 `go test ./...` also enforces the zero-dependency rule in `deps_test.go`:
 `go.mod` must not contain `require` or `replace` directives and every import
-must be standard library or `github.com/rroblf01/foundry/...`.
+must be standard library or `github.com/rroblf01/foundry/v2/...`.
 
 ## PostgreSQL integration tests
 

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/apps"
-	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/v2/apps"
+	"github.com/rroblf01/foundry/v2/errs"
 )
 
 const testApp = "example.com/blog"

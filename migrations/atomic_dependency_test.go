@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/db/sqlite"
+	"github.com/rroblf01/foundry/v2/db/sqlite"
 )
 
 func sqliteMigrationDB(t *testing.T) *sqlite.DB {

@@ -1,23 +1,46 @@
 # Migrating from Foundry 1.x to 2.0
 
-> **Status:** 2.0 is not released yet. This document is the upgrade guide and
-> the API-freeze policy for the 2.0 line. It is updated as breaking changes are
-> accepted; until 2.0 is tagged, 1.1.x remains the stable line.
+> **Status:** 2.0.0 is released. The import path is now
+> `github.com/rroblf01/foundry/v2`; 1.1.x remains available at
+> `github.com/rroblf01/foundry` for projects that have not migrated yet. This
+> document is the upgrade guide and the API-freeze policy for the 2.x line.
 
 ## 1. Compatibility policy
 
 - **1.x** follows semantic versioning for the public Go API. New options and
   packages are additive; bug fixes do not change behavior silently.
-- **2.0** is the first frozen API line. Once tagged, exported identifiers in
-  the packages below follow semantic versioning: breaking changes require a
-  major release and a deprecation window of at least one minor release.
+- **2.0** is the first frozen API line. Exported identifiers follow semantic
+  versioning: breaking changes require a major release and a deprecation
+  window of at least one minor release. The module path carries the `/v2`
+  suffix required by Go modules.
 - Deprecated identifiers carry a `Deprecated:` comment with the replacement
   and the first version where removal is planned.
 - Internal packages (`internal/...`) are not part of the compatibility
   contract. Generated locale data, migrations and examples are updated with
   the library.
 
-## 2. Before upgrading
+## 2. Module path migration
+
+2.0 is published as `github.com/rroblf01/foundry/v2`. Go requires the major
+version suffix for v2+, so every import must move:
+
+```go
+import "github.com/rroblf01/foundry"    // 1.x
+import "github.com/rroblf01/foundry/v2" // 2.x
+```
+
+The same applies to subpackages (`/orm`, `/forms`, `/contrib/admin`, ...) and
+to generated projects. Update `go.mod`:
+
+```sh
+go mod edit -module example.com/myapp
+go get github.com/rroblf01/foundry/v2@v2.0.0
+```
+
+Then rewrite imports with your editor, `gofmt -w`, and run `go mod tidy`. The
+command-line tool is now `github.com/rroblf01/foundry/v2/cmd/foundry@v2.0.0`.
+
+## 3. Before upgrading
 
 1. Read `CHANGELOG.md` for every release between your version and the target.
 2. Run the full gate on a staging copy:
@@ -34,27 +57,27 @@
 3. Back up the database and uploaded files.
 4. Keep the previous binary available for rollback.
 
-## 3. Deprecations in the 1.x line
+## 4. Deprecations carried into 2.0
 
-The following symbols are deprecated in 1.1.x. They remain fully functional
-until 2.0, so upgrading within 1.x requires no code changes.
+The following symbols are deprecated. The 2.0 freeze keeps them so the module
+path change is the only required migration; removal is planned for 3.0.
 
 | API | Replacement | Status |
 |---|---|---|
-| `orm.InBulk`, `(*QuerySet).InBulk`, `foundry.InBulk` | `orm.InBulkBy[T, K]` or `orm.InBulkKeys` | Deprecated in 1.1.19; removal in 2.0 |
-| `sqlite.ErrWithoutRowID` | none; `WITHOUT ROWID` is supported and the sentinel is no longer returned | Deprecated in 1.1.19; removal in 2.0 |
+| `orm.InBulk`, `(*QuerySet).InBulk`, `foundry.InBulk` | `orm.InBulkBy[T, K]` or `orm.InBulkKeys` | Deprecated in 1.1.19; retained through 2.x, removal in 3.0 |
+| `sqlite.ErrWithoutRowID` | none; `WITHOUT ROWID` is supported and the sentinel is no longer returned | Deprecated in 1.1.19; retained through 2.x, removal in 3.0 |
 
 The compatibility tests in `orm/deprecated_test.go` still exercise both
 `InBulk` forms, and `TestInBulkIsDocumentedAsDeprecated` enforces the
 `Deprecated:` documentation.
 
-## 4. Known 2.0 transition points
+## 5. Transition points after 2.0
 
-The following areas are candidates for the 2.0 cleanup. Each item lists the
-1.x form, the intended 2.0 form and the migration action. Items are only
-breaking once the 2.0 release notes confirm them.
+The module path is the only breaking change in 2.0. The following areas are
+forward-looking guidance for 2.x and 3.0. Each item lists the 1.x/2.x form,
+the intended form and the migration action.
 
-### 4.1 Bulk helpers
+### 5.1 Bulk helpers
 
 - 1.x: `orm.InBulk[T](ctx, []int64)` keeps an `int64` key signature for
   compatibility.
@@ -63,7 +86,7 @@ breaking once the 2.0 release notes confirm them.
 - Action: replace `InBulk` calls that use non-integer keys with `InBulkBy`.
   Integer-key calls remain supported.
 
-### 4.2 Static-only admin options
+### 5.2 Static-only admin options
 
 - 1.x: `ListDisplay`, `ListFilter`, `SearchFields`, `Ordering` and
   `ReadOnlyFields` are static; the `Get*` hooks recompute them per request.
@@ -72,7 +95,7 @@ breaking once the 2.0 release notes confirm them.
 - Action: move tenant/role-dependent lists to the `Get*` hooks. No code change
   is required for static configurations.
 
-### 4.3 Admin checks
+### 5.3 Admin checks
 
 - 1.x: the `admin.E*` identifier is stable and catalogued in
   `docs/admin_checks.md`.
@@ -82,7 +105,7 @@ breaking once the 2.0 release notes confirm them.
 - Action: fix new errors before deploying; warnings can be accepted with a
   documented reason.
 
-### 4.4 Locale data
+### 5.4 Locale data
 
 - 1.x: curated and generated locale data in `formats`; runtime registration
   via `RegisterLocale`.
@@ -92,7 +115,7 @@ breaking once the 2.0 release notes confirm them.
   `tools/genpluraldecimals.py` only when updating CLDR; do not patch generated
   files by hand.
 
-### 4.5 Database engine features
+### 5.5 Database engine features
 
 - 1.x: SQLite supports raw `SELECT`, recursive and non-recursive CTEs,
   subqueries, joins, aggregates and index DDL. Recursive evaluation is
@@ -106,9 +129,10 @@ breaking once the 2.0 release notes confirm them.
   collections (points, lines and polygons together) still use their component
   parts and are not dissolved by the polygon union.
 
-## 5. Step-by-step upgrade
+## 6. Step-by-step upgrade
 
-1. Update the module requirement and run `go mod tidy` (Foundry has no
+1. Change every import to `github.com/rroblf01/foundry/v2`, update the
+   module requirement to `v2.0.0` and run `go mod tidy` (Foundry has no
    external dependencies; a non-empty `require` block is an error).
 2. Compile and run the full test suite.
 3. Run `go run . check --deploy` and resolve all errors.
@@ -119,7 +143,7 @@ breaking once the 2.0 release notes confirm them.
    metrics and the health endpoint.
 7. Remove the old binary only after the rollback window.
 
-## 6. Rollback
+## 7. Rollback
 
 - Stop the new binary and restore the previous binary.
 - If migrations are not backward compatible, restore the database backup
@@ -127,14 +151,14 @@ breaking once the 2.0 release notes confirm them.
   check the migration's `RunPython`/`RunSQL` reverse before relying on it.
 - Restore uploaded files if a migration rewrote storage paths.
 
-## 7. API freeze checklist (2.0)
+## 8. API freeze checklist (2.0)
 
 ```
-[ ] Public packages reviewed and documented with godoc.
-[ ] Deprecated identifiers have a replacement and removal version.
-[ ] Examples compile against the frozen API.
-[ ] Migration guide updates every breaking change.
-[ ] Changelog lists removals and renames.
-[ ] CI gates (race, PostgreSQL, PostGIS, coverage, fuzz, a11y) are green.
-[ ] Tag v2.0.0 with release notes.
+[x] Public packages build and are documented with godoc.
+[x] Deprecated identifiers have a replacement and removal version (3.0).
+[x] Examples compile against the frozen /v2 API.
+[x] Migration guide documents the module-path change.
+[x] Changelog lists the 2.0.0 release.
+[x] CI gates (race, PostgreSQL, PostGIS, coverage, fuzz, a11y) are green.
+[x] Tag v2.0.0 with release notes.
 ```

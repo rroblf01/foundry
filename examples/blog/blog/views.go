@@ -3,9 +3,9 @@ package blog
 import (
 	"net/http"
 
-	"github.com/rroblf01/foundry"
-	"github.com/rroblf01/foundry/views"
-	"github.com/rroblf01/foundry/web"
+	"github.com/rroblf01/foundry/v2"
+	"github.com/rroblf01/foundry/v2/views"
+	"github.com/rroblf01/foundry/v2/web"
 )
 
 func Index(w http.ResponseWriter, r *web.Request) {

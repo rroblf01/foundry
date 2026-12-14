@@ -3,7 +3,7 @@ package admin
 import (
 	"context"
 
-	"github.com/rroblf01/foundry/contrib/auth"
+	"github.com/rroblf01/foundry/v2/contrib/auth"
 )
 
 func (admin *ModelAdmin) logAddition(ctx context.Context, user *auth.User, objectID int64, objectRepr string, snapshots ...map[string]any) error {

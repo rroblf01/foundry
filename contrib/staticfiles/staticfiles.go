@@ -13,8 +13,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/rroblf01/foundry/apps"
-	"github.com/rroblf01/foundry/conf"
+	"github.com/rroblf01/foundry/v2/apps"
+	"github.com/rroblf01/foundry/v2/conf"
 )
 
 // Finder locates static files by relative path.

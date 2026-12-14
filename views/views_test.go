@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/errs"
-	"github.com/rroblf01/foundry/templates"
-	"github.com/rroblf01/foundry/web"
+	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v2/templates"
+	"github.com/rroblf01/foundry/v2/web"
 )
 
 func testEngine(t *testing.T) *templates.Engine {

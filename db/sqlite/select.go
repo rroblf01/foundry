@@ -13,8 +13,8 @@ import (
 	"time"
 	"unicode"
 
-	foundrydb "github.com/rroblf01/foundry/db"
-	"github.com/rroblf01/foundry/internal/query"
+	foundrydb "github.com/rroblf01/foundry/v2/db"
+	"github.com/rroblf01/foundry/v2/internal/query"
 )
 
 // irRows is a buffered result set produced by the IR executor.

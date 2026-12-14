@@ -7,8 +7,8 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/rroblf01/foundry/csrf"
-	"github.com/rroblf01/foundry/web"
+	"github.com/rroblf01/foundry/v2/csrf"
+	"github.com/rroblf01/foundry/v2/web"
 )
 
 // LoginView authenticates a username and password. On success it redirects to

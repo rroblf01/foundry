@@ -14,9 +14,9 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/rroblf01/foundry/contrib/auth"
-	"github.com/rroblf01/foundry/csrf"
-	"github.com/rroblf01/foundry/sessions"
+	"github.com/rroblf01/foundry/v2/contrib/auth"
+	"github.com/rroblf01/foundry/v2/csrf"
+	"github.com/rroblf01/foundry/v2/sessions"
 )
 
 // ErrInvalidCredentials is returned by Login when authentication fails.

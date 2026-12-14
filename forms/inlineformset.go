@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"strconv"
 
-	"github.com/rroblf01/foundry/errs"
-	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v2/orm"
 )
 
 // NestedFormSet is a formset that can be attached to an inline form. It is

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	foundrydb "github.com/rroblf01/foundry/db"
+	foundrydb "github.com/rroblf01/foundry/v2/db"
 )
 
 // Exec implements db.DB. DDL and DML statements run inside an implicit

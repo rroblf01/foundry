@@ -14,7 +14,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/rroblf01/foundry/db"
+	"github.com/rroblf01/foundry/v2/db"
 )
 
 // Backend message types.

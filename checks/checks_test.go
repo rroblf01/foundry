@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/conf"
-	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/v2/conf"
+	"github.com/rroblf01/foundry/v2/orm"
 )
 
 func TestCheckSettings(t *testing.T) {

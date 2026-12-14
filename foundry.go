@@ -6,17 +6,17 @@ import (
 	"io"
 	"os"
 
-	"github.com/rroblf01/foundry/apps"
-	"github.com/rroblf01/foundry/conf"
-	"github.com/rroblf01/foundry/db"
-	"github.com/rroblf01/foundry/errs"
-	"github.com/rroblf01/foundry/i18n"
-	"github.com/rroblf01/foundry/internal/cli"
-	"github.com/rroblf01/foundry/orm"
-	"github.com/rroblf01/foundry/templates"
-	"github.com/rroblf01/foundry/web"
+	"github.com/rroblf01/foundry/v2/apps"
+	"github.com/rroblf01/foundry/v2/conf"
+	"github.com/rroblf01/foundry/v2/db"
+	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v2/i18n"
+	"github.com/rroblf01/foundry/v2/internal/cli"
+	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v2/templates"
+	"github.com/rroblf01/foundry/v2/web"
 
-	_ "github.com/rroblf01/foundry/shell"
+	_ "github.com/rroblf01/foundry/v2/shell"
 )
 
 // Public aliases. They let application code use a single import path while the

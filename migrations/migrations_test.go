@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/v2/orm"
 )
 
 func sampleModels() []orm.SchemaModel {

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/v2/errs"
 )
 
 // FK is a foreign key to another model. Declare it with the ForeignKey or

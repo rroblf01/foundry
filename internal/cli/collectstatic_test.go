@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/conf"
+	"github.com/rroblf01/foundry/v2/conf"
 )
 
 func TestCollectStaticCommand(t *testing.T) {

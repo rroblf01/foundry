@@ -1,9 +1,9 @@
 package main
 
 import (
-	"github.com/rroblf01/foundry"
-	"github.com/rroblf01/foundry/contrib/admin"
-	"github.com/rroblf01/foundry/contrib/auth"
+	"github.com/rroblf01/foundry/v2"
+	"github.com/rroblf01/foundry/v2/contrib/admin"
+	"github.com/rroblf01/foundry/v2/contrib/auth"
 )
 
 var URLs = foundry.Patterns(

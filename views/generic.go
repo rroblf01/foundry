@@ -4,9 +4,9 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/rroblf01/foundry/orm"
-	"github.com/rroblf01/foundry/templates"
-	"github.com/rroblf01/foundry/web"
+	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v2/templates"
+	"github.com/rroblf01/foundry/v2/web"
 )
 
 // ListView renders a queryset as object_list.

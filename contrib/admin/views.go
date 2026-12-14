@@ -12,12 +12,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rroblf01/foundry/contrib/auth"
-	"github.com/rroblf01/foundry/csrf"
-	"github.com/rroblf01/foundry/errs"
-	"github.com/rroblf01/foundry/messages"
-	"github.com/rroblf01/foundry/orm"
-	"github.com/rroblf01/foundry/web"
+	"github.com/rroblf01/foundry/v2/contrib/auth"
+	"github.com/rroblf01/foundry/v2/csrf"
+	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v2/messages"
+	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v2/web"
 )
 
 // URLs returns the default site's admin URL configuration. Mount it under

@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rroblf01/foundry/internal/crypto"
+	"github.com/rroblf01/foundry/v2/internal/crypto"
 )
 
 // scramClient implements the client side of SCRAM-SHA-256 as defined by

@@ -1,6 +1,6 @@
 package migrations
 
-import "github.com/rroblf01/foundry/migrations"
+import "github.com/rroblf01/foundry/v2/migrations"
 
 func init() {
 	migrations.Register("blog", "0001_initial", []migrations.Operation{

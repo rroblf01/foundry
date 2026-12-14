@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/v2/errs"
 )
 
 func rowDescription(fields ...field) []byte {

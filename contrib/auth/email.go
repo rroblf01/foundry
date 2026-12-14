@@ -3,9 +3,9 @@ package auth
 import (
 	"context"
 
-	"github.com/rroblf01/foundry/email"
-	"github.com/rroblf01/foundry/i18n"
-	"github.com/rroblf01/foundry/templates"
+	"github.com/rroblf01/foundry/v2/email"
+	"github.com/rroblf01/foundry/v2/i18n"
+	"github.com/rroblf01/foundry/v2/templates"
 )
 
 // PasswordResetEmailSubject and PasswordResetEmailText are the default reset

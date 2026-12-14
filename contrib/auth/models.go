@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/v2/orm"
 )
 
 // User is Foundry's authentication user model (table auth_user).

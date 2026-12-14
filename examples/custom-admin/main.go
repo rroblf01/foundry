@@ -1,9 +1,9 @@
 package main
 
 import (
-	"github.com/rroblf01/foundry"
+	"github.com/rroblf01/foundry/v2"
 
-	_ "github.com/rroblf01/foundry/examples/custom-admin/ops"
+	_ "github.com/rroblf01/foundry/v2/examples/custom-admin/ops"
 )
 
 func main() {

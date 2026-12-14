@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/db/sqlite"
-	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/v2/db/sqlite"
+	"github.com/rroblf01/foundry/v2/orm"
 )
 
 type disabledItem struct {

@@ -18,9 +18,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/rroblf01/foundry/files"
-	"github.com/rroblf01/foundry/i18n"
-	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/v2/files"
+	"github.com/rroblf01/foundry/v2/i18n"
+	"github.com/rroblf01/foundry/v2/orm"
 )
 
 // Translate localizes validation messages. It defaults to i18n.Gettext and

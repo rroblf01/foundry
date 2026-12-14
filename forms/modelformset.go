@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/rroblf01/foundry/errs"
-	"github.com/rroblf01/foundry/files"
+	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v2/files"
 )
 
 // ModelFormSet is a formset of ModelForms. It is the basic building block for

@@ -1,6 +1,6 @@
 package ops
 
-import "github.com/rroblf01/foundry"
+import "github.com/rroblf01/foundry/v2"
 
 // Article demonstrates a themed admin with masked fields and a dry-run action.
 type Article struct {

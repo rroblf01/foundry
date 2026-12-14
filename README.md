@@ -2,7 +2,7 @@
 
 > Django for Go — the same ideas, Go speed.
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/rroblf01/foundry.svg)](https://pkg.go.dev/github.com/rroblf01/foundry)
+[![Go Reference](https://pkg.go.dev/badge/github.com/rroblf01/foundry/v2.svg)](https://pkg.go.dev/github.com/rroblf01/foundry/v2)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Foundry is a Django-inspired web framework for Go. It aims to be a faithful
@@ -69,6 +69,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Interactive shell: go/parser evaluator, multi-value assignments, preloaded models, persistent history, TTY line editing/autocompletion, evaluation limits and --command
 - [x] `startproject` / `startapp`, generated blog project, tutorial and benchmarks
 - [x] Release `v0.1.0`
+- [x] Release `v2.0.0` with the `/v2` module path and frozen API
 - [x] Data integrity: ORM-enforced unique fields and `UniqueTogether`
 - [x] Native SQLite indexes and foreign key actions (`CASCADE`, `SET NULL`, `SET DEFAULT`, `RESTRICT`, `ON UPDATE`)
 - [x] Schema evolution: `AlterUniqueTogether` and foreign key/unique changes in `AlterField`
@@ -88,7 +89,7 @@ Foundry is under active development. The public API is not frozen yet.
 ## Quick start
 
 ```sh
-go run github.com/rroblf01/foundry/cmd/foundry@v0.1.0 startproject mysite
+go run github.com/rroblf01/foundry/v2/cmd/foundry@v2.0.0 startproject mysite
 cd mysite
 go run . migrate
 go run . installadmin
@@ -157,7 +158,7 @@ func init() {
 ## Documentation
 
 The API reference is published on
-[pkg.go.dev](https://pkg.go.dev/github.com/rroblf01/foundry).
+[pkg.go.dev](https://pkg.go.dev/github.com/rroblf01/foundry/v2).
 
 - [Tutorial](docs/tutorial.md)
 - [Admin guide](docs/admin_guide.md)

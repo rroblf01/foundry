@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/conf"
-	"github.com/rroblf01/foundry/templates"
+	"github.com/rroblf01/foundry/v2/conf"
+	"github.com/rroblf01/foundry/v2/templates"
 )
 
 func TestMessageEncoding(t *testing.T) {

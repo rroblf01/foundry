@@ -11,12 +11,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/contrib/auth"
-	"github.com/rroblf01/foundry/csrf"
-	"github.com/rroblf01/foundry/db/sqlite"
-	"github.com/rroblf01/foundry/orm"
-	"github.com/rroblf01/foundry/sessions"
-	"github.com/rroblf01/foundry/web"
+	"github.com/rroblf01/foundry/v2/contrib/auth"
+	"github.com/rroblf01/foundry/v2/csrf"
+	"github.com/rroblf01/foundry/v2/db/sqlite"
+	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v2/sessions"
+	"github.com/rroblf01/foundry/v2/web"
 )
 
 func setupClient(t *testing.T) (*Client, context.Context, sessions.Store, http.Handler) {

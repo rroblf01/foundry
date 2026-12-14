@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rroblf01/foundry/formats"
-	"github.com/rroblf01/foundry/web"
+	"github.com/rroblf01/foundry/v2/formats"
+	"github.com/rroblf01/foundry/v2/web"
 )
 
 // DateHierarchy is the year/month/day navigation state of a changelist.

@@ -5,7 +5,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/rroblf01/foundry/db"
+	"github.com/rroblf01/foundry/v2/db"
 )
 
 // CopyFrom executes a COPY ... FROM STDIN statement and sends data in COPY

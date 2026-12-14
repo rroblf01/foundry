@@ -57,7 +57,7 @@ func TestProjectEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"module example.com/mysite", "replace github.com/rroblf01/foundry"} {
+	for _, want := range []string{"module example.com/mysite", "replace github.com/rroblf01/foundry/v2"} {
 		if !strings.Contains(string(goMod), want) {
 			t.Errorf("go.mod missing %q:\n%s", want, goMod)
 		}

@@ -3,8 +3,8 @@ package orm
 import (
 	"context"
 
-	"github.com/rroblf01/foundry/errs"
-	"github.com/rroblf01/foundry/internal/query"
+	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v2/internal/query"
 )
 
 // GroupBy groups the rows by the given fields for Annotate.

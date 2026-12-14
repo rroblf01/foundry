@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rroblf01/foundry/cache"
+	"github.com/rroblf01/foundry/v2/cache"
 )
 
 func TestCacheStoreRoundTrip(t *testing.T) {

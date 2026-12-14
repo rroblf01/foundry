@@ -1,6 +1,6 @@
 package orm
 
-import "github.com/rroblf01/foundry/internal/query"
+import "github.com/rroblf01/foundry/v2/internal/query"
 
 // qualify prefixes every column of an expression with a table name. It is used
 // as soon as a query can contain a join, where unqualified columns such as "id"

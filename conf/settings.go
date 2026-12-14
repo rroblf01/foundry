@@ -30,8 +30,8 @@ import (
 	"time"
 	_ "time/tzdata" // embed the IANA database so time zones work everywhere
 
-	"github.com/rroblf01/foundry/apps"
-	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/v2/apps"
+	"github.com/rroblf01/foundry/v2/errs"
 )
 
 // Database engines supported by Foundry.

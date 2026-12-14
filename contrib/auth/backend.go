@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rroblf01/foundry/sessions"
-	"github.com/rroblf01/foundry/web"
+	"github.com/rroblf01/foundry/v2/sessions"
+	"github.com/rroblf01/foundry/v2/web"
 )
 
 // SessionKey is the session entry holding the authenticated user id.

@@ -5,9 +5,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/rroblf01/foundry/orm"
-	"github.com/rroblf01/foundry/sessions"
-	"github.com/rroblf01/foundry/web"
+	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v2/sessions"
+	"github.com/rroblf01/foundry/v2/web"
 )
 
 func loginAs(t *testing.T, handler http.Handler, path string) *http.Cookie {

@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/rroblf01/foundry/db"
-	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/v2/db"
+	"github.com/rroblf01/foundry/v2/errs"
 )
 
 // GetOrCreate returns the object matching the lookup pairs, creating it from

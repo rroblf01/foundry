@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rroblf01/foundry/web"
+	"github.com/rroblf01/foundry/v2/web"
 )
 
 // autocompleteWidget renders a searchable relationship widget. The hidden

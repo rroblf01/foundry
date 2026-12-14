@@ -7,8 +7,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/rroblf01/foundry/db/postgres"
-	"github.com/rroblf01/foundry/orm"
+	"github.com/rroblf01/foundry/v2/db/postgres"
+	"github.com/rroblf01/foundry/v2/orm"
 )
 
 func TestAllowAllUsersModelBackend(t *testing.T) {

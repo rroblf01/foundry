@@ -126,6 +126,18 @@ repository root on the release commit.
       GeometryCollection values and is checked against `ST_Union`.
 - Tag `v1.1.20` only after the full gate passes on CI.
 
+## v2.0.0 API freeze
+
+- [x] Module path is `github.com/rroblf01/foundry/v2`; every Go file, example
+      module, generated project and documentation link uses the `/v2` path.
+- [x] `foundry.Version` and the `startproject --version` default are `2.0.0`.
+- [x] Deprecated APIs are retained through 2.x with a documented 3.0 removal.
+- [x] `docs/migration_1.x_to_2.0.md` documents the import migration and the
+      freeze policy.
+- [x] `go build ./...`, `go vet ./...`, `go test -race ./...`, the coverage
+      floor, PostgreSQL 16, PostGIS, fuzz and the example projects pass.
+- [x] Tag `v2.0.0` with release notes and verify CI.
+
 ## Explicit exclusions
 
 - ASGI is not implemented: Go's goroutines and `net/http` replace it.

@@ -1,11 +1,11 @@
 package main
 
 import (
-	"github.com/rroblf01/foundry"
-	"github.com/rroblf01/foundry/templates"
-	"github.com/rroblf01/foundry/views"
+	"github.com/rroblf01/foundry/v2"
+	"github.com/rroblf01/foundry/v2/templates"
+	"github.com/rroblf01/foundry/v2/views"
 
-	_ "github.com/rroblf01/foundry/examples/blog/blog"
+	_ "github.com/rroblf01/foundry/v2/examples/blog/blog"
 )
 
 func main() {

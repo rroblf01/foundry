@@ -50,7 +50,7 @@ func StartProject(options ProjectOptions) error {
 	}
 	version := options.FoundryVersion
 	if version == "" {
-		version = "v0.1.0"
+		version = "v2.0.0"
 	}
 	secret, err := randomSecret()
 	if err != nil {
@@ -63,13 +63,13 @@ func StartProject(options ProjectOptions) error {
 		"version": version,
 	}
 
-	goMod := fmt.Sprintf("module %s\n\ngo 1.27\n\nrequire github.com/rroblf01/foundry %s\n", module, version)
+	goMod := fmt.Sprintf("module %s\n\ngo 1.27\n\nrequire github.com/rroblf01/foundry/v2 %s\n", module, version)
 	if options.ReplaceFoundry != "" {
 		absolute, err := filepath.Abs(options.ReplaceFoundry)
 		if err != nil {
 			return err
 		}
-		goMod += "\nreplace github.com/rroblf01/foundry => " + filepath.ToSlash(absolute) + "\n"
+		goMod += "\nreplace github.com/rroblf01/foundry/v2 => " + filepath.ToSlash(absolute) + "\n"
 	}
 	files := map[string]string{
 		"go.mod":                          goMod,
@@ -187,9 +187,9 @@ staticfiles/
 const projectMain = `package main
 
 import (
-	"github.com/rroblf01/foundry"
-	"github.com/rroblf01/foundry/templates"
-	"github.com/rroblf01/foundry/views"
+	"github.com/rroblf01/foundry/v2"
+	"github.com/rroblf01/foundry/v2/templates"
+	"github.com/rroblf01/foundry/v2/views"
 
 	_ "{{module}}/blog"
 )
@@ -207,9 +207,9 @@ func main() {
 const projectSettings = `package main
 
 import (
-	"github.com/rroblf01/foundry"
-	"github.com/rroblf01/foundry/middleware"
-	"github.com/rroblf01/foundry/sessions"
+	"github.com/rroblf01/foundry/v2"
+	"github.com/rroblf01/foundry/v2/middleware"
+	"github.com/rroblf01/foundry/v2/sessions"
 )
 
 var sessionManager = sessions.NewCookieManager("{{secret}}")
@@ -253,10 +253,10 @@ var Settings = foundry.Settings{
 const projectURLs = `package main
 
 import (
-	"github.com/rroblf01/foundry"
+	"github.com/rroblf01/foundry/v2"
 
-	"github.com/rroblf01/foundry/contrib/admin"
-	"github.com/rroblf01/foundry/contrib/auth"
+	"github.com/rroblf01/foundry/v2/contrib/admin"
+	"github.com/rroblf01/foundry/v2/contrib/auth"
 
 	"{{module}}/blog"
 )
@@ -311,7 +311,7 @@ const projectREADME = "# {{project}}\n\nA Foundry project generated with `foundr
 const blogApps = `package blog
 
 import (
-	"github.com/rroblf01/foundry"
+	"github.com/rroblf01/foundry/v2"
 
 	_ "{{module}}/blog/migrations"
 )
@@ -331,7 +331,7 @@ const blogModels = `package blog
 import (
 	"time"
 
-	"github.com/rroblf01/foundry"
+	"github.com/rroblf01/foundry/v2"
 )
 
 // Post is the sample blog entry.
@@ -358,9 +358,9 @@ const blogViews = `package blog
 import (
 	"net/http"
 
-	"github.com/rroblf01/foundry"
-	"github.com/rroblf01/foundry/views"
-	"github.com/rroblf01/foundry/web"
+	"github.com/rroblf01/foundry/v2"
+	"github.com/rroblf01/foundry/v2/views"
+	"github.com/rroblf01/foundry/v2/web"
 )
 
 func Index(w http.ResponseWriter, r *web.Request) {
@@ -392,7 +392,7 @@ func Detail(w http.ResponseWriter, r *web.Request) {
 
 const blogURLs = `package blog
 
-import "github.com/rroblf01/foundry"
+import "github.com/rroblf01/foundry/v2"
 
 var URLs = foundry.Patterns(
 	foundry.Path("", Index, "blog:index"),
@@ -402,7 +402,7 @@ var URLs = foundry.Patterns(
 
 const blogAdmin = `package blog
 
-import "github.com/rroblf01/foundry/contrib/admin"
+import "github.com/rroblf01/foundry/v2/contrib/admin"
 
 func init() {
 	_ = admin.Register[Post](admin.Options{
@@ -417,7 +417,7 @@ func init() {
 
 const blogMigration = `package migrations
 
-import "github.com/rroblf01/foundry/migrations"
+import "github.com/rroblf01/foundry/v2/migrations"
 
 func init() {
 	migrations.Register("blog", "0001_initial", []migrations.Operation{
@@ -470,7 +470,7 @@ const blogStyle = `article h2 { margin-bottom: .2rem; }
 
 const appApps = `package {{app}}
 
-import "github.com/rroblf01/foundry"
+import "github.com/rroblf01/foundry/v2"
 
 func init() {
 	foundry.RegisterApp(foundry.AppConfig{
@@ -492,9 +492,9 @@ const appViews = `package {{app}}
 import (
 	"net/http"
 
-	"github.com/rroblf01/foundry"
-	"github.com/rroblf01/foundry/views"
-	"github.com/rroblf01/foundry/web"
+	"github.com/rroblf01/foundry/v2"
+	"github.com/rroblf01/foundry/v2/views"
+	"github.com/rroblf01/foundry/v2/web"
 )
 
 func Index(w http.ResponseWriter, r *web.Request) {
@@ -504,7 +504,7 @@ func Index(w http.ResponseWriter, r *web.Request) {
 
 const appURLs = `package {{app}}
 
-import "github.com/rroblf01/foundry"
+import "github.com/rroblf01/foundry/v2"
 
 var URLs = foundry.Patterns(
 	foundry.Path("", Index, "{{app}}:index"),

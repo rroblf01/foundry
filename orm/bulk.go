@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/rroblf01/foundry/internal/query"
+	"github.com/rroblf01/foundry/v2/internal/query"
 )
 
 // BulkCreate inserts many models in a single statement and fills in their

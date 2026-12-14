@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rroblf01/foundry/db/sqlite"
-	"github.com/rroblf01/foundry/errs"
+	"github.com/rroblf01/foundry/v2/db/sqlite"
+	"github.com/rroblf01/foundry/v2/errs"
 )
 
 type helperItem struct {
