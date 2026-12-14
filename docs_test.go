@@ -16,7 +16,12 @@ func TestRequiredGuidesExist(t *testing.T) {
 		"docs/api.md",
 		"docs/services.md",
 		"docs/security_saas.md",
+		"docs/realtime.md",
+		"docs/plugins.md",
+		"docs/cookbook.md",
+		"docs/ecosystem.md",
 		"docs/migration_1.x_to_2.0.md",
+		"docs/migration_2.x_to_3.0.md",
 		"docs/parity_audit.md",
 		"docs/admin_checks.md",
 		"docs/admin_parity.md",
@@ -48,7 +53,12 @@ func TestReadmeLinksGuides(t *testing.T) {
 		"docs/api.md",
 		"docs/services.md",
 		"docs/security_saas.md",
+		"docs/realtime.md",
+		"docs/plugins.md",
+		"docs/cookbook.md",
+		"docs/ecosystem.md",
 		"docs/migration_1.x_to_2.0.md",
+		"docs/migration_2.x_to_3.0.md",
 	} {
 		if !strings.Contains(string(data), link) {
 			t.Errorf("README does not link %s", link)
@@ -68,18 +78,8 @@ func TestExampleDocsExist(t *testing.T) {
 	}
 }
 
-func TestFoundryInBulkDeprecation(t *testing.T) {
-	data, err := os.ReadFile("foundry.go")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(data), "Deprecated: use InBulkBy or InBulkKeys") {
-		t.Fatal("foundry.InBulk must carry a Deprecated comment")
-	}
-}
-
 func TestMigrationGuideCoversDeprecations(t *testing.T) {
-	data, err := os.ReadFile("docs/migration_1.x_to_2.0.md")
+	data, err := os.ReadFile("docs/migration_2.x_to_3.0.md")
 	if err != nil {
 		t.Fatal(err)
 	}

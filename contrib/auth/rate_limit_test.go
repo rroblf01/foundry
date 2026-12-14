@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v3/orm"
 )
 
 func TestPasswordResetRateLimit(t *testing.T) {

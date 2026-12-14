@@ -4,7 +4,7 @@ import (
 	"io"
 	"testing"
 
-	"github.com/rroblf01/foundry/v2/templates"
+	"github.com/rroblf01/foundry/v3/templates"
 )
 
 type benchItem struct {

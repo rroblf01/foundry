@@ -3,9 +3,9 @@ package orm
 import (
 	"context"
 
-	"github.com/rroblf01/foundry/v2/apps"
-	"github.com/rroblf01/foundry/v2/db"
-	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v3/apps"
+	"github.com/rroblf01/foundry/v3/db"
+	"github.com/rroblf01/foundry/v3/errs"
 )
 
 // SchemaField is a serialisable description of one model column.

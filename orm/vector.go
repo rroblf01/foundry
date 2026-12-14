@@ -1,9 +1,9 @@
 package orm
 
 import (
-	"github.com/rroblf01/foundry/v2/db/postgres"
-	"github.com/rroblf01/foundry/v2/errs"
-	"github.com/rroblf01/foundry/v2/internal/query"
+	"github.com/rroblf01/foundry/v3/db/postgres"
+	"github.com/rroblf01/foundry/v3/errs"
+	"github.com/rroblf01/foundry/v3/internal/query"
 )
 
 // VectorDistance builds a pgvector distance expression:

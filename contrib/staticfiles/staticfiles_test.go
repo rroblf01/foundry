@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/v2/apps"
-	"github.com/rroblf01/foundry/v2/conf"
+	"github.com/rroblf01/foundry/v3/apps"
+	"github.com/rroblf01/foundry/v3/conf"
 )
 
 func writeFile(t *testing.T, root, name, content string) string {

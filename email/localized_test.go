@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/v2/i18n"
-	"github.com/rroblf01/foundry/v2/templates"
+	"github.com/rroblf01/foundry/v3/i18n"
+	"github.com/rroblf01/foundry/v3/templates"
 )
 
 func TestSendTemplatedUsesLocale(t *testing.T) {

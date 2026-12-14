@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rroblf01/foundry/v2/internal/argon2"
-	"github.com/rroblf01/foundry/v2/internal/bcrypt"
-	"github.com/rroblf01/foundry/v2/internal/scrypt"
+	"github.com/rroblf01/foundry/v3/internal/argon2"
+	"github.com/rroblf01/foundry/v3/internal/bcrypt"
+	"github.com/rroblf01/foundry/v3/internal/scrypt"
 )
 
 const (

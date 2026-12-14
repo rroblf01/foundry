@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/cache"
+	"github.com/rroblf01/foundry/v3/cache"
 )
 
 func cachedHandler(counter *int, status int) http.Handler {

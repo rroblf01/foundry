@@ -16,5 +16,24 @@ services:
     volumes:
       - foundry-postgres:/var/lib/postgresql/data
 
+  mysql:
+    image: mariadb:11
+    container_name: foundry-mysql
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: foundry
+      MARIADB_USER: foundry
+      MARIADB_PASSWORD: foundry
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - foundry-mysql:/var/lib/mysql
+
 volumes:
   foundry-postgres:
+  foundry-mysql:

@@ -4,7 +4,7 @@ This document is the working plan for the next major Foundry releases. It
 covers the administrative interface in depth, the remaining database-engine
 gaps, platform work and the release criteria for `v1.0.0`.
 
-## Status (v2.4.0)
+## Status (v3.0.0)
 
 The documented core scope, the v1.0.0 release checklist and the v1.1.0
 closure criteria below are complete.
@@ -51,6 +51,8 @@ closure criteria below are complete.
   guides are published, with multi-tenant and custom-admin examples. The 2.0
   preparation deprecates the legacy `InBulk` helpers and the obsolete
   `ErrWithoutRowID` sentinel, with compatibility tests and migration notes.
+- v3.0 closes the ecosystem layer: MySQL/MariaDB backend, realtime channels
+  (hub/SSE/WebSocket), plugin registry and cookbook/ecosystem documentation.
 - v2.4 adds the security/SaaS layer: Argon2id/scrypt/bcrypt, TOTP, OAuth2/
   OIDC, object permissions, audit logging and tenant helpers.
 - v2.3 adds application services: persistent jobs/workers with retries and
@@ -61,7 +63,7 @@ closure criteria below are complete.
 - v2.1 closes the DX gap: generic CRUD views, pagination, `{% static %}`,
   context processors, custom tags/filters and admin select-all.
 - The 2.0.0 release publishes the module as
-  `github.com/rroblf01/foundry/v2` and freezes the exported API; 1.1.x stays
+  `github.com/rroblf01/foundry/v3` and freezes the exported API; 1.1.x stays
   available on the unsuffixed path for existing projects.
 - Post-1.0.0 hardening includes global request rate limiting, per-request CSP
   nonces, direct-to-storage streaming uploads and streaming multipart binding

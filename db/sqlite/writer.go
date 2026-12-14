@@ -7,7 +7,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v3/errs"
 )
 
 // journalMagic is the 8-byte magic that identifies a hot rollback journal.

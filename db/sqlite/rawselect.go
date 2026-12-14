@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/rroblf01/foundry/v2/internal/query"
+	"github.com/rroblf01/foundry/v3/internal/query"
 )
 
 // reservedSelectWords are keywords that end an expression or alias in a

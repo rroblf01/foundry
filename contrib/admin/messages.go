@@ -1,9 +1,9 @@
 package admin
 
 import (
-	"github.com/rroblf01/foundry/v2/contrib/auth"
-	"github.com/rroblf01/foundry/v2/messages"
-	"github.com/rroblf01/foundry/v2/web"
+	"github.com/rroblf01/foundry/v3/contrib/auth"
+	"github.com/rroblf01/foundry/v3/messages"
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 func (admin *ModelAdmin) messageUser(r *web.Request, user *auth.User, level, text string) {

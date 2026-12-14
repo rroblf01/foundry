@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/rroblf01/foundry/v2/orm"
-	"github.com/rroblf01/foundry/v2/templates"
-	"github.com/rroblf01/foundry/v2/web"
+	"github.com/rroblf01/foundry/v3/orm"
+	"github.com/rroblf01/foundry/v3/templates"
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 // ErrPageOutOfRange reports a page number outside the paginator range.

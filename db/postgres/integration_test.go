@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v3/errs"
 )
 
 // integrationDSN returns the DSN of the disposable PostgreSQL instance used by

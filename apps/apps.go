@@ -21,7 +21,7 @@ import (
 	"sync"
 	"unicode"
 
-	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v3/errs"
 )
 
 // Config describes an installed application. It is the Foundry counterpart of

@@ -15,7 +15,7 @@ import (
 	"io"
 	"strconv"
 
-	"github.com/rroblf01/foundry/v2/internal/blowfish"
+	"github.com/rroblf01/foundry/v3/internal/blowfish"
 )
 
 const (

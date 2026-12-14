@@ -2,7 +2,7 @@
 
 > Django for Go — the same ideas, Go speed.
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/rroblf01/foundry/v2.svg)](https://pkg.go.dev/github.com/rroblf01/foundry/v2)
+[![Go Reference](https://pkg.go.dev/badge/github.com/rroblf01/foundry/v3.svg)](https://pkg.go.dev/github.com/rroblf01/foundry/v3)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Foundry is a Django-inspired web framework for Go. It aims to be a faithful
@@ -67,6 +67,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] `testcase` helpers: isolated SQLite/PostgreSQL test DBs, fixtures and rollback
 - [x] Admin: multiple independent sites, configurable title/header/ordering/base path/CSS/JS/localization, theme palette/logo/favicon/RTL, sensitive-field masking, list display links, empty-value display, sortable columns, top/bottom actions, field palettes, dashboard with recent actions, changelist, inline list editing (including `TimeField`), select-related labels, date hierarchy, raw-id and autocomplete fields, custom forms/inlines, dynamic inline extra/limits/querysets, per-inline formfield hooks, `CanDeleteExtra`, inline permissions, fields/exclude/readonly and fieldsets, dynamic per-request `GetListDisplay`/`GetListFilter`/`GetSearchFields`/`GetOrdering`/`GetReadonlyFields` hooks, history diffs with snapshot-based revert, action previews/dry runs, confirmed actions and permissions
 - [x] Interactive shell: go/parser evaluator, multi-value assignments, preloaded models, persistent history, TTY line editing/autocompletion, evaluation limits and --command
+- [x] MySQL/MariaDB backend, realtime hub/SSE/WebSocket and a plugin registry with lifecycle/hooks
 - [x] Security and SaaS: Argon2id/scrypt/bcrypt, TOTP, OAuth2/OIDC, object permissions, audit log and tenant scoping
 - [x] Application services: persistent jobs/workers with retries and schedules, S3 storage, SendGrid/Mailgun/Postmark email and portable/PostgreSQL search
 - [x] JSON API layer: serializers, ViewSet CRUD, router, pagination/filters/search/ordering, JWT/static bearer auth and OpenAPI
@@ -78,6 +79,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Release `v2.2.0` with the JSON API, bearer auth and OpenAPI
 - [x] Release `v2.3.0` with jobs, S3 storage, email providers and search
 - [x] Release `v2.4.0` with modern auth, MFA, OAuth/OIDC, object permissions, audit and tenancy
+- [x] Release `v3.0.0` with MySQL/MariaDB, realtime channels, plugins and ecosystem docs
 - [x] Data integrity: ORM-enforced unique fields and `UniqueTogether`
 - [x] Native SQLite indexes and foreign key actions (`CASCADE`, `SET NULL`, `SET DEFAULT`, `RESTRICT`, `ON UPDATE`)
 - [x] Schema evolution: `AlterUniqueTogether` and foreign key/unique changes in `AlterField`
@@ -97,7 +99,7 @@ Foundry is under active development. The public API is not frozen yet.
 ## Quick start
 
 ```sh
-go run github.com/rroblf01/foundry/v2/cmd/foundry@v2.4.0 startproject mysite
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.0.0 startproject mysite
 cd mysite
 go run . migrate
 go run . installadmin
@@ -166,7 +168,7 @@ func init() {
 ## Documentation
 
 The API reference is published on
-[pkg.go.dev](https://pkg.go.dev/github.com/rroblf01/foundry/v2).
+[pkg.go.dev](https://pkg.go.dev/github.com/rroblf01/foundry/v3).
 
 - [Tutorial](docs/tutorial.md)
 - [Admin guide](docs/admin_guide.md)
@@ -174,9 +176,14 @@ The API reference is published on
 - [API guide](docs/api.md)
 - [Services guide](docs/services.md)
 - [Security and SaaS guide](docs/security_saas.md)
+- [Realtime guide](docs/realtime.md)
+- [Plugin guide](docs/plugins.md)
+- [Cookbook](docs/cookbook.md)
+- [Ecosystem](docs/ecosystem.md)
 - [Customization guide](docs/customization.md)
 - [Production guide](docs/production.md)
 - [Migrating 1.x to 2.0](docs/migration_1.x_to_2.0.md)
+- [Migrating 2.x to 3.0](docs/migration_2.x_to_3.0.md)
 - [Testing](docs/testing.md), [parity audit](docs/parity_audit.md),
   [admin checks](docs/admin_checks.md) and
   [Django admin parity](docs/admin_parity.md)

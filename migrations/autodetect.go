@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"sort"
 
-	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v3/orm"
 )
 
 // FieldFromSchema converts an ORM schema field into a migration field.

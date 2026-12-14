@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/timezone"
+	"github.com/rroblf01/foundry/v3/timezone"
 )
 
 var sample = time.Date(2026, 12, 10, 8, 44, 5, 0, time.UTC)

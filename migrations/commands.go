@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rroblf01/foundry/v2/apps"
-	"github.com/rroblf01/foundry/v2/internal/cli"
-	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v3/apps"
+	"github.com/rroblf01/foundry/v3/internal/cli"
+	"github.com/rroblf01/foundry/v3/orm"
 )
 
 func init() {

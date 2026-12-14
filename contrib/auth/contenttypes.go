@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/rroblf01/foundry/v2/db"
-	"github.com/rroblf01/foundry/v2/errs"
-	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v3/db"
+	"github.com/rroblf01/foundry/v3/errs"
+	"github.com/rroblf01/foundry/v3/orm"
 )
 
 // ContentType identifies an installed model, the counterpart of Django's

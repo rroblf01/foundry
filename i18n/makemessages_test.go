@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/v2/conf"
-	"github.com/rroblf01/foundry/v2/internal/cli"
+	"github.com/rroblf01/foundry/v3/conf"
+	"github.com/rroblf01/foundry/v3/internal/cli"
 )
 
 func writeMakeSource(t *testing.T, root string) {

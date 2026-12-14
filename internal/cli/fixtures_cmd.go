@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rroblf01/foundry/v2/fixtures"
+	"github.com/rroblf01/foundry/v3/fixtures"
 )
 
 func init() {

@@ -3,4 +3,4 @@ package buildinfo
 
 // Version is the current Foundry version. It is updated in the same commit as
 // the corresponding repository tag.
-const Version = "2.4.0"
+const Version = "3.0.0"

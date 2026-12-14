@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/conf"
+	"github.com/rroblf01/foundry/v3/conf"
 )
 
 func TestProductionHandlerServesStaticFiles(t *testing.T) {

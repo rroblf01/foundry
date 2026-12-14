@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/v2/contrib/auth"
-	"github.com/rroblf01/foundry/v2/db/sqlite"
-	"github.com/rroblf01/foundry/v2/orm"
-	"github.com/rroblf01/foundry/v2/sessions"
-	"github.com/rroblf01/foundry/v2/web"
+	"github.com/rroblf01/foundry/v3/contrib/auth"
+	"github.com/rroblf01/foundry/v3/db/sqlite"
+	"github.com/rroblf01/foundry/v3/orm"
+	"github.com/rroblf01/foundry/v3/sessions"
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 func TestPermissionHooks(t *testing.T) {

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/db/sqlite"
-	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v3/db/sqlite"
+	"github.com/rroblf01/foundry/v3/errs"
 )
 
 type sqAuthor struct {

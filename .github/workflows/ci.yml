@@ -99,7 +99,8 @@ jobs:
           go test -count=1 -p 1 \
             ./orm ./migrations ./forms ./contrib/admin ./fixtures ./sessions \
             ./cache ./testcase ./contrib/auth ./db/postgres ./db/sqlite \
-            ./internal/query ./i18n 2>&1 | tee /tmp/postgres-tests.log
+            ./internal/query ./i18n ./api ./jobs ./search ./audit ./tenancy ./oauth \
+            2>&1 | tee /tmp/postgres-tests.log
       - name: Upload PostgreSQL test log
         if: failure()
         uses: actions/upload-artifact@v4
@@ -107,6 +108,36 @@ jobs:
           name: postgres-test-log
           path: /tmp/postgres-tests.log
           if-no-files-found: ignore
+
+  mysql:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: foundry
+          MARIADB_USER: foundry
+          MARIADB_PASSWORD: foundry
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          check-latest: true
+          cache: false
+      - name: MySQL/MariaDB integration suite
+        env:
+          TEST_MYSQL_URL: mysql://foundry:foundry@127.0.0.1:3306/foundry
+          TZ: UTC
+        run: go test -count=1 ./db/mysql ./orm ./conf
 
   a11y:
     runs-on: ubuntu-latest

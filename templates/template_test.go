@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/timezone"
+	"github.com/rroblf01/foundry/v3/timezone"
 )
 
 type testPerson struct {

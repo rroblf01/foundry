@@ -8,7 +8,7 @@ package query
 import (
 	"context"
 
-	"github.com/rroblf01/foundry/v2/db"
+	"github.com/rroblf01/foundry/v3/db"
 )
 
 // Statement is a SQL statement in the intermediate representation.

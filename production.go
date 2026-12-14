@@ -14,10 +14,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/conf"
-	"github.com/rroblf01/foundry/v2/internal/cli"
-	"github.com/rroblf01/foundry/v2/middleware"
-	"github.com/rroblf01/foundry/v2/web"
+	"github.com/rroblf01/foundry/v3/conf"
+	"github.com/rroblf01/foundry/v3/internal/cli"
+	"github.com/rroblf01/foundry/v3/middleware"
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 // ProductionOptions configures the production HTTP server.

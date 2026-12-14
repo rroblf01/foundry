@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/v2/contrib/auth"
-	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v3/contrib/auth"
+	"github.com/rroblf01/foundry/v3/orm"
 )
 
 var csrfGoldenPattern = regexp.MustCompile(`name="csrfmiddlewaretoken" value="[^"]+"`)

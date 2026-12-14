@@ -8,7 +8,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v3/errs"
 )
 
 // Field type names accepted in foundry struct tags.

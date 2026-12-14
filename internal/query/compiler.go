@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rroblf01/foundry/v2/db"
+	"github.com/rroblf01/foundry/v3/db"
 )
 
 // Compile renders a statement for the given dialect and returns the SQL text

@@ -13,7 +13,7 @@ import (
 // modulePath is the import path of this module. Any import that neither starts
 // with this prefix nor belongs to the standard library violates Foundry's
 // zero-dependency rule.
-const modulePath = "github.com/rroblf01/foundry/v2"
+const modulePath = "github.com/rroblf01/foundry/v3"
 
 func TestNoExternalDependencies(t *testing.T) {
 	root, err := filepath.Abs(".")

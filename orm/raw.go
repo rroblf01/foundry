@@ -4,7 +4,7 @@ import (
 	"context"
 	"reflect"
 
-	"github.com/rroblf01/foundry/v2/db"
+	"github.com/rroblf01/foundry/v3/db"
 )
 
 // Raw runs a SQL query and scans the rows into T by matching column names to

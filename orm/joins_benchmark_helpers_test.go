@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/rroblf01/foundry/v2/db/sqlite"
+	"github.com/rroblf01/foundry/v3/db/sqlite"
 )
 
 func sqliteBenchmarkDB(path string) (*sqlite.DB, error) {

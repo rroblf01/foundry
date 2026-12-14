@@ -13,12 +13,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/v2/db"
-	"github.com/rroblf01/foundry/v2/db/postgres"
-	"github.com/rroblf01/foundry/v2/db/sqlite"
-	"github.com/rroblf01/foundry/v2/fixtures"
-	"github.com/rroblf01/foundry/v2/migrations"
-	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v3/db"
+	"github.com/rroblf01/foundry/v3/db/postgres"
+	"github.com/rroblf01/foundry/v3/db/sqlite"
+	"github.com/rroblf01/foundry/v3/fixtures"
+	"github.com/rroblf01/foundry/v3/migrations"
+	"github.com/rroblf01/foundry/v3/orm"
 )
 
 // Environment is an isolated database prepared for one test.

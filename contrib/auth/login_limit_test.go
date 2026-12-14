@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/conf"
-	"github.com/rroblf01/foundry/v2/web"
+	"github.com/rroblf01/foundry/v3/conf"
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 func withLoginLimit(t *testing.T, limit int, window time.Duration) {

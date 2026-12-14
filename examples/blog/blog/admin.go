@@ -1,6 +1,6 @@
 package blog
 
-import "github.com/rroblf01/foundry/v2/contrib/admin"
+import "github.com/rroblf01/foundry/v3/contrib/admin"
 
 func init() {
 	_ = admin.Register[Post](admin.Options{

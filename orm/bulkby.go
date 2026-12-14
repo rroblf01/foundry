@@ -7,7 +7,7 @@ import (
 )
 
 // InBulkBy loads models by primary key for any comparable key type. It is the
-// generic counterpart of InBulk, which is limited to int64 keys.
+// generic counterpart of the removed int64-only bulk helper.
 //
 // InBulkBy supports single-column primary keys. Use InBulkKeys for composite
 // keys.

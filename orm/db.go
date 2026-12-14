@@ -4,12 +4,13 @@ import (
 	"context"
 	"sync"
 
-	"github.com/rroblf01/foundry/v2/conf"
-	"github.com/rroblf01/foundry/v2/db"
-	"github.com/rroblf01/foundry/v2/db/postgres"
-	"github.com/rroblf01/foundry/v2/db/sqlite"
-	"github.com/rroblf01/foundry/v2/errs"
-	"github.com/rroblf01/foundry/v2/internal/query"
+	"github.com/rroblf01/foundry/v3/conf"
+	"github.com/rroblf01/foundry/v3/db"
+	"github.com/rroblf01/foundry/v3/db/mysql"
+	"github.com/rroblf01/foundry/v3/db/postgres"
+	"github.com/rroblf01/foundry/v3/db/sqlite"
+	"github.com/rroblf01/foundry/v3/errs"
+	"github.com/rroblf01/foundry/v3/internal/query"
 )
 
 var (
@@ -115,6 +116,21 @@ func database(ctx context.Context, alias string) (conn, error) {
 			SSLMode:         cfg.Options["sslmode"],
 			ApplicationName: conApplicationName(alias),
 			Options:         cfg.Options,
+			MaxOpenConns:    cfg.MaxOpenConns,
+			MaxIdleConns:    cfg.MaxIdleConns,
+			ConnMaxLifetime: cfg.ConnMaxLifetime,
+		})
+		if err != nil {
+			return nil, err
+		}
+		pool = p
+	case conf.EngineMySQL:
+		p, err := mysql.Open(ctx, mysql.Config{
+			Host:            cfg.Host,
+			Port:            cfg.Port,
+			User:            cfg.User,
+			Password:        cfg.Password,
+			Database:        cfg.Name,
 			MaxOpenConns:    cfg.MaxOpenConns,
 			MaxIdleConns:    cfg.MaxIdleConns,
 			ConnMaxLifetime: cfg.ConnMaxLifetime,

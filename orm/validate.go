@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v3/errs"
 )
 
 // Validate runs field validators and unique_for_date/month/year checks. It is

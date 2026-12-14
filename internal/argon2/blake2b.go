@@ -8,7 +8,7 @@ import (
 	"encoding/binary"
 	"hash"
 
-	"github.com/rroblf01/foundry/v2/internal/blake2b"
+	"github.com/rroblf01/foundry/v3/internal/blake2b"
 )
 
 // blake2bHash computes an arbitrary long hash value of in

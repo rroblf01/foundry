@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v3/errs"
 )
 
 // UserManager provides Django-style user creation helpers.

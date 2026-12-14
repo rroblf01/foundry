@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/web"
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 // ErrUnauthorized is returned when a request has no valid credentials.

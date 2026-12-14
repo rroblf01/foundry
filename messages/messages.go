@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/rroblf01/foundry/v2/sessions"
+	"github.com/rroblf01/foundry/v3/sessions"
 )
 
 // Message levels.

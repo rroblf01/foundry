@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/rroblf01/foundry/v2/conf"
+	"github.com/rroblf01/foundry/v3/conf"
 )
 
 func TestTestCommand(t *testing.T) {

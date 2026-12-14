@@ -9,10 +9,10 @@ import (
 	"unicode/utf8"
 	"unsafe"
 
-	"github.com/rroblf01/foundry/v2/db"
-	"github.com/rroblf01/foundry/v2/errs"
-	"github.com/rroblf01/foundry/v2/internal/query"
-	"github.com/rroblf01/foundry/v2/signals"
+	"github.com/rroblf01/foundry/v3/db"
+	"github.com/rroblf01/foundry/v3/errs"
+	"github.com/rroblf01/foundry/v3/internal/query"
+	"github.com/rroblf01/foundry/v3/signals"
 )
 
 // Model is embedded in every Foundry model. It provides the automatic

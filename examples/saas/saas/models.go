@@ -1,6 +1,6 @@
 package saas
 
-import "github.com/rroblf01/foundry/v2"
+import "github.com/rroblf01/foundry/v3"
 
 // Tenant isolates projects for one customer.
 type Tenant struct {

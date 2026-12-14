@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/conf"
+	"github.com/rroblf01/foundry/v3/conf"
 )
 
 // ErrInvalidPasswordResetToken reports a malformed, expired or already used

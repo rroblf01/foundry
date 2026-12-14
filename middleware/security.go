@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/conf"
+	"github.com/rroblf01/foundry/v3/conf"
 )
 
 // SecurityOptions configures Security. Its zero value applies conservative

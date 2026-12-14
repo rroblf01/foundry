@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rroblf01/foundry/v2/conf"
+	"github.com/rroblf01/foundry/v3/conf"
 )
 
 func init() {
@@ -44,6 +44,18 @@ func runDBShell(ctx context.Context, env *Env, args []string) error {
 			return fmt.Errorf("dbshell: SQLite database has no path")
 		}
 		command = exec.CommandContext(ctx, "sqlite3", path)
+	case conf.EngineMySQL, "mariadb":
+		host := database.Host
+		if host == "" {
+			host = "127.0.0.1"
+		}
+		port := database.Port
+		if port == 0 {
+			port = conf.DefaultMySQLPort
+		}
+		command = exec.CommandContext(ctx, "mysql",
+			"-h", host, "-P", strconv.Itoa(port), "-u", database.User, database.Name)
+		command.Env = append(os.Environ(), "MYSQL_PWD="+database.Password)
 	case conf.EnginePostgres, "postgresql":
 		host := database.Host
 		if host == "" {

@@ -38,7 +38,7 @@ import (
 	"encoding/binary"
 	"sync"
 
-	"github.com/rroblf01/foundry/v2/internal/blake2b"
+	"github.com/rroblf01/foundry/v3/internal/blake2b"
 )
 
 // The Argon2 version implemented by this package.

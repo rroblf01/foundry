@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/db"
+	"github.com/rroblf01/foundry/v3/db"
 )
 
 // Status is the lifecycle state of a job.

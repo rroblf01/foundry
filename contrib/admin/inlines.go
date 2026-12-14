@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rroblf01/foundry/v2/errs"
-	"github.com/rroblf01/foundry/v2/forms"
-	"github.com/rroblf01/foundry/v2/orm"
-	"github.com/rroblf01/foundry/v2/web"
+	"github.com/rroblf01/foundry/v3/errs"
+	"github.com/rroblf01/foundry/v3/forms"
+	"github.com/rroblf01/foundry/v3/orm"
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 // EditableInlineFor builds an inline that can create, edit and delete related

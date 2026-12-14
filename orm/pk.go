@@ -5,9 +5,9 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/rroblf01/foundry/v2/db"
-	"github.com/rroblf01/foundry/v2/errs"
-	"github.com/rroblf01/foundry/v2/internal/query"
+	"github.com/rroblf01/foundry/v3/db"
+	"github.com/rroblf01/foundry/v3/errs"
+	"github.com/rroblf01/foundry/v3/internal/query"
 )
 
 // autoPK returns the single database-generated primary key field, if any.

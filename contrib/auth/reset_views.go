@@ -6,11 +6,11 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/rroblf01/foundry/v2/csrf"
-	"github.com/rroblf01/foundry/v2/errs"
-	"github.com/rroblf01/foundry/v2/i18n"
-	"github.com/rroblf01/foundry/v2/templates"
-	"github.com/rroblf01/foundry/v2/web"
+	"github.com/rroblf01/foundry/v3/csrf"
+	"github.com/rroblf01/foundry/v3/errs"
+	"github.com/rroblf01/foundry/v3/i18n"
+	"github.com/rroblf01/foundry/v3/templates"
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 // PasswordResetView starts a reset: it renders an email form on GET and always

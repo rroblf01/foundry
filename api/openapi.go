@@ -3,7 +3,7 @@ package api
 import (
 	"net/http"
 
-	"github.com/rroblf01/foundry/v2/web"
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 // OpenAPIOptions configures the generated document.

@@ -7,7 +7,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/db"
+	"github.com/rroblf01/foundry/v3/db"
 )
 
 // ErrClosed is returned when a query is attempted on a closed pool.

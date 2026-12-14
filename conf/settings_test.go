@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/v2/apps"
-	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v3/apps"
+	"github.com/rroblf01/foundry/v3/errs"
 )
 
 const testApp = "example.com/blog"
@@ -141,7 +141,7 @@ func TestNormalizeErrors(t *testing.T) {
 		{
 			name: "unknown engine",
 			mutate: func(s *Settings) {
-				s.Databases["default"] = Database{Engine: "mysql", Name: "x", User: "x"}
+				s.Databases["default"] = Database{Engine: "oracle", Name: "x", User: "x"}
 			},
 			wantMsg: "unsupported database engine",
 		},
@@ -298,5 +298,29 @@ func TestNormalizeAuthenticationBackends(t *testing.T) {
 	invalid.AuthenticationBackends = []string{" "}
 	if err := invalid.Normalize(); err == nil || !strings.Contains(err.Error(), "AuthenticationBackends[0]") {
 		t.Fatalf("empty backend error = %v", err)
+	}
+}
+
+func TestNormalizeMySQLDefaults(t *testing.T) {
+	registerApp(t)
+	s := baseSettings()
+	s.Databases["default"] = Database{Engine: "mariadb", Name: "app", User: "foundry"}
+	if err := s.Normalize(); err != nil {
+		t.Fatalf("Normalize: %v", err)
+	}
+	db := s.Databases["default"]
+	if db.Engine != EngineMySQL {
+		t.Errorf("Engine = %q, want %q", db.Engine, EngineMySQL)
+	}
+	if db.Host != "127.0.0.1" || db.Port != DefaultMySQLPort {
+		t.Errorf("address = %s:%d", db.Host, db.Port)
+	}
+	if db.MaxOpenConns != 10 || db.MaxIdleConns != 5 {
+		t.Errorf("pool = %d/%d", db.MaxOpenConns, db.MaxIdleConns)
+	}
+	s = baseSettings()
+	s.Databases["default"] = Database{Engine: EngineMySQL, Name: "app"}
+	if err := s.Normalize(); err == nil {
+		t.Fatal("mysql database without user accepted")
 	}
 }

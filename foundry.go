@@ -6,17 +6,17 @@ import (
 	"io"
 	"os"
 
-	"github.com/rroblf01/foundry/v2/apps"
-	"github.com/rroblf01/foundry/v2/conf"
-	"github.com/rroblf01/foundry/v2/db"
-	"github.com/rroblf01/foundry/v2/errs"
-	"github.com/rroblf01/foundry/v2/i18n"
-	"github.com/rroblf01/foundry/v2/internal/cli"
-	"github.com/rroblf01/foundry/v2/orm"
-	"github.com/rroblf01/foundry/v2/templates"
-	"github.com/rroblf01/foundry/v2/web"
+	"github.com/rroblf01/foundry/v3/apps"
+	"github.com/rroblf01/foundry/v3/conf"
+	"github.com/rroblf01/foundry/v3/db"
+	"github.com/rroblf01/foundry/v3/errs"
+	"github.com/rroblf01/foundry/v3/i18n"
+	"github.com/rroblf01/foundry/v3/internal/cli"
+	"github.com/rroblf01/foundry/v3/orm"
+	"github.com/rroblf01/foundry/v3/templates"
+	"github.com/rroblf01/foundry/v3/web"
 
-	_ "github.com/rroblf01/foundry/v2/shell"
+	_ "github.com/rroblf01/foundry/v3/shell"
 )
 
 // Public aliases. They let application code use a single import path while the
@@ -104,6 +104,9 @@ const (
 
 	// EngineSQLite selects the built-in SQLite engine.
 	EngineSQLite = conf.EngineSQLite
+
+	// EngineMySQL selects the built-in MySQL/MariaDB engine.
+	EngineMySQL = conf.EngineMySQL
 
 	// DefaultPostgresPort is used when Database.Port is zero.
 	DefaultPostgresPort = conf.DefaultPostgresPort
@@ -227,13 +230,6 @@ func GetOrCreate[T any](ctx context.Context, defaults map[string]any, pairs ...a
 // it when needed.
 func UpdateOrCreate[T any](ctx context.Context, defaults map[string]any, pairs ...any) (*T, bool, error) {
 	return orm.UpdateOrCreate[T](ctx, defaults, pairs...)
-}
-
-// InBulk returns the rows with the given primary keys indexed by id.
-//
-// Deprecated: use InBulkBy or InBulkKeys. InBulk will be removed in 2.0.
-func InBulk[T any](ctx context.Context, ids []int64) (map[int64]*T, error) {
-	return orm.InBulk[T](ctx, ids)
 }
 
 // BulkUpdate updates the given fields of every model.

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v3/errs"
 )
 
 func TestDefaultLabel(t *testing.T) {

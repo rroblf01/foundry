@@ -1,6 +1,6 @@
 package auth
 
-import "github.com/rroblf01/foundry/v2/web"
+import "github.com/rroblf01/foundry/v3/web"
 
 // URLs returns the standard password reset routes. Mount them under accounts/
 // to match the default PasswordResetURL values:

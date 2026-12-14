@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v3/orm"
 )
 
 type relatedAuthor struct {

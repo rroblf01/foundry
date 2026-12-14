@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/cache"
-	"github.com/rroblf01/foundry/v2/conf"
-	"github.com/rroblf01/foundry/v2/web"
+	"github.com/rroblf01/foundry/v3/cache"
+	"github.com/rroblf01/foundry/v3/conf"
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 // CacheMiddleware stores successful GET/HEAD responses per URL. Responses

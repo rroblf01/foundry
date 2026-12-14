@@ -3,7 +3,7 @@ package blog
 import (
 	"time"
 
-	"github.com/rroblf01/foundry/v2"
+	"github.com/rroblf01/foundry/v3"
 )
 
 // Post is the sample blog entry.

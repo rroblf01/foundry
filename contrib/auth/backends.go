@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/rroblf01/foundry/v2/conf"
+	"github.com/rroblf01/foundry/v3/conf"
 )
 
 // SessionBackendKey stores the backend that authenticated the session.

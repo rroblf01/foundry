@@ -9,7 +9,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v3/errs"
 )
 
 // Querier runs SQL statements. Implementations are safe for concurrent use

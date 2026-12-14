@@ -3,7 +3,7 @@ package auth
 import (
 	"fmt"
 
-	"github.com/rroblf01/foundry/v2/signals"
+	"github.com/rroblf01/foundry/v3/signals"
 )
 
 // Auth signals mirror Django's user_logged_in, user_logged_out and

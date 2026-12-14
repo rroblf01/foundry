@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/v2/orm"
-	"github.com/rroblf01/foundry/v2/sessions"
-	"github.com/rroblf01/foundry/v2/web"
+	"github.com/rroblf01/foundry/v3/orm"
+	"github.com/rroblf01/foundry/v3/sessions"
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 func changePasswordRequest(t *testing.T, handler http.Handler, cookie *http.Cookie, values url.Values) *httptest.ResponseRecorder {

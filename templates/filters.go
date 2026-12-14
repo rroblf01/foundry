@@ -10,8 +10,8 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/rroblf01/foundry/v2/formats"
-	"github.com/rroblf01/foundry/v2/timezone"
+	"github.com/rroblf01/foundry/v3/formats"
+	"github.com/rroblf01/foundry/v3/timezone"
 )
 
 func applyFilter(value any, call filterCall, state *renderState, ctx *context) (any, error) {

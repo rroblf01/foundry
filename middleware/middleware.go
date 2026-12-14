@@ -4,11 +4,11 @@ package middleware
 import (
 	"net/http"
 
-	"github.com/rroblf01/foundry/v2/conf"
-	"github.com/rroblf01/foundry/v2/contrib/auth"
-	"github.com/rroblf01/foundry/v2/csrf"
-	"github.com/rroblf01/foundry/v2/messages"
-	"github.com/rroblf01/foundry/v2/sessions"
+	"github.com/rroblf01/foundry/v3/conf"
+	"github.com/rroblf01/foundry/v3/contrib/auth"
+	"github.com/rroblf01/foundry/v3/csrf"
+	"github.com/rroblf01/foundry/v3/messages"
+	"github.com/rroblf01/foundry/v3/sessions"
 )
 
 // CSRF verifies CSRF tokens on unsafe requests.

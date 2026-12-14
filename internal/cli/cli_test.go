@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/v2/conf"
-	"github.com/rroblf01/foundry/v2/internal/buildinfo"
+	"github.com/rroblf01/foundry/v3/conf"
+	"github.com/rroblf01/foundry/v3/internal/buildinfo"
 )
 
 func newEnv(out, errOut *bytes.Buffer) *Env {

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/v2/contrib/auth"
-	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v3/contrib/auth"
+	"github.com/rroblf01/foundry/v3/orm"
 )
 
 func modelAdminForTest(t *testing.T, model string) *ModelAdmin {

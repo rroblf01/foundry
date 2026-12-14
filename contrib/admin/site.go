@@ -5,8 +5,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/rroblf01/foundry/v2/i18n"
-	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v3/i18n"
+	"github.com/rroblf01/foundry/v3/orm"
 )
 
 type siteRegistry struct {

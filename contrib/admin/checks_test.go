@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/checks"
-	"github.com/rroblf01/foundry/v2/conf"
-	"github.com/rroblf01/foundry/v2/orm"
-	"github.com/rroblf01/foundry/v2/web"
+	"github.com/rroblf01/foundry/v3/checks"
+	"github.com/rroblf01/foundry/v3/conf"
+	"github.com/rroblf01/foundry/v3/orm"
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 func TestAdminSystemChecks(t *testing.T) {

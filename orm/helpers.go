@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/rroblf01/foundry/v2/db"
-	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v3/db"
+	"github.com/rroblf01/foundry/v3/errs"
 )
 
 // GetOrCreate returns the object matching the lookup pairs, creating it from
@@ -85,28 +85,6 @@ func (qs *QuerySet[T]) UpdateOrCreate(ctx context.Context, defaults map[string]a
 		return nil, false, err
 	}
 	return model, true, nil
-}
-
-// InBulk returns the rows with the given primary keys, indexed by id.
-//
-// Deprecated: use InBulkBy or InBulkKeys. InBulk will be removed in 2.0.
-func (qs *QuerySet[T]) InBulk(ctx context.Context, ids []int64) (map[int64]*T, error) {
-	out := make(map[int64]*T, len(ids))
-	if len(ids) == 0 {
-		return out, nil
-	}
-	filter := "ID__in"
-	if len(qs.meta.PK) == 1 {
-		filter = qs.meta.PK[0].GoName + "__in"
-	}
-	items, err := qs.Filter(filter, ids).All(ctx)
-	if err != nil {
-		return nil, err
-	}
-	for i := range items {
-		out[qs.meta.pkValueInt64(reflect.ValueOf(&items[i]).Elem())] = &items[i]
-	}
-	return out, nil
 }
 
 // Latest returns the object with the greatest value of field.
@@ -215,15 +193,6 @@ func GetOrCreate[T any](ctx context.Context, defaults map[string]any, pairs ...a
 // UpdateOrCreate is the package-level form of QuerySet.UpdateOrCreate.
 func UpdateOrCreate[T any](ctx context.Context, defaults map[string]any, pairs ...any) (*T, bool, error) {
 	return Objects[T]().UpdateOrCreate(ctx, defaults, pairs...)
-}
-
-// InBulk loads models by int64 primary key. It is kept for compatibility with
-// the original API; new code should use InBulkBy for arbitrary comparable keys
-// or InBulkKeys for composite keys.
-//
-// Deprecated: use InBulkBy or InBulkKeys. InBulk will be removed in 2.0.
-func InBulk[T any](ctx context.Context, ids []int64) (map[int64]*T, error) {
-	return Objects[T]().InBulk(ctx, ids)
 }
 
 // BulkUpdate is the package-level form of QuerySet.BulkUpdate.

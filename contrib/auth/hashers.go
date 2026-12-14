@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rroblf01/foundry/v2/internal/crypto"
+	"github.com/rroblf01/foundry/v3/internal/crypto"
 )
 
 const (

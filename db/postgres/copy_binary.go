@@ -8,7 +8,7 @@ import (
 	"math"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/db"
+	"github.com/rroblf01/foundry/v3/db"
 )
 
 // CopyBinaryValue encodes one value in PostgreSQL binary COPY format. Integers

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/v2"
+	"github.com/rroblf01/foundry/v3"
 )
 
 const rootTestApp = "example.com/foundrytest"

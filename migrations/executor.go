@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/db"
-	"github.com/rroblf01/foundry/v2/internal/query"
-	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v3/db"
+	"github.com/rroblf01/foundry/v3/internal/query"
+	"github.com/rroblf01/foundry/v3/orm"
 )
 
 // Apply executes every pending migration in order and records it. It returns

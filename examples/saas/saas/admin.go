@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/rroblf01/foundry/v2/contrib/admin"
-	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v3/contrib/admin"
+	"github.com/rroblf01/foundry/v3/orm"
 )
 
 func init() {

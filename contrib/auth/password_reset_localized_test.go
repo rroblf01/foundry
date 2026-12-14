@@ -9,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/v2/db/postgres"
-	"github.com/rroblf01/foundry/v2/email"
-	"github.com/rroblf01/foundry/v2/i18n"
-	"github.com/rroblf01/foundry/v2/orm"
-	"github.com/rroblf01/foundry/v2/web"
+	"github.com/rroblf01/foundry/v3/db/postgres"
+	"github.com/rroblf01/foundry/v3/email"
+	"github.com/rroblf01/foundry/v3/i18n"
+	"github.com/rroblf01/foundry/v3/orm"
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 const resetSpanishPO = `msgid ""

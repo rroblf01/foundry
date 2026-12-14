@@ -5,8 +5,8 @@ import (
 	"errors"
 	"sync"
 
-	"github.com/rroblf01/foundry/v2/errs"
-	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v3/errs"
+	"github.com/rroblf01/foundry/v3/orm"
 )
 
 // UserModelAdapter lets auth use a project-defined user model instead of the

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/v2/templates"
+	"github.com/rroblf01/foundry/v3/templates"
 )
 
 func serve(handler http.Handler, method, target string) *httptest.ResponseRecorder {

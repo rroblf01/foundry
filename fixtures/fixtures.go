@@ -12,8 +12,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/rroblf01/foundry/v2/errs"
-	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v3/errs"
+	"github.com/rroblf01/foundry/v3/orm"
 )
 
 // Record is one serialized model object.

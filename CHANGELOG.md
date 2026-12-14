@@ -1,5 +1,26 @@
 # Changelog
 
+## 3.0.0 - 2026-12-14
+
+- **Module path:** published as `github.com/rroblf01/foundry/v3`; all imports,
+  examples and scaffolding use the `/v3` suffix. This is the only required
+  migration.
+- **Removed deprecated APIs:** `orm.InBulk`/`QuerySet.InBulk`/`foundry.InBulk`
+  (use `InBulkBy`/`InBulkKeys`) and `sqlite.ErrWithoutRowID`. See
+  `docs/migration_2.x_to_3.0.md`.
+- Databases: new `db/mysql` backend implementing the MySQL/MariaDB wire
+  protocol with `mysql_native_password`, text queries, transactions and a
+  blocking connection pool. `EngineMySQL`/`mariadb` settings, `orm`, `checks`,
+  `dbshell`, Docker Compose and a CI MariaDB job are wired.
+- Realtime: `channels` provides rooms/hub, Server-Sent Events and a
+  dependency-free RFC 6455 WebSocket server with JSON envelopes.
+- Plugins: `plugins.Registry` with unique plugins, ordered `Init`,
+  start/stop lifecycle, middleware, routes and event hooks.
+- Ecosystem: `docs/realtime.md`, `docs/plugins.md`, `docs/cookbook.md`,
+  `docs/ecosystem.md`, MySQL testing/production notes and updated release
+  checklist.
+- Version bumped to 3.0.0.
+
 ## 2.4.0 - 2026-12-14
 
 - Passwords: Argon2id, scrypt and bcrypt hashers with Django-compatible

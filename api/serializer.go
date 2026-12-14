@@ -12,8 +12,8 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/rroblf01/foundry/v2/forms"
-	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v3/forms"
+	"github.com/rroblf01/foundry/v3/orm"
 )
 
 // FieldInfo describes one serialized field.

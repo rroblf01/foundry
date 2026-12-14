@@ -128,7 +128,7 @@ repository root on the release commit.
 
 ## v2.0.0 API freeze
 
-- [x] Module path is `github.com/rroblf01/foundry/v2`; every Go file, example
+- [x] Module path is `github.com/rroblf01/foundry/v3`; every Go file, example
       module, generated project and documentation link uses the `/v2` path.
 - [x] `foundry.Version` and the `startproject --version` default are `2.0.0`.
 - [x] Deprecated APIs are retained through 2.x with a documented 3.0 removal.
@@ -192,6 +192,19 @@ repository root on the release commit.
 - [x] `docs/security_saas.md` and `THIRD_PARTY_NOTICES.md` are present.
 - [x] Tag `v2.4.0` after the full gate (race, coverage, PostgreSQL, PostGIS,
       examples, a11y) passes on CI.
+
+## v3.0.0 ecosystem
+
+- [x] `db/mysql` passes the MySQL/MariaDB integration suite and ORM test.
+- [x] `EngineMySQL`/`mariadb` is accepted by settings, `checks`, `dbshell`,
+      Docker Compose and CI.
+- [x] `channels` covers hub rooms, SSE streaming and WebSocket echo/upgrade.
+- [x] `plugins` covers registration, init order, lifecycle, middleware, routes
+      and hooks.
+- [x] `docs/realtime.md`, `docs/plugins.md`, `docs/cookbook.md` and
+      `docs/ecosystem.md` are present.
+- [x] Tag `v3.0.0` after the full gate (race, coverage, PostgreSQL, PostGIS,
+      MySQL, examples, a11y) passes on CI.
 
 ## Explicit exclusions
 

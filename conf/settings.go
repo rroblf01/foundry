@@ -30,8 +30,8 @@ import (
 	"time"
 	_ "time/tzdata" // embed the IANA database so time zones work everywhere
 
-	"github.com/rroblf01/foundry/v2/apps"
-	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v3/apps"
+	"github.com/rroblf01/foundry/v3/errs"
 )
 
 // Database engines supported by Foundry.
@@ -42,8 +42,14 @@ const (
 	// EngineSQLite selects the built-in SQLite engine.
 	EngineSQLite = "sqlite"
 
+	// EngineMySQL selects the built-in MySQL/MariaDB driver.
+	EngineMySQL = "mysql"
+
 	// DefaultPostgresPort is used when Database.Port is zero.
 	DefaultPostgresPort = 5432
+
+	// DefaultMySQLPort is used when Database.Port is zero.
+	DefaultMySQLPort = 3306
 )
 
 // Database describes a single database connection.
@@ -97,6 +103,8 @@ func (d *Database) Normalize() error {
 		d.Engine = EnginePostgres
 	case "sqlite3":
 		d.Engine = EngineSQLite
+	case "mariadb":
+		d.Engine = EngineMySQL
 	}
 
 	switch d.Engine {
@@ -116,6 +124,22 @@ func (d *Database) Normalize() error {
 		if d.Port < 1 || d.Port > 65535 {
 			return errs.ImproperlyConfigured("postgres port %d is out of range", d.Port)
 		}
+	case EngineMySQL:
+		if strings.TrimSpace(d.Name) == "" {
+			return errs.ImproperlyConfigured("mysql databases require a Name")
+		}
+		if strings.TrimSpace(d.User) == "" {
+			return errs.ImproperlyConfigured("mysql databases require a User")
+		}
+		if d.Host == "" {
+			d.Host = "127.0.0.1"
+		}
+		if d.Port == 0 {
+			d.Port = DefaultMySQLPort
+		}
+		if d.Port < 1 || d.Port > 65535 {
+			return errs.ImproperlyConfigured("mysql port %d is out of range", d.Port)
+		}
 	case EngineSQLite:
 		if d.Path == "" {
 			d.Path = d.Name
@@ -124,7 +148,7 @@ func (d *Database) Normalize() error {
 			return errs.ImproperlyConfigured("sqlite databases require a Path (or a Name used as the path)")
 		}
 	case "":
-		return errs.ImproperlyConfigured("database engine is required (postgres or sqlite)")
+		return errs.ImproperlyConfigured("database engine is required (postgres, mysql or sqlite)")
 	default:
 		return errs.ImproperlyConfigured("unsupported database engine %q", d.Engine)
 	}

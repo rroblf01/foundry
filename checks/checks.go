@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/apps"
-	"github.com/rroblf01/foundry/v2/conf"
-	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v3/apps"
+	"github.com/rroblf01/foundry/v3/conf"
+	"github.com/rroblf01/foundry/v3/orm"
 )
 
 // Level is the severity of a check result.
@@ -212,11 +212,11 @@ func checkSettings(settings *conf.Settings) []Check {
 	for alias, database := range settings.Databases {
 		engine := strings.ToLower(strings.TrimSpace(database.Engine))
 		switch engine {
-		case conf.EnginePostgres, conf.EngineSQLite, "postgresql", "pg", "sqlite3":
+		case conf.EnginePostgres, conf.EngineSQLite, conf.EngineMySQL, "postgresql", "pg", "sqlite3", "mariadb":
 		default:
 			out = append(out, Check{ID: "config.E005", Level: Error,
 				Message: fmt.Sprintf("Database %q has unknown engine %q.", alias, database.Engine),
-				Hint:    "Use postgres or sqlite."})
+				Hint:    "Use postgres, mysql or sqlite."})
 		}
 	}
 	if settings.RootHandler == nil && !settings.Debug {

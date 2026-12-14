@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/db"
+	"github.com/rroblf01/foundry/v3/db"
 )
 
 // PostgreSQL type OIDs used when decoding text results.

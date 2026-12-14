@@ -9,8 +9,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/rroblf01/foundry/v2/db/sqlite"
-	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v3/db/sqlite"
+	"github.com/rroblf01/foundry/v3/orm"
 )
 
 func init() {
@@ -71,7 +71,7 @@ func runInspectDB(ctx context.Context, env *Env, args []string) error {
 	if usedTime {
 		builder.WriteString("\t\"time\"\n")
 	}
-	builder.WriteString("\n\t\"github.com/rroblf01/foundry/v2/orm\"\n)\n")
+	builder.WriteString("\n\t\"github.com/rroblf01/foundry/v3/orm\"\n)\n")
 	builder.WriteString(body.String())
 	_, err = fmt.Fprint(env.Out, builder.String())
 	return err

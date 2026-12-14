@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/conf"
-	"github.com/rroblf01/foundry/v2/orm"
+	"github.com/rroblf01/foundry/v3/conf"
+	"github.com/rroblf01/foundry/v3/orm"
 )
 
 // Cache is the common cache interface.

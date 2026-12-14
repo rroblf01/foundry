@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/conf"
-	"github.com/rroblf01/foundry/v2/fixtures"
-	"github.com/rroblf01/foundry/v2/internal/cli"
-	"github.com/rroblf01/foundry/v2/web"
+	"github.com/rroblf01/foundry/v3/conf"
+	"github.com/rroblf01/foundry/v3/fixtures"
+	"github.com/rroblf01/foundry/v3/internal/cli"
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 func init() {

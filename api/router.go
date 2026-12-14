@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/rroblf01/foundry/v2/web"
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 // Router registers ViewSets and builds their URL patterns.

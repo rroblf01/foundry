@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rroblf01/foundry/v2/checks"
-	"github.com/rroblf01/foundry/v2/contrib/staticfiles"
-	"github.com/rroblf01/foundry/v2/internal/buildinfo"
+	"github.com/rroblf01/foundry/v3/checks"
+	"github.com/rroblf01/foundry/v3/contrib/staticfiles"
+	"github.com/rroblf01/foundry/v3/internal/buildinfo"
 )
 
 func init() {

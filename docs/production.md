@@ -57,7 +57,8 @@ when you need HTTP/2 termination, compression, WAF or multiple backends.
 
 ## 3. Database
 
-- Use PostgreSQL for production; run migrations as a separate deploy step:
+- Use PostgreSQL or MySQL/MariaDB for production; run migrations as a separate
+  deploy step:
 
   ```sh
   go run . migrate --plan
@@ -68,7 +69,11 @@ when you need HTTP/2 termination, compression, WAF or multiple backends.
 - Take a backup before destructive migrations (`DeleteModel`, `RemoveField`).
   `migrate --lint` flags them, along with missing backfills and irreversible
   data migrations.
-- Keep `TEST_DATABASE_URL` out of production.
+- Keep `TEST_DATABASE_URL` and `TEST_MYSQL_URL` out of production.
+- MySQL/MariaDB use the built-in text-protocol driver (`EngineMySQL`, alias
+  `mariadb`). The driver supports `mysql_native_password`; for
+  `caching_sha2_password` full authentication, terminate TLS with a supported
+  proxy or use a MariaDB user with native password.
 - Use the connection pool defaults or tune `MaxOpenConns`/`MaxIdleConns` for
   your workload. `Pool.Stats()` exposes open/idle/in-use and wait metrics.
 - Enable `pg_trgm` or `pgvector` only when the features are used; create the

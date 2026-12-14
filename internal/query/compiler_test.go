@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rroblf01/foundry/v2/db"
+	"github.com/rroblf01/foundry/v3/db"
 )
 
 type questionDialect struct{}

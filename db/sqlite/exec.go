@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	foundrydb "github.com/rroblf01/foundry/v2/db"
+	foundrydb "github.com/rroblf01/foundry/v3/db"
 )
 
 func (db *DB) execute(query string, args []any) (foundrydb.Result, error) {

@@ -1,6 +1,6 @@
 package blog
 
-import "github.com/rroblf01/foundry/v2"
+import "github.com/rroblf01/foundry/v3"
 
 var URLs = foundry.Patterns(
 	foundry.Path("", Index, "blog:index"),

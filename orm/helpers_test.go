@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/db/sqlite"
-	"github.com/rroblf01/foundry/v2/errs"
+	"github.com/rroblf01/foundry/v3/db/sqlite"
+	"github.com/rroblf01/foundry/v3/errs"
 )
 
 type helperItem struct {
@@ -97,11 +97,11 @@ func TestInBulkAndLatest(t *testing.T) {
 		t.Fatalf("all = %d, %v", len(all), err)
 	}
 	ids := []int64{all[0].ID, all[2].ID}
-	bulk, err := Objects[helperItem]().InBulk(ctx, ids)
+	bulk, err := InBulkBy[helperItem](ctx, ids)
 	if err != nil || len(bulk) != 2 || bulk[all[0].ID].Name != "alice" {
 		t.Fatalf("in_bulk = %v, %v", bulk, err)
 	}
-	empty, err := Objects[helperItem]().InBulk(ctx, nil)
+	empty, err := InBulkBy[helperItem, int64](ctx, nil)
 	if err != nil || len(empty) != 0 {
 		t.Errorf("empty in_bulk = %v, %v", empty, err)
 	}
@@ -169,7 +169,7 @@ func TestPackageLevelHelpers(t *testing.T) {
 	if _, created, err := UpdateOrCreate[helperItem](ctx, map[string]any{"Age": 11}, "Name", "pkg"); err != nil || created {
 		t.Errorf("UpdateOrCreate = %v, %v", created, err)
 	}
-	if _, err := InBulk[helperItem](ctx, []int64{item.ID}); err != nil {
+	if _, err := InBulkBy[helperItem](ctx, []int64{item.ID}); err != nil {
 		t.Error(err)
 	}
 	if err := BulkUpdate[helperItem](ctx, []helperItem{*item}, "Age"); err != nil {

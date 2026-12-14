@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rroblf01/foundry/v2/errs"
-	"github.com/rroblf01/foundry/v2/internal/query"
+	"github.com/rroblf01/foundry/v3/errs"
+	"github.com/rroblf01/foundry/v3/internal/query"
 )
 
 // QuerySet is a lazy query over a model, the counterpart of Django's
