@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.17 - 2026-12-14
+
+- Quality: `tools/coverage.sh` enforces a 70% floor (configurable via
+  `COVERAGE_MIN`) in CI.
+- Quality: scheduled `fuzz-nightly` workflow with cached corpus and failure
+  artifacts, plus form-binding and decimal-plural fuzzers.
+- Quality: benchmark suite for ORM create/filter/aggregate/first, form
+  binding, squash optimization and migration graphs; CI runs the smoke set.
+
 ## 1.1.16 - 2026-12-14
 
 - i18n: `PluralCategoryDecimal`, `PluralCategoryFloat` and

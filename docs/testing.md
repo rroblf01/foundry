@@ -81,6 +81,39 @@ It reports destructive operations, missing backfills for non-nullable fields,
 irreversible `RunPython`/`RunSQL`, duplicate fields and dependency cycles.
 The command exits non-zero when any finding is present.
 
+## Coverage floor
+
+`tools/coverage.sh` runs the suite with a cover profile and fails below the
+repository floor (currently 70%, override with `COVERAGE_MIN`):
+
+```sh
+tools/coverage.sh
+COVERAGE_MIN=75 tools/coverage.sh
+```
+
+CI uses the same script. The lowest-covered packages are printed for triage.
+
+## Continuous fuzzing
+
+The `fuzz-nightly` workflow runs the SQLite parser/record fuzzers for five
+minutes and form binding/decimal plural fuzzers for three minutes, caching
+`~/.cache/go-build/fuzz` between runs and uploading failing corpora. Locally:
+
+```sh
+make fuzz-smoke
+```
+
+## Benchmarks
+
+The smoke suite covers templates, admin with one million rows, ORM
+create/filter/aggregate/first, nested JOIN lookups, form binding, the squash
+optimizer and the migration graph:
+
+```sh
+go test ./benchmarks ./contrib/admin ./orm ./forms ./migrations \
+  -run '^$' -bench . -benchtime=1x -count=1
+```
+
 ## i18n fixtures
 
 The plural suites are generated from CLDR `plurals.json`:

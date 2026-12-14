@@ -1,4 +1,4 @@
-.PHONY: all fmt vet test test-race test-postgres test-sqlite verify
+.PHONY: all fmt vet test test-race test-postgres test-sqlite coverage fuzz-smoke verify
 
 PG_URL ?= postgres://foundry:foundry@127.0.0.1:5432/foundry?sslmode=disable
 
@@ -23,5 +23,14 @@ test-postgres:
 # SQLite engine and SQL-compiler tests; the sqlite3 CLI is an oracle only.
 test-sqlite:
 	go test ./db/sqlite ./internal/query ./orm
+
+coverage:
+	tools/coverage.sh
+
+fuzz-smoke:
+	go test ./db/sqlite -run '^$$' -fuzz FuzzParseSQL -fuzztime=30s
+	go test ./db/sqlite -run '^$$' -fuzz FuzzDecodeRecord -fuzztime=30s
+	go test ./forms -run '^$$' -fuzz FuzzFormBinding -fuzztime=30s
+	go test ./i18n -run '^$$' -fuzz FuzzPluralDecimal -fuzztime=30s
 
 verify: vet test-race

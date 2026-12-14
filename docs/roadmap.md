@@ -4,7 +4,7 @@ This document is the working plan for the next major Foundry releases. It
 covers the administrative interface in depth, the remaining database-engine
 gaps, platform work and the release criteria for `v1.0.0`.
 
-## Status (v1.1.16)
+## Status (v1.1.17)
 
 The documented core scope, the v1.0.0 release checklist and the v1.1.0
 closure criteria below are complete.
@@ -45,7 +45,9 @@ closure criteria below are complete.
   can be reverted from stored snapshots. Admin chrome supports themes,
   logos/favicons and RTL, sensitive fields are masked across lists, read-only
   values and history, and i18n covers decimal plurals, native digits,
-  percent/scientific/compact and ordinal formats.
+  percent/scientific/compact and ordinal formats. Quality gates include a
+  70% coverage floor, nightly continuous fuzzing with cached corpora and a
+  broad benchmark smoke suite.
 - Post-1.0.0 hardening includes global request rate limiting, per-request CSP
   nonces, direct-to-storage streaming uploads and streaming multipart binding
   in forms and the admin.

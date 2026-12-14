@@ -1,0 +1,43 @@
+name: fuzz-nightly
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          check-latest: true
+          cache: false
+      - name: Restore fuzz corpus cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/go-build/fuzz
+          key: fuzz-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            fuzz-${{ runner.os }}-
+      - name: Fuzz SQLite parser
+        run: go test ./db/sqlite -run '^$' -fuzz FuzzParseSQL -fuzztime=5m
+      - name: Fuzz SQLite records
+        run: go test ./db/sqlite -run '^$' -fuzz FuzzDecodeRecord -fuzztime=5m
+      - name: Fuzz form binding
+        run: go test ./forms -run '^$' -fuzz FuzzFormBinding -fuzztime=3m
+      - name: Fuzz decimal plurals
+        run: go test ./i18n -run '^$' -fuzz FuzzPluralDecimal -fuzztime=3m
+      - name: Upload failing corpus
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-corpus-${{ github.run_id }}
+          path: |
+            **/testdata/fuzz/**
+          if-no-files-found: ignore
