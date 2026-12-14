@@ -1,0 +1,76 @@
+# ORM guide
+
+Foundry's ORM mirrors Django's QuerySet API with Go generics. This guide covers
+the completeness helpers added in 3.2.
+
+## 1. Set operations
+
+```go
+active := orm.Objects[Post]().Filter("Published", true)
+featured := orm.Objects[Post]().Filter("Featured", true)
+
+union := active.Union(featured, false)        // UNION (deduplicated)
+unionAll := active.Union(featured, true)      // UNION ALL
+common := active.Intersection(featured, false)
+onlyActive := active.Difference(featured, false)
+```
+
+All operands must be querysets for the same model. Results are deduplicated
+unless `all` is true. Set operations compile to SQL on PostgreSQL and
+MySQL/MariaDB and are evaluated in-memory by the SQLite query engine. Ordering
+and limits on the left queryset apply to the combined result; SQLite's set
+operation evaluator preserves operand order and ignores the final ordering.
+
+## 2. Empty querysets
+
+```go
+empty := orm.Objects[Post]().None()
+```
+
+`None` adds a false predicate and a zero limit, so `All`, `Count`, `Exists` and
+`First` behave like an empty set without touching rows.
+
+## 3. Chunked iteration
+
+```go
+iterator, err := orm.Objects[Post]().OrderBy("ID").Iterator(ctx, 500)
+if err != nil {
+    return err
+}
+defer iterator.Close()
+for iterator.Next() {
+    post := iterator.Value() // *Post
+    process(post)
+}
+if err := iterator.Err(); err != nil {
+    return err
+}
+```
+
+`Iterator(ctx)` with no chunk size defaults to 2000 rows. Chunks are fetched
+with `LIMIT`/`OFFSET`; without an explicit or model ordering the primary key is
+used so chunks cannot overlap. `Item()` returns the row by value.
+
+## 4. EXPLAIN
+
+```go
+lines, err := orm.Objects[Post]().Filter("Published", true).Explain(ctx, false)
+```
+
+`Explain` compiles the same statement as `All` and runs `EXPLAIN` (`EXPLAIN
+ANALYZE` on PostgreSQL when `analyze` is true). It returns one string per plan
+row. SQLite returns `errs.ErrNotSupported` because the built-in engine does not
+expose a query planner; use PostgreSQL or MySQL for plan inspection.
+
+## 5. Row locking
+
+```go
+posts, err := orm.Objects[Post]().
+    Filter("Published", true).
+    SelectForUpdateOf("posts").
+    All(ctx)
+```
+
+`SelectForUpdateOf` implies `SelectForUpdate` and emits `FOR UPDATE OF <tables>`
+on PostgreSQL. MySQL/MariaDB ignore the table list (the rows are still locked)
+and SQLite ignores row locking entirely.

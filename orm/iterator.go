@@ -1,35 +1,74 @@
 package orm
 
-import "context"
+import (
+	"context"
+	"errors"
+)
 
-// Iterator walks a materialised result set. Foundry currently buffers rows to
-// keep scanning and relation loading consistent; the API mirrors Django's
-// iterator so callers can migrate to streaming later without changing code.
+// Iterator streams a queryset in chunks instead of materialising every row.
 type Iterator[T any] struct {
-	items []T
-	pos   int
-	err   error
+	ctx    context.Context
+	base   *QuerySet[T]
+	chunk  int
+	offset int64
+	items  []T
+	pos    int
+	done   bool
+	err    error
 }
 
-// Iterator returns an iterator over the queryset.
-func (qs *QuerySet[T]) Iterator(ctx context.Context) (*Iterator[T], error) {
-	items, err := qs.All(ctx)
-	if err != nil {
+// Iterator returns a chunked iterator. chunkSize defaults to 2000. Without an
+// explicit ordering, rows are ordered by primary key so chunks do not overlap.
+func (qs *QuerySet[T]) Iterator(ctx context.Context, chunkSize ...int) (*Iterator[T], error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	size := 2000
+	if len(chunkSize) > 0 && chunkSize[0] > 0 {
+		size = chunkSize[0]
+	}
+	if qs == nil {
+		err := errors.New("foundry: Iterator on nil queryset")
 		return &Iterator[T]{err: err}, err
 	}
-	return &Iterator[T]{items: items}, nil
+	base := qs.Clone()
+	if base.err != nil {
+		return &Iterator[T]{err: base.err}, base.err
+	}
+	if !base.orderingSet && len(base.ordering) == 0 && len(base.meta.PK) > 0 {
+		base = base.OrderBy(base.meta.PK[0].GoName)
+	}
+	iterator := &Iterator[T]{ctx: ctx, base: base, chunk: size}
+	if err := iterator.load(); err != nil {
+		return iterator, err
+	}
+	return iterator, nil
 }
 
-// Next advances to the next row.
+// Next advances to the next row, fetching another chunk when needed.
 func (it *Iterator[T]) Next() bool {
-	if it == nil || it.err != nil || it.pos >= len(it.items) {
+	if it == nil || it.err != nil {
 		return false
 	}
-	it.pos++
-	return true
+	if it.pos < len(it.items) {
+		it.pos++
+		return true
+	}
+	if it.done {
+		return false
+	}
+	if err := it.load(); err != nil {
+		it.err = err
+		return false
+	}
+	if it.pos < len(it.items) {
+		it.pos++
+		return true
+	}
+	return false
 }
 
-// Value returns the current row.
+// Value returns the current row. It is valid after Next returns true.
 func (it *Iterator[T]) Value() *T {
 	if it == nil || it.pos == 0 || it.pos > len(it.items) {
 		return nil
@@ -37,7 +76,16 @@ func (it *Iterator[T]) Value() *T {
 	return &it.items[it.pos-1]
 }
 
-// Err returns the iteration error.
+// Item returns the current row by value.
+func (it *Iterator[T]) Item() T {
+	if value := it.Value(); value != nil {
+		return *value
+	}
+	var zero T
+	return zero
+}
+
+// Err returns the first iteration error.
 func (it *Iterator[T]) Err() error {
 	if it == nil {
 		return nil
@@ -45,11 +93,35 @@ func (it *Iterator[T]) Err() error {
 	return it.err
 }
 
-// Close releases the iterator.
+// Close releases the iterator. It is safe to call multiple times.
 func (it *Iterator[T]) Close() error {
 	if it != nil {
+		it.done = true
 		it.items = nil
 		it.pos = 0
+	}
+	return nil
+}
+
+func (it *Iterator[T]) load() error {
+	if it.done || it.err != nil {
+		return it.err
+	}
+	items, err := it.base.Clone().Limit(int64(it.chunk)).Offset(it.offset).All(it.ctx)
+	if err != nil {
+		return err
+	}
+	if len(items) == 0 {
+		it.done = true
+		it.items = nil
+		it.pos = 0
+		return nil
+	}
+	it.offset += int64(len(items))
+	it.items = items
+	it.pos = 0
+	if len(items) < it.chunk {
+		it.done = true
 	}
 	return nil
 }

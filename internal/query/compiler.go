@@ -121,6 +121,9 @@ func (c *compiler) fromTable(b *strings.Builder, t Table) error {
 }
 
 func (c *compiler) selectStmt(b *strings.Builder, s *Select) error {
+	if len(s.SetOps) > 0 {
+		return c.setOpsStmt(b, s)
+	}
 	if len(s.CTEs) > 0 {
 		b.WriteString("WITH ")
 		if s.WithRecursive {
@@ -261,6 +264,15 @@ func (c *compiler) selectStmt(b *strings.Builder, s *Select) error {
 	}
 	if s.ForUpdate && !strings.EqualFold(c.dialect.Name(), "sqlite") {
 		b.WriteString(" FOR UPDATE")
+		if len(s.ForUpdateOf) > 0 && strings.EqualFold(c.dialect.Name(), "postgres") {
+			b.WriteString(" OF ")
+			for i, table := range s.ForUpdateOf {
+				if i > 0 {
+					b.WriteString(", ")
+				}
+				b.WriteString(c.quote(table))
+			}
+		}
 		if s.ForUpdateNoWait {
 			b.WriteString(" NOWAIT")
 		} else if s.ForUpdateSkip {
@@ -276,6 +288,66 @@ func (c *compiler) selectStmt(b *strings.Builder, s *Select) error {
 		if err := c.selectStmt(b, s.Union); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+func (c *compiler) setOpsStmt(b *strings.Builder, s *Select) error {
+	order := s.OrderBy
+	limit := s.Limit
+	offset := s.Offset
+	base := *s
+	base.SetOps = nil
+	base.OrderBy = nil
+	base.Limit = nil
+	base.Offset = 0
+	b.WriteString("(")
+	if err := c.selectStmt(b, &base); err != nil {
+		return err
+	}
+	b.WriteString(")")
+	for _, op := range s.SetOps {
+		if op.Query == nil {
+			continue
+		}
+		b.WriteString(" ")
+		b.WriteString(string(op.Kind))
+		if op.All {
+			b.WriteString(" ALL")
+		}
+		b.WriteString(" (")
+		if err := c.selectStmt(b, op.Query); err != nil {
+			return err
+		}
+		b.WriteString(")")
+	}
+	if len(order) > 0 {
+		b.WriteString(" ORDER BY ")
+		for i, term := range order {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			expr := term.Expr
+			if column, ok := expr.(Column); ok && column.Table != "" {
+				expr = Column{Name: column.Name}
+			}
+			if err := c.expr(b, expr); err != nil {
+				return err
+			}
+			if term.Desc {
+				b.WriteString(" DESC")
+			} else {
+				b.WriteString(" ASC")
+			}
+		}
+	}
+	if limit != nil {
+		b.WriteString(" LIMIT ")
+		b.WriteString(strconv.FormatInt(*limit, 10))
+	}
+	if offset > 0 {
+		b.WriteString(" OFFSET ")
+		b.WriteString(strconv.FormatInt(offset, 10))
 	}
 	return nil
 }

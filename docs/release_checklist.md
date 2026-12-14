@@ -218,6 +218,18 @@ repository root on the release commit.
 - [x] `docs/contrib.md` documents the packages.
 - [x] Tag `v3.1.0` after the full gate passes on CI.
 
+## v3.2.0 ORM completeness
+
+- [x] `Union`/`Intersection`/`Difference` pass SQLite, PostgreSQL and MySQL
+      tests.
+- [x] `None` returns an empty queryset for All/Count/Exists/First.
+- [x] `Iterator` streams chunks and keeps the existing `Value()` API.
+- [x] `Explain` returns plan rows on PostgreSQL and MySQL and
+      `ErrNotSupported` on SQLite.
+- [x] `SelectForUpdateOf` emits `FOR UPDATE OF` on PostgreSQL.
+- [x] `docs/orm.md` documents the semantics and backend differences.
+- [x] Tag `v3.2.0` after the full gate passes on CI.
+
 ## Explicit exclusions
 
 - ASGI is not implemented: Go's goroutines and `net/http` replace it.

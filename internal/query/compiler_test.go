@@ -354,3 +354,39 @@ func TestSelectRecursiveCTEUnion(t *testing.T) {
 		t.Fatalf("duplicated union: %s", sql)
 	}
 }
+
+func TestSelectSetOps(t *testing.T) {
+	operand := &Select{
+		Columns: []SelectColumn{{Expr: Column{Name: "id"}}},
+		From:    Table{Name: "users"},
+		Where:   Cmp{Op: ">", Left: Column{Name: "score"}, Right: Value{5}},
+	}
+	statement := &Select{
+		Columns: []SelectColumn{{Expr: Column{Name: "id"}}},
+		From:    Table{Name: "users"},
+		Where:   Cmp{Op: ">", Left: Column{Name: "score"}, Right: Value{1}},
+		OrderBy: []Order{{Expr: Column{Name: "id"}}},
+		Limit:   int64Ptr(5),
+		SetOps:  []SetOp{{Kind: SetIntersection, Query: operand}},
+	}
+	sql, _, _ := Compile(postgresDialect{}, statement)
+	want := `(SELECT "id" FROM "users" WHERE ("score" > ?)) INTERSECT (SELECT "id" FROM "users" WHERE ("score" > ?)) ORDER BY "id" ASC LIMIT 5`
+	if sql != want {
+		t.Fatalf("set op sql =\n%s\nwant\n%s", sql, want)
+	}
+}
+
+func TestSelectForUpdateOf(t *testing.T) {
+	statement := &Select{
+		From:        Table{Name: "users"},
+		ForUpdate:   true,
+		ForUpdateOf: []string{"users", "posts"},
+	}
+	sql, _, err := Compile(postgresDialect{}, statement)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sql != `SELECT * FROM "users" FOR UPDATE OF "users", "posts"` {
+		t.Fatalf("sql = %q", sql)
+	}
+}

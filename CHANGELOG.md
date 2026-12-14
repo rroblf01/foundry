@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.2.0 - 2026-12-14
+
+- ORM set operations: `QuerySet.Union`, `Intersection` and `Difference` with
+  `all` support, compiled to SQL on PostgreSQL/MySQL and evaluated by the
+  SQLite engine.
+- `QuerySet.None` empty queryset, `Iterator(ctx, chunkSize...)` chunked
+  streaming (also preserving the existing `Value()` API) and `SelectForUpdateOf`
+  for PostgreSQL table-level locking.
+- `QuerySet.Explain(ctx, analyze)` returning database plan rows on PostgreSQL
+  and MySQL; SQLite reports `ErrNotSupported`.
+- New `docs/orm.md`; README, release checklist, roadmap and examples updated to
+  3.2.0.
+
 ## 3.1.0 - 2026-12-14
 
 - Contrib apps: `sites` (Site model + current-site middleware), `redirects`

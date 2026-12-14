@@ -143,6 +143,39 @@ func (e *selectEngine) run(stmt *query.Select) ([][]any, []string, error) {
 	e.depth++
 	defer func() { e.depth-- }()
 
+	if len(stmt.SetOps) > 0 {
+		base := *stmt
+		base.SetOps = nil
+		left, columns, err := e.run(&base)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, op := range stmt.SetOps {
+			if op.Query == nil {
+				continue
+			}
+			right, rightColumns, err := e.run(op.Query)
+			if err != nil {
+				return nil, nil, err
+			}
+			if len(rightColumns) != len(columns) {
+				return nil, nil, fmt.Errorf("%w: set operation column count %d != %d", ErrInvalidFormat, len(rightColumns), len(columns))
+			}
+			switch op.Kind {
+			case query.SetUnion:
+				left = append(left, right...)
+				if !op.All {
+					left = dedupeRows(left)
+				}
+			case query.SetIntersection:
+				left = intersectRows(left, right)
+			case query.SetDifference:
+				left = differenceRows(left, right)
+			}
+		}
+		return left, columns, nil
+	}
+
 	if stmt.Union != nil {
 		base := *stmt
 		base.Union = nil
@@ -2850,4 +2883,46 @@ func jsonExtractValue(value any, path []string) (any, error) {
 	default:
 		return fmt.Sprint(typed), nil
 	}
+}
+
+func dedupeRows(rows [][]any) [][]any {
+	seen := make(map[string]bool, len(rows))
+	out := rows[:0]
+	for _, row := range rows {
+		key := valuesKey(row)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		out = append(out, row)
+	}
+	return out
+}
+
+func intersectRows(left, right [][]any) [][]any {
+	present := make(map[string]bool, len(right))
+	for _, row := range right {
+		present[valuesKey(row)] = true
+	}
+	out := left[:0]
+	for _, row := range left {
+		if present[valuesKey(row)] {
+			out = append(out, row)
+		}
+	}
+	return dedupeRows(out)
+}
+
+func differenceRows(left, right [][]any) [][]any {
+	present := make(map[string]bool, len(right))
+	for _, row := range right {
+		present[valuesKey(row)] = true
+	}
+	out := left[:0]
+	for _, row := range left {
+		if !present[valuesKey(row)] {
+			out = append(out, row)
+		}
+	}
+	return dedupeRows(out)
 }

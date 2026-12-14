@@ -37,6 +37,8 @@ type QuerySet[T any] struct {
 	forUpdate       bool
 	forUpdateNoWait bool
 	forUpdateSkip   bool
+	forUpdateOf     []string
+	setOps          []query.SetOp
 }
 
 // Objects returns the base queryset for a model.
@@ -62,6 +64,8 @@ func (qs *QuerySet[T]) Clone() *QuerySet[T] {
 	next.selectRelated = append([]string(nil), qs.selectRelated...)
 	next.prefetchNames = append([]string(nil), qs.prefetchNames...)
 	next.groupBy = append([]*Field(nil), qs.groupBy...)
+	next.forUpdateOf = append([]string(nil), qs.forUpdateOf...)
+	next.setOps = append([]query.SetOp(nil), qs.setOps...)
 	next.groupingSets = make([][]*Field, len(qs.groupingSets))
 	for i, set := range qs.groupingSets {
 		next.groupingSets[i] = append([]*Field(nil), set...)
@@ -696,6 +700,8 @@ func (qs *QuerySet[T]) selectStatement(fields []*Field) *query.Select {
 		ForUpdate:       qs.forUpdate,
 		ForUpdateNoWait: qs.forUpdateNoWait,
 		ForUpdateSkip:   qs.forUpdateSkip,
+		ForUpdateOf:     append([]string(nil), qs.forUpdateOf...),
+		SetOps:          append([]query.SetOp(nil), qs.setOps...),
 	}
 	for _, field := range fields {
 		statement.Columns = append(statement.Columns, query.SelectColumn{
@@ -876,4 +882,62 @@ func truncateTime(value time.Time, kind string) time.Time {
 		return time.Date(year, month, day, hour, minute, second, 0, value.Location())
 	}
 	return value
+}
+
+// None returns an empty queryset.
+func (qs *QuerySet[T]) None() *QuerySet[T] {
+	next := qs.Clone()
+	next.conditions = []query.Expr{query.Value{V: false}}
+	zero := int64(0)
+	next.limit = &zero
+	return next
+}
+
+// SelectForUpdateOf locks only the named tables (PostgreSQL). It implies
+// SelectForUpdate.
+func (qs *QuerySet[T]) SelectForUpdateOf(tables ...string) *QuerySet[T] {
+	next := qs.Clone()
+	next.forUpdate = true
+	next.forUpdateOf = append([]string(nil), tables...)
+	return next
+}
+
+// Union combines two querysets with UNION. all selects UNION ALL.
+func (qs *QuerySet[T]) Union(other *QuerySet[T], all bool) *QuerySet[T] {
+	return qs.setOperation(query.SetUnion, other, all)
+}
+
+// Intersection combines two querysets with INTERSECT.
+func (qs *QuerySet[T]) Intersection(other *QuerySet[T], all bool) *QuerySet[T] {
+	return qs.setOperation(query.SetIntersection, other, all)
+}
+
+// Difference combines two querysets with EXCEPT.
+func (qs *QuerySet[T]) Difference(other *QuerySet[T], all bool) *QuerySet[T] {
+	return qs.setOperation(query.SetDifference, other, all)
+}
+
+func (qs *QuerySet[T]) setOperation(kind query.SetOpKind, other *QuerySet[T], all bool) *QuerySet[T] {
+	if qs == nil {
+		return &QuerySet[T]{err: fmt.Errorf("foundry: set operation on nil queryset")}
+	}
+	next := qs.Clone()
+	if next.err != nil {
+		return next
+	}
+	if other == nil {
+		next.err = fmt.Errorf("foundry: set operation needs another queryset")
+		return next
+	}
+	if other.err != nil {
+		next.err = other.err
+		return next
+	}
+	if next.meta == nil || other.meta == nil || next.meta.Table != other.meta.Table {
+		next.err = fmt.Errorf("foundry: set operations require querysets for the same model")
+		return next
+	}
+	operand := other.selectStatement(other.meta.Fields)
+	next.setOps = append(next.setOps, query.SetOp{Kind: kind, All: all, Query: operand})
+	return next
 }

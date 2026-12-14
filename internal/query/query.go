@@ -85,9 +85,28 @@ type Select struct {
 	ForUpdate       bool
 	ForUpdateNoWait bool
 	ForUpdateSkip   bool
+	ForUpdateOf     []string
 	// Union, when non-nil, appends or deduplicates another select.
 	Union    *Select
 	UnionAll bool
+	// SetOps chains UNION/INTERSECT/EXCEPT operands.
+	SetOps []SetOp
+}
+
+// SetOpKind is the SQL set operator.
+type SetOpKind string
+
+const (
+	SetUnion        SetOpKind = "UNION"
+	SetIntersection SetOpKind = "INTERSECT"
+	SetDifference   SetOpKind = "EXCEPT"
+)
+
+// SetOp is one set operation operand.
+type SetOp struct {
+	Kind  SetOpKind
+	All   bool
+	Query *Select
 }
 
 // Assignment sets a column in an UPDATE.

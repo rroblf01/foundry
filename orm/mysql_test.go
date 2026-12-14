@@ -74,6 +74,21 @@ func TestORMWithMySQL(t *testing.T) {
 	if err != nil || count != 2 {
 		t.Fatalf("count = %d, %v", count, err)
 	}
+	union, err := Objects[mysqlItem]().Filter("Name", "first").Union(Objects[mysqlItem]().Filter("Name", "second"), false).All(ctx)
+	if err != nil || len(union) != 2 {
+		t.Fatalf("union = %+v, %v", union, err)
+	}
+	intersection, err := Objects[mysqlItem]().Filter("Score__gte", 4).Intersection(Objects[mysqlItem]().Filter("Score__lte", 9), false).All(ctx)
+	if err != nil || len(intersection) != 2 {
+		t.Fatalf("intersection = %+v, %v", intersection, err)
+	}
+	difference, err := Objects[mysqlItem]().Filter("Score__gte", 5).Difference(Objects[mysqlItem]().Filter("Score__lte", 5), false).All(ctx)
+	if err != nil || len(difference) != 1 || difference[0].Name != "first" {
+		t.Fatalf("difference = %+v, %v", difference, err)
+	}
+	if lines, err := Objects[mysqlItem]().Filter("Score__gte", 4).Explain(ctx, false); err != nil || len(lines) == 0 {
+		t.Fatalf("explain = %v, %v", lines, err)
+	}
 	if err := Delete(ctx, got); err != nil {
 		t.Fatal(err)
 	}
