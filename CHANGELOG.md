@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.7 - 2026-12-14
+
+- ORM: positive multi-level foreign-key lookups (`a__b__c__field`) now compile
+  to `INNER JOIN`s with reusable aliases instead of nested subqueries.
+  `Exclude`, `Q`/`FilterQ` and relation-operator lookups keep the subquery
+  path. `Update`/`Delete` use a primary-key subquery (or a resolved `IN` list
+  on SQLite) so joined filters remain writable.
+- Regression tests compare JOIN and subquery results on SQLite and PostgreSQL;
+  the depth benchmark shows ~35x lower latency on a 3-level chain.
+
 ## 1.1.6 - 2026-12-14
 
 - PostgreSQL pgvector: `VectorField` schema support, `<->`/`<=>`/`<#>` distance

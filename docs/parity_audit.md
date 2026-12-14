@@ -73,6 +73,7 @@ microsecond/decade/century/millennium,
 JSON path lookups,
 `InBulkKeys` for composite keys, FK and M2M reverse relation helpers, raw SQL
 on both SQLite and PostgreSQL (including CTEs, subqueries and derived tables),
+JOIN-based multi-level FK lookups (with subquery fallbacks for `Exclude`/`Q`),
 nested
 `select_related`, M2M through models, transactions/`Atomic`, raw SQL and
 QLookups for exact/in/isnull/comparisons/contains/starts/ends and selected

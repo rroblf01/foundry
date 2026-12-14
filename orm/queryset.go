@@ -18,6 +18,9 @@ import (
 type QuerySet[T any] struct {
 	meta        *ModelMeta
 	conditions  []query.Expr
+	joins       []query.Join
+	joinAliases map[string]string
+	joinSeq     int
 	ordering    []query.Order
 	orderingSet bool
 	limit       *int64
@@ -47,6 +50,13 @@ func Objects[T any]() *QuerySet[T] {
 func (qs *QuerySet[T]) Clone() *QuerySet[T] {
 	next := *qs
 	next.conditions = append([]query.Expr(nil), qs.conditions...)
+	next.joins = append([]query.Join(nil), qs.joins...)
+	if qs.joinAliases != nil {
+		next.joinAliases = make(map[string]string, len(qs.joinAliases))
+		for key, alias := range qs.joinAliases {
+			next.joinAliases[key] = alias
+		}
+	}
 	next.ordering = append([]query.Order(nil), qs.ordering...)
 	next.only = append([]*Field(nil), qs.only...)
 	next.selectRelated = append([]string(nil), qs.selectRelated...)
@@ -67,13 +77,36 @@ func (qs *QuerySet[T]) Filter(pairs ...any) *QuerySet[T] {
 	if next.err != nil {
 		return next
 	}
-	exprs, err := next.meta.pairsToExpr(pairs)
-	if err != nil {
-		next.err = err
+	if len(pairs)%2 != 0 {
+		next.err = errs.ImproperlyConfigured(
+			"foundry: filter arguments must be lookup/value pairs, got %d values", len(pairs))
 		return next
 	}
-	for _, expr := range exprs {
-		next.conditions = append(next.conditions, qualify(expr, next.meta.Table))
+	for i := 0; i < len(pairs); i += 2 {
+		lookup, ok := pairs[i].(string)
+		if !ok {
+			next.err = errs.ImproperlyConfigured(
+				"foundry: filter lookup %d must be a string, got %T", i/2, pairs[i])
+			return next
+		}
+		expr, joins, joined, err := next.joinLookup(lookup, pairs[i+1])
+		if err != nil {
+			next.err = err
+			return next
+		}
+		if joined {
+			next.joins = append(next.joins, joins...)
+			next.conditions = append(next.conditions, expr)
+			continue
+		}
+		exprs, err := next.meta.pairsToExpr(pairs[i : i+2])
+		if err != nil {
+			next.err = err
+			return next
+		}
+		for _, expr := range exprs {
+			next.conditions = append(next.conditions, qualify(expr, next.meta.Table))
+		}
 	}
 	return next
 }
@@ -302,7 +335,7 @@ func (qs *QuerySet[T]) All(ctx context.Context) ([]T, error) {
 		return nil, err
 	}
 	statement := qs.selectStatement(fields)
-	statement.Joins = joins
+	statement.Joins = append(statement.Joins, joins...)
 	statement.Columns = append(statement.Columns, relatedColumns...)
 	rows, err := runSelect(ctx, connection, statement)
 	if err != nil {
@@ -549,10 +582,14 @@ func (qs *QuerySet[T]) Update(ctx context.Context, pairs ...any) (int64, error) 
 	if err != nil {
 		return 0, err
 	}
+	where, err := qs.writeCondition(ctx, connection)
+	if err != nil {
+		return 0, err
+	}
 	statement := &query.Update{
 		Table: query.Table{Name: qs.meta.Table},
 		Sets:  assignments,
-		Where: andAll(qs.conditions),
+		Where: where,
 	}
 	sql, args, err := query.Compile(connection.Dialect(), statement)
 	if err != nil {
@@ -574,9 +611,13 @@ func (qs *QuerySet[T]) Delete(ctx context.Context) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
+	where, err := qs.writeCondition(ctx, connection)
+	if err != nil {
+		return 0, err
+	}
 	statement := &query.Delete{
 		Table: query.Table{Name: qs.meta.Table},
-		Where: andAll(qs.conditions),
+		Where: where,
 	}
 	sql, args, err := query.Compile(connection.Dialect(), statement)
 	if err != nil {
@@ -597,10 +638,57 @@ func (qs *QuerySet[T]) Create(ctx context.Context, model *T) error {
 	return qs.meta.insertValue(ctx, reflect.ValueOf(model).Elem(), qs.alias)
 }
 
+// writeCondition keeps UPDATE/DELETE valid when a filter used JOIN lookups:
+// the aliases only exist inside a SELECT, so the write uses a primary-key
+// subquery instead.
+func (qs *QuerySet[T]) writeCondition(ctx context.Context, connection conn) (query.Expr, error) {
+	if len(qs.joins) == 0 {
+		return andAll(qs.conditions), nil
+	}
+	if len(qs.meta.PK) != 1 {
+		return nil, errs.ImproperlyConfigured(
+			"foundry: joined filters cannot update/delete %s with a composite primary key", qs.meta.GoType.Name())
+	}
+	pk := qs.meta.PK[0]
+	statement := qs.selectStatement(nil)
+	statement.Columns = []query.SelectColumn{{Expr: query.Column{Table: qs.meta.Table, Name: pk.Column}}}
+	statement.OrderBy = nil
+	statement.Limit = nil
+	statement.Offset = 0
+	statement.Distinct = false
+	if connection.Dialect().Name() != "sqlite" {
+		return query.InSubquery{
+			Expr:  query.Column{Table: qs.meta.Table, Name: pk.Column},
+			Query: statement,
+		}, nil
+	}
+	// The native SQLite executor runs UPDATE/DELETE with the row evaluator,
+	// which does not understand IN (SELECT ...). Resolve the matching keys
+	// first and use a plain IN list.
+	rows, err := runSelect(ctx, connection, statement)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	values := make([]query.Expr, 0)
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		values = append(values, query.Value{V: id})
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return query.In{Expr: query.Column{Name: pk.Column}, Values: values}, nil
+}
+
 func (qs *QuerySet[T]) selectStatement(fields []*Field) *query.Select {
 	statement := &query.Select{
 		Distinct:        qs.distinct,
 		From:            query.Table{Name: qs.meta.Table},
+		Joins:           append([]query.Join(nil), qs.joins...),
 		Where:           andAll(qs.conditions),
 		OrderBy:         qs.effectiveOrder(),
 		Limit:           qs.limit,

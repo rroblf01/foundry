@@ -22,7 +22,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Core: settings, app registry, management commands
 - [x] PostgreSQL driver (wire protocol, SCRAM, pool with `Stats()` observability, transactions, text/binary COPY, LISTEN/NOTIFY, query cancellation, pg_trgm operators, pgvector distance operators/nearest-neighbor ordering and GIN/GiST/HNSW index options, prepared-statement cache, arrays/UUID/network/JSON/hstore/citext/ltree/pgvector/PostGIS types plus text fallback for unknown types)
 - [x] Query IR and SQL compiler
-- [x] ORM: models, fields (including `VectorField`), querysets, lookups, `InBulkBy` generic keys, pg_trgm/pgvector expressions
+- [x] ORM: models, fields (including `VectorField`), querysets, lookups with JOIN-based FK chains, `InBulkBy` generic keys, pg_trgm/pgvector expressions
 - [x] Transactions with savepoints, aggregates, bulk create and raw SQL
 - [x] Foreign keys, one-to-one, many-to-many, typed reverse relations, SelectRelated/PrefetchRelated and annotations
 - [x] SQLite reader: pager, B-tree, records, overflow pages, sqlite_master, UTF-16 and WAL
