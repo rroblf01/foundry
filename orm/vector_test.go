@@ -2,7 +2,9 @@ package orm
 
 import (
 	"context"
+	"os"
 	"testing"
+	"time"
 
 	"github.com/rroblf01/foundry/db/postgres"
 )
@@ -17,12 +19,28 @@ func (pgVectorDoc) Meta() Meta { return Meta{TableName: "pgvector_docs"} }
 
 func init() { Register[pgVectorDoc]() }
 
-func TestVectorNearestNeighbors(t *testing.T) {
-	pool := integrationPool(t)
-	ctx := context.Background()
-	if _, err := pool.Exec(ctx, `CREATE EXTENSION IF NOT EXISTS vector`); err != nil {
+func ensureVectorExtension(t *testing.T) {
+	t.Helper()
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	bootstrap, err := postgres.OpenDSN(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer bootstrap.Close()
+	if _, err := bootstrap.Exec(ctx, `CREATE EXTENSION IF NOT EXISTS vector`); err != nil {
 		t.Skipf("pgvector is unavailable: %v", err)
 	}
+}
+
+func TestVectorNearestNeighbors(t *testing.T) {
+	ensureVectorExtension(t)
+	pool := integrationPool(t)
+	ctx := context.Background()
 	if _, err := pool.Exec(ctx, `DROP TABLE IF EXISTS pgvector_docs`); err != nil {
 		t.Fatal(err)
 	}

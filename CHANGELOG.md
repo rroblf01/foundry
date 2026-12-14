@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.8 - 2026-12-14
+
+- Migration squash optimizer folds adjacent/undisturbed `RenameModel`,
+  `RenameField`, repeated `AlterField` and `AddField`+`AlterField` pairs,
+  rename chains and index renames; elidable `RunPython` is removed. A pair is
+  only dropped when no intervening operation touches the same model/field.
+- New `migrations.BuildGraph` plus `showmigrations --graph [app]`: prints the
+  dependency graph without a database, lists leaves and reports missing
+  dependencies; cycles and multi-leaf branches are detected.
+
 ## 1.1.7 - 2026-12-14
 
 - ORM: positive multi-level foreign-key lookups (`a__b__c__field`) now compile

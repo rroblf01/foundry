@@ -99,7 +99,10 @@ autodetection, code generation, recorder, `makemigrations` (`--check`,
 (`--plan`, `--unapply`, `--rollback N`), `showmigrations` (`--plan`), `sqlmigrate`,
 PostgreSQL/SQLite execution.
 
-Missing/divergent: none recorded for the current migration scope.
+Missing/divergent: none recorded for the current migration scope. The squash
+optimizer folds rename/alter chains and elidable RunPython operations, and
+`showmigrations --graph` exposes dependency edges, leaves and missing edges
+without a database.
 
 ## Admin
 

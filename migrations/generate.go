@@ -390,36 +390,217 @@ func SquashOperationsWith(app string, optimize bool) []Operation {
 	return optimizeOperations(operations)
 }
 
-// optimizeOperations removes operation pairs whose net effect is a no-op.
+// optimizeOperations folds migrations into their net effect. It handles
+// renames, repeated AlterField/AddField pairs and Add/Remove pairs. Operations
+// are only dropped when no intervening operation touches the same model/field.
 func optimizeOperations(operations []Operation) []Operation {
-	out := append([]Operation(nil), operations...)
-	for i := 0; i < len(out); i++ {
-		switch first := out[i].(type) {
-		case AddField:
-			for j := i + 1; j < len(out); j++ {
-				if removed, ok := out[j].(RemoveField); ok && removed.Model == first.Model && removed.Field == first.Field.Name {
-					next := make([]Operation, 0, len(out)-2)
-					next = append(next, out[:i]...)
-					next = append(next, out[i+1:j]...)
-					next = append(next, out[j+1:]...)
-					out = next
-					i--
-					break
-				}
+	out := make([]Operation, 0, len(operations))
+	for _, operation := range operations {
+		if runPython, ok := operation.(RunPython); ok && runPython.Elidable {
+			continue
+		}
+		out = append(out, operation)
+	}
+	for {
+		changed := false
+		for i := 0; i < len(out); i++ {
+			if applyOptimization(&out, i) {
+				changed = true
+				break
 			}
-		case AddIndex:
-			for j := i + 1; j < len(out); j++ {
-				if removed, ok := out[j].(RemoveIndex); ok && removed.Model == first.Model && removed.Name == first.Index.Name {
-					next := make([]Operation, 0, len(out)-2)
-					next = append(next, out[:i]...)
-					next = append(next, out[i+1:j]...)
-					next = append(next, out[j+1:]...)
-					out = next
-					i--
-					break
-				}
-			}
+		}
+		if !changed {
+			break
 		}
 	}
 	return out
+}
+
+func applyOptimization(out *[]Operation, i int) bool {
+	operations := *out
+	switch first := operations[i].(type) {
+	case CreateModel:
+		if i+1 < len(operations) {
+			if rename, ok := operations[i+1].(RenameModel); ok && rename.From == first.Name {
+				first.Name = rename.To
+				if rename.NewTable != "" {
+					first.Table = rename.NewTable
+				}
+				operations[i] = first
+				*out = append(operations[:i+1], operations[i+2:]...)
+				return true
+			}
+		}
+	case RenameModel:
+		if i+1 < len(operations) {
+			if next, ok := operations[i+1].(RenameModel); ok && next.From == first.To {
+				first.To = next.To
+				if next.NewTable != "" {
+					first.NewTable = next.NewTable
+				}
+				operations[i] = first
+				*out = append(operations[:i+1], operations[i+2:]...)
+				return true
+			}
+		}
+	case AddField:
+		for j := i + 1; j < len(operations); j++ {
+			switch next := operations[j].(type) {
+			case RenameField:
+				if next.Model == first.Model && next.From == first.Field.Name && j == i+1 {
+					first.Field.Name = next.To
+					if next.NewColumn != "" {
+						first.Field.Column = next.NewColumn
+					}
+					operations[i] = first
+					*out = append(operations[:j], operations[j+1:]...)
+					return true
+				}
+			case AlterField:
+				if next.Model == first.Model && next.Field.Name == first.Field.Name &&
+					!interveningTouchesField(operations, i, j, first.Model, first.Field.Name) {
+					first.Field = next.Field
+					operations[i] = first
+					*out = append(operations[:j], operations[j+1:]...)
+					return true
+				}
+			case RemoveField:
+				if next.Model == first.Model && next.Field == first.Field.Name &&
+					!interveningTouchesField(operations, i, j, first.Model, first.Field.Name) {
+					nextOps := append([]Operation(nil), operations[:i]...)
+					nextOps = append(nextOps, operations[i+1:j]...)
+					nextOps = append(nextOps, operations[j+1:]...)
+					*out = nextOps
+					return true
+				}
+			}
+		}
+	case RenameField:
+		if i+1 < len(operations) {
+			if next, ok := operations[i+1].(RenameField); ok && next.Model == first.Model && next.From == first.To {
+				first.To = next.To
+				if next.NewColumn != "" {
+					first.NewColumn = next.NewColumn
+				}
+				operations[i] = first
+				*out = append(operations[:i+1], operations[i+2:]...)
+				return true
+			}
+		}
+	case AlterField:
+		for j := i + 1; j < len(operations); j++ {
+			next, ok := operations[j].(AlterField)
+			if !ok || next.Model != first.Model || next.Field.Name != first.Field.Name {
+				continue
+			}
+			if interveningTouchesField(operations, i, j, first.Model, first.Field.Name) {
+				continue
+			}
+			operations[i] = next
+			*out = append(operations[:j], operations[j+1:]...)
+			return true
+		}
+	case AddIndex:
+		for j := i + 1; j < len(operations); j++ {
+			switch next := operations[j].(type) {
+			case RenameIndex:
+				if next.Model == first.Model && next.OldName == first.Index.Name && j == i+1 {
+					first.Index.Name = next.NewName
+					operations[i] = first
+					*out = append(operations[:j], operations[j+1:]...)
+					return true
+				}
+			case RemoveIndex:
+				if next.Model == first.Model && next.Name == first.Index.Name &&
+					!interveningTouchesModel(operations, i, j, first.Model) {
+					nextOps := append([]Operation(nil), operations[:i]...)
+					nextOps = append(nextOps, operations[i+1:j]...)
+					nextOps = append(nextOps, operations[j+1:]...)
+					*out = nextOps
+					return true
+				}
+			}
+		}
+	case CreateIndex:
+		for j := i + 1; j < len(operations); j++ {
+			if next, ok := operations[j].(DeleteIndex); ok && next.Table == first.Table && next.Name == first.Name &&
+				!interveningTouchesModel(operations, i, j, first.Table) {
+				nextOps := append([]Operation(nil), operations[:i]...)
+				nextOps = append(nextOps, operations[i+1:j]...)
+				nextOps = append(nextOps, operations[j+1:]...)
+				*out = nextOps
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func interveningTouchesField(operations []Operation, start, end int, model, field string) bool {
+	for i := start + 1; i < end; i++ {
+		if operationTouchesField(operations[i], model, field) {
+			return true
+		}
+	}
+	return false
+}
+
+func interveningTouchesModel(operations []Operation, start, end int, model string) bool {
+	for i := start + 1; i < end; i++ {
+		if operationTouchesModel(operations[i], model) {
+			return true
+		}
+	}
+	return false
+}
+
+func operationTouchesField(operation Operation, model, field string) bool {
+	switch typed := operation.(type) {
+	case AddField:
+		return typed.Model == model && (typed.Field.Name == field || typed.Field.Column == field)
+	case RemoveField:
+		return typed.Model == model && typed.Field == field
+	case AlterField:
+		return typed.Model == model && (typed.Field.Name == field || typed.Field.Column == field)
+	case RenameField:
+		return typed.Model == model && (typed.From == field || typed.To == field)
+	case AddIndex:
+		return typed.Model == model && indexTouchesField(typed.Index, field)
+	case RemoveIndex:
+		return typed.Model == model
+	}
+	return false
+}
+
+func operationTouchesModel(operation Operation, model string) bool {
+	switch typed := operation.(type) {
+	case AddField:
+		return typed.Model == model
+	case RemoveField:
+		return typed.Model == model
+	case AlterField:
+		return typed.Model == model
+	case RenameField:
+		return typed.Model == model
+	case AddIndex:
+		return typed.Model == model
+	case RemoveIndex:
+		return typed.Model == model
+	case RenameIndex:
+		return typed.Model == model
+	case CreateIndex:
+		return typed.Table == model
+	case DeleteIndex:
+		return typed.Table == model
+	}
+	return false
+}
+
+func indexTouchesField(index IndexDef, field string) bool {
+	for _, candidate := range index.Fields {
+		if candidate == field {
+			return true
+		}
+	}
+	return false
 }

@@ -267,3 +267,20 @@ func TestMigrateRollbackCommand(t *testing.T) {
 		t.Fatal("invalid rollback count accepted")
 	}
 }
+
+func TestShowMigrationsGraphWithoutDatabase(t *testing.T) {
+	Register("graphapp", "0001_a", nil)
+	Register("graphapp", "0002_b", nil, Dependency{App: "graphapp", Name: "0001_a"})
+	var out bytes.Buffer
+	env := &cli.Env{Out: &out}
+	if err := runShowMigrations(context.Background(), env, []string{"--graph", "graphapp"}); err != nil {
+		t.Fatal(err)
+	}
+	text := out.String()
+	if !strings.Contains(text, "0002_b <- graphapp.0001_a") {
+		t.Fatalf("graph output:\n%s", text)
+	}
+	if !strings.Contains(text, "Leaves: graphapp.0002_b") {
+		t.Fatalf("graph output:\n%s", text)
+	}
+}

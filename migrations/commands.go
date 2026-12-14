@@ -356,6 +356,61 @@ func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
 }
 
 func runShowMigrations(ctx context.Context, env *cli.Env, args []string) error {
+	filter := ""
+	plan := false
+	graph := false
+	var positional []string
+	for _, arg := range args {
+		switch {
+		case arg == "--plan":
+			plan = true
+		case arg == "--graph":
+			graph = true
+		case strings.HasPrefix(arg, "-"):
+			return fmt.Errorf("unknown showmigrations argument %q", arg)
+		default:
+			positional = append(positional, arg)
+		}
+	}
+	if len(positional) > 0 {
+		filter = positional[0]
+	}
+	if graph {
+		dependencyGraph, err := BuildGraph(All())
+		if err != nil {
+			return err
+		}
+		if len(dependencyGraph.Missing) > 0 {
+			return fmt.Errorf("migrations: missing dependencies: %s", strings.Join(dependencyGraph.Missing, ", "))
+		}
+		fmt.Fprint(env.Out, dependencyGraph.String(filter))
+		leaves := dependencyGraph.Leaves()
+		if filter != "" {
+			filtered := leaves[:0]
+			for _, leaf := range leaves {
+				if strings.HasPrefix(leaf, filter+".") {
+					filtered = append(filtered, leaf)
+				}
+			}
+			leaves = filtered
+		}
+		if len(leaves) > 0 {
+			fmt.Fprintf(env.Out, "Leaves: %s\n", strings.Join(leaves, ", "))
+		}
+		branches := dependencyGraph.Branches()
+		apps := make([]string, 0, len(branches))
+		for app := range branches {
+			if filter == "" || app == filter {
+				apps = append(apps, app)
+			}
+		}
+		sort.Strings(apps)
+		for _, app := range apps {
+			fmt.Fprintf(env.Out, "Branch: %s has %d leaves (%s); run makemigrations --merge\n",
+				app, len(branches[app]), strings.Join(branches[app], ", "))
+		}
+		return nil
+	}
 	connection, err := orm.Connection(ctx, "default")
 	if err != nil {
 		return err
@@ -366,22 +421,6 @@ func runShowMigrations(ctx context.Context, env *cli.Env, args []string) error {
 	applied, err := Applied(ctx, connection)
 	if err != nil {
 		return err
-	}
-	filter := ""
-	plan := false
-	var positional []string
-	for _, arg := range args {
-		if arg == "--plan" {
-			plan = true
-			continue
-		}
-		if strings.HasPrefix(arg, "-") {
-			return fmt.Errorf("unknown showmigrations argument %q", arg)
-		}
-		positional = append(positional, arg)
-	}
-	if len(positional) > 0 {
-		filter = positional[0]
 	}
 	if plan {
 		ordered, err := orderMigrations(All(), applied)

@@ -4,7 +4,7 @@ This document is the working plan for the next major Foundry releases. It
 covers the administrative interface in depth, the remaining database-engine
 gaps, platform work and the release criteria for `v1.0.0`.
 
-## Status (v1.1.7)
+## Status (v1.1.8)
 
 The documented core scope, the v1.0.0 release checklist and the v1.1.0
 closure criteria below are complete.
@@ -34,7 +34,8 @@ closure criteria below are complete.
   pgvector distance/nearest-neighbor expressions and GIN/GiST/HNSW index
   options, the polygon union is validated by a randomized PostGIS oracle, and
   positive multi-level FK lookups compile to JOINs; migrations have a
-  dependency-ordered lint (`migrate --lint`).
+  dependency-ordered lint (`migrate --lint`), a deep squash optimizer and a
+  `showmigrations --graph` view with cycle/branch detection.
 - Post-1.0.0 hardening includes global request rate limiting, per-request CSP
   nonces, direct-to-storage streaming uploads and streaming multipart binding
   in forms and the admin.

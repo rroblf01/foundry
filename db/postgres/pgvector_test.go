@@ -7,9 +7,16 @@ import (
 	"time"
 )
 
-func requireVector(t *testing.T, pool *Pool) {
+func requireVector(t *testing.T, dsn string) {
 	t.Helper()
-	if _, err := pool.Exec(context.Background(), `CREATE EXTENSION IF NOT EXISTS vector`); err != nil {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	bootstrap, err := OpenDSN(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer bootstrap.Close()
+	if _, err := bootstrap.Exec(ctx, `CREATE EXTENSION IF NOT EXISTS vector`); err != nil {
 		t.Skipf("pgvector is unavailable: %v", err)
 	}
 }
@@ -21,12 +28,12 @@ func TestVectorOperatorsAndIndexPostgres(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
+	requireVector(t, dsn)
 	pool, err := OpenDSN(ctx, dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer pool.Close()
-	requireVector(t, pool)
 	const table = "vector_operator_items"
 	_, _ = pool.Exec(ctx, `DROP TABLE IF EXISTS `+table)
 	defer func() { _, _ = pool.Exec(context.Background(), `DROP TABLE IF EXISTS `+table) }()

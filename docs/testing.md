@@ -81,6 +81,20 @@ It reports destructive operations, missing backfills for non-nullable fields,
 irreversible `RunPython`/`RunSQL`, duplicate fields and dependency cycles.
 The command exits non-zero when any finding is present.
 
+## Migration graph and squash
+
+`showmigrations --graph` prints the dependency graph without touching the
+database and flags missing dependencies, cycles and apps with more than one
+leaf (a branch requiring `makemigrations --merge`):
+
+```sh
+go run ./cmd/foundry showmigrations --graph
+go run ./cmd/foundry showmigrations --graph blog
+```
+
+`makemigrations --squash` folds rename/alter chains and removes elidable
+`RunPython` operations. `--no-optimize` keeps the original sequence.
+
 ## Make targets
 
 ```sh

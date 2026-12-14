@@ -52,7 +52,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] JSON `dumpdata`/`loaddata` with filters, natural keys, relations, M2M, sequence resets and transactions
 - [x] `AlterPrimaryKey` migrations and SQLite NULL/DEFAULT/UNIQUE preservation on rewrites
 - [x] `RunPython`, constraints, index/model/order migration operations
-- [x] `makemigrations --empty/--merge/--run-python/--squash/--no-optimize/--check`, `migrate --lint` and squashed replacement
+- [x] `makemigrations --empty/--merge/--run-python/--squash/--no-optimize/--check` with deep rename/alter optimization, `migrate --lint`, `showmigrations --graph` and squashed replacement
 - [x] `migrate --plan/--unapply` and `showmigrations --plan`
 - [x] RunPython `Backward`/`Elidable`/`Hints`, `Noop` and `RunSQL.ReverseSQL`
 - [x] `ModelChoiceField`, `ModelMultipleChoiceField` and ModelForm relations/M2M
