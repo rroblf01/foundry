@@ -222,8 +222,9 @@ func TestRawSelectParameterisedLimit(t *testing.T) {
 func TestRawSelectUnsupportedClauses(t *testing.T) {
 	db := rawSelectFixture(t)
 	cases := []string{
-		`SELECT age, COUNT(*) FROM people GROUP BY age HAVING COUNT(*) > 1`,
 		`SELECT * FROM people RIGHT JOIN tags ON tags.person_id = people.id`,
+		`WITH RECURSIVE nums(n) AS (SELECT 1) SELECT n FROM nums`,
+		`WITH dup AS (SELECT 1), dup AS (SELECT 2) SELECT * FROM dup`,
 	}
 	for _, statement := range cases {
 		if _, err := db.Query(context.Background(), statement, int64(1)); err == nil {
@@ -259,5 +260,123 @@ func TestRawIndexDDL(t *testing.T) {
 	}
 	if _, err := db.Exec(ctx, `DROP INDEX idx_people_missing`); err == nil {
 		t.Fatal("dropping a missing index succeeded")
+	}
+}
+
+func TestRawSelectHaving(t *testing.T) {
+	db := rawSelectFixture(t)
+	rows, err := db.Query(context.Background(),
+		`SELECT age, COUNT(*) AS n FROM people GROUP BY age HAVING COUNT(*) > 1 ORDER BY age`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, values := scanRawRows(t, rows)
+	if len(values) != 1 || values[0][0] != int64(36) || values[0][1] != int64(2) {
+		t.Fatalf("values = %v", values)
+	}
+}
+
+func TestRawSelectScalarAndInSubqueries(t *testing.T) {
+	db := rawSelectFixture(t)
+	rows, err := db.Query(context.Background(),
+		`SELECT p.name, (SELECT COUNT(*) FROM tags t WHERE t.person_id = p.id) AS n
+		 FROM people p ORDER BY p.id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, values := scanRawRows(t, rows)
+	if len(values) != 3 || values[0][1] != int64(1) || values[1][1] != int64(2) || values[2][1] != int64(0) {
+		t.Fatalf("values = %v", values)
+	}
+
+	rows, err = db.Query(context.Background(),
+		`SELECT name FROM people WHERE id IN (SELECT person_id FROM tags) ORDER BY id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, values = scanRawRows(t, rows)
+	if len(values) != 2 || values[0][0] != "Ada" || values[1][0] != "Bob" {
+		t.Fatalf("IN values = %v", values)
+	}
+
+	rows, err = db.Query(context.Background(),
+		`SELECT name FROM people WHERE id NOT IN (SELECT person_id FROM tags) ORDER BY id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, values = scanRawRows(t, rows)
+	if len(values) != 1 || values[0][0] != "Cyd" {
+		t.Fatalf("NOT IN values = %v", values)
+	}
+
+	rows, err = db.Query(context.Background(),
+		`SELECT name FROM people WHERE age = (SELECT MAX(age) FROM people)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, values = scanRawRows(t, rows)
+	if len(values) != 1 || values[0][0] != "Bob" {
+		t.Fatalf("scalar compare values = %v", values)
+	}
+}
+
+func TestRawSelectCTE(t *testing.T) {
+	db := rawSelectFixture(t)
+	rows, err := db.Query(context.Background(),
+		`WITH adults AS (SELECT id, name FROM people WHERE age > 40)
+		 SELECT name FROM adults ORDER BY id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, values := scanRawRows(t, rows)
+	if len(values) != 1 || values[0][0] != "Bob" {
+		t.Fatalf("values = %v", values)
+	}
+
+	rows, err = db.Query(context.Background(),
+		`WITH counts(n) AS (SELECT COUNT(*) FROM people) SELECT n FROM counts`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, values = scanRawRows(t, rows)
+	if len(values) != 1 || values[0][0] != int64(3) {
+		t.Fatalf("column alias values = %v", values)
+	}
+
+	rows, err = db.Query(context.Background(),
+		`WITH adults AS (SELECT * FROM people WHERE age > 40),
+		      names AS (SELECT name FROM adults)
+		 SELECT name FROM names`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, values = scanRawRows(t, rows)
+	if len(values) != 1 || values[0][0] != "Bob" {
+		t.Fatalf("chained CTE values = %v", values)
+	}
+}
+
+func TestRawSelectDerivedTable(t *testing.T) {
+	db := rawSelectFixture(t)
+	rows, err := db.Query(context.Background(),
+		`SELECT x.name FROM (SELECT name, age FROM people WHERE age > 40) AS x`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, values := scanRawRows(t, rows)
+	if len(values) != 1 || values[0][0] != "Bob" {
+		t.Fatalf("values = %v", values)
+	}
+
+	rows, err = db.Query(context.Background(),
+		`SELECT p.name, x.total FROM people p
+		 JOIN (SELECT person_id, COUNT(*) AS total FROM tags GROUP BY person_id) AS x
+		   ON x.person_id = p.id ORDER BY p.id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, values = scanRawRows(t, rows)
+	if len(values) != 2 || values[0][1] != int64(1) || values[1][1] != int64(2) {
+		t.Fatalf("join values = %v", values)
 	}
 }

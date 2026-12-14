@@ -103,7 +103,49 @@ func (c *compiler) table(b *strings.Builder, t Table) {
 	}
 }
 
+func (c *compiler) fromTable(b *strings.Builder, t Table) error {
+	if t.Query == nil {
+		c.table(b, t)
+		return nil
+	}
+	b.WriteString("(")
+	if err := c.selectStmt(b, t.Query); err != nil {
+		return err
+	}
+	b.WriteString(")")
+	if t.Alias != "" {
+		b.WriteString(" AS ")
+		b.WriteString(c.quote(t.Alias))
+	}
+	return nil
+}
+
 func (c *compiler) selectStmt(b *strings.Builder, s *Select) error {
+	if len(s.CTEs) > 0 {
+		b.WriteString("WITH ")
+		for i, cte := range s.CTEs {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			b.WriteString(c.quote(cte.Name))
+			if len(cte.Columns) > 0 {
+				b.WriteString(" (")
+				for j, column := range cte.Columns {
+					if j > 0 {
+						b.WriteString(", ")
+					}
+					b.WriteString(c.quote(column))
+				}
+				b.WriteString(")")
+			}
+			b.WriteString(" AS (")
+			if err := c.selectStmt(b, cte.Query); err != nil {
+				return err
+			}
+			b.WriteString(")")
+		}
+		b.WriteString(" ")
+	}
 	b.WriteString("SELECT ")
 	if s.Distinct {
 		b.WriteString("DISTINCT ")
@@ -125,9 +167,11 @@ func (c *compiler) selectStmt(b *strings.Builder, s *Select) error {
 		}
 	}
 
-	if s.From.Name != "" {
+	if s.From.Name != "" || s.From.Query != nil {
 		b.WriteString(" FROM ")
-		c.table(b, s.From)
+		if err := c.fromTable(b, s.From); err != nil {
+			return err
+		}
 	}
 	for _, join := range s.Joins {
 		joinType := join.Type
@@ -137,7 +181,9 @@ func (c *compiler) selectStmt(b *strings.Builder, s *Select) error {
 		b.WriteString(" ")
 		b.WriteString(string(joinType))
 		b.WriteString(" JOIN ")
-		c.table(b, join.Table)
+		if err := c.fromTable(b, join.Table); err != nil {
+			return err
+		}
 		if join.On != nil {
 			b.WriteString(" ON ")
 			if err := c.expr(b, join.On); err != nil {

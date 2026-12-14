@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.4 - 2026-12-14
+
+- SQLite raw SQL: support `HAVING`, scalar and `IN`/`NOT IN` subqueries,
+  non-recursive CTEs (including chained CTEs and column aliases) and derived
+  tables in `FROM`/`JOIN`.
+- Query IR and PostgreSQL compiler: CTEs and derived tables.
+- PostGIS union: add a 100-case randomized oracle against `ST_Union` and
+  `ST_SymDifference`, covering partial overlaps of non-convex polygons.
+
 ## 1.1.3 - 2026-12-14
 
 - SQLite: execute raw `SELECT` statements (projection, `WHERE`, joins,

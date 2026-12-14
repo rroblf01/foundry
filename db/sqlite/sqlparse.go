@@ -230,6 +230,17 @@ type funcExpr struct {
 	args     []sqlExpr
 	distinct bool
 }
+type subqueryExpr struct{ stmt *selectStmt }
+type inSubqueryExpr struct {
+	expr  sqlExpr
+	query *selectStmt
+	not   bool
+}
+type cteStmt struct {
+	name    string
+	columns []string
+	query   *selectStmt
+}
 type binaryExpr struct {
 	op    string
 	left  sqlExpr
@@ -323,21 +334,24 @@ type selectJoinStmt struct {
 	kind  string
 	table string
 	alias string
+	query *selectStmt
 	on    sqlExpr
 }
 
 type selectStmt struct {
-	distinct bool
-	columns  []selectColumnStmt
-	from     string
-	alias    string
-	joins    []selectJoinStmt
-	where    sqlExpr
-	groupBy  []sqlExpr
-	having   sqlExpr
-	orderBy  []selectOrderStmt
-	limit    *int64
-	offset   int64
+	distinct  bool
+	columns   []selectColumnStmt
+	ctes      []cteStmt
+	from      string
+	fromQuery *selectStmt
+	alias     string
+	joins     []selectJoinStmt
+	where     sqlExpr
+	groupBy   []sqlExpr
+	having    sqlExpr
+	orderBy   []selectOrderStmt
+	limit     *int64
+	offset    int64
 }
 
 // ---- parser ----
@@ -935,11 +949,23 @@ func (p *sqlParser) predicate() (sqlExpr, error) {
 			}
 			left = isNullExpr{expr: left, not: not}
 		case p.acceptKeyword("IN"):
-			list, err := p.expressionList()
-			if err != nil {
-				return nil, err
+			if p.isPunct("(") && p.peekSelect() {
+				p.advance()
+				query, err := p.nestedSelect()
+				if err != nil {
+					return nil, err
+				}
+				if err := p.expectPunct(")"); err != nil {
+					return nil, err
+				}
+				left = inSubqueryExpr{expr: left, query: query}
+			} else {
+				list, err := p.expressionList()
+				if err != nil {
+					return nil, err
+				}
+				left = inExpr{expr: left, list: list}
 			}
-			left = inExpr{expr: left, list: list}
 		case p.acceptKeyword("BETWEEN"):
 			low, err := p.sumExpr()
 			if err != nil {
@@ -962,11 +988,23 @@ func (p *sqlParser) predicate() (sqlExpr, error) {
 		case p.acceptKeyword("NOT"):
 			switch {
 			case p.acceptKeyword("IN"):
-				list, err := p.expressionList()
-				if err != nil {
-					return nil, err
+				if p.isPunct("(") && p.peekSelect() {
+					p.advance()
+					query, err := p.nestedSelect()
+					if err != nil {
+						return nil, err
+					}
+					if err := p.expectPunct(")"); err != nil {
+						return nil, err
+					}
+					left = inSubqueryExpr{expr: left, query: query, not: true}
+				} else {
+					list, err := p.expressionList()
+					if err != nil {
+						return nil, err
+					}
+					left = inExpr{expr: left, list: list, not: true}
 				}
-				left = inExpr{expr: left, list: list, not: true}
 			case p.acceptKeyword("BETWEEN"):
 				low, err := p.sumExpr()
 				if err != nil {
@@ -1061,6 +1099,16 @@ func (p *sqlParser) primary() (sqlExpr, error) {
 	case tokPunct:
 		if tok.text == "(" {
 			p.advance()
+			if p.isKeyword("SELECT") || p.isKeyword("WITH") {
+				query, err := p.nestedSelect()
+				if err != nil {
+					return nil, err
+				}
+				if err := p.expectPunct(")"); err != nil {
+					return nil, err
+				}
+				return subqueryExpr{stmt: query}, nil
+			}
 			value, err := p.expression()
 			if err != nil {
 				return nil, err

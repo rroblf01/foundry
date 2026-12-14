@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"math/rand"
 	"os"
 	"strings"
 	"testing"
@@ -171,5 +172,56 @@ func TestGeometryUnionPostGISOracle(t *testing.T) {
 				t.Fatalf("symmetric difference = %v, want 0", difference)
 			}
 		})
+	}
+}
+
+func TestGeometryUnionRandomPostGISOracle(t *testing.T) {
+	pool := requirePostGIS(t)
+	ctx := context.Background()
+	rng := rand.New(rand.NewSource(20261214))
+	randomPolygon := func() Geometry {
+		centerX := rng.Float64() * 4
+		centerY := rng.Float64() * 4
+		vertices := 4 + rng.Intn(5)
+		ring := make([]Point, 0, vertices+1)
+		for i := 0; i < vertices; i++ {
+			angle := 2*math.Pi*float64(i)/float64(vertices) + (rng.Float64()-0.5)*0.3
+			radius := 0.4 + rng.Float64()*1.4
+			ring = append(ring, Point{
+				X: centerX + radius*math.Cos(angle),
+				Y: centerY + radius*math.Sin(angle),
+			})
+		}
+		ring = append(ring, ring[0])
+		return Geometry{Kind: "Polygon", Points: [][]Point{ring}}
+	}
+	for i := 0; i < 100; i++ {
+		a := randomPolygon()
+		b := randomPolygon()
+		union, err := a.Union(b)
+		if err != nil {
+			t.Fatalf("case %d: Union(%s, %s): %v", i, oracleWKT(a), oracleWKT(b), err)
+		}
+		rows, err := pool.Query(ctx, `
+			SELECT ST_Area(ST_SymDifference(
+				ST_Union(ST_MakeValid(ST_GeomFromText($1, 0)), ST_MakeValid(ST_GeomFromText($2, 0))),
+				ST_MakeValid(ST_GeomFromText($3, 0))
+			))`, oracleWKT(a), oracleWKT(b), oracleWKT(union))
+		if err != nil {
+			t.Fatalf("case %d: oracle: %v", i, err)
+		}
+		if !rows.Next() {
+			rows.Close()
+			t.Fatalf("case %d: oracle returned no rows", i)
+		}
+		var difference float64
+		if err := rows.Scan(&difference); err != nil {
+			rows.Close()
+			t.Fatalf("case %d: scan: %v", i, err)
+		}
+		rows.Close()
+		if difference > 1e-6 {
+			t.Fatalf("case %d: symmetric difference %g for union %s", i, difference, oracleWKT(union))
+		}
 	}
 }

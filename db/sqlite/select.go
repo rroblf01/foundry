@@ -123,6 +123,12 @@ type selectEngine struct {
 	ctx   context.Context
 	depth int
 	outer []evalRow
+	ctes  map[string]cteSource
+}
+
+type cteSource struct {
+	columns []string
+	rows    [][]any
 }
 
 type selectEntry struct {
@@ -136,6 +142,34 @@ func (e *selectEngine) run(stmt *query.Select) ([][]any, []string, error) {
 	}
 	e.depth++
 	defer func() { e.depth-- }()
+
+	if len(stmt.CTEs) > 0 {
+		previous := e.ctes
+		scope := make(map[string]cteSource, len(previous)+len(stmt.CTEs))
+		for name, source := range previous {
+			scope[name] = source
+		}
+		e.ctes = scope
+		defer func() { e.ctes = previous }()
+		for _, cte := range stmt.CTEs {
+			name := strings.ToLower(cte.Name)
+			if _, exists := scope[name]; exists {
+				return nil, nil, fmt.Errorf("%w: duplicate CTE %s", ErrInvalidFormat, cte.Name)
+			}
+			data, columns, err := e.run(cte.Query)
+			if err != nil {
+				return nil, nil, err
+			}
+			if len(cte.Columns) > 0 {
+				if len(cte.Columns) != len(columns) {
+					return nil, nil, fmt.Errorf("%w: CTE %s declares %d columns but returns %d",
+						ErrInvalidFormat, cte.Name, len(cte.Columns), len(columns))
+				}
+				columns = append([]string(nil), cte.Columns...)
+			}
+			scope[name] = cteSource{columns: columns, rows: data}
+		}
+	}
 
 	sources, err := e.sources(stmt)
 	if err != nil {
@@ -175,10 +209,19 @@ func (e *selectEngine) run(stmt *query.Select) ([][]any, []string, error) {
 		}
 		entries = make([]selectEntry, 0, len(groups))
 		for _, group := range groups {
+			if stmt.Having != nil {
+				ok, err := e.evalGroupBool(stmt.Having, group)
+				if err != nil {
+					return nil, nil, err
+				}
+				if !ok {
+					continue
+				}
+			}
 			values := make([]any, len(stmt.Columns))
 			for i, column := range stmt.Columns {
-				if fn, ok := aggregateFunc(column.Expr); ok {
-					values[i], err = e.aggregate(fn, group.rows)
+				if _, ok := aggregateFunc(column.Expr); ok {
+					values[i], err = e.evalGroup(column.Expr, group)
 				} else {
 					values[i], err = e.eval(column.Expr, group.rep)
 				}
@@ -293,7 +336,7 @@ func columnName(column query.SelectColumn, index int) string {
 
 func (e *selectEngine) sources(stmt *query.Select) ([]evalRow, error) {
 	var rows []evalRow
-	if stmt.From.Name == "" {
+	if stmt.From.Name == "" && stmt.From.Query == nil {
 		rows = []evalRow{newEvalRow()}
 	} else {
 		tableRows, _, err := e.tableRows(stmt.From)
@@ -313,6 +356,16 @@ func (e *selectEngine) sources(stmt *query.Select) ([]evalRow, error) {
 }
 
 func (e *selectEngine) tableRows(table query.Table) ([]evalRow, []Column, error) {
+	if table.Query != nil {
+		data, names, err := e.run(table.Query)
+		if err != nil {
+			return nil, nil, err
+		}
+		return materializeTable(table, names, data), sqliteColumns(names), nil
+	}
+	if source, ok := e.ctes[strings.ToLower(table.Name)]; ok {
+		return materializeTable(table, source.columns, source.rows), sqliteColumns(source.columns), nil
+	}
 	columns, err := e.db.Columns(table.Name)
 	if err != nil {
 		return nil, nil, err
@@ -345,6 +398,144 @@ func (e *selectEngine) tableRows(table query.Table) ([]evalRow, []Column, error)
 		rows = append(rows, row)
 	}
 	return rows, columns, nil
+}
+
+func sqliteColumns(names []string) []Column {
+	columns := make([]Column, len(names))
+	for i, name := range names {
+		columns[i] = Column{Name: name}
+	}
+	return columns
+}
+
+func materializeTable(table query.Table, names []string, data [][]any) []evalRow {
+	rows := make([]evalRow, 0, len(data))
+	for index, values := range data {
+		row := newEvalRow()
+		for i, name := range names {
+			if i >= len(values) {
+				continue
+			}
+			key := strings.ToLower(name)
+			row.set(key, values[i])
+			if table.Name != "" {
+				row.set(table.Name+"."+key, values[i])
+			}
+			if table.Alias != "" {
+				row.set(table.Alias+"."+key, values[i])
+			}
+		}
+		rowid := int64(index + 1)
+		if table.Name != "" {
+			row.rowids[strings.ToLower(table.Name)] = rowid
+		}
+		if table.Alias != "" {
+			row.rowids[strings.ToLower(table.Alias)] = rowid
+		}
+		row.rowids["rowid"] = rowid
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+func (e *selectEngine) evalGroupBool(expr query.Expr, group rowGroup) (bool, error) {
+	value, err := e.evalGroup(expr, group)
+	if err != nil {
+		return false, err
+	}
+	return truthy(value), nil
+}
+
+func (e *selectEngine) evalGroup(expr query.Expr, group rowGroup) (any, error) {
+	if _, ok := aggregateFunc(expr); ok {
+		fn, _ := aggregateFunc(expr)
+		return e.aggregate(fn, group.rows)
+	}
+	switch typed := expr.(type) {
+	case query.And:
+		for _, item := range typed.Exprs {
+			ok, err := e.evalGroupBool(item, group)
+			if err != nil || !ok {
+				return ok, err
+			}
+		}
+		return true, nil
+	case query.Or:
+		for _, item := range typed.Exprs {
+			ok, err := e.evalGroupBool(item, group)
+			if err != nil {
+				return false, err
+			}
+			if ok {
+				return true, nil
+			}
+		}
+		return false, nil
+	case query.Not:
+		ok, err := e.evalGroupBool(typed.Expr, group)
+		return !ok, err
+	case query.Cmp:
+		left, err := e.evalGroup(typed.Left, group)
+		if err != nil {
+			return nil, err
+		}
+		right, err := e.evalGroup(typed.Right, group)
+		if err != nil {
+			return nil, err
+		}
+		return compareValues(typed.Op, left, right)
+	case query.IsNull:
+		value, err := e.evalGroup(typed.Expr, group)
+		if err != nil {
+			return nil, err
+		}
+		if typed.Not {
+			return value != nil, nil
+		}
+		return value == nil, nil
+	case query.Between:
+		value, err := e.evalGroup(typed.Expr, group)
+		if err != nil {
+			return nil, err
+		}
+		low, err := e.evalGroup(typed.Low, group)
+		if err != nil {
+			return nil, err
+		}
+		high, err := e.evalGroup(typed.High, group)
+		if err != nil {
+			return nil, err
+		}
+		atLeast, _ := compareValues(">=", value, low)
+		atMost, _ := compareValues("<=", value, high)
+		inside := atLeast && atMost
+		if typed.Not {
+			return !inside, nil
+		}
+		return inside, nil
+	case query.Bin:
+		left, err := e.evalGroup(typed.Left, group)
+		if err != nil {
+			return nil, err
+		}
+		right, err := e.evalGroup(typed.Right, group)
+		if err != nil {
+			return nil, err
+		}
+		return arithmetic(typed.Op, left, right)
+	case query.Func:
+		args := make([]any, len(typed.Args))
+		for i, arg := range typed.Args {
+			value, err := e.evalGroup(arg, group)
+			if err != nil {
+				return nil, err
+			}
+			args[i] = value
+		}
+		return scalarFuncValues(strings.ToUpper(typed.Name), args)
+	default:
+		return e.eval(expr, group.rep)
+	}
 }
 
 func (e *selectEngine) joinRows(left []evalRow, join query.Join) ([]evalRow, error) {
@@ -1814,6 +2005,10 @@ func (e *selectEngine) scalarFunc(fn query.Func, row evalRow) (any, error) {
 		}
 		args[i] = value
 	}
+	return scalarFuncValues(name, args)
+}
+
+func scalarFuncValues(name string, args []any) (any, error) {
 	switch name {
 	case "LOWER":
 		if len(args) == 1 {

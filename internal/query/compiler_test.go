@@ -262,3 +262,43 @@ func TestSelectForUpdate(t *testing.T) {
 		t.Fatalf("sqlite sql = %q", sql)
 	}
 }
+
+func TestSelectCTEAndDerivedTable(t *testing.T) {
+	statement := &Select{
+		CTEs: []CTE{{
+			Name:    "adults",
+			Columns: []string{"id", "name"},
+			Query: &Select{
+				Columns: []SelectColumn{
+					{Expr: Column{Name: "id"}},
+					{Expr: Column{Name: "name"}},
+				},
+				From:  Table{Name: "users"},
+				Where: Cmp{Op: ">", Left: Column{Name: "age"}, Right: Value{40}},
+			},
+		}},
+		Columns: []SelectColumn{{Expr: Column{Table: "a", Name: "name"}}},
+		From:    Table{Name: "adults", Alias: "a"},
+	}
+	sql, _ := compileWith(t, statement)
+	want := `WITH "adults" ("id", "name") AS (SELECT "id", "name" FROM "users" WHERE ("age" > ?)) SELECT "a"."name" FROM "adults" AS "a"`
+	if sql != want {
+		t.Fatalf("cte sql =\n%s\nwant\n%s", sql, want)
+	}
+
+	derived := &Select{
+		Columns: []SelectColumn{{Expr: Column{Table: "x", Name: "name"}}},
+		From: Table{
+			Alias: "x",
+			Query: &Select{
+				Columns: []SelectColumn{{Expr: Column{Name: "name"}}},
+				From:    Table{Name: "users"},
+			},
+		},
+	}
+	sql, _ = compileWith(t, derived)
+	want = `SELECT "x"."name" FROM (SELECT "name" FROM "users") AS "x"`
+	if sql != want {
+		t.Fatalf("derived sql =\n%s\nwant\n%s", sql, want)
+	}
+}

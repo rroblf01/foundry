@@ -71,7 +71,9 @@ hour/minute/second and `Extract` including timezone/epoch/millisecond/
 microsecond/decade/century/millennium,
 `AnnotateExpressions`, `Iterator`, regex/iregex, date-part lookups and nested
 JSON path lookups,
-`InBulkKeys` for composite keys, FK and M2M reverse relation helpers, nested
+`InBulkKeys` for composite keys, FK and M2M reverse relation helpers, raw SQL
+on both SQLite and PostgreSQL (including CTEs, subqueries and derived tables),
+nested
 `select_related`, M2M through models, transactions/`Atomic`, raw SQL and
 QLookups for exact/in/isnull/comparisons/contains/starts/ends and selected
 related traversal.

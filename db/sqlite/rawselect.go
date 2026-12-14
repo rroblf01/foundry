@@ -115,6 +115,10 @@ func (p *sqlParser) dropIndex() (any, error) {
 }
 
 func (p *sqlParser) selectStatement() (any, error) {
+	return p.parseSelect(false)
+}
+
+func (p *sqlParser) parseSelect(nested bool) (*selectStmt, error) {
 	p.advance() // SELECT
 	statement := &selectStmt{}
 	if p.acceptKeyword("DISTINCT") {
@@ -131,12 +135,25 @@ func (p *sqlParser) selectStatement() (any, error) {
 		}
 	}
 	if p.acceptKeyword("FROM") {
-		table, err := p.identifier()
-		if err != nil {
-			return nil, err
+		if p.isPunct("(") && p.peekSelect() {
+			p.advance()
+			sub, err := p.nestedSelect()
+			if err != nil {
+				return nil, err
+			}
+			if err := p.expectPunct(")"); err != nil {
+				return nil, err
+			}
+			statement.fromQuery = sub
+			statement.alias = p.optionalAlias()
+		} else {
+			table, err := p.identifier()
+			if err != nil {
+				return nil, err
+			}
+			statement.from = table
+			statement.alias = p.optionalAlias()
 		}
-		statement.from = table
-		statement.alias = p.optionalAlias()
 		for {
 			join, ok, err := p.selectJoin()
 			if err != nil {
@@ -244,7 +261,7 @@ func (p *sqlParser) selectStatement() (any, error) {
 		}
 		statement.offset = offset
 	}
-	if p.current().kind != tokEOF && !p.isPunct(";") {
+	if p.current().kind != tokEOF && !p.isPunct(";") && !(nested && p.isPunct(")")) {
 		return nil, fmt.Errorf("%w: SELECT clause %q", ErrNotSupported, p.current().text)
 	}
 	return statement, nil
@@ -308,12 +325,25 @@ func (p *sqlParser) selectJoin() (selectJoinStmt, bool, error) {
 	default:
 		return join, false, nil
 	}
-	table, err := p.identifier()
-	if err != nil {
-		return join, false, err
+	if p.isPunct("(") && p.peekSelect() {
+		p.advance()
+		sub, err := p.nestedSelect()
+		if err != nil {
+			return join, false, err
+		}
+		if err := p.expectPunct(")"); err != nil {
+			return join, false, err
+		}
+		join.query = sub
+		join.alias = p.optionalAlias()
+	} else {
+		table, err := p.identifier()
+		if err != nil {
+			return join, false, err
+		}
+		join.table = table
+		join.alias = p.optionalAlias()
 	}
-	join.table = table
-	join.alias = p.optionalAlias()
 	if p.acceptKeyword("ON") {
 		on, err := p.expression()
 		if err != nil {
@@ -324,6 +354,93 @@ func (p *sqlParser) selectJoin() (selectJoinStmt, bool, error) {
 		return join, false, fmt.Errorf("%w: JOIN without ON", ErrNotSupported)
 	}
 	return join, true, nil
+}
+
+// peekSelect reports whether the token after the current "(" starts a
+// SELECT or WITH statement.
+func (p *sqlParser) expectEOF() error {
+	for p.isPunct(";") {
+		p.advance()
+	}
+	if p.current().kind != tokEOF {
+		return fmt.Errorf("%w: unexpected token %q", ErrInvalidFormat, p.current().text)
+	}
+	return nil
+}
+
+func (p *sqlParser) peekSelect() bool {
+	if !p.isPunct("(") || p.pos+1 >= len(p.tokens) {
+		return false
+	}
+	next := p.tokens[p.pos+1]
+	if next.kind != tokIdent {
+		return false
+	}
+	return strings.EqualFold(next.text, "SELECT") || strings.EqualFold(next.text, "WITH")
+}
+
+func (p *sqlParser) nestedSelect() (*selectStmt, error) {
+	if p.isKeyword("WITH") {
+		return p.withStatement(true)
+	}
+	return p.parseSelect(true)
+}
+
+func (p *sqlParser) withStatement(nested bool) (*selectStmt, error) {
+	p.advance() // WITH
+	if p.acceptKeyword("RECURSIVE") {
+		return nil, fmt.Errorf("%w: recursive CTEs", ErrNotSupported)
+	}
+	var ctes []cteStmt
+	for {
+		name, err := p.identifier()
+		if err != nil {
+			return nil, err
+		}
+		cte := cteStmt{name: name}
+		if p.acceptPunct("(") {
+			for {
+				column, err := p.identifier()
+				if err != nil {
+					return nil, err
+				}
+				cte.columns = append(cte.columns, column)
+				if p.acceptPunct(")") {
+					break
+				}
+				if err := p.expectPunct(","); err != nil {
+					return nil, err
+				}
+			}
+		}
+		if err := p.expectKeyword("AS"); err != nil {
+			return nil, err
+		}
+		if err := p.expectPunct("("); err != nil {
+			return nil, err
+		}
+		query, err := p.nestedSelect()
+		if err != nil {
+			return nil, err
+		}
+		if err := p.expectPunct(")"); err != nil {
+			return nil, err
+		}
+		cte.query = query
+		ctes = append(ctes, cte)
+		if !p.acceptPunct(",") {
+			break
+		}
+	}
+	if !p.isKeyword("SELECT") {
+		return nil, fmt.Errorf("%w: WITH must be followed by SELECT", ErrInvalidFormat)
+	}
+	statement, err := p.parseSelect(nested)
+	if err != nil {
+		return nil, err
+	}
+	statement.ctes = ctes
+	return statement, nil
 }
 
 func (p *sqlParser) selectExpressionList() ([]sqlExpr, error) {
@@ -392,18 +509,29 @@ func integerLiteral(expr sqlExpr, args []any) (int64, error) {
 // buildSelect converts the parsed statement into the relational IR. Stars are
 // expanded later because that needs the database schema.
 func (p *sqlParser) buildSelect(statement *selectStmt, args []any) (*query.Select, error) {
-	if statement.having != nil {
-		return nil, fmt.Errorf("%w: HAVING", ErrNotSupported)
-	}
 	out := &query.Select{
 		Distinct: statement.distinct,
-		From:     query.Table{Name: statement.from, Alias: statement.alias},
 		Limit:    statement.limit,
 		Offset:   statement.offset,
 	}
+	for _, cte := range statement.ctes {
+		sub, err := p.buildSelect(cte.query, args)
+		if err != nil {
+			return nil, err
+		}
+		out.CTEs = append(out.CTEs, query.CTE{Name: cte.name, Columns: cte.columns, Query: sub})
+	}
+	out.From = query.Table{Name: statement.from, Alias: statement.alias}
+	if statement.fromQuery != nil {
+		sub, err := p.buildSelect(statement.fromQuery, args)
+		if err != nil {
+			return nil, err
+		}
+		out.From.Query = sub
+	}
 	aliases := make(map[string]sqlExpr, len(statement.columns))
 	for _, column := range statement.columns {
-		value, err := sqlExprToQuery(column.expr, args)
+		value, err := p.sqlExprToQuery(column.expr, args)
 		if err != nil {
 			return nil, err
 		}
@@ -421,8 +549,15 @@ func (p *sqlParser) buildSelect(statement *selectStmt, args []any) (*query.Selec
 			kind = query.InnerJoin
 		}
 		value := query.Join{Type: kind, Table: query.Table{Name: join.table, Alias: join.alias}}
+		if join.query != nil {
+			sub, err := p.buildSelect(join.query, args)
+			if err != nil {
+				return nil, err
+			}
+			value.Table.Query = sub
+		}
 		if join.on != nil {
-			on, err := sqlExprToQuery(join.on, args)
+			on, err := p.sqlExprToQuery(join.on, args)
 			if err != nil {
 				return nil, err
 			}
@@ -431,7 +566,7 @@ func (p *sqlParser) buildSelect(statement *selectStmt, args []any) (*query.Selec
 		out.Joins = append(out.Joins, value)
 	}
 	if statement.where != nil {
-		where, err := sqlExprToQuery(statement.where, args)
+		where, err := p.sqlExprToQuery(statement.where, args)
 		if err != nil {
 			return nil, err
 		}
@@ -439,7 +574,7 @@ func (p *sqlParser) buildSelect(statement *selectStmt, args []any) (*query.Selec
 	}
 	for _, group := range statement.groupBy {
 		resolved := resolveSelectAlias(group, aliases)
-		value, err := sqlExprToQuery(resolved, args)
+		value, err := p.sqlExprToQuery(resolved, args)
 		if err != nil {
 			return nil, err
 		}
@@ -455,7 +590,7 @@ func (p *sqlParser) buildSelect(statement *selectStmt, args []any) (*query.Selec
 				resolved = statement.columns[index-1].expr
 			}
 		}
-		value, err := sqlExprToQuery(resolved, args)
+		value, err := p.sqlExprToQuery(resolved, args)
 		if err != nil {
 			return nil, err
 		}
@@ -465,6 +600,13 @@ func (p *sqlParser) buildSelect(statement *selectStmt, args []any) (*query.Selec
 			NullsFirst: order.nullsFirst,
 			NullsLast:  order.nullsLast,
 		})
+	}
+	if statement.having != nil {
+		having, err := p.sqlExprToQuery(statement.having, args)
+		if err != nil {
+			return nil, err
+		}
+		out.Having = having
 	}
 	return out, nil
 }
@@ -480,7 +622,7 @@ func resolveSelectAlias(expr sqlExpr, aliases map[string]sqlExpr) sqlExpr {
 	return expr
 }
 
-func sqlExprToQuery(expr sqlExpr, args []any) (query.Expr, error) {
+func (p *sqlParser) sqlExprToQuery(expr sqlExpr, args []any) (query.Expr, error) {
 	switch typed := expr.(type) {
 	case literalExpr:
 		return query.Value{V: typed.value}, nil
@@ -496,7 +638,7 @@ func sqlExprToQuery(expr sqlExpr, args []any) (query.Expr, error) {
 	case funcExpr:
 		out := query.Func{Name: typed.name, Distinct: typed.distinct}
 		for _, arg := range typed.args {
-			value, err := sqlExprToQuery(arg, args)
+			value, err := p.sqlExprToQuery(arg, args)
 			if err != nil {
 				return nil, err
 			}
@@ -504,17 +646,17 @@ func sqlExprToQuery(expr sqlExpr, args []any) (query.Expr, error) {
 		}
 		return out, nil
 	case notExpr:
-		value, err := sqlExprToQuery(typed.expr, args)
+		value, err := p.sqlExprToQuery(typed.expr, args)
 		if err != nil {
 			return nil, err
 		}
 		return query.Not{Expr: value}, nil
 	case binaryExpr:
-		left, err := sqlExprToQuery(typed.left, args)
+		left, err := p.sqlExprToQuery(typed.left, args)
 		if err != nil {
 			return nil, err
 		}
-		right, err := sqlExprToQuery(typed.right, args)
+		right, err := p.sqlExprToQuery(typed.right, args)
 		if err != nil {
 			return nil, err
 		}
@@ -529,19 +671,19 @@ func sqlExprToQuery(expr sqlExpr, args []any) (query.Expr, error) {
 			return query.Cmp{Op: typed.op, Left: left, Right: right}, nil
 		}
 	case isNullExpr:
-		value, err := sqlExprToQuery(typed.expr, args)
+		value, err := p.sqlExprToQuery(typed.expr, args)
 		if err != nil {
 			return nil, err
 		}
 		return query.IsNull{Expr: value, Not: typed.not}, nil
 	case inExpr:
-		value, err := sqlExprToQuery(typed.expr, args)
+		value, err := p.sqlExprToQuery(typed.expr, args)
 		if err != nil {
 			return nil, err
 		}
 		out := query.In{Expr: value, Not: typed.not}
 		for _, item := range typed.list {
-			converted, err := sqlExprToQuery(item, args)
+			converted, err := p.sqlExprToQuery(item, args)
 			if err != nil {
 				return nil, err
 			}
@@ -549,25 +691,41 @@ func sqlExprToQuery(expr sqlExpr, args []any) (query.Expr, error) {
 		}
 		return out, nil
 	case betweenExpr:
-		value, err := sqlExprToQuery(typed.expr, args)
+		value, err := p.sqlExprToQuery(typed.expr, args)
 		if err != nil {
 			return nil, err
 		}
-		low, err := sqlExprToQuery(typed.low, args)
+		low, err := p.sqlExprToQuery(typed.low, args)
 		if err != nil {
 			return nil, err
 		}
-		high, err := sqlExprToQuery(typed.high, args)
+		high, err := p.sqlExprToQuery(typed.high, args)
 		if err != nil {
 			return nil, err
 		}
 		return query.Between{Expr: value, Low: low, High: high, Not: typed.not}, nil
-	case likeExpr:
-		value, err := sqlExprToQuery(typed.expr, args)
+	case subqueryExpr:
+		sub, err := p.buildSelect(typed.stmt, args)
 		if err != nil {
 			return nil, err
 		}
-		pattern, err := sqlExprToQuery(typed.pattern, args)
+		return query.ScalarSubquery{Query: sub}, nil
+	case inSubqueryExpr:
+		value, err := p.sqlExprToQuery(typed.expr, args)
+		if err != nil {
+			return nil, err
+		}
+		sub, err := p.buildSelect(typed.query, args)
+		if err != nil {
+			return nil, err
+		}
+		return query.InSubquery{Expr: value, Query: sub, Not: typed.not}, nil
+	case likeExpr:
+		value, err := p.sqlExprToQuery(typed.expr, args)
+		if err != nil {
+			return nil, err
+		}
+		pattern, err := p.sqlExprToQuery(typed.pattern, args)
 		if err != nil {
 			return nil, err
 		}
@@ -583,11 +741,19 @@ func parseSelectSQL(sql string, args []any) (*query.Select, error) {
 		return nil, err
 	}
 	parser := &sqlParser{tokens: tokens, args: args}
-	if !parser.isKeyword("SELECT") {
+	var statement *selectStmt
+	switch {
+	case parser.isKeyword("WITH"):
+		statement, err = parser.withStatement(false)
+	case parser.isKeyword("SELECT"):
+		statement, err = parser.parseSelect(false)
+	default:
 		return nil, fmt.Errorf("%w: Query expects SELECT", ErrNotSupported)
 	}
-	statement, err := parser.selectStatement()
 	if err != nil {
+		return nil, err
+	}
+	if err := parser.expectEOF(); err != nil {
 		return nil, err
 	}
 	for parser.isPunct(";") {
@@ -596,15 +762,28 @@ func parseSelectSQL(sql string, args []any) (*query.Select, error) {
 	if parser.current().kind != tokEOF {
 		return nil, fmt.Errorf("%w: unexpected token %q", ErrInvalidFormat, parser.current().text)
 	}
-	selectStatement, ok := statement.(*selectStmt)
-	if !ok {
-		return nil, fmt.Errorf("%w: SELECT", ErrInvalidFormat)
-	}
-	return parser.buildSelect(selectStatement, args)
+	return parser.buildSelect(statement, args)
 }
 
 // expandSelectStars turns SELECT * into explicit columns for the engine.
 func (db *DB) expandSelectStars(stmt *query.Select) error {
+	for i := range stmt.CTEs {
+		if err := db.expandSelectStars(stmt.CTEs[i].Query); err != nil {
+			return err
+		}
+	}
+	if stmt.From.Query != nil {
+		if err := db.expandSelectStars(stmt.From.Query); err != nil {
+			return err
+		}
+	}
+	for _, join := range stmt.Joins {
+		if join.Table.Query != nil {
+			if err := db.expandSelectStars(join.Table.Query); err != nil {
+				return err
+			}
+		}
+	}
 	tables := make([]query.Table, 0, len(stmt.Joins)+1)
 	if stmt.From.Name != "" {
 		tables = append(tables, stmt.From)

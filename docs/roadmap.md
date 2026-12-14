@@ -4,7 +4,7 @@ This document is the working plan for the next major Foundry releases. It
 covers the administrative interface in depth, the remaining database-engine
 gaps, platform work and the release criteria for `v1.0.0`.
 
-## Status (v1.1.3)
+## Status (v1.1.4)
 
 The documented core scope, the v1.0.0 release checklist and the v1.1.0
 closure criteria below are complete.
@@ -28,8 +28,10 @@ closure criteria below are complete.
   `docs/parity_audit.md`: 64 options classified as 44 implemented, 4
   alternative APIs, 3 partial and 13 explicitly out of scope. No option is
   unclassified.
-- Post-1.1.2 engine work: SQLite executes raw `SELECT` and raw
-  `CREATE`/`DROP INDEX`; PostgreSQL exposes `Pool.Stats()`; migrations have a
+- Post-1.1.2 engine work: SQLite executes raw `SELECT` (including `HAVING`,
+  subqueries, non-recursive CTEs and derived tables) and raw
+  `CREATE`/`DROP INDEX`; PostgreSQL exposes `Pool.Stats()` and the polygon
+  union is validated by a randomized PostGIS oracle; migrations have a
   dependency-ordered lint (`migrate --lint`).
 - Post-1.0.0 hardening includes global request rate limiting, per-request CSP
   nonces, direct-to-storage streaming uploads and streaming multipart binding

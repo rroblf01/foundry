@@ -46,7 +46,9 @@ go test ./db/postgres -run TestGeometryUnionPostGISOracle -v
 
 The oracle compares our area and symmetric difference with
 `ST_Union(ST_MakeValid(...))` for overlapping, non-convex, holed, shared-vertex,
-self-tangent and disjoint polygons. The test skips when `TEST_POSTGIS_URL` is
+self-tangent and disjoint polygons, plus a deterministic 100-case randomized
+suite of partially overlapping radial polygons
+(`TestGeometryUnionRandomPostGISOracle`). The test skips when `TEST_POSTGIS_URL` is
 unset or PostGIS cannot be enabled.
 
 ## SQLite tests and the sqlite3 oracle

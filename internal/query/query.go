@@ -21,10 +21,19 @@ type Expr interface {
 	exprNode()
 }
 
-// Table references a table, optionally with an alias.
+// Table references a table, a CTE or a derived subquery.
 type Table struct {
 	Name  string
 	Alias string
+	// Query, when non-nil, makes this a derived table: FROM (query) AS alias.
+	Query *Select
+}
+
+// CTE is a named common table expression.
+type CTE struct {
+	Name    string
+	Columns []string
+	Query   *Select
 }
 
 // SelectColumn is one projected expression with an optional alias.
@@ -60,6 +69,7 @@ type Join struct {
 
 // Select reads rows.
 type Select struct {
+	CTEs            []CTE
 	Distinct        bool
 	Columns         []SelectColumn
 	From            Table
