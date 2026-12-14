@@ -176,7 +176,7 @@ API with the same capability, **partial** (a documented subset), or
 | A2 | `RadioFields` | implemented | `Options.RadioFields`; `widgets.go`; checks `E135`/`E157`. |
 | A2 | `ViewOnSite` | implemented | `Options.ViewOnSite`; change view renders the link. |
 | A2 | `GetQueryset` / `GetSearchResults` | implemented | `TypedHooks[T]` and `RegisterWith`; exercised by `hooks_test.go`. |
-| A2 | `GetListDisplay`, `GetListFilter`, `GetSearchFields`, `GetOrdering`, `GetReadonlyFields` | out of scope | Foundry exposes static `Options` validated by the check family; per-request recomputation of these lists is not part of the documented API. |
+| A2 | `GetListDisplay`, `GetListFilter`, `GetSearchFields`, `GetOrdering`, `GetReadonlyFields` | implemented | Per-request hooks with static fallbacks; wired through changelist rendering, query building, forms and autocomplete (`dynamic_changelist_test.go`). |
 | A2 | `GetFields`, `GetFieldsets`, `GetInlineInstances`, `GetForm`, `GetFormsets` | implemented | `Options.Get*` hooks; `dynamic.go`; tests in `dynamic_test.go`. |
 | A2 | `ResponseAdd` / `ResponseChange` / `ResponseDelete` | implemented | `Options.Response*`; change/add/delete views. |
 | A2 | `MessageUser` | implemented | `Options.MessageUser`; `messages.go`; tests in `options_test.go`. |
@@ -222,9 +222,9 @@ API with the same capability, **partial** (a documented subset), or
 | A5 | Revert from history | out of scope | `LogEntry` stores messages, not snapshots; there is no revert endpoint. |
 | A5 | Audit entries for bulk actions | implemented | Bulk actions log the action and selected IDs in `history.go`. |
 
-Summary: **64** options audited, **44** implemented,
+Summary: **64** options audited, **45** implemented,
 **4** alternative API, **3** partial and
-**13** explicitly out of scope. No option is unclassified.
+**12** explicitly out of scope. No option is unclassified.
 
 
 ## Auth
