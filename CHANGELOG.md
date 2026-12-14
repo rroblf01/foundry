@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.9 - 2026-12-14
+
+- Shell: assign multiple return values (`a, b := fn()`), with Go-style error
+  propagation and `_` targets.
+- Shell: TTY line editor with cursor movement, home/end, delete/backspace,
+  kill-word/line, persistent history navigation, Tab completion over symbols
+  and commands, Ctrl-C/Ctrl-D handling, and a non-TTY fallback.
+- Shell: per-line AST step, nesting and configurability via `Options.MaxSteps`.
+
 ## 1.1.8 - 2026-12-14
 
 - Migration squash optimizer folds adjacent/undisturbed `RenameModel`,

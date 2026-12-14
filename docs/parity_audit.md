@@ -297,6 +297,11 @@ Implemented: `changepassword`, `check` (including `--deploy`), `clearsessions`,
 `remove_stale_contenttypes`, `runserver`, `shell`, `showmigrations`,
 `sqlmigrate`, `sqlsequencereset`, `test`, `testserver`, `version`.
 
+The `shell` command supports multi-value assignments, TTY line editing, history
+navigation, Tab completion and per-line evaluation limits; `showmigrations
+--graph` prints dependency edges, leaves, missing dependencies and branches
+without a database.
+
 Intentional divergence: Foundry exposes the documented option subset rather
 than mirroring every Django command flag.
 

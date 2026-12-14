@@ -23,15 +23,22 @@ type Options struct {
 
 	// Preload disables model preloading when false; the zero value preloads.
 	NoPreload bool
+
+	// MaxSteps bounds the number of AST nodes evaluated per line. Zero uses
+	// 100000.
+	MaxSteps int
 }
 
 // Shell is an interactive interpreter with persistent symbols.
 type Shell struct {
-	out     io.Writer
-	err     io.Writer
-	in      io.Reader
-	symbols map[string]any
-	history *history
+	out      io.Writer
+	err      io.Writer
+	in       io.Reader
+	symbols  map[string]any
+	history  *history
+	maxSteps int
+	steps    int
+	depth    int
 
 	mu sync.Mutex
 }
@@ -44,11 +51,16 @@ func New(options Options) *Shell {
 	if options.Err == nil {
 		options.Err = io.Discard
 	}
+	maxSteps := options.MaxSteps
+	if maxSteps <= 0 {
+		maxSteps = 100000
+	}
 	instance := &Shell{
-		out:     options.Out,
-		err:     options.Err,
-		in:      options.In,
-		symbols: make(map[string]any),
+		out:      options.Out,
+		err:      options.Err,
+		in:       options.In,
+		symbols:  make(map[string]any),
+		maxSteps: maxSteps,
 	}
 	instance.symbols["nil"] = nil
 	instance.symbols["true"] = true
@@ -101,6 +113,8 @@ func (s *Shell) Run(line string) error {
 	}
 	s.mu.Unlock()
 
+	s.steps = 0
+	s.depth = 0
 	value, print, err := s.evaluate(line)
 	if err != nil {
 		fmt.Fprintf(s.err, "error: %v\n", err)
@@ -116,6 +130,9 @@ func (s *Shell) Run(line string) error {
 func (s *Shell) Loop(banner string) error {
 	if s.in == nil {
 		return fmt.Errorf("shell: no input stream")
+	}
+	if file, ok := terminalFile(s.in); ok {
+		return s.loopTerminal(file, banner)
 	}
 	if banner != "" {
 		fmt.Fprintln(s.out, banner)

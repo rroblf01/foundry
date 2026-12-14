@@ -230,3 +230,51 @@ func TestMultipleAssignment(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+type shellMulti struct{}
+
+func (shellMulti) Pair() (int, int)        { return 7, 9 }
+func (shellMulti) WithError() (int, error) { return 11, nil }
+func (shellMulti) Failing() (int, error)   { return 0, os.ErrPermission }
+
+func TestMultipleReturnAssignments(t *testing.T) {
+	instance, out, _ := newTestShell(t)
+	instance.symbols["multi"] = shellMulti{}
+	if err := instance.Run("a, b := multi.Pair()"); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if err := instance.Run("a + b"); err != nil {
+		t.Fatal(err)
+	}
+	if got := out.String(); got != "16\n" {
+		t.Fatalf("a+b = %q", got)
+	}
+	out.Reset()
+	if err := instance.Run("a, b = multi.Pair()"); err != nil {
+		t.Fatal(err)
+	}
+	if err := instance.Run("c := multi.WithError()"); err != nil {
+		t.Fatal(err)
+	}
+	if err := instance.Run("c"); err != nil {
+		t.Fatal(err)
+	}
+	if got := out.String(); !strings.Contains(got, "11") {
+		t.Fatalf("output = %q", got)
+	}
+	if err := instance.Run("x, y := multi.WithError()"); err == nil {
+		t.Fatal("assigning a single value to two targets succeeded")
+	}
+	if err := instance.Run("_, _ := multi.Failing()"); err == nil {
+		t.Fatal("a non-nil error was ignored")
+	}
+}
+
+func TestEvaluationLimits(t *testing.T) {
+	instance := New(Options{Out: &bytes.Buffer{}, Err: &bytes.Buffer{}, MaxSteps: 5})
+	if err := instance.Run("1 + 2 + 3 + 4 + 5"); err == nil ||
+		!strings.Contains(err.Error(), "evaluation limit") {
+		t.Fatalf("err = %v", err)
+	}
+}

@@ -38,9 +38,6 @@ func (s *Shell) evaluate(line string) (value any, printed bool, err error) {
 	for _, statement := range declaration.Body.List {
 		switch typed := statement.(type) {
 		case *ast.AssignStmt:
-			if len(typed.Lhs) != len(typed.Rhs) {
-				return nil, false, fmt.Errorf("shell: assignment needs the same number of targets and values")
-			}
 			results := make([]any, len(typed.Rhs))
 			for i, expression := range typed.Rhs {
 				result, evalErr := s.evalExpr(expression)
@@ -48,6 +45,19 @@ func (s *Shell) evaluate(line string) (value any, printed bool, err error) {
 					return nil, false, evalErr
 				}
 				results[i] = result
+			}
+			if len(typed.Rhs) == 1 {
+				if multiple, ok := results[0].(multiValue); ok && len(typed.Lhs) > 1 {
+					results = append([]any(nil), multiple...)
+				}
+			}
+			for _, result := range results {
+				if _, ok := result.(multiValue); ok && len(typed.Lhs) > 1 {
+					return nil, false, fmt.Errorf("shell: a multi-value call cannot be combined with other values")
+				}
+			}
+			if len(typed.Lhs) != len(results) {
+				return nil, false, fmt.Errorf("shell: assignment needs the same number of targets and values")
 			}
 			for i, target := range typed.Lhs {
 				identifier, ok := target.(*ast.Ident)
@@ -104,7 +114,18 @@ func (s *Shell) evaluate(line string) (value any, printed bool, err error) {
 	return value, printed, nil
 }
 
+type multiValue []any
+
 func (s *Shell) evalExpr(expression ast.Expr) (any, error) {
+	s.steps++
+	if s.maxSteps > 0 && s.steps > s.maxSteps {
+		return nil, fmt.Errorf("shell: evaluation limit exceeded (%d steps)", s.maxSteps)
+	}
+	s.depth++
+	defer func() { s.depth-- }()
+	if s.depth > 512 {
+		return nil, fmt.Errorf("shell: expression nesting limit exceeded")
+	}
 	switch typed := expression.(type) {
 	case *ast.BasicLit:
 		switch typed.Kind {
@@ -356,7 +377,7 @@ func unwrapResults(results []reflect.Value) (any, error) {
 		}
 		return results[0].Interface(), nil
 	}
-	out := make([]any, len(results))
+	out := make(multiValue, len(results))
 	for i, result := range results {
 		out[i] = result.Interface()
 	}
@@ -667,6 +688,20 @@ func formatValue(value any) string {
 			return fmt.Sprintf("%+v", element.Interface())
 		}
 		return formatValue(element.Interface())
+	}
+	if multiple, ok := value.(multiValue); ok {
+		parts := make([]string, len(multiple))
+		for i, item := range multiple {
+			parts[i] = formatValue(item)
+		}
+		return "(" + strings.Join(parts, ", ") + ")"
+	}
+	if multiple, ok := value.(multiValue); ok {
+		parts := make([]string, len(multiple))
+		for i, item := range multiple {
+			parts[i] = formatValue(item)
+		}
+		return "(" + strings.Join(parts, ", ") + ")"
 	}
 	switch reflected.Kind() {
 	case reflect.Slice, reflect.Array:
