@@ -109,7 +109,7 @@ repository root on the release commit.
       samples across 225 locales.
 - [x] `docs/roadmap.md` records the closure criteria and no longer tracks an
       open-ended `admin.E*` numbering target.
-- [x] `tools/coverage.sh` enforces the 70% coverage floor in CI.
+- [x] `tools/coverage.sh` enforces the 68% coverage floor in CI.
 - [x] `fuzz-nightly` runs longer fuzzers with a cached corpus.
 - [x] Benchmark smoke covers ORM, forms, migrations, admin and templates.
 - Tag `v1.1.17` only after the full gate passes on CI.
