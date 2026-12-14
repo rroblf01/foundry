@@ -4,7 +4,7 @@ This document is the working plan for the next major Foundry releases. It
 covers the administrative interface in depth, the remaining database-engine
 gaps, platform work and the release criteria for `v1.0.0`.
 
-## Status (v2.2.0)
+## Status (v2.3.0)
 
 The documented core scope, the v1.0.0 release checklist and the v1.1.0
 closure criteria below are complete.
@@ -51,6 +51,9 @@ closure criteria below are complete.
   guides are published, with multi-tenant and custom-admin examples. The 2.0
   preparation deprecates the legacy `InBulk` helpers and the obsolete
   `ErrWithoutRowID` sentinel, with compatibility tests and migration notes.
+- v2.3 adds application services: persistent jobs/workers with retries and
+  schedules, S3 storage, SendGrid/Mailgun/Postmark email backends and
+  portable/PostgreSQL search.
 - v2.2 adds the JSON API layer: serializers, ViewSet CRUD, router,
   pagination/filters/search/ordering, JWT/static tokens and OpenAPI.
 - v2.1 closes the DX gap: generic CRUD views, pagination, `{% static %}`,

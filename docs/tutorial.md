@@ -21,7 +21,7 @@ go run ./cmd/foundry startproject mysite --replace .
 from the module proxy, omit it:
 
 ```sh
-go run github.com/rroblf01/foundry/v2/cmd/foundry@v2.2.0 startproject mysite
+go run github.com/rroblf01/foundry/v2/cmd/foundry@v2.3.0 startproject mysite
 ```
 
 The layout mirrors Django:

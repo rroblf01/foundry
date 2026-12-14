@@ -164,6 +164,20 @@ repository root on the release commit.
 - [x] Tag `v2.2.0` after the full gate (race, coverage, PostgreSQL, PostGIS,
       examples, a11y) passes on CI.
 
+## v2.3.0 application services
+
+- [x] `jobs.Queue`/`Worker`/`Scheduler` persist jobs, retry failures and run
+      periodic schedules on SQLite and PostgreSQL.
+- [x] `files.S3Storage` signs PUT/GET/HEAD/DELETE requests with SigV4, streams
+      uploads and supports MinIO-style endpoints.
+- [x] `email.SendGrid`, `email.Mailgun` and `email.Postmark` send text/HTML,
+      CC/BCC, Reply-To and attachments.
+- [x] `search.Filter` is portable; `search.PostgresRanked`/`PostgresCount` use
+      PostgreSQL full-text search with schema-validated fields.
+- [x] `docs/services.md` documents the package boundaries and limits.
+- [x] Tag `v2.3.0` after the full gate (race, coverage, PostgreSQL, PostGIS,
+      examples, a11y) passes on CI.
+
 ## Explicit exclusions
 
 - ASGI is not implemented: Go's goroutines and `net/http` replace it.

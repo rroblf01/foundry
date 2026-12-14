@@ -1,0 +1,504 @@
+// Package jobs implements a small persistent job queue with workers,
+// exponential retries and periodic schedules. It runs on any db.DB backend
+// and has no external dependencies.
+package jobs
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/rroblf01/foundry/v2/db"
+)
+
+// Status is the lifecycle state of a job.
+type Status string
+
+const (
+	StatusPending Status = "pending"
+	StatusRunning Status = "running"
+	StatusDone    Status = "done"
+	StatusFailed  Status = "failed"
+)
+
+// Job is one queued unit of work.
+type Job struct {
+	ID          int64
+	Name        string
+	Payload     []byte
+	RunAt       time.Time
+	Attempts    int
+	MaxAttempts int
+	Status      Status
+	LastError   string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+// Handler executes a job payload.
+type Handler func(context.Context, []byte) error
+
+// EnqueueOption customises a new job.
+type EnqueueOption func(*Job)
+
+// RunAt schedules the job for a future time.
+func RunAt(at time.Time) EnqueueOption {
+	return func(job *Job) { job.RunAt = at }
+}
+
+// MaxAttempts sets how many times a failing job is retried (including the
+// first run). Values below 1 are treated as 1.
+func MaxAttempts(attempts int) EnqueueOption {
+	return func(job *Job) {
+		if attempts < 1 {
+			attempts = 1
+		}
+		job.MaxAttempts = attempts
+	}
+}
+
+// Queue persists jobs in a database table.
+type Queue struct {
+	DB    db.DB
+	Table string
+}
+
+// NewQueue returns a queue. The table is created by Install.
+func NewQueue(database db.DB) *Queue {
+	return &Queue{DB: database, Table: "foundry_jobs"}
+}
+
+func (q *Queue) table() string {
+	if q.Table == "" {
+		return "foundry_jobs"
+	}
+	return q.Table
+}
+
+func (q *Queue) scheduleTable() string { return q.table() + "_schedules" }
+
+// Install creates the job and schedule tables. It is safe to call repeatedly.
+func (q *Queue) Install(ctx context.Context) error {
+	if q == nil || q.DB == nil {
+		return errors.New("jobs: Queue needs a DB")
+	}
+	dialect := q.DB.Dialect()
+	table := dialect.QuoteIdent(q.table())
+	schedules := dialect.QuoteIdent(q.scheduleTable())
+	idType := "INTEGER PRIMARY KEY AUTOINCREMENT"
+	payloadType := "BLOB"
+	if strings.EqualFold(dialect.Name(), "postgres") {
+		idType = "BIGSERIAL PRIMARY KEY"
+		payloadType = "BYTEA"
+	}
+	statements := []string{
+		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
+			id %s,
+			name TEXT NOT NULL,
+			payload %s,
+			run_at TEXT NOT NULL,
+			attempts INTEGER NOT NULL DEFAULT 0,
+			max_attempts INTEGER NOT NULL DEFAULT 1,
+			status TEXT NOT NULL DEFAULT 'pending',
+			last_error TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL
+		)`, table, idType, payloadType),
+		fmt.Sprintf(`CREATE INDEX IF NOT EXISTS %s ON %s (status, run_at)`,
+			dialect.QuoteIdent(q.table()+"_due"), table),
+		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
+			name TEXT PRIMARY KEY,
+			interval_seconds INTEGER NOT NULL,
+			payload %s,
+			next_run TEXT NOT NULL,
+			last_run TEXT NOT NULL DEFAULT ''
+		)`, schedules, payloadType),
+	}
+	for _, statement := range statements {
+		if _, err := q.DB.Exec(ctx, statement); err != nil {
+			return fmt.Errorf("jobs: install: %w", err)
+		}
+	}
+	return nil
+}
+
+// Enqueue inserts a pending job and returns its id.
+func (q *Queue) Enqueue(ctx context.Context, name string, payload []byte, options ...EnqueueOption) (int64, error) {
+	if q == nil || q.DB == nil {
+		return 0, errors.New("jobs: Queue needs a DB")
+	}
+	if strings.TrimSpace(name) == "" {
+		return 0, errors.New("jobs: job name is required")
+	}
+	now := time.Now().UTC()
+	job := &Job{
+		Name: name, Payload: append([]byte(nil), payload...),
+		RunAt: now, MaxAttempts: 1, Status: StatusPending,
+		CreatedAt: now, UpdatedAt: now,
+	}
+	for _, option := range options {
+		if option != nil {
+			option(job)
+		}
+	}
+	if job.RunAt.IsZero() {
+		job.RunAt = now
+	}
+	if job.MaxAttempts < 1 {
+		job.MaxAttempts = 1
+	}
+	dialect := q.DB.Dialect()
+	args := []any{
+		job.Name, job.Payload, formatTime(job.RunAt), job.Attempts, job.MaxAttempts,
+		string(StatusPending), "", formatTime(job.CreatedAt), formatTime(job.UpdatedAt),
+	}
+	insert := fmt.Sprintf(`INSERT INTO %s
+		(name, payload, run_at, attempts, max_attempts, status, last_error, created_at, updated_at)
+		VALUES (%s)`,
+		dialect.QuoteIdent(q.table()),
+		placeholders(dialect, 1, len(args)))
+	if dialect.SupportsReturning() {
+		rows, err := q.DB.Query(ctx, insert+" RETURNING id", args...)
+		if err != nil {
+			return 0, fmt.Errorf("jobs: enqueue: %w", err)
+		}
+		defer rows.Close()
+		if !rows.Next() {
+			return 0, errors.New("jobs: enqueue returned no id")
+		}
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return 0, fmt.Errorf("jobs: enqueue scan: %w", err)
+		}
+		return id, rows.Err()
+	}
+	result, err := q.DB.Exec(ctx, insert, args...)
+	if err != nil {
+		return 0, fmt.Errorf("jobs: enqueue: %w", err)
+	}
+	return result.LastInsertID, nil
+}
+
+// Reserve marks due jobs as running and returns them. It is safe for
+// concurrent workers: PostgreSQL uses FOR UPDATE SKIP LOCKED and SQLite uses
+// a write transaction.
+func (q *Queue) Reserve(ctx context.Context, limit int) ([]Job, error) {
+	if q == nil || q.DB == nil {
+		return nil, errors.New("jobs: Queue needs a DB")
+	}
+	if limit < 1 {
+		limit = 1
+	}
+	if strings.EqualFold(q.DB.Dialect().Name(), "postgres") {
+		return q.reservePostgres(ctx, limit)
+	}
+	return q.reserveSQLite(ctx, limit)
+}
+
+func (q *Queue) reservePostgres(ctx context.Context, limit int) ([]Job, error) {
+	dialect := q.DB.Dialect()
+	table := dialect.QuoteIdent(q.table())
+	now := formatTime(time.Now().UTC())
+	statement := fmt.Sprintf(`WITH picked AS (
+		SELECT id FROM %s WHERE status = %s AND run_at <= %s
+		ORDER BY run_at, id LIMIT %s FOR UPDATE SKIP LOCKED
+	) UPDATE %s SET status = %s, updated_at = %s
+	WHERE id IN (SELECT id FROM picked)
+	RETURNING id, name, payload, run_at, attempts, max_attempts, last_error, created_at, updated_at`,
+		table, dialect.Placeholder(1), dialect.Placeholder(2), dialect.Placeholder(3),
+		table, dialect.Placeholder(4), dialect.Placeholder(5))
+	rows, err := q.DB.Query(ctx, statement,
+		string(StatusPending), now, limit, string(StatusRunning), now)
+	if err != nil {
+		return nil, fmt.Errorf("jobs: reserve: %w", err)
+	}
+	defer rows.Close()
+	return scanJobs(rows)
+}
+
+func (q *Queue) reserveSQLite(ctx context.Context, limit int) ([]Job, error) {
+	dialect := q.DB.Dialect()
+	table := dialect.QuoteIdent(q.table())
+	tx, err := q.DB.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("jobs: reserve begin: %w", err)
+	}
+	defer tx.Rollback(ctx)
+	selectSQL := fmt.Sprintf(`SELECT id FROM %s WHERE status = %s AND run_at <= %s ORDER BY run_at, id LIMIT %s`,
+		table, dialect.Placeholder(1), dialect.Placeholder(2), dialect.Placeholder(3))
+	rows, err := tx.Query(ctx, selectSQL, string(StatusPending), formatTime(time.Now().UTC()), limit)
+	if err != nil {
+		return nil, fmt.Errorf("jobs: reserve select: %w", err)
+	}
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return nil, fmt.Errorf("jobs: reserve scan: %w", err)
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+	if len(ids) == 0 {
+		if err := tx.Commit(ctx); err != nil {
+			return nil, err
+		}
+		return nil, nil
+	}
+	now := formatTime(time.Now().UTC())
+	for _, id := range ids {
+		update := fmt.Sprintf(`UPDATE %s SET status = %s, updated_at = %s WHERE id = %s`,
+			table, dialect.Placeholder(1), dialect.Placeholder(2), dialect.Placeholder(3))
+		if _, err := tx.Exec(ctx, update, string(StatusRunning), now, id); err != nil {
+			return nil, fmt.Errorf("jobs: reserve update: %w", err)
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return q.byIDs(ctx, ids)
+}
+
+func (q *Queue) byIDs(ctx context.Context, ids []int64) ([]Job, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	dialect := q.DB.Dialect()
+	table := dialect.QuoteIdent(q.table())
+	args := make([]any, len(ids))
+	marks := make([]string, len(ids))
+	for i, id := range ids {
+		args[i] = id
+		marks[i] = dialect.Placeholder(i + 1)
+	}
+	statement := fmt.Sprintf(`SELECT id, name, payload, run_at, attempts, max_attempts, last_error, created_at, updated_at
+		FROM %s WHERE id IN (%s) ORDER BY run_at, id`, table, strings.Join(marks, ", "))
+	rows, err := q.DB.Query(ctx, statement, args...)
+	if err != nil {
+		return nil, fmt.Errorf("jobs: load reserved: %w", err)
+	}
+	defer rows.Close()
+	return scanJobs(rows)
+}
+
+// Complete marks a job as done.
+func (q *Queue) Complete(ctx context.Context, id int64) error {
+	return q.updateStatus(ctx, id, StatusDone, "", time.Time{})
+}
+
+// Fail records an error. When attempts remain, the job returns to pending with
+// the supplied retry time; otherwise it becomes failed.
+func (q *Queue) Fail(ctx context.Context, id int64, jobErr error, retryAt time.Time) error {
+	job, err := q.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	message := ""
+	if jobErr != nil {
+		message = jobErr.Error()
+	}
+	attempts := job.Attempts + 1
+	if attempts < job.MaxAttempts {
+		return q.updateStatus(ctx, id, StatusPending, message, retryAt, attempts)
+	}
+	return q.updateStatus(ctx, id, StatusFailed, message, time.Time{}, attempts)
+}
+
+// Get loads one job.
+func (q *Queue) Get(ctx context.Context, id int64) (Job, error) {
+	dialect := q.DB.Dialect()
+	statement := fmt.Sprintf(`SELECT id, name, payload, run_at, attempts, max_attempts, status, last_error, created_at, updated_at
+		FROM %s WHERE id = %s`, dialect.QuoteIdent(q.table()), dialect.Placeholder(1))
+	rows, err := q.DB.Query(ctx, statement, id)
+	if err != nil {
+		return Job{}, fmt.Errorf("jobs: get: %w", err)
+	}
+	defer rows.Close()
+	jobs, err := scanJobsIncludingStatus(rows)
+	if err != nil {
+		return Job{}, err
+	}
+	if len(jobs) == 0 {
+		return Job{}, fmt.Errorf("jobs: job %d not found", id)
+	}
+	return jobs[0], nil
+}
+
+func (q *Queue) updateStatus(ctx context.Context, id int64, status Status, message string, runAt time.Time, attempts ...int) error {
+	dialect := q.DB.Dialect()
+	now := time.Now().UTC()
+	args := []any{string(status), message, formatTime(now)}
+	sets := []string{
+		"status = " + dialect.Placeholder(1),
+		"last_error = " + dialect.Placeholder(2),
+		"updated_at = " + dialect.Placeholder(3),
+	}
+	index := 4
+	if !runAt.IsZero() {
+		sets = append(sets, "run_at = "+dialect.Placeholder(index))
+		args = append(args, formatTime(runAt))
+		index++
+	}
+	if len(attempts) > 0 {
+		sets = append(sets, "attempts = "+dialect.Placeholder(index))
+		args = append(args, attempts[0])
+		index++
+	}
+	args = append(args, id)
+	statement := fmt.Sprintf(`UPDATE %s SET %s WHERE id = %s`,
+		dialect.QuoteIdent(q.table()), strings.Join(sets, ", "), dialect.Placeholder(index))
+	if _, err := q.DB.Exec(ctx, statement, args...); err != nil {
+		return fmt.Errorf("jobs: update status: %w", err)
+	}
+	return nil
+}
+
+// AddSchedule creates or replaces a periodic schedule.
+func (q *Queue) AddSchedule(ctx context.Context, name string, interval time.Duration, payload []byte, startAt time.Time) error {
+	if strings.TrimSpace(name) == "" {
+		return errors.New("jobs: schedule name is required")
+	}
+	if interval <= 0 {
+		return errors.New("jobs: schedule interval must be positive")
+	}
+	if startAt.IsZero() {
+		startAt = time.Now().UTC()
+	}
+	dialect := q.DB.Dialect()
+	table := dialect.QuoteIdent(q.scheduleTable())
+	if _, err := q.DB.Exec(ctx,
+		fmt.Sprintf(`DELETE FROM %s WHERE name = %s`, table, dialect.Placeholder(1)), name); err != nil {
+		return fmt.Errorf("jobs: replace schedule: %w", err)
+	}
+	insert := fmt.Sprintf(`INSERT INTO %s (name, interval_seconds, payload, next_run, last_run) VALUES (%s)`,
+		table, placeholders(dialect, 1, 5))
+	_, err := q.DB.Exec(ctx, insert, name, int64(interval/time.Second), payload, formatTime(startAt), "")
+	if err != nil {
+		return fmt.Errorf("jobs: add schedule: %w", err)
+	}
+	return nil
+}
+
+// Scheduler enqueues jobs for due schedules.
+type Scheduler struct {
+	Queue        *Queue
+	PollInterval time.Duration
+}
+
+// RunOnce enqueues every due schedule and returns how many fired.
+func (s *Scheduler) RunOnce(ctx context.Context) (int, error) {
+	if s == nil || s.Queue == nil {
+		return 0, errors.New("jobs: Scheduler needs a Queue")
+	}
+	dialect := s.Queue.DB.Dialect()
+	table := dialect.QuoteIdent(s.Queue.scheduleTable())
+	now := time.Now().UTC()
+	statement := fmt.Sprintf(`SELECT name, interval_seconds, payload, next_run FROM %s WHERE next_run <= %s ORDER BY next_run`,
+		table, dialect.Placeholder(1))
+	rows, err := s.Queue.DB.Query(ctx, statement, formatTime(now))
+	if err != nil {
+		return 0, fmt.Errorf("jobs: schedules: %w", err)
+	}
+	type schedule struct {
+		name     string
+		interval int64
+		payload  []byte
+		next     time.Time
+	}
+	var due []schedule
+	for rows.Next() {
+		var item schedule
+		var next string
+		if err := rows.Scan(&item.name, &item.interval, &item.payload, &next); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		item.next, _ = parseTime(next)
+		due = append(due, item)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return 0, err
+	}
+	rows.Close()
+	for _, item := range due {
+		if _, err := s.Queue.Enqueue(ctx, item.name, item.payload); err != nil {
+			return 0, err
+		}
+		next := now.Add(time.Duration(item.interval) * time.Second)
+		update := fmt.Sprintf(`UPDATE %s SET next_run = %s, last_run = %s WHERE name = %s`,
+			table, dialect.Placeholder(1), dialect.Placeholder(2), dialect.Placeholder(3))
+		if _, err := s.Queue.DB.Exec(ctx, update, formatTime(next), formatTime(now), item.name); err != nil {
+			return 0, err
+		}
+	}
+	return len(due), nil
+}
+
+func placeholders(dialect db.Dialect, start, count int) string {
+	marks := make([]string, count)
+	for i := 0; i < count; i++ {
+		marks[i] = dialect.Placeholder(start + i)
+	}
+	return strings.Join(marks, ", ")
+}
+
+func formatTime(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
+
+func parseTime(raw string) (time.Time, error) {
+	if raw == "" {
+		return time.Time{}, nil
+	}
+	return time.Parse(time.RFC3339Nano, raw)
+}
+
+func scanJobs(rows db.Rows) ([]Job, error) {
+	return scanJobsWithStatus(rows)
+}
+
+func scanJobsIncludingStatus(rows db.Rows) ([]Job, error) {
+	var out []Job
+	for rows.Next() {
+		var job Job
+		var payload []byte
+		var runAt, createdAt, updatedAt, status string
+		if err := rows.Scan(&job.ID, &job.Name, &payload, &runAt, &job.Attempts, &job.MaxAttempts,
+			&status, &job.LastError, &createdAt, &updatedAt); err != nil {
+			return nil, fmt.Errorf("jobs: scan: %w", err)
+		}
+		job.Payload = append([]byte(nil), payload...)
+		job.RunAt, _ = parseTime(runAt)
+		job.CreatedAt, _ = parseTime(createdAt)
+		job.UpdatedAt, _ = parseTime(updatedAt)
+		job.Status = Status(status)
+		out = append(out, job)
+	}
+	return out, rows.Err()
+}
+
+func scanJobsWithStatus(rows db.Rows) ([]Job, error) {
+	var out []Job
+	for rows.Next() {
+		var job Job
+		var payload []byte
+		var runAt, createdAt, updatedAt string
+		if err := rows.Scan(&job.ID, &job.Name, &payload, &runAt, &job.Attempts, &job.MaxAttempts,
+			&job.LastError, &createdAt, &updatedAt); err != nil {
+			return nil, fmt.Errorf("jobs: scan: %w", err)
+		}
+		job.Payload = append([]byte(nil), payload...)
+		job.RunAt, _ = parseTime(runAt)
+		job.CreatedAt, _ = parseTime(createdAt)
+		job.UpdatedAt, _ = parseTime(updatedAt)
+		job.Status = StatusRunning
+		out = append(out, job)
+	}
+	return out, rows.Err()
+}

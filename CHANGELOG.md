@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.3.0 - 2026-12-14
+
+- Jobs: persistent `jobs.Queue` (SQLite/PostgreSQL), worker with exponential
+  retries and max attempts, and periodic schedules (`AddSchedule`,
+  `Scheduler`). PostgreSQL uses `FOR UPDATE SKIP LOCKED`.
+- Storage: `files.S3Storage` implementing `files.Storage` with in-house AWS
+  Signature Version 4, streaming uploads, prefixes, session tokens and
+  MinIO-compatible path-style endpoints.
+- Email: `email.SendGrid`, `email.Mailgun` and `email.Postmark` backends with
+  text/HTML, CC/BCC, Reply-To and attachments.
+- Search: portable `search.Filter` plus PostgreSQL `PostgresRanked` and
+  `PostgresCount` using `to_tsvector`/`plainto_tsquery`/`ts_rank` with
+  schema-validated fields.
+- New `docs/services.md` guide; README, roadmap, release checklist and
+  scaffolding updated to 2.3.0.
+
 ## 2.2.0 - 2026-12-14
 
 - New `api` package: reflection-based `Serializer[T]` reusing `ModelForm`
