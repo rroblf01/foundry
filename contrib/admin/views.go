@@ -45,6 +45,7 @@ func (s *AdminSite) URLs() *web.Router {
 		web.Path("<app>/<model>/add/", s.bind(addView), ns+":add"),
 		web.Path("<app>/<model>/<int:id>/change/", s.bind(changeView), ns+":change"),
 		web.Path("<app>/<model>/<int:id>/delete/", s.bind(deleteView), ns+":delete"),
+		web.Path("<app>/<model>/<int:id>/history/<int:log>/revert/", s.bind(historyRevert), ns+":history-revert"),
 		web.Path("<app>/<model>/<int:id>/history/", s.bind(historyView), ns+":history"),
 	)
 }
@@ -212,6 +213,19 @@ func changelist(w http.ResponseWriter, r *web.Request) {
 		}
 		if !actionAllowed(r.Context(), user, *action) {
 			web.PermissionDenied(w, r)
+			return
+		}
+		if r.PostFormValue("_dryrun") != "" {
+			if action.Preview == nil {
+				web.BadRequest(w, r, "This action does not support dry runs.")
+				return
+			}
+			preview, err := action.Preview(r.Context(), selected)
+			if err != nil {
+				web.ServerError(w, r, err)
+				return
+			}
+			renderActionPreview(w, r, admin, user, *action, selected, preview)
 			return
 		}
 		if len(selected) > 0 && action.RequiresConfirmation && r.PostFormValue("confirm") != "yes" {
@@ -538,7 +552,11 @@ func addView(w http.ResponseWriter, r *web.Request) {
 						}
 					}
 				}
-				return admin.logAddition(ctx, user, id, objectRepr(admin, id))
+				snapshot, err := admin.rowValues(ctx, id)
+				if err != nil {
+					return err
+				}
+				return admin.logAddition(ctx, user, id, objectRepr(admin, id), snapshot)
 			})
 			if err != nil {
 				var validation *errs.ValidationError
@@ -636,7 +654,11 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 							}
 						}
 					}
-					return admin.logAddition(ctx, user, newID, objectRepr(admin, newID))
+					snapshot, err := admin.rowValues(ctx, newID)
+					if err != nil {
+						return err
+					}
+					return admin.logAddition(ctx, user, newID, objectRepr(admin, newID), snapshot)
 				}
 				if err := form.SaveExisting(ctx, object); err != nil {
 					return err
@@ -656,7 +678,7 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 				if admin.Options.ChangeMessage != nil {
 					message = admin.Options.ChangeMessage(beforeValues, after)
 				}
-				return admin.logChange(ctx, user, id, objectRepr(admin, id), message)
+				return admin.logChange(ctx, user, id, objectRepr(admin, id), message, beforeValues)
 			})
 			if err != nil {
 				var validation *errs.ValidationError
@@ -719,10 +741,14 @@ func deleteView(w http.ResponseWriter, r *web.Request) {
 	}
 	if r.Method == http.MethodPost {
 		err := orm.Atomic(r.Context(), func(ctx context.Context) error {
+			snapshot, err := admin.rowValues(ctx, id)
+			if err != nil {
+				return err
+			}
 			if err := admin.deleteIDs(ctx, []int64{id}); err != nil {
 				return err
 			}
-			return admin.logDeletion(ctx, user, id, objectRepr(admin, id))
+			return admin.logDeletion(ctx, user, id, objectRepr(admin, id), snapshot)
 		})
 		if err != nil {
 			web.ServerError(w, r, err)
@@ -1037,6 +1063,22 @@ func actionAllowed(ctx context.Context, user *auth.User, action Action) bool {
 	return err == nil && allowed
 }
 
+func renderActionPreview(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *auth.User, action Action, ids []int64, preview string) {
+	label := action.Label
+	if label == "" {
+		label = action.Name
+	}
+	var builder strings.Builder
+	fmt.Fprintf(&builder, `<p>Dry run of <strong>%s</strong> on %d object(s). No changes were made.</p>`,
+		html.EscapeString(label), len(ids))
+	if preview != "" {
+		fmt.Fprintf(&builder, `<pre class="preview">%s</pre>`, html.EscapeString(preview))
+	}
+	fmt.Fprintf(&builder, `<p><a class="button secondary" href="%s">%s</a></p>`,
+		html.EscapeString(listPath(admin)), html.EscapeString(siteText(r.Context(), "Back")))
+	page(w, r, user, siteText(r.Context(), "Action preview"), builder.String())
+}
+
 func renderActionConfirmation(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *auth.User, action Action, ids []int64) {
 	var builder strings.Builder
 	label := action.Label
@@ -1050,13 +1092,24 @@ func renderActionConfirmation(w http.ResponseWriter, r *web.Request, admin *Mode
 		fmt.Fprintf(&builder, `<li>%s</li>`, html.EscapeString(objectRepr(admin, id)))
 	}
 	builder.WriteString(`</ul>`)
+	if action.Preview != nil {
+		if preview, err := action.Preview(r.Context(), ids); err == nil && preview != "" {
+			fmt.Fprintf(&builder, `<pre class="preview">%s</pre>`, html.EscapeString(preview))
+		}
+	}
 	fmt.Fprintf(&builder, `<form method="post" action="%s">%s`, html.EscapeString(listPath(admin)), csrfField(r))
 	fmt.Fprintf(&builder, `<input type="hidden" name="action" value="%s"><input type="hidden" name="confirm" value="yes">`,
 		html.EscapeString(action.Name))
 	for _, id := range ids {
 		fmt.Fprintf(&builder, `<input type="hidden" name="_selected" value="%d">`, id)
 	}
-	fmt.Fprintf(&builder, `<button class="button" type="submit">%s</button> <a class="button secondary" href="%s">%s</a></form>`,
-		html.EscapeString(siteText(r.Context(), "Confirm")), html.EscapeString(listPath(admin)), html.EscapeString(siteText(r.Context(), "Cancel")))
+	fmt.Fprintf(&builder, `<button class="button" type="submit">%s</button>`,
+		html.EscapeString(siteText(r.Context(), "Confirm")))
+	if action.Preview != nil {
+		fmt.Fprintf(&builder, ` <button class="button secondary" type="submit" name="_dryrun" value="yes">%s</button>`,
+			html.EscapeString(siteText(r.Context(), "Dry run")))
+	}
+	fmt.Fprintf(&builder, ` <a class="button secondary" href="%s">%s</a></form>`,
+		html.EscapeString(listPath(admin)), html.EscapeString(siteText(r.Context(), "Cancel")))
 	page(w, r, user, siteText(r.Context(), "Confirm action"), builder.String())
 }

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.14 - 2026-12-14
+
+- Admin actions: `Action.Preview` dry runs, a confirmation-page preview,
+  `_dryrun` handling that never executes or logs, and an explicit error when
+  an action has no preview.
+- Admin history: `LogEntry.Snapshot` captures pre-change values; per-object
+  history adds a permission-checked POST revert for add/change/delete, with
+  decoded date/time/bool/integer snapshots and a new revert audit entry.
+
 ## 1.1.13 - 2026-12-14
 
 - Admin inlines: `CanDeleteExtra` hides the delete checkbox on extra rows and

@@ -213,18 +213,18 @@ API with the same capability, **partial** (a documented subset), or
 | A5 | Selection counter | out of scope | Checkboxes are server-rendered; there is no live JavaScript count. |
 | A5 | `GetActions` / `GetAction` | out of scope | Actions are the static `Options.Actions` slice validated by the check family. |
 | A5 | Action confirmation | implemented | `Action.RequiresConfirmation`; confirmation page; check `E211`. |
-| A5 | Dry-run actions | out of scope | Actions execute directly; there is no dry-run mode. |
+| A5 | Dry-run actions | implemented | `Action.Preview` plus the confirmation-page `Dry run` button and `_dryrun` handling; previews never execute or log. |
 | A5 | Action logging | implemented | `Action.LogAction`/`LogMessage`; history entries; checks `E182`/`E203`/`E331`. |
 | A5 | Batched execution | implemented | `Action.BatchSize`; check `E185`; batching tests. |
 | A5 | Structured history diffs | implemented | `history.go` records per-field before/after diffs in the change message. |
 | A5 | Per-object and global history views | implemented | `historyView` and `adminHistory`; golden `history.html`. |
 | A5 | History filters | implemented | Global history filters by app, model, actor, action and object text. |
-| A5 | Revert from history | out of scope | `LogEntry` stores messages, not snapshots; there is no revert endpoint. |
+| A5 | Revert from history | implemented | `LogEntry.Snapshot` stores pre-change values; per-object history exposes a POST revert for add/change/delete with permission checks. |
 | A5 | Audit entries for bulk actions | implemented | Bulk actions log the action and selected IDs in `history.go`. |
 
-Summary: **64** options audited, **48** implemented,
+Summary: **64** options audited, **50** implemented,
 **4** alternative API, **3** partial and
-**9** explicitly out of scope. No option is unclassified.
+**7** explicitly out of scope. No option is unclassified.
 
 
 ## Auth

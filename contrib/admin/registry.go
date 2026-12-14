@@ -199,6 +199,10 @@ type Action struct {
 	// BatchSize splits large selections into chunks. Zero runs one call.
 	BatchSize int
 
+	// Preview, when set, returns a human-readable dry-run summary. It must not
+	// modify data.
+	Preview func(ctx context.Context, ids []int64) (string, error)
+
 	Run func(ctx context.Context, ids []int64) error
 }
 
@@ -436,6 +440,7 @@ type ModelAdmin struct {
 	newListForm    func() (Form, error)
 	dateHierarchy  func(ctx context.Context, query listQuery) (*DateHierarchy, error)
 	deleteIDs      func(ctx context.Context, ids []int64) error
+	restoreValues  func(ctx context.Context, id int64, values map[string]any) error
 }
 
 // Register adds a model to the default admin site. Options names refer to Go
@@ -901,6 +906,75 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 	}
 	admin.deleteIDs = func(ctx context.Context, ids []int64) error {
 		_, err := orm.Objects[T]().Filter(pkName+"__in", ids).Delete(ctx)
+		return err
+	}
+	admin.restoreValues = func(ctx context.Context, id int64, values map[string]any) error {
+		connection, err := orm.Connection(context.Background(), "")
+		if err != nil {
+			return err
+		}
+		exists, err := orm.Objects[T]().Filter(pkName, id).Exists(ctx)
+		if err != nil {
+			return err
+		}
+		dialect := connection.Dialect()
+		quote := dialect.QuoteIdent
+		var columns []string
+		var args []any
+		for _, field := range schema.Fields {
+			if exists && field.PrimaryKey {
+				continue
+			}
+			value, ok := values[field.Name]
+			if !ok {
+				continue
+			}
+			columns = append(columns, quote(field.Column))
+			args = append(args, value)
+		}
+		if len(columns) == 0 {
+			return nil
+		}
+		pkColumn := schema.Fields[0].Column
+		for _, field := range schema.Fields {
+			if field.Name == pkName {
+				pkColumn = field.Column
+				break
+			}
+		}
+		var builder strings.Builder
+		if exists {
+			builder.WriteString("UPDATE ")
+			builder.WriteString(quote(schema.Table))
+			builder.WriteString(" SET ")
+			for i, column := range columns {
+				if i > 0 {
+					builder.WriteString(", ")
+				}
+				builder.WriteString(column)
+				builder.WriteString(" = ")
+				builder.WriteString(dialect.Placeholder(i + 1))
+			}
+			builder.WriteString(" WHERE ")
+			builder.WriteString(quote(pkColumn))
+			builder.WriteString(" = ")
+			builder.WriteString(dialect.Placeholder(len(columns) + 1))
+			args = append(args, id)
+		} else {
+			builder.WriteString("INSERT INTO ")
+			builder.WriteString(quote(schema.Table))
+			builder.WriteString(" (")
+			builder.WriteString(strings.Join(columns, ", "))
+			builder.WriteString(") VALUES (")
+			for i := range columns {
+				if i > 0 {
+					builder.WriteString(", ")
+				}
+				builder.WriteString(dialect.Placeholder(i + 1))
+			}
+			builder.WriteString(")")
+		}
+		_, err = orm.RawExec(ctx, builder.String(), args...)
 		return err
 	}
 	admin.rowValues = func(ctx context.Context, id int64) (map[string]any, error) {
