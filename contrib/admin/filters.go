@@ -54,7 +54,7 @@ func (admin *ModelAdmin) filterChoices(ctx context.Context, name string) []filte
 				value := strconv.FormatInt(toInt64(row["__id"]), 10)
 				label := value
 				if len(columns) > 0 {
-					label = candidate.displayValue(row[columns[0]])
+					label = candidate.displayColumn(columns[0], row[columns[0]])
 				}
 				choices = append(choices, filterChoice{Value: value, Label: label})
 			}

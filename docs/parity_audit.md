@@ -144,7 +144,10 @@ guarantees, 5 documented divergences, 7 framework-specific n/a). The
 documented divergences are: explicit-through many-to-many fields remain
 editable (Django E013/E020), random `?` ordering is not supported
 (Django E032/E033), and `ReadOnlyFields` accepts field names while callables
-use `DisplayFuncs` (Django E035). The A2–A5 option surface is audited below;
+use `DisplayFuncs` (Django E035). Admin sites also expose a theme palette,
+logo/favicon, language and RTL direction, and `SensitiveFields` masks values
+in changelists, read-only values, history messages and snapshots. The A2–A5
+option surface is audited below;
 the Admin 2.0 roadmap in `docs/roadmap.md` tracks optional surface polish,
 theming and accessibility work, not missing checks.
 

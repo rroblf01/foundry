@@ -105,7 +105,7 @@ func (target *ModelAdmin) autocompleteLabel(ctx context.Context, id string) stri
 	label := ""
 	display := target.ListDisplayFor(ctx)
 	if len(display) > 0 {
-		label = displayValue(rows[0][display[0]])
+		label = target.displayColumn(display[0], rows[0][display[0]])
 	}
 	if label == "" || label == "-" {
 		label = displayValue(rows[0]["__id"])
@@ -200,7 +200,7 @@ func autocompleteView(w http.ResponseWriter, r *web.Request) {
 		text := ""
 		display := target.ListDisplayFor(ctx)
 		if len(display) > 0 {
-			text = displayValue(row[display[0]])
+			text = target.displayColumn(display[0], row[display[0]])
 		}
 		if text == "" || text == "-" {
 			text = strconv.FormatInt(id, 10)

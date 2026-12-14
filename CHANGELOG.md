@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.15 - 2026-12-14
+
+- Admin theming: `AdminSite.Theme` palette, `Logo`, `Favicon`, `Language` and
+  `Direction` (RTL styles); theme CSS overrides the defaults and custom CSS
+  still wins.
+- Admin masking: `Options.SensitiveFields` masks changelist/related/read-only
+  values, removes sensitive values from history messages and omits them from
+  history snapshots; unknown sensitive fields are rejected at registration.
+
 ## 1.1.14 - 2026-12-14
 
 - Admin actions: `Action.Preview` dry runs, a confirmation-page preview,

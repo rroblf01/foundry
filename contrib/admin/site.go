@@ -35,10 +35,33 @@ type AdminSite struct {
 	// CSS and JS are injected into every admin page.
 	CSS string
 	JS  string
+	// Language sets the html lang attribute; empty defaults to "en".
+	Language string
+	// Direction sets html dir ("ltr", "rtl" or "auto"). Empty omits it.
+	Direction string
+	// Logo and Favicon are optional URLs for the header brand and favicon.
+	Logo    string
+	Favicon string
+	// Theme overrides the default palette. Empty fields keep the defaults.
+	Theme Theme
 	// Labels overrides admin UI strings. Missing keys fall back to i18n.
 	Labels map[string]string
 
 	registry *siteRegistry
+}
+
+// Theme overrides the admin CSS variables. Empty values keep the defaults.
+type Theme struct {
+	Background string
+	Foreground string
+	Card       string
+	Header     string
+	HeaderText string
+	Border     string
+	Hover      string
+	Muted      string
+	Accent     string
+	Danger     string
 }
 
 // NewSite returns an independent admin site. The title may be empty.

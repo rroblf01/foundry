@@ -62,6 +62,9 @@ type Options struct {
 	Exclude []string
 	// ReadOnlyFields lists fields shown as text instead of form inputs.
 	ReadOnlyFields []string
+	// SensitiveFields are masked in changelists, read-only values and history
+	// messages/snapshots.
+	SensitiveFields []string
 	// ListEditable lists changelist columns edited in place. Every name must
 	// also appear in ListDisplay and cannot be the first column.
 	ListEditable []string
@@ -516,6 +519,21 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 	}
 	if err := validate(options.ReadOnlyFields, "ReadOnlyFields"); err != nil {
 		return err
+	}
+	for _, name := range options.SensitiveFields {
+		if _, ok := fields[name]; ok {
+			continue
+		}
+		found := false
+		for _, relation := range schema.ManyToMany {
+			if relation.Name == name {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return fmt.Errorf("admin: SensitiveFields references unknown field %q on %s", name, schema.Name)
+		}
 	}
 	if err := validate(options.ListEditable, "ListEditable"); err != nil {
 		return err

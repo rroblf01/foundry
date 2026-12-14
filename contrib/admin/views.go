@@ -76,6 +76,7 @@ input[type=text],input[type=password],input[type=number],input[type=email],input
 width:100%;max-width:32rem;padding:.45rem;box-sizing:border-box}form.inline{display:inline}
 .inline-formset{border-top:1px solid var(--admin-border);margin-top:1.5rem;padding-top:1rem}
 .inline-tabular table,.inline-stacked .formset{width:100%}.inline-stacked .form-row{margin:.5rem 0}
+.admin-logo{height:1.8rem;width:auto;vertical-align:middle;margin-inline-end:.5rem}
 .filter-horizontal,.filter-vertical{min-height:8rem}.radio{display:flex;gap:1rem;flex-wrap:wrap}
 .skip-link{position:absolute;left:-999px;top:.5rem;background:var(--admin-accent);color:#fff;padding:.5rem 1rem;z-index:10}
 .skip-link:focus{left:.5rem}.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -92,18 +93,76 @@ func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body st
 	if header == "" {
 		header = siteTitle
 	}
-	fmt.Fprintf(w, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
-<title>%s | %s</title><style>%s%s</style></head><body>
-<a class="skip-link" href="#main">%s</a><header><div><a href="%s"><strong>%s</strong></a></div>
+	language := site.Language
+	if language == "" {
+		language = "en"
+	}
+	direction := ""
+	if site.Direction != "" {
+		direction = ` dir="` + html.EscapeString(site.Direction) + `"`
+	}
+	favicon := ""
+	if site.Favicon != "" {
+		favicon = `<link rel="icon" href="` + html.EscapeString(site.Favicon) + `">`
+	}
+	brand := `<strong>` + html.EscapeString(header) + `</strong>`
+	if site.Logo != "" {
+		brand = `<img class="admin-logo" src="` + html.EscapeString(site.Logo) +
+			`" alt="">` + brand
+	}
+	styles := layoutCSS + rtlCSS(site.Direction) + themeCSS(site.Theme) + site.CSS
+	fmt.Fprintf(w, `<!DOCTYPE html><html lang="%s"%s><head><meta charset="utf-8">
+%s<title>%s | %s</title><style>%s</style></head><body>
+<a class="skip-link" href="#main">%s</a><header><div><a href="%s">%s</a></div>
 <div><a href="%shistory/">%s</a> %s <form class="inline" method="post" action="%slogout/">%s<button class="button secondary" type="submit">%s</button></form></div></header>
 <main id="main" tabindex="-1"><h1>%s</h1>%s%s</main>%s</body></html>`,
-		html.EscapeString(title), html.EscapeString(siteTitle), layoutCSS, site.CSS,
+		html.EscapeString(language), direction, favicon,
+		html.EscapeString(title), html.EscapeString(siteTitle), styles,
 		html.EscapeString(site.Text(r.Context(), "Skip to content")),
-		html.EscapeString(site.Prefix()), html.EscapeString(header),
+		html.EscapeString(site.Prefix()), brand,
 		html.EscapeString(site.Prefix()), html.EscapeString(site.Text(r.Context(), "History")),
 		html.EscapeString(user.Username), html.EscapeString(site.Prefix()),
 		csrfField(r), html.EscapeString(site.Text(r.Context(), "Log out")),
 		html.EscapeString(title), renderMessages(r), body, site.JS)
+}
+
+func rtlCSS(direction string) string {
+	if !strings.EqualFold(direction, "rtl") {
+		return ""
+	}
+	return `[dir=rtl] body{text-align:right}[dir=rtl] th,[dir=rtl] td{text-align:right}` +
+		`[dir=rtl] header a{margin-right:0;margin-left:1rem}` +
+		`[dir=rtl] .form-row label{text-align:right}` +
+		`[dir=rtl] .skip-link{left:auto;right:-999px}` +
+		`[dir=rtl] .skip-link:focus{left:auto;right:.5rem}`
+}
+
+func themeCSS(theme Theme) string {
+	var declarations strings.Builder
+	add := func(name, value string) {
+		if value == "" {
+			return
+		}
+		declarations.WriteString("--")
+		declarations.WriteString(name)
+		declarations.WriteString(":")
+		declarations.WriteString(value)
+		declarations.WriteString(";")
+	}
+	add("admin-bg", theme.Background)
+	add("admin-fg", theme.Foreground)
+	add("admin-card", theme.Card)
+	add("admin-header", theme.Header)
+	add("admin-header-fg", theme.HeaderText)
+	add("admin-border", theme.Border)
+	add("admin-hover", theme.Hover)
+	add("admin-muted", theme.Muted)
+	add("admin-accent", theme.Accent)
+	add("admin-danger", theme.Danger)
+	if declarations.Len() == 0 {
+		return ""
+	}
+	return ":root{" + declarations.String() + "}"
 }
 
 func renderMessages(r *web.Request) string {
@@ -424,7 +483,7 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 			fmt.Fprintf(&builder, `<input type="hidden" name="%s%d_presence" value="1">`, listEditablePrefix, id)
 		}
 		for i, name := range display {
-			value := admin.displayFieldValue(name, row[name])
+			value := admin.displayColumn(name, row[name])
 			if labels := relatedLabels[name]; labels != nil {
 				if id := toInt64(row[name]); id > 0 {
 					if label, ok := labels[id]; ok {
@@ -432,7 +491,7 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 					}
 				}
 			}
-			if custom := admin.Options.DisplayFuncs[name]; custom != nil {
+			if custom := admin.Options.DisplayFuncs[name]; custom != nil && !admin.isSensitive(name) {
 				value = custom(r.Context(), row[name])
 			}
 			if editable[name] && i > 0 {
@@ -556,7 +615,8 @@ func addView(w http.ResponseWriter, r *web.Request) {
 				if err != nil {
 					return err
 				}
-				return admin.logAddition(ctx, user, id, objectRepr(admin, id), snapshot)
+				return admin.logAddition(ctx, user, id, objectRepr(admin, id),
+					admin.snapshotValues(snapshot))
 			})
 			if err != nil {
 				var validation *errs.ValidationError
@@ -658,7 +718,8 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 					if err != nil {
 						return err
 					}
-					return admin.logAddition(ctx, user, newID, objectRepr(admin, newID), snapshot)
+					return admin.logAddition(ctx, user, newID, objectRepr(admin, newID),
+						admin.snapshotValues(snapshot))
 				}
 				if err := form.SaveExisting(ctx, object); err != nil {
 					return err
@@ -676,9 +737,12 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 				}
 				message := changedFieldMessage(beforeValues, after)
 				if admin.Options.ChangeMessage != nil {
-					message = admin.Options.ChangeMessage(beforeValues, after)
+					message = admin.Options.ChangeMessage(admin.maskedValues(beforeValues), admin.maskedValues(after))
+				} else {
+					message = admin.maskMessage(message, beforeValues, after)
 				}
-				return admin.logChange(ctx, user, id, objectRepr(admin, id), message, beforeValues)
+				return admin.logChange(ctx, user, id, objectRepr(admin, id), message,
+					admin.snapshotValues(beforeValues))
 			})
 			if err != nil {
 				var validation *errs.ValidationError
@@ -748,7 +812,8 @@ func deleteView(w http.ResponseWriter, r *web.Request) {
 			if err := admin.deleteIDs(ctx, []int64{id}); err != nil {
 				return err
 			}
-			return admin.logDeletion(ctx, user, id, objectRepr(admin, id), snapshot)
+			return admin.logDeletion(ctx, user, id, objectRepr(admin, id),
+				admin.snapshotValues(snapshot))
 		})
 		if err != nil {
 			web.ServerError(w, r, err)
