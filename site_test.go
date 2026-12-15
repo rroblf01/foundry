@@ -183,7 +183,7 @@ func TestDocumentationSite(t *testing.T) {
 	}
 	benchmark := pageHTML["site/benchmark.html"]
 	for _, want := range []string{
-		"Benchmark HTTP y consumo de memoria", "128.347,71", "6.820,66",
+		"Benchmark HTTP y consumo de memoria", "141.161,21", "36.078,95",
 		"req/s", "RSS IDLE", "RSS medio en carga", "Reproducir el benchmark",
 		"tools/bench_http.py", "assets/benchmarks.json", "wrk",
 	} {
