@@ -167,13 +167,13 @@ API with the same capability, **partial** (a documented subset), or
 | A2 | `EmptyValueDisplay` (global) | implemented | `Options.EmptyValueDisplay`; check `E253`; `displayValue` in `views.go`. |
 | A2 | `EmptyValueDisplay` (per column) | alternative | Per-column formatting goes through `DisplayFuncs`; there is no separate per-column option. |
 | A2 | `ListDisplay` callables and short descriptions | implemented | `DisplayFuncs` plus `DisplayLabels`; boolean/time/nil rendering in `displayValue`. |
-| A2 | Callable ordering field | out of scope | Go callables are not database columns; ordering is expressed with `Ordering` and `SortableBy`. |
+| A2 | Callable ordering field | implemented | `Options.DisplayOrderFields` maps custom `ListDisplay`/`DisplayFuncs` columns to model fields; headers sort by the mapped field with typed validation and checks (`TestDisplayOrderFields`). |
 | A2 | Typed list filters | implemented | `ListFilter` derives boolean, choices, relation, date-range and distinct all-values selects with a text fallback; `CustomFilters`/`GetCustomFilters` support dynamic choices, lookup suffixes and `TypedHooks.ApplyFilter`; `filters_custom_test.go`. |
 | A2 | `SearchFields` operators | implemented | `searchCondition` supports `=`, `^`, `@` and `__` nested lookups; checks `E190`/`E202`/`E204`. |
 | A2 | `SaveAs` | implemented | `Options.SaveAs`; `_saveasnew` handling in `views.go`; `saveButtons`. |
 | A2 | `SaveOnTop` | implemented | `Options.SaveOnTop`; second button group in `views.go`. |
 | A2 | `SaveAsNew` | implemented | The `SaveAs` button posts `_saveasnew` and creates a new object. |
-| A2 | `ShowSave*`, `ShowDelete`, `ShowClose` | out of scope | Save/cancel/delete controls are always rendered according to permissions; there are no per-button visibility flags. |
+| A2 | `ShowSave*`, `ShowDelete`, `ShowClose` | implemented | Pointer options default to true and toggle Save, `_continue`, `_addanother`, Delete and Close/Cancel controls; `_continue`/`_addanother` redirects are handled on add and change (`TestShowActionButtonsAndRedirects`, `TestButtonVisibilityOptions`). |
 | A2 | `PrepopulatedFields` | implemented | `Options.PrepopulatedFields`; dependency-free `prepopulatedScript`; checks `E136`/`E137`/`E196`. |
 | A2 | `FilterHorizontal` / `FilterVertical` | implemented | Options fields; `widgets.go`; checks `E155`/`E156`/`E162`/`E168`. |
 | A2 | `RadioFields` | implemented | `Options.RadioFields`; `widgets.go`; checks `E135`/`E157`. |
@@ -196,20 +196,20 @@ API with the same capability, **partial** (a documented subset), or
 | A3 | Filtered multi-select widget | implemented | `FilterHorizontal`/`FilterVertical` multi-select rendering in `widgets.go`. |
 | A3 | Raw-id widget | implemented | `RawIdFields` numeric relationship inputs; checks `E128`/`E129`. |
 | A3 | Fieldset `collapse` | implemented | `renderFieldsWith` emits `<details>` when the class contains `collapse`. |
-| A3 | Fieldset `wide` / `extrapretty` | partial | The class string is passed through to the rendered fieldset; there is no separate layout engine. |
-| A3 | Fieldset `tab` | out of scope | No tab JavaScript/widget is shipped; tab classes have no behaviour. |
+| A3 | Fieldset `wide` / `extrapretty` | implemented | `renderFieldsWith` emits the classes on fieldsets and ships `.module.wide`/`.module.extrapretty` layout CSS (`fieldsetCSS`). |
+| A3 | Fieldset `tab` | implemented | Contiguous `tab` fieldsets render an accessible tablist/tabpanel group with progressive enhancement, keyboard navigation, CSS and no dependencies (`TestFieldsetTabsAndLayoutClasses`). |
 | A3 | `prepopulated_fields` JavaScript without dependencies | implemented | `prepopulatedScript` is inline and dependency-free. |
 | A4 | `TabularInline` / `StackedInline` | implemented | `TabularInlineFor`/`StackedInlineFor`; `inlines.go`; inlines tests. |
 | A4 | `extra`, `min_num`, `max_num`, `can_delete` | implemented | `Inline.Extra`/`MinNum`/`MaxNum`/`CanDelete`; `forms.FormSet.SetLimits`; checks `E140`/`E141`/`E179`. |
 | A4 | `can_delete_extra` | implemented | `Inline.CanDeleteExtra` and `FormSet.SetCanDeleteExtra`; extra rows omit the checkbox and ignore submitted deletes. |
 | A4 | `show_change_link` | implemented | `Inline.ShowChangeLink`; check `E247`; change links in `inlines.go`. |
 | A4 | `fk_name` | alternative | The parent field is an explicit argument to `InlineFor[T](parentField, fields...)`. |
-| A4 | Custom formset type | out of scope | `InlineFor` builds a `forms.ModelFormSet`; arbitrary formset classes are replaced by `CustomInline` render/save hooks. |
+| A4 | Custom formset type | alternative | `CustomInline` render/save hooks replace the formset with fully custom behavior (`CustomInlineOptions`). |
 | A4 | `get_extra`, `get_max_num`, `get_min_num`, `get_queryset` | implemented | `Inline.GetExtra`/`GetMinNum`/`GetMaxNum` and `Queryset`, plus the typed `InlineQueryset[T]` helper. |
 | A4 | Per-inline `formfield_for_*` | implemented | `Inline.FormfieldForDbField`/`ForeignKey`/`ManyToMany`/`ChoiceField`, applied to every inline row form. |
 | A4 | Per-inline permissions | implemented | `Inline.Permission`; checks `E195`/`E270`/`E312`/`E313`; `TestInlinePermissions`. |
 | A4 | Read-only inlines | implemented | `InlineFor` read-only rendering; `EditableInlineFor` for editing. |
-| A4 | Nested inlines | partial | `forms.InlineFormSet` supports nested formsets with binding, rendering and save ordering; the admin `Inline` type itself does not nest inlines. |
+| A4 | Nested inlines | implemented | `Inline.Nested` child inlines are validated, bound recursively, rendered per parent row and saved through `renderInlineFormSet`/`saveInlineFormSet`; nested validation rolls back atomically (`TestNestedAdminInlinesRenderAndSave`). |
 | A4 | Inline validation, deletion and limits | implemented | Formset binding, management errors, `SetLimits`, `SetCanDelete`; inline tests. |
 | A5 | `ActionFunc` helper | implemented | `actions.go` with `ActionRequiresConfirmation`, `ActionPermission`, `ActionLog`, `ActionBatchSize`. |
 | A5 | `ActionsOnTop` / `ActionsOnBottom` | implemented | Options fields; changelist placement in `views.go`. |
@@ -225,9 +225,9 @@ API with the same capability, **partial** (a documented subset), or
 | A5 | Revert from history | implemented | `LogEntry.Snapshot` stores pre-change values; per-object history exposes a POST revert for add/change/delete with permission checks. |
 | A5 | Audit entries for bulk actions | implemented | Bulk actions log the action and selected IDs in `history.go`. |
 
-Summary: **64** options audited, **54** implemented,
-**4** alternative API, **2** partial and
-**4** explicitly out of scope. No option is unclassified.
+Summary: **64** options audited, **59** implemented,
+**5** alternative API, **0** partial and
+**0** explicitly out of scope. No option is unclassified.
 
 
 ## Auth

@@ -461,18 +461,28 @@ func (fs *FormSet) AsDiv() string { return fs.AsDivWith(nil) }
 // AsDivWith is AsDiv with extra HTML injected inside each form fieldset. It is
 // used by admin inlines to render hidden primary keys.
 func (fs *FormSet) AsDivWith(extra func(index int) string) string {
+	return fs.AsDivWithAround(extra, nil)
+}
+
+// AsDivWithAround renders like AsDivWith and also invokes after after the
+// form fields and delete checkbox of each row. Admin inlines use it to place
+// nested child inlines inside the parent row.
+func (fs *FormSet) AsDivWithAround(before, after func(index int) string) string {
 	var builder strings.Builder
 	builder.WriteString(`<div class="formset">`)
 	builder.WriteString(fs.ManagementForm())
 	for index, form := range fs.forms {
 		builder.WriteString(`<fieldset class="formset-form">`)
-		if extra != nil {
-			builder.WriteString(extra(index))
+		if before != nil {
+			builder.WriteString(before(index))
 		}
 		builder.WriteString(form.AsDiv())
 		if fs.canDelete && (fs.canDeleteExtra || index < fs.initial) {
 			fmt.Fprintf(&builder, `<label><input type="checkbox" name="%s" value="on"> Delete</label>`,
 				fs.indexedKey(index, "DELETE"))
+		}
+		if after != nil {
+			builder.WriteString(after(index))
 		}
 		builder.WriteString(`</fieldset>`)
 	}

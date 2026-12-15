@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/rroblf01/foundry/v3/contrib/auth"
 	"github.com/rroblf01/foundry/v3/forms"
 	"github.com/rroblf01/foundry/v3/orm"
 	"github.com/rroblf01/foundry/v3/web"
@@ -76,16 +77,35 @@ func filterSelectWidget(choices []forms.Choice, values []string, name, id string
 	return builder.String()
 }
 
-func (admin *ModelAdmin) saveButtons(r *web.Request, objectID *int64) string {
+func optionBool(value *bool, fallback bool) bool {
+	if value == nil {
+		return fallback
+	}
+	return *value
+}
+
+func (admin *ModelAdmin) saveButtons(r *web.Request, user *auth.User, objectID *int64) string {
 	var builder strings.Builder
 	builder.WriteString(`<div class="form-buttons">`)
-	builder.WriteString(`<button class="button" type="submit">` + html.EscapeString(siteText(r.Context(), "Save")) + `</button>`)
+	if optionBool(admin.Options.ShowSave, true) {
+		builder.WriteString(`<button class="button" type="submit">` + html.EscapeString(siteText(r.Context(), "Save")) + `</button>`)
+	}
 	if objectID != nil && admin.Options.SaveAs {
 		builder.WriteString(`<button class="button secondary" type="submit" name="_saveasnew" value="1">` +
 			html.EscapeString(siteText(r.Context(), "Save as new")) + `</button>`)
 	}
-	builder.WriteString(`<a class="button secondary" href="` + html.EscapeString(listPath(admin)) + `">` +
-		html.EscapeString(siteText(r.Context(), "Cancel")) + `</a>`)
+	if optionBool(admin.Options.ShowSaveAndContinue, true) {
+		builder.WriteString(`<button class="button secondary" type="submit" name="_continue" value="1">` +
+			html.EscapeString(siteText(r.Context(), "Save and continue")) + `</button>`)
+	}
+	if optionBool(admin.Options.ShowSaveAndAddAnother, true) {
+		builder.WriteString(`<button class="button secondary" type="submit" name="_addanother" value="1">` +
+			html.EscapeString(siteText(r.Context(), "Save and add another")) + `</button>`)
+	}
+	if optionBool(admin.Options.ShowClose, true) {
+		builder.WriteString(`<a class="button secondary" href="` + html.EscapeString(listPath(admin)) + `">` +
+			html.EscapeString(siteText(r.Context(), "Cancel")) + `</a>`)
+	}
 	builder.WriteString(`</div>`)
 	return builder.String()
 }

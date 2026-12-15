@@ -30,6 +30,9 @@ type Options struct {
 	// SortableBy limits sortable changelist columns. Empty means every
 	// ListDisplay column is sortable.
 	SortableBy []string
+	// DisplayOrderFields maps a ListDisplay column (usually one backed by
+	// DisplayFuncs) to the model field used when that column is sorted.
+	DisplayOrderFields map[string]string
 	// DisplayLabels overrides changelist header labels by field name.
 	DisplayLabels map[string]string
 	// DisplayFuncs customises how a changelist cell is rendered. They receive
@@ -96,6 +99,14 @@ type Options struct {
 	SaveOnTop bool
 	// SaveAs adds a "Save as new" button to change forms.
 	SaveAs bool
+	// ShowSave, ShowSaveAndContinue, ShowSaveAndAddAnother, ShowDelete and
+	// ShowClose control which form controls are rendered. Nil keeps the
+	// default (true), preserving the standard admin buttons.
+	ShowSave              *bool
+	ShowSaveAndContinue   *bool
+	ShowSaveAndAddAnother *bool
+	ShowDelete            *bool
+	ShowClose             *bool
 	// RawIdFields lists foreign keys rendered as plain numeric inputs instead
 	// of select boxes.
 	RawIdFields []string
@@ -260,13 +271,20 @@ type Inline struct {
 	Style string
 	// ShowChangeLink links each saved row to its own admin change page.
 	ShowChangeLink bool
+	// Nested lists child inline forms rendered inside every editable row of
+	// this inline. Children must be editable inlines built with
+	// EditableInlineFor/TabularInlineFor/StackedInlineFor.
+	Nested []Inline
 	// BasePath is the admin mount prefix used by change links. It is filled
 	// automatically when the inline is registered.
-	BasePath string
-	bind     func(*Inline)
-	enctype  string
-	render   func(r *web.Request, parentID int64) (string, error)
-	save     func(ctx context.Context, r *web.Request, parentID int64) error
+	BasePath         string
+	bind             func(*Inline)
+	enctype          string
+	parentField      string
+	render           func(r *web.Request, parentID int64) (string, error)
+	save             func(ctx context.Context, r *web.Request, parentID int64) error
+	renderWithPrefix func(r *web.Request, parentID int64, prefix string) (string, error)
+	saveWithPrefix   func(ctx context.Context, r *web.Request, parentID int64, prefix string) error
 }
 
 // CustomInlineOptions describes an application-defined inline.
@@ -509,14 +527,26 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 		}
 		return nil
 	}
-	if err := validate(options.ListDisplay, "ListDisplay"); err != nil {
-		return err
+	for _, name := range options.ListDisplay {
+		if _, ok := fields[name]; ok {
+			continue
+		}
+		if _, ok := options.DisplayFuncs[name]; ok {
+			continue
+		}
+		return fmt.Errorf("admin: ListDisplay references unknown field %q on %s", name, schema.Name)
 	}
-	if err := validate(options.ListDisplayLinks, "ListDisplayLinks"); err != nil {
-		return err
-	}
-	if err := validate(options.SortableBy, "SortableBy"); err != nil {
-		return err
+	for _, name := range options.SortableBy {
+		if _, ok := fields[name]; ok {
+			continue
+		}
+		if target, mapped := options.DisplayOrderFields[name]; mapped {
+			if _, ok := fields[target]; !ok {
+				return fmt.Errorf("admin: DisplayOrderFields column %q orders by unknown field %q on %s", name, target, schema.Name)
+			}
+			continue
+		}
+		return fmt.Errorf("admin: SortableBy references unknown field %q on %s", name, schema.Name)
 	}
 	if err := validate(options.ListFilter, "ListFilter"); err != nil {
 		return err
@@ -742,6 +772,14 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 	for _, name := range options.SortableBy {
 		if !displaySet[name] {
 			return fmt.Errorf("admin: SortableBy field %q on %s must also be in ListDisplay", name, schema.Name)
+		}
+	}
+	for column, target := range options.DisplayOrderFields {
+		if !displaySet[column] {
+			return fmt.Errorf("admin: DisplayOrderFields column %q on %s must also be in ListDisplay", column, schema.Name)
+		}
+		if _, ok := fields[target]; !ok {
+			return fmt.Errorf("admin: DisplayOrderFields column %q orders by unknown field %q on %s", column, target, schema.Name)
 		}
 	}
 	multipleRelations := make(map[string]bool, len(schema.ManyToMany))
@@ -1196,16 +1234,15 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 		if order != "" {
 			base = base.OrderBy(order)
 		}
-		columns := append([]string(nil), query.Columns...)
-		for _, name := range options.ListSelectRelated {
-			found := false
-			for _, column := range columns {
-				if column == name {
-					found = true
-					break
-				}
+		queryColumns := append([]string(nil), query.Columns...)
+		columns := make([]string, 0, len(queryColumns)+len(options.ListSelectRelated)+1)
+		for _, name := range queryColumns {
+			if _, ok := fields[name]; ok && !containsString(columns, name) {
+				columns = append(columns, name)
 			}
-			if !found {
+		}
+		for _, name := range options.ListSelectRelated {
+			if _, ok := fields[name]; ok && !containsString(columns, name) {
 				columns = append(columns, name)
 			}
 		}
@@ -1234,8 +1271,17 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 		rows := make([]map[string]any, 0, len(records))
 		for _, record := range records {
 			row := make(map[string]any, len(columns)+1)
+			for _, name := range queryColumns {
+				if field, ok := fields[name]; ok {
+					row[name] = record[field.Column]
+				} else {
+					row[name] = nil
+				}
+			}
 			for _, name := range columns {
-				row[name] = record[fields[name].Column]
+				if _, exists := row[name]; !exists {
+					row[name] = record[fields[name].Column]
+				}
 			}
 			row["__id"] = record[fields[schema.Fields[0].Name].Column]
 			rows = append(rows, row)
@@ -1262,19 +1308,44 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 		Permission:           "delete_" + strings.ToLower(schema.Name),
 		Run:                  admin.deleteIDs,
 	}}, options.Actions...)
-	for _, inline := range options.Inlines {
+	var validateInline func(inline Inline) error
+	validateInline = func(inline Inline) error {
 		if inline.Extra < 0 {
 			return fmt.Errorf("admin: inline %s on %s has a negative Extra", inline.Label, schema.Name)
+		}
+		if inline.MinNum < 0 || inline.MaxNum < 0 {
+			return fmt.Errorf("admin: inline %s on %s has a negative MinNum/MaxNum", inline.Label, schema.Name)
 		}
 		if inline.MaxNum > 0 && inline.MinNum > inline.MaxNum {
 			return fmt.Errorf("admin: inline %s on %s has MinNum greater than MaxNum", inline.Label, schema.Name)
 		}
+		if len(inline.Nested) > 0 && !inline.editable {
+			return fmt.Errorf("admin: inline %s on %s nests child inlines but is not editable", inline.Label, schema.Name)
+		}
+		for _, child := range inline.Nested {
+			if !child.editable || child.renderWithPrefix == nil || child.saveWithPrefix == nil {
+				return fmt.Errorf("admin: nested inline %s on %s must be built with EditableInlineFor", child.Label, schema.Name)
+			}
+			if child.parentField == "" {
+				return fmt.Errorf("admin: nested inline %s on %s has no parent field", child.Label, schema.Name)
+			}
+			field, ok := fieldByName(child.schema, child.parentField)
+			if !ok || field.TargetTable != inline.schema.Table {
+				return fmt.Errorf("admin: nested inline %s on %s does not point to %s", child.Label, schema.Name, inline.schema.Table)
+			}
+			if err := validateInline(child); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	for _, inline := range admin.Options.Inlines {
+		if err := validateInline(inline); err != nil {
+			return err
+		}
 	}
 	for i := range admin.Options.Inlines {
-		if admin.Options.Inlines[i].bind != nil {
-			admin.Options.Inlines[i].bind(&admin.Options.Inlines[i])
-		}
-		admin.Options.Inlines[i].BasePath = site.Prefix()
+		bindInlineTree(&admin.Options.Inlines[i], site.Prefix())
 	}
 	site.store(key, admin)
 	return nil
@@ -1332,6 +1403,14 @@ func sortAdmins(out []*ModelAdmin) {
 // model name.
 func Lookup(app, model string) (*ModelAdmin, bool) {
 	return DefaultSite.Lookup(app, model)
+}
+
+// orderField resolves a changelist column to the model field used for sorting.
+func (a *ModelAdmin) orderField(column string) string {
+	if mapped := a.Options.DisplayOrderFields[column]; mapped != "" {
+		return mapped
+	}
+	return column
 }
 
 // Field returns a schema field by Go name.

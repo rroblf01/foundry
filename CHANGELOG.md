@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.12.0 - 2026-12-15
+
+- Admin form controls: `Options.ShowSave`, `ShowSaveAndContinue`,
+  `ShowSaveAndAddAnother`, `ShowDelete` and `ShowClose` toggle the save,
+  continue, add-another, delete and cancel controls. `_continue` and
+  `_addanother` submissions redirect to the change/add pages on both add and
+  change forms.
+- Changelist ordering: `Options.DisplayOrderFields` maps virtual
+  `DisplayFuncs` columns to model fields for sorting, and `ListDisplay` now
+  accepts virtual columns backed by `DisplayFuncs` while `ListRows` skips
+  them when querying the ORM.
+- Fieldsets: `wide`/`extrapretty` layout CSS plus accessible `tab` groups with
+  ARIA tablist/tab/tabpanel markup, keyboard navigation and no external
+  dependencies.
+- Nested admin inlines: `Inline.Nested` child inlines are validated, rendered
+  inside each parent row and saved recursively with atomic rollback on nested
+  validation errors.
+- Docs, parity audit counts, roadmap, release checklist and admin HTML
+  goldens updated.
+
 ## 3.11.0 - 2026-12-15
 
 - Admin filters: `ListFilter` now renders typed selects for boolean, choice,

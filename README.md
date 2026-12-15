@@ -65,7 +65,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Password change view with current-password check and session rotation
 - [x] Session auth hashes: password changes/resets invalidate existing sessions
 - [x] `testcase` helpers: isolated SQLite/PostgreSQL test DBs, fixtures and rollback
-- [x] Admin: multiple independent sites, configurable title/header/ordering/base path/CSS/JS/localization, theme palette/logo/favicon/RTL, sensitive-field masking, list display links, empty-value display, sortable columns, typed/custom changelist filters (date ranges, all-values, lookups and typed hooks), top/bottom actions with live selection counter, field palettes, dashboard with recent actions, changelist, inline list editing (including `TimeField`), select-related labels, date hierarchy, raw-id and autocomplete fields, custom forms/inlines, dynamic inline extra/limits/querysets, per-inline formfield hooks, `CanDeleteExtra`, inline permissions, fields/exclude/readonly and fieldsets, dynamic per-request `GetListDisplay`/`GetListFilter`/`GetCustomFilters`/`GetSearchFields`/`GetOrdering`/`GetReadonlyFields`/`GetActions`/`GetAction` hooks, history diffs with snapshot-based revert, action previews/dry runs, confirmed actions and permissions
+- [x] Admin: multiple independent sites, configurable title/header/ordering/base path/CSS/JS/localization, theme palette/logo/favicon/RTL, sensitive-field masking, list display links, empty-value display, sortable columns with mapped callable ordering, typed/custom changelist filters (date ranges, all-values, lookups and typed hooks), top/bottom actions with live selection counter, field palettes, dashboard with recent actions, changelist, inline list editing (including `TimeField`), select-related labels, date hierarchy, raw-id and autocomplete fields, custom forms/inlines, nested inline child forms, dynamic inline extra/limits/querysets, per-inline formfield hooks, `CanDeleteExtra`, inline permissions, fields/exclude/readonly and fieldsets with wide/extrapretty/tab layouts, toggleable save/continue/add-another/delete/close controls, dynamic per-request `GetListDisplay`/`GetListFilter`/`GetCustomFilters`/`GetSearchFields`/`GetOrdering`/`GetReadonlyFields`/`GetActions`/`GetAction` hooks, history diffs with snapshot-based revert, action previews/dry runs, confirmed actions and permissions
 - [x] Interactive shell: go/parser evaluator, multi-value assignments, preloaded models, persistent history, TTY line editing/autocompletion, evaluation limits and --command
 - [x] GIS: PostGIS Point/Geometry fields, spatial lookups, WKT/EWKT, migrations and admin/forms registration
 - [x] PostgreSQL Array/HStore/Range fields, content types, hashed static manifests and multi-database routers
@@ -101,6 +101,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Release `v3.9.0` with PostgreSQL fields, content types, static manifests and DB routers
 - [x] Release `v3.10.0` with PostGIS GIS fields, spatial lookups and docs
 - [x] Release `v3.11.0` with typed/custom admin filters, selection counter and dynamic actions
+- [x] Release `v3.12.0` with mapped callable ordering, tab fieldsets, nested inlines and form control options
 - [x] Data integrity: ORM-enforced unique fields and `UniqueTogether`
 - [x] Native SQLite indexes and foreign key actions (`CASCADE`, `SET NULL`, `SET DEFAULT`, `RESTRICT`, `ON UPDATE`)
 - [x] Schema evolution: `AlterUniqueTogether` and foreign key/unique changes in `AlterField`
@@ -120,7 +121,7 @@ Foundry is under active development. The public API is not frozen yet.
 ## Quick start
 
 ```sh
-go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.11.0 startproject mysite
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.12.0 startproject mysite
 cd mysite
 go run . migrate
 go run . installadmin

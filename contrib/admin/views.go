@@ -110,7 +110,17 @@ func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body st
 		brand = `<img class="admin-logo" src="` + html.EscapeString(site.Logo) +
 			`" alt="">` + brand
 	}
-	styles := layoutCSS + rtlCSS(site.Direction) + themeCSS(site.Theme) + site.CSS
+	hasTabs := strings.Contains(body, `data-admin-tabs`)
+	styles := layoutCSS + fieldsetCSS
+	if hasTabs {
+		styles += tabsCSS
+	}
+	styles += rtlCSS(site.Direction) + themeCSS(site.Theme) + site.CSS
+	scripts := layoutJS + filterJS
+	if hasTabs {
+		scripts += adminTabsJS
+	}
+	scripts += site.JS
 	fmt.Fprintf(w, `<!DOCTYPE html><html lang="%s"%s><head><meta charset="utf-8">
 %s<title>%s | %s</title><style>%s</style></head><body>
 <a class="skip-link" href="#main">%s</a><header><div><a href="%s">%s</a></div>
@@ -123,7 +133,7 @@ func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body st
 		html.EscapeString(site.Prefix()), html.EscapeString(site.Text(r.Context(), "History")),
 		html.EscapeString(user.Username), html.EscapeString(site.Prefix()),
 		csrfField(r), html.EscapeString(site.Text(r.Context(), "Log out")),
-		html.EscapeString(title), renderMessages(r), body, layoutJS+filterJS+site.JS)
+		html.EscapeString(title), renderMessages(r), body, scripts)
 }
 
 // filterJS auto-applies changelist filter selects while keeping the Apply
@@ -344,7 +354,7 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 		desc := strings.HasPrefix(raw, "-")
 		index, _ := strconv.Atoi(strings.TrimPrefix(raw, "-"))
 		if index >= 1 && index <= len(display) {
-			order = display[index-1]
+			order = admin.orderField(display[index-1])
 			if desc {
 				order = "-" + order
 			}
@@ -646,6 +656,7 @@ func addView(w http.ResponseWriter, r *web.Request) {
 		}
 		if form.IsValid() {
 			var createdObject any
+			var createdID int64
 			err := orm.Atomic(r.Context(), func(ctx context.Context) error {
 				created, err := form.SaveNew(ctx)
 				if err != nil {
@@ -656,6 +667,7 @@ func addView(w http.ResponseWriter, r *web.Request) {
 				if err != nil {
 					return err
 				}
+				createdID = id
 				for _, inline := range admin.inlineInstances(ctx, created) {
 					if inline.editable && inlineAllowed(ctx, user, inline) {
 						if err := inline.save(ctx, r, id); err != nil {
@@ -690,6 +702,15 @@ func addView(w http.ResponseWriter, r *web.Request) {
 					http.Redirect(w, r.Request, target, http.StatusFound)
 					return
 				}
+			}
+			if r.PostFormValue("_continue") != "" && createdID > 0 {
+				http.Redirect(w, r.Request, fmt.Sprintf("%s%s/%s/%d/change/", admin.Site.Prefix(),
+					admin.AppLabel, strings.ToLower(admin.Name), createdID), http.StatusFound)
+				return
+			}
+			if r.PostFormValue("_addanother") != "" {
+				http.Redirect(w, r.Request, listPath(admin)+"add/", http.StatusFound)
+				return
 			}
 			http.Redirect(w, r.Request, listPath(admin), http.StatusFound)
 			return
@@ -822,6 +843,15 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 					return
 				}
 			}
+			if r.PostFormValue("_continue") != "" {
+				http.Redirect(w, r.Request, fmt.Sprintf("%s%s/%s/%d/change/", admin.Site.Prefix(),
+					admin.AppLabel, strings.ToLower(admin.Name), id), http.StatusFound)
+				return
+			}
+			if r.PostFormValue("_addanother") != "" {
+				http.Redirect(w, r.Request, listPath(admin)+"add/", http.StatusFound)
+				return
+			}
 			http.Redirect(w, r.Request, listPath(admin), http.StatusFound)
 			return
 		}
@@ -888,8 +918,13 @@ func deleteView(w http.ResponseWriter, r *web.Request) {
 	}
 	var builder strings.Builder
 	fmt.Fprintf(&builder, `<p>Are you sure you want to delete <strong>%s</strong>?</p>`, html.EscapeString(objectDisplay(admin, object, id)))
-	fmt.Fprintf(&builder, `<form method="post">%s<button class="button" type="submit">%s</button> <a class="button secondary" href="%s">%s</a></form>`,
-		csrfField(r), html.EscapeString(siteText(r.Context(), "Delete")), html.EscapeString(listPath(admin)), html.EscapeString(siteText(r.Context(), "Cancel")))
+	fmt.Fprintf(&builder, `<form method="post">%s<button class="button" type="submit">%s</button>`,
+		csrfField(r), html.EscapeString(siteText(r.Context(), "Delete")))
+	if optionBool(admin.Options.ShowClose, true) {
+		fmt.Fprintf(&builder, ` <a class="button secondary" href="%s">%s</a>`,
+			html.EscapeString(listPath(admin)), html.EscapeString(siteText(r.Context(), "Cancel")))
+	}
+	builder.WriteString(`</form>`)
 	page(w, r, user, "Delete "+admin.VerboseName, builder.String())
 }
 
@@ -934,7 +969,7 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 					html.EscapeString(target), html.EscapeString(siteText(r.Context(), "View on site")))
 			}
 		}
-		if object != nil {
+		if object != nil && optionBool(admin.Options.ShowDelete, true) {
 			if allowed, err := admin.permissionAllowed(r.Context(), user, "delete", object); err == nil && allowed {
 				fmt.Fprintf(&builder, `<p><a class="button secondary" href="%s%s/%s/%d/delete/">%s</a></p>`,
 					html.EscapeString(prefix), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), *objectID,
@@ -951,7 +986,7 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 	fmt.Fprintf(&builder, `<form method="post" action="%s" enctype="%s">%s`,
 		html.EscapeString(action), html.EscapeString(enctype), csrfField(r))
 	if admin.Options.SaveOnTop {
-		builder.WriteString(admin.saveButtons(r, objectID))
+		builder.WriteString(admin.saveButtons(r, user, objectID))
 	}
 	renderedFields, err := admin.renderFieldsWith(r.Context(), form, objectID, admin.fieldsetsFor(r.Context(), object))
 	if err != nil {
@@ -971,7 +1006,7 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 		builder.WriteString(rendered)
 	}
 	builder.WriteString(prepopulatedScript(admin.Options.PrepopulatedFields))
-	builder.WriteString(admin.saveButtons(r, objectID))
+	builder.WriteString(admin.saveButtons(r, user, objectID))
 	builder.WriteString(`</form>`)
 
 	if objectID != nil {

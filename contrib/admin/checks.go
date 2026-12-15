@@ -725,37 +725,42 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s lists %q in SortableBy but not in ListDisplay.",
 						registered.Name, name)})
 			}
-			if !fields[name] {
+			mapped := registered.Options.DisplayOrderFields[name]
+			effective := name
+			if mapped != "" {
+				effective = mapped
+			}
+			if !fields[effective] {
 				out = append(out, checks.Check{ID: "admin.E243", Level: checks.Error,
 					Message: fmt.Sprintf("Admin %s lists non-field column %q in SortableBy.",
 						registered.Name, name)})
 			}
-			if _, ok := registered.Options.DisplayFuncs[name]; ok {
+			if _, ok := registered.Options.DisplayFuncs[name]; ok && mapped == "" {
 				out = append(out, checks.Check{ID: "admin.E306", Level: checks.Warning,
 					Message: fmt.Sprintf("Admin %s sorts %q by its raw value despite DisplayFuncs.",
 						registered.Name, name)})
 			}
-			if field, ok := relations[name]; ok && field.TargetTable != "" {
+			if field, ok := relations[effective]; ok && field.TargetTable != "" {
 				out = append(out, checks.Check{ID: "admin.E307", Level: checks.Warning,
 					Message: fmt.Sprintf("Admin %s sorts relation %q by its raw ID.",
 						registered.Name, name)})
 			}
-			if field, ok := relations[name]; ok && (field.Type == "JSONField" || field.Type == "BinaryField") {
+			if field, ok := relations[effective]; ok && (field.Type == "JSONField" || field.Type == "BinaryField") {
 				out = append(out, checks.Check{ID: "admin.E308", Level: checks.Warning,
 					Message: fmt.Sprintf("Admin %s sorts unsupported field %q in SortableBy.",
 						registered.Name, name)})
 			}
-			if field, ok := relations[name]; ok && field.Type == "TextField" {
+			if field, ok := relations[effective]; ok && field.Type == "TextField" {
 				out = append(out, checks.Check{ID: "admin.E309", Level: checks.Warning,
 					Message: fmt.Sprintf("Admin %s sorts TextField %q in SortableBy.",
 						registered.Name, name)})
 			}
-			if field, ok := relations[name]; ok && (field.Type == "DurationField" || field.Type == "TimeField") {
+			if field, ok := relations[effective]; ok && (field.Type == "DurationField" || field.Type == "TimeField") {
 				out = append(out, checks.Check{ID: "admin.E325", Level: checks.Warning,
 					Message: fmt.Sprintf("Admin %s sorts %s field %q in SortableBy.",
 						registered.Name, field.Type, name)})
 			}
-			if field, ok := relations[name]; ok && (field.Type == "FileField" || field.Type == "ImageField") {
+			if field, ok := relations[effective]; ok && (field.Type == "FileField" || field.Type == "ImageField") {
 				out = append(out, checks.Check{ID: "admin.E326", Level: checks.Warning,
 					Message: fmt.Sprintf("Admin %s sorts file field %q in SortableBy.",
 						registered.Name, name)})
@@ -1161,7 +1166,8 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			}
 		}
 		inlineKeys := make(map[string]bool)
-		for _, inline := range registered.Options.Inlines {
+		var checkInline func(inline Inline)
+		checkInline = func(inline Inline) {
 			key := inline.Label
 			if inline.schema.Table != "" {
 				key = inline.schema.Table
@@ -1302,6 +1308,12 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 							inline.Label, registered.Name, name)})
 				}
 			}
+			for _, nested := range inline.Nested {
+				checkInline(nested)
+			}
+		}
+		for _, inline := range registered.Options.Inlines {
+			checkInline(inline)
 		}
 	}
 	return out

@@ -90,7 +90,8 @@ admin.RegisterWith[Project](admin.DefaultSite, admin.Options{
   remove buttons with accessible labels. The standard hidden inputs keep
   form submission and validation unchanged.
 - `Ordering` sets the default order; column headers sort within the current
-  query.
+  query. `DisplayOrderFields` maps a virtual `DisplayFuncs` column to the model
+  field used when that column is sorted (for example `{"Upper": "Name"}`).
 - `ListPerPage`, `ListMaxShowAll` and `ShowFullResultCount` control
   pagination and counting.
 - `EmptyValueDisplay` replaces the default `-` for empty values.
@@ -99,7 +100,13 @@ admin.RegisterWith[Project](admin.DefaultSite, admin.Options{
 
 ### Change form
 
-- `Fields` or `Fieldsets` select and group fields.
+- `Fields` or `Fieldsets` select and group fields. Fieldset classes support
+  `collapse`, `wide`, `extrapretty` and `tab`; contiguous `tab` fieldsets render
+  an accessible tab strip with keyboard navigation and progressive enhancement.
+- `ShowSave`, `ShowSaveAndContinue`, `ShowSaveAndAddAnother`, `ShowDelete` and
+  `ShowClose` are `*bool` options (default true) that toggle the form and delete
+  controls. `_continue` saves and reopens the change form; `_addanother` saves
+  and returns to the add form.
 - `Exclude` removes fields.
 - `ReadOnlyFields` renders values as text.
 - `PrepopulatedFields` fills slugs from other fields without JavaScript
@@ -191,6 +198,21 @@ inline.Bind() // required only when the inline is mutated after construction
 `CanDeleteExtra = false` hides the delete checkbox on new rows and ignores
 submitted deletes for them. `CustomInline` remains available for fully custom
 rendering and saving.
+
+Nested inlines are a Foundry extension: assign editable child inlines to
+`Inline.Nested`. Each child formset is rendered inside its parent row, prefixed
+with the parent row index, and saved recursively after the parent row is
+saved; nested validation errors roll back the whole transaction.
+
+```go
+comments := admin.TabularInlineFor[Comment]("Note", "Body")
+notes := admin.TabularInlineFor[Note]("Item", "Body")
+notes.Nested = []admin.Inline{comments}
+```
+
+The nested child must be built with `EditableInlineFor`/`TabularInlineFor`/
+`StackedInlineFor`, and its parent foreign key must point to the parent inline
+model.
 
 ## 6. Actions
 

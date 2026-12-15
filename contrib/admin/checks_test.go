@@ -2264,10 +2264,10 @@ func TestAdminSurfaceAudit(t *testing.T) {
 		t.Errorf("surface rows = %d, want 64", rows)
 	}
 	wantStatus := map[string]int{
-		"implemented":  54,
-		"alternative":  4,
-		"partial":      2,
-		"out of scope": 4,
+		"implemented":  59,
+		"alternative":  5,
+		"partial":      0,
+		"out of scope": 0,
 	}
 	for status, want := range wantStatus {
 		if statusCounts[status] != want {

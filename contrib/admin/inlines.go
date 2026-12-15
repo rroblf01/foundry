@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/rroblf01/foundry/v3/contrib/auth"
 	"github.com/rroblf01/foundry/v3/errs"
 	"github.com/rroblf01/foundry/v3/forms"
 	"github.com/rroblf01/foundry/v3/orm"
@@ -39,6 +40,7 @@ func EditableInlineFor[T any](parentField string, fields ...string) Inline {
 		schema:         schema,
 		editable:       true,
 		prefix:         prefix,
+		parentField:    parentField,
 		Extra:          1,
 		CanDelete:      true,
 		CanDeleteExtra: true,
@@ -58,12 +60,12 @@ func EditableInlineFor[T any](parentField string, fields ...string) Inline {
 		return rows, nil
 	}
 	bind := func(target *Inline) {
-		target.render = func(r *web.Request, parentID int64) (string, error) {
+		target.renderWithPrefix = func(r *web.Request, parentID int64, usePrefix string) (string, error) {
 			rows, err := loadInlineRows(r.Context(), parentID, *target)
 			if err != nil {
 				return "", err
 			}
-			formset, ids, err := bindInlineFormSet[T](r, prefix, editableNames, rows, *target)
+			formset, ids, err := bindInlineFormSet[T](r, usePrefix, editableNames, rows, *target)
 			if err != nil {
 				return "", err
 			}
@@ -71,10 +73,16 @@ func EditableInlineFor[T any](parentField string, fields ...string) Inline {
 			if basePath == "" {
 				basePath = "/admin/"
 			}
-			return renderInlineFormSet(formset.FormSet, r, prefix, target.Label, ids, *target, basePath), nil
+			return renderInlineFormSet(formset.FormSet, r, usePrefix, target.Label, ids, *target, basePath)
+		}
+		target.render = func(r *web.Request, parentID int64) (string, error) {
+			return target.renderWithPrefix(r, parentID, inlinePrefix(*target))
+		}
+		target.saveWithPrefix = func(ctx context.Context, r *web.Request, parentID int64, usePrefix string) error {
+			return saveInlineFormSet[T](ctx, r, parentID, usePrefix, parentField, pkName, editableNames, *target)
 		}
 		target.save = func(ctx context.Context, r *web.Request, parentID int64) error {
-			return saveInlineFormSet[T](ctx, r, parentID, prefix, parentField, pkName, editableNames, *target)
+			return target.saveWithPrefix(ctx, r, parentID, inlinePrefix(*target))
 		}
 	}
 	inline.bind = bind
@@ -86,9 +94,56 @@ func EditableInlineFor[T any](parentField string, fields ...string) Inline {
 // options were changed. Registrations do this automatically; direct callers
 // that mutate an inline returned by InlineFor must call it before use.
 func (inline *Inline) Bind() {
+	if inline == nil {
+		return
+	}
+	bindInlineTree(inline, inline.BasePath)
+}
+
+func inlinePrefix(inline Inline) string {
+	if inline.prefix != "" {
+		return inline.prefix
+	}
+	if inline.schema.Name != "" {
+		return "inline-" + strings.ToLower(inline.schema.Name)
+	}
+	label := strings.TrimSpace(strings.ToLower(inline.Label))
+	var builder strings.Builder
+	for _, r := range label {
+		if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' {
+			builder.WriteRune(r)
+		} else if builder.Len() > 0 {
+			builder.WriteByte('-')
+		}
+	}
+	name := strings.Trim(builder.String(), "-")
+	if name == "" {
+		name = "inline"
+	}
+	return "inline-" + name
+}
+
+func bindInlineTree(inline *Inline, basePath string) {
 	if inline.bind != nil {
 		inline.bind(inline)
 	}
+	if basePath != "" && inline.BasePath == "" {
+		inline.BasePath = basePath
+	}
+	for i := range inline.Nested {
+		bindInlineTree(&inline.Nested[i], basePath)
+	}
+}
+
+func cloneInline(inline Inline) Inline {
+	out := inline
+	if len(inline.Nested) > 0 {
+		out.Nested = make([]Inline, len(inline.Nested))
+		for i, child := range inline.Nested {
+			out.Nested[i] = cloneInline(child)
+		}
+	}
+	return out
 }
 
 // TabularInlineFor builds an editable inline rendered as a table.
@@ -343,7 +398,7 @@ func bindInlineFormSet[T any](r *web.Request, prefix string, fields []string, ro
 	return formset, ids, nil
 }
 
-func renderInlineFormSet(formset *forms.FormSet, r *web.Request, prefix, label string, ids []string, inline Inline, basePath string) string {
+func renderInlineFormSet(formset *forms.FormSet, r *web.Request, prefix, label string, ids []string, inline Inline, basePath string) (string, error) {
 	defer formset.Close()
 	var builder strings.Builder
 	class := "inline-formset"
@@ -371,7 +426,41 @@ func renderInlineFormSet(formset *forms.FormSet, r *web.Request, prefix, label s
 		}
 		builder.WriteString(`</ul>`)
 	}
-	builder.WriteString(formset.AsDivWith(func(index int) string {
+	nestedHTML := make(map[int]string)
+	if len(inline.Nested) > 0 {
+		user, _ := auth.CurrentUser(r)
+		for index := range formset.Forms() {
+			id := ""
+			if index < len(ids) {
+				id = ids[index]
+			}
+			if r.Method == "POST" {
+				if submitted := r.PostFormValue(prefix + "-" + strconv.Itoa(index) + "-id"); submitted != "" {
+					id = submitted
+				}
+			}
+			parentID := int64(0)
+			if id != "" {
+				if parsed, err := strconv.ParseInt(id, 10, 64); err == nil && parsed > 0 {
+					parentID = parsed
+				}
+			}
+			var nestedBuilder strings.Builder
+			for _, child := range inline.Nested {
+				if child.Permission != "" && !inlineAllowed(r.Context(), user, child) {
+					continue
+				}
+				childPrefix := prefix + "-" + strconv.Itoa(index) + "-" + inlinePrefix(child)
+				rendered, err := child.renderWithPrefix(r, parentID, childPrefix)
+				if err != nil {
+					return "", err
+				}
+				nestedBuilder.WriteString(rendered)
+			}
+			nestedHTML[index] = nestedBuilder.String()
+		}
+	}
+	before := func(index int) string {
 		id := ""
 		if index < len(ids) {
 			id = ids[index]
@@ -392,9 +481,14 @@ func renderInlineFormSet(formset *forms.FormSet, r *web.Request, prefix, label s
 				strings.ToLower(inline.schema.Name), html.EscapeString(id), html.EscapeString(inline.Label))
 		}
 		return hidden
-	}))
+	}
+	var after func(int) string
+	if len(inline.Nested) > 0 {
+		after = func(index int) string { return nestedHTML[index] }
+	}
+	builder.WriteString(formset.AsDivWithAround(before, after))
 	builder.WriteString(`</div>`)
-	return builder.String()
+	return builder.String(), nil
 }
 
 func saveInlineFormSet[T any](ctx context.Context, r *web.Request, parentID int64, prefix, parentField, pkName string, fields []string, inline Inline) error {
@@ -448,6 +542,31 @@ func saveInlineFormSet[T any](ctx context.Context, r *web.Request, parentID int6
 	}
 	if _, err := formset.SaveWithObjects(ctx, existing); err != nil {
 		return err
+	}
+	if len(inline.Nested) > 0 {
+		user, _ := auth.CurrentUser(r)
+		for index := 0; index < total; index++ {
+			if formset.Deleted(index) {
+				continue
+			}
+			saved := formset.SavedAt(index)
+			if saved == nil {
+				continue
+			}
+			childID, err := adminObjectID(saved)
+			if err != nil {
+				return err
+			}
+			for _, child := range inline.Nested {
+				if child.Permission != "" && !inlineAllowed(ctx, user, child) {
+					continue
+				}
+				childPrefix := prefix + "-" + strconv.Itoa(index) + "-" + inlinePrefix(child)
+				if err := child.saveWithPrefix(ctx, r, childID, childPrefix); err != nil {
+					return err
+				}
+			}
+		}
 	}
 	for index := 0; index < total; index++ {
 		if formset.Deleted(index) && existing[index] != nil {

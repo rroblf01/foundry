@@ -4,7 +4,7 @@ This document is the working plan for the next major Foundry releases. It
 covers the administrative interface in depth, the remaining database-engine
 gaps, platform work and the release criteria for `v1.0.0`.
 
-## Status (v3.11.0)
+## Status (v3.12.0)
 
 The documented core scope, the v1.0.0 release checklist and the v1.1.0
 closure criteria below are complete.
@@ -25,8 +25,8 @@ closure criteria below are complete.
   languages and the integer-reachable `many` category for
   `fr`/`pt`/`es`/`it`/`ca`.
 - The Admin 2.0 A2–A5 option lists are audited option by option in
-  `docs/parity_audit.md`: 64 options classified as 54 implemented, 4
-  alternative APIs, 2 partial and 4 explicitly out of scope. No option is
+  `docs/parity_audit.md`: 64 options classified as 59 implemented, 5
+  alternative APIs, 0 partial and 0 explicitly out of scope. No option is
   unclassified.
 - Post-1.1.2 engine work: SQLite executes raw `SELECT` (including `HAVING`,
   subqueries, recursive and non-recursive CTEs and derived tables) and raw
@@ -51,6 +51,9 @@ closure criteria below are complete.
   guides are published, with multi-tenant and custom-admin examples. The 2.0
   preparation deprecates the legacy `InBulk` helpers and the obsolete
   `ErrWithoutRowID` sentinel, with compatibility tests and migration notes.
+- v3.12 closes the remaining admin surface: per-button save/delete/close
+  controls, mapped ordering for callable columns, tabbed/wide/extrapretty
+  fieldsets and nested admin inlines.
 - v3.11 closes the admin parity block: typed date/all-values/custom changelist
   filters with typed hooks, the live selection counter and dynamic action
   hooks.

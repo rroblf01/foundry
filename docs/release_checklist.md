@@ -101,8 +101,8 @@ repository root on the release commit.
       by `TestCLDRLocaleIntegrity`, `TestEveryCLDRLocaleHasData` and
       `TestCuratedLocaleCurrencies`.
 - [x] The Admin 2.0 A2–A5 surface is audited option by option in
-      `docs/parity_audit.md` (64 options: 54 implemented, 4 alternative, 2
-      partial, 4 out of scope), enforced by `TestAdminSurfaceAudit`.
+      `docs/parity_audit.md` (64 options: 59 implemented, 5 alternative, 0
+      partial, 0 out of scope), enforced by `TestAdminSurfaceAudit`.
 - [x] CLDR plural rules are generated from `plurals.json`
       (`tools/genpluralrules.py` -> `i18n/zz_plural_rules_cldr.go`) and
       `TestPluralCategoryMatchesCLDRSamples` validates all 5,715 integer
@@ -329,6 +329,20 @@ repository root on the release commit.
 - [x] `docs/admin_guide.md`, `docs/parity_audit.md`, changelog and roadmap
       updated; admin goldens regenerated.
 - [x] Tag `v3.11.0` after the full gate passes on CI.
+
+## v3.12.0 admin completion
+
+- [x] `Options.ShowSave`, `ShowSaveAndContinue`, `ShowSaveAndAddAnother`,
+      `ShowDelete` and `ShowClose` control form/delete controls; `_continue`
+      and `_addanother` redirect correctly on add and change.
+- [x] `Options.DisplayOrderFields` sorts `DisplayFuncs`/virtual columns by a
+      model field, with validation and check integration.
+- [x] Fieldsets support `wide`/`extrapretty` CSS and accessible progressive
+      `tab` groups with keyboard navigation.
+- [x] Admin inlines support `Inline.Nested` child inlines with recursive
+      validation, rendering and atomic save/validation rollback.
+- [x] Admin guide, parity audit, changelog, roadmap and HTML goldens updated.
+- [x] Tag `v3.12.0` after the full gate passes on CI.
 
 ## Explicit exclusions
 

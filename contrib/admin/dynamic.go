@@ -26,14 +26,14 @@ func (admin *ModelAdmin) inlineInstances(ctx context.Context, object any) []Inli
 	default:
 		inlines = admin.Options.Inlines
 	}
-	out := append([]Inline(nil), inlines...)
-	for i := range out {
-		if out[i].bind != nil {
-			out[i].bind(&out[i])
-		}
-		if out[i].BasePath == "" && admin.Site != nil {
-			out[i].BasePath = admin.Site.Prefix()
-		}
+	out := make([]Inline, len(inlines))
+	basePath := ""
+	if admin.Site != nil {
+		basePath = admin.Site.Prefix()
+	}
+	for i := range inlines {
+		out[i] = cloneInline(inlines[i])
+		bindInlineTree(&out[i], basePath)
 	}
 	return out
 }

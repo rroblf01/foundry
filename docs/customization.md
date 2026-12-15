@@ -76,9 +76,11 @@ admin.Register[Article](admin.Options{
 ```
 
 `Fieldsets` supports classes such as `collapse` (rendered with `<details>`),
-`wide` and `extrapretty` (passed through). `ReadOnlyFields`, `Fields`,
-`Exclude`, `SaveAs`, `SaveOnTop`, `SplitDateTimeFields` and `PrepopulatedFields`
-cover the common layout cases.
+`wide`/`extrapretty` layout styles and `tab` (accessible tab groups with
+keyboard navigation). `ReadOnlyFields`, `Fields`, `Exclude`, `SaveAs`,
+`SaveOnTop`, `ShowSave*`, `ShowDelete`, `ShowClose`, `SplitDateTimeFields` and
+`PrepopulatedFields` cover the common layout cases. Editable inlines can nest
+child inlines through `Inline.Nested`.
 
 For dynamic forms, `GetFields`, `GetFieldsets`, `GetForm`,
 `GetInlineInstances` and `GetFormsets` receive the current object (nil on add
