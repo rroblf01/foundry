@@ -137,7 +137,7 @@
   <p>El paquete <code>api</code> implementa un layer estilo DRF: <code>NewSerializer[T]</code> con nombres snake_case, validación reutilizando <code>ModelForm</code>, <code>ViewSet[T]</code> con CRUD completo, router con rutas de colección/detalle, paginación (<code>page</code>/<code>page_size</code>), búsqueda <code>icontains</code>, ordenación permitida y filtros exactos tipados.</p>
   <ul>
     <li><strong>Autenticación:</strong> <code>JWTAuth</code> HS256 con <code>sub</code>/<code>iat</code>/<code>exp</code>/<code>iss</code>, <code>StaticTokenAuth</code>, <code>RequireAuth</code> y <code>PrincipalFromContext</code>.</li>
-    <li><strong>OpenAPI 3.0:</strong> <code>Router.OpenAPI</code> y <code>OpenAPIHandler</code> generan paths, schemas, parámetros, respuestas de error y seguridad bearer.</li>
+    <li><strong>OpenAPI 3.0:</strong> <code>Router.OpenAPI</code> y <code>OpenAPIHandler</code> generan paths, schemas, parámetros, respuestas de error y seguridad bearer; <code>Router.SwaggerUIHandler</code> añade una Swagger UI embebida y configurable con <code>Enabled</code>.</li>
     <li><strong>Límites:</strong> JSON-only, sin escrituras anidadas, <code>PUT</code> y <code>PATCH</code> conservan campos ausentes.</li>
   </ul>
   <p><a href="guias/api.html">Guía de la API JSON →</a></p>

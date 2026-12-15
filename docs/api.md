@@ -91,24 +91,40 @@ tokens to subjects. `api.RequireAuth(auth, handler)` protects non-ViewSet
 handlers. The authenticated `*api.Principal` lives in the request context
 (`api.PrincipalFromContext`).
 
-## 4. OpenAPI
+## 4. OpenAPI and Swagger UI
 
 ```go
-document := router.OpenAPI(api.OpenAPIOptions{
+openAPI := api.OpenAPIOptions{
     Title:   "Example API",
     Version: "1.0.0",
     Servers: []string{"https://example.com"},
-})
-root.Handle("/openapi.json", http.HandlerFunc(router.OpenAPIHandler(api.OpenAPIOptions{})))
+}
+docsEnabled := os.Getenv("API_DOCS") == "true"
+root := foundry.Patterns(
+    router.URLs(),
+    foundry.Path("openapi.json", router.OpenAPIHandler(openAPI)),
+    foundry.Path("docs/", router.SwaggerUIHandler(api.SwaggerUIOptions{
+        Enabled: docsEnabled,
+        Title:   "Example API docs",
+        SpecURL: "/openapi.json",
+    })),
+)
 ```
 
 The document includes collection/detail paths, query parameters, paginated
 list responses, model schemas, error responses and the `bearerAuth` security
 scheme when any ViewSet requires authentication. `OpenAPIHandler` serves JSON
-with `X-Content-Type-Options: nosniff` and standard HTML-safe JSON escaping;
-Foundry does not bundle a Swagger UI. If you mount one, serve a self-hosted UI
-with a CSP, and protect or disable `/openapi.json` in production when the API
-surface should not be public.
+with `X-Content-Type-Options: nosniff` and standard HTML-safe JSON escaping.
+
+Swagger UI is optional and **disabled by default**: `SwaggerUIOptions.Enabled`
+controls whether `/docs/` and its assets are served. When false the handler
+returns `404`; when true it serves a self-hosted page using embedded Swagger UI
+assets (`swagger-ui.css`, `swagger-ui-bundle.js` and the standalone preset)
+through the same handler (`?asset=...`), with no CDN or external network
+request. Mount the route behind authentication or a feature flag when API
+documentation should not be public. The HTML uses external script tags (no
+inline scripts), so a strict `script-src 'self'` CSP works; if your CSP blocks
+Swagger UI's style injection, allow its stylesheet origin/self as needed.
 
 ## 5. Limits
 

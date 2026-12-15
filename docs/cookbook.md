@@ -18,6 +18,8 @@ Short recipes for common Foundry applications.
   `OrderingFields`.
 - Require `api.JWTAuth` or `api.StaticTokenAuth`.
 - Serve `router.OpenAPI(...)` at `/openapi.json`.
+- Optionally serve `router.SwaggerUIHandler(...)` at `/docs/`; toggle
+  `SwaggerUIOptions.Enabled` with configuration to show or hide it.
 - Use `page`/`page_size` and return the standard `count/next/previous/results`
   envelope.
 

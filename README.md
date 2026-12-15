@@ -99,7 +99,7 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] MySQL/MariaDB backend, realtime hub/SSE/WebSocket and a plugin registry with lifecycle/hooks
 - [x] Security and SaaS: Argon2id/scrypt/bcrypt, TOTP, OAuth2/OIDC, object permissions, audit log and tenant scoping
 - [x] Application services: persistent jobs/workers with retries and schedules, S3 storage, SendGrid/Mailgun/Postmark email and portable/PostgreSQL search
-- [x] JSON API layer: serializers, ViewSet CRUD, router, pagination/filters/search/ordering, JWT/static bearer auth and OpenAPI
+- [x] JSON API layer: serializers, ViewSet CRUD, router, pagination/filters/search/ordering, JWT/static bearer auth, OpenAPI and optional embedded Swagger UI
 - [x] Generic CRUD views (`CreateView`/`UpdateView`/`DeleteView`/`FormView`), pagination, `{% static %}`, context processors and custom template tags/filters
 - [x] `startproject` / `startapp`, generated blog project, tutorial and benchmarks
 - [x] Release `v0.1.0`

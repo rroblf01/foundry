@@ -18,6 +18,11 @@
 - API security: OpenAPI/API JSON responses use standard HTML-safe escaping and
   `X-Content-Type-Options: nosniff`; add JWT algorithm/issuer/expiry, permission,
   OpenAPI exposure and API filter/ordering security tests.
+- API docs: add an optional embedded Swagger UI via
+  `Router.SwaggerUIHandler`/`SwaggerUIOptions`. `Enabled` is false by default
+  and controls whether the UI and its assets are served; the handler otherwise
+  returns 404. Assets are self-hosted and served through the same route with no
+  CDN dependency.
 
 ## 3.12.0 - 2026-12-15
 

@@ -82,15 +82,19 @@ protected := api.RequireAuth(jwtAuth, http.HandlerFunc(miHandler))</code></pre><
 </section>
 
 <section>
-<h2>4. OpenAPI</h2>
+<h2>4. OpenAPI y Swagger UI</h2>
 <div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">openapi := api.OpenAPIOptions{Title: &quot;Mi API&quot;, Version: &quot;1.0.0&quot;}
-schema := router.OpenAPI(openapi) // documento OpenAPI 3.0 como mapa serializable
-_ = schema
+docsEnabled := os.Getenv(&quot;API_DOCS&quot;) == &quot;true&quot;
 root := foundry.Patterns(
     router.URLs(),
     foundry.Path(&quot;openapi.json&quot;, router.OpenAPIHandler(openapi)),
+    foundry.Path(&quot;docs/&quot;, router.SwaggerUIHandler(api.SwaggerUIOptions{
+        Enabled: docsEnabled,
+        Title:   &quot;Documentación de mi API&quot;,
+        SpecURL: &quot;/openapi.json&quot;,
+    })),
 )</code></pre></div>
-<p>El documento OpenAPI 3.0 incluye rutas de colección y detalle, parámetros de consulta, respuesta paginada, schemas del modelo, errores y seguridad <code>bearerAuth</code> cuando algún ViewSet requiere autenticación. Límites conocidos: JSON-only y sin escrituras anidadas (envía las claves foráneas).</p>
+<p>El documento OpenAPI 3.0 incluye rutas de colección y detalle, parámetros de consulta, respuesta paginada, schemas del modelo, errores y seguridad <code>bearerAuth</code> cuando algún ViewSet requiere autenticación. <code>SwaggerUIOptions.Enabled</code> decide si <code>/docs/</code> se muestra o devuelve <code>404</code>. La Swagger UI usa assets embebidos y autoalojados (sin CDN), con scripts externos compatibles con <code>script-src 'self'</code>; puedes proteger la ruta con autenticación o un flag de configuración. Límites conocidos de la API: JSON-only y sin escrituras anidadas (envía las claves foráneas).</p>
 </section>
 
 <nav class="pager" aria-label="Guías anterior y siguiente"><a class="button" href="autenticacion.html">← Autenticación y seguridad</a><a class="button" href="tiempo-real.html">Tiempo real y plugins →</a></nav>

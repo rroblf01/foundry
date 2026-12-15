@@ -313,6 +313,23 @@ func TestGeneratedProjectRejectsSQLInjectionCSRFAndXSS(t *testing.T) {
 	if strings.Contains(openapiBody, "/admin/") || strings.Contains(openapiBody, "/accounts/") || strings.Contains(openapiBody, "<script>") {
 		t.Fatalf("OpenAPI exposes internal/unsafe content: %s", openapiBody)
 	}
+	response, docsBody := anonymous.request(t, http.MethodGet, base+"/docs/", "", nil)
+	if response.StatusCode != http.StatusOK || !strings.HasPrefix(response.Header.Get("Content-Type"), "text/html") ||
+		!strings.Contains(docsBody, "Security API Docs") || !strings.Contains(docsBody, "?asset=swagger-ui-bundle.js") {
+		t.Fatalf("Swagger UI page status=%d type=%q body=%s", response.StatusCode, response.Header.Get("Content-Type"), docsBody)
+	}
+	response, _ = anonymous.request(t, http.MethodGet, base+"/docs/?asset=swagger-ui.css", "", nil)
+	if response.StatusCode != http.StatusOK || !strings.HasPrefix(response.Header.Get("Content-Type"), "text/css") {
+		t.Fatalf("Swagger UI CSS status=%d type=%q", response.StatusCode, response.Header.Get("Content-Type"))
+	}
+	response, _ = anonymous.request(t, http.MethodGet, base+"/docs/?asset=swagger-ui-bundle.js", "", nil)
+	if response.StatusCode != http.StatusOK || !strings.HasPrefix(response.Header.Get("Content-Type"), "text/javascript") {
+		t.Fatalf("Swagger UI bundle status=%d type=%q", response.StatusCode, response.Header.Get("Content-Type"))
+	}
+	response, _ = anonymous.request(t, http.MethodGet, base+"/docs-disabled/", "", nil)
+	if response.StatusCode != http.StatusNotFound {
+		t.Fatalf("disabled Swagger UI status=%d, want 404", response.StatusCode)
+	}
 
 	// API authentication: JWT issuer/algorithm/expiry and permissions.
 	response, _ = secureAPIRequest(t, http.MethodGet, base+"/api/posts/", "")
@@ -471,6 +488,12 @@ func newSecurityAPIRouter() *api.Router {
 
 var securityAPIRouter = newSecurityAPIRouter()
 var securityOpenAPI = securityAPIRouter.OpenAPIHandler(api.OpenAPIOptions{Title: "Security API", Version: "1.0.0"})
+var securityDocs = securityAPIRouter.SwaggerUIHandler(api.SwaggerUIOptions{
+	Enabled: true,
+	Title:   "Security API Docs",
+	SpecURL: "/openapi.json",
+})
+var securityDocsDisabled = securityAPIRouter.SwaggerUIHandler(api.SwaggerUIOptions{})
 var securitySSE = channels.SSE(channels.SSEOptions{
 	Hub:       securityHub,
 	Room:      func(r *web.Request) string { return r.URL.Query().Get("room") },
@@ -496,6 +519,8 @@ var securityWSTrusted = channels.WebSocket(channels.WebSocketOptions{
 	}
 	old := "var URLs = foundry.Patterns(\n"
 	addition := "\tfoundry.Path(\"openapi.json\", securityOpenAPI, \"openapi\"),\n" +
+		"\tfoundry.Path(\"docs/\", securityDocs, \"docs\"),\n" +
+		"\tfoundry.Path(\"docs-disabled/\", securityDocsDisabled, \"docs-disabled\"),\n" +
 		"\tfoundry.Include(\"\", securityAPIRouter.URLs()),\n" +
 		"\tfoundry.Path(\"events/\", auth.LoginRequired(securitySSE), \"events\"),\n" +
 		"\tfoundry.Path(\"ws/\", auth.LoginRequired(securityWS), \"ws\"),\n" +

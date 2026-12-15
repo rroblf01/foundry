@@ -105,6 +105,10 @@ The generated-project audit was extended with realtime and API endpoints:
 - `GET /openapi.json`: JSON content type, `nosniff`, escaped JSON, only the two
   registered `/api/posts/` paths, no admin/accounts routes and a `bearerAuth`
   security scheme.
+- Optional Swagger UI: disabled by default (`404`), enabled only with
+  `SwaggerUIOptions.Enabled`; embedded self-hosted assets, no inline scripts or
+  external URLs, HTML escaping of title, JSON-safe spec URL, `nosniff` and
+  method restrictions tested.
 - API authentication: JWT wrong secret, wrong issuer, expired token,
   `alg: none`, malformed tokens and tampered payloads return 401; valid admin
   tokens return 200; a valid token for another subject returns 403 from the
