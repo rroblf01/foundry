@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -38,8 +39,32 @@ type Conn struct {
 	done bool
 }
 
+// ErrOriginNotAllowed is returned when a browser WebSocket handshake comes
+// from a different origin than the request host.
+var ErrOriginNotAllowed = errors.New("channels: cross-origin WebSocket request rejected")
+
+// UpgradeOptions configures the WebSocket handshake.
+type UpgradeOptions struct {
+	// CheckOrigin overrides the default same-origin check. Returning true
+	// allows the handshake. Requests without an Origin header (non-browser
+	// clients) are allowed unless CheckOrigin rejects them.
+	CheckOrigin func(*http.Request) bool
+	// AllowedOrigins lists exact origins (scheme://host[:port]) to accept in
+	// addition to CheckOrigin. The default same-origin check applies when both
+	// fields are empty. "*" allows any origin.
+	AllowedOrigins []string
+}
+
 // Upgrade performs the RFC 6455 handshake and hijacks the HTTP connection.
+// Browser requests with an Origin header must match the request host; use
+// UpgradeWithOptions to configure proxies or trusted cross-origin clients.
 func Upgrade(w http.ResponseWriter, r *http.Request) (*Conn, error) {
+	return UpgradeWithOptions(w, r, UpgradeOptions{})
+}
+
+// UpgradeWithOptions performs the RFC 6455 handshake with explicit origin
+// policy.
+func UpgradeWithOptions(w http.ResponseWriter, r *http.Request, options UpgradeOptions) (*Conn, error) {
 	if r.Method != http.MethodGet {
 		return nil, errors.New("channels: WebSocket upgrade requires GET")
 	}
@@ -52,6 +77,9 @@ func Upgrade(w http.ResponseWriter, r *http.Request) (*Conn, error) {
 	key := strings.TrimSpace(r.Header.Get("Sec-WebSocket-Key"))
 	if raw, err := base64.StdEncoding.DecodeString(key); err != nil || len(raw) != 16 {
 		return nil, errors.New("channels: invalid Sec-WebSocket-Key")
+	}
+	if !webSocketOriginAllowed(r, options) {
+		return nil, ErrOriginNotAllowed
 	}
 	hijacker, ok := w.(http.Hijacker)
 	if !ok {
@@ -75,6 +103,34 @@ func Upgrade(w http.ResponseWriter, r *http.Request) (*Conn, error) {
 		return nil, err
 	}
 	return &Conn{conn: connection, br: buffer.Reader}, nil
+}
+
+func webSocketOriginAllowed(r *http.Request, options UpgradeOptions) bool {
+	if options.CheckOrigin != nil {
+		return options.CheckOrigin(r)
+	}
+	origin := strings.TrimSpace(r.Header.Get("Origin"))
+	if origin == "" {
+		return true
+	}
+	parsed, err := url.Parse(origin)
+	if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+		return false
+	}
+	if len(options.AllowedOrigins) > 0 {
+		normalized := strings.ToLower(parsed.Scheme + "://" + parsed.Host)
+		for _, allowed := range options.AllowedOrigins {
+			allowed = strings.TrimSpace(allowed)
+			if allowed == "*" {
+				return true
+			}
+			if strings.EqualFold(strings.TrimRight(allowed, "/"), normalized) {
+				return true
+			}
+		}
+		return false
+	}
+	return r.Host != "" && strings.EqualFold(parsed.Host, r.Host)
 }
 
 // ReadMessage reads the next data message. Ping frames are answered and close
@@ -260,6 +316,11 @@ func websocketAccept(key string) string {
 type WebSocketOptions struct {
 	Hub  *Hub
 	Room func(*web.Request) string
+
+	// CheckOrigin overrides the default same-origin Origin check.
+	CheckOrigin func(*http.Request) bool
+	// AllowedOrigins lists exact trusted origins allowed to connect.
+	AllowedOrigins []string
 }
 
 type socketEnvelope struct {
@@ -279,8 +340,15 @@ func WebSocket(options WebSocketOptions) web.Handler {
 		roomOf = func(r *web.Request) string { return r.URL.Path }
 	}
 	return func(w http.ResponseWriter, r *web.Request) {
-		connection, err := Upgrade(w, r.Request)
+		connection, err := UpgradeWithOptions(w, r.Request, UpgradeOptions{
+			CheckOrigin:    options.CheckOrigin,
+			AllowedOrigins: options.AllowedOrigins,
+		})
 		if err != nil {
+			if errors.Is(err, ErrOriginNotAllowed) {
+				http.Error(w, err.Error(), http.StatusForbidden)
+				return
+			}
 			web.BadRequest(w, r, err.Error())
 			return
 		}

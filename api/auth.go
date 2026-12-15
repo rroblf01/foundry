@@ -222,9 +222,9 @@ func writeUnauthorized(w http.ResponseWriter) {
 
 func writeJSON(w http.ResponseWriter, status int, value any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(status)
 	encoder := json.NewEncoder(w)
-	encoder.SetEscapeHTML(false)
 	if err := encoder.Encode(value); err != nil {
 		fmt.Fprint(w, `{"detail":"failed to encode response"}`)
 	}

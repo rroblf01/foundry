@@ -11,6 +11,13 @@
   injection in login, public lookups, admin search/filters/ordering, CSRF on
   login and admin mutations, stored/reflected XSS, session tampering and open
   redirects.
+- Realtime security: reject cross-origin browser WebSocket handshakes by
+  default (`AllowedOrigins`, `CheckOrigin` and `UpgradeWithOptions` provide
+  explicit policy), and normalize CR/CRLF in SSE data so payloads cannot inject
+  forged fields.
+- API security: OpenAPI/API JSON responses use standard HTML-safe escaping and
+  `X-Content-Type-Options: nosniff`; add JWT algorithm/issuer/expiry, permission,
+  OpenAPI exposure and API filter/ordering security tests.
 
 ## 3.12.0 - 2026-12-15
 

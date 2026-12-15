@@ -98,4 +98,33 @@ Regression coverage:
 - `forms`: streaming bind after `ParseMultipartForm`.
 - `internal/scaffold`: end-to-end generated-project test covering SQL injection,
   CSRF (including multipart), XSS, session tampering and open redirects.
+## Realtime and OpenAPI exercise
+
+The generated-project audit was extended with realtime and API endpoints:
+
+- `GET /openapi.json`: JSON content type, `nosniff`, escaped JSON, only the two
+  registered `/api/posts/` paths, no admin/accounts routes and a `bearerAuth`
+  security scheme.
+- API authentication: JWT wrong secret, wrong issuer, expired token,
+  `alg: none`, malformed tokens and tampered payloads return 401; valid admin
+  tokens return 200; a valid token for another subject returns 403 from the
+  permission hook.
+- API filters: injected ordering and typed filters return 400; quoted search
+  terms return no rows and leave the table intact.
+- WebSocket: anonymous upgrades redirect to login; cross-origin browser
+  handshakes return 403 by default; same-origin and explicitly trusted origins
+  upgrade successfully.
+- SSE: anonymous streams redirect to login; authenticated streams require and
+  receive `Accept: text/event-stream`; event names with CR/LF are sanitized and
+  no forged SSE field is emitted.
+
+Findings fixed in this exercise:
+
+- `channels.WebSocket`/`channels.Upgrade` now validate browser `Origin` headers
+  (same-origin by default; configurable with `AllowedOrigins`/`CheckOrigin`,
+  plus `UpgradeWithOptions`) to prevent Cross-Site WebSocket Hijacking.
+- `channels.SSE` normalizes CR/CRLF in data so payloads cannot inject forged
+  SSE lines.
+- API JSON responses set `X-Content-Type-Options: nosniff` and escape HTML
+  characters in JSON strings.
 

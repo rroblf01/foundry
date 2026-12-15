@@ -83,7 +83,11 @@ func writeSSE(w http.ResponseWriter, message Message) error {
 	if len(data) == 0 {
 		data = []byte("{}")
 	}
-	for _, line := range strings.Split(string(data), "\n") {
+	// Normalize every SSE line ending so CR/CRLF in payloads cannot inject
+	// forged event or data fields.
+	normalized := strings.ReplaceAll(string(data), "\r\n", "\n")
+	normalized = strings.ReplaceAll(normalized, "\r", "\n")
+	for _, line := range strings.Split(normalized, "\n") {
 		if _, err := fmt.Fprintf(w, "data: %s\n", line); err != nil {
 			return err
 		}

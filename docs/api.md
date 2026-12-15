@@ -104,7 +104,11 @@ root.Handle("/openapi.json", http.HandlerFunc(router.OpenAPIHandler(api.OpenAPIO
 
 The document includes collection/detail paths, query parameters, paginated
 list responses, model schemas, error responses and the `bearerAuth` security
-scheme when any ViewSet requires authentication.
+scheme when any ViewSet requires authentication. `OpenAPIHandler` serves JSON
+with `X-Content-Type-Options: nosniff` and standard HTML-safe JSON escaping;
+Foundry does not bundle a Swagger UI. If you mount one, serve a self-hosted UI
+with a CSP, and protect or disable `/openapi.json` in production when the API
+surface should not be public.
 
 ## 5. Limits
 

@@ -65,7 +65,26 @@ handled, fragmented messages are reassembled, and messages are capped at 1 MiB.
 For custom protocols use `channels.Upgrade`, `Conn.ReadMessage`,
 `Conn.WriteMessage`, `Conn.WriteJSON` and `Conn.Close`.
 
-## 4. Scaling
+## 4. Security
+
+- **Authentication and authorization:** wrap SSE and WebSocket handlers with
+  `auth.LoginRequired`, `auth.PermissionRequired` or a custom middleware. The
+  `Room` callback receives the request, so enforce tenant/room ownership there;
+  the room name alone is not an authorization boundary.
+- **WebSocket Origin checks:** browser WebSocket handshakes with an `Origin`
+  header are rejected unless the origin matches the request host. Use
+  `WebSocketOptions.AllowedOrigins` for explicit trusted origins or
+  `WebSocketOptions.CheckOrigin` for custom policy. Requests without an
+  `Origin` header (non-browser clients) are allowed by default. Low-level
+  callers can use `UpgradeWithOptions`; plain `Upgrade` enforces the same-origin
+  default.
+- **SSE line safety:** `SSE` normalizes CR/CRLF in payloads to `data:` lines
+  and strips line breaks from event names so stored data cannot inject forged
+  SSE fields. Browsers identify an SSE request with `Accept:
+  text/event-stream`, which also lets session middleware stream rather than
+  buffer the response.
+
+## 5. Scaling
 
 The hub is per process. For multiple instances, publish through Redis,
 NATS or your message broker and feed the result into a local `Hub`; the SSE and
