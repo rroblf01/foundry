@@ -155,7 +155,7 @@ form := forms.New(
 if err := form.BindRequest(r.Request); err != nil {
     web.BadRequest(w, r, "Formulario inválido")
 }
-if form.Valid() {
+if form.IsValid() {
     titulo := form.CleanedData()["Titulo"].(string)
     _ = titulo
 }
@@ -232,7 +232,7 @@ Databases: map[string]foundry.Database{
 
 ## 7. Migraciones
 
-El sistema de migraciones compara el esquema registrado con el estado reconstruido de los archivos y genera migraciones Go legibles. El ejecutor soporta todas las operaciones: crear/borrar modelos y campos, índices, constraints, `AlterField` con metadatos completos, `AlterUniqueTogether`, `AlterPrimaryKey`, `OrderWithRespectTo`, `RunPython` (con `Backward`, `Elidable`, `Hints`, `Noop`) y `RunSQL` (con `ReverseSQL`).
+El sistema de migraciones compara el esquema registrado con el estado reconstruido de los archivos y genera migraciones Go legibles. El ejecutor soporta todas las operaciones: crear/borrar modelos y campos, índices, constraints, `AlterField` con metadatos completos, `AlterUniqueTogether`, `AlterPrimaryKey`, `AlterOrderWithRespectTo`, `RunPython` (con `Backward`, `Elidable`, `Hints`, `Noop`) y `RunSQL` (con `ReverseSQL`).
 
 - `makemigrations` con `--empty`, `--merge`, `--run-python`, `--squash`, `--no-optimize` y `--check`; optimizador profundo de renombres/alteraciones.
 - `migrate` con `--plan`, `--fake`, `--fake-initial`, `--unapply`, `--rollback`, `--lint`; bloqueo por fila con TTL y `ErrLocked` para ejecuciones concurrentes.
@@ -364,7 +364,7 @@ go worker.Run(ctx)
 
 ## 13. Internacionalización y formatos
 
-`i18n` carga catálogos PO/MO automáticamente, soporta `{% trans %}`/`{% blocktrans %}`, `gettext`/`ngettext`, `makemessages`/`compilemessages`, middleware de locale y formatos por locale. El conjunto CLDR cubre las 657 locales CLDR más locales curadas (664), con reglas plurales generadas para enteros y decimales, dígitos nativos, formatos de número/moneda/porcentaje/científico/compacto/ordinal, fechas y zonas horarias con `USE_TZ`.
+`i18n` carga catálogos PO/MO automáticamente, soporta `{% trans %}` y el filtro `trans`, `Gettext`/`GettextContext`/`NGettext`, `makemessages`/`compilemessages`, middleware de locale y formatos por locale. El conjunto CLDR cubre las 657 locales CLDR más locales curadas (664), con reglas plurales generadas para enteros y decimales, dígitos nativos, formatos de número/moneda/porcentaje/científico/compacto/ordinal, fechas y zonas horarias con `USE_TZ`.
 
 ### Ejemplo de referencia
 
@@ -374,8 +374,13 @@ UseTZ:        true,
 LanguageCode: "es",
 ```
 
+```go title="main.go"
+engine.Translate = func(msgid string) string {
+    return i18n.Gettext(context.Background(), msgid)
+}
+```
+
 ```html title="templates/base.html"
-{% load i18n %}
 <title>{% trans "Bienvenido" %}</title>
 ```
 
@@ -424,7 +429,7 @@ InstalledApps: []string{
 
 ## 16. CLI, shell y herramientas de calidad
 
-Los comandos se registran en `internal/cli` y se ejecutan con `go run . <comando>`: `startproject`, `startapp`, `check`, `migrate`, `makemigrations`, `showmigrations`, `sqlmigrate`, `optimizemigration`, `shell`, `runserver`, `serve`, `collectstatic`, `createsuperuser`, `testserver`, `dumpdata`/`loaddata`, `inspectdb`, `sqlsequencereset`, `remove_stale_contenttypes`.
+Los comandos del proyecto se ejecutan con `go run . <comando>`: `check`, `migrate`, `makemigrations`, `showmigrations`, `sqlmigrate`, `optimizemigration`, `shell`, `runserver`, `serve`, `collectstatic`, `createsuperuser`, `testserver`, `dumpdata`/`loaddata`, `inspectdb`, `sqlsequencereset`, `remove_stale_contenttypes`, `makemessages`/`compilemessages`, etc. `startproject` y `startapp` pertenecen al binario generador `foundry` (`cmd/foundry`), no al proyecto generado.
 
 La calidad se valida con `go vet`, `go test -race ./...`, cobertura mínima del 68 %, fuzzers continuos de SQLite y binding de formularios, benchmarks (incluido admin con un millón de filas) y pruebas de integración reales para PostgreSQL 16, PostGIS 16, MariaDB 11 y MySQL 8.
 
@@ -438,6 +443,23 @@ go run . dumpdata blog.Post --indent=2 --output=posts.json
 go test ./... -count=1
 go test -race ./... -count=1
 ```
+
+## Referencias ampliadas
+
+Estas páginas profundizan en cada bloque con ejemplos adicionales, tablas y recetas:
+
+| Página | Contenido |
+| --- | --- |
+| [Instalación y comandos](instalacion-cli.md) | Crear proyecto/apps, estructura de archivos y referencia completa de la CLI. |
+| [Configuración (`settings.go`)](configuracion.md) | Todos los campos de `Settings`, bases de datos, middleware, email y caché. |
+| [Migraciones](migraciones.md) | Flujo, operaciones, `RunPython`/`RunSQL`, fakes, bloqueo, squash y lint. |
+| [Web, rutas y middleware](web-routing-middleware.md) | Router, Request, hooks, errores, vistas genéricas y streaming. |
+| [Seguridad](seguridad.md) | CSRF, CSP, sesiones, contraseñas, MFA/OAuth, subidas, tiempo real y checklist. |
+| [Internacionalización](internacionalizacion.md) | Catálogos PO/MO, locale middleware, CLDR, formatos y zonas horarias. |
+| [Arquitectura interna](arquitectura-interna.md) | Capas, ciclo de petición, IR del ORM, motores SQLite/PostgreSQL/MySQL y contribución. |
+| [Recetas prácticas](recetas.md) | SaaS multi-tenant, API, jobs, tiempo real, observabilidad y admin a medida. |
+| [Referencia rápida](referencia-rapida.md) | Chuleta de comandos, campos, lookups, formularios, plantillas, admin y API. |
+| [Preguntas frecuentes y problemas](faq-solucion-problemas.md) | Diagnóstico de errores habituales y cómo resolverlos. |
 
 ## 17. Decisiones, límites y compatibilidad
 

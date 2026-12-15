@@ -58,7 +58,7 @@ Abre `http://127.0.0.1:8000/` para ver el blog y `http://127.0.0.1:8000/admin/` 
 
     Router con convertidores, middleware y hooks, vistas genéricas, paginación, shortcuts, estáticos, CSRF, sesiones, mensajes y errores.
 
-    [Ver núcleo](documentacion.md#2-nucleo-web){ .card-link }
+    [Ver núcleo web](web-routing-middleware.md){ .card-link }
 
 -   **Plantillas**
 
@@ -76,7 +76,7 @@ Abre `http://127.0.0.1:8000/` para ver el blog y `http://127.0.0.1:8000/admin/` 
 
     Autodetección, generación de código, ejecución transaccional, bloqueo entre procesos, `--fake`, squash, lint, grafos, `RunPython`/`RunSQL` y rollback.
 
-    [Ver migraciones](documentacion.md#7-migraciones){ .card-link }
+    [Ver migraciones](migraciones.md){ .card-link }
 
 -   **Admin automático**
 
@@ -167,6 +167,74 @@ Las 13 guías en español están ordenadas por nivel y cada una indica **qué ar
 - [Despliegue y observabilidad](guias/despliegue.md) · [Apps contrib, shell y CLI](guias/contrib-extensiones.md)
 
 [Ver todas las guías y recorridos recomendados →](guias.md)
+
+## Referencia, configuración y ayuda
+
+Además de las guías, estas páginas concentran la referencia completa y los temas que suelen hacer falta al pasar a producción:
+
+<div class="grid cards" markdown>
+
+-   **Instalación y comandos**
+
+    Crear proyectos y apps, estructura de archivos y referencia de todos los comandos de gestión, flags de `serve` y flujo diario.
+
+    [Ver instalación y CLI](instalacion-cli.md){ .card-link }
+
+-   **Configuración (`settings.go`)**
+
+    Todos los campos de `foundry.Settings`, bases de datos SQLite/PostgreSQL/MySQL, middleware, plantillas, email, caché y seguridad.
+
+    [Ver configuración](configuracion.md){ .card-link }
+
+-   **Migraciones**
+
+    Flujo completo, operaciones, `RunPython`/`RunSQL`, fakes, bloqueo entre procesos, rollback, optimización, squash y lint.
+
+    [Ver migraciones](migraciones.md){ .card-link }
+
+-   **Web, rutas y middleware**
+
+    Ciclo de una petición, router y convertidores, `Request`, hooks, errores, vistas genéricas, streaming y estáticos.
+
+    [Ver web y middleware](web-routing-middleware.md){ .card-link }
+
+-   **Seguridad**
+
+    CSRF (también multipart), CSP con nonce, sesiones, contraseñas, MFA/OAuth, permisos, subidas, WebSocket/SSE y checklist de despliegue.
+
+    [Ver seguridad](seguridad.md){ .card-link }
+
+-   **Internacionalización**
+
+    Catálogos `.po`/`.mo`, `LocaleMiddleware`, plurales CLDR, 664 locales de formatos y zonas horarias.
+
+    [Ver i18n y formatos](internacionalizacion.md){ .card-link }
+
+-   **Arquitectura interna**
+
+    Capas, ciclo de petición, IR del ORM, motores SQLite/PostgreSQL/MySQL, plantillas, migraciones y dónde contribuir.
+
+    [Ver arquitectura](arquitectura-interna.md){ .card-link }
+
+-   **Recetas prácticas**
+
+    SaaS multi-tenant, API con JWT y Swagger UI, subidas, jobs, tiempo real, health/métricas y admin a medida.
+
+    [Ver recetas](recetas.md){ .card-link }
+
+-   **Referencia rápida**
+
+    Chuleta de comandos, campos, lookups, formularios, tags/filtros, opciones del admin, API y settings.
+
+    [Ver referencia rápida](referencia-rapida.md){ .card-link }
+
+-   **Preguntas frecuentes**
+
+    Solución de problemas: 403 de CSRF, multipart, migraciones bloqueadas, estáticos, `{% url %}`, WebSocket, SSE y Swagger UI 404.
+
+    [Ver FAQ y problemas](faq-solucion-problemas.md){ .card-link }
+
+</div>
 
 ## Esta documentación
 

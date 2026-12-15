@@ -41,9 +41,10 @@ theme:
 
 nav:
   - Inicio: index.md
-  - Documentación:
+  - Primeros pasos:
+      - Instalación y comandos: instalacion-cli.md
+      - Configuración: configuracion.md
       - Visión completa: documentacion.md
-      - Editar la documentación: contribuir.md
   - Guías:
       - Índice de guías: guias.md
       - Primer proyecto en 10 minutos: guias/primer-proyecto.md
@@ -59,7 +60,18 @@ nav:
       - Pruebas, fixtures y calidad: guias/pruebas.md
       - Despliegue y observabilidad: guias/despliegue.md
       - Apps contrib, shell y CLI: guias/contrib-extensiones.md
+  - Referencia:
+      - Referencia rápida: referencia-rapida.md
+      - Web, rutas y middleware: web-routing-middleware.md
+      - Migraciones: migraciones.md
+      - Seguridad: seguridad.md
+      - Internacionalización: internacionalizacion.md
+      - Arquitectura interna: arquitectura-interna.md
+      - Recetas prácticas: recetas.md
+      - FAQ y solución de problemas: faq-solucion-problemas.md
   - Benchmark: benchmark.md
+  - Documentación:
+      - Editar la documentación: contribuir.md
 
 plugins:
   - search:

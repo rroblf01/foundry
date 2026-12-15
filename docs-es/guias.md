@@ -53,3 +53,21 @@ Usa la búsqueda de la cabecera (o pulsa `/`) para encontrar un tema, una funci�
     2. [Despliegue](guias/despliegue.md)
     3. [Apps contrib y shell](guias/contrib-extensiones.md)
     4. [Checklist de release](https://github.com/rroblf01/foundry/blob/main/docs/release_checklist.md)
+
+
+## Referencias y solución de problemas
+
+Si ya conoces Foundry y buscas un dato concreto, estas páginas complementan las guías:
+
+| Página | Para qué sirve |
+| --- | --- |
+| [Instalación y comandos](instalacion-cli.md) | Estructura del proyecto, comandos de gestión y flags de `serve`. |
+| [Configuración](configuracion.md) | Referencia completa de `settings.go`. |
+| [Migraciones](migraciones.md) | Operaciones, datos, fakes, bloqueo, rollback y lint. |
+| [Web, rutas y middleware](web-routing-middleware.md) | Router, hooks, errores, vistas genéricas y streaming. |
+| [Seguridad](seguridad.md) | CSRF, CSP, sesiones, auth, subidas, tiempo real y checklist. |
+| [Internacionalización](internacionalizacion.md) | Catálogos, locale middleware, formatos CLDR y zonas horarias. |
+| [Arquitectura interna](arquitectura-interna.md) | Cómo funciona Foundry por dentro y dónde contribuir. |
+| [Recetas prácticas](recetas.md) | Ejemplos completos de SaaS, API, jobs, tiempo real y observabilidad. |
+| [Referencia rápida](referencia-rapida.md) | Chuleta de lookups, campos, plantillas, admin y API. |
+| [FAQ y problemas](faq-solucion-problemas.md) | Diagnóstico de errores frecuentes. |

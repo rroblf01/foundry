@@ -10,6 +10,12 @@
   a documentation editing guide and a self-contained offline build.
 - GitHub Pages workflow now installs the Python docs environment, builds with
   `mkdocs build --strict` and validates the generated site with Go tests.
+- Expand the Spanish documentation with ten reference pages: installation and
+  CLI, configuration, migrations, web/routing/middleware, security, i18n and
+  time zones, internal architecture, practical recipes, quick reference and
+  FAQ/troubleshooting. Add navigation sections, portada cards, cross-links and
+  stricter source/site coverage in `site_test.go`; fix outdated examples
+  (`form.IsValid`, `views.Redirect`, generator `startapp`, i18n template setup).
 
 ## Security fixes (unreleased)
 

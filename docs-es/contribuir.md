@@ -18,6 +18,16 @@ Estas son las rutas exactas que hay que modificar o crear:
 | `docs-es/documentacion.md` | Explicación completa del framework en 17 bloques temáticos con ejemplos. |
 | `docs-es/guias.md` | Índice de guías y recorridos recomendados. |
 | `docs-es/guias/<nombre>.md` | Una guía por archivo (`primer-proyecto.md`, `modelos-orm.md`, `api.md`, etc.). |
+| `docs-es/instalacion-cli.md` | Instalación, estructura del proyecto y referencia de comandos. |
+| `docs-es/configuracion.md` | Referencia de `foundry.Settings`, bases de datos, middleware y servicios. |
+| `docs-es/migraciones.md` | Guía avanzada de migraciones, datos, fakes, bloqueo y lint. |
+| `docs-es/web-routing-middleware.md` | Rutas, `Request`, middleware, hooks, errores y vistas genéricas. |
+| `docs-es/seguridad.md` | Controles de seguridad, CSRF, CSP, auth, subidas y checklist. |
+| `docs-es/internacionalizacion.md` | i18n, catálogos PO/MO, formatos CLDR y zonas horarias. |
+| `docs-es/arquitectura-interna.md` | Capas, ciclo de petición, IR, motores de BD y guía de contribución. |
+| `docs-es/recetas.md` | Recetas completas (multi-tenant, API, jobs, tiempo real, observabilidad). |
+| `docs-es/referencia-rapida.md` | Chuleta de referencia de APIs y opciones. |
+| `docs-es/faq-solucion-problemas.md` | Preguntas frecuentes y diagnóstico de errores. |
 | `docs-es/benchmark.md` | Resultados, metodología y reproducción del benchmark. |
 | `docs-es/contribuir.md` | Esta página: cómo editar y publicar la documentación. |
 | `docs-es/assets/benchmarks.json` | Datos crudos descargables del benchmark. |
@@ -25,6 +35,9 @@ Estas son las rutas exactas que hay que modificar o crear:
 | `docs-es/stylesheets/extra.css` | Colores de marca y ajustes visuales de Material. |
 | `mkdocs_hooks.py` | Hook post-build que crea `site/.nojekyll` para GitHub Pages. |
 | `.github/workflows/pages.yml` | Workflow de GitHub Actions que instala el entorno, ejecuta `mkdocs build --strict`, valida con Go y despliega `site/`. |
+| `site_test.go` | Pruebas Go que validan las fuentes, las páginas generadas de `site/`, la búsqueda, los enlaces internos y el workflow. |
+
+Cada vez que añadas o renombres una página, actualiza también `documentationPages` en `site_test.go`; así la CI comprueba que el HTML generado existe, tiene `lang="es"`, descripción, favicon y enlaces internos válidos.
 
 Para **añadir una página nueva**:
 
@@ -38,7 +51,8 @@ Para **añadir una página nueva**:
    ```
 2. Añádela a la lista `nav:` de `mkdocs.yml` para que aparezca en la navegación lateral.
 3. Si la página enlaza a otras, usa rutas relativas `.md` (MkDocs las convierte a `.html` al construir).
-4. Ejecuta `mkdocs build --strict`: los enlaces internos rotos y las opciones desconocidas hacen fallar la build.
+4. Ejecuta `make docs-build` (o `mkdocs build --strict`): los enlaces internos rotos y las opciones desconocidas hacen fallar la build y se regenera `site/`.
+5. Añade la página a `documentationPages` en `site_test.go` y ejecuta `go test . -count=1` para validar el sitio generado.
 
 ## Crear el entorno virtual local
 

@@ -1,0 +1,252 @@
+---
+description: Recetas prácticas de Foundry: SaaS multi-tenant, API con JWT, admin personalizado, jobs, tiempo real, subidas, salud y Swagger UI.
+---
+
+# Recetas prácticas
+
+Ejemplos completos y listos para adaptar. Cada receta indica los archivos que se tocan y enlaza con la guía detallada.
+
+## 1. SaaS multi-tenant
+
+**Archivos:** `settings.go`, `blog/tenant.go`, `blog/views.go`, `blog/admin.go`.
+
+```go title="settings.go"
+Middleware: []foundry.Middleware{
+    middleware.Security{},
+    middleware.Session{Manager: sessionManager},
+    middleware.CSRF{},
+    middleware.Messages{},
+    middleware.Authentication{},
+    tenancy.Middleware(tenancy.MiddlewareOptions{
+        Resolver: tenancy.HeaderResolver("X-Tenant", lookupTenant),
+        Required: true,
+    }),
+},
+```
+
+```go title="blog/views.go"
+func ListaProyectos(w http.ResponseWriter, r *web.Request) {
+    qs := tenancy.Scope(r.Context(), foundry.Objects[Proyecto](), "TenantID")
+    proyectos, err := qs.OrderBy("Nombre").All(r.Context())
+    if err != nil {
+        web.ServerError(w, r, err)
+        return
+    }
+    views.Render(w, r, "proyectos/lista.html", foundry.D{"proyectos": proyectos})
+}
+```
+
+```go title="blog/admin.go"
+func init() {
+    if err := admin.RegisterWith[Proyecto](admin.DefaultSite, admin.Options{
+        ListDisplay:  []string{"Nombre", "TenantID", "Activo"},
+        SearchFields: []string{"Nombre"},
+    }, admin.TypedHooks[Proyecto]{
+        GetQueryset: func(ctx context.Context, qs *orm.QuerySet[Proyecto]) *orm.QuerySet[Proyecto] {
+            return tenancy.Scope(ctx, qs, "TenantID")
+        },
+    }); err != nil {
+        log.Fatal(err)
+    }
+}
+```
+
+Añade tests que intenten leer y modificar datos de otro tenant; deben fallar con 403/404. Para aislamiento fuerte usa PostgreSQL RLS.
+
+## 2. API JSON con JWT y Swagger UI
+
+**Archivos:** `blog/api.go`, `urls.go`, `settings.go`.
+
+```go title="blog/api.go"
+func API() *api.Router {
+    serializer, err := api.NewSerializer[Post]()
+    if err != nil { panic(err) }
+    jwtAuth := &api.JWTAuth{
+        Secret: []byte(os.Getenv("JWT_SECRET")),
+        Issuer: "mi-app",
+        TTL:    24 * time.Hour,
+    }
+    router := api.NewRouter("api")
+    if err := router.Register("posts", &api.ViewSet[Post]{
+        Serializer:     serializer,
+        Queryset:       func(*web.Request) *orm.QuerySet[Post] { return orm.Objects[Post]() },
+        Authenticator:  jwtAuth,
+        Permission:     func(_ *web.Request, p *api.Principal) bool { return p != nil && p.Subject != "" },
+        SearchFields:   []string{"Title", "Body"},
+        OrderingFields: []string{"Title", "Created"},
+        FilterFields:   []string{"Published"},
+    }); err != nil { panic(err) }
+    return router
+}
+```
+
+```go title="urls.go"
+apiRouter := blog.API()
+openAPI := api.OpenAPIOptions{Title: "Blog API", Version: "1.0.0"}
+root := foundry.Patterns(
+    foundry.Path("openapi.json", apiRouter.OpenAPIHandler(openAPI)),
+    foundry.Path("docs/", apiRouter.SwaggerUIHandler(api.SwaggerUIOptions{
+        Enabled: os.Getenv("API_DOCS") == "true",
+        SpecURL: "/openapi.json",
+    })),
+    foundry.Include("", apiRouter.URLs()),
+)
+```
+
+Prueba con `curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8000/api/posts/`. La UI de Swagger está en `/docs/` solo si `API_DOCS=true`; en caso contrario devuelve 404.
+
+## 3. Formulario con subida y CSRF
+
+**Archivos:** `blog/forms.go`, `blog/views.go`, `blog/templates/blog/subir.html`.
+
+```go title="blog/views.go"
+func Subir(w http.ResponseWriter, r *web.Request) {
+    form := forms.New(
+        forms.Char("Titulo", forms.Required()),
+        forms.File("Adjunto", forms.Required()),
+    )
+    if r.Method == http.MethodPost {
+        if err := form.BindRequest(r.Request); err != nil {
+            web.BadRequest(w, r, "No se pudo leer el formulario")
+            return
+        }
+        if form.IsValid() {
+            // form.CleanedData()["Adjunto"].(*files.UploadedFile)
+            views.Redirect(w, r, "/documentos/", false)
+            return
+        }
+    }
+    views.Render(w, r, "blog/subir.html", foundry.D{"form": form})
+}
+```
+
+```html title="blog/templates/blog/subir.html"
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ form.AsDiv|safe }}
+  <button type="submit">Subir</button>
+</form>
+```
+
+El token CSRF se valida también en multipart; para archivos muy grandes usa `BindStreamingRequest` y `defer form.Close()`.
+
+## 4. Trabajos en segundo plano
+
+**Archivos:** `main.go`, `jobs.go`, `settings.go`.
+
+```go title="main.go"
+ctx := context.Background()
+connection, err := orm.Connection(ctx, "default")
+if err != nil { log.Fatal(err) }
+queue := jobs.NewQueue(connection)
+if err := queue.Install(ctx); err != nil { log.Fatal(err) }
+
+worker := jobs.NewWorker(queue, map[string]jobs.Handler{
+    "enviar-correo": func(ctx context.Context, payload []byte) error {
+        return enviarCorreo(ctx, payload)
+    },
+})
+go func() {
+    if err := worker.Run(ctx); err != nil && ctx.Err() == nil {
+        log.Println(err)
+    }
+}()
+
+scheduler := &jobs.Scheduler{Queue: queue, PollInterval: time.Minute}
+go func() {
+    for {
+        if _, err := scheduler.RunOnce(ctx); err != nil {
+            log.Println(err)
+        }
+        select {
+        case <-ctx.Done():
+            return
+        case <-time.After(time.Minute):
+        }
+    }
+}()
+```
+
+Registra tareas con `queue.AddSchedule(ctx, "digest", 24*time.Hour, nil, time.Now())` y encola trabajos con `queue.Enqueue(ctx, "enviar-correo", payload, jobs.MaxAttempts(5))`, donde `payload` es `[]byte`. El trabajador reintenta con backoff exponencial (configurable con `Worker.Backoff`) hasta `MaxAttempts`.
+
+## 5. Tiempo real con SSE y WebSocket
+
+**Archivos:** `realtime.go`, `urls.go`, `templates/chat.html`.
+
+```go title="urls.go"
+hub := channels.NewHub()
+root := foundry.Patterns(
+    foundry.Path("eventos/", auth.LoginRequired(channels.SSE(channels.SSEOptions{
+        Hub: hub, Room: func(r *web.Request) string { return "sala:" + r.URL.Query().Get("room") },
+    }))),
+    foundry.Path("ws/", auth.LoginRequired(channels.WebSocket(channels.WebSocketOptions{
+        Hub: hub, Room: func(r *web.Request) string { return "sala:" + r.URL.Query().Get("room") },
+    }))),
+)
+```
+
+El navegador debe usar el mismo origen para WebSocket; si necesitas otro dominio, configura `AllowedOrigins`/`CheckOrigin`. Publica con `hub.PublishJSON("sala:chat", "mensaje", map[string]any{"texto": "hola"})`.
+
+## 6. Salud, métricas y trazas
+
+**Archivos:** `urls.go`, `main.go`, `settings.go`.
+
+```go title="urls.go"
+exporter := observability.NewExporter()
+exporter.ServiceName = "miapp"
+registry := middleware.NewMetricsRegistry()
+
+root := foundry.Patterns(
+    foundry.Path("healthz", web.Adapt(foundry.LivenessHandler())),
+    foundry.Path("readyz", web.Adapt(foundry.ReadinessHandler(map[string]func(context.Context) error{
+        "database": func(ctx context.Context) error {
+            conn, err := orm.Connection(ctx, "default")
+            if err != nil { return err }
+            return conn.Ping(ctx)
+        },
+    }))),
+    foundry.Path("metrics", web.Adapt(registry.Handler())),
+)
+
+var handler http.Handler = root
+handler = middleware.RequestID{}.Process(handler)
+handler = middleware.AccessLog{Logger: slog.Default()}.Process(handler)
+handler = exporter.Tracing().Process(handler)
+handler = exporter.Metrics().Process(handler)
+handler = middleware.Metrics{Observe: registry.Observe}.Process(handler)
+handler = middleware.Recoverer{}.Process(handler)
+```
+
+Programa `exporter.Flush(ctx)` cada 10 segundos en una goroutine y apunta readiness a `/readyz` en Kubernetes.
+
+## 7. Panel de administración a medida
+
+**Archivos:** `blog/admin.go`, `blog/admin_site.go`, `urls.go`.
+
+```go title="blog/admin.go"
+func init() {
+    _ = admin.Register[Post](admin.Options{
+        VerboseName:  "Publicaciones",
+        ListDisplay:  []string{"Title", "Slug", "Published", "Created"},
+        ListFilter:   []string{"Published", "Created"},
+        SearchFields: []string{"Title", "Body", "^Slug"},
+        Ordering:     []string{"-Created"},
+        Fieldsets: []admin.Fieldset{
+            {Name: "Contenido", Classes: "wide", Fields: []admin.Field{{Name: "Title"}, {Name: "Slug"}, {Name: "Body"}}},
+            {Name: "Publicación", Classes: "tab", Fields: []admin.Field{{Name: "Published"}}},
+            {Name: "Auditoría", Classes: "tab", Fields: []admin.Field{{Name: "Created"}}},
+        },
+        Actions: []admin.Action{{
+            Name: "publicar", Label: "Publicar seleccionados",
+            Run: func(ctx context.Context, ids []int64) error {
+                _, err := foundry.Objects[Post]().Filter("ID__in", ids).Update(ctx, "Published", true)
+                return err
+            },
+        }},
+    })
+}
+```
+
+## 8. Documentación viva
+
+La documentación de este sitio es una receta más: `docs-es/` en Markdown, `mkdocs.yml` con búsqueda y `site/` generado por `mkdocs build --strict`. Consulta [Editar la documentación](contribuir.md) para las rutas y el flujo con `.venv-docs`.

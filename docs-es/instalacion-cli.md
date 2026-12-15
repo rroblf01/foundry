@@ -1,0 +1,159 @@
+---
+description: Instalación de Foundry, creación de proyectos y apps, estructura de archivos y referencia de todos los comandos de gestión.
+---
+
+# Instalación, estructura y comandos
+
+Foundry es un módulo Go sin dependencias externas. Solo necesitas **Go 1.27 o superior**; no hay cgo, servicios que instalar ni paquetes de terceros.
+
+## Instalar y crear un proyecto
+
+```bash title="Terminal"
+# Opción 1: ejecutar el generador sin instalarlo
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.12.0 startproject mysite
+
+# Opción 2: instalar el binario en $GOBIN
+go install github.com/rroblf01/foundry/v3/cmd/foundry@v3.12.0
+foundry startproject mysite
+
+cd mysite
+go run . check
+go run . migrate
+go run . runserver
+```
+
+Para añadir una aplicación a un proyecto existente usa el generador `foundry` (no es un comando del proyecto, por eso no aparece en `go run . help`):
+
+```bash title="Terminal"
+# con el binario instalado
+foundry startapp articulos
+
+# o sin instalarlo
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.12.0 startapp articulos
+```
+
+Esto crea `articulos/apps.go`, `articulos/models.go`, `articulos/views.go`, `articulos/urls.go`, `articulos/admin.go`, `articulos/migrations/doc.go` y `articulos/templates/articulos/index.html`. El generador no edita `main.go`, `urls.go` ni `settings.go`: añade el import a `main.go`, incluye `"example.com/mysite/articulos"` en `InstalledApps` y monta `articulos.URLs` en `urls.go`.
+
+## Archivos y responsabilidades
+
+| Ruta | Qué contiene | Cuándo editarla |
+| --- | --- | --- |
+| `main.go` | Punto de entrada: configura el engine de plantillas y llama a `foundry.Execute(Settings)`. | Al añadir inicializaciones globales o plugins. |
+| `settings.go` | `foundry.Settings`: secreto, base de datos, middleware, plantillas, estáticos, i18n, seguridad. | Al cambiar la configuración del proyecto. |
+| `urls.go` | Rutas raíz con `foundry.Patterns`, `foundry.Path` e `Include`. | Al añadir vistas, admin o API. |
+| `templates/` | Plantillas compartidas (`base.html`). | Para el layout público. |
+| `blog/` | App de ejemplo: `models.go`, `views.go`, `urls.go`, `admin.go`, `templates/`, `static/`, `migrations/`. | Para tu dominio. |
+| `blog/migrations/` | Migraciones Go generadas por `makemigrations`. | Revisa siempre las migraciones destructivas. |
+| `staticfiles/` | Salida de `collectstatic`. | Generada automáticamente; no editar a mano. |
+| `db.sqlite3` | Base de datos de desarrollo con SQLite. | Añádela a `.gitignore`; usa PostgreSQL/MySQL en producción. |
+
+`main.go` generado:
+
+```go title="main.go"
+package main
+
+import (
+    "github.com/rroblf01/foundry/v3"
+    "github.com/rroblf01/foundry/v3/templates"
+    "github.com/rroblf01/foundry/v3/views"
+
+    _ "example.com/mysite/blog"
+)
+
+func main() {
+    engine := templates.New("templates")
+    engine.AppDirs = true
+    views.Engine = engine
+    URLs.SetURLResolver(engine)
+
+    foundry.Execute(Settings)
+}
+```
+
+## Comandos principales
+
+Todos los comandos de proyecto se ejecutan con `go run . <comando>` (o con el binario compilado). La lista completa está disponible con `go run . help`.
+
+| Comando | Uso | Notas |
+| --- | --- | --- |
+| `check [--deploy]` | Valida settings, modelos, checks de apps y seguridad de producción. | `--deploy` avisa de `Debug`, `SecretKey`, HSTS, cookies seguras y cabeceras. |
+| `runserver [addr:port]` | Servidor de desarrollo. | No usar en producción. |
+| `serve [flags]` | Servidor de producción con TLS, timeouts, estáticos, body limit y rate limit. | Ver tabla de flags abajo. |
+| `migrate [app]` | Aplica migraciones. Acepta `--plan`, `--lint`, `--fake`, `--fake-initial`, `--unapply`, `--rollback N`. | Bloqueo entre procesos con `foundry_migration_lock`. |
+| `makemigrations [app]` | Genera migraciones Go desde los modelos. Acepta `--empty`, `--merge`, `--run-python`, `--squash`, `--no-optimize`, `--check`, `--name`. | Revisa el archivo generado antes de commitear. |
+| `showmigrations [app]` | Lista migraciones aplicadas y pendientes. `--plan` y `--graph` muestran plan y grafo. | El grafo detecta ramas y ciclos. |
+| `sqlmigrate <app> <name>` | Imprime el SQL de una migración sin aplicarla. | Útil para revisar `AlterField` o índices. |
+| `optimizemigration <app> <name>` | Optimiza y reescribe una migración; `--check` solo informa. | Conserva `<name>.go.bak`. |
+| `shell [-c line]` | Shell interactivo con modelos precargados o una línea con `-c`. | Ej.: `go run . shell -c 'Post.Objects.Count()'`. |
+| `createsuperuser` | Crea un usuario administrador: `--username`, `--email`, `--password`. | Añade `LoginRateLimit` y contraseña robusta en producción. |
+| `changepassword [username]` | Cambia la contraseña de un usuario. | Invalida sus sesiones por hash de autenticación. |
+| `installadmin` | Crea la tabla de historial del admin. | Ejecutar una vez por base de datos. |
+| `collectstatic` | Copia estáticos de apps y `StaticFilesDirs` a `StaticRoot`. | `--clear`, `--dry-run`, `--hashed`, `--manifest=staticfiles.json`. |
+| `test` | Ejecuta `go test` desde el proyecto. | Acepta argumentos de `go test`. |
+| `testserver` | Carga fixtures y levanta un servidor para pruebas manuales. | `--fixture=posts.json`. |
+| `dumpdata` / `loaddata` | Exporta e importa fixtures JSON. | Claves naturales, M2M y transacciones. |
+| `inspectdb` | Genera modelos Go a partir de una base SQLite existente. | Útil para adoptar esquemas existentes. |
+| `dbshell` | Abre `sqlite3`, `psql` o `mysql` contra la base configurada. | Usa las credenciales de `settings.go`. |
+| `clearsessions` | Elimina sesiones caducadas de la base de datos. | Programable por cron. |
+| `sqlsequencereset` | Genera SQL para reiniciar secuencias PostgreSQL. | Para fixtures que fijan PKs. |
+| `remove_stale_contenttypes` | Elimina content types y permisos de modelos borrados. | `--noinput` para CI. |
+| `makemessages` / `compilemessages` | Extrae y compila catálogos `.po`/`.mo`. | Ver la página de internacionalización. |
+
+### Flags de `serve`
+
+```bash title="Terminal"
+go run . serve \
+  --addr :8443 \
+  --tls-cert /etc/tls/fullchain.pem \
+  --tls-key /etc/tls/key.pem \
+  --read-header-timeout 5s \
+  --read-timeout 30s \
+  --idle-timeout 120s \
+  --shutdown-timeout 10s \
+  --max-body-bytes 10485760 \
+  --static-max-age 1h \
+  --rate-limit 60 --rate-window 1m
+```
+
+`--rate-limit-trust-proxy` usa el primer `X-Forwarded-For` cuando hay un proxy inverso confiable. `--write-timeout` queda en 0 por defecto para permitir SSE y streaming.
+
+## Flujo diario y calidad
+
+```bash title="Terminal"
+# desarrollo
+go test ./... -count=1
+go vet ./...
+go run . check
+go run . migrate --plan
+
+# antes de commitear / release
+gofmt -l .
+go test -race ./... -count=1
+go mod tidy -diff
+go run . check --deploy
+```
+
+La regla de **cero dependencias** se comprueba con `deps_test.go`: `go.mod` no debe contener líneas `require`/`replace` y ningún import puede apuntar a un módulo externo.
+
+## Variables de entorno recomendadas
+
+Aunque `settings.go` es código Go, en producción conviene leer los secretos del entorno:
+
+```go title="settings.go"
+SecretKey:    os.Getenv("FOUNDRY_SECRET_KEY"),
+Debug:        os.Getenv("FOUNDRY_DEBUG") == "true",
+Databases: map[string]foundry.Database{
+    "default": {
+        Engine:   foundry.EnginePostgres,
+        Name:     os.Getenv("DB_NAME"),
+        User:     os.Getenv("DB_USER"),
+        Password: os.Getenv("DB_PASSWORD"),
+        Host:     os.Getenv("DB_HOST"),
+        Port:     5432,
+        Options:  map[string]string{"sslmode": os.Getenv("DB_SSLMODE")},
+    },
+},
+```
+
+!!! tip "Errores de configuración"
+    `foundry.Configure` falla al arrancar si `SecretKey` está vacío, si `Debug=false` y la clave tiene menos de 32 caracteres, si falta la base `"default"` o si algún middleware es `nil`. Ejecuta `go run . check` tras cambiar `settings.go`.

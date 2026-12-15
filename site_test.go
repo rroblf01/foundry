@@ -19,6 +19,16 @@ var documentationPages = []string{
 	"site/guias.html",
 	"site/benchmark.html",
 	"site/contribuir.html",
+	"site/instalacion-cli.html",
+	"site/configuracion.html",
+	"site/migraciones.html",
+	"site/web-routing-middleware.html",
+	"site/seguridad.html",
+	"site/internacionalizacion.html",
+	"site/arquitectura-interna.html",
+	"site/recetas.html",
+	"site/referencia-rapida.html",
+	"site/faq-solucion-problemas.html",
 	"site/guias/primer-proyecto.html",
 	"site/guias/modelos-orm.html",
 	"site/guias/plantillas-vistas.html",
@@ -38,6 +48,12 @@ var guideSlugs = []string{
 	"primer-proyecto", "modelos-orm", "plantillas-vistas", "formularios", "admin",
 	"autenticacion", "api", "tiempo-real", "servicios", "postgres-gis", "pruebas",
 	"despliegue", "contrib-extensiones",
+}
+
+var referenceSlugs = []string{
+	"instalacion-cli", "configuracion", "migraciones", "web-routing-middleware",
+	"seguridad", "internacionalizacion", "arquitectura-interna", "recetas",
+	"referencia-rapida", "faq-solucion-problemas",
 }
 
 var (
@@ -97,6 +113,16 @@ func TestDocumentationSourceAndMkDocsConfig(t *testing.T) {
 		"- search:",
 		"lang: es",
 		"mkdocs_hooks.py",
+		"instalacion-cli.md",
+		"configuracion.md",
+		"migraciones.md",
+		"web-routing-middleware.md",
+		"seguridad.md",
+		"internacionalizacion.md",
+		"arquitectura-interna.md",
+		"recetas.md",
+		"referencia-rapida.md",
+		"faq-solucion-problemas.md",
 	} {
 		if !strings.Contains(config, want) {
 			t.Errorf("mkdocs.yml missing %q", want)
@@ -127,6 +153,18 @@ func TestDocumentationSourceAndMkDocsConfig(t *testing.T) {
 	} {
 		requireFile(t, path)
 	}
+	for _, slug := range referenceSlugs {
+		path := "docs-es/" + slug + ".md"
+		source := string(requireFile(t, path))
+		for _, want := range []string{"---", "description:", "# ", "```"} {
+			if !strings.Contains(source, want) {
+				t.Errorf("%s missing %q", path, want)
+			}
+		}
+		if fences := strings.Count(source, "```"); fences < 2 {
+			t.Errorf("%s has %d code fence markers; wanted at least 2", path, fences)
+		}
+	}
 	for _, slug := range guideSlugs {
 		path := "docs-es/guias/" + slug + ".md"
 		source := string(requireFile(t, path))
@@ -152,6 +190,7 @@ func TestDocumentationSourceAndMkDocsConfig(t *testing.T) {
 		"docs-es/benchmark.md", "docs-es/guias/", "docs-es/assets/benchmarks.json",
 		"docs-es/favicon.ico", ".venv-docs", "mkdocs serve", "mkdocs build --strict",
 		"mkdocs_hooks.py", ".github/workflows/pages.yml", "plugins:",
+		"docs-es/seguridad.md", "docs-es/migraciones.md", "site_test.go",
 	} {
 		if !strings.Contains(contributing, want) {
 			t.Errorf("docs-es/contribuir.md missing %q", want)
@@ -197,7 +236,7 @@ func TestDocumentationSite(t *testing.T) {
 		t.Fatalf("search index has %d documents, want at least %d", len(searchIndex.Docs), len(documentationPages))
 	}
 	searchText := strings.ToLower(string(searchIndexData))
-	for _, term := range []string{"swagger", "mkdocs", "sqlite", "postgresql", "csrf", "migraciones"} {
+	for _, term := range []string{"swagger", "mkdocs", "sqlite", "postgresql", "csrf", "migraciones", "cldr", "tenant", "csp"} {
 		if !strings.Contains(searchText, term) {
 			t.Errorf("search index missing term %q", term)
 		}
@@ -250,6 +289,11 @@ func TestDocumentationSite(t *testing.T) {
 				t.Errorf("%s: guide does not list files to create/modify", page)
 			}
 		}
+		for _, slug := range referenceSlugs {
+			if page == "site/"+slug+".html" && strings.Count(text, `class="highlight"`) < 1 {
+				t.Errorf("%s: reference page has no rendered code examples", page)
+			}
+		}
 		for _, regex := range []*regexp.Regexp{
 			regexp.MustCompile(`<script src="http`),
 			regexp.MustCompile(`<link rel="stylesheet" href="http`),
@@ -292,6 +336,10 @@ func TestDocumentationSite(t *testing.T) {
 	for _, want := range []string{
 		"¿Por qué existe Foundry?", "Inicio rápido", "Guías paso a paso", "Django para Go",
 		"Cero dependencias", "141.161,21", "36.078,95", "MkDocs", "contribuir.html",
+		"Referencia, configuración y ayuda", "instalacion-cli.html", "configuracion.html",
+		"migraciones.html", "seguridad.html", "internacionalizacion.html",
+		"arquitectura-interna.html", "recetas.html", "referencia-rapida.html",
+		"faq-solucion-problemas.html",
 	} {
 		if !strings.Contains(index, want) {
 			t.Errorf("index.html missing %q", want)
@@ -331,6 +379,11 @@ func TestDocumentationSite(t *testing.T) {
 	for _, slug := range guideSlugs {
 		if !strings.Contains(pageHTML["site/guias.html"], "guias/"+slug+".html") {
 			t.Errorf("guias.html does not link guide %s", slug)
+		}
+	}
+	for _, slug := range referenceSlugs {
+		if !strings.Contains(pageHTML["site/guias.html"], slug+".html") {
+			t.Errorf("guias.html does not link reference page %s", slug)
 		}
 	}
 }

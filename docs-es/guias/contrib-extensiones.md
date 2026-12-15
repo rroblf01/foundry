@@ -80,7 +80,7 @@ go run . shell
 go run . shell -c 'Post.Objects.Count()'
 
 # Otros comandos útiles
-go run . startapp tareas
+foundry startapp tareas
 go run . inspectdb
 go run . dumpdata blog.Post > posts.json
 go run . loaddata posts.json
@@ -159,6 +159,6 @@ go run . shell -c 'Post.Objects.Count()'
 go run . dumpdata blog.Post --indent=2 --output=posts.json
 go run . loaddata posts.json
 go run . inspectdb
-go run . startapp tareas
+foundry startapp tareas
 ```
 

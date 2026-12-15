@@ -31,7 +31,7 @@ func contacto(w http.ResponseWriter, r *foundry.Request) {
         if form.IsValid() {
             datos := form.CleanedData()
             // procesar datos...
-            web.Redirect(w, r, "/gracias/", http.StatusFound)
+            views.Redirect(w, r, "/gracias/", false)
             return
         }
     }
@@ -142,7 +142,7 @@ func Contacto(w http.ResponseWriter, r *web.Request) {
             web.BadRequest(w, r, "No se pudo leer el formulario.")
             return
         }
-        if form.Valid() {
+        if form.IsValid() {
             // form.CleanedData() contiene los valores convertidos.
             messages.Success(r.Request, "¡Gracias! Te responderemos pronto.")
             views.Redirect(w, r, "/contacto/", false)
