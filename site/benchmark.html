@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Benchmark HTTP de Foundry: peticiones por segundo con wrk, latencia y consumo de RAM IDLE y bajo carga para el ejemplo del blog con SQLite.">
+  <meta name="theme-color" content="#0d1b2a">
+  <title>Benchmark y rendimiento · Foundry</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <img src="favicon.ico" width="28" height="28" alt="">
+        <span>Foundry</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Abrir menú de navegación">☰</button>
+      <nav class="site-nav" id="site-nav" aria-label="Navegación principal">
+        <a href="index.html">Inicio</a><a href="documentacion.html">Documentación</a><a href="guias.html">Guías</a>
+        <a href="benchmark.html">Benchmark</a>
+        <a href="https://github.com/rroblf01/foundry" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenido" class="container">
+<section class="page-header">
+  <p class="eyebrow">Rendimiento medido</p>
+  <h1>Benchmark HTTP y consumo de memoria</h1>
+  <p class="lead">Peticiones por segundo, latencia y RSS de un servidor Foundry real ejecutando el ejemplo del blog con SQLite. Todas las cifras se obtuvieron con <code>wrk</code> y el script reproducible <code>tools/bench_http.py</code>.</p>
+  <div class="hero-badges">
+    <span>wrk -t4 -c100 -d10s</span>
+    <span>Go 1.27.5</span>
+    <span>Foundry v3.12.0</span>
+    <span>SQLite · 20 posts</span>
+    <span>Linux x86_64 · loopback</span>
+  </div>
+</section>
+
+<section class="section">
+  <h2>Resultados</h2>
+  <div class="table-wrap">
+  <table class="bench-table">
+    <thead>
+      <tr>
+        <th>Endpoint</th><th>Peticiones/s</th><th>Latencia media</th><th>p50</th><th>p99</th><th>Máx.</th><th>RSS IDLE</th><th>RSS medio en carga</th><th>RSS pico</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>GET /healthz</code><br><small>JSON liveness</small></td>
+        <td><strong>128.347,71</strong></td><td>1,03 ms</td><td>0,547 ms</td><td>5,17 ms</td><td>30,49 ms</td><td>23,5 MiB</td><td>36,2 MiB</td><td>42,7 MiB</td>
+      </tr>
+      <tr>
+        <td><code>GET /blog/</code><br><small>20 posts SQLite + plantilla</small></td>
+        <td><strong>6.820,66</strong></td><td>14,59 ms</td><td>14,22 ms</td><td>25,40 ms</td><td>54,10 ms</td><td>25,7 MiB</td><td>38,1 MiB</td><td>40,4 MiB</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="muted">Transferencia: 38,80 MB/s en <code>/healthz</code> y 61,61 MB/s en <code>/blog/</code>. Los resultados JSON completos están en <a href="assets/benchmarks.json">assets/benchmarks.json</a>.</p>
+  <div class="grid three">
+    <article class="card"><h3>Throughput</h3><p>El endpoint ligero supera las 128 000 peticiones/s; la vista completa con consulta ORM, renderizado de 20 artículos y escape HTML mantiene unas 6 820 peticiones/s en un solo proceso.</p></article>
+    <article class="card"><h3>Memoria en IDLE</h3><p>23,5 MiB para el servidor recién arrancado con <code>/healthz</code> warm-up y 25,7 MiB cuando ya se compiló y ejecutó la plantilla del blog.</p></article>
+    <article class="card"><h3>Memoria bajo carga</h3><p>La media durante los 10 segundos de <code>wrk</code> es 36,2–38,1 MiB y el pico muestreado cada 20 ms es 40,4–42,7 MiB. El GC de Go conserva parte del heap; no es un límite máximo.</p></article>
+  </div>
+</section>
+
+<section class="section">
+  <h2>Entorno y metodología</h2>
+  <div class="grid two">
+    <div class="card">
+      <h3>Entorno</h3>
+      <ul>
+        <li>CPU: AMD Ryzen 5 3600 6-Core Processor, 12 hilos visibles.</li>
+        <li>SO: Linux 6.18.68-1-lts x86_64.</li>
+        <li>Go: <code>go1.27.5 linux/amd64</code>; binario construido con <code>go build</code> estándar.</li>
+        <li>Aplicación: <code>examples/blog</code> de Foundry v3.12.0.</li>
+        <li>Servidor: <code>foundry serve --addr 127.0.0.1:18080</code>.</li>
+        <li>Base de datos: SQLite local con 20 posts publicados.</li>
+        <li>Middleware del ejemplo: Security, Session, CSRF, Messages y Authentication.</li>
+        <li>Cliente de carga: <code>wrk</code> en la misma máquina, por loopback.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Metodología</h3>
+      <ul>
+        <li>Un proceso servidor nuevo para cada endpoint, para que la línea base de IDLE sea representativa.</li>
+        <li><code>wrk -t4 -c100 -d10s --latency URL</code>: 4 hilos, 100 conexiones concurrentes durante 10 segundos.</li>
+        <li>Warm-up: una petición GET para cargar rutas/plantillas; después <code>settle</code> de 1 segundo sin tráfico.</li>
+        <li><strong>IDLE:</strong> mediana de 7 lecturas de <code>VmRSS</code> en <code>/proc/&lt;pid&gt;/status</code> sin tráfico.</li>
+        <li><strong>En marcha:</strong> muestreo de RSS cada 20 ms durante el test; se reportan media aritmética y pico.</li>
+        <li><code>/healthz</code>: handler de liveness que devuelve JSON (mide sobre todo la pila HTTP/middleware).</li>
+        <li><code>/blog/</code>: vista real que consulta los 20 posts publicados, los ordena por fecha y renderiza la plantilla <code>blog/index.html</code>.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note"><strong>Importante:</strong> son cifras de referencia de este entorno concreto, no una garantía universal. El rendimiento real depende de CPU, red, base de datos, plantillas, middleware, concurrencia y tamaño de los datos. Repite el benchmark en tu hardware con el script incluido.</div>
+</section>
+
+<section class="section">
+  <h2>Reproducir el benchmark</h2>
+  <p>El script <code>tools/bench_http.py</code> orquesta <code>wrk</code> y muestrea la memoria del proceso servidor. Está incluido en el repositorio y no tiene dependencias Python externas.</p>
+<div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash"># 1. Preparar el ejemplo del blog
+cd examples/blog
+rm -f db.sqlite3
+go build -o /tmp/foundry-blog .
+go run . migrate
+go run . installadmin
+
+# 2. Crear 20 posts publicados (aquí con el shell del proyecto)
+{ for i in $(seq 1 20); do
+    echo &quot;Post.Objects.Create(map[string]any{\&quot;Title\&quot;: \&quot;Post $i\&quot;, \&quot;Slug\&quot;: \&quot;post-$i\&quot;, \&quot;Body\&quot;: \&quot;Contenido de prueba\&quot;, \&quot;Published\&quot;: true})&quot;
+  done; echo exit; } | go run . shell &gt;/dev/null
+
+# 3. Arrancar el servidor de producción
+/tmp/foundry-blog serve --addr 127.0.0.1:18080 &amp;
+SERVER_PID=$!
+for i in $(seq 1 50); do curl -fsS http://127.0.0.1:18080/healthz &amp;&amp; break; sleep 0.2; done
+
+# 4. Medir (wrk + RSS desde /proc; ejecutar desde examples/blog)
+python3 ../../tools/bench_http.py \
+  --base-url http://127.0.0.1:18080 \
+  --path /blog/ \
+  --pid &quot;$SERVER_PID&quot; \
+  --threads 4 --connections 100 --duration 10 \
+  --json /tmp/bench-blog.json
+
+# 5. Detener el servidor
+kill &quot;$SERVER_PID&quot;</code></pre></div>
+  <p>Para medir <code>/healthz</code>, repite el paso 4 con <code>--path /healthz</code> sobre un proceso recién arrancado. También puedes lanzar <code>wrk</code> directamente si no necesitas el muestreo de RSS:</p>
+<div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash">wrk -t4 -c100 -d10s --latency http://127.0.0.1:18080/blog/</code></pre></div>
+  <p>Salida del script durante la medición registrada:</p>
+<div class="code-block"><div class="code-head"><span>text</span></div><pre><code class="language-text">/healthz: 128347.71 req/s, latencia media 1.03 ms, p99 5.17 ms, RSS idle 23.5 MiB, RSS carga media 36.2 MiB, pico 42.7 MiB
+/blog/: 6820.66 req/s, latencia media 14.59 ms, p99 25.40 ms, RSS idle 25.7 MiB, RSS carga media 38.1 MiB, pico 40.4 MiB</code></pre></div>
+  <p>El script también puede ejecutarse con <code>--json</code> para guardar todos los campos, y el repositorio incluye además los benchmarks internos de Go para ORM, formularios, migraciones y admin:</p>
+<div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash">go test ./benchmarks ./contrib/admin ./orm ./forms ./migrations \
+  -run &#x27;^$&#x27; -bench . -benchtime=1x -count=1</code></pre></div>
+  <p>Consulta el script en <a href="https://github.com/rroblf01/foundry/blob/main/tools/bench_http.py" rel="noopener">tools/bench_http.py ↗</a>.</p>
+</section>
+</main>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>Foundry</strong>
+        <p>Framework web para Go inspirado en Django. Un solo binario, cero dependencias externas.</p>
+        <p class="muted">Documentación en español · v3.12.0 · Licencia MIT</p>
+      </div>
+      <div>
+        <strong>Explorar</strong>
+        <ul>
+          <li><a href="documentacion.html">Documentación completa</a></li>
+          <li><a href="guias.html">Todas las guías</a></li>
+          <li><a href="guias/primer-proyecto.html">Primer proyecto</a></li>
+          <li><a href="guias/despliegue.html">Despliegue</a></li>
+          <li><a href="benchmark.html">Benchmark y rendimiento</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Guías</strong>
+        <ul><li><a href="guias/primer-proyecto.html">Primer proyecto en 10 minutos</a></li><li><a href="guias/modelos-orm.html">Modelos y ORM</a></li><li><a href="guias/plantillas-vistas.html">Plantillas, vistas y estáticos</a></li><li><a href="guias/formularios.html">Formularios y validación</a></li><li><a href="guias/admin.html">Interfaz de administración</a></li><li><a href="guias/autenticacion.html">Autenticación y seguridad</a></li><li><a href="guias/api.html">API JSON</a></li><li><a href="guias/tiempo-real.html">Tiempo real y plugins</a></li><li><a href="guias/servicios.html">Servicios: jobs, correo, caché y archivos</a></li><li><a href="guias/postgres-gis.html">PostgreSQL, búsqueda y GIS</a></li><li><a href="guias/pruebas.html">Pruebas, fixtures y calidad</a></li><li><a href="guias/despliegue.html">Despliegue y observabilidad</a></li><li><a href="guias/contrib-extensiones.html">Apps contrib, shell y CLI</a></li></ul>
+      </div>
+    </div>
+  </footer>
+  <script src="assets/site.js" defer></script>
+</body>
+</html>

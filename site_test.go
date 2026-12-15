@@ -16,6 +16,7 @@ var documentationPages = []string{
 	"site/index.html",
 	"site/documentacion.html",
 	"site/guias.html",
+	"site/benchmark.html",
 	"site/guias/primer-proyecto.html",
 	"site/guias/modelos-orm.html",
 	"site/guias/plantillas-vistas.html",
@@ -84,7 +85,7 @@ func TestDocumentationSite(t *testing.T) {
 	if _, err := os.Stat("site/.nojekyll"); err != nil {
 		t.Errorf("missing site/.nojekyll: %v", err)
 	}
-	for _, asset := range []string{"site/assets/site.css", "site/assets/site.js"} {
+	for _, asset := range []string{"site/assets/site.css", "site/assets/site.js", "site/assets/benchmarks.json"} {
 		info, err := os.Stat(asset)
 		if err != nil || info.Size() == 0 {
 			t.Errorf("missing or empty site asset %s: %v", asset, err)
@@ -180,6 +181,22 @@ func TestDocumentationSite(t *testing.T) {
 			t.Errorf("documentacion.html missing section %q", want)
 		}
 	}
+	benchmark := pageHTML["site/benchmark.html"]
+	for _, want := range []string{
+		"Benchmark HTTP y consumo de memoria", "128.347,71", "6.820,66",
+		"req/s", "RSS IDLE", "RSS medio en carga", "Reproducir el benchmark",
+		"tools/bench_http.py", "assets/benchmarks.json", "wrk",
+	} {
+		if !strings.Contains(benchmark, want) {
+			t.Errorf("benchmark.html missing %q", want)
+		}
+	}
+	if !strings.Contains(index, "benchmark.html") || !strings.Contains(index, "req/s") {
+		t.Error("index.html does not link or summarize the benchmark")
+	}
+	if _, err := os.Stat("tools/bench_http.py"); err != nil {
+		t.Errorf("missing benchmark script tools/bench_http.py: %v", err)
+	}
 	for _, slug := range []string{
 		"primer-proyecto", "modelos-orm", "plantillas-vistas", "formularios", "admin",
 		"autenticacion", "api", "tiempo-real", "servicios", "postgres-gis", "pruebas",
@@ -221,8 +238,9 @@ func TestDocumentationSiteServesOverHTTP(t *testing.T) {
 		t.Fatalf("served favicon status=%d equal=%v", favicon.StatusCode, bytes.Equal(servedFavicon, rootFavicon))
 	}
 	for _, path := range []string{
-		"/documentacion.html", "/guias.html", "/guias/admin.html", "/guias/primer-proyecto.html",
-		"/assets/site.css", "/assets/site.js",
+		"/documentacion.html", "/guias.html", "/benchmark.html", "/guias/admin.html",
+		"/guias/primer-proyecto.html", "/assets/site.css", "/assets/site.js",
+		"/assets/benchmarks.json",
 	} {
 		resp, err := http.Get(server.URL + path)
 		if err != nil {

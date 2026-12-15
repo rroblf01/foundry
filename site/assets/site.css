@@ -158,3 +158,10 @@ h3 { font-size: 1.12rem; margin: 0 0 .45rem; }
   .site-nav a { padding: .55rem .5rem; }
   .hero { padding-top: 2.5rem; }
 }
+
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+.bench-table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); font-size: .92rem; }
+.bench-table th, .bench-table td { padding: .65rem .75rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.bench-table th { background: var(--surface-2); white-space: nowrap; }
+.bench-table td strong { color: var(--brand); }
+.bench-table small { color: var(--muted); }

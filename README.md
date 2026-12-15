@@ -18,6 +18,21 @@ It is written **using only the Go standard library**. PostgreSQL and SQLite
 support are implemented inside the repository: no third-party modules, no cgo,
 nothing to install on the operating system.
 
+## Benchmark
+
+The published results (AMD Ryzen 5 3600, Go 1.27.5, Foundry v3.12.0, example
+blog with SQLite and 20 published posts) measured with `wrk -t4 -c100 -d10s`
+and RSS sampling from `/proc/<pid>/status`:
+
+| Endpoint | Requests/sec | Latency avg | p99 | RSS idle | RSS load avg | RSS load peak |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `GET /healthz` | 128,347.71 | 1.03 ms | 5.17 ms | 23.5 MiB | 36.2 MiB | 42.7 MiB |
+| `GET /blog/` (20 posts + template) | 6,820.66 | 14.59 ms | 25.40 ms | 25.7 MiB | 38.1 MiB | 40.4 MiB |
+
+Full methodology and reproducible commands: <https://rroblf01.github.io/foundry/benchmark.html>
+(script: [`tools/bench_http.py`](tools/bench_http.py), raw data:
+[`site/assets/benchmarks.json`](site/assets/benchmarks.json)).
+
 ## Status
 
 Foundry is under active development. The public API is not frozen yet.

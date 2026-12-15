@@ -20,6 +20,7 @@
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Abrir menú de navegación">☰</button>
       <nav class="site-nav" id="site-nav" aria-label="Navegación principal">
         <a href="index.html">Inicio</a><a href="documentacion.html">Documentación</a><a href="guias.html">Guías</a>
+        <a href="benchmark.html">Benchmark</a>
         <a href="https://github.com/rroblf01/foundry" rel="noopener">GitHub ↗</a>
       </nav>
     </div>
@@ -123,6 +124,17 @@ go run . runserver</code></pre></div></div>
   </div>
 </section>
 
+<section class="section" id="benchmark">
+  <div class="section-heading"><p class="eyebrow">Rendimiento medido</p><h2>Benchmark HTTP: peticiones por segundo y memoria</h2></div>
+  <p>Resultados reproducibles con <code>wrk</code> sobre el ejemplo del blog (SQLite, 20 posts publicados, middleware completo y servidor <code>serve</code> en loopback) y consumo de RAM medido desde <code>/proc/&lt;pid&gt;/status</code> en reposo y bajo carga.</p>
+  <div class="grid three">
+    <article class="card"><h3>128.347,71 req/s</h3><p><code>GET /healthz</code> (JSON de liveness) con 4 hilos y 100 conexiones. Latencia media 1,03 ms.</p></article>
+    <article class="card"><h3>6.820,66 req/s</h3><p><code>GET /blog/</code>: consulta SQLite de 20 posts + render de plantilla. Latencia media 14,59 ms.</p></article>
+    <article class="card"><h3>23,5–25,7 MiB IDLE</h3><p>RSS en reposo tras warm-up; bajo carga media 36,2–38,1 MiB y pico 40,4–42,7 MiB.</p></article>
+  </div>
+  <p class="center"><a class="button" href="benchmark.html">Ver metodología y resultados completos →</a></p>
+</section>
+
 <section class="section">
   <div class="section-heading"><p class="eyebrow">Guías prácticas</p><h2>Aprende construyendo</h2></div>
   <div class="guide-grid"><a class="guide-card" href="guias/primer-proyecto.html"><strong>Primer proyecto en 10 minutos</strong><span>Guía paso a paso</span></a><a class="guide-card" href="guias/modelos-orm.html"><strong>Modelos y ORM</strong><span>Guía paso a paso</span></a><a class="guide-card" href="guias/plantillas-vistas.html"><strong>Plantillas, vistas y estáticos</strong><span>Guía paso a paso</span></a><a class="guide-card" href="guias/formularios.html"><strong>Formularios y validación</strong><span>Guía paso a paso</span></a><a class="guide-card" href="guias/admin.html"><strong>Interfaz de administración</strong><span>Guía paso a paso</span></a><a class="guide-card" href="guias/autenticacion.html"><strong>Autenticación y seguridad</strong><span>Guía paso a paso</span></a><a class="guide-card" href="guias/api.html"><strong>API JSON</strong><span>Guía paso a paso</span></a><a class="guide-card" href="guias/tiempo-real.html"><strong>Tiempo real y plugins</strong><span>Guía paso a paso</span></a></div>
@@ -144,6 +156,7 @@ go run . runserver</code></pre></div></div>
           <li><a href="guias.html">Todas las guías</a></li>
           <li><a href="guias/primer-proyecto.html">Primer proyecto</a></li>
           <li><a href="guias/despliegue.html">Despliegue</a></li>
+          <li><a href="benchmark.html">Benchmark y rendimiento</a></li>
         </ul>
       </div>
       <div>
