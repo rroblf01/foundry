@@ -5,6 +5,8 @@ import (
 	"math"
 	"reflect"
 	"strconv"
+	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -354,24 +356,40 @@ func toFloat64(src any) (float64, error) {
 }
 
 // ParseTime parses the timestamp formats returned by PostgreSQL and SQLite.
+var (
+	parsedTimeCache     sync.Map // string -> time.Time
+	parsedTimeCacheSize atomic.Int64
+)
+
+const maxParsedTimeCache = 4096
+
+var timeLayouts = []string{
+	"2006-01-02 15:04:05.999999999Z07:00",
+	"2006-01-02 15:04:05.999999999Z07",
+	"2006-01-02 15:04:05.999999999",
+	"2006-01-02T15:04:05.999999999Z07:00",
+	"2006-01-02T15:04:05.999999999",
+	time.RFC3339Nano,
+	"2006-01-02",
+	"15:04:05.999999999",
+	"15:04:05",
+	"15:04",
+}
+
 func ParseTime(s string) (time.Time, error) {
 	if s == "" {
 		return time.Time{}, nil
 	}
-	layouts := []string{
-		"2006-01-02 15:04:05.999999999Z07:00",
-		"2006-01-02 15:04:05.999999999Z07",
-		"2006-01-02 15:04:05.999999999",
-		"2006-01-02T15:04:05.999999999Z07:00",
-		"2006-01-02T15:04:05.999999999",
-		time.RFC3339Nano,
-		"2006-01-02",
-		"15:04:05.999999999",
-		"15:04:05",
-		"15:04",
+	if cached, ok := parsedTimeCache.Load(s); ok {
+		return cached.(time.Time), nil
 	}
-	for _, layout := range layouts {
+	for _, layout := range timeLayouts {
 		if t, err := time.Parse(layout, s); err == nil {
+			if parsedTimeCacheSize.Add(1) <= maxParsedTimeCache {
+				parsedTimeCache.Store(s, t)
+			} else {
+				parsedTimeCacheSize.Add(-1)
+			}
 			return t, nil
 		}
 	}

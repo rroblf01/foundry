@@ -8,6 +8,8 @@ import (
 	"reflect"
 	"regexp"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/rroblf01/foundry/v3/formats"
@@ -59,20 +61,39 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 		if value, ok := ctx.get("forloop"); ok {
 			parentLoop = value
 		}
+		sequenceValue := reflect.ValueOf(sequence)
+		for sequenceValue.Kind() == reflect.Pointer || sequenceValue.Kind() == reflect.Interface {
+			sequenceValue = sequenceValue.Elem()
+		}
+		loopData := make(map[string]any, len(typed.names)+1)
+		var loopVars map[string]any
+		if typed.usesForloop {
+			loopVars = make(map[string]any, 7)
+			loopData["forloop"] = loopVars
+		}
+		loopCtx := ctx.child(loopData)
 		for index := 0; index < length; index++ {
-			element := sequenceAt(sequence, index)
-			data := make(map[string]any, len(typed.names)+1)
-			assignLoopVariables(data, typed.names, element)
-			data["forloop"] = map[string]any{
-				"counter":     index + 1,
-				"counter0":    index,
-				"revcounter":  length - index,
-				"revcounter0": length - index - 1,
-				"first":       index == 0,
-				"last":        index == length-1,
-				"parentloop":  parentLoop,
+			var element any
+			if index < sequenceValue.Len() {
+				element = sequenceValue.Index(index).Interface()
+			} else {
+				element = sequenceAt(sequence, index)
 			}
-			if err := renderNodes(typed.body, state, ctx.child(data), w); err != nil {
+			if typed.needsClear {
+				clear(loopData)
+			}
+			assignLoopVariables(loopData, typed.names, element)
+			if typed.usesForloop {
+				loopVars["counter"] = index + 1
+				loopVars["counter0"] = index
+				loopVars["revcounter"] = length - index
+				loopVars["revcounter0"] = length - index - 1
+				loopVars["first"] = index == 0
+				loopVars["last"] = index == length-1
+				loopVars["parentloop"] = parentLoop
+				loopData["forloop"] = loopVars
+			}
+			if err := renderNodes(typed.body, state, loopCtx, w); err != nil {
 				return err
 			}
 		}
@@ -225,6 +246,9 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 			}
 			values[i] = value
 		}
+		if state.cycles == nil {
+			state.cycles = make(map[*cycleNode]int)
+		}
 		index := state.cycles[typed] % len(values)
 		state.cycles[typed] = index + 1
 		value := values[index]
@@ -282,6 +306,9 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 				parts[i] = fmt.Sprint(value)
 			}
 			output = strings.Join(parts, "\x00")
+		}
+		if state.ifchanged == nil {
+			state.ifchanged = make(map[*ifChangedNode]string)
 		}
 		if previous, ok := state.ifchanged[typed]; ok && previous == output {
 			return nil
@@ -401,6 +428,17 @@ func writeValue(w io.Writer, value any, autoescape bool) error {
 		} else {
 			text = "False"
 		}
+	case time.Time:
+		if cached, ok := timeStringCache.Load(typed); ok {
+			text = cached.(string)
+		} else {
+			text = typed.String()
+			if timeStringCacheSize.Add(1) <= maxTimeStringCache {
+				timeStringCache.Store(typed, text)
+			} else {
+				timeStringCacheSize.Add(-1)
+			}
+		}
 	default:
 		text = fmt.Sprint(value)
 	}
@@ -410,6 +448,13 @@ func writeValue(w io.Writer, value any, autoescape bool) error {
 	_, err := io.WriteString(w, text)
 	return err
 }
+
+var (
+	timeStringCache     sync.Map // time.Time -> string
+	timeStringCacheSize atomic.Int64
+)
+
+const maxTimeStringCache = 4096
 
 var htmlEscaper = strings.NewReplacer(
 	"&", "&amp;",

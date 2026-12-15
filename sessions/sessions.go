@@ -52,12 +52,18 @@ func (s *Session) Get(key string) (any, bool) {
 
 // Set writes a value.
 func (s *Session) Set(key string, value any) {
+	if s.values == nil {
+		s.values = make(map[string]any)
+	}
 	s.values[key] = value
 	s.modified = true
 }
 
 // Delete removes a value.
 func (s *Session) Delete(key string) {
+	if s.values == nil {
+		s.values = make(map[string]any)
+	}
 	delete(s.values, key)
 	s.modified = true
 }
@@ -147,14 +153,40 @@ func (m *Manager) Middleware(next http.Handler) http.Handler {
 			}
 			return
 		}
-		proxy := &responseProxy{header: make(http.Header)}
+		proxy := acquireResponseProxy()
 		next.ServeHTTP(proxy, request)
 		if err := m.save(proxy.header, r, session); err != nil {
 			proxy.flush(w)
+			releaseResponseProxy(proxy)
 			return
 		}
 		proxy.flush(w)
+		releaseResponseProxy(proxy)
 	})
+}
+
+var responseProxyPool = sync.Pool{
+	New: func() any { return &responseProxy{header: make(http.Header)} },
+}
+
+func acquireResponseProxy() *responseProxy {
+	proxy := responseProxyPool.Get().(*responseProxy)
+	proxy.status = 0
+	proxy.wrote = false
+	proxy.body.Reset()
+	clear(proxy.header)
+	return proxy
+}
+
+func releaseResponseProxy(proxy *responseProxy) {
+	if proxy.body.Cap() > 64<<10 {
+		return
+	}
+	proxy.body.Reset()
+	clear(proxy.header)
+	proxy.status = 0
+	proxy.wrote = false
+	responseProxyPool.Put(proxy)
 }
 
 // responseProxy buffers a response so headers can be added after the handler.
@@ -253,11 +285,11 @@ func (m *Manager) load(r *http.Request) (*Session, error) {
 	if m.codec != nil {
 		cookie, err := r.Cookie(m.CookieName)
 		if err != nil {
-			return &Session{values: map[string]any{}, isNew: true}, nil
+			return &Session{isNew: true}, nil
 		}
 		values, err := m.codec.decode(cookie.Value)
 		if err != nil {
-			return &Session{values: map[string]any{}, isNew: true}, nil
+			return &Session{isNew: true}, nil
 		}
 		return &Session{key: cookie.Value, values: values}, nil
 	}
@@ -267,7 +299,7 @@ func (m *Manager) load(r *http.Request) (*Session, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &Session{key: key, values: map[string]any{}, isNew: true}, nil
+		return &Session{key: key, isNew: true}, nil
 	}
 	values, found, err := m.Store.Load(r.Context(), cookie.Value)
 	if err != nil {
@@ -278,7 +310,7 @@ func (m *Manager) load(r *http.Request) (*Session, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &Session{key: key, values: map[string]any{}, isNew: true}, nil
+		return &Session{key: key, isNew: true}, nil
 	}
 	return &Session{key: cookie.Value, values: values}, nil
 }

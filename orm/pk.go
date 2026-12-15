@@ -97,11 +97,11 @@ func (m *ModelMeta) pkValueInt64(value reflect.Value) int64 {
 	if len(m.PK) != 1 {
 		return 0
 	}
-	keys := m.pkValues(value)
-	if len(keys) != 1 {
+	raw, err := m.fieldValue(value, m.PK[0])
+	if err != nil {
 		return 0
 	}
-	if id, ok := keyInt64(keys[0]); ok {
+	if id, ok := keyInt64(raw); ok {
 		return id
 	}
 	return 0

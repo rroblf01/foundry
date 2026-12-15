@@ -4,9 +4,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"time"
 
 	"github.com/rroblf01/foundry/v3/db"
 )
+
+var scanTimeType = reflect.TypeOf(time.Time{})
+
+type rawValueRows interface {
+	ScanValues() ([]any, bool)
+}
 
 type jsonScan struct {
 	target reflect.Value
@@ -81,6 +88,16 @@ func jsonNeedsDecode(t reflect.Type) bool {
 
 // scanFields scans the current row into value using exactly the given fields.
 func (m *ModelMeta) scanFields(rows db.Rows, value reflect.Value, fields []*Field) error {
+	if rawRows, ok := rows.(rawValueRows); ok {
+		if values, ok := rawRows.ScanValues(); ok {
+			if scanned, err := m.scanFastValues(value, fields, values); err != nil {
+				return err
+			} else if scanned {
+				m.attach(value)
+				return nil
+			}
+		}
+	}
 	destinations, jsonTargets, err := m.scanDestinations(value, fields)
 	if err != nil {
 		return err
@@ -95,6 +112,117 @@ func (m *ModelMeta) scanFields(rows db.Rows, value reflect.Value, fields []*Fiel
 	}
 	m.attach(value)
 	return nil
+}
+
+// scanFastValues scans common scalar fields directly from raw database values.
+// It returns (false, nil) when a field needs the generic reflection path.
+func (m *ModelMeta) scanFastValues(value reflect.Value, fields []*Field, values []any) (bool, error) {
+	if len(fields) != len(values) {
+		return false, nil
+	}
+	for i, field := range fields {
+		if field.Relation != "" || field.Type == JSONField {
+			return false, nil
+		}
+		target := value.FieldByIndex(field.Index)
+		if !target.IsValid() || !target.CanSet() {
+			return false, nil
+		}
+		ok, err := fastAssignValue(target, values[i])
+		if err != nil {
+			return false, err
+		}
+		if !ok {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
+func fastAssignValue(target reflect.Value, src any) (bool, error) {
+	if src == nil {
+		target.SetZero()
+		return true, nil
+	}
+	if target.Type() == scanTimeType {
+		switch typed := src.(type) {
+		case time.Time:
+			target.Set(reflect.ValueOf(typed))
+			return true, nil
+		case string:
+			parsed, err := db.ParseTime(typed)
+			if err != nil {
+				return false, err
+			}
+			target.Set(reflect.ValueOf(parsed))
+			return true, nil
+		case []byte:
+			parsed, err := db.ParseTime(string(typed))
+			if err != nil {
+				return false, err
+			}
+			target.Set(reflect.ValueOf(parsed))
+			return true, nil
+		default:
+			return false, nil
+		}
+	}
+	// Keep custom named types (including ones implementing database scanners)
+	// on the generic path.
+	if target.Type().PkgPath() != "" {
+		return false, nil
+	}
+	switch target.Kind() {
+	case reflect.String:
+		switch typed := src.(type) {
+		case string:
+			target.SetString(typed)
+			return true, nil
+		case []byte:
+			target.SetString(string(typed))
+			return true, nil
+		}
+	case reflect.Bool:
+		switch typed := src.(type) {
+		case bool:
+			target.SetBool(typed)
+			return true, nil
+		case int64:
+			target.SetBool(typed != 0)
+			return true, nil
+		}
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		if typed, ok := src.(int64); ok {
+			if target.OverflowInt(typed) {
+				return false, nil
+			}
+			target.SetInt(typed)
+			return true, nil
+		}
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		if typed, ok := src.(int64); ok && typed >= 0 {
+			if target.OverflowUint(uint64(typed)) {
+				return false, nil
+			}
+			target.SetUint(uint64(typed))
+			return true, nil
+		}
+	case reflect.Float32, reflect.Float64:
+		switch typed := src.(type) {
+		case float64:
+			if target.OverflowFloat(typed) {
+				return false, nil
+			}
+			target.SetFloat(typed)
+			return true, nil
+		case int64:
+			if !target.OverflowFloat(float64(typed)) {
+				target.SetFloat(float64(typed))
+				return true, nil
+			}
+		}
+	}
+	return false, nil
 }
 
 // scanRow scans the current row using every persisted field.

@@ -26,8 +26,8 @@ and RSS sampling from `/proc/<pid>/status`:
 
 | Endpoint | Requests/sec | Latency avg | p99 | RSS idle | RSS load avg | RSS load peak |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `GET /healthz` | 128,347.71 | 1.03 ms | 5.17 ms | 23.5 MiB | 36.2 MiB | 42.7 MiB |
-| `GET /blog/` (20 posts + template) | 6,820.66 | 14.59 ms | 25.40 ms | 25.7 MiB | 38.1 MiB | 40.4 MiB |
+| `GET /healthz` | 141,161.21 | 0.90 ms | 4.22 ms | 22.6 MiB | 35.2 MiB | 41.2 MiB |
+| `GET /blog/` (20 posts + template) | 36,078.95 | 2.83 ms | 8.20 ms | 25.1 MiB | 40.7 MiB | 43.2 MiB |
 
 Full methodology and reproducible commands: <https://rroblf01.github.io/foundry/benchmark.html>
 (script: [`tools/bench_http.py`](tools/bench_http.py), raw data:

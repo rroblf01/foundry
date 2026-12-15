@@ -4,17 +4,19 @@ import (
 	"fmt"
 	"os"
 	"sync"
+	"sync/atomic"
 )
 
 // pager reads pages from an open database file. It validates every access
 // against the real file size, which is authoritative even when the page count
 // stored in the header is stale.
 type pager struct {
-	mu    sync.Mutex
-	file  *os.File
-	size  int64
-	h     header
-	cache map[uint32][]byte
+	mu         sync.Mutex
+	file       *os.File
+	size       int64
+	h          header
+	cache      map[uint32][]byte
+	generation atomic.Uint64
 }
 
 func openPager(path string) (*pager, error) {
@@ -103,6 +105,7 @@ func (p *pager) writePage(number uint32, data []byte) error {
 	p.mu.Lock()
 	p.cache[number] = append([]byte(nil), data...)
 	p.mu.Unlock()
+	p.generation.Add(1)
 	return nil
 }
 
@@ -131,6 +134,7 @@ func (p *pager) truncate(pages uint32) error {
 	p.mu.Lock()
 	p.cache = make(map[uint32][]byte)
 	p.mu.Unlock()
+	p.generation.Add(1)
 	return nil
 }
 

@@ -33,11 +33,13 @@ type ifNode struct {
 }
 
 type forNode struct {
-	names []string
-	seq   expr
-	body  []node
-	empty []node
-	line  int
+	names       []string
+	seq         expr
+	body        []node
+	empty       []node
+	line        int
+	usesForloop bool
+	needsClear  bool
 }
 
 type blockNode struct {
@@ -644,7 +646,187 @@ func (p *templateParser) parseFor(rest string, line int) ([]node, error) {
 	if stop != "endfor" {
 		return nil, fmt.Errorf("line %d: missing endfor", line)
 	}
-	return []node{forNode{names: names, seq: sequence, body: body, empty: emptyBody, line: line}}, nil
+	return []node{forNode{
+		names: names, seq: sequence, body: body, empty: emptyBody, line: line,
+		usesForloop: nodesUseVariable(body, "forloop"),
+		needsClear:  len(names) > 1 || nodesSetContext(body),
+	}}, nil
+}
+
+func exprUsesVariable(expression expr, name string) bool {
+	switch typed := expression.(type) {
+	case varExpr:
+		return len(typed.path) > 0 && typed.path[0] == name
+	case unaryExpr:
+		return exprUsesVariable(typed.x, name)
+	case binaryExpr:
+		return exprUsesVariable(typed.left, name) || exprUsesVariable(typed.right, name)
+	case filteredExpr:
+		if exprUsesVariable(typed.value, name) {
+			return true
+		}
+		return filterCallsUseVariable(typed.filters, name)
+	}
+	return false
+}
+
+func filterCallsUseVariable(calls []filterCall, name string) bool {
+	for _, call := range calls {
+		for _, arg := range call.args {
+			if exprUsesVariable(arg, name) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func keyValuesUseVariable(pairs []keyValue, name string) bool {
+	for _, pair := range pairs {
+		if exprUsesVariable(pair.value, name) {
+			return true
+		}
+	}
+	return false
+}
+
+func nodesUseVariable(nodes []node, name string) bool {
+	for _, item := range nodes {
+		switch typed := item.(type) {
+		case varNode:
+			if exprUsesVariable(typed.value, name) || filterCallsUseVariable(typed.filters, name) {
+				return true
+			}
+		case *ifNode:
+			for _, branch := range typed.branches {
+				if exprUsesVariable(branch.cond, name) || nodesUseVariable(branch.body, name) {
+					return true
+				}
+			}
+			if nodesUseVariable(typed.elseBody, name) {
+				return true
+			}
+		case forNode:
+			if exprUsesVariable(typed.seq, name) || nodesUseVariable(typed.body, name) || nodesUseVariable(typed.empty, name) {
+				return true
+			}
+		case *blockNode:
+			if nodesUseVariable(typed.body, name) {
+				return true
+			}
+		case includeNode, customTagNode:
+			// An included template or custom tag receives the loop context.
+			return true
+		case withNode:
+			if keyValuesUseVariable(typed.pairs, name) || nodesUseVariable(typed.body, name) {
+				return true
+			}
+		case spacelessNode:
+			if nodesUseVariable(typed.body, name) {
+				return true
+			}
+		case autoescapeNode:
+			if nodesUseVariable(typed.body, name) {
+				return true
+			}
+		case urlNode:
+			if exprUsesVariable(typed.name, name) {
+				return true
+			}
+			for _, arg := range typed.args {
+				if exprUsesVariable(arg, name) {
+					return true
+				}
+			}
+		case transNode:
+			if exprUsesVariable(typed.value, name) {
+				return true
+			}
+		case staticNode:
+			if exprUsesVariable(typed.value, name) {
+				return true
+			}
+		case firstOfNode:
+			for _, value := range typed.values {
+				if exprUsesVariable(value, name) {
+					return true
+				}
+			}
+		case *cycleNode:
+			for _, value := range typed.values {
+				if exprUsesVariable(value, name) {
+					return true
+				}
+			}
+		case widthRatioNode:
+			if exprUsesVariable(typed.value, name) || exprUsesVariable(typed.max, name) || exprUsesVariable(typed.width, name) {
+				return true
+			}
+		case *ifChangedNode:
+			for _, value := range typed.values {
+				if exprUsesVariable(value, name) {
+					return true
+				}
+			}
+			if nodesUseVariable(typed.body, name) {
+				return true
+			}
+		case filterBlockNode:
+			if filterCallsUseVariable(typed.filters, name) || nodesUseVariable(typed.body, name) {
+				return true
+			}
+		case regroupNode:
+			if exprUsesVariable(typed.sequence, name) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// nodesSetContext reports whether rendering these nodes can assign a new
+// variable in the current context ({% cycle ... as x %} or {% regroup ... as x %}).
+func nodesSetContext(nodes []node) bool {
+	for _, item := range nodes {
+		switch typed := item.(type) {
+		case *cycleNode:
+			if typed.name != "" {
+				return true
+			}
+		case regroupNode:
+			return true
+		case *ifNode:
+			for _, branch := range typed.branches {
+				if nodesSetContext(branch.body) {
+					return true
+				}
+			}
+			if nodesSetContext(typed.elseBody) {
+				return true
+			}
+		case *blockNode:
+			if nodesSetContext(typed.body) {
+				return true
+			}
+		case spacelessNode:
+			if nodesSetContext(typed.body) {
+				return true
+			}
+		case autoescapeNode:
+			if nodesSetContext(typed.body) {
+				return true
+			}
+		case *ifChangedNode:
+			if nodesSetContext(typed.body) {
+				return true
+			}
+		case filterBlockNode:
+			if nodesSetContext(typed.body) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (p *templateParser) parseInclude(rest string, line int) (node, error) {

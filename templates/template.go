@@ -252,10 +252,7 @@ func (e *Engine) RenderRequest(w io.Writer, name string, data D, req *http.Reque
 
 // Render writes the template with the given context.
 func (t *Template) Render(w io.Writer, data D) error {
-	state := &renderState{
-		engine: t.engine, autoescape: true,
-		cycles: make(map[*cycleNode]int), ifchanged: make(map[*ifChangedNode]string),
-	}
+	state := &renderState{engine: t.engine, autoescape: true}
 	return t.render(state, &context{data: data}, w)
 }
 

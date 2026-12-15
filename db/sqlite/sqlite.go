@@ -81,6 +81,15 @@ type DB struct {
 
 	hdr     headerState
 	journal *journal
+
+	rowsMu    sync.Mutex
+	rowsCache map[string]cachedTableRows
+}
+
+type cachedTableRows struct {
+	generation uint64
+	columns    []Column
+	rows       []evalRow
 }
 
 // Open opens a SQLite database file for reading and writing, creating an

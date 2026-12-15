@@ -190,7 +190,7 @@ func (db *DB) leafCell(page []byte, offset int) (int64, []byte, error) {
 		if end > len(page) {
 			return 0, nil, fmt.Errorf("%w: local payload overflows page", ErrCorrupt)
 		}
-		return int64(rowid), append([]byte(nil), page[payloadStart:end]...), nil
+		return int64(rowid), page[payloadStart:end], nil
 	}
 
 	minLocal := ((usable-12)*32)/255 - 23

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -43,6 +44,23 @@ func (r *irRows) Scan(dest ...any) error {
 
 func (r *irRows) Err() error   { return nil }
 func (r *irRows) Close() error { return nil }
+
+// ScanValues exposes the current row as raw database values. The ORM uses it
+// to bypass reflection-heavy generic scanning for common scalar fields.
+func (r *irRows) ScanValues() ([]any, bool) {
+	if r.pos == 0 || r.pos-1 >= len(r.data) {
+		return nil, false
+	}
+	return r.data[r.pos-1], true
+}
+
+// RemainingRows reports how many rows have not been consumed yet.
+func (r *irRows) RemainingRows() int {
+	if r.pos >= len(r.data) {
+		return 0
+	}
+	return len(r.data) - r.pos
+}
 
 // ExecSelect implements query.Executor.
 func (db *DB) ExecSelect(ctx context.Context, stmt *query.Select) (foundrydb.Rows, error) {
@@ -83,12 +101,28 @@ func (db *DB) execSelect(ctx context.Context, stmt *query.Select) ([][]any, []st
 
 // evalRow is a joined row keyed by unqualified and qualified column names.
 type evalRow struct {
-	values map[string]any
-	rowids map[string]int64
+	values    map[string]any
+	rowids    map[string]int64
+	tableName string
 }
 
 func newEvalRow() evalRow {
-	return evalRow{values: make(map[string]any), rowids: make(map[string]int64)}
+	return evalRow{values: make(map[string]any, 4), rowids: make(map[string]int64, 2)}
+}
+
+func newEvalRowWithCapacity(values, rowids int) evalRow {
+	return evalRow{values: make(map[string]any, values), rowids: make(map[string]int64, rowids)}
+}
+
+// lowerKey lowercases ASCII identifiers only when needed; hot lookup paths
+// already use lowercase SQL identifiers and avoid allocating a copy.
+func lowerKey(key string) string {
+	for i := 0; i < len(key); i++ {
+		if key[i] >= 'A' && key[i] <= 'Z' {
+			return strings.ToLower(key)
+		}
+	}
+	return key
 }
 
 func (r evalRow) clone() evalRow {
@@ -106,15 +140,15 @@ func (r evalRow) clone() evalRow {
 }
 
 func (r evalRow) set(key string, value any) {
-	r.values[strings.ToLower(key)] = value
+	r.values[lowerKey(key)] = value
 }
 
 func (r evalRow) get(key string) any {
-	return r.values[strings.ToLower(key)]
+	return r.values[lowerKey(key)]
 }
 
 func (r evalRow) has(key string) bool {
-	_, ok := r.values[strings.ToLower(key)]
+	_, ok := r.values[lowerKey(key)]
 	return ok
 }
 
@@ -311,8 +345,10 @@ func (e *selectEngine) run(stmt *query.Select) ([][]any, []string, error) {
 			}
 		}
 		entries = make([]selectEntry, 0, len(sources))
+		projected := make([]any, len(sources)*len(stmt.Columns))
 		for rowIndex, row := range sources {
-			values := make([]any, len(stmt.Columns))
+			start := rowIndex * len(stmt.Columns)
+			values := projected[start : start+len(stmt.Columns) : start+len(stmt.Columns)]
 			for i, column := range stmt.Columns {
 				if computed, ok := windows[i]; ok {
 					values[i] = computed[rowIndex]
@@ -346,16 +382,22 @@ func (e *selectEngine) run(stmt *query.Select) ([][]any, []string, error) {
 	}
 
 	if len(stmt.OrderBy) > 0 {
-		sort.SliceStable(entries, func(i, j int) bool {
-			for k, order := range stmt.OrderBy {
-				cmp := compareOrderTerm(order, entries[i].order[k], entries[j].order[k])
-				if cmp == 0 {
-					continue
+		if len(stmt.OrderBy) == 1 {
+			order := stmt.OrderBy[0]
+			slices.SortStableFunc(entries, func(a, b selectEntry) int {
+				return compareOrderTerm(order, a.order[0], b.order[0])
+			})
+		} else {
+			slices.SortStableFunc(entries, func(a, b selectEntry) int {
+				for k, order := range stmt.OrderBy {
+					cmp := compareOrderTerm(order, a.order[k], b.order[k])
+					if cmp != 0 {
+						return cmp
+					}
 				}
-				return cmp < 0
-			}
-			return false
-		})
+				return 0
+			})
+		}
 	}
 
 	start := int(stmt.Offset)
@@ -430,6 +472,16 @@ func (e *selectEngine) tableRows(table query.Table) ([]evalRow, []Column, error)
 	if source, ok := e.ctes[strings.ToLower(table.Name)]; ok {
 		return materializeTable(table, source.columns, source.rows), sqliteColumns(source.columns), nil
 	}
+	cacheKey := table.Name + "\x00" + table.Alias
+	generation := e.db.p.generation.Load()
+	e.db.rowsMu.Lock()
+	if cached, ok := e.db.rowsCache[cacheKey]; ok && cached.generation == generation {
+		rows := cached.rows
+		columns := cached.columns
+		e.db.rowsMu.Unlock()
+		return rows, columns, nil
+	}
+	e.db.rowsMu.Unlock()
 	columns, err := e.db.Columns(table.Name)
 	if err != nil {
 		return nil, nil, err
@@ -440,26 +492,64 @@ func (e *selectEngine) tableRows(table query.Table) ([]evalRow, []Column, error)
 	}
 	ipk := findIntPrimaryKey(columns)
 	rows := make([]evalRow, 0, len(raw))
+	// Precompute every key spelling once per query instead of lowercasing and
+	// concatenating inside the row loop.
+	names := make([]string, len(columns))
+	qualified := make([]string, len(columns))
+	qualifiedAlias := make([]string, len(columns))
+	tableName := lowerKey(table.Name)
+	aliasName := lowerKey(table.Alias)
+	for i, column := range columns {
+		name := lowerKey(column.Name)
+		names[i] = name
+		qualified[i] = tableName + "." + name
+		if table.Alias != "" {
+			qualifiedAlias[i] = aliasName + "." + name
+		}
+	}
+	mapCapacity := len(columns) * 2
+	if table.Alias != "" {
+		mapCapacity += len(columns)
+	}
 	for _, item := range raw {
-		values := effectiveValues(item.values, ipk, item.rowid)
-		row := newEvalRow()
-		for i, column := range columns {
+		values := item.values
+		if ipk >= 0 && ipk < len(values) && values[ipk] == nil {
+			values[ipk] = item.rowid
+		}
+		row := newEvalRowWithCapacity(mapCapacity, 3)
+		row.tableName = table.Name
+		for i := range columns {
 			if i >= len(values) {
 				continue
 			}
-			name := strings.ToLower(column.Name)
-			row.set(name, values[i])
-			row.set(table.Name+"."+name, values[i])
+			value := values[i]
+			row.values[names[i]] = value
+			if table.Name != "" {
+				row.values[qualified[i]] = value
+			}
 			if table.Alias != "" {
-				row.set(table.Alias+"."+name, values[i])
+				row.values[qualifiedAlias[i]] = value
 			}
 		}
-		row.rowids[strings.ToLower(table.Name)] = item.rowid
+		if table.Name != "" {
+			row.rowids[tableName] = item.rowid
+		}
 		if table.Alias != "" {
-			row.rowids[strings.ToLower(table.Alias)] = item.rowid
+			row.rowids[aliasName] = item.rowid
 		}
 		row.rowids["rowid"] = item.rowid
 		rows = append(rows, row)
+	}
+	// Cache decoded table rows across read queries until any page changes.
+	// This keeps memory bounded for large tables while avoiding repeated
+	// decoding and map construction for the common small-table case.
+	if len(raw) <= 2048 && e.db.p.generation.Load() == generation {
+		e.db.rowsMu.Lock()
+		if e.db.rowsCache == nil || len(e.db.rowsCache) >= 32 {
+			e.db.rowsCache = make(map[string]cachedTableRows)
+		}
+		e.db.rowsCache[cacheKey] = cachedTableRows{generation: generation, columns: columns, rows: rows}
+		e.db.rowsMu.Unlock()
 	}
 	return rows, columns, nil
 }
@@ -537,27 +627,43 @@ func sqliteColumns(names []string) []Column {
 
 func materializeTable(table query.Table, names []string, data [][]any) []evalRow {
 	rows := make([]evalRow, 0, len(data))
+	keys := make([]string, len(names))
+	qualified := make([]string, len(names))
+	qualifiedAlias := make([]string, len(names))
+	tableName := lowerKey(table.Name)
+	aliasName := lowerKey(table.Alias)
+	mapCapacity := len(names) * 2
+	if table.Alias != "" {
+		mapCapacity += len(names)
+	}
+	for i, name := range names {
+		key := lowerKey(name)
+		keys[i] = key
+		qualified[i] = tableName + "." + key
+		if table.Alias != "" {
+			qualifiedAlias[i] = aliasName + "." + key
+		}
+	}
 	for index, values := range data {
-		row := newEvalRow()
-		for i, name := range names {
+		row := newEvalRowWithCapacity(mapCapacity, 3)
+		for i := range names {
 			if i >= len(values) {
 				continue
 			}
-			key := strings.ToLower(name)
-			row.set(key, values[i])
+			row.values[keys[i]] = values[i]
 			if table.Name != "" {
-				row.set(table.Name+"."+key, values[i])
+				row.values[qualified[i]] = values[i]
 			}
 			if table.Alias != "" {
-				row.set(table.Alias+"."+key, values[i])
+				row.values[qualifiedAlias[i]] = values[i]
 			}
 		}
 		rowid := int64(index + 1)
 		if table.Name != "" {
-			row.rowids[strings.ToLower(table.Name)] = rowid
+			row.rowids[tableName] = rowid
 		}
 		if table.Alias != "" {
-			row.rowids[strings.ToLower(table.Alias)] = rowid
+			row.rowids[aliasName] = rowid
 		}
 		row.rowids["rowid"] = rowid
 		rows = append(rows, row)
@@ -1159,19 +1265,31 @@ func (e *selectEngine) eval(expr query.Expr, row evalRow) (any, error) {
 		}
 		return nil, nil
 	case query.Column:
-		key := typed.Name
-		if typed.Table != "" {
-			key = typed.Table + "." + typed.Name
+		name := lowerKey(typed.Name)
+		if typed.Table == "" || (row.tableName != "" && typed.Table == row.tableName) {
+			if value, ok := row.values[name]; ok {
+				return value, nil
+			}
 		}
-		if row.has(key) {
-			return row.get(key), nil
+		key := name
+		if typed.Table != "" {
+			key = lowerKey(typed.Table) + "." + name
+		}
+		if value, ok := row.values[key]; ok {
+			return value, nil
+		}
+		unqualified := ""
+		if typed.Table != "" {
+			unqualified = name
 		}
 		for i := len(e.outer) - 1; i >= 0; i-- {
-			if e.outer[i].has(key) {
-				return e.outer[i].get(key), nil
+			if value, ok := e.outer[i].values[key]; ok {
+				return value, nil
 			}
-			if typed.Table != "" && e.outer[i].has(typed.Name) {
-				return e.outer[i].get(typed.Name), nil
+			if unqualified != "" {
+				if value, ok := e.outer[i].values[unqualified]; ok {
+					return value, nil
+				}
 			}
 		}
 		return nil, nil
@@ -2711,8 +2829,13 @@ func compareOrder(left, right any) int {
 	if right == nil {
 		return 1
 	}
-	if l, ok := numericValue(left); ok {
-		if r, ok := numericValue(right); ok {
+	switch l := left.(type) {
+	case string:
+		if r, ok := right.(string); ok {
+			return strings.Compare(l, r)
+		}
+	case int64:
+		if r, ok := right.(int64); ok {
 			switch {
 			case l < r:
 				return -1
@@ -2721,18 +2844,33 @@ func compareOrder(left, right any) int {
 			}
 			return 0
 		}
-	}
-	if l, ok := left.(string); ok {
-		if r, ok := right.(string); ok {
-			return strings.Compare(l, r)
+	case float64:
+		if r, ok := right.(float64); ok {
+			switch {
+			case l < r:
+				return -1
+			case l > r:
+				return 1
+			}
+			return 0
 		}
-	}
-	if l, ok := left.(time.Time); ok {
+	case time.Time:
 		if r, ok := right.(time.Time); ok {
 			switch {
 			case l.Before(r):
 				return -1
 			case l.After(r):
+				return 1
+			}
+			return 0
+		}
+	}
+	if l, ok := numericValue(left); ok {
+		if r, ok := numericValue(right); ok {
+			switch {
+			case l < r:
+				return -1
+			case l > r:
 				return 1
 			}
 			return 0

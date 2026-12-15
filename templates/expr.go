@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 // safeString is HTML that must not be escaped again.
@@ -484,9 +485,17 @@ func access(value any, segment string) any {
 		}
 		return nil
 	case reflect.Struct:
-		field := rv.FieldByName(segment)
-		if field.IsValid() && field.CanInterface() {
-			return field.Interface()
+		fieldIndex, state := structFieldIndex(rv.Type(), segment)
+		if state == fieldFound {
+			field := rv.Field(fieldIndex)
+			if field.CanInterface() {
+				return field.Interface()
+			}
+		} else if state == fieldUnknown {
+			field := rv.FieldByName(segment)
+			if field.IsValid() && field.CanInterface() {
+				return field.Interface()
+			}
 		}
 		method := rv.MethodByName(segment)
 		if method.IsValid() {
@@ -496,6 +505,48 @@ func access(value any, segment string) any {
 	}
 	_ = stateUnused
 	return nil
+}
+
+type structFieldCache struct {
+	fields sync.Map // string -> int (negative means no field)
+}
+
+var structFieldCaches sync.Map // reflect.Type -> *structFieldCache
+
+const (
+	fieldUnknown = iota
+	fieldFound
+	fieldMiss
+)
+
+// structFieldIndex resolves a direct exported struct field through a cached
+// sync.Map. Promoted fields are left to reflect so FieldByName's
+// nil-embedded-pointer behavior is preserved.
+func structFieldIndex(t reflect.Type, name string) (int, int) {
+	entry, ok := structFieldCaches.Load(t)
+	if !ok {
+		candidate := &structFieldCache{}
+		entry, _ = structFieldCaches.LoadOrStore(t, candidate)
+	}
+	cache := entry.(*structFieldCache)
+	if value, ok := cache.fields.Load(name); ok {
+		index := value.(int)
+		if index < 0 {
+			return 0, fieldMiss
+		}
+		return index, fieldFound
+	}
+	field, found := t.FieldByName(name)
+	if !found {
+		cache.fields.Store(name, -1)
+		return 0, fieldMiss
+	}
+	if len(field.Index) != 1 || field.PkgPath != "" {
+		return 0, fieldUnknown
+	}
+	index := field.Index[0]
+	cache.fields.Store(name, index)
+	return index, fieldFound
 }
 
 var stateUnused = 0

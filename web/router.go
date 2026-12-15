@@ -20,6 +20,8 @@ var converterPatterns = map[string]string{
 	"path": `.+`,
 }
 
+var uuidConverterRegex = regexp.MustCompile("^" + converterPatterns["uuid"] + "$")
+
 type pathSegment struct {
 	literal string
 	name    string
@@ -316,14 +318,14 @@ func formatConverter(kind string, value any) (string, error) {
 		}
 		return "", fmt.Errorf("%v is not an integer", value)
 	case "uuid":
-		text := fmt.Sprint(value)
-		if !regexp.MustCompile("^" + converterPatterns["uuid"] + "$").MatchString(text) {
+		text := valueString(value)
+		if !uuidConverterRegex.MatchString(text) {
 			return "", fmt.Errorf("%q is not a UUID", text)
 		}
 		return text, nil
 	case "slug":
-		text := fmt.Sprint(value)
-		if !regexp.MustCompile("^" + converterPatterns["slug"] + "$").MatchString(text) {
+		text := valueString(value)
+		if !isSlug(text) {
 			return "", fmt.Errorf("%q is not a slug", text)
 		}
 		return text, nil
@@ -335,8 +337,41 @@ func formatConverter(kind string, value any) (string, error) {
 		}
 		return strings.Join(parts, "/"), nil
 	default:
-		return url.PathEscape(fmt.Sprint(value)), nil
+		return url.PathEscape(valueString(value)), nil
 	}
+}
+
+// valueString formats converter arguments without the overhead of fmt.Sprint
+// for the common string and integer types.
+func valueString(value any) string {
+	switch typed := value.(type) {
+	case string:
+		return typed
+	case int:
+		return strconv.Itoa(typed)
+	case int64:
+		return strconv.FormatInt(typed, 10)
+	case int32:
+		return strconv.FormatInt(int64(typed), 10)
+	case uint64:
+		return strconv.FormatUint(typed, 10)
+	}
+	return fmt.Sprint(value)
+}
+
+// isSlug matches ^[-a-zA-Z0-9_]+$ without compiling a regexp per call.
+func isSlug(text string) bool {
+	if text == "" {
+		return false
+	}
+	for i := 0; i < len(text); i++ {
+		c := text[i]
+		if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' {
+			continue
+		}
+		return false
+	}
+	return true
 }
 
 // SetURLResolver wires the router into a template engine's {% url %} tag.

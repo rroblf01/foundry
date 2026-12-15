@@ -162,32 +162,30 @@ func decodeRecordWithEncoding(payload []byte, encoding uint32) ([]any, error) {
 		return nil, fmt.Errorf("%w: record header length %d out of range", ErrCorrupt, headerLength)
 	}
 	headerBytes := payload[n:headerLength]
-	var serials []uint64
+	body := payload[headerLength:]
+	values := make([]any, 0, 8)
+	position := 0
+	column := 0
 	for offset := 0; offset < len(headerBytes); {
 		serial, consumed := readVarint(headerBytes[offset:])
 		if consumed == 0 {
 			return nil, fmt.Errorf("%w: truncated serial type", ErrCorrupt)
 		}
-		serials = append(serials, serial)
-		offset += consumed
-	}
-	body := payload[headerLength:]
-	values := make([]any, len(serials))
-	position := 0
-	for i, serial := range serials {
 		value, size, err := decodeSerial(serial, body[position:])
 		if err != nil {
-			return nil, fmt.Errorf("%w: column %d: %v", ErrCorrupt, i, err)
+			return nil, fmt.Errorf("%w: column %d: %v", ErrCorrupt, column, err)
 		}
 		if text, ok := value.(string); ok && encoding != 1 {
 			decoded, err := decodeText(text, encoding)
 			if err != nil {
-				return nil, fmt.Errorf("%w: column %d text: %v", ErrCorrupt, i, err)
+				return nil, fmt.Errorf("%w: column %d text: %v", ErrCorrupt, column, err)
 			}
 			value = decoded
 		}
-		values[i] = value
+		values = append(values, value)
 		position += size
+		offset += consumed
+		column++
 	}
 	return values, nil
 }

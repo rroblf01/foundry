@@ -176,15 +176,17 @@ func (m *ModelMeta) attach(value reflect.Value) {
 			model.meta = m
 		}
 	}
-	ownerID := m.pkValueInt64(value)
-	for _, field := range m.M2M {
-		target := value.FieldByIndex(field.Index)
-		if !target.IsValid() || !target.CanAddr() {
-			continue
+	if len(m.M2M) > 0 {
+		ownerID := m.pkValueInt64(value)
+		for _, field := range m.M2M {
+			target := value.FieldByIndex(field.Index)
+			if !target.IsValid() || !target.CanAddr() {
+				continue
+			}
+			setUnexported(target.FieldByName("ownerID"), ownerID)
+			setUnexported(target.FieldByName("meta"), m)
+			setUnexported(target.FieldByName("field"), field)
 		}
-		setUnexported(target.FieldByName("ownerID"), ownerID)
-		setUnexported(target.FieldByName("meta"), m)
-		setUnexported(target.FieldByName("field"), field)
 	}
 }
 

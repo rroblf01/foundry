@@ -347,9 +347,17 @@ func (qs *QuerySet[T]) All(ctx context.Context) ([]T, error) {
 	}
 	defer rows.Close()
 
-	var items []T
+	capacity := 0
+	if counter, ok := rows.(interface{ RemainingRows() int }); ok {
+		if remaining := counter.RemainingRows(); remaining > 0 {
+			capacity = remaining
+		}
+	}
+	items := make([]T, 0, capacity)
 	for rows.Next() {
-		item := new(T)
+		var zero T
+		items = append(items, zero)
+		item := &items[len(items)-1]
 		value := reflect.ValueOf(item).Elem()
 		if len(plans) == 0 {
 			err = qs.meta.scanFields(rows, value, fields)
@@ -359,7 +367,6 @@ func (qs *QuerySet[T]) All(ctx context.Context) ([]T, error) {
 		if err != nil {
 			return nil, err
 		}
-		items = append(items, *item)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -703,6 +710,7 @@ func (qs *QuerySet[T]) selectStatement(fields []*Field) *query.Select {
 		ForUpdateOf:     append([]string(nil), qs.forUpdateOf...),
 		SetOps:          append([]query.SetOp(nil), qs.setOps...),
 	}
+	statement.Columns = make([]query.SelectColumn, 0, len(fields))
 	for _, field := range fields {
 		statement.Columns = append(statement.Columns, query.SelectColumn{
 			Expr: query.Column{Table: qs.meta.Table, Name: field.Column},

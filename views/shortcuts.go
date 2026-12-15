@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"sync"
 
 	"github.com/rroblf01/foundry/v3/csrf"
 	"github.com/rroblf01/foundry/v3/errs"
@@ -36,17 +37,19 @@ func Render(w http.ResponseWriter, r *web.Request, name string, data templates.D
 	context["csrf_token"] = token
 	context["messages"] = messages.Get(r.Request)
 	response := web.ApplyTemplateResponseHooks(r.Request, &web.TemplateResponse{
-		Name: name, Context: map[string]any(context), Status: http.StatusOK,
+		Name: name, Context: context, Status: http.StatusOK,
 		Headers: make(http.Header),
 	})
 	if response == nil {
 		response = &web.TemplateResponse{
-			Name: name, Context: map[string]any(context), Status: http.StatusOK,
+			Name: name, Context: context, Status: http.StatusOK,
 			Headers: make(http.Header),
 		}
 	}
-	var buffer bytes.Buffer
-	if err := Engine.RenderRequest(&buffer, response.Name, templates.D(response.Context), r.Request); err != nil {
+	buffer := renderBufferPool.Get().(*bytes.Buffer)
+	buffer.Reset()
+	defer releaseRenderBuffer(buffer)
+	if err := Engine.RenderRequest(buffer, response.Name, templates.D(response.Context), r.Request); err != nil {
 		web.ServerError(w, r, err)
 		return
 	}
@@ -62,6 +65,17 @@ func Render(w http.ResponseWriter, r *web.Request, name string, data templates.D
 	}
 	w.WriteHeader(status)
 	_, _ = w.Write(buffer.Bytes())
+}
+
+var renderBufferPool = sync.Pool{
+	New: func() any { return bytes.NewBuffer(make([]byte, 0, 8<<10)) },
+}
+
+func releaseRenderBuffer(buffer *bytes.Buffer) {
+	if buffer.Cap() <= 64<<10 {
+		buffer.Reset()
+		renderBufferPool.Put(buffer)
+	}
 }
 
 // Redirect sends a 302 (or 301 when permanent) redirect.

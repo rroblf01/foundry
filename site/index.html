@@ -128,9 +128,9 @@ go run . runserver</code></pre></div></div>
   <div class="section-heading"><p class="eyebrow">Rendimiento medido</p><h2>Benchmark HTTP: peticiones por segundo y memoria</h2></div>
   <p>Resultados reproducibles con <code>wrk</code> sobre el ejemplo del blog (SQLite, 20 posts publicados, middleware completo y servidor <code>serve</code> en loopback) y consumo de RAM medido desde <code>/proc/&lt;pid&gt;/status</code> en reposo y bajo carga.</p>
   <div class="grid three">
-    <article class="card"><h3>128.347,71 req/s</h3><p><code>GET /healthz</code> (JSON de liveness) con 4 hilos y 100 conexiones. Latencia media 1,03 ms.</p></article>
-    <article class="card"><h3>6.820,66 req/s</h3><p><code>GET /blog/</code>: consulta SQLite de 20 posts + render de plantilla. Latencia media 14,59 ms.</p></article>
-    <article class="card"><h3>23,5–25,7 MiB IDLE</h3><p>RSS en reposo tras warm-up; bajo carga media 36,2–38,1 MiB y pico 40,4–42,7 MiB.</p></article>
+    <article class="card"><h3>141.161,21 req/s</h3><p><code>GET /healthz</code> (JSON de liveness) con 4 hilos y 100 conexiones. Latencia media 0,90 ms.</p></article>
+    <article class="card"><h3>36.078,95 req/s</h3><p><code>GET /blog/</code>: consulta SQLite de 20 posts + render de plantilla. Latencia media 2,83 ms.</p></article>
+    <article class="card"><h3>22,6–25,1 MiB IDLE</h3><p>RSS en reposo tras warm-up; bajo carga media 35,2–40,7 MiB y pico 41,2–43,2 MiB.</p></article>
   </div>
   <p class="center"><a class="button" href="benchmark.html">Ver metodología y resultados completos →</a></p>
 </section>

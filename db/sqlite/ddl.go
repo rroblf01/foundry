@@ -496,13 +496,13 @@ func (db *DB) loadRawRows(name string) ([]tableRow, error) {
 			if err != nil {
 				return err
 			}
-			rows = append(rows, tableRow{rowid: int64(len(rows) + 1), values: append([]any(nil), values...)})
+			rows = append(rows, tableRow{rowid: int64(len(rows) + 1), values: values})
 			return nil
 		})
 		return rows, err
 	}
 	err = db.ScanRoot(table, func(rowid int64, values []any) error {
-		rows = append(rows, tableRow{rowid: rowid, values: append([]any(nil), values...)})
+		rows = append(rows, tableRow{rowid: rowid, values: values})
 		return nil
 	})
 	return rows, err

@@ -51,20 +51,20 @@
     <tbody>
       <tr>
         <td><code>GET /healthz</code><br><small>JSON liveness</small></td>
-        <td><strong>128.347,71</strong></td><td>1,03 ms</td><td>0,547 ms</td><td>5,17 ms</td><td>30,49 ms</td><td>23,5 MiB</td><td>36,2 MiB</td><td>42,7 MiB</td>
+        <td><strong>141.161,21</strong></td><td>0,90 ms</td><td>0,464 ms</td><td>4,22 ms</td><td>19,16 ms</td><td>22,6 MiB</td><td>35,2 MiB</td><td>41,2 MiB</td>
       </tr>
       <tr>
         <td><code>GET /blog/</code><br><small>20 posts SQLite + plantilla</small></td>
-        <td><strong>6.820,66</strong></td><td>14,59 ms</td><td>14,22 ms</td><td>25,40 ms</td><td>54,10 ms</td><td>25,7 MiB</td><td>38,1 MiB</td><td>40,4 MiB</td>
+        <td><strong>36.078,95</strong></td><td>2,83 ms</td><td>2,97 ms</td><td>8,20 ms</td><td>21,10 ms</td><td>25,1 MiB</td><td>40,7 MiB</td><td>43,2 MiB</td>
       </tr>
     </tbody>
   </table>
   </div>
-  <p class="muted">Transferencia: 38,80 MB/s en <code>/healthz</code> y 61,61 MB/s en <code>/blog/</code>. Los resultados JSON completos están en <a href="assets/benchmarks.json">assets/benchmarks.json</a>.</p>
+  <p class="muted">Transferencia: 42,68 MB/s en <code>/healthz</code> y 331,66 MB/s en <code>/blog/</code>. Los resultados JSON completos están en <a href="assets/benchmarks.json">assets/benchmarks.json</a>.</p>
   <div class="grid three">
-    <article class="card"><h3>Throughput</h3><p>El endpoint ligero supera las 128 000 peticiones/s; la vista completa con consulta ORM, renderizado de 20 artículos y escape HTML mantiene unas 6 820 peticiones/s en un solo proceso.</p></article>
-    <article class="card"><h3>Memoria en IDLE</h3><p>23,5 MiB para el servidor recién arrancado con <code>/healthz</code> warm-up y 25,7 MiB cuando ya se compiló y ejecutó la plantilla del blog.</p></article>
-    <article class="card"><h3>Memoria bajo carga</h3><p>La media durante los 10 segundos de <code>wrk</code> es 36,2–38,1 MiB y el pico muestreado cada 20 ms es 40,4–42,7 MiB. El GC de Go conserva parte del heap; no es un límite máximo.</p></article>
+    <article class="card"><h3>Throughput</h3><p>El endpoint ligero supera las 141 000 peticiones/s; la vista completa con consulta ORM, renderizado de 20 artículos y escape HTML supera las 36 000 peticiones/s en un solo proceso (5,3× la medición inicial de 6 820 req/s).</p></article>
+    <article class="card"><h3>Memoria en IDLE</h3><p>22,6 MiB para el servidor recién arrancado con <code>/healthz</code> warm-up y 25,1 MiB cuando ya se compiló y ejecutó la plantilla del blog.</p></article>
+    <article class="card"><h3>Memoria bajo carga</h3><p>La media durante los 10 segundos de <code>wrk</code> es 35,2–40,7 MiB y el pico muestreado cada 20 ms es 41,2–43,2 MiB. El GC de Go conserva parte del heap; no es un límite máximo.</p></article>
   </div>
 </section>
 
@@ -97,6 +97,7 @@
       </ul>
     </div>
   </div>
+  <div class="note"><strong>Optimizaciones aplicadas:</strong> estas cifras incluyen mejoras en Foundry y son reproducibles con el script incluido: reutilización de contexto en bucles de plantilla, omisión de <code>forloop</code> cuando no se usa, caché de acceso a campos y de formato/parseo de fechas con límite de 4096 entradas, buffers reutilizados en vistas y sesiones, resolución de rutas sin recompilar expresiones regulares, ordenación sin reflexión y un caché acotado de filas SQLite decodificadas (máximo 2048 filas y 32 tablas) que se invalida ante cualquier escritura.</div>
   <div class="note"><strong>Importante:</strong> son cifras de referencia de este entorno concreto, no una garantía universal. El rendimiento real depende de CPU, red, base de datos, plantillas, middleware, concurrencia y tamaño de los datos. Repite el benchmark en tu hardware con el script incluido.</div>
 </section>
 
@@ -133,8 +134,8 @@ kill &quot;$SERVER_PID&quot;</code></pre></div>
   <p>Para medir <code>/healthz</code>, repite el paso 4 con <code>--path /healthz</code> sobre un proceso recién arrancado. También puedes lanzar <code>wrk</code> directamente si no necesitas el muestreo de RSS:</p>
 <div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash">wrk -t4 -c100 -d10s --latency http://127.0.0.1:18080/blog/</code></pre></div>
   <p>Salida del script durante la medición registrada:</p>
-<div class="code-block"><div class="code-head"><span>text</span></div><pre><code class="language-text">/healthz: 128347.71 req/s, latencia media 1.03 ms, p99 5.17 ms, RSS idle 23.5 MiB, RSS carga media 36.2 MiB, pico 42.7 MiB
-/blog/: 6820.66 req/s, latencia media 14.59 ms, p99 25.40 ms, RSS idle 25.7 MiB, RSS carga media 38.1 MiB, pico 40.4 MiB</code></pre></div>
+<div class="code-block"><div class="code-head"><span>text</span></div><pre><code class="language-text">/healthz: 141161.21 req/s, latencia media 0.90 ms, p99 4.22 ms, RSS idle 22.6 MiB, RSS carga media 35.2 MiB, pico 41.2 MiB
+/blog/: 36078.95 req/s, latencia media 2.83 ms, p99 8.20 ms, RSS idle 25.1 MiB, RSS carga media 40.7 MiB, pico 43.2 MiB</code></pre></div>
   <p>El script también puede ejecutarse con <code>--json</code> para guardar todos los campos, y el repositorio incluye además los benchmarks internos de Go para ORM, formularios, migraciones y admin:</p>
 <div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash">go test ./benchmarks ./contrib/admin ./orm ./forms ./migrations \
   -run &#x27;^$&#x27; -bench . -benchtime=1x -count=1</code></pre></div>
