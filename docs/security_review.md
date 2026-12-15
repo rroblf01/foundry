@@ -65,3 +65,37 @@ rate-limit tests pass.
   `BindStreamingRequest`, which reads `MultipartReader` parts into temporary
   files; `Form.Close`/`FormSet.Close` remove them. The legacy buffered
   `BindRequest` remains for compatibility.
+
+## Generated-application exercise (v3.12.0)
+
+A throwaway project was created with `foundry startproject` plus
+`foundry startapp reports`, migrated, seeded with benign and malicious rows and
+served through the production `serve` command. The exercise covered the login
+form, the generated blog, the admin changelist/forms and the public detail
+route.
+
+Checks exercised:
+
+- SQL injection in login usernames (`' OR 1=1 --`, quoted variants and UNION
+  payloads), public blog slugs, admin changelists, typed filters and ordering.
+- CSRF on login and admin mutations, with missing, wrong and valid tokens in
+  URL-encoded and `multipart/form-data` forms.
+- Reflected and stored XSS in the blog, admin changelist and admin search.
+- Tampered signed session cookies.
+- `next` open-redirect payloads (`//evil.example`, `https://evil.example`).
+- Static path traversal attempts against `/static/`.
+- Security headers (`nosniff`, frame options, referrer policy).
+
+Result: 47/47 manual HTTP checks passed. A functional bug was found and fixed:
+`csrf.Protect` did not read `csrfmiddlewaretoken` from multipart bodies, so
+file-upload forms were rejected with 403. The middleware now parses multipart
+forms for the token, and `Form.BindStreamingRequest`/`FormSet.BindStreamingRequest`
+fall back to the parsed form when CSRF has already consumed the body.
+
+Regression coverage:
+
+- `csrf`: multipart token accepted, missing/wrong token rejected.
+- `forms`: streaming bind after `ParseMultipartForm`.
+- `internal/scaffold`: end-to-end generated-project test covering SQL injection,
+  CSRF (including multipart), XSS, session tampering and open redirects.
+

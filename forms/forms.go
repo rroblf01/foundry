@@ -864,6 +864,11 @@ func (f *Form) BindRequest(r *http.Request) error {
 // stores file parts in temporary files instead of buffering them in memory.
 // Call Close when the form is no longer needed.
 func (f *Form) BindStreamingRequest(r *http.Request) error {
+	if r.MultipartForm != nil {
+		// A middleware (for example CSRF token extraction) already parsed the
+		// multipart body; MultipartReader cannot be used after that.
+		return f.BindRequest(r)
+	}
 	if !strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "multipart/form-data") {
 		return f.BindRequest(r)
 	}

@@ -188,6 +188,11 @@ func (fs *FormSet) BindFiles(uploaded map[int]map[string][]*files.UploadedFile) 
 // BindStreamingRequest parses multipart formset data with MultipartReader and
 // stores file parts in temporary files. Call Close when done.
 func (fs *FormSet) BindStreamingRequest(r *http.Request) error {
+	if r.MultipartForm != nil {
+		// A middleware (for example CSRF token extraction) already parsed the
+		// multipart body; MultipartReader cannot be used after that.
+		return fs.BindRequest(r)
+	}
 	if !strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "multipart/form-data") {
 		return fs.BindRequest(r)
 	}

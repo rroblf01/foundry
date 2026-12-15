@@ -8,6 +8,7 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -93,7 +94,11 @@ func Protect(next http.Handler) http.Handler {
 		}
 		submitted := request.Header.Get(HeaderName)
 		if submitted == "" {
-			_ = request.ParseForm()
+			if strings.HasPrefix(strings.ToLower(request.Header.Get("Content-Type")), "multipart/form-data") {
+				_ = request.ParseMultipartForm(32 << 20)
+			} else {
+				_ = request.ParseForm()
+			}
 			submitted = request.PostFormValue(FormField)
 		}
 		if submitted == "" || subtle.ConstantTimeCompare([]byte(submitted), []byte(token)) != 1 {

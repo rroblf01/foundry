@@ -1,5 +1,17 @@
 # Changelog
 
+## Security fixes (unreleased)
+
+- Security: `csrf.Protect` now reads `csrfmiddlewaretoken` from
+  `multipart/form-data` bodies. File-upload forms were previously rejected with
+  `403` because only URL-encoded bodies were parsed. `Form.BindStreamingRequest`
+  and `FormSet.BindStreamingRequest` fall back to the already parsed multipart
+  form when CSRF has consumed the body.
+- Security tests: add an end-to-end generated-project exercise covering SQL
+  injection in login, public lookups, admin search/filters/ordering, CSRF on
+  login and admin mutations, stored/reflected XSS, session tampering and open
+  redirects.
+
 ## 3.12.0 - 2026-12-15
 
 - Admin form controls: `Options.ShowSave`, `ShowSaveAndContinue`,

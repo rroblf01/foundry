@@ -1,6 +1,8 @@
 package csrf
 
 import (
+	"bytes"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -101,5 +103,53 @@ func TestSetSecureForcesCookieAttribute(t *testing.T) {
 	cookies := recorder.Result().Cookies()
 	if len(cookies) == 0 || !cookies[0].Secure {
 		t.Fatalf("cookies = %+v", cookies)
+	}
+}
+
+func TestProtectAcceptsMultipartFormToken(t *testing.T) {
+	var seenToken string
+	handler := Protect(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seenToken = Token(r)
+		_, _ = w.Write([]byte("ok"))
+	}))
+
+	get := httptest.NewRequest(http.MethodGet, "/", nil)
+	getRecorder := httptest.NewRecorder()
+	handler.ServeHTTP(getRecorder, get)
+	cookie := getRecorder.Result().Cookies()[0]
+
+	post := func(token string) *httptest.ResponseRecorder {
+		var body bytes.Buffer
+		writer := multipart.NewWriter(&body)
+		if token != "" {
+			if err := writer.WriteField(FormField, token); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := writer.WriteField("title", "upload"); err != nil {
+			t.Fatal(err)
+		}
+		if err := writer.Close(); err != nil {
+			t.Fatal(err)
+		}
+		request := httptest.NewRequest(http.MethodPost, "/", &body)
+		request.Header.Set("Content-Type", writer.FormDataContentType())
+		request.AddCookie(cookie)
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, request)
+		return recorder
+	}
+
+	if recorder := post(cookie.Value); recorder.Code != http.StatusOK {
+		t.Fatalf("valid multipart token status = %d", recorder.Code)
+	}
+	if seenToken != cookie.Value {
+		t.Errorf("context token = %q, cookie = %q", seenToken, cookie.Value)
+	}
+	if recorder := post(""); recorder.Code != http.StatusForbidden {
+		t.Errorf("missing multipart token status = %d", recorder.Code)
+	}
+	if recorder := post("wrong"); recorder.Code != http.StatusForbidden {
+		t.Errorf("wrong multipart token status = %d", recorder.Code)
 	}
 }

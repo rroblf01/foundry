@@ -477,6 +477,32 @@ func TestFormBindStreamingRequest(t *testing.T) {
 	}
 }
 
+func TestFormBindStreamingRequestAfterMultipartParsed(t *testing.T) {
+	form := New(Char("title", Required()), File("attachment", Required()))
+	request := multipartRequest(t,
+		map[string]string{"title": "Parsed"},
+		map[string]uploadFile{"attachment": {name: "parsed.txt", contentType: "text/plain", content: []byte("parsed content")}},
+	)
+	// CSRF middleware parses multipart bodies to read the form token. Streaming
+	// binding must fall back to the already parsed form instead of failing.
+	if err := request.ParseMultipartForm(32 << 20); err != nil {
+		t.Fatal(err)
+	}
+	if err := form.BindStreamingRequest(request); err != nil {
+		t.Fatal(err)
+	}
+	if !form.IsValid() {
+		t.Fatalf("errors = %v", form.Errors())
+	}
+	uploaded, ok := form.CleanedData()["attachment"].(*files.UploadedFile)
+	if !ok || uploaded.Filename != "parsed.txt" || string(uploaded.Bytes()) != "parsed content" {
+		t.Fatalf("upload = %#v", form.CleanedData()["attachment"])
+	}
+	if err := form.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestFormSetCanDeleteExtra(t *testing.T) {
 	factory := func() *Form { return New(Char("name", Required())) }
 	values := url.Values{
