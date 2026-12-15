@@ -1,4 +1,6 @@
-.PHONY: all fmt vet test test-race test-postgres test-sqlite coverage fuzz-smoke verify
+.PHONY: all fmt vet test test-race test-postgres test-sqlite coverage fuzz-smoke verify docs-install docs-serve docs-build
+
+DOCS_VENV ?= .venv-docs
 
 PG_URL ?= postgres://foundry:foundry@127.0.0.1:5432/foundry?sslmode=disable
 
@@ -34,3 +36,13 @@ fuzz-smoke:
 	go test ./i18n -run '^$$' -fuzz FuzzPluralDecimal -fuzztime=30s
 
 verify: vet test-race
+
+docs-install:
+	python3 -m venv $(DOCS_VENV)
+	$(DOCS_VENV)/bin/pip install -r requirements-docs.txt
+
+docs-serve:
+	$(DOCS_VENV)/bin/mkdocs serve
+
+docs-build:
+	$(DOCS_VENV)/bin/mkdocs build --strict

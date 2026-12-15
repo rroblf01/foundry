@@ -1,0 +1,172 @@
+---
+description: Prepara Foundry para producción: settings seguros, serve con TLS, proxy inverso, contenedores, systemd, Kubernetes, health checks, métricas y trazas OTLP.
+---
+
+# Despliegue y observabilidad
+
+> Prepara Foundry para producción: settings seguros, serve con TLS, proxy inverso, contenedores, systemd, Kubernetes, health checks, métricas y trazas OTLP.
+
+!!! abstract "Archivos que vas a crear o modificar"
+    - `settings.go` — configuración de producción leída de variables de entorno.
+    - `main.go` — punto de entrada con `foundry.Execute(Settings)`.
+    - `urls.go` — rutas `/healthz`, `/readyz` y `/metrics`.
+    - `Dockerfile` — imagen multi-etapa sin root con binario estático.
+    - `deploy/systemd/foundry.service` — unidad systemd endurecida.
+    - `deploy/kubernetes/` — Deployment, Service, Ingress, HPA, PDB y Job de migración.
+    - `deploy/docker-compose.yml` — composición local con PostgreSQL.
+
+## 1. Settings de producción
+
+```go
+settings := foundry.Settings{
+    SecretKey:    os.Getenv("FOUNDRY_SECRET_KEY"),
+    Debug:        false,
+    AllowedHosts: []string{"example.com"},
+    Databases: map[string]foundry.Database{
+        "default": {
+            Engine:   foundry.EnginePostgres,
+            Name:     os.Getenv("DB_NAME"),
+            User:     os.Getenv("DB_USER"),
+            Password: os.Getenv("DB_PASSWORD"),
+            Host:     os.Getenv("DB_HOST"),
+            Port:     5432,
+            Options:  map[string]string{"sslmode": "require"},
+        },
+    },
+    TimeZone:     "UTC",
+    UseTZ:        true,
+    LanguageCode: "es",
+    StaticURL:    "/static/",
+    StaticRoot:   "/app/staticfiles",
+}
+```
+
+Valida antes de desplegar:
+
+```bash
+go run . check --deploy
+go run . migrate --plan
+go run . migrate --lint
+go run . migrate
+go run . collectstatic
+```
+
+`check --deploy` comprueba SecretKey, Debug, HSTS, cookies seguras, redirección SSL y cabeceras. Mantén los secretos en variables de entorno o un gestor de secretos.
+
+## 2. Servidor y proxy inverso
+
+```bash
+foundry serve --addr :8443 \
+  --tls-cert /etc/tls/fullchain.pem \
+  --tls-key /etc/tls/key.pem
+```
+
+`serve` ofrece TLS 1.2+, timeouts de lectura/cabeceras/idle, graceful shutdown, archivos estáticos y middleware configurable. Delante de un proxy inverso reenvía `Host`, `X-Forwarded-Proto` y `X-Forwarded-For`; no hagas buffering en endpoints SSE/WebSocket. En desarrollo usa `runserver`; nunca en producción.
+
+## 3. Health checks, métricas y trazas
+
+```go
+exporter := observability.NewExporter()
+exporter.Endpoint = os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT")
+exporter.ServiceName = "miapp"
+registry := middleware.NewMetricsRegistry()
+
+root := foundry.Patterns(
+    foundry.Path("healthz", web.Adapt(foundry.LivenessHandler())),
+    foundry.Path("readyz", web.Adapt(foundry.ReadinessHandler(map[string]func(context.Context) error{
+        "database": func(ctx context.Context) error {
+            conn, err := orm.Connection(ctx, "default")
+            if err != nil { return err }
+            return conn.Ping(ctx)
+        },
+    }))),
+    foundry.Path("metrics", web.Adapt(registry.Handler())),
+)
+
+var handler http.Handler = root
+handler = middleware.RequestID{}.Process(handler)
+handler = middleware.AccessLog{}.Process(handler)
+handler = exporter.Tracing().Process(handler)
+handler = exporter.Metrics().Process(handler)
+handler = middleware.Metrics{Observe: registry.Observe}.Process(handler)
+handler = middleware.Recoverer{}.Process(handler)
+_ = handler
+```
+
+`/healthz` prueba que el proceso vive; `/readyz` comprueba dependencias y devuelve JSON con 503 si falla alguna. `middleware.Metrics` expone contadores e histogramas en formato Prometheus. `observability.Exporter` envía trazas y métricas OTLP/HTTP JSON, propaga W3C `traceparent` y reintenta con buffer ante fallos. Los logs estructurados y la auditoría completan la observabilidad.
+
+## 4. Docker, systemd y Kubernetes
+
+```bash
+# Imagen multi-etapa, sin root, CGO_ENABLED=0 (APP por defecto examples/blog)
+docker build --build-arg APP=. -t ghcr.io/example/miapp:latest .
+docker run --rm -e DATABASE_URL=... ghcr.io/example/miapp:latest migrate
+
+# systemd y Kubernetes: recetas incluidas en el repositorio
+sudo install -m 0644 deploy/systemd/foundry.service /etc/systemd/system/
+kubectl apply -k deploy/kubernetes
+```
+
+La imagen final es distroless con CA certs, tzdata, usuario 65532 y puerto 8080. La unidad systemd aplica `ProtectSystem=strict`, `NoNewPrivileges` y directorios de escritura explícitos. Los manifiestos Kubernetes incluyen Deployment con dos réplicas, Service, Ingress, HPA, PDB, Job de migración y probes a `/healthz` y `/readyz`.
+
+## 5. Checklist operativo
+
+- `gofmt`, `go vet`, `go test -race ./...` y `check --deploy` limpios.
+- Migraciones revisadas con `--plan`/`--lint`; backups probados antes de cambios destructivos.
+- TLS y cabeceras de proxy configurados; `AllowedHosts`, `SecretKey` y cookies seguras activos.
+- Archivos estáticos en CDN/proxy y datos subidos en volumen persistente u objeto (S3).
+- Métricas scrapeadas, trazas enviadas, logs centralizados y alertas sobre readiness.
+- Procedimiento de rollback de binario y restauración de base de datos documentado y probado.
+
+## 6. Más ejemplos: Docker y systemd
+
+### Dockerfile multi-etapa
+
+```dockerfile title="Dockerfile"
+FROM golang:1.27 AS build
+WORKDIR /src
+COPY . .
+ARG APP=.
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/app ./$APP
+
+FROM gcr.io/distroless/static-debian12:nonroot
+WORKDIR /app
+COPY --from=build /out/app /app/app
+COPY --from=build /src/$APP /app/
+USER 65532:65532
+EXPOSE 8080
+ENTRYPOINT ["/app/app"]
+CMD ["serve", "--addr", ":8080"]
+```
+
+### Servicio systemd
+
+```ini title="deploy/systemd/foundry.service"
+[Unit]
+Description=Foundry application
+After=network.target
+
+[Service]
+User=foundry
+Group=foundry
+WorkingDirectory=/opt/foundry
+EnvironmentFile=/etc/foundry/foundry.env
+ExecStart=/opt/foundry/app serve --addr :8080
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/foundry/data /opt/foundry/media /opt/foundry/staticfiles
+
+[Install]
+WantedBy=multi-user.target
+```
+
+### Comprobar salud y métricas
+
+```bash title="Terminal"
+curl -fsS http://127.0.0.1:8080/healthz
+curl -fsS http://127.0.0.1:8080/readyz
+curl -fsS http://127.0.0.1:8080/metrics | head
+```
+

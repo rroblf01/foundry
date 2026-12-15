@@ -1,143 +1,1483 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Domina el motor de plantillas, las vistas genéricas, la paginación, los archivos estáticos y los procesadores de contexto.">
-  <meta name="theme-color" content="#0d1b2a">
-  <title>Plantillas, vistas y estáticos · Foundry</title>
-  <link rel="icon" href="../favicon.ico">
-  <link rel="stylesheet" href="../assets/site.css">
-</head>
-<body>
-  <a class="skip-link" href="#contenido">Saltar al contenido</a>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="../index.html">
-        <img src="../favicon.ico" width="28" height="28" alt="">
-        <span>Foundry</span>
-      </a>
-      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Abrir menú de navegación">☰</button>
-      <nav class="site-nav" id="site-nav" aria-label="Navegación principal">
-        <a href="../index.html">Inicio</a><a href="../documentacion.html">Documentación</a><a href="../guias.html">Guías</a>
-        <a href="../benchmark.html">Benchmark</a>
-        <a href="https://github.com/rroblf01/foundry" rel="noopener">GitHub ↗</a>
+
+<!doctype html>
+<html lang="es" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Domina el motor de plantillas, las vistas genéricas, la paginación, los archivos estáticos y los procesadores de contexto.">
+      
+      
+      
+        <link rel="canonical" href="https://rroblf01.github.io/foundry/guias/plantillas-vistas.html">
+      
+      
+        <link rel="prev" href="modelos-orm.html">
+      
+      
+        <link rel="next" href="formularios.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../favicon.ico">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Plantillas, vistas y estáticos - Foundry</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#plantillas-vistas-y-estaticos" class="md-skip">
+          Saltar a contenido
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabecera">
+    <a href="../index.html" title="Foundry" class="md-header__button md-logo" aria-label="Foundry" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Foundry
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Plantillas, vistas y estáticos
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="teal"  aria-label="Cambiar a modo oscuro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo oscuro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="teal"  aria-label="Cambiar a modo claro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo claro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Búsqueda" placeholder="Búsqueda" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Buscar">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Compartir" aria-label="Compartir" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpiar" aria-label="Limpiar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
       </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando búsqueda
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
     </div>
-  </header>
-  <main id="contenido" class="container">
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Pestañas" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../index.html" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Inicio
 
-<section class="page-header">
-  <p class="eyebrow">Guía · Principiante</p>
-  <h1>Plantillas, vistas y estáticos</h1>
-  <p class="lead">Domina el motor de plantillas, las vistas genéricas, la paginación, los archivos estáticos y los procesadores de contexto.</p>
-</section>
-<article class="guide">
+      </a>
+    </li>
+  
 
-<section>
-<h2>1. Herencia y sintaxis de plantillas</h2>
-<div class="code-block"><div class="code-head"><span>html</span></div><pre><code class="language-html">&lt;!-- base.html --&gt;
-&lt;!DOCTYPE html&gt;
-&lt;html lang=&quot;es&quot;&gt;
-&lt;head&gt;&lt;title&gt;{% block title %}Mi sitio{% endblock %}&lt;/title&gt;&lt;/head&gt;
-&lt;body&gt;
-  &lt;header&gt;{% include &quot;_cabecera.html&quot; %}&lt;/header&gt;
-  &lt;main&gt;{% block content %}{% endblock %}&lt;/main&gt;
-&lt;/body&gt;
-&lt;/html&gt;
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../documentacion.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Documentación
 
-&lt;!-- posts/lista.html --&gt;
-{% extends &quot;base.html&quot; %}
-{% block title %}Posts · {{ block.super }}{% endblock %}
-{% block content %}
-  {% for post in object_list %}
-    &lt;article&gt;
-      &lt;h2&gt;&lt;a href=&quot;{% url &#x27;post_detalle&#x27; post.ID %}&quot;&gt;{{ post.Title }}&lt;/a&gt;&lt;/h2&gt;
-      &lt;p&gt;{{ post.Body|truncatechars_html:160 }}&lt;/p&gt;
-      {% if post.Published %}&lt;span&gt;Publicado&lt;/span&gt;{% endif %}
-    &lt;/article&gt;
-  {% empty %}
-    &lt;p&gt;No hay resultados.&lt;/p&gt;
-  {% endfor %}
-{% endblock %}</code></pre></div>
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../guias.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Guías
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../benchmark.html" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Benchmark
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navegación" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../index.html" title="Foundry" class="md-nav__button md-logo" aria-label="Foundry" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Foundry
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inicio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentación
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Documentación
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../documentacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visión completa
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contribuir.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Editar la documentación
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guías
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guías
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guias.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Índice de guías
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="primer-proyecto.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Primer proyecto en 10 minutos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modelos-orm.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modelos y ORM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plantillas, vistas y estáticos
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="plantillas-vistas.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plantillas, vistas y estáticos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-herencia-y-sintaxis-de-plantillas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Herencia y sintaxis de plantillas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-librerias-y-procesadores-de-contexto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Librerías y procesadores de contexto
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-vistas-genericas-y-paginacion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Vistas genéricas y paginación
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-archivos-estaticos-y-html-generado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Archivos estáticos y HTML generado
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-mas-ejemplos-procesador-de-contexto-y-vista-con-paginacion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Más ejemplos: procesador de contexto y vista con paginación
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Más ejemplos: procesador de contexto y vista con paginación">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#registrar-un-procesador-de-contexto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Registrar un procesador de contexto
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ruta-y-plantilla-de-una-lista-paginada" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ruta y plantilla de una lista paginada
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="formularios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Formularios y validación
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="admin.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interfaz de administración
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="autenticacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Autenticación y seguridad
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API JSON
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="tiempo-real.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tiempo real y plugins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="servicios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Servicios de aplicación
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="postgres-gis.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL y GIS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="pruebas.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pruebas, fixtures y calidad
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="despliegue.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Despliegue y observabilidad
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="contrib-extensiones.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apps contrib, shell y CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-herencia-y-sintaxis-de-plantillas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Herencia y sintaxis de plantillas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-librerias-y-procesadores-de-contexto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Librerías y procesadores de contexto
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-vistas-genericas-y-paginacion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Vistas genéricas y paginación
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-archivos-estaticos-y-html-generado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Archivos estáticos y HTML generado
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-mas-ejemplos-procesador-de-contexto-y-vista-con-paginacion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Más ejemplos: procesador de contexto y vista con paginación
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Más ejemplos: procesador de contexto y vista con paginación">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#registrar-un-procesador-de-contexto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Registrar un procesador de contexto
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ruta-y-plantilla-de-una-lista-paginada" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ruta y plantilla de una lista paginada
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="plantillas-vistas-y-estaticos">Plantillas, vistas y estáticos<a class="headerlink" href="#plantillas-vistas-y-estaticos" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p>Domina el motor de plantillas, las vistas genéricas, la paginación, los archivos estáticos y los procesadores de contexto.</p>
+</blockquote>
+<div class="admonition abstract">
+<p class="admonition-title">Archivos que vas a crear o modificar</p>
+<ul>
+<li><code>templates/base.html</code> — plantilla base con <code>{% block title %}</code> y <code>{% block content %}</code>.</li>
+<li><code>blog/templates/blog/index.html</code> — ejemplo de herencia, bucle y filtros.</li>
+<li><code>blog/views.go</code> — vistas y llamadas a <code>views.Render</code>.</li>
+<li><code>blog/urls.go</code> — rutas con convertidores y nombres para <code>{% url %}</code>.</li>
+<li><code>settings.go</code> — directorios de plantillas, procesadores de contexto y estáticos.</li>
+<li><code>blog/static/blog/style.css</code> — CSS de la app copiado por <code>collectstatic</code>.</li>
+</ul>
+</div>
+<h2 id="1-herencia-y-sintaxis-de-plantillas">1. Herencia y sintaxis de plantillas<a class="headerlink" href="#1-herencia-y-sintaxis-de-plantillas" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="cm">&lt;!-- base.html --&gt;</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="cp">&lt;!DOCTYPE html&gt;</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">&lt;</span><span class="nt">html</span> <span class="na">lang</span><span class="o">=</span><span class="s">"es"</span><span class="p">&gt;</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="p">&lt;</span><span class="nt">head</span><span class="p">&gt;&lt;</span><span class="nt">title</span><span class="p">&gt;</span>{% block title %}Mi sitio{% endblock %}<span class="p">&lt;/</span><span class="nt">title</span><span class="p">&gt;&lt;/</span><span class="nt">head</span><span class="p">&gt;</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">&lt;</span><span class="nt">body</span><span class="p">&gt;</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>  <span class="p">&lt;</span><span class="nt">header</span><span class="p">&gt;</span>{% include "_cabecera.html" %}<span class="p">&lt;/</span><span class="nt">header</span><span class="p">&gt;</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>  <span class="p">&lt;</span><span class="nt">main</span><span class="p">&gt;</span>{% block content %}{% endblock %}<span class="p">&lt;/</span><span class="nt">main</span><span class="p">&gt;</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">&lt;/</span><span class="nt">body</span><span class="p">&gt;</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">&lt;/</span><span class="nt">html</span><span class="p">&gt;</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="cm">&lt;!-- posts/lista.html --&gt;</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>{% extends "base.html" %}
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>{% block title %}Posts · {{ block.super }}{% endblock %}
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>{% block content %}
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>  {% for post in object_list %}
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="p">&lt;</span><span class="nt">article</span><span class="p">&gt;</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>      <span class="p">&lt;</span><span class="nt">h2</span><span class="p">&gt;&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"{% url 'post_detalle' post.ID %}"</span><span class="p">&gt;</span>{{ post.Title }}<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>      <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>{{ post.Body|truncatechars_html:160 }}<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>      {% if post.Published %}<span class="p">&lt;</span><span class="nt">span</span><span class="p">&gt;</span>Publicado<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>{% endif %}
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>    <span class="p">&lt;/</span><span class="nt">article</span><span class="p">&gt;</span>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>  {% empty %}
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>    <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>No hay resultados.<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>  {% endfor %}
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>{% endblock %}
+</code></pre></div>
 <p>El autoescape está activo; para HTML confiable usa <code>|safe</code> o <code>templates.SafeString</code>. Hay tags para fechas (<code>now</code>), ciclos, <code>firstof</code>, <code>widthratio</code>, <code>regroup</code>, <code>filter</code>, <code>lorem</code> y más, y filtros para texto, listas, diccionarios, JSON, URLs, fechas y numbers.</p>
-</section>
-
-<section>
-<h2>2. Librerías y procesadores de contexto</h2>
-<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">engine := templates.New()
-engine.RegisterLibrary(&quot;posts&quot;, templates.Library{
-    Tags: map[string]templates.TagFunc{&quot;badge&quot;: func(args []any, data templates.D) (any, error) {
-        return templates.SafeString(`&lt;span class=&quot;badge&quot;&gt;` + html.EscapeString(fmt.Sprint(args[0])) + `&lt;/span&gt;`), nil
-    }},
-    Filters: map[string]templates.FilterFunc{&quot;shout&quot;: func(v any, args []any) (any, error) {
-        return strings.ToUpper(fmt.Sprint(v)) + &quot;!&quot;, nil
-    }},
-})</code></pre></div><div class="code-block"><div class="code-head"><span>html</span></div><pre><code class="language-html">{% load badge shout from posts %}
-{% badge &quot;nuevo&quot; %} {{ titulo|shout }}</code></pre></div><div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">engine.ContextProcessors = []templates.ContextProcessor{
-    func(r *http.Request) templates.D {
-        return templates.D{&quot;current_user&quot;: auth.UserFromRequest(r)}
-    },
-}</code></pre></div>
+<h2 id="2-librerias-y-procesadores-de-contexto">2. Librerías y procesadores de contexto<a class="headerlink" href="#2-librerias-y-procesadores-de-contexto" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nx">engine</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">New</span><span class="p">()</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">RegisterLibrary</span><span class="p">(</span><span class="s">"posts"</span><span class="p">,</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">Library</span><span class="p">{</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nx">Tags</span><span class="p">:</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="nx">templates</span><span class="p">.</span><span class="nx">TagFunc</span><span class="p">{</span><span class="s">"badge"</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">args</span><span class="w"> </span><span class="p">[]</span><span class="kt">any</span><span class="p">,</span><span class="w"> </span><span class="nx">data</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">D</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">any</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">SafeString</span><span class="p">(</span><span class="s">`&lt;span class="badge"&gt;`</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">html</span><span class="p">.</span><span class="nx">EscapeString</span><span class="p">(</span><span class="nx">fmt</span><span class="p">.</span><span class="nx">Sprint</span><span class="p">(</span><span class="nx">args</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">`&lt;/span&gt;`</span><span class="p">),</span><span class="w"> </span><span class="kc">nil</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="p">}},</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="nx">Filters</span><span class="p">:</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="nx">templates</span><span class="p">.</span><span class="nx">FilterFunc</span><span class="p">{</span><span class="s">"shout"</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">v</span><span class="w"> </span><span class="kt">any</span><span class="p">,</span><span class="w"> </span><span class="nx">args</span><span class="w"> </span><span class="p">[]</span><span class="kt">any</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">any</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">strings</span><span class="p">.</span><span class="nx">ToUpper</span><span class="p">(</span><span class="nx">fmt</span><span class="p">.</span><span class="nx">Sprint</span><span class="p">(</span><span class="nx">v</span><span class="p">))</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"!"</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">    </span><span class="p">}},</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="p">})</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>{% load badge shout from posts %}
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>{% badge "nuevo" %} {{ titulo|shout }}
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">ContextProcessors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[]</span><span class="nx">templates</span><span class="p">.</span><span class="nx">ContextProcessor</span><span class="p">{</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">http</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">D</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">D</span><span class="p">{</span><span class="s">"current_user"</span><span class="p">:</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">UserFromRequest</span><span class="p">(</span><span class="nx">r</span><span class="p">)}</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="p">},</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="p">}</span>
+</code></pre></div>
 <p>Un <code>{% load %}</code> desconocido o un miembro inexistente falla al parsear; las librerías cargadas solo afectan a la plantilla que las importa.</p>
-</section>
-
-<section>
-<h2>3. Vistas genéricas y paginación</h2>
-<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">var PostCreate = views.CreateView(views.CreateViewOptions[Post]{
-    Template: &quot;posts/form.html&quot;,
-    Form: func() (*forms.ModelForm[Post], error) { return forms.NewModelForm[Post]() },
-    SuccessURL: func(r *web.Request, post *Post) string {
-        return fmt.Sprintf(&quot;/posts/%d/&quot;, post.ID)
-    },
-})
-
-var PostList = views.PaginatedListView(&quot;posts/lista.html&quot;, func(r *web.Request) *orm.QuerySet[Post] {
-    return orm.Objects[Post]().Filter(&quot;Published&quot;, true).OrderBy(&quot;-Created&quot;)
-}, 12)
-
-var OldURL = views.RedirectView(views.RedirectViewOptions{
-    Target: func(r *web.Request) string { return &quot;/blog/&quot; + r.Param(&quot;slug&quot;) },
-    Permanent: true,
-})</code></pre></div>
+<h2 id="3-vistas-genericas-y-paginacion">3. Vistas genéricas y paginación<a class="headerlink" href="#3-vistas-genericas-y-paginacion" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">PostCreate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">views</span><span class="p">.</span><span class="nx">CreateView</span><span class="p">(</span><span class="nx">views</span><span class="p">.</span><span class="nx">CreateViewOptions</span><span class="p">[</span><span class="nx">Post</span><span class="p">]{</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">    </span><span class="nx">Template</span><span class="p">:</span><span class="w"> </span><span class="s">"posts/form.html"</span><span class="p">,</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nx">Form</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">()</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">forms</span><span class="p">.</span><span class="nx">ModelForm</span><span class="p">[</span><span class="nx">Post</span><span class="p">],</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">forms</span><span class="p">.</span><span class="nx">NewModelForm</span><span class="p">[</span><span class="nx">Post</span><span class="p">]()</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="nx">SuccessURL</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">,</span><span class="w"> </span><span class="nx">post</span><span class="w"> </span><span class="o">*</span><span class="nx">Post</span><span class="p">)</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">fmt</span><span class="p">.</span><span class="nx">Sprintf</span><span class="p">(</span><span class="s">"/posts/%d/"</span><span class="p">,</span><span class="w"> </span><span class="nx">post</span><span class="p">.</span><span class="nx">ID</span><span class="p">)</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="p">},</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="p">})</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="kd">var</span><span class="w"> </span><span class="nx">PostList</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">views</span><span class="p">.</span><span class="nx">PaginatedListView</span><span class="p">(</span><span class="s">"posts/lista.html"</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="nx">orm</span><span class="p">.</span><span class="nx">QuerySet</span><span class="p">[</span><span class="nx">Post</span><span class="p">]</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Published"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">).</span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-Created"</span><span class="p">)</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="p">},</span><span class="w"> </span><span class="mi">12</span><span class="p">)</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="kd">var</span><span class="w"> </span><span class="nx">OldURL</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">views</span><span class="p">.</span><span class="nx">RedirectView</span><span class="p">(</span><span class="nx">views</span><span class="p">.</span><span class="nx">RedirectViewOptions</span><span class="p">{</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="w">    </span><span class="nx">Target</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"/blog/"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">Param</span><span class="p">(</span><span class="s">"slug"</span><span class="p">)</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">    </span><span class="nx">Permanent</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="p">})</span>
+</code></pre></div>
 <p>La plantilla paginada recibe <code>object_list</code>, <code>page_obj</code>, <code>paginator</code> e <code>is_paginated</code>; <code>?page=N</code> selecciona la página y una página fuera de rango devuelve 404. También existen vistas de archivo por año/mes/día, <code>TodayArchiveView</code>, <code>DateDetailView</code> y <code>FormView</code>.</p>
-</section>
-
-<section>
-<h2>4. Archivos estáticos y HTML generado</h2>
-<div class="code-block"><div class="code-head"><span>html</span></div><pre><code class="language-html">&lt;link rel=&quot;stylesheet&quot; href=&quot;{% static &quot;css/site.css&quot; %}&quot;&gt;</code></pre></div><div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash">go run . collectstatic
-# Opcional: copias con hash + staticfiles.json
-go run . collectstatic --hashed
-go run . collectstatic --manifest=staticfiles.json</code></pre></div>
+<h2 id="4-archivos-estaticos-y-html-generado">4. Archivos estáticos y HTML generado<a class="headerlink" href="#4-archivos-estaticos-y-html-generado" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"stylesheet"</span> <span class="na">href</span><span class="o">=</span><span class="s">"{% static "</span><span class="na">css</span><span class="err">/</span><span class="na">site</span><span class="err">.</span><span class="na">css</span><span class="err">"</span> <span class="err">%}"</span><span class="p">&gt;</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="c1"># Opcional: copias con hash + staticfiles.json</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic<span class="w"> </span>--hashed
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic<span class="w"> </span>--manifest<span class="o">=</span>staticfiles.json
+</code></pre></div>
 <p>Configura <code>StaticURL</code> y <code>StaticRoot</code> en <code>Settings</code>. El manifiesto se integra en <code>templates.Engine</code> para que <code>{% static %}</code> resuelva el nombre con hash. Si un formulario se renderiza desde Go, insértalo con <code>{{ form.AsDiv|safe }}</code>.</p>
-</section>
+<h2 id="5-mas-ejemplos-procesador-de-contexto-y-vista-con-paginacion">5. Más ejemplos: procesador de contexto y vista con paginación<a class="headerlink" href="#5-mas-ejemplos-procesador-de-contexto-y-vista-con-paginacion" title="Permanent link">&para;</a></h2>
+<h3 id="registrar-un-procesador-de-contexto">Registrar un procesador de contexto<a class="headerlink" href="#registrar-un-procesador-de-contexto" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">main.go</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">engine</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="s">"templates"</span><span class="p">)</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">AppDirs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">ContextProcessors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">append</span><span class="p">(</span><span class="nx">engine</span><span class="p">.</span><span class="nx">ContextProcessors</span><span class="p">,</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">http</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">D</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">D</span><span class="p">{</span><span class="s">"site_name"</span><span class="p">:</span><span class="w"> </span><span class="s">"Mi sitio"</span><span class="p">,</span><span class="w"> </span><span class="s">"year"</span><span class="p">:</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Now</span><span class="p">().</span><span class="nx">Year</span><span class="p">()}</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">    </span><span class="p">},</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="p">)</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="nx">views</span><span class="p">.</span><span class="nx">Engine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">engine</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="nx">URLs</span><span class="p">.</span><span class="nx">SetURLResolver</span><span class="p">(</span><span class="nx">engine</span><span class="p">)</span>
+</code></pre></div>
+<p>Usa los valores en cualquier plantilla sin pasarlos desde cada vista:</p>
+<div class="highlight"><span class="filename">templates/base.html</span><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">&lt;</span><span class="nt">footer</span><span class="p">&gt;</span>© {{ year }} {{ site_name }}<span class="p">&lt;/</span><span class="nt">footer</span><span class="p">&gt;</span>
+</code></pre></div>
+<h3 id="ruta-y-plantilla-de-una-lista-paginada">Ruta y plantilla de una lista paginada<a class="headerlink" href="#ruta-y-plantilla-de-una-lista-paginada" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">blog/urls.go</span><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nx">root</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"posts/"</span><span class="p">,</span><span class="w"> </span><span class="nx">blog</span><span class="p">.</span><span class="nx">PostList</span><span class="p">,</span><span class="w"> </span><span class="s">"post_list"</span><span class="p">),</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"posts/&lt;int:id&gt;/"</span><span class="p">,</span><span class="w"> </span><span class="nx">blog</span><span class="p">.</span><span class="nx">PostDetail</span><span class="p">,</span><span class="w"> </span><span class="s">"post_detail"</span><span class="p">),</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="p">)</span>
+</code></pre></div>
+<div class="highlight"><span class="filename">blog/templates/blog/lista.html</span><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>{% extends "base.html" %}
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>{% block title %}Posts · {{ site_name }}{% endblock %}
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>{% block content %}
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span>Posts<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>{% for post in page_obj.ObjectList %}
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>  <span class="p">&lt;</span><span class="nt">article</span><span class="p">&gt;</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>    <span class="p">&lt;</span><span class="nt">h2</span><span class="p">&gt;&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"{% url "</span><span class="na">post_detail</span><span class="err">"</span> <span class="na">post</span><span class="err">.</span><span class="na">ID</span> <span class="err">%}"</span><span class="p">&gt;</span>{{ post.Title }}<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>    <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>{{ post.Created }}<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>  <span class="p">&lt;/</span><span class="nt">article</span><span class="p">&gt;</span>
+<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>{% empty %}
+<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>  <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>Todavía no hay posts.<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>{% endfor %}
+<a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>{% if page_obj.HasNext %}<span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"?page={{ page_obj.NextPageNumber }}"</span><span class="p">&gt;</span>Siguiente<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>{% endif %}
+<a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a>{% endblock %}
+</code></pre></div>
 
-<nav class="pager" aria-label="Guías anterior y siguiente"><a class="button" href="modelos-orm.html">← Modelos y ORM</a><a class="button" href="formularios.html">Formularios y validación →</a></nav>
-</article>
-  </main>
-  <footer class="site-footer">
-    <div class="container footer-grid">
-      <div>
-        <strong>Foundry</strong>
-        <p>Framework web para Go inspirado en Django. Un solo binario, cero dependencias externas.</p>
-        <p class="muted">Documentación en español · v3.12.0 · Licencia MIT</p>
-      </div>
-      <div>
-        <strong>Explorar</strong>
-        <ul>
-          <li><a href="../documentacion.html">Documentación completa</a></li>
-          <li><a href="../guias.html">Todas las guías</a></li>
-          <li><a href="../guias/primer-proyecto.html">Primer proyecto</a></li>
-          <li><a href="../guias/despliegue.html">Despliegue</a></li>
-          <li><a href="../benchmark.html">Benchmark y rendimiento</a></li>
-        </ul>
-      </div>
-      <div>
-        <strong>Guías</strong>
-        <ul><li><a href="../guias/primer-proyecto.html">Primer proyecto en 10 minutos</a></li><li><a href="../guias/modelos-orm.html">Modelos y ORM</a></li><li><a href="../guias/plantillas-vistas.html">Plantillas, vistas y estáticos</a></li><li><a href="../guias/formularios.html">Formularios y validación</a></li><li><a href="../guias/admin.html">Interfaz de administración</a></li><li><a href="../guias/autenticacion.html">Autenticación y seguridad</a></li><li><a href="../guias/api.html">API JSON</a></li><li><a href="../guias/tiempo-real.html">Tiempo real y plugins</a></li><li><a href="../guias/servicios.html">Servicios: jobs, correo, caché y archivos</a></li><li><a href="../guias/postgres-gis.html">PostgreSQL, búsqueda y GIS</a></li><li><a href="../guias/pruebas.html">Pruebas, fixtures y calidad</a></li><li><a href="../guias/despliegue.html">Despliegue y observabilidad</a></li><li><a href="../guias/contrib-extensiones.html">Apps contrib, shell y CLI</a></li></ul>
-      </div>
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Volver al principio
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Pie" >
+        
+          
+          <a href="modelos-orm.html" class="md-footer__link md-footer__link--prev" aria-label="Anterior: Modelos y ORM">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Anterior
+              </span>
+              <div class="md-ellipsis">
+                Modelos y ORM
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="formularios.html" class="md-footer__link md-footer__link--next" aria-label="Siguiente: Formularios y validación">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Siguiente
+              </span>
+              <div class="md-ellipsis">
+                Formularios y validación
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Foundry · Documentación en español · Licencia MIT
     </div>
-  </footer>
-  <script src="../assets/site.js" defer></script>
-</body>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.tabs.link", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado al portapapeles", "clipboard.copy": "Copiar al portapapeles", "search.result.more.one": "1 m\u00e1s en esta p\u00e1gina", "search.result.more.other": "# m\u00e1s en esta p\u00e1gina", "search.result.none": "No se encontraron documentos", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Teclee para comenzar b\u00fasqueda", "search.result.term.missing": "Falta", "select.version": "Seleccionar versi\u00f3n"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
 </html>

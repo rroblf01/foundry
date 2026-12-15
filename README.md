@@ -6,8 +6,22 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Documentación](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://rroblf01.github.io/foundry/)
 
-📚 **Documentación completa en español, con guías paso a paso:**
+📚 **Documentación completa en español, con guías paso a paso y búsqueda integrada:**
 <https://rroblf01.github.io/foundry/>
+
+La documentación se escribe en Markdown en `docs-es/` y se genera con
+**MkDocs + Material for MkDocs**; la configuración está en `mkdocs.yml` y las
+dependencias en `requirements-docs.txt`. Para previsualizarla en local:
+
+```sh
+python3 -m venv .venv-docs
+source .venv-docs/bin/activate
+pip install -r requirements-docs.txt
+mkdocs serve
+```
+
+Los archivos que se modifican o crean para cambiar la documentación se detallan
+en [`docs-es/contribuir.md`](docs-es/contribuir.md).
 
 Foundry is a Django-inspired web framework for Go. It aims to be a faithful
 port of Django's workflow: declarative models, a batteries-included ORM, an

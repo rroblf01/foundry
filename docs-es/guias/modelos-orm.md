@@ -1,0 +1,190 @@
+---
+description: Modela tus datos con structs y tags, consulta con QuerySet genéricos, relaciones, agregados, transacciones y routers multi-base de datos.
+---
+
+# Modelos y ORM
+
+> Modela tus datos con structs y tags, consulta con QuerySet genéricos, relaciones, agregados, transacciones y routers multi-base de datos.
+
+!!! abstract "Archivos que vas a crear o modificar"
+    - `blog/models.go` — define structs con `foundry.Model`, tags de campos y método `Meta()`.
+    - `blog/migrations/` — migraciones generadas con `go run . makemigrations`.
+    - `blog/views.go` — consultas con `foundry.Objects[T]()` y `QuerySet`.
+    - `settings.go` — configuración de bases de datos y routers multi-DB.
+
+## 1. Campos y opciones
+
+Los tipos de campo se declaran con tags. Algunos ejemplos habituales:
+
+```go
+type Producto struct {
+    foundry.Model
+    Nombre      string          `foundry:"CharField,max_length=160,unique"`
+    Slug        string          `foundry:"SlugField,unique"`
+    Descripcion string          `foundry:"TextField,blank"`
+    Precio      float64         `foundry:"FloatField,default=0"`
+    Stock       int             `foundry:"IntegerField,default=0"`
+    Activo      bool            `foundry:"BooleanField,default=true"`
+    Categorias  foundry.M2M[Categoria] `foundry:"related_name=productos"`
+    Creado      time.Time       `foundry:"DateTimeField,auto_now_add"`
+    Actualizado time.Time       `foundry:"DateTimeField,auto_now"`
+}
+
+func (Producto) Meta() foundry.Meta {
+    return foundry.Meta{
+        TableName: "tienda_productos",
+        Ordering:  []string{"-Creado"},
+        UniqueTogether: [][]string{{"Nombre", "Slug"}},
+    }
+}
+```
+
+También existen `DateField`, `TimeField`, `DurationField`, `EmailField`, `URLField`, `UUIDField`, `JSONField`, `BinaryField`, `FileField`, `ImageField`, `DecimalField`, campos positivos, `GenericIPAddressField`, `VectorField` y los campos de `contrib/postgres` y `contrib/gis`.
+
+## 2. Relaciones
+
+```go
+type Autor struct {
+    foundry.Model
+    Nombre string `foundry:"CharField,max_length=120"`
+}
+
+type Libro struct {
+    foundry.Model
+    Titulo string        `foundry:"CharField,max_length=200"`
+    Autor  foundry.FK[Autor] `foundry:"on_delete=CASCADE,related_name=libros"`
+}
+
+// Crear y asignar:
+autor := &Autor{Nombre: "Ana"}
+_ = foundry.Create(ctx, autor)
+libro := &Libro{Titulo: "Go en práctica"}
+_ = libro.Autor.Set(autor)
+_ = foundry.Create(ctx, libro)
+
+// Consulta a través de la relación:
+libros, err := foundry.Objects[Libro]().
+    Filter("Autor__Nombre__icontains", "ana").
+    OrderBy("Titulo").
+    All(ctx)
+```
+
+Las relaciones inversas tipadas permiten recorrer hijos desde el padre. `SelectRelated` resuelve etiquetas de relaciones en una consulta por relación y `PrefetchRelated` precarga colecciones.
+
+## 3. QuerySet y lookups
+
+```go
+// Filtros encadenados y operadores OR con Q
+qs := foundry.Objects[Producto]().
+    Filter("Activo", true).
+    Filter("Precio__gte", 10).
+    Exclude("Stock", 0)
+
+baratos, err := qs.FilterQ(
+    foundry.Q("Nombre__icontains", "go").
+        Or(foundry.Q("Descripcion__icontains", "go")),
+).OrderBy("-Precio").Limit(20).All(ctx)
+
+// Valores y agregados
+filas, err := foundry.Objects[Producto]().Values(ctx, "Nombre", "Precio")
+resumen, err := foundry.Objects[Producto]().Aggregate(ctx,
+    foundry.Count("").As("total"),
+    foundry.Sum("Stock").As("stock_total"),
+    foundry.Avg("Precio").As("precio_medio"),
+)
+
+// Set ops, iteración por bloques y explain
+union := foundry.Objects[Producto]().Filter("Stock__gt", 0).
+    Union(foundry.Objects[Producto]().Filter("Activo", true), false)
+it, err := foundry.Objects[Producto]().OrderBy("ID").Iterator(ctx, 500)
+defer it.Close()
+for it.Next() {
+    p := it.Value()
+    _ = p
+}
+plan, err := foundry.Objects[Producto]().Filter("Activo", true).Explain(ctx, false)
+```
+
+Lookups disponibles: `exact`, `iexact`, `contains`/`icontains`, `startswith`/`istartswith`, `endswith`/`iendswith`, `in`, `gt`/`gte`/`lt`/`lte`, `range`, `isnull`, `regex`/`iregex`, `year`/`month`/`day`/`date`/`time` y traversal arbitrario de relaciones. `None()` devuelve un queryset vacío y `Explain` devuelve el plan en PostgreSQL/MySQL o `ErrNotSupported` en SQLite.
+
+## 4. Transacciones y escritura
+
+```go
+err := foundry.Atomic(ctx, func(txCtx context.Context) error {
+    if _, err := foundry.Objects[Producto]().Filter("ID", 1).Update(txCtx, "Stock", foundry.F("Stock").Sub(1)); err != nil {
+        return err
+    }
+    pedido := &Pedido{Total: 19.99}
+    return foundry.Create(txCtx, pedido)
+})
+
+// Helpers de escritura
+p, creado, err := foundry.GetOrCreate[Producto](ctx, map[string]any{"Precio": 10}, "Nombre", "Teclado")
+p, err2 := foundry.UpdateOrCreate[Producto](ctx, map[string]any{"Precio": 12}, "Nombre", "Teclado")
+lote := []Producto{{Nombre: "Mouse"}, {Nombre: "Monitor"}}
+err = foundry.BulkCreate(ctx, lote)
+err = foundry.BulkUpdate(ctx, lote, "Nombre")
+result, err := foundry.RawExec(ctx, `UPDATE tienda_productos SET activo = ? WHERE stock = 0`, false)
+```
+
+`Atomic` anida transacciones mediante savepoints; `InAtomic(ctx)` indica si el contexto ya está dentro de una transacción.
+
+## 5. Múltiples bases de datos
+
+```go
+// Un router decide alias de lectura y escritura según la tabla.
+type Router struct{}
+func (Router) DBForRead(table string) string  { if table == "tienda_pedidos" { return "replica" }; return "" }
+func (Router) DBForWrite(table string) string { if table == "tienda_pedidos" { return "principal" }; return "" }
+
+orm.RegisterRouter(Router{})
+
+pedidos, err := orm.Objects[Pedido]().Routed().All(ctx) // usa DBForRead
+nuevo := &Pedido{Total: 5}
+err = orm.CreateRouted(ctx, nuevo)                       // usa DBForWrite
+err = orm.CreateOn(ctx, "default", nuevo)                // alias explícito
+```
+
+Un alias vacío continúa al siguiente router y termina en `"default"`. Para pruebas o conexiones dinámicas existe `orm.SetDatabaseAlias(alias, connection)`.
+
+## 6. Más ejemplos: consultas y migraciones
+
+### Precarga de relaciones y consultas por lotes
+
+```go title="blog/views.go"
+autores, err := foundry.Objects[Autor]().
+    PrefetchRelated("libros").
+    OrderBy("Nombre").
+    All(ctx)
+
+libros, err := foundry.Objects[Libro]().
+    SelectRelated("Autor").
+    Filter("Autor__Nombre__icontains", "ana").
+    Limit(50).
+    All(ctx)
+
+// Solo algunos campos y actualización masiva
+filas, err := foundry.Objects[Libro]().Values(ctx, "Titulo", "Autor")
+n, err := foundry.Objects[Libro]().Filter("Autor", autor.ID).Update(ctx, "Titulo", "Sin título")
+```
+
+### Migración generada y comandos
+
+```bash title="Terminal"
+go run . makemigrations                # escribe blog/migrations/0002_*.go
+go run . migrate --plan                 # muestra el plan sin ejecutarlo
+go run . migrate                        # aplica la migración
+go run . showmigrations --graph
+go run . sqlmigrate blog 0002           # previsualiza el SQL
+go run . migrate --lint                 # avisa de operaciones destructivas
+```
+
+### Verificar el esquema desde el shell
+
+```bash title="Terminal"
+go run . shell
+>>> Producto.Objects.Filter("Activo", true).OrderBy("-Precio").Limit(5).Values("Nombre", "Precio")
+>>> Producto.Objects.Count()
+>>> exit
+```
+

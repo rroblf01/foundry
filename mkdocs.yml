@@ -1,0 +1,90 @@
+site_name: Foundry
+site_description: Documentación en español de Foundry, framework web para Go inspirado en Django.
+site_url: https://rroblf01.github.io/foundry/
+docs_dir: docs-es
+site_dir: site
+use_directory_urls: false
+strict: true
+hooks:
+  - mkdocs_hooks.py
+
+theme:
+  name: material
+  language: es
+  font: false
+  favicon: favicon.ico
+  palette:
+    - scheme: default
+      primary: custom
+      accent: teal
+      toggle:
+        icon: material/brightness-7
+        name: Cambiar a modo oscuro
+    - scheme: slate
+      primary: custom
+      accent: teal
+      toggle:
+        icon: material/brightness-4
+        name: Cambiar a modo claro
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - search.share
+    - content.code.copy
+    - content.tabs.link
+    - toc.follow
+
+nav:
+  - Inicio: index.md
+  - Documentación:
+      - Visión completa: documentacion.md
+      - Editar la documentación: contribuir.md
+  - Guías:
+      - Índice de guías: guias.md
+      - Primer proyecto en 10 minutos: guias/primer-proyecto.md
+      - Modelos y ORM: guias/modelos-orm.md
+      - Plantillas, vistas y estáticos: guias/plantillas-vistas.md
+      - Formularios y validación: guias/formularios.md
+      - Interfaz de administración: guias/admin.md
+      - Autenticación y seguridad: guias/autenticacion.md
+      - API JSON: guias/api.md
+      - Tiempo real y plugins: guias/tiempo-real.md
+      - Servicios de aplicación: guias/servicios.md
+      - PostgreSQL y GIS: guias/postgres-gis.md
+      - Pruebas, fixtures y calidad: guias/pruebas.md
+      - Despliegue y observabilidad: guias/despliegue.md
+      - Apps contrib, shell y CLI: guias/contrib-extensiones.md
+  - Benchmark: benchmark.md
+
+plugins:
+  - search:
+      lang: es
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - meta
+  - tables
+  - toc:
+      permalink: true
+      toc_depth: 3
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+extra_css:
+  - stylesheets/extra.css
+
+copyright: "Foundry · Documentación en español · Licencia MIT"

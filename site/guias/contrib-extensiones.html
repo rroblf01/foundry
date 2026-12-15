@@ -1,151 +1,1510 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Usa las apps contrib de Django (sites, redirects, flatpages, humanize, sitemaps, syndication, contenttypes), manifiestos estáticos y el shell interactivo.">
-  <meta name="theme-color" content="#0d1b2a">
-  <title>Apps contrib, shell y CLI · Foundry</title>
-  <link rel="icon" href="../favicon.ico">
-  <link rel="stylesheet" href="../assets/site.css">
-</head>
-<body>
-  <a class="skip-link" href="#contenido">Saltar al contenido</a>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="../index.html">
-        <img src="../favicon.ico" width="28" height="28" alt="">
-        <span>Foundry</span>
-      </a>
-      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Abrir menú de navegación">☰</button>
-      <nav class="site-nav" id="site-nav" aria-label="Navegación principal">
-        <a href="../index.html">Inicio</a><a href="../documentacion.html">Documentación</a><a href="../guias.html">Guías</a>
-        <a href="../benchmark.html">Benchmark</a>
-        <a href="https://github.com/rroblf01/foundry" rel="noopener">GitHub ↗</a>
+
+<!doctype html>
+<html lang="es" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Usa las apps contrib de Django (sites, redirects, flatpages, humanize, sitemaps, syndication, contenttypes), manifiestos estáticos y el shell interactivo.">
+      
+      
+      
+        <link rel="canonical" href="https://rroblf01.github.io/foundry/guias/contrib-extensiones.html">
+      
+      
+        <link rel="prev" href="despliegue.html">
+      
+      
+        <link rel="next" href="../benchmark.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../favicon.ico">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Apps contrib, shell y CLI - Foundry</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#apps-contrib-shell-y-cli" class="md-skip">
+          Saltar a contenido
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabecera">
+    <a href="../index.html" title="Foundry" class="md-header__button md-logo" aria-label="Foundry" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Foundry
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Apps contrib, shell y CLI
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="teal"  aria-label="Cambiar a modo oscuro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo oscuro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="teal"  aria-label="Cambiar a modo claro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo claro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Búsqueda" placeholder="Búsqueda" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Buscar">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Compartir" aria-label="Compartir" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpiar" aria-label="Limpiar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
       </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando búsqueda
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
     </div>
-  </header>
-  <main id="contenido" class="container">
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Pestañas" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../index.html" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Inicio
 
-<section class="page-header">
-  <p class="eyebrow">Guía · Intermedio</p>
-  <h1>Apps contrib, shell y CLI</h1>
-  <p class="lead">Usa las apps contrib de Django (sites, redirects, flatpages, humanize, sitemaps, syndication, contenttypes), manifiestos estáticos y el shell interactivo.</p>
-</section>
-<article class="guide">
+      </a>
+    </li>
+  
 
-<section>
-<h2>1. Sites, redirects y flatpages</h2>
-<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">import (
-    &quot;github.com/rroblf01/foundry/v3/contrib/sites&quot;
-    &quot;github.com/rroblf01/foundry/v3/contrib/redirects&quot;
-    &quot;github.com/rroblf01/foundry/v3/contrib/flatpages&quot;
-)
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../documentacion.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Documentación
 
-handler = sites.Middleware(sites.MiddlewareOptions{Required: true})(handler)
-site, ok := sites.FromContext(r.Context())
+        </a>
+      </li>
+    
+  
 
-handler = redirects.Middleware(nil)(handler)
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../guias.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Guías
 
-flatpages.View(nil)(w, &amp;web.Request{Request: r, Params: map[string]string{}})</code></pre></div>
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../benchmark.html" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Benchmark
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navegación" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../index.html" title="Foundry" class="md-nav__button md-logo" aria-label="Foundry" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Foundry
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inicio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentación
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Documentación
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../documentacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visión completa
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contribuir.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Editar la documentación
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guías
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guías
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guias.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Índice de guías
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="primer-proyecto.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Primer proyecto en 10 minutos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modelos-orm.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modelos y ORM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="plantillas-vistas.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plantillas, vistas y estáticos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="formularios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Formularios y validación
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="admin.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interfaz de administración
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="autenticacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Autenticación y seguridad
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API JSON
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="tiempo-real.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tiempo real y plugins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="servicios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Servicios de aplicación
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="postgres-gis.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL y GIS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="pruebas.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pruebas, fixtures y calidad
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="despliegue.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Despliegue y observabilidad
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apps contrib, shell y CLI
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="contrib-extensiones.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apps contrib, shell y CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-sites-redirects-y-flatpages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Sites, redirects y flatpages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-humanize-sitemaps-y-syndication" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Humanize, sitemaps y syndication
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-content-types-estaticos-con-hash-y-plugins" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Content types, estáticos con hash y plugins
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-shell-interactivo-y-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Shell interactivo y CLI
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-plugins-y-extensiones" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Plugins y extensiones
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-mas-ejemplos-montar-contrib-en-urlsgo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Más ejemplos: montar contrib en urls.go
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Más ejemplos: montar contrib en urls.go">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#redirect-y-sitio-en-middleware" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Redirect y sitio en middleware
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#shell-y-comandos-utiles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shell y comandos útiles
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-sites-redirects-y-flatpages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Sites, redirects y flatpages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-humanize-sitemaps-y-syndication" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Humanize, sitemaps y syndication
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-content-types-estaticos-con-hash-y-plugins" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Content types, estáticos con hash y plugins
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-shell-interactivo-y-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Shell interactivo y CLI
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-plugins-y-extensiones" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Plugins y extensiones
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-mas-ejemplos-montar-contrib-en-urlsgo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Más ejemplos: montar contrib en urls.go
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Más ejemplos: montar contrib en urls.go">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#redirect-y-sitio-en-middleware" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Redirect y sitio en middleware
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#shell-y-comandos-utiles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shell y comandos útiles
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="apps-contrib-shell-y-cli">Apps contrib, shell y CLI<a class="headerlink" href="#apps-contrib-shell-y-cli" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p>Usa las apps contrib de Django (sites, redirects, flatpages, humanize, sitemaps, syndication, contenttypes), manifiestos estáticos y el shell interactivo.</p>
+</blockquote>
+<div class="admonition abstract">
+<p class="admonition-title">Archivos que vas a crear o modificar</p>
+<ul>
+<li><code>settings.go</code> — añade apps contrib a <code>InstalledApps</code> y su middleware.</li>
+<li><code>urls.go</code> — monta sitios, redirects, flatpages, sitemaps y syndication.</li>
+<li><code>plugins/</code> — plugins propios con <code>plugins.NewRegistry</code>.</li>
+<li><code>blog/admin.go</code> — personaliza el admin usando hooks y utilidades.</li>
+<li><code>comandos CLI</code> — se ejecutan con <code>go run . &lt;comando&gt;</code>; el código vive en <code>internal/cli</code>/paquetes.</li>
+</ul>
+</div>
+<h2 id="1-sites-redirects-y-flatpages">1. Sites, redirects y flatpages<a class="headerlink" href="#1-sites-redirects-y-flatpages" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="p">(</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/sites"</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/redirects"</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/flatpages"</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">)</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">sites</span><span class="p">.</span><span class="nx">Middleware</span><span class="p">(</span><span class="nx">sites</span><span class="p">.</span><span class="nx">MiddlewareOptions</span><span class="p">{</span><span class="nx">Required</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">})(</span><span class="nx">handler</span><span class="p">)</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="nx">site</span><span class="p">,</span><span class="w"> </span><span class="nx">ok</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">sites</span><span class="p">.</span><span class="nx">FromContext</span><span class="p">(</span><span class="nx">r</span><span class="p">.</span><span class="nx">Context</span><span class="p">())</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">redirects</span><span class="p">.</span><span class="nx">Middleware</span><span class="p">(</span><span class="kc">nil</span><span class="p">)(</span><span class="nx">handler</span><span class="p">)</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="nx">flatpages</span><span class="p">.</span><span class="nx">View</span><span class="p">(</span><span class="kc">nil</span><span class="p">)(</span><span class="nx">w</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">{</span><span class="nx">Request</span><span class="p">:</span><span class="w"> </span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="nx">Params</span><span class="p">:</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">string</span><span class="p">{}})</span>
+</code></pre></div>
 <p><code>sites</code> resuelve el host contra <code>django_site</code> y lo guarda en el contexto. <code>redirects</code> usa <code>django_redirect</code>, soporta coincidencia exacta y con barra final, preserva query strings y evita bucles. <code>flatpages</code> sirve páginas de <code>django_flatpage</code>, con <code>LoginRequired</code> opcional y redirección al login conservando <code>next</code>.</p>
-</section>
-
-<section>
-<h2>2. Humanize, sitemaps y syndication</h2>
-<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">humanize.Register(engine)
-
-sitemap := sitemaps.Handler(func(r *web.Request) []sitemaps.URL {
-    return []sitemaps.URL{{Loc: &quot;https://example.com/&quot;, ChangeFreq: &quot;daily&quot;, Priority: 1}}
-})
-
-rss := syndication.RSSHandler(func(r *web.Request) syndication.Feed {
-    return syndication.Feed{Title: &quot;Noticias&quot;, Link: &quot;https://example.com/&quot;, Items: items}
-})
-atom := syndication.AtomHandler(func(r *web.Request) syndication.Feed {
-    return syndication.Feed{Title: &quot;Noticias&quot;, Link: &quot;https://example.com/&quot;, Items: items}
-})</code></pre></div>
+<h2 id="2-humanize-sitemaps-y-syndication">2. Humanize, sitemaps y syndication<a class="headerlink" href="#2-humanize-sitemaps-y-syndication" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nx">humanize</span><span class="p">.</span><span class="nx">Register</span><span class="p">(</span><span class="nx">engine</span><span class="p">)</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nx">sitemap</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">Handler</span><span class="p">(</span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="p">[]</span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">URL</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">[]</span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">URL</span><span class="p">{{</span><span class="nx">Loc</span><span class="p">:</span><span class="w"> </span><span class="s">"https://example.com/"</span><span class="p">,</span><span class="w"> </span><span class="nx">ChangeFreq</span><span class="p">:</span><span class="w"> </span><span class="s">"daily"</span><span class="p">,</span><span class="w"> </span><span class="nx">Priority</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">}}</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="p">})</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="nx">rss</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">syndication</span><span class="p">.</span><span class="nx">RSSHandler</span><span class="p">(</span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="nx">syndication</span><span class="p">.</span><span class="nx">Feed</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">syndication</span><span class="p">.</span><span class="nx">Feed</span><span class="p">{</span><span class="nx">Title</span><span class="p">:</span><span class="w"> </span><span class="s">"Noticias"</span><span class="p">,</span><span class="w"> </span><span class="nx">Link</span><span class="p">:</span><span class="w"> </span><span class="s">"https://example.com/"</span><span class="p">,</span><span class="w"> </span><span class="nx">Items</span><span class="p">:</span><span class="w"> </span><span class="nx">items</span><span class="p">}</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="p">})</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="nx">atom</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">syndication</span><span class="p">.</span><span class="nx">AtomHandler</span><span class="p">(</span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="nx">syndication</span><span class="p">.</span><span class="nx">Feed</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">syndication</span><span class="p">.</span><span class="nx">Feed</span><span class="p">{</span><span class="nx">Title</span><span class="p">:</span><span class="w"> </span><span class="s">"Noticias"</span><span class="p">,</span><span class="w"> </span><span class="nx">Link</span><span class="p">:</span><span class="w"> </span><span class="s">"https://example.com/"</span><span class="p">,</span><span class="w"> </span><span class="nx">Items</span><span class="p">:</span><span class="w"> </span><span class="nx">items</span><span class="p">}</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="p">})</span>
+</code></pre></div>
 <p><code>humanize</code> añade <code>intcomma</code>, <code>intword</code>, <code>ordinal</code>, <code>apnumber</code>, <code>naturaltime</code> y <code>naturalday</code>. <code>sitemaps</code> genera XML con <code>loc</code>, <code>lastmod</code>, <code>changefreq</code> y <code>priority</code> escapados. <code>syndication</code> produce RSS 2.0 y Atom 1.0 con GUID/ID, autor, fechas y contenido escapado.</p>
-</section>
-
-<section>
-<h2>3. Content types, estáticos con hash y plugins</h2>
-<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">if err := contenttypes.Install(ctx, connection); err != nil { log.Fatal(err) }
-ct, err := contenttypes.Get(ctx, &quot;blog&quot;, &quot;post&quot;)
-ct, err = contenttypes.ForModel[Post](ctx)
-_ = ct</code></pre></div><div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash">go run . collectstatic --hashed
-# genera copias con hash y staticfiles.json; {% static %} resuelve el manifiesto
-# o usa un nombre de manifiesto personalizado:
-go run . collectstatic --manifest=staticfiles.json</code></pre></div>
+<h2 id="3-content-types-estaticos-con-hash-y-plugins">3. Content types, estáticos con hash y plugins<a class="headerlink" href="#3-content-types-estaticos-con-hash-y-plugins" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">contenttypes</span><span class="p">.</span><span class="nx">Install</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">connection</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nx">ct</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">contenttypes</span><span class="p">.</span><span class="nx">Get</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"blog"</span><span class="p">,</span><span class="w"> </span><span class="s">"post"</span><span class="p">)</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nx">ct</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">contenttypes</span><span class="p">.</span><span class="nx">ForModel</span><span class="p">[</span><span class="nx">Post</span><span class="p">](</span><span class="nx">ctx</span><span class="p">)</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ct</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic<span class="w"> </span>--hashed
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="c1"># genera copias con hash y staticfiles.json; {% static %} resuelve el manifiesto</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="c1"># o usa un nombre de manifiesto personalizado:</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic<span class="w"> </span>--manifest<span class="o">=</span>staticfiles.json
+</code></pre></div>
 <p>Los <code>contenttypes</code> son identificadores estables <code>(app_label, model)</code> para relaciones genéricas. <code>collectstatic --hashed --manifest</code> crea copias direccionadas por contenido y <code>staticfiles.json</code>, que <code>templates.Engine.StaticManifest</code> integra con <code>{% static %}</code>.</p>
-</section>
-
-<section>
-<h2>4. Shell interactivo y CLI</h2>
-<div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash">go run . shell
-# &gt;&gt;&gt; Post.Objects.Count()
-# &gt;&gt;&gt; a, b := 1, 2
-# &gt;&gt;&gt; Post.Objects.Filter(&quot;Published&quot;, true).All()
-
-go run . shell -c &#x27;Post.Objects.Count()&#x27;
-
-# Otros comandos útiles
-go run . startapp tareas
-go run . inspectdb
-go run . dumpdata blog.Post &gt; posts.json
-go run . loaddata posts.json
-go run . testserver --fixture=posts.json
-go run . sqlsequencereset
-go run . remove_stale_contenttypes</code></pre></div>
+<h2 id="4-shell-interactivo-y-cli">4. Shell interactivo y CLI<a class="headerlink" href="#4-shell-interactivo-y-cli" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>shell
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="c1"># &gt;&gt;&gt; Post.Objects.Count()</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="c1"># &gt;&gt;&gt; a, b := 1, 2</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># &gt;&gt;&gt; Post.Objects.Filter("Published", true).All()</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>shell<span class="w"> </span>-c<span class="w"> </span><span class="s1">'Post.Objects.Count()'</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="c1"># Otros comandos útiles</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>startapp<span class="w"> </span>tareas
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>inspectdb
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>dumpdata<span class="w"> </span>blog.Post<span class="w"> </span>&gt;<span class="w"> </span>posts.json
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>loaddata<span class="w"> </span>posts.json
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>testserver<span class="w"> </span>--fixture<span class="o">=</span>posts.json
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>sqlsequencereset
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>remove_stale_contenttypes
+</code></pre></div>
 <p>El shell tiene evaluador con <code>go/parser</code>, asignaciones múltiples, modelos precargados, historial persistente, edición de línea TTY, autocompletado y límites de evaluación. <code>startproject</code>/<code>startapp</code> generan proyectos/apps con la estructura Django-like; <code>testserver</code> levanta un servidor con fixtures para pruebas manuales.</p>
-</section>
-
-<section>
-<h2>5. Plugins y extensiones</h2>
-<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">registry := plugins.NewRegistry()
-if err := registry.Register(plugins.Func{
-    PluginName: &quot;mi-plugin&quot;,
-    InitFunc: func(ctx *plugins.Context) error {
-        ctx.Registry.AddHook(&quot;despues-de-guardar&quot;, func(context.Context, any) error {
-            return nil
-        })
-        return nil
-    },
-}); err != nil {
-    log.Fatal(err)
-}
-if err := registry.Load(ctx, nil); err != nil { log.Fatal(err) }
-if err := registry.Start(ctx); err != nil { log.Fatal(err) }
-defer registry.Stop(ctx)</code></pre></div>
+<h2 id="5-plugins-y-extensiones">5. Plugins y extensiones<a class="headerlink" href="#5-plugins-y-extensiones" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nx">registry</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">plugins</span><span class="p">.</span><span class="nx">NewRegistry</span><span class="p">()</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">registry</span><span class="p">.</span><span class="nx">Register</span><span class="p">(</span><span class="nx">plugins</span><span class="p">.</span><span class="nx">Func</span><span class="p">{</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="nx">PluginName</span><span class="p">:</span><span class="w"> </span><span class="s">"mi-plugin"</span><span class="p">,</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="nx">InitFunc</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="o">*</span><span class="nx">plugins</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">        </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">Registry</span><span class="p">.</span><span class="nx">AddHook</span><span class="p">(</span><span class="s">"despues-de-guardar"</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="kt">any</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">        </span><span class="p">})</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">    </span><span class="p">},</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="p">});</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">    </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="p">}</span>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">registry</span><span class="p">.</span><span class="nx">Load</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">registry</span><span class="p">.</span><span class="nx">Start</span><span class="p">(</span><span class="nx">ctx</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="k">defer</span><span class="w"> </span><span class="nx">registry</span><span class="p">.</span><span class="nx">Stop</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+</code></pre></div>
 <p>El registro de plugins respeta el orden de inicialización, ejecuta hooks de ciclo de vida y permite añadir middleware y rutas. Para funcionalidades específicas de negocio, combina plugins con paquetes como <code>audit</code>, <code>tenancy</code>, <code>oauth</code>, <code>jobs</code> y <code>observability</code>.</p>
-</section>
+<h2 id="6-mas-ejemplos-montar-contrib-en-urlsgo">6. Más ejemplos: montar contrib en <code>urls.go</code><a class="headerlink" href="#6-mas-ejemplos-montar-contrib-en-urlsgo" title="Permanent link">&para;</a></h2>
+<div class="highlight"><span class="filename">urls.go</span><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">import</span><span class="w"> </span><span class="p">(</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">    </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/flatpages"</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/redirects"</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/sites"</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">    </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/sitemaps"</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">    </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/syndication"</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="p">)</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="nx">root</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Include</span><span class="p">(</span><span class="s">"admin/"</span><span class="p">,</span><span class="w"> </span><span class="nx">admin</span><span class="p">.</span><span class="nx">URLs</span><span class="p">()),</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Include</span><span class="p">(</span><span class="s">""</span><span class="p">,</span><span class="w"> </span><span class="nx">flatpages</span><span class="p">.</span><span class="nx">URLs</span><span class="p">()),</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"sitemap.xml"</span><span class="p">,</span><span class="w"> </span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">Handler</span><span class="p">(</span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">Options</span><span class="p">{</span>
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="w">        </span><span class="nx">Models</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">Model</span><span class="p">{{</span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="s">"blog.Post"</span><span class="p">,</span><span class="w"> </span><span class="nx">Location</span><span class="p">:</span><span class="w"> </span><span class="s">"/blog/"</span><span class="p">}},</span>
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="w">    </span><span class="p">})),</span>
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"feed/"</span><span class="p">,</span><span class="w"> </span><span class="nx">syndication</span><span class="p">.</span><span class="nx">Feed</span><span class="p">(</span><span class="nx">syndication</span><span class="p">.</span><span class="nx">FeedOptions</span><span class="p">{</span>
+<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="w">        </span><span class="nx">Title</span><span class="p">:</span><span class="w"> </span><span class="s">"Mi blog"</span><span class="p">,</span><span class="w"> </span><span class="nx">Link</span><span class="p">:</span><span class="w"> </span><span class="s">"/blog/"</span><span class="p">,</span>
+<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a><span class="w">        </span><span class="nx">Items</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span><span class="w"> </span><span class="p">([]</span><span class="nx">syndication</span><span class="p">.</span><span class="nx">Item</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a><span class="w">    </span><span class="p">})),</span>
+<a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a><span class="p">)</span>
+</code></pre></div>
+<h3 id="redirect-y-sitio-en-middleware">Redirect y sitio en middleware<a class="headerlink" href="#redirect-y-sitio-en-middleware" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">settings.go</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">Middleware</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Middleware</span><span class="p">{</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">    </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Security</span><span class="p">{},</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Session</span><span class="p">{</span><span class="nx">Manager</span><span class="p">:</span><span class="w"> </span><span class="nx">sessionManager</span><span class="p">},</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">CSRF</span><span class="p">{},</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Messages</span><span class="p">{},</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">    </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Authentication</span><span class="p">{},</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">    </span><span class="nx">sites</span><span class="p">.</span><span class="nx">Middleware</span><span class="p">(</span><span class="nx">sites</span><span class="p">.</span><span class="nx">MiddlewareOptions</span><span class="p">{}),</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">    </span><span class="nx">redirects</span><span class="p">.</span><span class="nx">Middleware</span><span class="p">(</span><span class="nx">redirects</span><span class="p">.</span><span class="nx">NewStore</span><span class="p">(</span><span class="nx">connection</span><span class="p">)),</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="p">},</span>
+</code></pre></div>
+<h3 id="shell-y-comandos-utiles">Shell y comandos útiles<a class="headerlink" href="#shell-y-comandos-utiles" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>shell
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>shell<span class="w"> </span>-c<span class="w"> </span><span class="s1">'Post.Objects.Count()'</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>dumpdata<span class="w"> </span>blog.Post<span class="w"> </span>--indent<span class="o">=</span><span class="m">2</span><span class="w"> </span>--output<span class="o">=</span>posts.json
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>loaddata<span class="w"> </span>posts.json
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>inspectdb
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>startapp<span class="w"> </span>tareas
+</code></pre></div>
 
-<nav class="pager" aria-label="Guías anterior y siguiente"><a class="button" href="despliegue.html">← Despliegue y observabilidad</a></nav>
-</article>
-  </main>
-  <footer class="site-footer">
-    <div class="container footer-grid">
-      <div>
-        <strong>Foundry</strong>
-        <p>Framework web para Go inspirado en Django. Un solo binario, cero dependencias externas.</p>
-        <p class="muted">Documentación en español · v3.12.0 · Licencia MIT</p>
-      </div>
-      <div>
-        <strong>Explorar</strong>
-        <ul>
-          <li><a href="../documentacion.html">Documentación completa</a></li>
-          <li><a href="../guias.html">Todas las guías</a></li>
-          <li><a href="../guias/primer-proyecto.html">Primer proyecto</a></li>
-          <li><a href="../guias/despliegue.html">Despliegue</a></li>
-          <li><a href="../benchmark.html">Benchmark y rendimiento</a></li>
-        </ul>
-      </div>
-      <div>
-        <strong>Guías</strong>
-        <ul><li><a href="../guias/primer-proyecto.html">Primer proyecto en 10 minutos</a></li><li><a href="../guias/modelos-orm.html">Modelos y ORM</a></li><li><a href="../guias/plantillas-vistas.html">Plantillas, vistas y estáticos</a></li><li><a href="../guias/formularios.html">Formularios y validación</a></li><li><a href="../guias/admin.html">Interfaz de administración</a></li><li><a href="../guias/autenticacion.html">Autenticación y seguridad</a></li><li><a href="../guias/api.html">API JSON</a></li><li><a href="../guias/tiempo-real.html">Tiempo real y plugins</a></li><li><a href="../guias/servicios.html">Servicios: jobs, correo, caché y archivos</a></li><li><a href="../guias/postgres-gis.html">PostgreSQL, búsqueda y GIS</a></li><li><a href="../guias/pruebas.html">Pruebas, fixtures y calidad</a></li><li><a href="../guias/despliegue.html">Despliegue y observabilidad</a></li><li><a href="../guias/contrib-extensiones.html">Apps contrib, shell y CLI</a></li></ul>
-      </div>
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Volver al principio
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Pie" >
+        
+          
+          <a href="despliegue.html" class="md-footer__link md-footer__link--prev" aria-label="Anterior: Despliegue y observabilidad">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Anterior
+              </span>
+              <div class="md-ellipsis">
+                Despliegue y observabilidad
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../benchmark.html" class="md-footer__link md-footer__link--next" aria-label="Siguiente: Benchmark">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Siguiente
+              </span>
+              <div class="md-ellipsis">
+                Benchmark
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Foundry · Documentación en español · Licencia MIT
     </div>
-  </footer>
-  <script src="../assets/site.js" defer></script>
-</body>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.tabs.link", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado al portapapeles", "clipboard.copy": "Copiar al portapapeles", "search.result.more.one": "1 m\u00e1s en esta p\u00e1gina", "search.result.more.other": "# m\u00e1s en esta p\u00e1gina", "search.result.none": "No se encontraron documentos", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Teclee para comenzar b\u00fasqueda", "search.result.term.missing": "Falta", "select.version": "Seleccionar versi\u00f3n"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
 </html>

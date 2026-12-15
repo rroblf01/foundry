@@ -1,0 +1,173 @@
+---
+description: Foundry es un framework web para Go inspirado en Django: ORM, migraciones, admin, autenticación, API, tiempo real y despliegue sin dependencias externas.
+---
+
+# Django para Go: la misma experiencia, toda la velocidad de Go
+
+**Foundry** reúne en un único módulo todo lo necesario para construir aplicaciones web serias en Go: ORM tipado, migraciones, panel de administración, formularios, autenticación, API JSON, tareas en segundo plano, tiempo real, observabilidad y despliegue.
+
+[Empezar en 10 minutos](guias/primer-proyecto.md){ .md-button .md-button--primary }
+[Ver documentación completa](documentacion.md){ .md-button }
+[Explorar las 13 guías](guias.md){ .md-button }
+
+**Go 1.27+** · **Sin dependencias externas** · **SQLite · PostgreSQL · MySQL/MariaDB** · **Un solo binario**
+
+## ¿Por qué existe Foundry?
+
+Django demostró que un framework con todo incluido permite a un equipo pequeño entregar productos completos: modelos declarativos, migraciones, panel de administración, autenticación y seguridad vienen integrados. Pero requiere un runtime de Python, un entorno virtual y un despliegue más pesado.
+
+Go ofrece velocidad de ejecución, concurrencia sencilla, despliegues de un solo binario y una biblioteca estándar excelente, pero normalmente obliga a ensamblar a mano router, ORM, plantillas, autenticación, migraciones, admin y observabilidad. Foundry une lo mejor de ambos mundos: **el flujo de trabajo de Django con la simplicidad operativa y el rendimiento de Go**.
+
+No es un envoltorio de Django ni un generador de código: es un framework completo escrito en Go, con su propio motor SQLite, drivers PostgreSQL y MySQL/MariaDB, ORM genérico, sistema de migraciones y panel de administración.
+
+### Principios
+
+- **Familiar:** modelos, migraciones, admin, settings y comandos como en Django.
+- **Cero dependencias:** `go.mod` sin `require`; todo vive en el repositorio.
+- **Tipado:** genéricos de Go para modelos, querysets, formularios y factories.
+- **Portable:** SQLite para desarrollo y pruebas; PostgreSQL y MySQL/MariaDB en producción.
+- **Operable:** servidor TLS, graceful shutdown, health checks, métricas y OTLP.
+
+## Inicio rápido: tu proyecto en cuatro comandos
+
+Solo necesitas Go 1.27 o superior. El proyecto generado incluye un blog funcional con modelos, migraciones, plantillas, autenticación, panel de administración y shell interactivo.
+
+```bash title="Terminal"
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.12.0 startproject mysite
+cd mysite
+go run . migrate
+go run . installadmin
+go run . createsuperuser --username admin --email admin@example.com --password admin
+go run . runserver
+```
+
+Abre `http://127.0.0.1:8000/` para ver el blog y `http://127.0.0.1:8000/admin/` para el panel de administración.
+
+!!! info "Archivos que crea `startproject`"
+    - `main.go`: punto de entrada y comandos (`migrate`, `runserver`, `shell`, `check`…).
+    - `settings.go`: configuración, base de datos, middleware y plantillas.
+    - `urls.go`: rutas raíz de la aplicación.
+    - `templates/base.html`: plantilla base.
+    - `blog/models.go`, `blog/views.go`, `blog/urls.go`, `blog/admin.go`, `blog/migrations/0001_initial.go`: app de ejemplo.
+
+## Qué incluye el framework
+
+<div class="grid cards" markdown>
+
+-   **Núcleo web**
+
+    Router con convertidores, middleware y hooks, vistas genéricas, paginación, shortcuts, estáticos, CSRF, sesiones, mensajes y errores.
+
+    [Ver núcleo](documentacion.md#2-nucleo-web){ .card-link }
+
+-   **Plantillas**
+
+    Sintaxis Django: herencia, include, filtros y tags, autoescape, librerías `{% load %}`, procesadores de contexto, i18n y humanize.
+
+    [Guía de plantillas](guias/plantillas-vistas.md){ .card-link }
+
+-   **ORM y bases de datos**
+
+    Modelos, relaciones FK/O2O/M2M, lookups anidados, agregados y expresiones, transacciones, set ops, routers multi-DB, SQLite propio y drivers PostgreSQL/MySQL.
+
+    [Guía del ORM](guias/modelos-orm.md){ .card-link }
+
+-   **Migraciones**
+
+    Autodetección, generación de código, ejecución transaccional, bloqueo entre procesos, `--fake`, squash, lint, grafos, `RunPython`/`RunSQL` y rollback.
+
+    [Ver migraciones](documentacion.md#7-migraciones){ .card-link }
+
+-   **Admin automático**
+
+    Changelist con búsqueda/filtros/orden, acciones con confirmación y dry-run, historial con revert, inlines anidadas, fieldsets con pestañas, temas, RTL y accesibilidad.
+
+    [Guía del admin](guias/admin.md){ .card-link }
+
+-   **Autenticación y seguridad**
+
+    Usuarios, grupos y permisos, PBKDF2/Argon2id/scrypt/bcrypt, sesiones, recuperación de contraseña, TOTP, OAuth2/OIDC, audit log y multi-tenant.
+
+    [Guía de autenticación](guias/autenticacion.md){ .card-link }
+
+-   **Formularios**
+
+    Campos tipados, `ModelForm`, formsets y formsets anidados, subida de archivos con streaming, validación localizada y CSRF.
+
+    [Guía de formularios](guias/formularios.md){ .card-link }
+
+-   **API JSON**
+
+    Serializers, ViewSets, router, paginación, filtros, búsqueda, orden, JWT, tokens estáticos, documento OpenAPI y Swagger UI embebida opcional.
+
+    [Guía de la API](guias/api.md){ .card-link }
+
+-   **Tiempo real**
+
+    Hub de salas concurrente, Server-Sent Events, WebSocket RFC 6455 con comprobación de `Origin`, ping/pong, fragmentación y límites de tamaño.
+
+    [Guía de tiempo real](guias/tiempo-real.md){ .card-link }
+
+-   **Servicios de aplicación**
+
+    Jobs persistentes con reintentos y calendario, almacenamiento S3 con SigV4, email SMTP/SendGrid/Mailgun/Postmark, caché y búsqueda.
+
+    [Guía de servicios](guias/servicios.md){ .card-link }
+
+-   **PostgreSQL y GIS**
+
+    Arrays, HStore, rangos, pg_trgm, pgvector, LISTEN/NOTIFY, COPY, PostGIS y lookups espaciales con SRID, WKT/EWKT y EWKB.
+
+    [Guía de PostgreSQL y GIS](guias/postgres-gis.md){ .card-link }
+
+-   **Calidad y despliegue**
+
+    Testcase SQLite/PostgreSQL/MySQL, factories, fixtures, testclient, fuzzing, benchmarks, cobertura, health checks, métricas, trazas OTLP, Docker, systemd y Kubernetes.
+
+    [Guía de despliegue](guias/despliegue.md){ .card-link }
+
+</div>
+
+## Foundry en 60 segundos
+
+Una aplicación Foundry es un módulo Go normal. `main.go` es tu `manage.py`: valida settings y despacha comandos (`migrate`, `runserver`, `shell`, `check`, `collectstatic`…). Los modelos se registran con `foundry.Model` y el ORM construye un IR de consultas que se compila a SQL para PostgreSQL/MySQL o se ejecuta directamente en el motor SQLite interno.
+
+```text title="Arquitectura por capas"
+main.go / comandos CLI
+  ├─ conf · checks · apps
+  ├─ web · middleware · templates · forms · views
+  ├─ contrib/auth · sessions · cache · messages · csrf
+  ├─ orm · migrations · fixtures · admin
+  ├─ db (SQLite · PostgreSQL · MySQL) · postgres fields · GIS
+  └─ api · channels · jobs · email · files · search · observability
+```
+
+Todo es explícito y auditable: no hay cgo, no hay paquetes de terceros en `go.mod` y cada capa tiene pruebas unitarias, de integración y de seguridad.
+
+## Benchmark medido
+
+Resultados reproducibles con `wrk -t4 -c100 -d10s` sobre `examples/blog` con SQLite y 20 posts publicados, servidor `serve` en loopback (AMD Ryzen 5 3600, Go 1.27.5):
+
+| Endpoint | Peticiones/s | Latencia media | p99 | RSS IDLE |
+| --- | ---: | ---: | ---: | ---: |
+| `GET /healthz` | **141.161,21** | 0,90 ms | 4,22 ms | 22,6 MiB |
+| `GET /blog/` (20 posts + plantilla) | **36.078,95** | 2,83 ms | 8,20 ms | 25,1 MiB |
+
+[Ver metodología, memoria bajo carga y cómo reproducirlo →](benchmark.md)
+
+## Guías paso a paso
+
+Las 13 guías en español están ordenadas por nivel y cada una indica **qué archivo crear o modificar**, con ejemplos completos y comprobables:
+
+- [Primer proyecto en 10 minutos](guias/primer-proyecto.md)
+- [Modelos y ORM](guias/modelos-orm.md) · [Plantillas, vistas y estáticos](guias/plantillas-vistas.md) · [Formularios y validación](guias/formularios.md)
+- [Interfaz de administración](guias/admin.md) · [Autenticación y seguridad](guias/autenticacion.md)
+- [API JSON](guias/api.md) · [Tiempo real y plugins](guias/tiempo-real.md) · [Servicios de aplicación](guias/servicios.md)
+- [PostgreSQL y GIS](guias/postgres-gis.md) · [Pruebas, fixtures y calidad](guias/pruebas.md)
+- [Despliegue y observabilidad](guias/despliegue.md) · [Apps contrib, shell y CLI](guias/contrib-extensiones.md)
+
+[Ver todas las guías y recorridos recomendados →](guias.md)
+
+## Esta documentación
+
+La documentación está escrita en Markdown y generada con **MkDocs + Material for MkDocs**, con búsqueda integrada en español (atajo `/` o botón de búsqueda). Para modificarla o añadir una página, consulta [Editar la documentación](contribuir.md), donde se indican las rutas exactas de los archivos y cómo usar el entorno virtual local.

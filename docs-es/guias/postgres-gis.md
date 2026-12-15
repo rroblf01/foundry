@@ -1,0 +1,140 @@
+---
+description: Aprovecha arrays, HStore, rangos, pg_trgm, pgvector y PostGIS con campos tipados, migraciones y lookups espaciales.
+---
+
+# PostgreSQL y GIS
+
+> Aprovecha arrays, HStore, rangos, pg_trgm, pgvector y PostGIS con campos tipados, migraciones y lookups espaciales.
+
+!!! abstract "Archivos que vas a crear o modificar"
+    - `settings.go` — configura `EnginePostgres` con host, usuario, contraseña y opciones.
+    - `blog/models.go` — campos `contrib/postgres` y `contrib/gis`.
+    - `blog/migrations/` — migraciones con tipos nativos PostgreSQL/PostGIS.
+    - `blog/views.go` — lookups `ArrayContains`, `HStoreContains`, `RangeContains`, espaciales y búsqueda.
+
+## 1. Configurar PostgreSQL
+
+```go
+settings := foundry.Settings{
+    SecretKey: os.Getenv("FOUNDRY_SECRET_KEY"),
+    Databases: map[string]foundry.Database{
+        "default": {
+            Engine:   foundry.EnginePostgres,
+            Name:     "miapp",
+            User:     "miapp",
+            Password: os.Getenv("DB_PASSWORD"),
+            Host:     "127.0.0.1",
+            Port:     5432,
+            Options:  map[string]string{"sslmode": "disable"},
+        },
+    },
+}
+```
+
+El driver soporta pool con `Stats()`, prepared statements, COPY texto/binario, LISTEN/NOTIFY, cancelación de consultas, tipos extendidos, `pg_trgm`, `pgvector` e índices GIN/GiST/HNSW.
+
+## 2. Arrays, HStore y rangos
+
+```go
+import "github.com/rroblf01/foundry/v3/contrib/postgres"
+
+type Articulo struct {
+    foundry.Model
+    Tags  postgres.Array[string] `foundry:"ArrayField,base_type=text"`
+    Attrs postgres.HStore        `foundry:"HStoreField"`
+    Span  postgres.IntRange      `foundry:"RangeField,range_type=int4range"`
+    When  postgres.DateTimeRange `foundry:"RangeField,range_type=tstzrange"`
+}
+
+// Extensiones necesarias:
+// CREATE EXTENSION IF NOT EXISTS hstore;
+
+articulos, err := foundry.Objects[Articulo]().
+    ArrayContains("Tags", []string{"go"}).All(ctx)
+solapados, err := foundry.Objects[Articulo]().
+    ArrayOverlap("Tags", []string{"go", "sql"}).All(ctx)
+core, err := foundry.Objects[Articulo]().
+    HStoreContains("Attrs", postgres.HStore{"equipo": "core"}).All(ctx)
+rango, err := foundry.Objects[Articulo]().
+    RangeContains("Span", postgres.IntRange{Lower: 5, Upper: 6, LowerInc: true}).All(ctx)
+```
+
+Las migraciones generan tipos PostgreSQL nativos; en SQLite se guardan como `TEXT` y en MySQL como JSON/VARCHAR. `IntRange`/`DateTimeRange` tienen `Lower`, `Upper`, `LowerInc`, `UpperInc` y `Empty`; existen `int4range`, `int8range`, `numrange`, `daterange` y `tstzrange`.
+
+## 3. PostGIS y lookups espaciales
+
+```go
+import "github.com/rroblf01/foundry/v3/contrib/gis"
+
+type Lugar struct {
+    foundry.Model
+    Nombre   string       `foundry:"CharField,max_length=100"`
+    Ubicacion gis.Geometry `foundry:"PointField,srid=4326"`
+    Area     gis.Geometry `foundry:"GeometryField,srid=4326"`
+}
+
+// SQL: CREATE EXTENSION IF NOT EXISTS postgis;
+
+punto := gis.PointAt(1, 1, 4326)
+poligono := gis.Polygon([][]gis.Point{{{X: 0, Y: 0}, {X: 0, Y: 4}, {X: 4, Y: 4}, {X: 4, Y: 0}}}, 4326)
+
+dentro, err := foundry.Objects[Lugar]().Filter("Ubicacion__within", poligono).All(ctx)
+cerca, err := foundry.Objects[Lugar]().Filter("Ubicacion__distance_lte",
+    orm.Distance{Geometry: punto, Value: 0.5}).All(ctx)
+dwithin, err := foundry.Objects[Lugar]().Filter("Ubicacion__dwithin",
+    orm.Distance{Geometry: punto, Value: 0.5}).All(ctx)
+```
+
+`PointField` mapea a `geometry(Point,srid)` y `GeometryField` a `geometry(Geometry,srid)`; `srid=0` deja el tipo sin restricción. Los valores se construyen con `PointAt`, `LineString`, `Polygon` o `ParseWKT` (acepta EWKT/WKT y EWKB hex). Predicados: `contains`, `within`, `intersects`, `disjoint`, `equals`, `overlaps`, `touches`, `crosses`, `covers`, `coveredby`, `bbcontains`, `bboverlaps`; distancias: `distance_lt/lte/gt/gte` y `dwithin`. Los formularios y el admin aceptan EWKT/WKT/EWKB en inputs de texto.
+
+## 4. Migraciones, límites y búsqueda avanzada
+
+```bash
+go run . makemigrations
+go run . migrate --plan
+go run . migrate --lint
+go run . migrate
+```
+
+SQLite y MySQL degradan los campos PostgreSQL/GIS a tipos de texto; los lookups espaciales son característicos de PostGIS. Para `pg_trgm` y `pgvector` se usan expresiones/helpers de `db/postgres` e índices GIN/GiST/HNSW; FTS nativo de SQLite no está implementado (usa `search.Filter` portable o PostgreSQL full-text).
+
+## 5. Más ejemplos: conexión PostgreSQL y consultas espaciales
+
+### Configurar la base de datos
+
+```go title="settings.go"
+"default": {
+    Engine:   foundry.EnginePostgres,
+    Name:     os.Getenv("DB_NAME"),
+    User:     os.Getenv("DB_USER"),
+    Password: os.Getenv("DB_PASSWORD"),
+    Host:     os.Getenv("DB_HOST"),
+    Port:     5432,
+    Options:  map[string]string{"sslmode": "require"},
+}
+```
+
+### Crear un punto y buscar cerca
+
+```go title="blog/views.go"
+lugar := &Lugar{Nombre: "Oficina", Ubicacion: gis.PointAt(-3.7038, 40.4168, 4326)}
+if err := foundry.Create(ctx, lugar); err != nil {
+    return err
+}
+
+cerca, err := foundry.Objects[Lugar]().
+    Filter("Ubicacion__dwithin", orm.Distance{
+        Geometry: gis.PointAt(-3.70, 40.42, 4326),
+        Value:    0.05,
+    }).
+    All(ctx)
+```
+
+```sql title="SQL previo en la base de datos"
+CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE EXTENSION IF NOT EXISTS hstore;
+```
+
+!!! note "Extensiones y pruebas"
+    Usa un contenedor PostgreSQL/PostGIS en desarrollo (`docker-compose up -d`) o la base de CI; si ejecutas los tests en SQLite, los campos PostgreSQL/GIS se degradan a texto y los lookups espaciales se omiten.
+

@@ -1,5 +1,16 @@
 # Changelog
 
+## Documentation (unreleased)
+
+- Rebuild the Spanish documentation with MkDocs and Material for MkDocs:
+  Markdown sources live in `docs-es/`, configuration in `mkdocs.yml`, pinned
+  dependencies in `requirements-docs.txt`, and the local virtual environment
+  lives in `.venv-docs/`. The site now includes built-in Spanish search,
+  expanded examples for every guide, explicit files-to-create/modify sections,
+  a documentation editing guide and a self-contained offline build.
+- GitHub Pages workflow now installs the Python docs environment, builds with
+  `mkdocs build --strict` and validates the generated site with Go tests.
+
 ## Security fixes (unreleased)
 
 - Security: `csrf.Protect` now reads `csrfmiddlewaretoken` from

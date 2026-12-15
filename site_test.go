@@ -2,6 +2,7 @@ package foundry_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -17,6 +18,7 @@ var documentationPages = []string{
 	"site/documentacion.html",
 	"site/guias.html",
 	"site/benchmark.html",
+	"site/contribuir.html",
 	"site/guias/primer-proyecto.html",
 	"site/guias/modelos-orm.html",
 	"site/guias/plantillas-vistas.html",
@@ -32,10 +34,16 @@ var documentationPages = []string{
 	"site/guias/contrib-extensiones.html",
 }
 
+var guideSlugs = []string{
+	"primer-proyecto", "modelos-orm", "plantillas-vistas", "formularios", "admin",
+	"autenticacion", "api", "tiempo-real", "servicios", "postgres-gis", "pruebas",
+	"despliegue", "contrib-extensiones",
+}
+
 var (
 	docLinkPattern    = regexp.MustCompile(`(?i)(?:href|src)="([^"]+)"`)
 	docIDPattern      = regexp.MustCompile(`(?i)\b(?:id|name)="([^"]+)"`)
-	docLangPattern    = regexp.MustCompile(`<html lang="es">`)
+	docLangPattern    = regexp.MustCompile(`<html[^>]*\blang="es"`)
 	docTitlePattern   = regexp.MustCompile(`<title>[^<]+</title>`)
 	docFaviconPattern = regexp.MustCompile(`<link rel="icon" href="(?:\.\./)?favicon\.ico">`)
 )
@@ -61,10 +69,94 @@ func resolveSiteReference(page, raw string) (string, string) {
 		return page, fragment
 	}
 	target := filepath.Clean(filepath.Join(filepath.Dir(page), pathPart))
-	if !strings.HasPrefix(target, "site/") && target != "site" {
-		return target, fragment
-	}
 	return target, fragment
+}
+
+func requireFile(t *testing.T, path string) []byte {
+	t.Helper()
+	info, err := os.Stat(path)
+	if err != nil || info.IsDir() || info.Size() == 0 {
+		t.Fatalf("missing or empty file %s: %v", path, err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read %s: %v", path, err)
+	}
+	return data
+}
+
+func TestDocumentationSourceAndMkDocsConfig(t *testing.T) {
+	config := string(requireFile(t, "mkdocs.yml"))
+	for _, want := range []string{
+		"name: material",
+		"language: es",
+		"docs_dir: docs-es",
+		"site_dir: site",
+		"use_directory_urls: false",
+		"plugins:",
+		"- search:",
+		"lang: es",
+		"mkdocs_hooks.py",
+	} {
+		if !strings.Contains(config, want) {
+			t.Errorf("mkdocs.yml missing %q", want)
+		}
+	}
+	requirements := string(requireFile(t, "requirements-docs.txt"))
+	for _, want := range []string{"mkdocs==", "mkdocs-material=="} {
+		if !strings.Contains(requirements, want) {
+			t.Errorf("requirements-docs.txt missing %q", want)
+		}
+	}
+	requireFile(t, "mkdocs_hooks.py")
+	gitignore := string(requireFile(t, ".gitignore"))
+	if !strings.Contains(gitignore, ".venv-docs/") {
+		t.Error(".gitignore does not ignore .venv-docs/")
+	}
+	requireFile(t, "Makefile")
+
+	for _, path := range []string{
+		"docs-es/index.md",
+		"docs-es/documentacion.md",
+		"docs-es/guias.md",
+		"docs-es/benchmark.md",
+		"docs-es/contribuir.md",
+		"docs-es/assets/benchmarks.json",
+		"docs-es/favicon.ico",
+		"docs-es/stylesheets/extra.css",
+	} {
+		requireFile(t, path)
+	}
+	for _, slug := range guideSlugs {
+		path := "docs-es/guias/" + slug + ".md"
+		source := string(requireFile(t, path))
+		for _, want := range []string{"# ", "Archivos que vas a crear o modificar", "```", ".go"} {
+			if !strings.Contains(source, want) {
+				t.Errorf("%s missing %q", path, want)
+			}
+		}
+		if fences := strings.Count(source, "```"); fences < 10 {
+			t.Errorf("%s has %d code fence markers; wanted at least 10 (5 examples)", path, fences)
+		}
+	}
+
+	documentation := string(requireFile(t, "docs-es/documentacion.md"))
+	for _, want := range []string{"Mapa de archivos del framework", "### Ejemplo de referencia", "title=\"blog/models.go\""} {
+		if !strings.Contains(documentation, want) {
+			t.Errorf("docs-es/documentacion.md missing %q", want)
+		}
+	}
+	contributing := string(requireFile(t, "docs-es/contribuir.md"))
+	for _, want := range []string{
+		"mkdocs.yml", "requirements-docs.txt", "docs-es/index.md", "docs-es/documentacion.md",
+		"docs-es/benchmark.md", "docs-es/guias/", "docs-es/assets/benchmarks.json",
+		"docs-es/favicon.ico", ".venv-docs", "mkdocs serve", "mkdocs build --strict",
+		"mkdocs_hooks.py", ".github/workflows/pages.yml", "plugins:",
+	} {
+		if !strings.Contains(contributing, want) {
+			t.Errorf("docs-es/contribuir.md missing %q", want)
+		}
+	}
 }
 
 func TestDocumentationSite(t *testing.T) {
@@ -75,20 +167,49 @@ func TestDocumentationSite(t *testing.T) {
 	if len(rootFavicon) == 0 {
 		t.Fatal("root favicon.ico is empty")
 	}
-	siteFavicon, err := os.ReadFile("site/favicon.ico")
-	if err != nil {
-		t.Fatalf("read site/favicon.ico: %v", err)
-	}
-	if !bytes.Equal(rootFavicon, siteFavicon) {
-		t.Fatal("site/favicon.ico does not match the provided root favicon.ico")
+	for _, path := range []string{"site/favicon.ico", "docs-es/favicon.ico"} {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("read %s: %v", path, err)
+		}
+		if !bytes.Equal(rootFavicon, data) {
+			t.Errorf("%s does not match the provided root favicon.ico", path)
+		}
 	}
 	if _, err := os.Stat("site/.nojekyll"); err != nil {
 		t.Errorf("missing site/.nojekyll: %v", err)
 	}
-	for _, asset := range []string{"site/assets/site.css", "site/assets/site.js", "site/assets/benchmarks.json"} {
-		info, err := os.Stat(asset)
-		if err != nil || info.Size() == 0 {
-			t.Errorf("missing or empty site asset %s: %v", asset, err)
+	requireFile(t, "site/assets/benchmarks.json")
+	requireFile(t, "site/sitemap.xml")
+	requireFile(t, "site/404.html")
+	searchIndexData := requireFile(t, "site/search/search_index.json")
+	var searchIndex struct {
+		Docs []struct {
+			Location string `json:"location"`
+			Title    string `json:"title"`
+			Text     string `json:"text"`
+		} `json:"docs"`
+	}
+	if err := json.Unmarshal(searchIndexData, &searchIndex); err != nil {
+		t.Fatalf("search_index.json is not valid JSON: %v", err)
+	}
+	if len(searchIndex.Docs) < len(documentationPages) {
+		t.Fatalf("search index has %d documents, want at least %d", len(searchIndex.Docs), len(documentationPages))
+	}
+	searchText := strings.ToLower(string(searchIndexData))
+	for _, term := range []string{"swagger", "mkdocs", "sqlite", "postgresql", "csrf", "migraciones"} {
+		if !strings.Contains(searchText, term) {
+			t.Errorf("search index missing term %q", term)
+		}
+	}
+	for _, pattern := range []string{
+		"site/assets/stylesheets/main.*.min.css",
+		"site/assets/javascripts/bundle.*.min.js",
+		"site/assets/javascripts/workers/search.*.min.js",
+	} {
+		matches, err := filepath.Glob(pattern)
+		if err != nil || len(matches) == 0 {
+			t.Errorf("missing generated MkDocs asset %s", pattern)
 		}
 	}
 
@@ -118,20 +239,25 @@ func TestDocumentationSite(t *testing.T) {
 		if !docFaviconPattern.MatchString(text) {
 			t.Errorf("%s: missing favicon link to favicon.ico", page)
 		}
-		if !strings.Contains(text, "</html>") || !strings.Contains(text, `id="contenido"`) {
+		if !strings.Contains(text, "</html>") {
 			t.Errorf("%s: incomplete HTML document", page)
 		}
 		if strings.Contains(page, "/guias/") {
-			if strings.Count(text, `class="code-block"`) < 2 {
-				t.Errorf("%s: guide has fewer than two code examples", page)
+			if strings.Count(text, `class="highlight"`) < 5 {
+				t.Errorf("%s: guide has fewer than five rendered code examples", page)
 			}
-			if !strings.Contains(text, `class="pager"`) {
-				t.Errorf("%s: guide has no previous/next navigation", page)
+			if !strings.Contains(text, "Archivos que vas a crear o modificar") {
+				t.Errorf("%s: guide does not list files to create/modify", page)
 			}
 		}
-	}
-	if strings.Count(pageHTML["site/guias.html"], `class="guide-card"`) < 13 {
-		t.Error("guias.html does not list all 13 guides")
+		for _, regex := range []*regexp.Regexp{
+			regexp.MustCompile(`<script src="http`),
+			regexp.MustCompile(`<link rel="stylesheet" href="http`),
+		} {
+			if regex.MatchString(text) {
+				t.Errorf("%s: site must not depend on external CSS/JS", page)
+			}
+		}
 	}
 
 	for _, page := range documentationPages {
@@ -158,14 +284,15 @@ func TestDocumentationSite(t *testing.T) {
 				}
 			}
 		}
-		if strings.Contains(pageHTML[page], `<script src="http`) || strings.Contains(pageHTML[page], `<link rel="stylesheet" href="http`) {
-			t.Errorf("%s: site must not depend on external CSS/JS", page)
-		}
 	}
 
-	// Required Spanish content: motive, full framework explanation and guides.
+	// Required Spanish content: motive, full framework explanation, guides,
+	// file paths, many examples and search assets.
 	index := pageHTML["site/index.html"]
-	for _, want := range []string{"¿Por qué existe Foundry?", "Qué incluye el framework", "Guías prácticas", "Django para Go", "Cero dependencias"} {
+	for _, want := range []string{
+		"¿Por qué existe Foundry?", "Inicio rápido", "Guías paso a paso", "Django para Go",
+		"Cero dependencias", "141.161,21", "36.078,95", "MkDocs", "contribuir.html",
+	} {
 		if !strings.Contains(index, want) {
 			t.Errorf("index.html missing %q", want)
 		}
@@ -175,7 +302,8 @@ func TestDocumentationSite(t *testing.T) {
 		"Motivo y diseño", "Núcleo web", "Plantillas", "Formularios", "ORM", "Bases de datos",
 		"Migraciones", "Interfaz de administración", "Autenticación y seguridad", "API JSON",
 		"Tiempo real y plugins", "Servicios de aplicación", "Internacionalización", "Observabilidad",
-		"Apps contrib", "CLI, shell", "Decisiones, límites",
+		"Apps contrib", "CLI, shell", "Decisiones, límites", "Mapa de archivos del framework",
+		"Ejemplo de referencia",
 	} {
 		if !strings.Contains(documentation, want) {
 			t.Errorf("documentacion.html missing section %q", want)
@@ -191,17 +319,16 @@ func TestDocumentationSite(t *testing.T) {
 			t.Errorf("benchmark.html missing %q", want)
 		}
 	}
-	if !strings.Contains(index, "benchmark.html") || !strings.Contains(index, "req/s") {
-		t.Error("index.html does not link or summarize the benchmark")
-	}
-	if _, err := os.Stat("tools/bench_http.py"); err != nil {
-		t.Errorf("missing benchmark script tools/bench_http.py: %v", err)
-	}
-	for _, slug := range []string{
-		"primer-proyecto", "modelos-orm", "plantillas-vistas", "formularios", "admin",
-		"autenticacion", "api", "tiempo-real", "servicios", "postgres-gis", "pruebas",
-		"despliegue", "contrib-extensiones",
+	contributing := pageHTML["site/contribuir.html"]
+	for _, want := range []string{
+		"mkdocs.yml", "requirements-docs.txt", ".venv-docs",
+		"docs-es/guias/", "Editar la documentación",
 	} {
+		if !strings.Contains(contributing, want) {
+			t.Errorf("contribuir.html missing %q", want)
+		}
+	}
+	for _, slug := range guideSlugs {
 		if !strings.Contains(pageHTML["site/guias.html"], "guias/"+slug+".html") {
 			t.Errorf("guias.html does not link guide %s", slug)
 		}
@@ -237,10 +364,17 @@ func TestDocumentationSiteServesOverHTTP(t *testing.T) {
 	if favicon.StatusCode != http.StatusOK || !bytes.Equal(servedFavicon, rootFavicon) {
 		t.Fatalf("served favicon status=%d equal=%v", favicon.StatusCode, bytes.Equal(servedFavicon, rootFavicon))
 	}
+	cssFiles, _ := filepath.Glob("site/assets/stylesheets/main.*.min.css")
+	jsFiles, _ := filepath.Glob("site/assets/javascripts/bundle.*.min.js")
+	if len(cssFiles) == 0 || len(jsFiles) == 0 {
+		t.Fatal("missing generated MkDocs CSS/JS bundles")
+	}
 	for _, path := range []string{
-		"/documentacion.html", "/guias.html", "/benchmark.html", "/guias/admin.html",
-		"/guias/primer-proyecto.html", "/assets/site.css", "/assets/site.js",
-		"/assets/benchmarks.json",
+		"/documentacion.html", "/guias.html", "/benchmark.html", "/contribuir.html",
+		"/guias/admin.html", "/guias/primer-proyecto.html", "/assets/benchmarks.json",
+		"/search/search_index.json", "/stylesheets/extra.css",
+		"/" + filepath.ToSlash(strings.TrimPrefix(cssFiles[0], "site/")),
+		"/" + filepath.ToSlash(strings.TrimPrefix(jsFiles[0], "site/")),
 	} {
 		resp, err := http.Get(server.URL + path)
 		if err != nil {
@@ -265,6 +399,11 @@ func TestDocumentationPagesWorkflow(t *testing.T) {
 		"workflow_dispatch:",
 		"pages: write",
 		"id-token: write",
+		"actions/setup-python@",
+		"requirements-docs.txt",
+		"mkdocs build --strict",
+		"actions/setup-go@",
+		"go test -count=1 .",
 		"actions/configure-pages@",
 		"actions/upload-pages-artifact@",
 		"path: site",

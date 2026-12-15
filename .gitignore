@@ -23,3 +23,10 @@ coverage.*
 
 # Local scratch
 /tmp/
+
+# MkDocs local environment
+.venv-docs/
+
+# Python bytecode
+__pycache__/
+*.pyc

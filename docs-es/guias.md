@@ -1,0 +1,55 @@
+---
+description: Guías prácticas en español para aprender Foundry desde cero: proyecto, ORM, vistas, formularios, admin, auth, API, tiempo real, servicios, PostgreSQL y despliegue.
+---
+
+# Aprende Foundry construyendo
+
+Trece guías en español, ordenadas por nivel, con ejemplos completos y comprobables. Cada guía empieza indicando **qué archivos hay que crear o modificar** y enlaza con los archivos reales del proyecto generado.
+
+Usa la búsqueda de la cabecera (o pulsa `/`) para encontrar un tema, una función o un mensaje de error concreto.
+
+## Guías disponibles
+
+| Guía | Nivel | Qué aprenderás |
+| --- | --- | --- |
+| [Primer proyecto en 10 minutos](guias/primer-proyecto.md) | Principiante | Crear el proyecto, migrar, usar el admin, añadir un modelo, vistas, plantillas y shell. |
+| [Modelos y ORM](guias/modelos-orm.md) | Intermedio | Campos, relaciones, QuerySet, lookups, agregados, transacciones, routers multi-DB y expresiones. |
+| [Plantillas, vistas y estáticos](guias/plantillas-vistas.md) | Intermedio | Herencia, tags/filtros, librerías, vistas genéricas, paginación, `{% static %}` y `collectstatic`. |
+| [Formularios y validación](guias/formularios.md) | Intermedio | Formularios tipados, `ModelForm`, formsets, inlines anidadas y subidas streaming. |
+| [Interfaz de administración](guias/admin.md) | Intermedio | Registro, changelist, filtros, acciones, historial, fieldsets, inlines y permisos. |
+| [Autenticación y seguridad](guias/autenticacion.md) | Intermedio | Login, permisos, sesiones, contraseñas, MFA, OAuth2/OIDC, object permissions y auditoría. |
+| [API JSON](guias/api.md) | Intermedio | Serializers, ViewSets, router, JWT, filtros, OpenAPI y Swagger UI configurable. |
+| [Tiempo real y plugins](guias/tiempo-real.md) | Avanzado | Hub de salas, SSE, WebSocket con `Origin`, plugins y hooks. |
+| [Servicios de aplicación](guias/servicios.md) | Avanzado | Jobs, workers, calendario, S3, email, caché y búsqueda. |
+| [PostgreSQL y GIS](guias/postgres-gis.md) | Avanzado |Configurar PostgreSQL, arrays/hstore/rangos, pg_trgm, pgvector y PostGIS. |
+| [Pruebas, fixtures y calidad](guias/pruebas.md) | Intermedio | Testcase aislado, factories, fixtures, testclient, fuzzing y benchmarks. |
+| [Despliegue y observabilidad](guias/despliegue.md) | Avanzado | `serve`, TLS, health checks, métricas, OTLP, Docker, systemd y Kubernetes. |
+| [Apps contrib, shell y CLI](guias/contrib-extensiones.md) | Intermedio | Sites, redirects, flatpages, humanize, sitemaps, estáticos con hash, shell y CLI. |
+
+## Recorridos recomendados
+
+=== "Web completa"
+
+    1. [Primer proyecto](guias/primer-proyecto.md)
+    2. [Modelos y ORM](guias/modelos-orm.md)
+    3. [Plantillas y vistas](guias/plantillas-vistas.md)
+    4. [Formularios](guias/formularios.md)
+    5. [Admin](guias/admin.md)
+    6. [Autenticación](guias/autenticacion.md)
+
+=== "Aplicación moderna"
+
+    1. [Primer proyecto](guias/primer-proyecto.md)
+    2. [API JSON](guias/api.md)
+    3. [Tiempo real](guias/tiempo-real.md)
+    4. [Servicios](guias/servicios.md)
+    5. [PostgreSQL y GIS](guias/postgres-gis.md)
+    6. [Despliegue](guias/despliegue.md)
+    7. [Benchmark](benchmark.md)
+
+=== "Calidad y operación"
+
+    1. [Pruebas](guias/pruebas.md)
+    2. [Despliegue](guias/despliegue.md)
+    3. [Apps contrib y shell](guias/contrib-extensiones.md)
+    4. [Checklist de release](https://github.com/rroblf01/foundry/blob/main/docs/release_checklist.md)

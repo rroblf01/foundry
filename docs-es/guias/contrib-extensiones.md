@@ -1,0 +1,164 @@
+---
+description: Usa las apps contrib de Django (sites, redirects, flatpages, humanize, sitemaps, syndication, contenttypes), manifiestos estáticos y el shell interactivo.
+---
+
+# Apps contrib, shell y CLI
+
+> Usa las apps contrib de Django (sites, redirects, flatpages, humanize, sitemaps, syndication, contenttypes), manifiestos estáticos y el shell interactivo.
+
+!!! abstract "Archivos que vas a crear o modificar"
+    - `settings.go` — añade apps contrib a `InstalledApps` y su middleware.
+    - `urls.go` — monta sitios, redirects, flatpages, sitemaps y syndication.
+    - `plugins/` — plugins propios con `plugins.NewRegistry`.
+    - `blog/admin.go` — personaliza el admin usando hooks y utilidades.
+    - `comandos CLI` — se ejecutan con `go run . <comando>`; el código vive en `internal/cli`/paquetes.
+
+## 1. Sites, redirects y flatpages
+
+```go
+import (
+    "github.com/rroblf01/foundry/v3/contrib/sites"
+    "github.com/rroblf01/foundry/v3/contrib/redirects"
+    "github.com/rroblf01/foundry/v3/contrib/flatpages"
+)
+
+handler = sites.Middleware(sites.MiddlewareOptions{Required: true})(handler)
+site, ok := sites.FromContext(r.Context())
+
+handler = redirects.Middleware(nil)(handler)
+
+flatpages.View(nil)(w, &web.Request{Request: r, Params: map[string]string{}})
+```
+
+`sites` resuelve el host contra `django_site` y lo guarda en el contexto. `redirects` usa `django_redirect`, soporta coincidencia exacta y con barra final, preserva query strings y evita bucles. `flatpages` sirve páginas de `django_flatpage`, con `LoginRequired` opcional y redirección al login conservando `next`.
+
+## 2. Humanize, sitemaps y syndication
+
+```go
+humanize.Register(engine)
+
+sitemap := sitemaps.Handler(func(r *web.Request) []sitemaps.URL {
+    return []sitemaps.URL{{Loc: "https://example.com/", ChangeFreq: "daily", Priority: 1}}
+})
+
+rss := syndication.RSSHandler(func(r *web.Request) syndication.Feed {
+    return syndication.Feed{Title: "Noticias", Link: "https://example.com/", Items: items}
+})
+atom := syndication.AtomHandler(func(r *web.Request) syndication.Feed {
+    return syndication.Feed{Title: "Noticias", Link: "https://example.com/", Items: items}
+})
+```
+
+`humanize` añade `intcomma`, `intword`, `ordinal`, `apnumber`, `naturaltime` y `naturalday`. `sitemaps` genera XML con `loc`, `lastmod`, `changefreq` y `priority` escapados. `syndication` produce RSS 2.0 y Atom 1.0 con GUID/ID, autor, fechas y contenido escapado.
+
+## 3. Content types, estáticos con hash y plugins
+
+```go
+if err := contenttypes.Install(ctx, connection); err != nil { log.Fatal(err) }
+ct, err := contenttypes.Get(ctx, "blog", "post")
+ct, err = contenttypes.ForModel[Post](ctx)
+_ = ct
+```
+
+```bash
+go run . collectstatic --hashed
+# genera copias con hash y staticfiles.json; {% static %} resuelve el manifiesto
+# o usa un nombre de manifiesto personalizado:
+go run . collectstatic --manifest=staticfiles.json
+```
+
+Los `contenttypes` son identificadores estables `(app_label, model)` para relaciones genéricas. `collectstatic --hashed --manifest` crea copias direccionadas por contenido y `staticfiles.json`, que `templates.Engine.StaticManifest` integra con `{% static %}`.
+
+## 4. Shell interactivo y CLI
+
+```bash
+go run . shell
+# >>> Post.Objects.Count()
+# >>> a, b := 1, 2
+# >>> Post.Objects.Filter("Published", true).All()
+
+go run . shell -c 'Post.Objects.Count()'
+
+# Otros comandos útiles
+go run . startapp tareas
+go run . inspectdb
+go run . dumpdata blog.Post > posts.json
+go run . loaddata posts.json
+go run . testserver --fixture=posts.json
+go run . sqlsequencereset
+go run . remove_stale_contenttypes
+```
+
+El shell tiene evaluador con `go/parser`, asignaciones múltiples, modelos precargados, historial persistente, edición de línea TTY, autocompletado y límites de evaluación. `startproject`/`startapp` generan proyectos/apps con la estructura Django-like; `testserver` levanta un servidor con fixtures para pruebas manuales.
+
+## 5. Plugins y extensiones
+
+```go
+registry := plugins.NewRegistry()
+if err := registry.Register(plugins.Func{
+    PluginName: "mi-plugin",
+    InitFunc: func(ctx *plugins.Context) error {
+        ctx.Registry.AddHook("despues-de-guardar", func(context.Context, any) error {
+            return nil
+        })
+        return nil
+    },
+}); err != nil {
+    log.Fatal(err)
+}
+if err := registry.Load(ctx, nil); err != nil { log.Fatal(err) }
+if err := registry.Start(ctx); err != nil { log.Fatal(err) }
+defer registry.Stop(ctx)
+```
+
+El registro de plugins respeta el orden de inicialización, ejecuta hooks de ciclo de vida y permite añadir middleware y rutas. Para funcionalidades específicas de negocio, combina plugins con paquetes como `audit`, `tenancy`, `oauth`, `jobs` y `observability`.
+
+## 6. Más ejemplos: montar contrib en `urls.go`
+
+```go title="urls.go"
+import (
+    "github.com/rroblf01/foundry/v3/contrib/flatpages"
+    "github.com/rroblf01/foundry/v3/contrib/redirects"
+    "github.com/rroblf01/foundry/v3/contrib/sites"
+    "github.com/rroblf01/foundry/v3/contrib/sitemaps"
+    "github.com/rroblf01/foundry/v3/contrib/syndication"
+)
+
+root := foundry.Patterns(
+    foundry.Include("admin/", admin.URLs()),
+    foundry.Include("", flatpages.URLs()),
+    foundry.Path("sitemap.xml", sitemaps.Handler(sitemaps.Options{
+        Models: []sitemaps.Model{{Name: "blog.Post", Location: "/blog/"}},
+    })),
+    foundry.Path("feed/", syndication.Feed(syndication.FeedOptions{
+        Title: "Mi blog", Link: "/blog/",
+        Items: func(ctx context.Context) ([]syndication.Item, error) { return nil, nil },
+    })),
+)
+```
+
+### Redirect y sitio en middleware
+
+```go title="settings.go"
+Middleware: []foundry.Middleware{
+    middleware.Security{},
+    middleware.Session{Manager: sessionManager},
+    middleware.CSRF{},
+    middleware.Messages{},
+    middleware.Authentication{},
+    sites.Middleware(sites.MiddlewareOptions{}),
+    redirects.Middleware(redirects.NewStore(connection)),
+},
+```
+
+### Shell y comandos útiles
+
+```bash title="Terminal"
+go run . shell
+go run . shell -c 'Post.Objects.Count()'
+go run . dumpdata blog.Post --indent=2 --output=posts.json
+go run . loaddata posts.json
+go run . inspectdb
+go run . startapp tareas
+```
+
