@@ -38,7 +38,7 @@ async function createPost(page, title, slug) {
   await page.getByLabel('Slug').fill(slug);
   await page.getByLabel('Body').fill('Body for the accessibility smoke test.');
   await page.getByLabel('Published').check();
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/blog\/post\/?$/);
   await expect(page.getByRole('link', { name: title }).first()).toBeVisible();
 }
@@ -75,7 +75,7 @@ test('add, change and history pages are accessible', async ({ page }) => {
   await page.getByLabel('Slug').fill(slug);
   await page.getByLabel('Body').fill('Body for the accessibility smoke test.');
   await page.getByLabel('Published').check();
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
 
   await expect(page).toHaveURL(/\/admin\/blog\/post\/?$/);
   await assertAccessible(page, 'changelist');
