@@ -396,6 +396,10 @@ func TestChangelistJSEnhancements(t *testing.T) {
 		`aria-label="Select all rows"`,
 		`getElementById('action-toggle')`,
 		`name="_selected"`,
+		`class="action-counter"`,
+		`data-total="1"`,
+		`0 of 1 selected`,
+		`querySelectorAll('.action-counter')`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("changelist missing %q", want)

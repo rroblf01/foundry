@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.11.0 - 2026-12-15
+
+- Admin filters: `ListFilter` now renders typed selects for boolean, choice,
+  relation, date-range (`today`, `past7`, `month`, `year`, ISO dates) and
+  distinct all-values fields, falling back to text/number/date inputs with a
+  `400` response for invalid values. The obsolete date fields-as-text warning
+  (`admin.E322`) was removed.
+- Custom changelist filters: `Options.CustomFilters` and per-request
+  `GetCustomFilters` accept `Filter` definitions with `Field`/`Lookup`,
+  `Choices`, `Input` and `TypedHooks.ApplyFilter` for fully typed filtering.
+- Admin actions: live `.action-counter` selection status in the changelist and
+  per-request `GetActions`/`GetAction` hooks for rendering, confirmation,
+  previews and execution.
+- Docs/admin guide/parity audit/release checklist updated; admin HTML goldens
+  regenerated.
+
 ## 3.10.0 - 2026-12-14
 
 - `contrib/gis`: `GeometryField`/`PointField` map to PostGIS `geometry(Point,

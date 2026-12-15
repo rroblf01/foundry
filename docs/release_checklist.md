@@ -101,8 +101,8 @@ repository root on the release commit.
       by `TestCLDRLocaleIntegrity`, `TestEveryCLDRLocaleHasData` and
       `TestCuratedLocaleCurrencies`.
 - [x] The Admin 2.0 A2–A5 surface is audited option by option in
-      `docs/parity_audit.md` (64 options: 50 implemented, 4 alternative, 3
-      partial, 7 out of scope), enforced by `TestAdminSurfaceAudit`.
+      `docs/parity_audit.md` (64 options: 54 implemented, 4 alternative, 2
+      partial, 4 out of scope), enforced by `TestAdminSurfaceAudit`.
 - [x] CLDR plural rules are generated from `plurals.json`
       (`tools/genpluralrules.py` -> `i18n/zz_plural_rules_cldr.go`) and
       `TestPluralCategoryMatchesCLDRSamples` validates all 5,715 integer
@@ -316,6 +316,19 @@ repository root on the release commit.
 - [x] ModelForm and admin registration expose geometry fields and save EWKT.
 - [x] `docs/gis.md` documents fields, lookups, forms/admin and limits.
 - [x] Tag `v3.10.0` after the full gate passes on CI.
+
+## v3.11.0 admin parity
+
+- [x] `ListFilter` covers boolean, choice, relation, date-range and distinct
+      all-values selects, with text fallback and typed validation errors (400).
+- [x] Custom filters support `Options.CustomFilters`, per-request
+      `GetCustomFilters`, dynamic choices, lookup suffixes, input types and
+      `TypedHooks.ApplyFilter`.
+- [x] Changelist actions render an accessible live selection counter and honor
+      per-request `GetActions`/`GetAction` hooks for rendering and execution.
+- [x] `docs/admin_guide.md`, `docs/parity_audit.md`, changelog and roadmap
+      updated; admin goldens regenerated.
+- [x] Tag `v3.11.0` after the full gate passes on CI.
 
 ## Explicit exclusions
 

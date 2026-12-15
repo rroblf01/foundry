@@ -340,11 +340,6 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 					Message: fmt.Sprintf("Admin %s filters %s field %q as text.",
 						registered.Name, field.Type, name)})
 			}
-			if field, ok := relations[name]; ok && (field.Type == "DateField" || field.Type == "DateTimeField") {
-				out = append(out, checks.Check{ID: "admin.E322", Level: checks.Warning,
-					Message: fmt.Sprintf("Admin %s filters %s field %q as text.",
-						registered.Name, field.Type, name)})
-			}
 			if field, ok := relations[name]; ok && field.TargetTable != "" && !adminTables[field.TargetTable] {
 				out = append(out, checks.Check{ID: "admin.E223", Level: checks.Warning,
 					Message: fmt.Sprintf("Admin %s filters relation %q whose target has no admin.",

@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/url"
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/rroblf01/foundry/v3/contrib/auth"
@@ -42,9 +41,15 @@ type Options struct {
 	ActionsOnTop    bool
 	ActionsOnBottom bool
 	ListFilter      []string
-	SearchFields    []string
-	Ordering        []string
-	ListPerPage     int
+	// CustomFilters adds named, typed changelist filters (date ranges,
+	// arbitrary lookups, dynamic choices or TypedHooks.ApplyFilter handlers).
+	CustomFilters []Filter
+	// GetCustomFilters optionally returns custom filters per request. A nil
+	// result falls back to CustomFilters.
+	GetCustomFilters func(ctx context.Context) []Filter
+	SearchFields     []string
+	Ordering         []string
+	ListPerPage      int
 	// ListMaxShowAll is the largest result set that may be shown on one page
 	// with ?all=1. Zero selects 200.
 	ListMaxShowAll int
@@ -134,6 +139,12 @@ type Options struct {
 	GetSearchFields   func(ctx context.Context) []string
 	GetOrdering       func(ctx context.Context) []string
 	GetReadonlyFields func(ctx context.Context) []string
+
+	// Dynamic action hooks. They run per request and receive the changelist
+	// context. GetActions returns nil to fall back to Actions; a non-nil empty
+	// slice hides all actions. GetAction overrides or adds individual actions.
+	GetActions func(ctx context.Context) []Action
+	GetAction  func(ctx context.Context, name string) (Action, bool)
 
 	// Dynamic hooks. They receive the current object (nil on add pages).
 	GetFields          func(ctx context.Context, object any) []string
@@ -407,16 +418,17 @@ type listResult struct {
 }
 
 type listQuery struct {
-	Search    string
-	Filters   map[string]string
-	Order     string
-	Offset    int
-	Limit     int
-	Columns   []string
-	DateField string
-	Year      int
-	Month     int
-	Day       int
+	Search     string
+	Filters    map[string]string
+	Order      string
+	Offset     int
+	Limit      int
+	Columns    []string
+	DateField  string
+	FilterDefs map[string]Filter
+	Year       int
+	Month      int
+	Day        int
 }
 
 // ModelAdmin is one registered model.
@@ -442,6 +454,8 @@ type ModelAdmin struct {
 	newFormFor     func(ctx context.Context, object any) (Form, error)
 	newListForm    func() (Form, error)
 	dateHierarchy  func(ctx context.Context, query listQuery) (*DateHierarchy, error)
+	distinctValues func(ctx context.Context, fieldName string) ([]any, error)
+	canApplyFilter bool
 	deleteIDs      func(ctx context.Context, ids []int64) error
 	restoreValues  func(ctx context.Context, id int64, values map[string]any) error
 }
@@ -459,6 +473,9 @@ type TypedHooks[T any] struct {
 	GetQueryset func(ctx context.Context, qs *orm.QuerySet[T]) *orm.QuerySet[T]
 	// GetSearchResults replaces the default SearchFields handling when non-nil.
 	GetSearchResults func(ctx context.Context, qs *orm.QuerySet[T], term string) *orm.QuerySet[T]
+	// ApplyFilter handles an active custom filter. Returning a nil queryset
+	// falls back to the Filter's Field/Lookup configuration.
+	ApplyFilter func(ctx context.Context, qs *orm.QuerySet[T], name, value string) (*orm.QuerySet[T], error)
 }
 
 // RegisterOn adds a model to a specific admin site.
@@ -503,6 +520,21 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 	}
 	if err := validate(options.ListFilter, "ListFilter"); err != nil {
 		return err
+	}
+	customFilterNames := make(map[string]bool, len(options.CustomFilters))
+	for _, filter := range options.CustomFilters {
+		if err := validateCustomFilter(filter, fields, hooks.ApplyFilter != nil); err != nil {
+			return fmt.Errorf("%w on %s", err, schema.Name)
+		}
+		if customFilterNames[filter.Name] {
+			return fmt.Errorf("admin: CustomFilters repeats %q on %s", filter.Name, schema.Name)
+		}
+		for _, name := range options.ListFilter {
+			if name == filter.Name {
+				return fmt.Errorf("admin: filter %q is in both ListFilter and CustomFilters on %s", filter.Name, schema.Name)
+			}
+		}
+		customFilterNames[filter.Name] = true
 	}
 	searchNames := make([]string, len(options.SearchFields))
 	for i, token := range options.SearchFields {
@@ -775,15 +807,16 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 	}
 
 	admin := &ModelAdmin{
-		Site:        site,
-		AppLabel:    schema.AppLabel,
-		Name:        schema.Name,
-		Key:         key,
-		VerboseName: options.VerboseName,
-		Schema:      schema,
-		Options:     options,
-		fieldOrder:  fieldOrder,
-		exclude:     excluded,
+		Site:           site,
+		AppLabel:       schema.AppLabel,
+		Name:           schema.Name,
+		Key:            key,
+		VerboseName:    options.VerboseName,
+		Schema:         schema,
+		Options:        options,
+		fieldOrder:     fieldOrder,
+		exclude:        excluded,
+		canApplyFilter: hooks.ApplyFilter != nil,
 	}
 	admin.newModel = func() any { return new(T) }
 	rawIDs := append([]string(nil), options.RawIdFields...)
@@ -1035,11 +1068,40 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 			base = base.FilterQ(condition)
 		}
 		for name, raw := range query.Filters {
-			value, err := filterValue(fields[name], raw)
+			if def, custom := query.FilterDefs[name]; custom {
+				if hooks.ApplyFilter != nil {
+					next, err := hooks.ApplyFilter(ctx, base, name, raw)
+					if err != nil {
+						return nil, err
+					}
+					if next != nil {
+						base = next
+						continue
+					}
+				}
+				if def.Field == "" {
+					return nil, fmt.Errorf("admin: custom filter %q has no handler", name)
+				}
+				field, ok := fields[def.Field]
+				if !ok {
+					return nil, fmt.Errorf("admin: custom filter %q references unknown field %q", name, def.Field)
+				}
+				filtered, err := applyFilterValue(base, field, strings.TrimSpace(def.Lookup), raw)
+				if err != nil {
+					return nil, err
+				}
+				base = filtered
+				continue
+			}
+			field, ok := fields[name]
+			if !ok {
+				return nil, fmt.Errorf("admin: filter references unknown field %q", name)
+			}
+			filtered, err := applyFilterValue(base, field, "", raw)
 			if err != nil {
 				return nil, err
 			}
-			base = base.Filter(name, value)
+			base = filtered
 		}
 		if query.DateField != "" {
 			if query.Year > 0 {
@@ -1096,6 +1158,21 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 			hierarchy.Days = sortedKeys(days)
 		}
 		return hierarchy, nil
+	}
+	admin.distinctValues = func(ctx context.Context, fieldName string) ([]any, error) {
+		field, ok := fields[fieldName]
+		if !ok {
+			return nil, fmt.Errorf("admin: unknown field %q", fieldName)
+		}
+		records, err := orm.Objects[T]().Distinct().OrderBy(fieldName).Limit(201).Values(ctx, fieldName)
+		if err != nil {
+			return nil, err
+		}
+		values := make([]any, 0, len(records))
+		for _, record := range records {
+			values = append(values, record[field.Column])
+		}
+		return values, nil
 	}
 	admin.listRowsResult = func(ctx context.Context, query listQuery) ([]map[string]any, listResult, error) {
 		base, err := baseQuery(ctx, query)
@@ -1234,29 +1311,6 @@ func searchCondition(token, term string) *orm.QExpr {
 		}
 	}
 	return orm.Q(name+suffix, term)
-}
-
-func filterValue(field orm.SchemaField, raw string) (any, error) {
-	switch field.Type {
-	case "IntegerField", "BigIntegerField", "SmallIntegerField",
-		"PositiveIntegerField", "PositiveBigIntegerField", "PositiveSmallIntegerField",
-		"AutoField", "BigAutoField", "SmallAutoField",
-		"ForeignKey", "OneToOne":
-		value, err := strconv.ParseInt(raw, 10, 64)
-		if err != nil {
-			return nil, fmt.Errorf("admin: %s expects an integer", field.Name)
-		}
-		return value, nil
-	case "BooleanField":
-		return raw == "true" || raw == "1" || raw == "on", nil
-	case "FloatField", "DecimalField":
-		value, err := strconv.ParseFloat(raw, 64)
-		if err != nil {
-			return nil, fmt.Errorf("admin: %s expects a number", field.Name)
-		}
-		return value, nil
-	}
-	return raw, nil
 }
 
 // Registered returns every admin in the default site sorted by app and model

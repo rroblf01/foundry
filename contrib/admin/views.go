@@ -130,9 +130,9 @@ func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body st
 // button as the no-JavaScript fallback.
 const filterJS = `<script>(function(){var form=document.getElementById('changelist-filters');if(!form)return;var timer=null;form.querySelectorAll('.filter-select').forEach(function(select){select.addEventListener('change',function(){form.setAttribute('aria-busy','true');clearTimeout(timer);timer=setTimeout(function(){form.submit();},150);});});})();</script>`
 
-// layoutJS is the dependency-free admin enhancement layer: select-all and
-// the indeterminate counter for changelist actions.
-const layoutJS = `<script>(function(){var t=document.getElementById('action-toggle');if(!t)return;var b=document.querySelectorAll('input[name="_selected"]');function s(){var n=0;for(var i=0;i<b.length;i++){if(b[i].checked)n++}t.checked=n>0&&n===b.length;t.indeterminate=n>0&&n<b.length}for(var i=0;i<b.length;i++){b[i].addEventListener('change',s)}t.addEventListener('change',function(){for(var i=0;i<b.length;i++){b[i].checked=t.checked}s()});s()})();</script>`
+// layoutJS is the dependency-free admin enhancement layer: select-all, the
+// indeterminate state and the live selected-row count for changelist actions.
+const layoutJS = `<script>(function(){var t=document.getElementById('action-toggle');var b=document.querySelectorAll('input[name="_selected"]');var c=document.querySelectorAll('.action-counter');function s(){var n=0;for(var i=0;i<b.length;i++){if(b[i].checked)n++}if(t){t.checked=n>0&&n===b.length;t.indeterminate=n>0&&n<b.length}for(var j=0;j<c.length;j++){var total=c[j].getAttribute('data-total')||b.length;c[j].textContent=n+' of '+total+' selected';}}for(var i=0;i<b.length;i++){b[i].addEventListener('change',s)}if(t){t.addEventListener('change',function(){for(var i=0;i<b.length;i++){b[i].checked=t.checked}s()});}s()})();</script>`
 
 func rtlCSS(direction string) string {
 	if !strings.EqualFold(direction, "rtl") {
@@ -267,18 +267,12 @@ func changelist(w http.ResponseWriter, r *web.Request) {
 				selected = append(selected, id)
 			}
 		}
-		var action *Action
-		for i := range admin.Options.Actions {
-			if admin.Options.Actions[i].Name == name {
-				action = &admin.Options.Actions[i]
-				break
-			}
-		}
-		if action == nil {
+		action, found := admin.ActionFor(r.Context(), name)
+		if !found {
 			web.BadRequest(w, r, "Unknown action.")
 			return
 		}
-		if !actionAllowed(r.Context(), user, *action) {
+		if !actionAllowed(r.Context(), user, action) {
 			web.PermissionDenied(w, r)
 			return
 		}
@@ -292,11 +286,11 @@ func changelist(w http.ResponseWriter, r *web.Request) {
 				web.ServerError(w, r, err)
 				return
 			}
-			renderActionPreview(w, r, admin, user, *action, selected, preview)
+			renderActionPreview(w, r, admin, user, action, selected, preview)
 			return
 		}
 		if len(selected) > 0 && action.RequiresConfirmation && r.PostFormValue("confirm") != "yes" {
-			renderActionConfirmation(w, r, admin, user, *action, selected)
+			renderActionConfirmation(w, r, admin, user, action, selected)
 			return
 		}
 		if len(selected) > 0 {
@@ -314,7 +308,7 @@ func changelist(w http.ResponseWriter, r *web.Request) {
 						return err
 					}
 				}
-				return recordBulkAction(ctx, user, admin, action, selected)
+				return recordBulkAction(ctx, user, admin, &action, selected)
 			})
 			if err != nil {
 				web.ServerError(w, r, err)
@@ -340,7 +334,11 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	query := r.URL.Query()
 	ctx := r.Context()
 	display := admin.ListDisplayFor(ctx)
-	listFilters := admin.ListFilterFor(ctx)
+	filterSpecs, err := admin.resolveFilters(ctx)
+	if err != nil {
+		web.ServerError(w, r, err)
+		return
+	}
 	order := ""
 	if raw := query.Get("o"); raw != "" {
 		desc := strings.HasPrefix(raw, "-")
@@ -352,10 +350,15 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 			}
 		}
 	}
-	filters := make(map[string]string, len(listFilters))
-	for _, name := range listFilters {
+	filters := make(map[string]string, len(filterSpecs))
+	filterDefs := make(map[string]Filter)
+	for _, spec := range filterSpecs {
+		name := spec.filter.Name
 		if value := query.Get(name); value != "" {
 			filters[name] = value
+		}
+		if spec.custom {
+			filterDefs[name] = spec.filter
 		}
 	}
 	year, month, day, err := parseHierarchyValues(query, admin.Options.DateHierarchy)
@@ -366,19 +369,24 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	limit := admin.Options.ListPerPage
 	showAll := query.Get("all") == "1"
 	listQuery := listQuery{
-		Search:    query.Get("q"),
-		Filters:   filters,
-		Order:     order,
-		Offset:    (pageNumber - 1) * limit,
-		Limit:     limit,
-		Columns:   display,
-		DateField: admin.Options.DateHierarchy,
-		Year:      year,
-		Month:     month,
-		Day:       day,
+		Search:     query.Get("q"),
+		Filters:    filters,
+		FilterDefs: filterDefs,
+		Order:      order,
+		Offset:     (pageNumber - 1) * limit,
+		Limit:      limit,
+		Columns:    display,
+		DateField:  admin.Options.DateHierarchy,
+		Year:       year,
+		Month:      month,
+		Day:        day,
 	}
 	rows, result, err := admin.listRowsResult(r.Context(), listQuery)
 	if err != nil {
+		if errors.Is(err, errInvalidFilter) {
+			web.BadRequest(w, r, err.Error())
+			return
+		}
 		web.ServerError(w, r, err)
 		return
 	}
@@ -391,6 +399,10 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 		listQuery.Offset = 0
 		rows, result, err = admin.listRowsResult(r.Context(), listQuery)
 		if err != nil {
+			if errors.Is(err, errInvalidFilter) {
+				web.BadRequest(w, r, err.Error())
+				return
+			}
 			web.ServerError(w, r, err)
 			return
 		}
@@ -401,6 +413,10 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	}
 	hierarchy, err := admin.dateHierarchy(r.Context(), listQuery)
 	if err != nil {
+		if errors.Is(err, errInvalidFilter) {
+			web.BadRequest(w, r, err.Error())
+			return
+		}
 		web.ServerError(w, r, err)
 		return
 	}
@@ -440,13 +456,13 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	builder.WriteString(renderDateHierarchy(r, hierarchy))
 	builder.WriteString(`<form method="get" id="changelist-filters" class="actions" data-auto-submit="1">`)
 	fmt.Fprintf(&builder, `<input type="text" name="q" value="%s" placeholder="Search" aria-label="Search">`, html.EscapeString(query.Get("q")))
-	for _, name := range listFilters {
-		builder.WriteString(admin.renderFilter(ctx, name, query.Get(name)))
+	for _, spec := range filterSpecs {
+		builder.WriteString(admin.renderFilterSpec(ctx, spec, query.Get(spec.filter.Name)))
 	}
 	builder.WriteString(`<button class="button" type="submit">Apply</button>`)
 	activeFilter := strings.TrimSpace(query.Get("q")) != ""
-	for _, name := range listFilters {
-		if query.Get(name) != "" {
+	for _, spec := range filterSpecs {
+		if query.Get(spec.filter.Name) != "" {
 			activeFilter = true
 			break
 		}
@@ -454,8 +470,8 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	if activeFilter {
 		clearQuery := copyValues(query)
 		clearQuery.Del("q")
-		for _, name := range listFilters {
-			clearQuery.Del(name)
+		for _, spec := range filterSpecs {
+			clearQuery.Del(spec.filter.Name)
 		}
 		builder.WriteString(`<a class="button secondary" href="?`)
 		builder.WriteString(html.EscapeString(clearQuery.Encode()))
@@ -470,13 +486,14 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	}
 	builder.WriteString(`<form method="post">`)
 	builder.WriteString(csrfField(r))
+	actions := admin.ActionsFor(ctx)
 	showTop := admin.Options.ActionsOnTop
 	showBottom := admin.Options.ActionsOnBottom || !admin.Options.ActionsOnTop
 	if showTop {
-		builder.WriteString(admin.renderActions(r, false))
+		builder.WriteString(admin.renderActions(r, false, actions, len(rows)))
 	}
 	builder.WriteString(`<table><thead><tr><th scope="col">`)
-	if len(admin.Options.Actions) > 0 {
+	if len(actions) > 0 {
 		builder.WriteString(`<input type="checkbox" id="action-toggle" aria-label="Select all rows">`)
 	} else {
 		builder.WriteString(`<span class="visually-hidden">Select</span>`)
@@ -549,7 +566,7 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	}
 	builder.WriteString(`</tbody></table>`)
 	if showBottom {
-		builder.WriteString(admin.renderActions(r, true))
+		builder.WriteString(admin.renderActions(r, true, actions, len(rows)))
 	}
 	builder.WriteString(`</form>`)
 
@@ -587,13 +604,16 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	page(w, r, user, admin.VerboseName, builder.String())
 }
 
-func (admin *ModelAdmin) renderActions(r *web.Request, includeAdd bool) string {
+func (admin *ModelAdmin) renderActions(r *web.Request, includeAdd bool, actions []Action, total int) string {
 	var builder strings.Builder
 	builder.WriteString(`<div class="actions"><select name="action" aria-label="Action">`)
-	for _, action := range admin.Options.Actions {
+	for _, action := range actions {
 		fmt.Fprintf(&builder, `<option value="%s">%s</option>`, html.EscapeString(action.Name), html.EscapeString(action.Label))
 	}
 	builder.WriteString(`</select><button class="button" type="submit">Go</button>`)
+	if len(actions) > 0 {
+		fmt.Fprintf(&builder, `<span class="action-counter" role="status" aria-live="polite" data-total="%d">0 of %d selected</span>`, total, total)
+	}
 	if len(admin.Options.ListEditable) > 0 {
 		fmt.Fprintf(&builder, `<button class="button" type="submit" name="_save" value="Save">%s</button>`, html.EscapeString(siteText(r.Context(), "Save")))
 	}

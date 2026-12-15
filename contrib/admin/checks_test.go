@@ -1770,14 +1770,10 @@ func TestAdminDateFilterCheck(t *testing.T) {
 	})
 	defer DefaultSite.remove(key)
 	results := runAdminChecks(context.Background(), nil)
-	found := false
 	for _, result := range results {
 		if result.ID == "admin.E322" {
-			found = true
+			t.Fatalf("date filters are typed now; unexpected E322 in %v", results)
 		}
-	}
-	if !found {
-		t.Fatalf("missing admin.E322 in %v", results)
 	}
 }
 
@@ -2268,10 +2264,10 @@ func TestAdminSurfaceAudit(t *testing.T) {
 		t.Errorf("surface rows = %d, want 64", rows)
 	}
 	wantStatus := map[string]int{
-		"implemented":  50,
+		"implemented":  54,
 		"alternative":  4,
-		"partial":      3,
-		"out of scope": 7,
+		"partial":      2,
+		"out of scope": 4,
 	}
 	for status, want := range wantStatus {
 		if statusCounts[status] != want {

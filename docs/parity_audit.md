@@ -168,7 +168,7 @@ API with the same capability, **partial** (a documented subset), or
 | A2 | `EmptyValueDisplay` (per column) | alternative | Per-column formatting goes through `DisplayFuncs`; there is no separate per-column option. |
 | A2 | `ListDisplay` callables and short descriptions | implemented | `DisplayFuncs` plus `DisplayLabels`; boolean/time/nil rendering in `displayValue`. |
 | A2 | Callable ordering field | out of scope | Go callables are not database columns; ordering is expressed with `Ordering` and `SortableBy`. |
-| A2 | Typed list filters | partial | `filterChoices` covers boolean, choices and related all-values; other fields use a text input; date navigation uses `DateHierarchy`. Custom filter types are out of scope. |
+| A2 | Typed list filters | implemented | `ListFilter` derives boolean, choices, relation, date-range and distinct all-values selects with a text fallback; `CustomFilters`/`GetCustomFilters` support dynamic choices, lookup suffixes and `TypedHooks.ApplyFilter`; `filters_custom_test.go`. |
 | A2 | `SearchFields` operators | implemented | `searchCondition` supports `=`, `^`, `@` and `__` nested lookups; checks `E190`/`E202`/`E204`. |
 | A2 | `SaveAs` | implemented | `Options.SaveAs`; `_saveasnew` handling in `views.go`; `saveButtons`. |
 | A2 | `SaveOnTop` | implemented | `Options.SaveOnTop`; second button group in `views.go`. |
@@ -190,7 +190,7 @@ API with the same capability, **partial** (a documented subset), or
 | A3 | `FormfieldOverrides` by type and field | alternative | `Options.FieldOverrides` keys on schema type or Go field name and customises attributes/widgets. |
 | A3 | `LabelForField`, `DisplayForField`, `DisplayForValue` | implemented | `display.go`. |
 | A3 | Admin date/time widget | implemented | `forms.Date`/`forms.DateTime`; `modelform.go` mapping; field overrides can replace the widget. |
-| A3 | Split datetime widget | out of scope | `forms.DateTime` renders a single `datetime-local` input; there is no split date+time control. |
+| A3 | Split datetime widget | implemented | `forms.SplitDateTime` and `Options.SplitDateTimeFields` render separate date/time inputs and combine them in validation; `forms_test.go`/`timefield_test.go`. |
 | A3 | File and image widgets | implemented | `forms.File`/`forms.Image`; streaming uploads; file checks `E328`. |
 | A3 | Autocomplete widget | implemented | `autocompleteWidget` and the permission-checked autocomplete endpoint; checks `E130`-`E132`. |
 | A3 | Filtered multi-select widget | implemented | `FilterHorizontal`/`FilterVertical` multi-select rendering in `widgets.go`. |
@@ -213,8 +213,8 @@ API with the same capability, **partial** (a documented subset), or
 | A4 | Inline validation, deletion and limits | implemented | Formset binding, management errors, `SetLimits`, `SetCanDelete`; inline tests. |
 | A5 | `ActionFunc` helper | implemented | `actions.go` with `ActionRequiresConfirmation`, `ActionPermission`, `ActionLog`, `ActionBatchSize`. |
 | A5 | `ActionsOnTop` / `ActionsOnBottom` | implemented | Options fields; changelist placement in `views.go`. |
-| A5 | Selection counter | out of scope | Checkboxes are server-rendered; there is no live JavaScript count. |
-| A5 | `GetActions` / `GetAction` | out of scope | Actions are the static `Options.Actions` slice validated by the check family. |
+| A5 | Selection counter | implemented | Accessible `.action-counter` status is updated by the dependency-free changelist script as rows are checked or select-all is toggled; `TestChangelistJSEnhancements`. |
+| A5 | `GetActions` / `GetAction` | implemented | Per-request `Options.GetActions` and `Options.GetAction` hooks feed rendering, selection, confirmation and execution (`TestDynamicActionHooksAndSelectionCounter`). |
 | A5 | Action confirmation | implemented | `Action.RequiresConfirmation`; confirmation page; check `E211`. |
 | A5 | Dry-run actions | implemented | `Action.Preview` plus the confirmation-page `Dry run` button and `_dryrun` handling; previews never execute or log. |
 | A5 | Action logging | implemented | `Action.LogAction`/`LogMessage`; history entries; checks `E182`/`E203`/`E331`. |
@@ -225,9 +225,9 @@ API with the same capability, **partial** (a documented subset), or
 | A5 | Revert from history | implemented | `LogEntry.Snapshot` stores pre-change values; per-object history exposes a POST revert for add/change/delete with permission checks. |
 | A5 | Audit entries for bulk actions | implemented | Bulk actions log the action and selected IDs in `history.go`. |
 
-Summary: **64** options audited, **50** implemented,
-**4** alternative API, **3** partial and
-**7** explicitly out of scope. No option is unclassified.
+Summary: **64** options audited, **54** implemented,
+**4** alternative API, **2** partial and
+**4** explicitly out of scope. No option is unclassified.
 
 
 ## Auth

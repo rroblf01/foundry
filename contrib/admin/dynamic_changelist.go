@@ -22,6 +22,17 @@ func (admin *ModelAdmin) ListFilterFor(ctx context.Context) []string {
 	return resolveHook(ctx, admin.Options.GetListFilter, admin.Options.ListFilter)
 }
 
+// CustomFiltersFor returns custom changelist filters for ctx. A nil result
+// from GetCustomFilters falls back to Options.CustomFilters.
+func (admin *ModelAdmin) CustomFiltersFor(ctx context.Context) []Filter {
+	if admin.Options.GetCustomFilters != nil {
+		if filters := admin.Options.GetCustomFilters(ctx); filters != nil {
+			return filters
+		}
+	}
+	return admin.Options.CustomFilters
+}
+
 // SearchFieldsFor returns the search lookups for ctx.
 func (admin *ModelAdmin) SearchFieldsFor(ctx context.Context) []string {
 	return resolveHook(ctx, admin.Options.GetSearchFields, admin.Options.SearchFields)

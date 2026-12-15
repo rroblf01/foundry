@@ -46,12 +46,44 @@ startup; the `check` command also reports configuration problems.
 
 - `ListDisplay` selects and orders columns.
 - `ListDisplayLinks` marks columns that link to the change form.
-- `ListFilter` renders typed filters for booleans, choices and relations.
+- `ListFilter` renders typed filters: booleans, choices, relations, date
+  ranges (`today`, `past7`, `month`, `year`) and distinct all-values selects.
+  Long-text and structured fields fall back to a text input. Invalid filter
+  values return `400`.
+- `CustomFilters` adds named filters with a `Field` and optional ORM `Lookup`,
+  dynamic `Choices`, an explicit `Input` (`select`, `text`, `date`, `number`)
+  and a `Title`. Filters without a `Field` are handled by
+  `TypedHooks.ApplyFilter` registered through `RegisterWith`:
+
+```go
+custom := admin.Filter{
+    Name: "min_score", Title: "Minimum score",
+    Field: "Score", Lookup: "gte", Input: "number",
+}
+bucket := admin.Filter{
+    Name: "bucket", Title: "Score bucket",
+    Choices: func(ctx context.Context) ([]admin.FilterChoice, error) {
+        return []admin.FilterChoice{{Value: "low", Label: "Low"}}, nil
+    },
+}
+admin.RegisterWith[Project](admin.DefaultSite, admin.Options{
+    ListFilter:    []string{"Published", "Created"},
+    CustomFilters: []admin.Filter{custom, bucket},
+}, admin.TypedHooks[Project]{
+    ApplyFilter: func(ctx context.Context, qs *orm.QuerySet[Project], name, value string) (*orm.QuerySet[Project], error) {
+        if name == "bucket" {
+            return qs.Filter("Score__lt", 25), nil
+        }
+        return nil, nil // fall back to Field/Lookup
+    },
+})
+```
+
 - `SearchFields` supports `=` exact, `^` prefix, `@` full-text-style contains
   and `field__lookup` paths.
-- Sidebar filters (`ListFilter`) render accessible selects that auto-apply on
-  change (with the **Apply** button as the no-JavaScript fallback). An active
-  search/filter set adds **Clear filters**, preserving ordering.
+- Sidebar filters render accessible selects that auto-apply on change (with the
+  **Apply** button as the no-JavaScript fallback). An active search/filter set
+  adds **Clear filters**, preserving ordering.
 - Autocomplete fields (`AutocompleteFields`) render a combobox with
   debounced search, keyboard navigation (arrows, Enter, Escape, Tab),
   `aria-expanded`/`aria-activedescendant`, a live status region and
@@ -106,10 +138,18 @@ when nil:
 ```go
 GetListDisplay    func(ctx context.Context) []string
 GetListFilter     func(ctx context.Context) []string
+GetCustomFilters  func(ctx context.Context) []admin.Filter
 GetSearchFields   func(ctx context.Context) []string
 GetOrdering       func(ctx context.Context) []string
 GetReadonlyFields func(ctx context.Context) []string
+GetActions        func(ctx context.Context) []admin.Action
+GetAction         func(ctx context.Context, name string) (admin.Action, bool)
 ```
+
+`GetCustomFilters` returning nil falls back to `CustomFilters`. `GetActions`
+returning nil falls back to `Actions`; a non-nil empty slice hides actions.
+`GetAction` is consulted first when looking up an action and can add or
+override actions for confirmation, dry runs, logging and execution.
 
 Use them to vary columns by tenant, role or feature flag. Dynamic read-only
 fields are removed from the generated form and rendered as text.
@@ -170,6 +210,11 @@ action.Preview = func(ctx context.Context, ids []int64) (string, error) {
 A preview enables the **Dry run** button. Dry runs call `Preview` only: they
 never execute `Run` and never write history. Use `Action.Preview` for counts,
 sample rows and warnings.
+
+The changelist renders a live `.action-counter` (`0 of N selected`) next to
+the action controls. The dependency-free script updates it as rows are checked
+or the select-all toggle changes, and keeps the select-all checkbox
+indeterminate until every visible row is selected.
 
 ## 7. History and revert
 
