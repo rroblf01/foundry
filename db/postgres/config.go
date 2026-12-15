@@ -111,7 +111,7 @@ func (c *Config) Normalize() error {
 		c.StatementCacheSize = defaultStatementCache
 	}
 	if c.StatementCacheSize < 0 {
-		c.StatementCacheSize = 0
+		c.StatementCacheSize = -1
 	}
 	return nil
 }

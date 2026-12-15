@@ -14,16 +14,24 @@ func base64Encode(src []byte) []byte {
 	n := bcEncoding.EncodedLen(len(src))
 	dst := make([]byte, n)
 	bcEncoding.Encode(dst, src)
-	for dst[n-1] == '=' {
+	for n > 0 && dst[n-1] == '=' {
 		n--
 	}
 	return dst[:n]
 }
 
 func base64Decode(src []byte) ([]byte, error) {
-	numOfEquals := 4 - (len(src) % 4)
-	for i := 0; i < numOfEquals; i++ {
-		src = append(src, '=')
+	if len(src) == 0 {
+		return []byte{}, nil
+	}
+	numOfEquals := (4 - (len(src) % 4)) % 4
+	if numOfEquals > 0 {
+		padded := make([]byte, len(src)+numOfEquals)
+		copy(padded, src)
+		for i := 0; i < numOfEquals; i++ {
+			padded[len(src)+i] = '='
+		}
+		src = padded
 	}
 
 	dst := make([]byte, bcEncoding.DecodedLen(len(src)))

@@ -86,16 +86,6 @@ func setValue(dst reflect.Value, src any) error {
 			return nil
 		}
 		sv := reflect.ValueOf(src)
-		if dst.Kind() == reflect.Slice && dst.Type().Elem().Kind() != reflect.Uint8 && sv.Kind() == reflect.Slice {
-			out := reflect.MakeSlice(dst.Type(), sv.Len(), sv.Len())
-			for i := 0; i < sv.Len(); i++ {
-				if err := setValue(out.Index(i), sv.Index(i).Interface()); err != nil {
-					return err
-				}
-			}
-			dst.Set(out)
-			return nil
-		}
 		if sv.Type().AssignableTo(dst.Type()) {
 			dst.Set(sv)
 			return nil
@@ -213,6 +203,18 @@ func toBool(src any) (bool, error) {
 		return toBool(string(v))
 	case int64:
 		return v != 0, nil
+	case int, int8, int16, int32:
+		v64, err := toInt64(v)
+		if err != nil {
+			return false, err
+		}
+		return v64 != 0, nil
+	case uint, uint8, uint16, uint32, uint64:
+		v64, err := toUint64(v)
+		if err != nil {
+			return false, err
+		}
+		return v64 != 0, nil
 	}
 	return false, fmt.Errorf("cannot convert %T to bool", src)
 }
@@ -235,6 +237,9 @@ func toInt64(src any) (int64, error) {
 		}
 		return int64(v), nil
 	case uint:
+		if uint64(v) > math.MaxInt64 {
+			return 0, fmt.Errorf("%d overflows int64", v)
+		}
 		return int64(v), nil
 	case uint8:
 		return int64(v), nil
@@ -243,6 +248,9 @@ func toInt64(src any) (int64, error) {
 	case uint32:
 		return int64(v), nil
 	case float64:
+		if math.IsNaN(v) || math.IsInf(v, 0) || v < -9223372036854775808.0 || v >= 9223372036854775808.0 {
+			return 0, fmt.Errorf("%v overflows int64", v)
+		}
 		if v != math.Trunc(v) {
 			return 0, fmt.Errorf("%v is not an integer", v)
 		}
@@ -288,13 +296,21 @@ func toUint64(src any) (uint64, error) {
 	case int32:
 		return toUint64(int64(v))
 	case float64:
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			return 0, fmt.Errorf("%v is not a valid unsigned integer", v)
+		}
 		if v < 0 {
 			return 0, fmt.Errorf("%v is negative", v)
 		}
 		if v != math.Trunc(v) {
 			return 0, fmt.Errorf("%v is not an integer", v)
 		}
+		if v >= 18446744073709551616.0 {
+			return 0, fmt.Errorf("%v overflows uint64", v)
+		}
 		return uint64(v), nil
+	case float32:
+		return toUint64(float64(v))
 	case string:
 		return strconv.ParseUint(v, 10, 64)
 	case []byte:
@@ -312,6 +328,20 @@ func toFloat64(src any) (float64, error) {
 	case int64:
 		return float64(v), nil
 	case int:
+		return float64(v), nil
+	case int8:
+		return float64(v), nil
+	case int16:
+		return float64(v), nil
+	case int32:
+		return float64(v), nil
+	case uint:
+		return float64(v), nil
+	case uint8:
+		return float64(v), nil
+	case uint16:
+		return float64(v), nil
+	case uint32:
 		return float64(v), nil
 	case uint64:
 		return float64(v), nil

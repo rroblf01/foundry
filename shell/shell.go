@@ -88,6 +88,8 @@ func (s *Shell) preload() {
 
 // Symbols returns a copy of the current bindings.
 func (s *Shell) Symbols() map[string]any {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	out := make(map[string]any, len(s.symbols))
 	for key, value := range s.symbols {
 		out[key] = value
@@ -108,10 +110,10 @@ func (s *Shell) Run(line string) error {
 		return nil
 	}
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	if s.history != nil {
 		_ = s.history.append(line)
 	}
-	s.mu.Unlock()
 
 	s.steps = 0
 	s.depth = 0

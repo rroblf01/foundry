@@ -6,6 +6,7 @@ import (
 	"go/parser"
 	"go/token"
 	"reflect"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -334,10 +335,12 @@ func prepareCallArgs(function reflect.Type, args []any) ([]reflect.Value, error)
 		}
 		inputs = append(inputs, value)
 	}
+	minimum := fixed
 	if variadic {
-		if len(args) < fixed-1 {
-			return nil, fmt.Errorf("shell: too few arguments")
-		}
+		minimum = fixed - 1
+	}
+	if len(args) < minimum {
+		return nil, fmt.Errorf("shell: too few arguments")
 	}
 	return inputs, nil
 }
@@ -372,10 +375,13 @@ func unwrapResults(results []reflect.Value) (any, error) {
 	}
 	if results[len(results)-1].Type().Implements(errorType) {
 		last := results[len(results)-1]
-		if !last.IsNil() {
-			return nil, last.Interface().(error)
+		switch last.Kind() {
+		case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice:
+			if last.IsNil() {
+				return results[0].Interface(), nil
+			}
 		}
-		return results[0].Interface(), nil
+		return nil, last.Interface().(error)
 	}
 	out := make(multiValue, len(results))
 	for i, result := range results {
@@ -471,7 +477,11 @@ func accessMember(receiver any, name string) (any, error) {
 			return field.Interface(), nil
 		}
 	case reflect.Map:
-		key := reflect.ValueOf(name).Convert(value.Type().Key())
+		keyType := value.Type().Key()
+		if !reflect.TypeOf(name).ConvertibleTo(keyType) {
+			return nil, fmt.Errorf("shell: map key type %s cannot use %q", keyType, name)
+		}
+		key := reflect.ValueOf(name).Convert(keyType)
 		entry := value.MapIndex(key)
 		if entry.IsValid() {
 			return entry.Interface(), nil
@@ -487,6 +497,9 @@ func indexValue(container, index any) (any, error) {
 	}
 	value := reflect.ValueOf(container)
 	for value.Kind() == reflect.Pointer || value.Kind() == reflect.Interface {
+		if value.IsNil() {
+			return nil, fmt.Errorf("shell: cannot index nil")
+		}
 		value = value.Elem()
 	}
 	switch value.Kind() {
@@ -519,6 +532,9 @@ func lengthOf(value any) (any, bool, error) {
 	}
 	reflected := reflect.ValueOf(value)
 	for reflected.Kind() == reflect.Interface || reflected.Kind() == reflect.Pointer {
+		if reflected.IsNil() {
+			return int64(0), true, nil
+		}
 		reflected = reflected.Elem()
 	}
 	switch reflected.Kind() {
@@ -696,13 +712,6 @@ func formatValue(value any) string {
 		}
 		return "(" + strings.Join(parts, ", ") + ")"
 	}
-	if multiple, ok := value.(multiValue); ok {
-		parts := make([]string, len(multiple))
-		for i, item := range multiple {
-			parts[i] = formatValue(item)
-		}
-		return "(" + strings.Join(parts, ", ") + ")"
-	}
 	switch reflected.Kind() {
 	case reflect.Slice, reflect.Array:
 		parts := make([]string, reflected.Len())
@@ -711,9 +720,21 @@ func formatValue(value any) string {
 		}
 		return "[" + strings.Join(parts, ", ") + "]"
 	case reflect.Map:
-		parts := make([]string, 0, reflected.Len())
+		type entry struct {
+			key   string
+			value string
+		}
+		entries := make([]entry, 0, reflected.Len())
 		for _, key := range reflected.MapKeys() {
-			parts = append(parts, fmt.Sprintf("%v: %s", key.Interface(), formatValue(reflected.MapIndex(key).Interface())))
+			entries = append(entries, entry{
+				key:   fmt.Sprint(key.Interface()),
+				value: formatValue(reflected.MapIndex(key).Interface()),
+			})
+		}
+		sort.Slice(entries, func(i, j int) bool { return entries[i].key < entries[j].key })
+		parts := make([]string, len(entries))
+		for i, item := range entries {
+			parts[i] = item.key + ": " + item.value
 		}
 		return "map{" + strings.Join(parts, ", ") + "}"
 	case reflect.Struct:

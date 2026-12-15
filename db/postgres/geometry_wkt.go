@@ -96,28 +96,40 @@ func ParseWKT(text string) (Geometry, error) {
 	geometry := Geometry{SRID: srid}
 	switch {
 	case strings.HasPrefix(upper, "POINT"):
-		points, err := parseWKTGroup(text[len("POINT"):])
+		geometry.Kind = "Point"
+		rest := strings.TrimSpace(text[len("POINT"):])
+		if strings.EqualFold(rest, "EMPTY") {
+			break
+		}
+		points, err := parseWKTGroup(rest)
 		if err != nil {
 			return Geometry{}, err
 		}
 		if len(points) != 1 {
 			return Geometry{}, fmt.Errorf("postgres: POINT needs one coordinate")
 		}
-		geometry.Kind = "Point"
 		geometry.Points = [][]Point{{points[0]}}
 	case strings.HasPrefix(upper, "LINESTRING"):
-		points, err := parseWKTGroup(text[len("LINESTRING"):])
+		geometry.Kind = "LineString"
+		rest := strings.TrimSpace(text[len("LINESTRING"):])
+		if strings.EqualFold(rest, "EMPTY") {
+			break
+		}
+		points, err := parseWKTGroup(rest)
 		if err != nil {
 			return Geometry{}, err
 		}
-		geometry.Kind = "LineString"
 		geometry.Points = [][]Point{points}
 	case strings.HasPrefix(upper, "POLYGON"):
-		rings, err := parseWKTRings(text[len("POLYGON"):])
+		geometry.Kind = "Polygon"
+		rest := strings.TrimSpace(text[len("POLYGON"):])
+		if strings.EqualFold(rest, "EMPTY") {
+			break
+		}
+		rings, err := parseWKTRings(rest)
 		if err != nil {
 			return Geometry{}, err
 		}
-		geometry.Kind = "Polygon"
 		geometry.Points = rings
 	default:
 		return Geometry{}, fmt.Errorf("postgres: unsupported WKT geometry %q", text)
@@ -138,7 +150,7 @@ func parseWKTGroup(text string) ([]Point, error) {
 	points := make([]Point, 0, len(parts))
 	for _, part := range parts {
 		fields := strings.Fields(part)
-		if len(fields) < 2 {
+		if len(fields) < 2 || len(fields) > 3 {
 			return nil, fmt.Errorf("postgres: malformed WKT point %q", part)
 		}
 		x, err := strconv.ParseFloat(fields[0], 64)
@@ -151,17 +163,16 @@ func parseWKTGroup(text string) ([]Point, error) {
 		}
 		point := Point{X: x, Y: y}
 		if len(fields) >= 3 {
-			point.Z, _ = strconv.ParseFloat(fields[2], 64)
-			geometryHasZ = true
+			z, err := strconv.ParseFloat(fields[2], 64)
+			if err != nil {
+				return nil, fmt.Errorf("postgres: invalid WKT z: %w", err)
+			}
+			point.Z = z
 		}
 		points = append(points, point)
 	}
 	return points, nil
 }
-
-// geometryHasZ is deliberately not used for parsing semantics; it keeps the
-// helper signature stable if Z/M parsing is extended later.
-var geometryHasZ bool
 
 func parseWKTRings(text string) ([][]Point, error) {
 	text = strings.TrimSpace(text)
@@ -169,23 +180,53 @@ func parseWKTRings(text string) ([][]Point, error) {
 		return nil, fmt.Errorf("postgres: malformed WKT polygon")
 	}
 	body := strings.TrimSpace(text[1 : len(text)-1])
-	rings := strings.Split(body, "),")
-	out := make([][]Point, 0, len(rings))
-	for _, ring := range rings {
-		ring = strings.TrimSpace(ring)
-		if strings.HasPrefix(ring, "(") {
-			ring = ring[1:]
+	if body == "" {
+		return nil, fmt.Errorf("postgres: malformed WKT polygon")
+	}
+	var rings [][]Point
+	for i := 0; ; {
+		for i < len(body) && (body[i] == ' ' || body[i] == '\t' || body[i] == '\n' || body[i] == '\r') {
+			i++
 		}
-		if strings.HasSuffix(ring, ")") {
-			ring = ring[:len(ring)-1]
+		if i >= len(body) || body[i] != '(' {
+			return nil, fmt.Errorf("postgres: malformed WKT polygon ring")
 		}
-		points, err := parseWKTGroup("(" + ring + ")")
+		start := i
+		depth := 0
+		for i < len(body) {
+			switch body[i] {
+			case '(':
+				depth++
+			case ')':
+				depth--
+				if depth == 0 {
+					i++
+					goto ringDone
+				}
+			}
+			i++
+		}
+	ringDone:
+		if depth != 0 {
+			return nil, fmt.Errorf("postgres: malformed WKT polygon ring")
+		}
+		points, err := parseWKTGroup(body[start:i])
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, points)
+		rings = append(rings, points)
+		for i < len(body) && (body[i] == ' ' || body[i] == '\t' || body[i] == '\n' || body[i] == '\r') {
+			i++
+		}
+		if i >= len(body) {
+			break
+		}
+		if body[i] != ',' {
+			return nil, fmt.Errorf("postgres: malformed WKT polygon ring separator")
+		}
+		i++
 	}
-	return out, nil
+	return rings, nil
 }
 
 // SetDatabaseValue implements database scanning for geometry columns.

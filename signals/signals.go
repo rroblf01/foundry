@@ -11,31 +11,51 @@ import (
 // the signal.
 type Receiver func(sender any, kwargs map[string]any) error
 
+type receiverEntry struct {
+	id uint64
+	fn Receiver
+}
+
 // Signal is a set of connected receivers.
 type Signal struct {
 	mu        sync.RWMutex
-	receivers []Receiver
+	nextID    uint64
+	receivers []receiverEntry
 }
 
-// Connect adds a receiver and returns a function that disconnects it.
+// Connect adds a receiver and returns an idempotent function that disconnects
+// it. Disconnect functions remain safe to call in any order.
 func (s *Signal) Connect(receiver Receiver) func() {
+	if receiver == nil {
+		return func() {}
+	}
 	s.mu.Lock()
-	s.receivers = append(s.receivers, receiver)
-	index := len(s.receivers) - 1
+	s.nextID++
+	id := s.nextID
+	s.receivers = append(s.receivers, receiverEntry{id: id, fn: receiver})
 	s.mu.Unlock()
+	var once sync.Once
 	return func() {
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		if index < len(s.receivers) {
-			s.receivers = append(s.receivers[:index], s.receivers[index+1:]...)
-		}
+		once.Do(func() {
+			s.mu.Lock()
+			defer s.mu.Unlock()
+			for index, entry := range s.receivers {
+				if entry.id == id {
+					s.receivers = append(s.receivers[:index], s.receivers[index+1:]...)
+					return
+				}
+			}
+		})
 	}
 }
 
 // Send notifies every receiver and returns their errors.
 func (s *Signal) Send(sender any, kwargs map[string]any) []error {
 	s.mu.RLock()
-	receivers := append([]Receiver(nil), s.receivers...)
+	receivers := make([]Receiver, len(s.receivers))
+	for i, entry := range s.receivers {
+		receivers[i] = entry.fn
+	}
 	s.mu.RUnlock()
 	var errs []error
 	for _, receiver := range receivers {

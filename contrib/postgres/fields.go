@@ -233,7 +233,7 @@ func parseIntRange(text string) (IntRange, error) {
 	if strings.EqualFold(text, "empty") {
 		return IntRange{Empty: true}, nil
 	}
-	if len(text) < 2 {
+	if len(text) < 2 || (text[0] != '[' && text[0] != '(') || (text[len(text)-1] != ']' && text[len(text)-1] != ')') {
 		return IntRange{}, fmt.Errorf("postgres: malformed integer range")
 	}
 	result := IntRange{LowerInc: text[0] == '[', UpperInc: text[len(text)-1] == ']'}
@@ -266,7 +266,7 @@ func parseDateTimeRange(text string) (DateTimeRange, error) {
 	if strings.EqualFold(text, "empty") {
 		return DateTimeRange{Empty: true}, nil
 	}
-	if len(text) < 2 {
+	if len(text) < 2 || (text[0] != '[' && text[0] != '(') || (text[len(text)-1] != ']' && text[len(text)-1] != ')') {
 		return DateTimeRange{}, fmt.Errorf("postgres: malformed timestamp range")
 	}
 	result := DateTimeRange{LowerInc: text[0] == '[', UpperInc: text[len(text)-1] == ']'}

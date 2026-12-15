@@ -630,7 +630,7 @@ func (c *conn) query(ctx context.Context, statement string) (*rows, error) {
 		return nil, parseError(first)
 	}
 	if first[0] == 0x00 {
-		return &rows{columns: nil}, nil
+		return &rows{conn: c, columns: nil}, nil
 	}
 	count, _, err := readLengthEncoded(first, 0)
 	if err != nil {

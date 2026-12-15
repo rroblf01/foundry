@@ -156,7 +156,7 @@ func naturaltime(value any, _ []any) (any, error) {
 	if delta < 0 {
 		delta = -delta
 	}
-	seconds := int64(delta.Seconds())
+	seconds := int64(math.Round(delta.Seconds()))
 	switch {
 	case seconds < 60:
 		return fmt.Sprintf("%d seconds", seconds), nil
