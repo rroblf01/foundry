@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Usa las apps contrib de Django (sites, redirects, flatpages, humanize, sitemaps, syndication, contenttypes), manifiestos estáticos y el shell interactivo.">
+  <meta name="theme-color" content="#0d1b2a">
+  <title>Apps contrib, shell y CLI · Foundry</title>
+  <link rel="icon" href="../favicon.ico">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html">
+        <img src="../favicon.ico" width="28" height="28" alt="">
+        <span>Foundry</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Abrir menú de navegación">☰</button>
+      <nav class="site-nav" id="site-nav" aria-label="Navegación principal">
+        <a href="../index.html">Inicio</a><a href="../documentacion.html">Documentación</a><a href="../guias.html">Guías</a>
+        <a href="https://github.com/rroblf01/foundry" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenido" class="container">
+
+<section class="page-header">
+  <p class="eyebrow">Guía · Intermedio</p>
+  <h1>Apps contrib, shell y CLI</h1>
+  <p class="lead">Usa las apps contrib de Django (sites, redirects, flatpages, humanize, sitemaps, syndication, contenttypes), manifiestos estáticos y el shell interactivo.</p>
+</section>
+<article class="guide">
+
+<section>
+<h2>1. Sites, redirects y flatpages</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">import (
+    &quot;github.com/rroblf01/foundry/v3/contrib/sites&quot;
+    &quot;github.com/rroblf01/foundry/v3/contrib/redirects&quot;
+    &quot;github.com/rroblf01/foundry/v3/contrib/flatpages&quot;
+)
+
+handler = sites.Middleware(sites.MiddlewareOptions{Required: true})(handler)
+site, ok := sites.FromContext(r.Context())
+
+handler = redirects.Middleware(nil)(handler)
+
+flatpages.View(nil)(w, &amp;web.Request{Request: r, Params: map[string]string{}})</code></pre></div>
+<p><code>sites</code> resuelve el host contra <code>django_site</code> y lo guarda en el contexto. <code>redirects</code> usa <code>django_redirect</code>, soporta coincidencia exacta y con barra final, preserva query strings y evita bucles. <code>flatpages</code> sirve páginas de <code>django_flatpage</code>, con <code>LoginRequired</code> opcional y redirección al login conservando <code>next</code>.</p>
+</section>
+
+<section>
+<h2>2. Humanize, sitemaps y syndication</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">humanize.Register(engine)
+
+sitemap := sitemaps.Handler(func(r *web.Request) []sitemaps.URL {
+    return []sitemaps.URL{{Loc: &quot;https://example.com/&quot;, ChangeFreq: &quot;daily&quot;, Priority: 1}}
+})
+
+rss := syndication.RSSHandler(func(r *web.Request) syndication.Feed {
+    return syndication.Feed{Title: &quot;Noticias&quot;, Link: &quot;https://example.com/&quot;, Items: items}
+})
+atom := syndication.AtomHandler(func(r *web.Request) syndication.Feed {
+    return syndication.Feed{Title: &quot;Noticias&quot;, Link: &quot;https://example.com/&quot;, Items: items}
+})</code></pre></div>
+<p><code>humanize</code> añade <code>intcomma</code>, <code>intword</code>, <code>ordinal</code>, <code>apnumber</code>, <code>naturaltime</code> y <code>naturalday</code>. <code>sitemaps</code> genera XML con <code>loc</code>, <code>lastmod</code>, <code>changefreq</code> y <code>priority</code> escapados. <code>syndication</code> produce RSS 2.0 y Atom 1.0 con GUID/ID, autor, fechas y contenido escapado.</p>
+</section>
+
+<section>
+<h2>3. Content types, estáticos con hash y plugins</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">if err := contenttypes.Install(ctx, connection); err != nil { log.Fatal(err) }
+ct, err := contenttypes.Get(ctx, &quot;blog&quot;, &quot;post&quot;)
+ct, err = contenttypes.ForModel[Post](ctx)
+_ = ct</code></pre></div><div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash">go run . collectstatic --hashed
+# genera copias con hash y staticfiles.json; {% static %} resuelve el manifiesto
+# o usa un nombre de manifiesto personalizado:
+go run . collectstatic --manifest=staticfiles.json</code></pre></div>
+<p>Los <code>contenttypes</code> son identificadores estables <code>(app_label, model)</code> para relaciones genéricas. <code>collectstatic --hashed --manifest</code> crea copias direccionadas por contenido y <code>staticfiles.json</code>, que <code>templates.Engine.StaticManifest</code> integra con <code>{% static %}</code>.</p>
+</section>
+
+<section>
+<h2>4. Shell interactivo y CLI</h2>
+<div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash">go run . shell
+# &gt;&gt;&gt; Post.Objects.Count()
+# &gt;&gt;&gt; a, b := 1, 2
+# &gt;&gt;&gt; Post.Objects.Filter(&quot;Published&quot;, true).All()
+
+go run . shell -c &#x27;Post.Objects.Count()&#x27;
+
+# Otros comandos útiles
+go run . startapp tareas
+go run . inspectdb
+go run . dumpdata blog.Post &gt; posts.json
+go run . loaddata posts.json
+go run . testserver --fixture=posts.json
+go run . sqlsequencereset
+go run . remove_stale_contenttypes</code></pre></div>
+<p>El shell tiene evaluador con <code>go/parser</code>, asignaciones múltiples, modelos precargados, historial persistente, edición de línea TTY, autocompletado y límites de evaluación. <code>startproject</code>/<code>startapp</code> generan proyectos/apps con la estructura Django-like; <code>testserver</code> levanta un servidor con fixtures para pruebas manuales.</p>
+</section>
+
+<section>
+<h2>5. Plugins y extensiones</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">registry := plugins.NewRegistry()
+if err := registry.Register(plugins.Func{
+    PluginName: &quot;mi-plugin&quot;,
+    InitFunc: func(ctx *plugins.Context) error {
+        ctx.Registry.AddHook(&quot;despues-de-guardar&quot;, func(context.Context, any) error {
+            return nil
+        })
+        return nil
+    },
+}); err != nil {
+    log.Fatal(err)
+}
+if err := registry.Load(ctx, nil); err != nil { log.Fatal(err) }
+if err := registry.Start(ctx); err != nil { log.Fatal(err) }
+defer registry.Stop(ctx)</code></pre></div>
+<p>El registro de plugins respeta el orden de inicialización, ejecuta hooks de ciclo de vida y permite añadir middleware y rutas. Para funcionalidades específicas de negocio, combina plugins con paquetes como <code>audit</code>, <code>tenancy</code>, <code>oauth</code>, <code>jobs</code> y <code>observability</code>.</p>
+</section>
+
+<nav class="pager" aria-label="Guías anterior y siguiente"><a class="button" href="despliegue.html">← Despliegue y observabilidad</a></nav>
+</article>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>Foundry</strong>
+        <p>Framework web para Go inspirado en Django. Un solo binario, cero dependencias externas.</p>
+        <p class="muted">Documentación en español · v3.12.0 · Licencia MIT</p>
+      </div>
+      <div>
+        <strong>Explorar</strong>
+        <ul>
+          <li><a href="../documentacion.html">Documentación completa</a></li>
+          <li><a href="../guias.html">Todas las guías</a></li>
+          <li><a href="../guias/primer-proyecto.html">Primer proyecto</a></li>
+          <li><a href="../guias/despliegue.html">Despliegue</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Guías</strong>
+        <ul><li><a href="../guias/primer-proyecto.html">Primer proyecto en 10 minutos</a></li><li><a href="../guias/modelos-orm.html">Modelos y ORM</a></li><li><a href="../guias/plantillas-vistas.html">Plantillas, vistas y estáticos</a></li><li><a href="../guias/formularios.html">Formularios y validación</a></li><li><a href="../guias/admin.html">Interfaz de administración</a></li><li><a href="../guias/autenticacion.html">Autenticación y seguridad</a></li><li><a href="../guias/api.html">API JSON</a></li><li><a href="../guias/tiempo-real.html">Tiempo real y plugins</a></li><li><a href="../guias/servicios.html">Servicios: jobs, correo, caché y archivos</a></li><li><a href="../guias/postgres-gis.html">PostgreSQL, búsqueda y GIS</a></li><li><a href="../guias/pruebas.html">Pruebas, fixtures y calidad</a></li><li><a href="../guias/despliegue.html">Despliegue y observabilidad</a></li><li><a href="../guias/contrib-extensiones.html">Apps contrib, shell y CLI</a></li></ul>
+      </div>
+    </div>
+  </footer>
+  <script src="../assets/site.js" defer></script>
+</body>
+</html>

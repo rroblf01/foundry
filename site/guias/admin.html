@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Registra modelos y exprime el changelist, las acciones, el historial con revert, las inlines anidadas, los fieldsets con pestañas y los sitios independientes.">
+  <meta name="theme-color" content="#0d1b2a">
+  <title>Interfaz de administración · Foundry</title>
+  <link rel="icon" href="../favicon.ico">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html">
+        <img src="../favicon.ico" width="28" height="28" alt="">
+        <span>Foundry</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Abrir menú de navegación">☰</button>
+      <nav class="site-nav" id="site-nav" aria-label="Navegación principal">
+        <a href="../index.html">Inicio</a><a href="../documentacion.html">Documentación</a><a href="../guias.html">Guías</a>
+        <a href="https://github.com/rroblf01/foundry" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenido" class="container">
+
+<section class="page-header">
+  <p class="eyebrow">Guía · Intermedio</p>
+  <h1>Interfaz de administración</h1>
+  <p class="lead">Registra modelos y exprime el changelist, las acciones, el historial con revert, las inlines anidadas, los fieldsets con pestañas y los sitios independientes.</p>
+</section>
+<article class="guide">
+
+<section>
+<h2>1. Instalar y registrar</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">if err := admin.Install(ctx, connection); err != nil { log.Fatal(err) }
+root.Handle(&quot;/admin/&quot;, admin.URLs())
+
+admin.Register[Post](admin.Options{
+    VerboseName:  &quot;Publicaciones&quot;,
+    ListDisplay:  []string{&quot;Title&quot;, &quot;Author&quot;, &quot;Published&quot;, &quot;Created&quot;},
+    ListFilter:   []string{&quot;Published&quot;, &quot;Created&quot;, &quot;Author&quot;},
+    SearchFields: []string{&quot;Title&quot;, &quot;Body&quot;, &quot;^Slug&quot;, &quot;=ID&quot;},
+    Ordering:     []string{&quot;-Created&quot;},
+    ListPerPage:  50,
+})</code></pre></div>
+<p>El registro valida campos y relaciones al arrancar. El comando <code>go run . check</code> ejecuta más de 80 checks <code>admin.E*</code> y detecta configuraciones problemáticas.</p>
+</section>
+
+<section>
+<h2>2. Changelist: filtros, orden y columnas calculadas</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">admin.Register[Project](admin.Options{
+    ListDisplay: []string{&quot;Name&quot;, &quot;EstadoCalculado&quot;},
+    DisplayFuncs: map[string]func(context.Context, any) string{
+        &quot;EstadoCalculado&quot;: func(ctx context.Context, _ any) string { return &quot;Activo&quot; },
+    },
+    DisplayOrderFields: map[string]string{&quot;EstadoCalculado&quot;: &quot;Name&quot;},
+    SortableBy:         []string{&quot;EstadoCalculado&quot;},
+    CustomFilters: []admin.Filter{
+        {Name: &quot;min_score&quot;, Title: &quot;Puntuación mínima&quot;, Field: &quot;Score&quot;, Lookup: &quot;gte&quot;, Input: &quot;number&quot;},
+        {Name: &quot;bucket&quot;, Title: &quot;Tramo&quot;, Choices: func(context.Context) ([]admin.FilterChoice, error) {
+            return []admin.FilterChoice{{Value: &quot;low&quot;, Label: &quot;Bajo&quot;}, {Value: &quot;high&quot;, Label: &quot;Alto&quot;}}, nil
+        }},
+    },
+})</code></pre></div>
+<p>Los filtros de campos booleanos, choices, relaciones y fechas generan selects tipados; el resto usa inputs adecuados o valores distintos. Los filtros personalizados pueden usar un campo/lookup o un hook tipado <code>TypedHooks.ApplyFilter</code>. La búsqueda admite prefijos <code>=</code> exacto, <code>^</code> empieza por y <code>@</code> contiene; el orden se controla con <code>?o=columna</code> y la selección muestra un contador accesible.</p>
+</section>
+
+<section>
+<h2>3. Acciones e historial</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">action := admin.ActionFunc(&quot;archive&quot;, &quot;Archivar seleccionados&quot;,
+    func(ctx context.Context, ids []int64) error {
+        return archiveProjects(ctx, ids)
+    },
+    admin.ActionPermission(&quot;change_project&quot;),
+    admin.ActionRequiresConfirmation(),
+    admin.ActionBatchSize(100),
+    admin.ActionLog(&quot;change&quot;, &quot;Proyectos archivados&quot;),
+)
+action.Preview = func(ctx context.Context, ids []int64) (string, error) {
+    return fmt.Sprintf(&quot;%d proyectos se archivarían&quot;, len(ids)), nil
+}
+
+admin.Register[Project](admin.Options{Actions: []admin.Action{action}})</code></pre></div>
+<p>El dry-run ejecuta solo <code>Preview</code>, nunca <code>Run</code> ni el historial. Cada cambio guarda un snapshot; la página de historial por objeto permite revertir altas, cambios y borrados con comprobación de permisos. El historial global filtra por app, modelo, actor, acción y texto.</p>
+</section>
+
+<section>
+<h2>4. Formularios, fieldsets e inlines anidadas</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">comentarios := admin.TabularInlineFor[Comentario](&quot;Nota&quot;, &quot;Texto&quot;)
+notas := admin.TabularInlineFor[Nota](&quot;Item&quot;, &quot;Titulo&quot;, &quot;Cuerpo&quot;)
+notas.Nested = []admin.Inline{comentarios}
+
+admin.Register[Item](admin.Options{
+    Fieldsets: []admin.Fieldset{
+        {Name: &quot;General&quot;, Classes: &quot;wide extrapretty&quot;, Fields: []admin.Field{{Name: &quot;Nombre&quot;}}},
+        {Name: &quot;Detalles&quot;, Classes: &quot;tab&quot;, Fields: []admin.Field{{Name: &quot;Activo&quot;}}},
+        {Name: &quot;Auditoría&quot;, Classes: &quot;tab collapse&quot;, Fields: []admin.Field{{Name: &quot;Creado&quot;}}},
+    },
+    Inlines: []admin.Inline{notas},
+    ShowSave: boolPtr(true), ShowSaveAndContinue: boolPtr(true),
+    ShowSaveAndAddAnother: boolPtr(true), ShowDelete: boolPtr(true), ShowClose: boolPtr(true),
+})</code></pre></div>
+<p>Las inlines hijas se renderizan dentro de cada fila padre, se validan y se guardan en la misma transacción atómica. <code>ShowSave*</code>, <code>ShowDelete</code> y <code>ShowClose</code> permiten ocultar botones; <code>_continue</code> y <code>_addanother</code> controlan las redirecciones. Las pestañas son accesibles (roles ARIA y teclado) y funcionan sin JavaScript mostrando todos los paneles.</p>
+</section>
+
+<section>
+<h2>5. Sitios independientes, tema y permisos</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">site := admin.NewSite(&quot;Acme&quot;)
+site.BasePath = &quot;/acme-admin/&quot;
+site.Language = &quot;es&quot;
+site.Direction = &quot;ltr&quot;
+site.Theme = admin.Theme{Accent: &quot;#0b6bcb&quot;, Header: &quot;#101828&quot;, HeaderText: &quot;#ffffff&quot;}
+site.Logo = &quot;/static/logo.svg&quot;
+site.Favicon = &quot;/static/favicon.ico&quot;
+admin.RegisterOn[Project](site, admin.Options{ListDisplay: []string{&quot;Name&quot;}})
+root.Handle(&quot;/acme-admin/&quot;, site.URLs())</code></pre></div>
+<p>Cada ruta comprueba los permisos <code>view</code>, <code>add</code>, <code>change</code> y <code>delete</code>; los hooks <code>Has*Permission</code> permiten permisos por objeto y <code>SensitiveFields</code> enmascara secretos en listas, valores de solo lectura, historial y snapshots. El admin incluye skip link, landmarks, etiquetas ARIA, foco visible y contraste.</p>
+</section>
+
+<nav class="pager" aria-label="Guías anterior y siguiente"><a class="button" href="formularios.html">← Formularios y validación</a><a class="button" href="autenticacion.html">Autenticación y seguridad →</a></nav>
+</article>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>Foundry</strong>
+        <p>Framework web para Go inspirado en Django. Un solo binario, cero dependencias externas.</p>
+        <p class="muted">Documentación en español · v3.12.0 · Licencia MIT</p>
+      </div>
+      <div>
+        <strong>Explorar</strong>
+        <ul>
+          <li><a href="../documentacion.html">Documentación completa</a></li>
+          <li><a href="../guias.html">Todas las guías</a></li>
+          <li><a href="../guias/primer-proyecto.html">Primer proyecto</a></li>
+          <li><a href="../guias/despliegue.html">Despliegue</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Guías</strong>
+        <ul><li><a href="../guias/primer-proyecto.html">Primer proyecto en 10 minutos</a></li><li><a href="../guias/modelos-orm.html">Modelos y ORM</a></li><li><a href="../guias/plantillas-vistas.html">Plantillas, vistas y estáticos</a></li><li><a href="../guias/formularios.html">Formularios y validación</a></li><li><a href="../guias/admin.html">Interfaz de administración</a></li><li><a href="../guias/autenticacion.html">Autenticación y seguridad</a></li><li><a href="../guias/api.html">API JSON</a></li><li><a href="../guias/tiempo-real.html">Tiempo real y plugins</a></li><li><a href="../guias/servicios.html">Servicios: jobs, correo, caché y archivos</a></li><li><a href="../guias/postgres-gis.html">PostgreSQL, búsqueda y GIS</a></li><li><a href="../guias/pruebas.html">Pruebas, fixtures y calidad</a></li><li><a href="../guias/despliegue.html">Despliegue y observabilidad</a></li><li><a href="../guias/contrib-extensiones.html">Apps contrib, shell y CLI</a></li></ul>
+      </div>
+    </div>
+  </footer>
+  <script src="../assets/site.js" defer></script>
+</body>
+</html>

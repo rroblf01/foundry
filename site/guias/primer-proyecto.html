@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Crea una aplicación web funcional con Foundry desde cero: proyecto, modelos, migraciones, vistas, plantillas, admin y shell.">
+  <meta name="theme-color" content="#0d1b2a">
+  <title>Primer proyecto en 10 minutos · Foundry</title>
+  <link rel="icon" href="../favicon.ico">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html">
+        <img src="../favicon.ico" width="28" height="28" alt="">
+        <span>Foundry</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Abrir menú de navegación">☰</button>
+      <nav class="site-nav" id="site-nav" aria-label="Navegación principal">
+        <a href="../index.html">Inicio</a><a href="../documentacion.html">Documentación</a><a href="../guias.html">Guías</a>
+        <a href="https://github.com/rroblf01/foundry" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenido" class="container">
+
+<section class="page-header">
+  <p class="eyebrow">Guía · Principiante</p>
+  <h1>Primer proyecto en 10 minutos</h1>
+  <p class="lead">Crea una aplicación web funcional con Foundry desde cero: proyecto, modelos, migraciones, vistas, plantillas, admin y shell.</p>
+</section>
+<article class="guide">
+
+<section>
+<h2>1. Requisitos e instalación</h2>
+<p>Solo necesitas <strong>Go 1.27 o superior</strong>. Foundry no añade dependencias externas a tu <code>go.mod</code>: SQLite, PostgreSQL, MySQL y todas las utilidades están dentro del módulo.</p>
+<div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash"># genera un proyecto completo en ./mysite
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.12.0 startproject mysite
+
+cd mysite
+go mod tidy</code></pre></div>
+<p>La estructura imita a Django:</p>
+<div class="code-block"><div class="code-head"><span>text</span></div><pre><code class="language-text">mysite/
+├── main.go          # equivalente a manage.py
+├── settings.go      # configuración del proyecto
+├── urls.go          # rutas raíz
+├── templates/       # plantillas compartidas
+└── blog/
+    ├── apps.go      # registro de la app
+    ├── models.go
+    ├── views.go
+    ├── urls.go
+    ├── admin.go
+    ├── migrations/
+    ├── templates/
+    └── static/</code></pre></div>
+</section>
+
+<section>
+<h2>2. Preparar la base de datos y el admin</h2>
+<p>El proyecto recién creado incluye un blog con <code>Post</code>, su migración inicial y el admin conectado. Ejecuta los comandos desde la raíz del proyecto:</p>
+<div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash">go run . check           # valida settings y modelos
+go run . migrate         # crea las tablas
+go run . installadmin    # crea la tabla de historial del admin
+go run . createsuperuser --username admin --email admin@example.com --password admin
+go run . runserver       # http://127.0.0.1:8000/</code></pre></div>
+<p>Abre <code>http://127.0.0.1:8000/</code>, entra en <code>/admin/</code> e inicia sesión con el usuario creado. Ya tienes un blog público, autenticación y panel de administración operativos.</p>
+</section>
+
+<section>
+<h2>3. Tu primer modelo</h2>
+<p>Los modelos son structs Go que embeben <code>foundry.Model</code> y describen los campos con el tag <code>foundry</code>. <code>Meta</code> define tabla, orden y opciones.</p>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">type Nota struct {
+    foundry.Model
+    Titulo    string    `foundry:&quot;CharField,max_length=180&quot;`
+    Contenido string    `foundry:&quot;TextField,blank&quot;`
+    Publicada bool      `foundry:&quot;BooleanField,default=false&quot;`
+    Creada    time.Time `foundry:&quot;DateTimeField,auto_now_add&quot;`
+}
+
+func (Nota) Meta() foundry.Meta {
+    return foundry.Meta{TableName: &quot;blog_notas&quot;, Ordering: []string{&quot;-Creada&quot;}}
+}
+
+func init() {
+    foundry.Register[Nota]()
+}</code></pre></div>
+<p>Genera y aplica la migración:</p>
+<div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash">go run . makemigrations
+go run . showmigrations
+go run . migrate
+go run . shell -c &#x27;Nota.Objects.Count()&#x27;</code></pre></div>
+</section>
+
+<section>
+<h2>4. Vistas y plantillas</h2>
+<p>Una vista es una función <code>func(http.ResponseWriter, *foundry.Request)</code>. El motor de plantillas usa la sintaxis de Django y escapa HTML por defecto.</p>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">func listaNotas(w http.ResponseWriter, r *foundry.Request) {
+    notas, err := foundry.Objects[Nota]().Filter(&quot;Publicada&quot;, true).OrderBy(&quot;-Creada&quot;).All(r.Context())
+    if err != nil {
+        web.ServerError(w, r, err)
+        return
+    }
+    views.Render(w, r, &quot;notas/lista.html&quot;, foundry.D{
+        &quot;notas&quot;: notas,
+        &quot;titulo&quot;: &quot;Notas publicadas&quot;,
+    })
+}
+
+func detalleNota(w http.ResponseWriter, r *foundry.Request) {
+    id, _ := r.ParamInt(&quot;id&quot;)
+    nota, err := foundry.Objects[Nota]().Get(r.Context(), &quot;ID&quot;, id)
+    if errors.Is(err, foundry.ErrDoesNotExist) {
+        web.NotFound(w, r)
+        return
+    }
+    if err != nil {
+        web.ServerError(w, r, err)
+        return
+    }
+    views.Render(w, r, &quot;notas/detalle.html&quot;, foundry.D{&quot;nota&quot;: nota})
+}</code></pre></div><div class="code-block"><div class="code-head"><span>html</span></div><pre><code class="language-html">&lt;h1&gt;{{ titulo }}&lt;/h1&gt;
+{% for nota in notas %}
+  &lt;article&gt;
+    &lt;h2&gt;&lt;a href=&quot;{% url &#x27;nota_detalle&#x27; nota.ID %}&quot;&gt;{{ nota.Titulo }}&lt;/a&gt;&lt;/h2&gt;
+    &lt;p&gt;{{ nota.Contenido|truncatechars:140 }}&lt;/p&gt;
+  &lt;/article&gt;
+{% empty %}
+  &lt;p&gt;Todavía no hay notas publicadas.&lt;/p&gt;
+{% endfor %}</code></pre></div>
+<p>Registra las rutas en <code>urls.go</code> con <code>foundry.Path</code> y <code>foundry.Patterns</code>. Los convertidores validan el tipo de parámetro (<code>&lt;int:id&gt;</code>) antes de llamar a la vista.</p>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">root := foundry.Patterns(
+    foundry.Path(&quot;notas/&quot;, listaNotas, &quot;nota_lista&quot;),
+    foundry.Path(&quot;notas/&lt;int:id&gt;/&quot;, detalleNota, &quot;nota_detalle&quot;),
+)</code></pre></div>
+</section>
+
+<section>
+<h2>5. Admin en un archivo</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">func init() {
+    _ = admin.Register[Nota](admin.Options{
+        VerboseName:  &quot;Notas&quot;,
+        ListDisplay:  []string{&quot;Titulo&quot;, &quot;Publicada&quot;, &quot;Creada&quot;},
+        ListFilter:   []string{&quot;Publicada&quot;},
+        SearchFields: []string{&quot;Titulo&quot;, &quot;Contenido&quot;},
+        Ordering:     []string{&quot;-Creada&quot;},
+    })
+}</code></pre></div>
+<p>Recarga el admin: ya puedes buscar, filtrar, crear, editar, borrar y auditar notas. El historial guarda diffs y permite revertir cambios.</p>
+</section>
+
+<section>
+<h2>6. Shell interactivo y validación</h2>
+<div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash">go run . shell
+# &gt;&gt;&gt; Nota.Objects.Create(map[string]any{&quot;Titulo&quot;: &quot;Hola&quot;, &quot;Publicada&quot;: true})
+# &gt;&gt;&gt; Nota.Objects.Filter(&quot;Publicada&quot;, true).Count()
+# &gt;&gt;&gt; exit</code></pre></div>
+<p>Ejecuta las pruebas del proyecto y los checks:</p>
+<div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash">go test ./...
+go run . check</code></pre></div>
+<div class="note"><strong>Consejo:</strong> para añadir una app nueva usa <code>go run . startapp tareas</code>; creará el directorio con <code>apps.go</code>, <code>models.go</code>, <code>views.go</code>, <code>urls.go</code>, <code>admin.go</code>, plantillas y migraciones.</div>
+</section>
+
+<nav class="pager" aria-label="Guías anterior y siguiente"><span></span><a class="button" href="modelos-orm.html">Modelos y ORM →</a></nav>
+</article>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>Foundry</strong>
+        <p>Framework web para Go inspirado en Django. Un solo binario, cero dependencias externas.</p>
+        <p class="muted">Documentación en español · v3.12.0 · Licencia MIT</p>
+      </div>
+      <div>
+        <strong>Explorar</strong>
+        <ul>
+          <li><a href="../documentacion.html">Documentación completa</a></li>
+          <li><a href="../guias.html">Todas las guías</a></li>
+          <li><a href="../guias/primer-proyecto.html">Primer proyecto</a></li>
+          <li><a href="../guias/despliegue.html">Despliegue</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Guías</strong>
+        <ul><li><a href="../guias/primer-proyecto.html">Primer proyecto en 10 minutos</a></li><li><a href="../guias/modelos-orm.html">Modelos y ORM</a></li><li><a href="../guias/plantillas-vistas.html">Plantillas, vistas y estáticos</a></li><li><a href="../guias/formularios.html">Formularios y validación</a></li><li><a href="../guias/admin.html">Interfaz de administración</a></li><li><a href="../guias/autenticacion.html">Autenticación y seguridad</a></li><li><a href="../guias/api.html">API JSON</a></li><li><a href="../guias/tiempo-real.html">Tiempo real y plugins</a></li><li><a href="../guias/servicios.html">Servicios: jobs, correo, caché y archivos</a></li><li><a href="../guias/postgres-gis.html">PostgreSQL, búsqueda y GIS</a></li><li><a href="../guias/pruebas.html">Pruebas, fixtures y calidad</a></li><li><a href="../guias/despliegue.html">Despliegue y observabilidad</a></li><li><a href="../guias/contrib-extensiones.html">Apps contrib, shell y CLI</a></li></ul>
+      </div>
+    </div>
+  </footer>
+  <script src="../assets/site.js" defer></script>
+</body>
+</html>

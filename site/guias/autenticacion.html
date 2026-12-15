@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Integra usuarios y permisos, sesiones seguras, recuperación de contraseña, MFA TOTP, OAuth2/OIDC y las defensas web de Foundry.">
+  <meta name="theme-color" content="#0d1b2a">
+  <title>Autenticación y seguridad · Foundry</title>
+  <link rel="icon" href="../favicon.ico">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html">
+        <img src="../favicon.ico" width="28" height="28" alt="">
+        <span>Foundry</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Abrir menú de navegación">☰</button>
+      <nav class="site-nav" id="site-nav" aria-label="Navegación principal">
+        <a href="../index.html">Inicio</a><a href="../documentacion.html">Documentación</a><a href="../guias.html">Guías</a>
+        <a href="https://github.com/rroblf01/foundry" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenido" class="container">
+
+<section class="page-header">
+  <p class="eyebrow">Guía · Intermedio</p>
+  <h1>Autenticación y seguridad</h1>
+  <p class="lead">Integra usuarios y permisos, sesiones seguras, recuperación de contraseña, MFA TOTP, OAuth2/OIDC y las defensas web de Foundry.</p>
+</section>
+<article class="guide">
+
+<section>
+<h2>1. Instalar autenticación</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">if err := auth.Install(ctx, connection); err != nil { log.Fatal(err) }
+router := foundry.Patterns(
+    foundry.Path(&quot;accounts/login/&quot;, func(w http.ResponseWriter, r *foundry.Request) { auth.LoginView(w, r) }),
+    foundry.Path(&quot;accounts/logout/&quot;, func(w http.ResponseWriter, r *foundry.Request) { auth.LogoutView(w, r) }),
+    foundry.Path(&quot;perfil/&quot;, auth.LoginRequired(func(w http.ResponseWriter, r *foundry.Request) {
+        user, _ := auth.CurrentUser(r)
+        views.Render(w, r, &quot;perfil.html&quot;, foundry.D{&quot;user&quot;: user})
+    })),
+)
+handler := auth.Middleware(router) // con la sesión ya cargada en el contexto</code></pre></div>
+<p>Las vistas y formularios de login, logout, cambio y recuperación de contraseña están localizados y protegidos con CSRF y rate limiting. Crea el primer superusuario con <code>go run . createsuperuser --perfil... --username admin --email admin@example.com --password ...</code>.</p>
+</section>
+
+<section>
+<h2>2. Permisos y grupos</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">ok, err := user.HasPerm(ctx, &quot;change_post&quot;)
+user.Permissions.Add(ctx, &amp;permiso)
+grupo.Permissions.Add(ctx, &amp;permiso)
+
+// Proteger una vista con un permiso
+protegida := auth.PermissionRequired(&quot;change_post&quot;, func(w http.ResponseWriter, r *foundry.Request) {
+    // ...
+})
+_ = protegida</code></pre></div>
+<p>Los modelos registrados reciben permisos <code>add_</code>, <code>change_</code>, <code>delete_</code> y <code>view_</code> automáticamente. <code>contrib/auth</code> incluye backends pluggables, email/remote/allow-inactive, sincronización de permisos por señales y adaptadores de modelo de usuario personalizado.</p>
+</section>
+
+<section>
+<h2>3. Contraseñas y sesiones</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">hash, err := auth.HashPassword(&quot;mi contraseña&quot;)
+if !auth.CheckPassword(hash, &quot;mi contraseña&quot;) { /* rechazar */ }
+if auth.NeedsRehash(hash) { /* actualizar al algoritmo actual */ }
+
+// Algoritmos disponibles: PBKDF2, Argon2id, scrypt, bcrypt
+hashArgon, err := auth.HashArgon2With(&quot;secreto&quot;, 2, 64*1024, 4)
+hashScrypt, err := auth.HashScryptWith(&quot;secreto&quot;, 32768, 8, 1)
+hashBcrypt, err := auth.HashBcryptWith(&quot;secreto&quot;, 10)</code></pre></div>
+<p>Las sesiones se guardan en base de datos con middleware estándar; cambiar o resetear la contraseña invalida sesiones existentes mediante hash de autenticación. La recuperación usa enlaces firmados con expiración y validadores de contraseña configurables.</p>
+</section>
+
+<section>
+<h2>4. MFA y OAuth2/OIDC</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">// TOTP compatible con aplicaciones authenticator (RFC 6238)
+secret, err := auth.GenerateTOTPSecret()
+totp := auth.DefaultTOTP(secret)
+code, err := totp.Code(time.Now())
+if !totp.Verify(code, time.Now()) { /* segundo factor incorrecto */ }
+uri := totp.URL(&quot;Mi aplicación&quot;, &quot;ada@example.com&quot;) // otpauth://...
+
+// OAuth2/OIDC con descubrimiento, PKCE y verificación de id_token
+provider, err := oauth.Discover(ctx, &quot;https://idp.example.com&quot;,
+    os.Getenv(&quot;OIDC_CLIENT_ID&quot;), os.Getenv(&quot;OIDC_CLIENT_SECRET&quot;),
+    &quot;https://app.example.com/accounts/oidc/callback/&quot;,
+    &quot;openid&quot;, &quot;email&quot;, &quot;profile&quot;)
+state, _ := oauth.RandomState()
+verifier, _ := oauth.RandomCodeVerifier()
+challenge := oauth.CodeChallengeS256(verifier)
+authURL := provider.AuthCodeURL(state, url.Values{
+    &quot;code_challenge&quot;: {challenge}, &quot;code_challenge_method&quot;: {&quot;S256&quot;},
+})
+_ = authURL
+token, err := provider.Exchange(ctx, code, url.Values{&quot;code_verifier&quot;: {verifier}})
+claims, err := provider.VerifyIDToken(ctx, token.IDToken, nonce)
+userInfo, err := provider.FetchUserInfo(ctx, token.AccessToken)
+_, _ = claims, userInfo</code></pre></div>
+<p>El paquete <code>oauth</code> implementa descubrimiento, intercambio de código, PKCE y verificación RS256 de id_token contra JWKS/clave pública.</p>
+</section>
+
+<section>
+<h2>5. Defensas web y multi-tenant</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">security := middleware.NewSecurity(middleware.SecurityOptions{
+    HSTSSeconds:           31536000,
+    SSLRedirect:           true,
+    XFrameOptions:         &quot;DENY&quot;,
+    ReferrerPolicy:        &quot;same-origin&quot;,
+    ContentSecurityPolicy: &quot;default-src &#x27;self&#x27;; script-src &#x27;self&#x27; &#x27;nonce-{{nonce}}&#x27;&quot;,
+})
+handler := security.Process(router)
+
+// Permisos por objeto
+auth.RegisterObjectPermission(auth.ObjectPermissionFunc(
+    func(ctx context.Context, user *auth.User, codename string, object any) (bool, error) {
+        proyecto, ok := object.(*Proyecto)
+        return ok &amp;&amp; codename == &quot;change_proyecto&quot; &amp;&amp; proyecto.TenantID == user.TenantID, nil
+    },
+))
+
+// Auditoría de peticiones mutantes
+auditLog := audit.NewLog(connection)
+_ = auditLog.Install(ctx)
+auditMW := audit.Middleware(auditLog, audit.MiddlewareOptions{})
+handler = auditMW(handler)</code></pre></div>
+<p>Añade <code>csrf.Middleware</code>, cookies <code>Secure</code>/<code>HttpOnly</code>/<code>SameSite</code>, <code>middleware.RateLimit</code>, CSP con nonce, <code>check --deploy</code> y helpers de <code>tenancy</code> para aislar datos por tenant. Los tests negativos cubren permisos de objeto, CSRF, sesiones y rate limiting.</p>
+</section>
+
+<nav class="pager" aria-label="Guías anterior y siguiente"><a class="button" href="admin.html">← Interfaz de administración</a><a class="button" href="api.html">API JSON →</a></nav>
+</article>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>Foundry</strong>
+        <p>Framework web para Go inspirado en Django. Un solo binario, cero dependencias externas.</p>
+        <p class="muted">Documentación en español · v3.12.0 · Licencia MIT</p>
+      </div>
+      <div>
+        <strong>Explorar</strong>
+        <ul>
+          <li><a href="../documentacion.html">Documentación completa</a></li>
+          <li><a href="../guias.html">Todas las guías</a></li>
+          <li><a href="../guias/primer-proyecto.html">Primer proyecto</a></li>
+          <li><a href="../guias/despliegue.html">Despliegue</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Guías</strong>
+        <ul><li><a href="../guias/primer-proyecto.html">Primer proyecto en 10 minutos</a></li><li><a href="../guias/modelos-orm.html">Modelos y ORM</a></li><li><a href="../guias/plantillas-vistas.html">Plantillas, vistas y estáticos</a></li><li><a href="../guias/formularios.html">Formularios y validación</a></li><li><a href="../guias/admin.html">Interfaz de administración</a></li><li><a href="../guias/autenticacion.html">Autenticación y seguridad</a></li><li><a href="../guias/api.html">API JSON</a></li><li><a href="../guias/tiempo-real.html">Tiempo real y plugins</a></li><li><a href="../guias/servicios.html">Servicios: jobs, correo, caché y archivos</a></li><li><a href="../guias/postgres-gis.html">PostgreSQL, búsqueda y GIS</a></li><li><a href="../guias/pruebas.html">Pruebas, fixtures y calidad</a></li><li><a href="../guias/despliegue.html">Despliegue y observabilidad</a></li><li><a href="../guias/contrib-extensiones.html">Apps contrib, shell y CLI</a></li></ul>
+      </div>
+    </div>
+  </footer>
+  <script src="../assets/site.js" defer></script>
+</body>
+</html>

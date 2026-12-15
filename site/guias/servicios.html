@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Procesa trabajos en segundo plano, guarda archivos en S3, envía correo con proveedores HTTP y usa caché y búsqueda.">
+  <meta name="theme-color" content="#0d1b2a">
+  <title>Servicios de aplicación · Foundry</title>
+  <link rel="icon" href="../favicon.ico">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html">
+        <img src="../favicon.ico" width="28" height="28" alt="">
+        <span>Foundry</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Abrir menú de navegación">☰</button>
+      <nav class="site-nav" id="site-nav" aria-label="Navegación principal">
+        <a href="../index.html">Inicio</a><a href="../documentacion.html">Documentación</a><a href="../guias.html">Guías</a>
+        <a href="https://github.com/rroblf01/foundry" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenido" class="container">
+
+<section class="page-header">
+  <p class="eyebrow">Guía · Avanzado</p>
+  <h1>Servicios de aplicación</h1>
+  <p class="lead">Procesa trabajos en segundo plano, guarda archivos en S3, envía correo con proveedores HTTP y usa caché y búsqueda.</p>
+</section>
+<article class="guide">
+
+<section>
+<h2>1. Jobs persistentes</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">queue := jobs.NewQueue(connection)
+if err := queue.Install(ctx); err != nil { log.Fatal(err) }
+
+id, err := queue.Enqueue(ctx, &quot;enviar-bienvenida&quot;, []byte(payload),
+    jobs.MaxAttempts(5),
+    jobs.RunAt(time.Now().Add(time.Minute)),
+)
+_ = id
+
+worker := jobs.NewWorker(queue, map[string]jobs.Handler{
+    &quot;enviar-bienvenida&quot;: func(ctx context.Context, payload []byte) error {
+        return enviarBienvenida(ctx, payload)
+    },
+})
+go func() {
+    if err := worker.Run(ctx); err != nil &amp;&amp; !errors.Is(err, context.Canceled) {
+        log.Println(&quot;worker:&quot;, err)
+    }
+}()
+
+// Tareas periódicas
+if err := queue.AddSchedule(ctx, &quot;digest-diario&quot;, 24*time.Hour, nil, time.Now()); err != nil {
+    log.Fatal(err)
+}
+scheduler := &amp;jobs.Scheduler{Queue: queue, PollInterval: time.Minute}
+go func() {
+    ticker := time.NewTicker(time.Minute)
+    defer ticker.Stop()
+    for {
+        if _, err := scheduler.RunOnce(ctx); err != nil {
+            log.Println(&quot;scheduler:&quot;, err)
+        }
+        select {
+        case &lt;-ctx.Done():
+            return
+        case &lt;-ticker.C:
+        }
+    }
+}()</code></pre></div>
+<p>PostgreSQL reserva trabajo con <code>FOR UPDATE SKIP LOCKED</code> y SQLite usa una transacción de escritura, por lo que varios workers son seguros. Los fallos reintentan con backoff exponencial (1s, 2s,... hasta 1h) hasta <code>MaxAttempts</code>; <code>OnError</code>, <code>RunOnce</code> y <code>Backoff</code> permiten controlar errores y pruebas.</p>
+</section>
+
+<section>
+<h2>2. Almacenamiento y S3</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">storage := files.NewS3Storage(&quot;mi-bucket&quot;, &quot;eu-west-1&quot;, accessKey, secretKey)
+storage.Prefix = &quot;uploads&quot;
+storage.BaseURL = &quot;https://cdn.example.com/uploads&quot;
+forms.DefaultStorage = storage
+
+// MinIO / compatible:
+storage.Endpoint = &quot;http://127.0.0.1:9000&quot;
+storage.PathStyle = true
+
+// Subida directa en streaming (nombre almacenado, bytes, error):
+key, written, err := files.StreamToStorage(storage, &quot;uploads&quot;, r.Body)
+_, _ = key, written</code></pre></div>
+<p>El almacenamiento local en disco o memoria también implementa <code>files.Storage</code>. S3 usa SigV4 sin SDK externo (admite tokens de sesión), guarda con hash y devuelve la clave con prefijo; no implementa URLs prefirmadas ni subidas multiparte.</p>
+</section>
+
+<section>
+<h2>3. Email</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">email.DefaultBackend = &amp;email.SendGrid{APIKey: os.Getenv(&quot;SENDGRID_KEY&quot;)}
+// &amp;email.Mailgun{APIKey: key, Domain: &quot;mg.example.com&quot;}
+// &amp;email.Postmark{ServerToken: token}
+// Backends incluidos: console, SMTP, locmem y HTTP.
+
+msg := &amp;email.Message{
+    From:    &quot;Equipo &lt;equipo@example.com&gt;&quot;,
+    To:      []string{&quot;user@example.com&quot;},
+    Cc:      []string{&quot;copia@example.com&quot;},
+    ReplyTo: []string{&quot;soporte@example.com&quot;},
+    Subject: &quot;Hola&quot;,
+    Text:    &quot;Contenido&quot;,
+    HTML:    &quot;&lt;p&gt;Contenido&lt;/p&gt;&quot;,
+}
+err := email.Send(ctx, msg)</code></pre></div>
+<p>Los proveedores validan el mensaje, soportan texto/HTML, CC/BCC, Reply-To y adjuntos, y devuelven error en respuestas no 2xx. SMTP incluye TLS y reutilización de conexión; también existe envío asíncrono y plantillas localizadas.</p>
+</section>
+
+<section>
+<h2>4. Caché y búsqueda</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">store := cache.NewLocMemCache(&quot;&quot;)
+_ = store.Set(ctx, &quot;clave&quot;, &quot;valor&quot;, 5*time.Minute)
+value, ok := store.Get(ctx, &quot;clave&quot;)
+_, _ = value, ok
+ns := cache.NewNamespaceCache(store, &quot;productos:&quot;)
+_ = ns.Set(ctx, &quot;lista&quot;, data, time.Minute)
+_ = ns.Clear(ctx)
+
+// Búsqueda portable o PostgreSQL full-text
+resultados, err := search.Filter(foundry.Objects[Post](), &quot;go&quot;, &quot;Title&quot;, &quot;Body&quot;).All(ctx)
+posts, err := search.PostgresRanked[Post](ctx, &quot;go&quot;, &quot;Title&quot;, &quot;Body&quot;)
+total, err := search.PostgresCount[Post](ctx, &quot;go&quot;)</code></pre></div>
+<p>La caché soporta memoria, archivo, base de datos, memcached y redis, con expiración, namespaces, tags, contadores atómicos, invalidación generacional y operaciones bulk. <code>PageCache</code> y el middleware de caché de respuestas cubren páginas completas. La búsqueda portable usa <code>icontains</code> OR; PostgreSQL usa <code>to_tsvector</code>/<code>plainto_tsquery</code>/<code>ts_rank</code> con validación de campos.</p>
+</section>
+
+<nav class="pager" aria-label="Guías anterior y siguiente"><a class="button" href="tiempo-real.html">← Tiempo real y plugins</a><a class="button" href="postgres-gis.html">PostgreSQL, búsqueda y GIS →</a></nav>
+</article>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>Foundry</strong>
+        <p>Framework web para Go inspirado en Django. Un solo binario, cero dependencias externas.</p>
+        <p class="muted">Documentación en español · v3.12.0 · Licencia MIT</p>
+      </div>
+      <div>
+        <strong>Explorar</strong>
+        <ul>
+          <li><a href="../documentacion.html">Documentación completa</a></li>
+          <li><a href="../guias.html">Todas las guías</a></li>
+          <li><a href="../guias/primer-proyecto.html">Primer proyecto</a></li>
+          <li><a href="../guias/despliegue.html">Despliegue</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Guías</strong>
+        <ul><li><a href="../guias/primer-proyecto.html">Primer proyecto en 10 minutos</a></li><li><a href="../guias/modelos-orm.html">Modelos y ORM</a></li><li><a href="../guias/plantillas-vistas.html">Plantillas, vistas y estáticos</a></li><li><a href="../guias/formularios.html">Formularios y validación</a></li><li><a href="../guias/admin.html">Interfaz de administración</a></li><li><a href="../guias/autenticacion.html">Autenticación y seguridad</a></li><li><a href="../guias/api.html">API JSON</a></li><li><a href="../guias/tiempo-real.html">Tiempo real y plugins</a></li><li><a href="../guias/servicios.html">Servicios: jobs, correo, caché y archivos</a></li><li><a href="../guias/postgres-gis.html">PostgreSQL, búsqueda y GIS</a></li><li><a href="../guias/pruebas.html">Pruebas, fixtures y calidad</a></li><li><a href="../guias/despliegue.html">Despliegue y observabilidad</a></li><li><a href="../guias/contrib-extensiones.html">Apps contrib, shell y CLI</a></li></ul>
+      </div>
+    </div>
+  </footer>
+  <script src="../assets/site.js" defer></script>
+</body>
+</html>

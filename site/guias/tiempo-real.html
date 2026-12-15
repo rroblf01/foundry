@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Publica eventos con un hub de salas, sirve Server-Sent Events, monta WebSockets RFC 6455 y amplía Foundry con plugins.">
+  <meta name="theme-color" content="#0d1b2a">
+  <title>Tiempo real y plugins · Foundry</title>
+  <link rel="icon" href="../favicon.ico">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html">
+        <img src="../favicon.ico" width="28" height="28" alt="">
+        <span>Foundry</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Abrir menú de navegación">☰</button>
+      <nav class="site-nav" id="site-nav" aria-label="Navegación principal">
+        <a href="../index.html">Inicio</a><a href="../documentacion.html">Documentación</a><a href="../guias.html">Guías</a>
+        <a href="https://github.com/rroblf01/foundry" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenido" class="container">
+
+<section class="page-header">
+  <p class="eyebrow">Guía · Avanzado</p>
+  <h1>Tiempo real y plugins</h1>
+  <p class="lead">Publica eventos con un hub de salas, sirve Server-Sent Events, monta WebSockets RFC 6455 y amplía Foundry con plugins.</p>
+</section>
+<article class="guide">
+
+<section>
+<h2>1. Hub de salas</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">hub := channels.NewHub()
+defer hub.Close()
+
+sub := hub.Subscribe(&quot;proyecto:42&quot;, 32)
+defer sub.Close()
+
+hub.Publish(&quot;proyecto:42&quot;, &quot;tarea.actualizada&quot;, []byte(`{&quot;id&quot;:7}`))
+hub.PublishJSON(&quot;proyecto:42&quot;, &quot;tarea.creada&quot;, map[string]any{&quot;id&quot;: 8})
+
+for msg := range sub.Messages() {
+    log.Printf(&quot;%s: %s&quot;, msg.Event, msg.Data)
+}</code></pre></div>
+<p>Los mensajes se copian al publicar y los suscriptores lentos descartan mensajes cuando su buffer está lleno, de modo que un cliente lento no bloquea la aplicación. <code>RoomCount</code> consulta suscriptores y <code>Close</code> cierra todas las suscripciones.</p>
+</section>
+
+<section>
+<h2>2. Server-Sent Events</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">handler := channels.SSE(channels.SSEOptions{
+    Hub:       hub,
+    Room:      func(r *web.Request) string { return &quot;proyecto:&quot; + r.Param(&quot;id&quot;) },
+    KeepAlive: 15 * time.Second,
+    Retry:     3 * time.Second,
+})
+root := foundry.Patterns(foundry.Path(&quot;proyectos/&lt;int:id&gt;/eventos/&quot;, handler))</code></pre></div>
+<p>El handler envía <code>Content-Type: text/event-stream</code>, desactiva el buffering de proxies, manda comentarios keep-alive y frames <code>event:</code>/<code>data:</code>, y termina al cancelarse el contexto de la petición. En nginx no hagas buffering en estas rutas.</p>
+</section>
+
+<section>
+<h2>3. WebSocket</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">wsHandler := channels.WebSocket(channels.WebSocketOptions{
+    Hub:  hub,
+    Room: func(r *web.Request) string { return &quot;proyecto:&quot; + r.Param(&quot;id&quot;) },
+})
+root := foundry.Patterns(foundry.Path(&quot;ws/proyectos/&lt;int:id&gt;/&quot;, wsHandler))</code></pre></div>
+<p>El cliente envía mensajes de texto con el sobre JSON:</p>
+<div class="code-block"><div class="code-head"><span>json</span></div><pre><code class="language-json">{&quot;event&quot;:&quot;tarea.creada&quot;,&quot;data&quot;:{&quot;id&quot;:8}}</code></pre></div>
+<p>El servidor publica el sobre en la sala y difunde a todos los clientes conectados los mensajes publicados en esa sala. Se gestionan ping/pong/close, mensajes fragmentados y un límite de 1 MiB. Para protocolos propios usa directamente <code>channels.Upgrade</code>, <code>Conn.ReadMessage</code>, <code>Conn.WriteMessage</code>, <code>Conn.WriteJSON</code> y <code>Conn.Close</code>.</p>
+</section>
+
+<section>
+<h2>4. Escalado y plugins</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">// Múltiples instancias: conecta un broker externo al hub local.
+go func() {
+    for msg := range brokerMessages {
+        hub.Publish(msg.Room, msg.Event, msg.Data)
+    }
+}()
+
+// Plugin con ciclo de vida, hooks, middleware y rutas.
+type AuditoriaPlugin struct{ plugins.Base }
+
+func (AuditoriaPlugin) Name() string { return &quot;auditoria&quot; }
+func (AuditoriaPlugin) Init(ctx *plugins.Context) error {
+    ctx.Registry.AddMiddleware(miMiddleware)
+    ctx.Registry.AddRoutes(foundry.Path(&quot;auditoria/&quot;, vistaAuditoria))
+    ctx.Registry.AddHook(&quot;after-save&quot;, func(ctx context.Context, payload any) error {
+        return nil
+    })
+    return nil
+}
+
+registry := plugins.NewRegistry()
+_ = registry.Register(AuditoriaPlugin{})
+_ = registry.Load(ctx, map[string]map[string]any{&quot;auditoria&quot;: {}})
+_ = registry.Start(ctx)
+defer registry.Stop(ctx)</code></pre></div>
+<p>El hub es por proceso; para varios nodos publica desde Redis, NATS o tu broker y alimenta el <code>Hub</code> local. <code>plugins</code> ofrece registro con orden de inicialización, hooks, middleware y rutas de extensión.</p>
+</section>
+
+<nav class="pager" aria-label="Guías anterior y siguiente"><a class="button" href="api.html">← API JSON</a><a class="button" href="servicios.html">Servicios →</a></nav>
+</article>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>Foundry</strong>
+        <p>Framework web para Go inspirado en Django. Un solo binario, cero dependencias externas.</p>
+        <p class="muted">Documentación en español · v3.12.0 · Licencia MIT</p>
+      </div>
+      <div>
+        <strong>Explorar</strong>
+        <ul>
+          <li><a href="../documentacion.html">Documentación completa</a></li>
+          <li><a href="../guias.html">Todas las guías</a></li>
+          <li><a href="../guias/primer-proyecto.html">Primer proyecto</a></li>
+          <li><a href="../guias/despliegue.html">Despliegue</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Guías</strong>
+        <ul><li><a href="../guias/primer-proyecto.html">Primer proyecto en 10 minutos</a></li><li><a href="../guias/modelos-orm.html">Modelos y ORM</a></li><li><a href="../guias/plantillas-vistas.html">Plantillas, vistas y estáticos</a></li><li><a href="../guias/formularios.html">Formularios y validación</a></li><li><a href="../guias/admin.html">Interfaz de administración</a></li><li><a href="../guias/autenticacion.html">Autenticación y seguridad</a></li><li><a href="../guias/api.html">API JSON</a></li><li><a href="../guias/tiempo-real.html">Tiempo real y plugins</a></li><li><a href="../guias/servicios.html">Servicios: jobs, correo, caché y archivos</a></li><li><a href="../guias/postgres-gis.html">PostgreSQL, búsqueda y GIS</a></li><li><a href="../guias/pruebas.html">Pruebas, fixtures y calidad</a></li><li><a href="../guias/despliegue.html">Despliegue y observabilidad</a></li><li><a href="../guias/contrib-extensiones.html">Apps contrib, shell y CLI</a></li></ul>
+      </div>
+    </div>
+  </footer>
+  <script src="../assets/site.js" defer></script>
+</body>
+</html>

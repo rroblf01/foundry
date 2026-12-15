@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Crea formularios y ModelForms, valida datos, maneja errores, construye formsets anidados y sube archivos de forma segura.">
+  <meta name="theme-color" content="#0d1b2a">
+  <title>Formularios y validación · Foundry</title>
+  <link rel="icon" href="../favicon.ico">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html">
+        <img src="../favicon.ico" width="28" height="28" alt="">
+        <span>Foundry</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Abrir menú de navegación">☰</button>
+      <nav class="site-nav" id="site-nav" aria-label="Navegación principal">
+        <a href="../index.html">Inicio</a><a href="../documentacion.html">Documentación</a><a href="../guias.html">Guías</a>
+        <a href="https://github.com/rroblf01/foundry" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenido" class="container">
+
+<section class="page-header">
+  <p class="eyebrow">Guía · Intermedio</p>
+  <h1>Formularios y validación</h1>
+  <p class="lead">Crea formularios y ModelForms, valida datos, maneja errores, construye formsets anidados y sube archivos de forma segura.</p>
+</section>
+<article class="guide">
+
+<section>
+<h2>1. Formulario básico</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">func contacto(w http.ResponseWriter, r *foundry.Request) {
+    form := forms.New(
+        forms.Char(&quot;Nombre&quot;, forms.Required(), forms.MaxLength(80)),
+        forms.Email(&quot;Email&quot;, forms.Required()),
+        forms.ChoiceField(&quot;Asunto&quot;, forms.Options(
+            forms.Choice{Value: &quot;ventas&quot;, Label: &quot;Ventas&quot;},
+            forms.Choice{Value: &quot;soporte&quot;, Label: &quot;Soporte&quot;},
+        )),
+        forms.Text(&quot;Mensaje&quot;, forms.Required(), forms.MinLength(10)),
+    )
+    if r.Method == http.MethodPost {
+        _ = form.BindRequest(r.Request)
+        if form.IsValid() {
+            datos := form.CleanedData()
+            // procesar datos...
+            web.Redirect(w, r, &quot;/gracias/&quot;, http.StatusFound)
+            return
+        }
+    }
+    views.Render(w, r, &quot;contacto.html&quot;, foundry.D{&quot;form&quot;: form})
+}</code></pre></div>
+<p>En la plantilla, <code>{{ form.AsDiv|safe }}</code> renderiza las filas con etiquetas, ayudas y errores; puedes recorrer campos individuales si necesitas control total.</p>
+</section>
+
+<section>
+<h2>2. ModelForm tipado</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">func editarPost(w http.ResponseWriter, r *foundry.Request, post *Post) error {
+    form, err := forms.NewModelForm[Post](&quot;Title&quot;, &quot;Slug&quot;, &quot;Body&quot;, &quot;Published&quot;)
+    if err != nil { return err }
+    if post != nil {
+        form.SetInitialModel(r.Context(), post)
+    }
+    if r.Method == http.MethodPost {
+        if err := form.BindRequest(r.Request); err != nil { return err }
+        if form.IsValid() {
+            dst := post
+            if dst == nil { dst = new(Post) }
+            if err := form.Save(r.Context(), dst); err != nil { return err }
+            // redirigir
+        }
+    }
+    return nil
+}</code></pre></div>
+<p><code>ModelForm</code> reutiliza las reglas del modelo: longitudes, choices, relaciones, validaciones y <code>unique</code>. Puedes añadir hooks <code>FormfieldForForeignKey</code>, <code>FormfieldForManyToMany</code>, <code>FormfieldForChoiceField</code> o <code>FieldOverrides</code> en el admin.</p>
+</section>
+
+<section>
+<h2>3. FormSets e inlines anidadas</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">// FormSet de forms normales
+lineas := forms.NewFormSet(&quot;lineas&quot;, func() *forms.Form {
+    return forms.New(forms.Char(&quot;Descripcion&quot;, forms.Required()), forms.Integer(&quot;Cantidad&quot;, forms.Required()))
+}, 2)
+
+// ModelFormSet tipado
+tareas, err := forms.NewModelFormSet[Tarea](&quot;tareas&quot;, 1, &quot;Titulo&quot;, &quot;Hecha&quot;)
+tareas.SetCanDelete(true)
+tareas.SetLimits(0, 20)
+
+// FormSet inline anidado (usado también por el admin)
+notas, err := forms.NewInlineFormSet[Nota](&quot;Item&quot;, &quot;notas&quot;, 1)
+comentarios, err := forms.NewInlineFormSet[Comentario](&quot;Nota&quot;, &quot;notas-0-comentarios&quot;, 1)
+notas.AddNested(0, comentarios)</code></pre></div>
+<p>Los formsets gestionan <code>TOTAL_FORMS</code>, <code>INITIAL_FORMS</code>, <code>MIN_NUM_FORMS</code>, <code>MAX_NUM_FORMS</code> y el checkbox <code>DELETE</code>; validan todos los formularios y errores de gestión. En el admin las inlines anidadas se configuran con <code>Inline.Nested</code>.</p>
+</section>
+
+<section>
+<h2>4. Subidas grandes y archivos</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">type Documento struct {
+    foundry.Model
+    Titulo  string `foundry:&quot;CharField,max_length=120&quot;`
+    Archivo string `foundry:&quot;FileField,upload_to=documentos&quot;`
+    Imagen  string `foundry:&quot;ImageField,upload_to=imagenes&quot;`
+}</code></pre></div><div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">// En un handler multipart grande:
+if err := form.BindStreamingRequest(r.Request); err != nil { ... }
+defer form.Close()
+
+// O directamente hacia almacenamiento (devuelve nombre y bytes escritos):
+storage := files.NewFileSystemStorage(&quot;media&quot;, &quot;/media/&quot;)
+key, written, err := files.StreamToStorage(storage, &quot;documentos&quot;, r.Body)
+_, _ = key, written</code></pre></div>
+<p>Los campos de archivo validan extensión, tamaño y dimensiones de imagen (si se configuran). El almacenamiento puede ser disco, memoria o S3. En formularios HTML normales usa <code>enctype="multipart/form-data"</code> y el binding multipart estándar funciona automáticamente.</p>
+</section>
+
+<nav class="pager" aria-label="Guías anterior y siguiente"><a class="button" href="plantillas-vistas.html">← Plantillas y vistas</a><a class="button" href="admin.html">Interfaz de administración →</a></nav>
+</article>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>Foundry</strong>
+        <p>Framework web para Go inspirado en Django. Un solo binario, cero dependencias externas.</p>
+        <p class="muted">Documentación en español · v3.12.0 · Licencia MIT</p>
+      </div>
+      <div>
+        <strong>Explorar</strong>
+        <ul>
+          <li><a href="../documentacion.html">Documentación completa</a></li>
+          <li><a href="../guias.html">Todas las guías</a></li>
+          <li><a href="../guias/primer-proyecto.html">Primer proyecto</a></li>
+          <li><a href="../guias/despliegue.html">Despliegue</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Guías</strong>
+        <ul><li><a href="../guias/primer-proyecto.html">Primer proyecto en 10 minutos</a></li><li><a href="../guias/modelos-orm.html">Modelos y ORM</a></li><li><a href="../guias/plantillas-vistas.html">Plantillas, vistas y estáticos</a></li><li><a href="../guias/formularios.html">Formularios y validación</a></li><li><a href="../guias/admin.html">Interfaz de administración</a></li><li><a href="../guias/autenticacion.html">Autenticación y seguridad</a></li><li><a href="../guias/api.html">API JSON</a></li><li><a href="../guias/tiempo-real.html">Tiempo real y plugins</a></li><li><a href="../guias/servicios.html">Servicios: jobs, correo, caché y archivos</a></li><li><a href="../guias/postgres-gis.html">PostgreSQL, búsqueda y GIS</a></li><li><a href="../guias/pruebas.html">Pruebas, fixtures y calidad</a></li><li><a href="../guias/despliegue.html">Despliegue y observabilidad</a></li><li><a href="../guias/contrib-extensiones.html">Apps contrib, shell y CLI</a></li></ul>
+      </div>
+    </div>
+  </footer>
+  <script src="../assets/site.js" defer></script>
+</body>
+</html>

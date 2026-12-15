@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Foundry es un framework web para Go inspirado en Django: ORM, migraciones, admin, autenticación, API, tiempo real y despliegue sin dependencias externas.">
+  <meta name="theme-color" content="#0d1b2a">
+  <title>Framework web para Go · Foundry</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <img src="favicon.ico" width="28" height="28" alt="">
+        <span>Foundry</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Abrir menú de navegación">☰</button>
+      <nav class="site-nav" id="site-nav" aria-label="Navegación principal">
+        <a href="index.html">Inicio</a><a href="documentacion.html">Documentación</a><a href="guias.html">Guías</a>
+        <a href="https://github.com/rroblf01/foundry" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenido" class="container">
+
+<section class="hero">
+  <p class="eyebrow">Framework web para Go</p>
+  <h1>Django para Go: la misma experiencia, toda la velocidad de Go.</h1>
+  <p class="lead">Foundry reúne en un único módulo todo lo necesario para construir aplicaciones web serias en Go: ORM tipado, migraciones, admin automático, formularios, autenticación, API JSON, tareas en segundo plano, tiempo real, observabilidad y despliegue.</p>
+  <div class="hero-actions">
+    <a class="button primary" href="guias/primer-proyecto.html">Empezar en 10 minutos</a>
+    <a class="button" href="documentacion.html">Ver documentación completa</a>
+    <a class="button ghost" href="guias.html">Explorar guías</a>
+  </div>
+  <div class="hero-badges">
+    <span>Go 1.27+</span><span>Sin dependencias externas</span><span>SQLite · PostgreSQL · MySQL/MariaDB</span><span>Un solo binario</span>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-heading">
+    <p class="eyebrow">El motivo</p>
+    <h2>¿Por qué existe Foundry?</h2>
+  </div>
+  <div class="grid two">
+    <div>
+      <p>Django demostró que un framework con todo incluido hace que un equipo pequeño pueda entregar productos completos: modelos declarativos, migraciones, panel de administración, autenticación y seguridad vienen integrados. Pero requiere un runtime de Python, un entorno virtual y un despliegue más pesado.</p>
+      <p>Go ofrece velocidad de ejecución, concurrencia sencilla, despliegues de un solo binario y una biblioteca estándar excelente, pero normalmente obliga a ensamblar a mano router, ORM, plantillas, autenticación, migraciones, admin y observabilidad. Foundry une lo mejor de ambos mundos: <strong>el flujo de trabajo de Django con la simplicidad operativa y el rendimiento de Go</strong>.</p>
+      <p>No es un envoltorio de Django ni un generador de código: es un framework completo escrito en Go, con su propio motor SQLite, drivers PostgreSQL y MySQL/MariaDB, ORM genérico, sistema de migraciones y panel de administración.</p>
+    </div>
+    <div class="card accent">
+      <h3>Principios</h3>
+      <ul class="check-list">
+        <li><strong>Familiar:</strong> modelos, migraciones, admin, settings y comandos como en Django.</li>
+        <li><strong>Cero dependencias:</strong> <code>go.mod</code> sin <code>require</code>; todo vive en el repositorio.</li>
+        <li><strong>Tipado:</strong> genéricos de Go para modelos, querysets, formularios y factories.</li>
+        <li><strong>Portable:</strong> SQLite para desarrollo y pruebas; PostgreSQL y MySQL/MariaDB en producción.</li>
+        <li><strong>Operable:</strong> server TLS, graceful shutdown, health checks, métricas y OTLP.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-heading">
+    <p class="eyebrow">Todo incluido</p>
+    <h2>Qué incluye el framework</h2>
+  </div>
+  <div class="grid three">
+    <article class="card"><h3>Núcleo web</h3><p>Router con convertidores, middleware y hooks, vistas genéricas, paginación, shortcuts, archivos estáticos, CSRF, sesiones, mensajes y manejo de errores.</p><a href="documentacion.html#nucleo">Ver núcleo →</a></article>
+    <article class="card"><h3>Plantillas</h3><p>Sintaxis Django: herencia, include, filtros y tags, autoescape, librerías <code>{% load %}</code>, procesadores de contexto, i18n y humanize.</p><a href="guias/plantillas-vistas.html">Ir a la guía →</a></article>
+    <article class="card"><h3>ORM y bases de datos</h3><p>Modelos, relaciones FK/O2O/M2M, lookups anidados, agregados y expresiones, transacciones, set ops, routers multi-DB, SQLite propio y drivers PostgreSQL/MySQL.</p><a href="guias/modelos-orm.html">Ir a la guía →</a></article>
+    <article class="card"><h3>Migraciones</h3><p>Autodetección, generación de código, ejecución transaccional, bloqueo entre procesos, <code>--fake</code>, squash, lint, grafos, <code>RunPython</code>/<code>RunSQL</code> y rollback.</p><a href="documentacion.html#migraciones">Ver detalle →</a></article>
+    <article class="card"><h3>Admin automático</h3><p>Sitios independientes, changelist con búsqueda/filtros/orden, acciones con confirmación y dry-run, historial con revert, inlines anidadas, fieldsets con pestañas, temas, RTL y accesibilidad.</p><a href="guias/admin.html">Ir a la guía →</a></article>
+    <article class="card"><h3>Autenticación y seguridad</h3><p>Usuarios, grupos y permisos, PBKDF2/Argon2id/scrypt/bcrypt, sesiones, recuperación de contraseña, TOTP, OAuth2/OIDC, audit log y multi-tenant.</p><a href="guias/autenticacion.html">Ir a la guía →</a></article>
+    <article class="card"><h3>Formularios</h3><p>Campos tipados, <code>ModelForm</code>, formsets y formsets anidados, subida de archivos con streaming, validación localizada y CSRF.</p><a href="guias/formularios.html">Ir a la guía →</a></article>
+    <article class="card"><h3>API JSON</h3><p>Serializers, ViewSets, router, paginación, filtros, búsqueda, orden, JWT, tokens estáticos y documento OpenAPI generado automáticamente.</p><a href="guias/api.html">Ir a la guía →</a></article>
+    <article class="card"><h3>Tiempo real</h3><p>Hub de salas concurrente, Server-Sent Events, WebSocket RFC 6455 sin dependencias, ping/pong, fragmentos y límites de tamaño.</p><a href="guias/tiempo-real.html">Ir a la guía →</a></article>
+    <article class="card"><h3>Servicios de aplicación</h3><p>Jobs persistentes con reintentos y calendario, almacenamiento S3 con SigV4, email SMTP/SendGrid/Mailgun/Postmark, caché y búsqueda.</p><a href="guias/servicios.html">Ir a la guía →</a></article>
+    <article class="card"><h3>PostgreSQL y GIS</h3><p>Arrays, HStore, rangos, pg_trgm, pgvector, LISTEN/NOTIFY, COPY, PostGIS y lookups espaciales con SRID, WKT/EWKT y EWKB.</p><a href="guias/postgres-gis.html">Ir a la guía →</a></article>
+    <article class="card"><h3>Calidad y despliegue</h3><p>Testcase SQLite/PostgreSQL/MySQL, factories, fixtures, testclient, fuzzing, benchmarks, cobertura, health checks, métricas, trazas OTLP, Docker, systemd y Kubernetes.</p><a href="guias/despliegue.html">Ir a la guía →</a></article>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-heading"><p class="eyebrow">Arquitectura</p><h2>Foundry en 60 segundos</h2></div>
+  <div class="grid two">
+    <div>
+      <p>Una aplicación Foundry es un módulo Go normal. <code>main.go</code> es tu <code>manage.py</code>: valida settings y despacha comandos (<code>migrate</code>, <code>runserver</code>, <code>shell</code>, <code>check</code>, <code>collectstatic</code>...). Los modelos se registran con <code>foundry.Model</code> y el ORM construye un IR de consultas que se compila a SQL para PostgreSQL/MySQL o se ejecuta directamente en el motor SQLite interno.</p>
+      <p>Debajo todo es explícito y auditable: no hay cgo, no hay paquetes de terceros y cada capa tiene pruebas unitarias, de integración y de seguridad.</p>
+      <a class="button" href="guias/primer-proyecto.html">Crear mi primer proyecto</a>
+    </div>
+    <div class="tree card">
+      <strong>Capas</strong>
+      <pre><code class="language-text">main.go / comandos CLI
+  ├─ conf · checks · apps
+  ├─ web · middleware · templates · forms · views
+  ├─ contrib/auth · sessions · cache · messages · csrf
+  ├─ orm · migrations · fixtures · admin
+  ├─ db (SQLite · PostgreSQL · MySQL) · postgres fields · GIS
+  └─ api · channels · jobs · email · files · search · observability</code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-heading"><p class="eyebrow">Primeros pasos</p><h2>Tu proyecto en cuatro comandos</h2></div>
+  <div class="grid two">
+    <div>
+      <p>Instala Foundry generando un proyecto desde el módulo oficial. Solo necesitas Go 1.27 o superior: no hay dependencias que descargar ni servicios que instalar para empezar.</p>
+      <p>El proyecto generado es un blog funcional con modelos, migraciones, plantillas, autenticación, panel de administración y shell interactivo.</p>
+      <p><a href="guias/primer-proyecto.html">Sigue la guía paso a paso →</a></p>
+    </div>
+    <div><div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash">go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.12.0 startproject mysite
+cd mysite
+go run . migrate
+go run . installadmin
+go run . createsuperuser --username admin --email admin@example.com --password admin
+go run . runserver</code></pre></div></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-heading"><p class="eyebrow">Guías prácticas</p><h2>Aprende construyendo</h2></div>
+  <div class="guide-grid"><a class="guide-card" href="guias/primer-proyecto.html"><strong>Primer proyecto en 10 minutos</strong><span>Guía paso a paso</span></a><a class="guide-card" href="guias/modelos-orm.html"><strong>Modelos y ORM</strong><span>Guía paso a paso</span></a><a class="guide-card" href="guias/plantillas-vistas.html"><strong>Plantillas, vistas y estáticos</strong><span>Guía paso a paso</span></a><a class="guide-card" href="guias/formularios.html"><strong>Formularios y validación</strong><span>Guía paso a paso</span></a><a class="guide-card" href="guias/admin.html"><strong>Interfaz de administración</strong><span>Guía paso a paso</span></a><a class="guide-card" href="guias/autenticacion.html"><strong>Autenticación y seguridad</strong><span>Guía paso a paso</span></a><a class="guide-card" href="guias/api.html"><strong>API JSON</strong><span>Guía paso a paso</span></a><a class="guide-card" href="guias/tiempo-real.html"><strong>Tiempo real y plugins</strong><span>Guía paso a paso</span></a></div>
+  <p class="center"><a class="button" href="guias.html">Ver las 13 guías →</a></p>
+</section>
+
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>Foundry</strong>
+        <p>Framework web para Go inspirado en Django. Un solo binario, cero dependencias externas.</p>
+        <p class="muted">Documentación en español · v3.12.0 · Licencia MIT</p>
+      </div>
+      <div>
+        <strong>Explorar</strong>
+        <ul>
+          <li><a href="documentacion.html">Documentación completa</a></li>
+          <li><a href="guias.html">Todas las guías</a></li>
+          <li><a href="guias/primer-proyecto.html">Primer proyecto</a></li>
+          <li><a href="guias/despliegue.html">Despliegue</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Guías</strong>
+        <ul><li><a href="guias/primer-proyecto.html">Primer proyecto en 10 minutos</a></li><li><a href="guias/modelos-orm.html">Modelos y ORM</a></li><li><a href="guias/plantillas-vistas.html">Plantillas, vistas y estáticos</a></li><li><a href="guias/formularios.html">Formularios y validación</a></li><li><a href="guias/admin.html">Interfaz de administración</a></li><li><a href="guias/autenticacion.html">Autenticación y seguridad</a></li><li><a href="guias/api.html">API JSON</a></li><li><a href="guias/tiempo-real.html">Tiempo real y plugins</a></li><li><a href="guias/servicios.html">Servicios: jobs, correo, caché y archivos</a></li><li><a href="guias/postgres-gis.html">PostgreSQL, búsqueda y GIS</a></li><li><a href="guias/pruebas.html">Pruebas, fixtures y calidad</a></li><li><a href="guias/despliegue.html">Despliegue y observabilidad</a></li><li><a href="guias/contrib-extensiones.html">Apps contrib, shell y CLI</a></li></ul>
+      </div>
+    </div>
+  </footer>
+  <script src="assets/site.js" defer></script>
+</body>
+</html>

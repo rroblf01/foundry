@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Expón tus modelos como una API REST JSON con serializers, ViewSets, router, autenticación JWT, filtros, paginación y OpenAPI.">
+  <meta name="theme-color" content="#0d1b2a">
+  <title>API JSON · Foundry</title>
+  <link rel="icon" href="../favicon.ico">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html">
+        <img src="../favicon.ico" width="28" height="28" alt="">
+        <span>Foundry</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Abrir menú de navegación">☰</button>
+      <nav class="site-nav" id="site-nav" aria-label="Navegación principal">
+        <a href="../index.html">Inicio</a><a href="../documentacion.html">Documentación</a><a href="../guias.html">Guías</a>
+        <a href="https://github.com/rroblf01/foundry" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenido" class="container">
+
+<section class="page-header">
+  <p class="eyebrow">Guía · Intermedio</p>
+  <h1>API JSON</h1>
+  <p class="lead">Expón tus modelos como una API REST JSON con serializers, ViewSets, router, autenticación JWT, filtros, paginación y OpenAPI.</p>
+</section>
+<article class="guide">
+
+<section>
+<h2>1. Serializer</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">serializer, err := api.NewSerializer[Post]()
+if err != nil { log.Fatal(err) }
+
+// Crear o actualizar desde un mapa (claves snake_case o nombres de campo)
+post, err := serializer.Save(ctx, map[string]any{
+    &quot;title&quot;: &quot;Hola Go&quot;, &quot;body&quot;: &quot;Contenido&quot;, &quot;published&quot;: true,
+}, nil, false)
+
+payload := serializer.Serialize(post)</code></pre></div>
+<p>Los nombres JSON son <code>snake_case</code>; las PK, <code>AutoField</code>, <code>auto_now</code> y <code>auto_now_add</code> son de solo lectura. Las claves foráneas se serializan como su PK y la validación reutiliza <code>ModelForm</code>.</p>
+</section>
+
+<section>
+<h2>2. ViewSet y router</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">serializer, _ := api.NewSerializer[Post]()
+viewset := &amp;api.ViewSet[Post]{
+    Serializer:     serializer,
+    Queryset:       func(r *web.Request) *orm.QuerySet[Post] { return orm.Objects[Post]() },
+    PerPage:        20,
+    FilterFields:   []string{&quot;Published&quot;, &quot;Author&quot;},
+    SearchFields:   []string{&quot;Title&quot;, &quot;Body&quot;},
+    OrderingFields: []string{&quot;Title&quot;, &quot;CreatedAt&quot;},
+}
+
+router := api.NewRouter(&quot;api&quot;)
+if err := router.Register(&quot;posts&quot;, viewset); err != nil { log.Fatal(err) }
+root := router.URLs()</code></pre></div>
+<p>Rutas generadas: <code>GET/POST /api/posts/</code> y <code>GET/PUT/PATCH/DELETE /api/posts/&lt;id&gt;/</code>. La lista devuelve <code>{"count","next","previous","results"}</code>; parámetros <code>?page</code>, <code>?page_size</code>, <code>?search=</code>, <code>?ordering=</code> y filtros exactos de <code>FilterFields</code>. La conversión de tipos (int/float/bool) es automática.</p>
+</section>
+
+<section>
+<h2>3. Autenticación bearer</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">jwtAuth := &amp;api.JWTAuth{
+    Secret: []byte(os.Getenv(&quot;JWT_SECRET&quot;)),
+    Issuer: &quot;mi-app&quot;,
+    TTL:    24 * time.Hour,
+}
+token, err := jwtAuth.Issue(&quot;user-42&quot;, map[string]any{&quot;role&quot;: &quot;editor&quot;})
+viewset.Authenticator = jwtAuth
+
+// Proteger handlers sueltos:
+protected := api.RequireAuth(jwtAuth, http.HandlerFunc(miHandler))</code></pre></div>
+<p>Envía <code>Authorization: Bearer &lt;token&gt;</code>. Los tokens HS256 incluyen <code>sub</code>, <code>iat</code>, <code>exp</code> e <code>iss</code>; <code>StaticTokenAuth</code> sirve tokens opacos para integraciones internas. El principal autenticado queda en <code>api.PrincipalFromContext</code>.</p>
+</section>
+
+<section>
+<h2>4. OpenAPI</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">openapi := api.OpenAPIOptions{Title: &quot;Mi API&quot;, Version: &quot;1.0.0&quot;}
+schema := router.OpenAPI(openapi) // documento OpenAPI 3.0 como mapa serializable
+_ = schema
+root := foundry.Patterns(
+    router.URLs(),
+    foundry.Path(&quot;openapi.json&quot;, router.OpenAPIHandler(openapi)),
+)</code></pre></div>
+<p>El documento OpenAPI 3.0 incluye rutas de colección y detalle, parámetros de consulta, respuesta paginada, schemas del modelo, errores y seguridad <code>bearerAuth</code> cuando algún ViewSet requiere autenticación. Límites conocidos: JSON-only y sin escrituras anidadas (envía las claves foráneas).</p>
+</section>
+
+<nav class="pager" aria-label="Guías anterior y siguiente"><a class="button" href="autenticacion.html">← Autenticación y seguridad</a><a class="button" href="tiempo-real.html">Tiempo real y plugins →</a></nav>
+</article>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>Foundry</strong>
+        <p>Framework web para Go inspirado en Django. Un solo binario, cero dependencias externas.</p>
+        <p class="muted">Documentación en español · v3.12.0 · Licencia MIT</p>
+      </div>
+      <div>
+        <strong>Explorar</strong>
+        <ul>
+          <li><a href="../documentacion.html">Documentación completa</a></li>
+          <li><a href="../guias.html">Todas las guías</a></li>
+          <li><a href="../guias/primer-proyecto.html">Primer proyecto</a></li>
+          <li><a href="../guias/despliegue.html">Despliegue</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Guías</strong>
+        <ul><li><a href="../guias/primer-proyecto.html">Primer proyecto en 10 minutos</a></li><li><a href="../guias/modelos-orm.html">Modelos y ORM</a></li><li><a href="../guias/plantillas-vistas.html">Plantillas, vistas y estáticos</a></li><li><a href="../guias/formularios.html">Formularios y validación</a></li><li><a href="../guias/admin.html">Interfaz de administración</a></li><li><a href="../guias/autenticacion.html">Autenticación y seguridad</a></li><li><a href="../guias/api.html">API JSON</a></li><li><a href="../guias/tiempo-real.html">Tiempo real y plugins</a></li><li><a href="../guias/servicios.html">Servicios: jobs, correo, caché y archivos</a></li><li><a href="../guias/postgres-gis.html">PostgreSQL, búsqueda y GIS</a></li><li><a href="../guias/pruebas.html">Pruebas, fixtures y calidad</a></li><li><a href="../guias/despliegue.html">Despliegue y observabilidad</a></li><li><a href="../guias/contrib-extensiones.html">Apps contrib, shell y CLI</a></li></ul>
+      </div>
+    </div>
+  </footer>
+  <script src="../assets/site.js" defer></script>
+</body>
+</html>

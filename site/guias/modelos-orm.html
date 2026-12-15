@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Modela tus datos con structs y tags, consulta con QuerySet genéricos, relaciones, agregados, transacciones y routers multi-base de datos.">
+  <meta name="theme-color" content="#0d1b2a">
+  <title>Modelos y ORM · Foundry</title>
+  <link rel="icon" href="../favicon.ico">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html">
+        <img src="../favicon.ico" width="28" height="28" alt="">
+        <span>Foundry</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Abrir menú de navegación">☰</button>
+      <nav class="site-nav" id="site-nav" aria-label="Navegación principal">
+        <a href="../index.html">Inicio</a><a href="../documentacion.html">Documentación</a><a href="../guias.html">Guías</a>
+        <a href="https://github.com/rroblf01/foundry" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenido" class="container">
+
+<section class="page-header">
+  <p class="eyebrow">Guía · Intermedio</p>
+  <h1>Modelos y ORM</h1>
+  <p class="lead">Modela tus datos con structs y tags, consulta con QuerySet genéricos, relaciones, agregados, transacciones y routers multi-base de datos.</p>
+</section>
+<article class="guide">
+
+<section>
+<h2>1. Campos y opciones</h2>
+<p>Los tipos de campo se declaran con tags. Algunos ejemplos habituales:</p>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">type Producto struct {
+    foundry.Model
+    Nombre      string          `foundry:&quot;CharField,max_length=160,unique&quot;`
+    Slug        string          `foundry:&quot;SlugField,unique&quot;`
+    Descripcion string          `foundry:&quot;TextField,blank&quot;`
+    Precio      float64         `foundry:&quot;FloatField,default=0&quot;`
+    Stock       int             `foundry:&quot;IntegerField,default=0&quot;`
+    Activo      bool            `foundry:&quot;BooleanField,default=true&quot;`
+    Categorias  foundry.M2M[Categoria] `foundry:&quot;related_name=productos&quot;`
+    Creado      time.Time       `foundry:&quot;DateTimeField,auto_now_add&quot;`
+    Actualizado time.Time       `foundry:&quot;DateTimeField,auto_now&quot;`
+}
+
+func (Producto) Meta() foundry.Meta {
+    return foundry.Meta{
+        TableName: &quot;tienda_productos&quot;,
+        Ordering:  []string{&quot;-Creado&quot;},
+        UniqueTogether: [][]string{{&quot;Nombre&quot;, &quot;Slug&quot;}},
+    }
+}</code></pre></div>
+<p>También existen <code>DateField</code>, <code>TimeField</code>, <code>DurationField</code>, <code>EmailField</code>, <code>URLField</code>, <code>UUIDField</code>, <code>JSONField</code>, <code>BinaryField</code>, <code>FileField</code>, <code>ImageField</code>, <code>DecimalField</code>, campos positivos, <code>GenericIPAddressField</code>, <code>VectorField</code> y los campos de <code>contrib/postgres</code> y <code>contrib/gis</code>.</p>
+</section>
+
+<section>
+<h2>2. Relaciones</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">type Autor struct {
+    foundry.Model
+    Nombre string `foundry:&quot;CharField,max_length=120&quot;`
+}
+
+type Libro struct {
+    foundry.Model
+    Titulo string        `foundry:&quot;CharField,max_length=200&quot;`
+    Autor  foundry.FK[Autor] `foundry:&quot;on_delete=CASCADE,related_name=libros&quot;`
+}
+
+// Crear y asignar:
+autor := &amp;Autor{Nombre: &quot;Ana&quot;}
+_ = foundry.Create(ctx, autor)
+libro := &amp;Libro{Titulo: &quot;Go en práctica&quot;}
+_ = libro.Autor.Set(autor)
+_ = foundry.Create(ctx, libro)
+
+// Consulta a través de la relación:
+libros, err := foundry.Objects[Libro]().
+    Filter(&quot;Autor__Nombre__icontains&quot;, &quot;ana&quot;).
+    OrderBy(&quot;Titulo&quot;).
+    All(ctx)</code></pre></div>
+<p>Las relaciones inversas tipadas permiten recorrer hijos desde el padre. <code>SelectRelated</code> resuelve etiquetas de relaciones en una consulta por relación y <code>PrefetchRelated</code> precarga colecciones.</p>
+</section>
+
+<section>
+<h2>3. QuerySet y lookups</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">// Filtros encadenados y operadores OR con Q
+qs := foundry.Objects[Producto]().
+    Filter(&quot;Activo&quot;, true).
+    Filter(&quot;Precio__gte&quot;, 10).
+    Exclude(&quot;Stock&quot;, 0)
+
+baratos, err := qs.FilterQ(
+    foundry.Q(&quot;Nombre__icontains&quot;, &quot;go&quot;).
+        Or(foundry.Q(&quot;Descripcion__icontains&quot;, &quot;go&quot;)),
+).OrderBy(&quot;-Precio&quot;).Limit(20).All(ctx)
+
+// Valores y agregados
+filas, err := foundry.Objects[Producto]().Values(ctx, &quot;Nombre&quot;, &quot;Precio&quot;)
+resumen, err := foundry.Objects[Producto]().Aggregate(ctx,
+    foundry.Count(&quot;&quot;).As(&quot;total&quot;),
+    foundry.Sum(&quot;Stock&quot;).As(&quot;stock_total&quot;),
+    foundry.Avg(&quot;Precio&quot;).As(&quot;precio_medio&quot;),
+)
+
+// Set ops, iteración por bloques y explain
+union := foundry.Objects[Producto]().Filter(&quot;Stock__gt&quot;, 0).
+    Union(foundry.Objects[Producto]().Filter(&quot;Activo&quot;, true), false)
+it, err := foundry.Objects[Producto]().OrderBy(&quot;ID&quot;).Iterator(ctx, 500)
+defer it.Close()
+for it.Next() {
+    p := it.Value()
+    _ = p
+}
+plan, err := foundry.Objects[Producto]().Filter(&quot;Activo&quot;, true).Explain(ctx, false)</code></pre></div>
+<p>Lookups disponibles: <code>exact</code>, <code>iexact</code>, <code>contains</code>/<code>icontains</code>, <code>startswith</code>/<code>istartswith</code>, <code>endswith</code>/<code>iendswith</code>, <code>in</code>, <code>gt</code>/<code>gte</code>/<code>lt</code>/<code>lte</code>, <code>range</code>, <code>isnull</code>, <code>regex</code>/<code>iregex</code>, <code>year</code>/<code>month</code>/<code>day</code>/<code>date</code>/<code>time</code> y traversal arbitrario de relaciones. <code>None()</code> devuelve un queryset vacío y <code>Explain</code> devuelve el plan en PostgreSQL/MySQL o <code>ErrNotSupported</code> en SQLite.</p>
+</section>
+
+<section>
+<h2>4. Transacciones y escritura</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">err := foundry.Atomic(ctx, func(txCtx context.Context) error {
+    if _, err := foundry.Objects[Producto]().Filter(&quot;ID&quot;, 1).Update(txCtx, &quot;Stock&quot;, foundry.F(&quot;Stock&quot;).Sub(1)); err != nil {
+        return err
+    }
+    pedido := &amp;Pedido{Total: 19.99}
+    return foundry.Create(txCtx, pedido)
+})
+
+// Helpers de escritura
+p, creado, err := foundry.GetOrCreate[Producto](ctx, map[string]any{&quot;Precio&quot;: 10}, &quot;Nombre&quot;, &quot;Teclado&quot;)
+p, err2 := foundry.UpdateOrCreate[Producto](ctx, map[string]any{&quot;Precio&quot;: 12}, &quot;Nombre&quot;, &quot;Teclado&quot;)
+lote := []Producto{{Nombre: &quot;Mouse&quot;}, {Nombre: &quot;Monitor&quot;}}
+err = foundry.BulkCreate(ctx, lote)
+err = foundry.BulkUpdate(ctx, lote, &quot;Nombre&quot;)
+result, err := foundry.RawExec(ctx, `UPDATE tienda_productos SET activo = ? WHERE stock = 0`, false)</code></pre></div>
+<p><code>Atomic</code> anida transacciones mediante savepoints; <code>InAtomic(ctx)</code> indica si el contexto ya está dentro de una transacción.</p>
+</section>
+
+<section>
+<h2>5. Múltiples bases de datos</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">// Un router decide alias de lectura y escritura según la tabla.
+type Router struct{}
+func (Router) DBForRead(table string) string  { if table == &quot;tienda_pedidos&quot; { return &quot;replica&quot; }; return &quot;&quot; }
+func (Router) DBForWrite(table string) string { if table == &quot;tienda_pedidos&quot; { return &quot;principal&quot; }; return &quot;&quot; }
+
+orm.RegisterRouter(Router{})
+
+pedidos, err := orm.Objects[Pedido]().Routed().All(ctx) // usa DBForRead
+nuevo := &amp;Pedido{Total: 5}
+err = orm.CreateRouted(ctx, nuevo)                       // usa DBForWrite
+err = orm.CreateOn(ctx, &quot;default&quot;, nuevo)                // alias explícito</code></pre></div>
+<p>Un alias vacío continúa al siguiente router y termina en <code>"default"</code>. Para pruebas o conexiones dinámicas existe <code>orm.SetDatabaseAlias(alias, connection)</code>.</p>
+</section>
+
+<nav class="pager" aria-label="Guías anterior y siguiente"><a class="button" href="primer-proyecto.html">← Primer proyecto</a><a class="button" href="plantillas-vistas.html">Plantillas y vistas →</a></nav>
+</article>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>Foundry</strong>
+        <p>Framework web para Go inspirado en Django. Un solo binario, cero dependencias externas.</p>
+        <p class="muted">Documentación en español · v3.12.0 · Licencia MIT</p>
+      </div>
+      <div>
+        <strong>Explorar</strong>
+        <ul>
+          <li><a href="../documentacion.html">Documentación completa</a></li>
+          <li><a href="../guias.html">Todas las guías</a></li>
+          <li><a href="../guias/primer-proyecto.html">Primer proyecto</a></li>
+          <li><a href="../guias/despliegue.html">Despliegue</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Guías</strong>
+        <ul><li><a href="../guias/primer-proyecto.html">Primer proyecto en 10 minutos</a></li><li><a href="../guias/modelos-orm.html">Modelos y ORM</a></li><li><a href="../guias/plantillas-vistas.html">Plantillas, vistas y estáticos</a></li><li><a href="../guias/formularios.html">Formularios y validación</a></li><li><a href="../guias/admin.html">Interfaz de administración</a></li><li><a href="../guias/autenticacion.html">Autenticación y seguridad</a></li><li><a href="../guias/api.html">API JSON</a></li><li><a href="../guias/tiempo-real.html">Tiempo real y plugins</a></li><li><a href="../guias/servicios.html">Servicios: jobs, correo, caché y archivos</a></li><li><a href="../guias/postgres-gis.html">PostgreSQL, búsqueda y GIS</a></li><li><a href="../guias/pruebas.html">Pruebas, fixtures y calidad</a></li><li><a href="../guias/despliegue.html">Despliegue y observabilidad</a></li><li><a href="../guias/contrib-extensiones.html">Apps contrib, shell y CLI</a></li></ul>
+      </div>
+    </div>
+  </footer>
+  <script src="../assets/site.js" defer></script>
+</body>
+</html>

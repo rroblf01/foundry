@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Aprovecha arrays, HStore, rangos, pg_trgm, pgvector y PostGIS con campos tipados, migraciones y lookups espaciales.">
+  <meta name="theme-color" content="#0d1b2a">
+  <title>PostgreSQL, búsqueda y GIS · Foundry</title>
+  <link rel="icon" href="../favicon.ico">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html">
+        <img src="../favicon.ico" width="28" height="28" alt="">
+        <span>Foundry</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Abrir menú de navegación">☰</button>
+      <nav class="site-nav" id="site-nav" aria-label="Navegación principal">
+        <a href="../index.html">Inicio</a><a href="../documentacion.html">Documentación</a><a href="../guias.html">Guías</a>
+        <a href="https://github.com/rroblf01/foundry" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenido" class="container">
+
+<section class="page-header">
+  <p class="eyebrow">Guía · Avanzado</p>
+  <h1>PostgreSQL, búsqueda y GIS</h1>
+  <p class="lead">Aprovecha arrays, HStore, rangos, pg_trgm, pgvector y PostGIS con campos tipados, migraciones y lookups espaciales.</p>
+</section>
+<article class="guide">
+
+<section>
+<h2>1. Configurar PostgreSQL</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">settings := foundry.Settings{
+    SecretKey: os.Getenv(&quot;FOUNDRY_SECRET_KEY&quot;),
+    Databases: map[string]foundry.Database{
+        &quot;default&quot;: {
+            Engine:   foundry.EnginePostgres,
+            Name:     &quot;miapp&quot;,
+            User:     &quot;miapp&quot;,
+            Password: os.Getenv(&quot;DB_PASSWORD&quot;),
+            Host:     &quot;127.0.0.1&quot;,
+            Port:     5432,
+            SSLMode:  &quot;disable&quot;,
+        },
+    },
+}</code></pre></div>
+<p><code>EnginePostgres</code> también acepta <code>DSN: os.Getenv("DATABASE_URL")</code>. El driver soporta pool con <code>Stats()</code>, prepared statements, COPY texto/binario, LISTEN/NOTIFY, cancelación de consultas, tipos extendidos, <code>pg_trgm</code>, <code>pgvector</code> e índices GIN/GiST/HNSW.</p>
+</section>
+
+<section>
+<h2>2. Arrays, HStore y rangos</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">import &quot;github.com/rroblf01/foundry/v3/contrib/postgres&quot;
+
+type Articulo struct {
+    foundry.Model
+    Tags  postgres.Array[string] `foundry:&quot;ArrayField,base_type=text&quot;`
+    Attrs postgres.HStore        `foundry:&quot;HStoreField&quot;`
+    Span  postgres.IntRange      `foundry:&quot;RangeField,range_type=int4range&quot;`
+    When  postgres.DateTimeRange `foundry:&quot;RangeField,range_type=tstzrange&quot;`
+}
+
+// Extensiones necesarias:
+// CREATE EXTENSION IF NOT EXISTS hstore;
+
+articulos, err := foundry.Objects[Articulo]().
+    ArrayContains(&quot;Tags&quot;, []string{&quot;go&quot;}).All(ctx)
+solapados, err := foundry.Objects[Articulo]().
+    ArrayOverlap(&quot;Tags&quot;, []string{&quot;go&quot;, &quot;sql&quot;}).All(ctx)
+core, err := foundry.Objects[Articulo]().
+    HStoreContains(&quot;Attrs&quot;, postgres.HStore{&quot;equipo&quot;: &quot;core&quot;}).All(ctx)
+rango, err := foundry.Objects[Articulo]().
+    RangeContains(&quot;Span&quot;, postgres.IntRange{Lower: 5, Upper: 6, LowerInc: true}).All(ctx)</code></pre></div>
+<p>Las migraciones generan tipos PostgreSQL nativos; en SQLite se guardan como <code>TEXT</code> y en MySQL como JSON/VARCHAR. <code>IntRange</code>/<code>DateTimeRange</code> tienen <code>Lower</code>, <code>Upper</code>, <code>LowerInc</code>, <code>UpperInc</code> y <code>Empty</code>; existen <code>int4range</code>, <code>int8range</code>, <code>numrange</code>, <code>daterange</code> y <code>tstzrange</code>.</p>
+</section>
+
+<section>
+<h2>3. PostGIS y lookups espaciales</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">import &quot;github.com/rroblf01/foundry/v3/contrib/gis&quot;
+
+type Lugar struct {
+    foundry.Model
+    Nombre   string       `foundry:&quot;CharField,max_length=100&quot;`
+    Ubicacion gis.Geometry `foundry:&quot;PointField,srid=4326&quot;`
+    Area     gis.Geometry `foundry:&quot;GeometryField,srid=4326&quot;`
+}
+
+// SQL: CREATE EXTENSION IF NOT EXISTS postgis;
+
+punto := gis.PointAt(1, 1, 4326)
+poligono := gis.Polygon([][]gis.Point{{{X: 0, Y: 0}, {X: 0, Y: 4}, {X: 4, Y: 4}, {X: 4, Y: 0}}}, 4326)
+
+dentro, err := foundry.Objects[Lugar]().Filter(&quot;Ubicacion__within&quot;, poligono).All(ctx)
+cerca, err := foundry.Objects[Lugar]().Filter(&quot;Ubicacion__distance_lte&quot;,
+    orm.Distance{Geometry: punto, Value: 0.5}).All(ctx)
+dwithin, err := foundry.Objects[Lugar]().Filter(&quot;Ubicacion__dwithin&quot;,
+    orm.Distance{Geometry: punto, Value: 0.5}).All(ctx)</code></pre></div>
+<p><code>PointField</code> mapea a <code>geometry(Point,srid)</code> y <code>GeometryField</code> a <code>geometry(Geometry,srid)</code>; <code>srid=0</code> deja el tipo sin restricción. Los valores se construyen con <code>PointAt</code>, <code>LineString</code>, <code>Polygon</code> o <code>ParseWKT</code> (acepta EWKT/WKT y EWKB hex). Predicados: <code>contains</code>, <code>within</code>, <code>intersects</code>, <code>disjoint</code>, <code>equals</code>, <code>overlaps</code>, <code>touches</code>, <code>crosses</code>, <code>covers</code>, <code>coveredby</code>, <code>bbcontains</code>, <code>bboverlaps</code>; distancias: <code>distance_lt/lte/gt/gte</code> y <code>dwithin</code>. Los formularios y el admin aceptan EWKT/WKT/EWKB en inputs de texto.</p>
+</section>
+
+<section>
+<h2>4. Migraciones, límites y búsqueda avanzada</h2>
+<div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash">go run . makemigrations
+go run . migrate --plan
+go run . migrate --lint
+go run . migrate</code></pre></div>
+<p>SQLite y MySQL degradan los campos PostgreSQL/GIS a tipos de texto; los lookups espaciales son característicos de PostGIS. Para <code>pg_trgm</code> y <code>pgvector</code> se usan expresiones/helpers de <code>db/postgres</code> e índices GIN/GiST/HNSW; FTS nativo de SQLite no está implementado (usa <code>search.Filter</code> portable o PostgreSQL full-text).</p>
+</section>
+
+<nav class="pager" aria-label="Guías anterior y siguiente"><a class="button" href="servicios.html">← Servicios</a><a class="button" href="pruebas.html">Pruebas, fixtures y calidad →</a></nav>
+</article>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>Foundry</strong>
+        <p>Framework web para Go inspirado en Django. Un solo binario, cero dependencias externas.</p>
+        <p class="muted">Documentación en español · v3.12.0 · Licencia MIT</p>
+      </div>
+      <div>
+        <strong>Explorar</strong>
+        <ul>
+          <li><a href="../documentacion.html">Documentación completa</a></li>
+          <li><a href="../guias.html">Todas las guías</a></li>
+          <li><a href="../guias/primer-proyecto.html">Primer proyecto</a></li>
+          <li><a href="../guias/despliegue.html">Despliegue</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Guías</strong>
+        <ul><li><a href="../guias/primer-proyecto.html">Primer proyecto en 10 minutos</a></li><li><a href="../guias/modelos-orm.html">Modelos y ORM</a></li><li><a href="../guias/plantillas-vistas.html">Plantillas, vistas y estáticos</a></li><li><a href="../guias/formularios.html">Formularios y validación</a></li><li><a href="../guias/admin.html">Interfaz de administración</a></li><li><a href="../guias/autenticacion.html">Autenticación y seguridad</a></li><li><a href="../guias/api.html">API JSON</a></li><li><a href="../guias/tiempo-real.html">Tiempo real y plugins</a></li><li><a href="../guias/servicios.html">Servicios: jobs, correo, caché y archivos</a></li><li><a href="../guias/postgres-gis.html">PostgreSQL, búsqueda y GIS</a></li><li><a href="../guias/pruebas.html">Pruebas, fixtures y calidad</a></li><li><a href="../guias/despliegue.html">Despliegue y observabilidad</a></li><li><a href="../guias/contrib-extensiones.html">Apps contrib, shell y CLI</a></li></ul>
+      </div>
+    </div>
+  </footer>
+  <script src="../assets/site.js" defer></script>
+</body>
+</html>

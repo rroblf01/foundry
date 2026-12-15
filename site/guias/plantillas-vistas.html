@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Domina el motor de plantillas, las vistas genéricas, la paginación, los archivos estáticos y los procesadores de contexto.">
+  <meta name="theme-color" content="#0d1b2a">
+  <title>Plantillas, vistas y estáticos · Foundry</title>
+  <link rel="icon" href="../favicon.ico">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html">
+        <img src="../favicon.ico" width="28" height="28" alt="">
+        <span>Foundry</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Abrir menú de navegación">☰</button>
+      <nav class="site-nav" id="site-nav" aria-label="Navegación principal">
+        <a href="../index.html">Inicio</a><a href="../documentacion.html">Documentación</a><a href="../guias.html">Guías</a>
+        <a href="https://github.com/rroblf01/foundry" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenido" class="container">
+
+<section class="page-header">
+  <p class="eyebrow">Guía · Principiante</p>
+  <h1>Plantillas, vistas y estáticos</h1>
+  <p class="lead">Domina el motor de plantillas, las vistas genéricas, la paginación, los archivos estáticos y los procesadores de contexto.</p>
+</section>
+<article class="guide">
+
+<section>
+<h2>1. Herencia y sintaxis de plantillas</h2>
+<div class="code-block"><div class="code-head"><span>html</span></div><pre><code class="language-html">&lt;!-- base.html --&gt;
+&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;es&quot;&gt;
+&lt;head&gt;&lt;title&gt;{% block title %}Mi sitio{% endblock %}&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+  &lt;header&gt;{% include &quot;_cabecera.html&quot; %}&lt;/header&gt;
+  &lt;main&gt;{% block content %}{% endblock %}&lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+
+&lt;!-- posts/lista.html --&gt;
+{% extends &quot;base.html&quot; %}
+{% block title %}Posts · {{ block.super }}{% endblock %}
+{% block content %}
+  {% for post in object_list %}
+    &lt;article&gt;
+      &lt;h2&gt;&lt;a href=&quot;{% url &#x27;post_detalle&#x27; post.ID %}&quot;&gt;{{ post.Title }}&lt;/a&gt;&lt;/h2&gt;
+      &lt;p&gt;{{ post.Body|truncatechars_html:160 }}&lt;/p&gt;
+      {% if post.Published %}&lt;span&gt;Publicado&lt;/span&gt;{% endif %}
+    &lt;/article&gt;
+  {% empty %}
+    &lt;p&gt;No hay resultados.&lt;/p&gt;
+  {% endfor %}
+{% endblock %}</code></pre></div>
+<p>El autoescape está activo; para HTML confiable usa <code>|safe</code> o <code>templates.SafeString</code>. Hay tags para fechas (<code>now</code>), ciclos, <code>firstof</code>, <code>widthratio</code>, <code>regroup</code>, <code>filter</code>, <code>lorem</code> y más, y filtros para texto, listas, diccionarios, JSON, URLs, fechas y numbers.</p>
+</section>
+
+<section>
+<h2>2. Librerías y procesadores de contexto</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">engine := templates.New()
+engine.RegisterLibrary(&quot;posts&quot;, templates.Library{
+    Tags: map[string]templates.TagFunc{&quot;badge&quot;: func(args []any, data templates.D) (any, error) {
+        return templates.SafeString(`&lt;span class=&quot;badge&quot;&gt;` + html.EscapeString(fmt.Sprint(args[0])) + `&lt;/span&gt;`), nil
+    }},
+    Filters: map[string]templates.FilterFunc{&quot;shout&quot;: func(v any, args []any) (any, error) {
+        return strings.ToUpper(fmt.Sprint(v)) + &quot;!&quot;, nil
+    }},
+})</code></pre></div><div class="code-block"><div class="code-head"><span>html</span></div><pre><code class="language-html">{% load badge shout from posts %}
+{% badge &quot;nuevo&quot; %} {{ titulo|shout }}</code></pre></div><div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">engine.ContextProcessors = []templates.ContextProcessor{
+    func(r *http.Request) templates.D {
+        return templates.D{&quot;current_user&quot;: auth.UserFromRequest(r)}
+    },
+}</code></pre></div>
+<p>Un <code>{% load %}</code> desconocido o un miembro inexistente falla al parsear; las librerías cargadas solo afectan a la plantilla que las importa.</p>
+</section>
+
+<section>
+<h2>3. Vistas genéricas y paginación</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">var PostCreate = views.CreateView(views.CreateViewOptions[Post]{
+    Template: &quot;posts/form.html&quot;,
+    Form: func() (*forms.ModelForm[Post], error) { return forms.NewModelForm[Post]() },
+    SuccessURL: func(r *web.Request, post *Post) string {
+        return fmt.Sprintf(&quot;/posts/%d/&quot;, post.ID)
+    },
+})
+
+var PostList = views.PaginatedListView(&quot;posts/lista.html&quot;, func(r *web.Request) *orm.QuerySet[Post] {
+    return orm.Objects[Post]().Filter(&quot;Published&quot;, true).OrderBy(&quot;-Created&quot;)
+}, 12)
+
+var OldURL = views.RedirectView(views.RedirectViewOptions{
+    Target: func(r *web.Request) string { return &quot;/blog/&quot; + r.Param(&quot;slug&quot;) },
+    Permanent: true,
+})</code></pre></div>
+<p>La plantilla paginada recibe <code>object_list</code>, <code>page_obj</code>, <code>paginator</code> e <code>is_paginated</code>; <code>?page=N</code> selecciona la página y una página fuera de rango devuelve 404. También existen vistas de archivo por año/mes/día, <code>TodayArchiveView</code>, <code>DateDetailView</code> y <code>FormView</code>.</p>
+</section>
+
+<section>
+<h2>4. Archivos estáticos y HTML generado</h2>
+<div class="code-block"><div class="code-head"><span>html</span></div><pre><code class="language-html">&lt;link rel=&quot;stylesheet&quot; href=&quot;{% static &quot;css/site.css&quot; %}&quot;&gt;</code></pre></div><div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash">go run . collectstatic
+# Opcional: copias con hash + staticfiles.json
+go run . collectstatic --hashed
+go run . collectstatic --manifest=staticfiles.json</code></pre></div>
+<p>Configura <code>StaticURL</code> y <code>StaticRoot</code> en <code>Settings</code>. El manifiesto se integra en <code>templates.Engine</code> para que <code>{% static %}</code> resuelva el nombre con hash. Si un formulario se renderiza desde Go, insértalo con <code>{{ form.AsDiv|safe }}</code>.</p>
+</section>
+
+<nav class="pager" aria-label="Guías anterior y siguiente"><a class="button" href="modelos-orm.html">← Modelos y ORM</a><a class="button" href="formularios.html">Formularios y validación →</a></nav>
+</article>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>Foundry</strong>
+        <p>Framework web para Go inspirado en Django. Un solo binario, cero dependencias externas.</p>
+        <p class="muted">Documentación en español · v3.12.0 · Licencia MIT</p>
+      </div>
+      <div>
+        <strong>Explorar</strong>
+        <ul>
+          <li><a href="../documentacion.html">Documentación completa</a></li>
+          <li><a href="../guias.html">Todas las guías</a></li>
+          <li><a href="../guias/primer-proyecto.html">Primer proyecto</a></li>
+          <li><a href="../guias/despliegue.html">Despliegue</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Guías</strong>
+        <ul><li><a href="../guias/primer-proyecto.html">Primer proyecto en 10 minutos</a></li><li><a href="../guias/modelos-orm.html">Modelos y ORM</a></li><li><a href="../guias/plantillas-vistas.html">Plantillas, vistas y estáticos</a></li><li><a href="../guias/formularios.html">Formularios y validación</a></li><li><a href="../guias/admin.html">Interfaz de administración</a></li><li><a href="../guias/autenticacion.html">Autenticación y seguridad</a></li><li><a href="../guias/api.html">API JSON</a></li><li><a href="../guias/tiempo-real.html">Tiempo real y plugins</a></li><li><a href="../guias/servicios.html">Servicios: jobs, correo, caché y archivos</a></li><li><a href="../guias/postgres-gis.html">PostgreSQL, búsqueda y GIS</a></li><li><a href="../guias/pruebas.html">Pruebas, fixtures y calidad</a></li><li><a href="../guias/despliegue.html">Despliegue y observabilidad</a></li><li><a href="../guias/contrib-extensiones.html">Apps contrib, shell y CLI</a></li></ul>
+      </div>
+    </div>
+  </footer>
+  <script src="../assets/site.js" defer></script>
+</body>
+</html>

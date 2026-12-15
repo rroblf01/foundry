@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Prepara Foundry para producción: settings seguros, serve con TLS, proxy inverso, contenedores, systemd, Kubernetes, health checks, métricas y trazas OTLP.">
+  <meta name="theme-color" content="#0d1b2a">
+  <title>Despliegue y observabilidad · Foundry</title>
+  <link rel="icon" href="../favicon.ico">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html">
+        <img src="../favicon.ico" width="28" height="28" alt="">
+        <span>Foundry</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Abrir menú de navegación">☰</button>
+      <nav class="site-nav" id="site-nav" aria-label="Navegación principal">
+        <a href="../index.html">Inicio</a><a href="../documentacion.html">Documentación</a><a href="../guias.html">Guías</a>
+        <a href="https://github.com/rroblf01/foundry" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenido" class="container">
+
+<section class="page-header">
+  <p class="eyebrow">Guía · Avanzado</p>
+  <h1>Despliegue y observabilidad</h1>
+  <p class="lead">Prepara Foundry para producción: settings seguros, serve con TLS, proxy inverso, contenedores, systemd, Kubernetes, health checks, métricas y trazas OTLP.</p>
+</section>
+<article class="guide">
+
+<section>
+<h2>1. Settings de producción</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">settings := foundry.Settings{
+    SecretKey:    os.Getenv(&quot;FOUNDRY_SECRET_KEY&quot;),
+    Debug:        false,
+    AllowedHosts: []string{&quot;example.com&quot;},
+    Databases: map[string]foundry.Database{
+        &quot;default&quot;: {Engine: foundry.EnginePostgres, DSN: os.Getenv(&quot;DATABASE_URL&quot;)},
+    },
+    TimeZone:     &quot;UTC&quot;,
+    UseTZ:        true,
+    LanguageCode: &quot;es&quot;,
+    StaticURL:    &quot;/static/&quot;,
+    StaticRoot:   &quot;/app/staticfiles&quot;,
+}</code></pre></div>
+<p>Valida antes de desplegar:</p>
+<div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash">go run . check --deploy
+go run . migrate --plan
+go run . migrate --lint
+go run . migrate
+go run . collectstatic</code></pre></div>
+<p><code>check --deploy</code> comprueba SecretKey, Debug, HSTS, cookies seguras, redirección SSL y cabeceras. Mantén los secretos en variables de entorno o un gestor de secretos.</p>
+</section>
+
+<section>
+<h2>2. Servidor y proxy inverso</h2>
+<div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash">foundry serve --addr :8443 \
+  --tls-cert /etc/tls/fullchain.pem \
+  --tls-key /etc/tls/key.pem</code></pre></div>
+<p><code>serve</code> ofrece TLS 1.2+, timeouts de lectura/cabeceras/idle, graceful shutdown, archivos estáticos y middleware configurable. Delante de un proxy inverso reenvía <code>Host</code>, <code>X-Forwarded-Proto</code> y <code>X-Forwarded-For</code>; no hagas buffering en endpoints SSE/WebSocket. En desarrollo usa <code>runserver</code>; nunca en producción.</p>
+</section>
+
+<section>
+<h2>3. Health checks, métricas y trazas</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">exporter := observability.NewExporter()
+exporter.Endpoint = os.Getenv(&quot;OTEL_EXPORTER_OTLP_ENDPOINT&quot;)
+exporter.ServiceName = &quot;miapp&quot;
+registry := middleware.NewMetricsRegistry()
+
+root := foundry.Patterns(
+    foundry.Path(&quot;healthz&quot;, web.Adapt(foundry.LivenessHandler())),
+    foundry.Path(&quot;readyz&quot;, web.Adapt(foundry.ReadinessHandler(map[string]func(context.Context) error{
+        &quot;database&quot;: func(ctx context.Context) error {
+            conn, err := orm.Connection(ctx, &quot;default&quot;)
+            if err != nil { return err }
+            return conn.Ping(ctx)
+        },
+    }))),
+    foundry.Path(&quot;metrics&quot;, web.Adapt(registry.Handler())),
+)
+
+var handler http.Handler = root
+handler = middleware.RequestID{}.Process(handler)
+handler = middleware.AccessLog{}.Process(handler)
+handler = exporter.Tracing().Process(handler)
+handler = exporter.Metrics().Process(handler)
+handler = middleware.Metrics{Observe: registry.Observe}.Process(handler)
+handler = middleware.Recoverer{}.Process(handler)
+_ = handler</code></pre></div>
+<p><code>/healthz</code> prueba que el proceso vive; <code>/readyz</code> comprueba dependencias y devuelve JSON con 503 si falla alguna. <code>middleware.Metrics</code> expone contadores e histogramas en formato Prometheus. <code>observability.Exporter</code> envía trazas y métricas OTLP/HTTP JSON, propaga W3C <code>traceparent</code> y reintenta con buffer ante fallos. Los logs estructurados y la auditoría completan la observabilidad.</p>
+</section>
+
+<section>
+<h2>4. Docker, systemd y Kubernetes</h2>
+<div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash"># Imagen multi-etapa, sin root, CGO_ENABLED=0 (APP por defecto examples/blog)
+docker build --build-arg APP=. -t ghcr.io/example/miapp:latest .
+docker run --rm -e DATABASE_URL=... ghcr.io/example/miapp:latest migrate
+
+# systemd y Kubernetes: recetas incluidas en el repositorio
+sudo install -m 0644 deploy/systemd/foundry.service /etc/systemd/system/
+kubectl apply -k deploy/kubernetes</code></pre></div>
+<p>La imagen final es distroless con CA certs, tzdata, usuario 65532 y puerto 8080. La unidad systemd aplica <code>ProtectSystem=strict</code>, <code>NoNewPrivileges</code> y directorios de escritura explícitos. Los manifiestos Kubernetes incluyen Deployment con dos réplicas, Service, Ingress, HPA, PDB, Job de migración y probes a <code>/healthz</code> y <code>/readyz</code>.</p>
+</section>
+
+<section>
+<h2>5. Checklist operativo</h2>
+<ul class="check-list">
+  <li><code>gofmt</code>, <code>go vet</code>, <code>go test -race ./...</code> y <code>check --deploy</code> limpios.</li>
+  <li>Migraciones revisadas con <code>--plan</code>/<code>--lint</code>; backups probados antes de cambios destructivos.</li>
+  <li>TLS y cabeceras de proxy configurados; <code>AllowedHosts</code>, <code>SecretKey</code> y cookies seguras activos.</li>
+  <li>Archivos estáticos en CDN/proxy y datos subidos en volumen persistente u objeto (S3).</li>
+  <li>Métricas scrapeadas, trazas enviadas, logs centralizados y alertas sobre readiness.</li>
+  <li>Procedimiento de rollback de binario y restauración de base de datos documentado y probado.</li>
+</ul>
+</section>
+
+<nav class="pager" aria-label="Guías anterior y siguiente"><a class="button" href="pruebas.html">← Pruebas, fixtures y calidad</a><a class="button" href="contrib-extensiones.html">Apps contrib, shell y CLI →</a></nav>
+</article>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>Foundry</strong>
+        <p>Framework web para Go inspirado en Django. Un solo binario, cero dependencias externas.</p>
+        <p class="muted">Documentación en español · v3.12.0 · Licencia MIT</p>
+      </div>
+      <div>
+        <strong>Explorar</strong>
+        <ul>
+          <li><a href="../documentacion.html">Documentación completa</a></li>
+          <li><a href="../guias.html">Todas las guías</a></li>
+          <li><a href="../guias/primer-proyecto.html">Primer proyecto</a></li>
+          <li><a href="../guias/despliegue.html">Despliegue</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Guías</strong>
+        <ul><li><a href="../guias/primer-proyecto.html">Primer proyecto en 10 minutos</a></li><li><a href="../guias/modelos-orm.html">Modelos y ORM</a></li><li><a href="../guias/plantillas-vistas.html">Plantillas, vistas y estáticos</a></li><li><a href="../guias/formularios.html">Formularios y validación</a></li><li><a href="../guias/admin.html">Interfaz de administración</a></li><li><a href="../guias/autenticacion.html">Autenticación y seguridad</a></li><li><a href="../guias/api.html">API JSON</a></li><li><a href="../guias/tiempo-real.html">Tiempo real y plugins</a></li><li><a href="../guias/servicios.html">Servicios: jobs, correo, caché y archivos</a></li><li><a href="../guias/postgres-gis.html">PostgreSQL, búsqueda y GIS</a></li><li><a href="../guias/pruebas.html">Pruebas, fixtures y calidad</a></li><li><a href="../guias/despliegue.html">Despliegue y observabilidad</a></li><li><a href="../guias/contrib-extensiones.html">Apps contrib, shell y CLI</a></li></ul>
+      </div>
+    </div>
+  </footer>
+  <script src="../assets/site.js" defer></script>
+</body>
+</html>

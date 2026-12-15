@@ -4,6 +4,10 @@
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/rroblf01/foundry/v3.svg)](https://pkg.go.dev/github.com/rroblf01/foundry/v3)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Documentación](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://rroblf01.github.io/foundry/)
+
+📚 **Documentación completa en español, con guías paso a paso:**
+<https://rroblf01.github.io/foundry/>
 
 Foundry is a Django-inspired web framework for Go. It aims to be a faithful
 port of Django's workflow: declarative models, a batteries-included ORM, an

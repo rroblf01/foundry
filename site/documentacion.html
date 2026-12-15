@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explicación completa de todos los módulos de Foundry: núcleo web, ORM, bases de datos, migraciones, admin, auth, API, tiempo real, servicios, i18n y despliegue.">
+  <meta name="theme-color" content="#0d1b2a">
+  <title>Documentación completa · Foundry</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <img src="favicon.ico" width="28" height="28" alt="">
+        <span>Foundry</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Abrir menú de navegación">☰</button>
+      <nav class="site-nav" id="site-nav" aria-label="Navegación principal">
+        <a href="index.html">Inicio</a><a href="documentacion.html">Documentación</a><a href="guias.html">Guías</a>
+        <a href="https://github.com/rroblf01/foundry" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenido" class="container">
+
+<section class="page-header">
+  <p class="eyebrow">Referencia en español</p>
+  <h1>Documentación de Foundry</h1>
+  <p class="lead">Explicación completa de la arquitectura, los módulos y las decisiones del framework. Cada sección enlaza con una guía práctica cuando quieres pasar a la acción.</p>
+  <nav class="toc" aria-label="Índice de contenidos">
+    <a href="#motive">Motivo y diseño</a><a href="#nucleo">Núcleo web</a><a href="#plantillas">Plantillas</a><a href="#formularios">Formularios</a><a href="#orm">ORM</a><a href="#bases">Bases de datos</a><a href="#migraciones">Migraciones</a><a href="#admin">Admin</a><a href="#auth">Auth y seguridad</a><a href="#api">API</a><a href="#realtime">Tiempo real</a><a href="#servicios">Servicios</a><a href="#i18n">i18n</a><a href="#observabilidad">Observabilidad</a><a href="#contrib">Contrib</a><a href="#cli">CLI y shell</a><a href="#limites">Límites</a>
+  </nav>
+</section>
+
+<section class="section" id="motive">
+  <h2>1. Motivo y diseño</h2>
+  <p>Foundry nace para responder a una pregunta concreta: ¿puede un equipo tener la productividad de Django sin el coste operativo de Python? La respuesta es un framework que replica las abstracciones que hacen útil a Django —modelos declarativos, migraciones, admin automático, formularios, autenticación y settings— pero las implementa en Go con genéricos, sin cgo y sin dependencias externas.</p>
+  <div class="grid three">
+    <div class="card"><h3>Una sola dependencia: la biblioteca estándar</h3><p>No hay <code>require</code> en <code>go.mod</code>. El motor SQLite, los clientes PostgreSQL y MySQL, los hashers modernos, BLAKE2b y scrypt viven en el módulo con licencias compatibles documentadas en <code>THIRD_PARTY_NOTICES.md</code>.</p></div>
+    <div class="card"><h3>Explícito y tipado</h3><p>Las relaciones usan <code>orm.FK[T]</code>, los querysets <code>*orm.QuerySet[T]</code>, los formularios <code>*forms.ModelForm[T]</code> y las factories <code>*testcase.Factory[T]</code>. El compilador detecta errores antes de ejecutar.</p></div>
+    <div class="card"><h3>Un binario, cualquier destino</h3><p>La aplicación compila estáticamente con <code>CGO_ENABLED=0</code>. Se puede ejecutar en un contenedor distroless, un servidor systemd o Kubernetes sin intérprete ni virtualenv.</p></div>
+  </div>
+</section>
+
+<section class="section" id="nucleo">
+  <h2>2. Núcleo web</h2>
+  <p>El paquete <code>web</code> implementa el router, <code>Request</code>, <code>Response</code>, middleware y hooks. Los patrones admiten convertidores <code>&lt;int:id&gt;</code>, <code>&lt;slug:x&gt;</code>, <code>&lt;uuid:x&gt;</code>, <code>&lt;path:x&gt;</code> y <code>&lt;str:x&gt;</code>. <code>web.Include</code> monta subrouters con espacios de nombres y <code>foundry.Patterns</code>/<code>foundry.Path</code> son atajos del paquete raíz.</p>
+  <ul>
+    <li><strong>Middleware y hooks:</strong> <code>Hooks</code> permite cortocircuitar peticiones, mutar respuestas, capturar excepciones, ejecutar <code>process_view</code> y hooks conscientes de streaming/SSE/WebSocket (<code>Flusher</code>, <code>Hijacker</code>, <code>Pusher</code>, <code>ReaderFrom</code>).</li>
+    <li><strong>Seguridad:</strong> middleware HSTS, redirección SSL, <code>nosniff</code>, frame/referrer/CSP, nonces CSP por petición, CSRF, cookies seguras y limitación de tasa.</li>
+    <li><strong>Observabilidad:</strong> Request ID, access log estructurado, métricas con exposición Prometheus, tracing y recuperación de pánicos.</li>
+    <li><strong>Vistas genéricas:</strong> <code>CreateView</code>, <code>UpdateView</code>, <code>DeleteView</code>, <code>FormView</code>, <code>PaginatedListView</code>, <code>RedirectView</code>, archivos por fecha (<code>ArchiveIndexView</code>, <code>YearArchiveView</code>, <code>MonthArchiveView</code>, <code>DayArchiveView</code>, <code>TodayArchiveView</code>, <code>DateDetailView</code>) y paginación <code>Paginator</code>.</li>
+    <li><strong>Shortcuts y testclient:</strong> <code>render</code>, <code>redirect</code>, <code>get_object_or_404</code>, cliente HTTP de pruebas con cookies, redirecciones, CSRF y login de sesión.</li>
+  </ul>
+  <p><a href="guias/plantillas-vistas.html">Guía de plantillas, vistas y estáticos →</a></p>
+</section>
+
+<section class="section" id="plantillas">
+  <h2>3. Plantillas</h2>
+  <p>El motor de <code>templates</code> usa la sintaxis de Django: <code>{{ variable }}</code>, <code>{% if %}</code>, <code>{% for %}</code>, filtros, <code>{% extends %}</code>, <code>{% block %}</code>, <code>{% include %}</code>, <code>{% url %}</code> y <code>{% csrf_token %}</code>. El HTML se escapa por defecto y <code>|safe</code> marca contenido confiable.</p>
+  <ul>
+    <li><strong>Librerías reales:</strong> <code>Engine.RegisterLibrary</code> y <code>{% load %}</code> (completo o <code>from libreria</code>) con alcance por plantilla y errores en tiempo de parseo.</li>
+    <li><strong>Context processors:</strong> funciones por petición para inyectar usuario, configuración o datos comunes.</li>
+    <li><strong>Estáticos:</strong> <code>{% static %}</code>, <code>collectstatic</code>, copias con hash, <code>staticfiles.json</code> y manifiesto integrado en <code>templates.Engine</code>.</li>
+    <li><strong>Tags y filtros:</strong> condicionales, ciclos, <code>now</code>, <code>firstof</code>, <code>widthratio</code>, <code>regroup</code>, <code>linebreaks</code>, <code>urlize</code>, <code>truncatechars</code>, <code>timesince</code> y docenas más; humanize añade <code>intcomma</code>, <code>intword</code>, <code>ordinal</code>, <code>apnumber</code>, <code>naturaltime</code> y <code>naturalday</code>.</li>
+  </ul>
+</section>
+
+<section class="section" id="formularios">
+  <h2>4. Formularios</h2>
+  <p>El paquete <code>forms</code> ofrece <code>Form</code> y <code>ModelForm[T]</code>, campos para todos los tipos del ORM, validación y limpieza, widgets, <code>ModelChoiceField</code>/<code>ModelMultipleChoiceField</code>, fechas y horas separadas, archivos multipart con validación de extensión/tamaño/dimensiones, y <code>FormSet</code>/<code>ModelFormSet</code>/<code>InlineFormSet</code> con formsets anidados.</p>
+  <ul>
+    <li><strong>Subida de archivos:</strong> <code>FileField</code>/<code>ImageField</code> con almacenamiento en disco o memoria; <code>BindStreamingRequest</code> y <code>files.StreamToStorage</code> permiten subidas grandes sin cargar todo en memoria.</li>
+    <li><strong>Localización:</strong> mensajes y validaciones traducidos con el locale de la petición.</li>
+    <li><strong>Admin:</strong> los formularios del admin reutilizan las mismas reglas, permisos y widgets avanzados (autocomplete, raw-id, select multiple filtrado, radios, split datetime).</li>
+  </ul>
+  <p><a href="guias/formularios.html">Guía de formularios y validación →</a></p>
+</section>
+
+<section class="section" id="orm">
+  <h2>5. ORM</h2>
+  <p>El ORM usa un IR de consultas interno (<code>internal/query</code>) que el backend compila a SQL o ejecuta directamente en SQLite. Los modelos embeben <code>orm.Model</code> (o <code>foundry.Model</code>) y declaran campos mediante tags <code>foundry</code>: <code>CharField</code>, <code>TextField</code>, <code>Int</code>/<code>BigInt</code>/<code>Positive*</code>, <code>DecimalField</code>, <code>FloatField</code>, <code>BooleanField</code>, <code>DateField</code>, <code>DateTimeField</code>, <code>TimeField</code>, <code>DurationField</code>, <code>EmailField</code>, <code>URLField</code>, <code>SlugField</code>, <code>UUIDField</code>, <code>JSONField</code>, <code>BinaryField</code>, <code>FileField</code>, <code>ImageField</code>, relaciones FK/O2O/M2M, y extensiones PostgreSQL, vectoriales y GIS.</p>
+  <ul>
+    <li><strong>QuerySet:</strong> <code>Filter</code>, <code>Exclude</code>, <code>FilterQ</code> con <code>Q</code>, <code>OrderBy</code>, <code>Limit</code>/<code>Offset</code>, <code>Distinct</code>, <code>Values</code>, <code>All</code>, <code>First</code>, <code>Get</code>, <code>Count</code>, <code>Exists</code>, <code>Delete</code>, <code>Update</code>, <code>Create</code>, <code>BulkCreate</code>, <code>BulkUpdate</code>, <code>GetOrCreate</code>, <code>UpdateOrCreate</code>.</li>
+    <li><strong>Lookups:</strong> <code>exact</code>, <code>iexact</code>, <code>contains</code>/<code>icontains</code>, <code>startswith</code>/<code>istartswith</code>, <code>endswith</code>/<code>iendswith</code>, <code>in</code>, <code>gt</code>/<code>gte</code>/<code>lt</code>/<code>lte</code>, <code>range</code>, <code>isnull</code>, <code>regex</code>, partes de fecha, <code>date</code>/<code>time</code>, traversal de relaciones (<code>Author__Name__icontains</code>) y M2M.</li>
+    <li><strong>Expresiones y agregados:</strong> funciones escalares, <code>Sum</code>/<code>Avg</code>/<code>Min</code>/<code>Max</code>/<code>Count</code>, agregados filtrados/estadísticos/booleanos/bit/percentil/<code>MODE</code>, <code>GROUPING SETS</code>/<code>ROLLUP</code>/<code>CUBE</code>, ventanas con <code>RANGE</code>/<code>GROUPS</code>/<code>EXCLUDE</code>, <code>LAG</code>/<code>LEAD</code>, truncado y aritmética de fechas.</li>
+    <li><strong>Consultas avanzadas:</strong> <code>SelectRelated</code>, <code>PrefetchRelated</code>, anotaciones, subqueries y <code>Exists</code>, <code>Union</code>/<code>Intersection</code>/<code>Difference</code>, <code>None</code>, <code>Iterator</code> por bloques, <code>Explain</code> y <code>SelectForUpdateOf</code>.</li>
+    <li><strong>Transacciones y routers:</strong> <code>orm.Atomic</code>/<code>InAtomic</code>, savepoints, <code>RegisterRouter</code> con <code>ReadDatabaseFor</code>/<code>WriteDatabaseFor</code>, <code>Routed</code>, <code>CreateRouted</code>/<code>SaveRouted</code>/<code>DeleteRouted</code>, alias explícitos y <code>SetDatabaseAlias</code>.</li>
+    <li><strong>Integridad:</strong> <code>unique</code>, <code>UniqueTogether</code>, constraints e índices nativos; SQLite aplica acciones FK <code>CASCADE</code>/<code>SET NULL</code>/<code>DEFAULT</code>/<code>RESTRICT</code>.</li>
+  </ul>
+  <p><a href="guias/modelos-orm.html">Guía del ORM →</a></p>
+</section>
+
+<section class="section" id="bases">
+  <h2>6. Bases de datos y drivers</h2>
+  <p>La interfaz <code>db</code> define <code>DB</code>, <code>Querier</code>, <code>Rows</code>, <code>Tx</code>, <code>Dialect</code> y <code>db.Error</code>. Foundry incluye tres implementaciones completas:</p>
+  <div class="grid three">
+    <article class="card"><h3>SQLite (nativo)</h3><p>Implementación propia sin cgo: pager, B-tree, registros, páginas overflow, UTF-16, WAL, journal de rollback, freelist, VACUUM/ANALYZE, DDL/DML, parser SQL y ejecutor SELECT con joins, agregados, subqueries, CTEs recursivas y set ops. Ideal para desarrollo, pruebas y despliegues embebidos.</p></article>
+    <article class="card"><h3>PostgreSQL</h3><p>Protocolo wire v3, SCRAM-SHA-256 y MD5, TLS, pool con métricas (<code>Stats</code>), transacciones, caché de sentencias preparadas, COPY texto/binario, LISTEN/NOTIFY, cancelación de consultas, tipos extendidos (arrays, UUID, INET, JSON/JSONB, hstore, citext, ltree, vector, PostGIS) y fallback a texto para tipos desconocidos. Operadores <code>pg_trgm</code> y <code>pgvector</code>, índices GIN/GiST/HNSW.</p></article>
+    <article class="card"><h3>MySQL / MariaDB</h3><p>Cliente de protocolo de texto propio con <code>mysql_native_password</code> y <code>caching_sha2_password</code> (fast/full con RSA o TLS), TLS en modos <code>disable</code>/<code>prefer</code>/<code>require</code>/<code>verify-ca</code>/<code>verify-full</code> o <code>TLSConfig</code>, pool concurrente y transacciones.</p></article>
+  </div>
+  <p>En la parte alta, <code>contrib/postgres</code> aporta <code>ArrayField</code>, <code>HStoreField</code>, <code>RangeField</code> y lookups <code>@></code>/<code>&&</code>; <code>contrib/gis</code> aporta <code>PointField</code>/<code>GeometryField</code> PostGIS, SRID, WKT/EWKT/EWKB y lookups espaciales; <code>contrib/contenttypes</code> mantiene identificadores estables de modelo.</p>
+  <p><a href="guias/postgres-gis.html">Guía de PostgreSQL y GIS →</a></p>
+</section>
+
+<section class="section" id="migraciones">
+  <h2>7. Migraciones</h2>
+  <p>El sistema de migraciones compara el esquema registrado con el estado reconstruido de los archivos y genera migraciones Go legibles. El ejecutor soporta todas las operaciones: crear/borrar modelos y campos, índices, constraints, <code>AlterField</code> con metadatos completos, <code>AlterUniqueTogether</code>, <code>AlterPrimaryKey</code>, <code>OrderWithRespectTo</code>, <code>RunPython</code> (con <code>Backward</code>, <code>Elidable</code>, <code>Hints</code>, <code>Noop</code>) y <code>RunSQL</code> (con <code>ReverseSQL</code>).</p>
+  <ul>
+    <li><code>makemigrations</code> con <code>--empty</code>, <code>--merge</code>, <code>--run-python</code>, <code>--squash</code>, <code>--no-optimize</code> y <code>--check</code>; optimizador profundo de renombres/alteraciones.</li>
+    <li><code>migrate</code> con <code>--plan</code>, <code>--fake</code>, <code>--fake-initial</code>, <code>--unapply</code>, <code>--rollback</code>, <code>--lint</code>; bloqueo por fila con TTL y <code>ErrLocked</code> para ejecuciones concurrentes.</li>
+    <li><code>showmigrations</code> con plan y grafo (dependencias, ciclos, ramas); <code>sqlmigrate</code> para previsualizar SQL; <code>optimizemigration</code> con <code>.bak</code>/<code>--check</code>.</li>
+    <li>DDL por dialecto (SQLite, PostgreSQL, MySQL/MariaDB), incluidos tipos geometry/range/array/hstore y <code>bigserial</code>/<code>AUTO_INCREMENT</code>.</li>
+  </ul>
+</section>
+
+<section class="section" id="admin">
+  <h2>8. Interfaz de administración</h2>
+  <p>El paquete <code>contrib/admin</code> construye un panel completo a partir de los modelos registrados: dashboard con acciones recientes, changelist con búsqueda, filtros tipados y personalizados, orden por columnas incluidas calculadas, paginación, edición en línea, formularios add/change/delete, inlines editables/read-only/anidadas, acciones masivas con confirmación/preview/dry-run, historial con diffs y revert desde snapshots.</p>
+  <p>Los sitios son independientes (<code>NewSite</code>, <code>RegisterOn</code>, <code>URLs</code>, <code>Prefix</code>, <code>Ordering</code>), con temas, logo/favicon/RTL, etiquetas personalizadas, campos sensibles enmascarados, fieldsets <code>collapse</code>/<code>wide</code>/<code>extrapretty</code>/<code>tab</code>, y más de 80 checks <code>admin.E*</code> sincronizados con la matriz de paridad de Django 5.2.</p>
+  <p><a href="guias/admin.html">Guía completa del admin →</a></p>
+</section>
+
+<section class="section" id="auth">
+  <h2>9. Autenticación y seguridad</h2>
+  <p><code>contrib/auth</code> ofrece <code>User</code>, <code>Group</code> y <code>Permission</code>, permisos automáticos por modelo, hashers PBKDF2, Argon2id, scrypt y bcrypt, backends de autenticación, vistas de login/logout, cambio de contraseña y recuperación con enlaces firmados y expiración, validadores de contraseña, rate limiting y señales de autenticación.</p>
+  <p>La capa de seguridad incluye sesiones en base de datos con hashes de contraseña para invalidar sesiones, CSRF, cookies seguras/HttpOnly, HSTS, CSP con nonce, redirección SSL, cabeceras de marco/referrer, TOTP (RFC 6238), OAuth2/OIDC con PKCE y verificación RSA de id_token, permisos por objeto, <code>audit.Log</code> y helpers multi-tenant.</p>
+  <p><a href="guias/autenticacion.html">Guía de autenticación y seguridad →</a></p>
+</section>
+
+<section class="section" id="api">
+  <h2>10. API JSON</h2>
+  <p>El paquete <code>api</code> implementa un layer estilo DRF: <code>NewSerializer[T]</code> con nombres snake_case, validación reutilizando <code>ModelForm</code>, <code>ViewSet[T]</code> con CRUD completo, router con rutas de colección/detalle, paginación (<code>page</code>/<code>page_size</code>), búsqueda <code>icontains</code>, ordenación permitida y filtros exactos tipados.</p>
+  <ul>
+    <li><strong>Autenticación:</strong> <code>JWTAuth</code> HS256 con <code>sub</code>/<code>iat</code>/<code>exp</code>/<code>iss</code>, <code>StaticTokenAuth</code>, <code>RequireAuth</code> y <code>PrincipalFromContext</code>.</li>
+    <li><strong>OpenAPI 3.0:</strong> <code>Router.OpenAPI</code> y <code>OpenAPIHandler</code> generan paths, schemas, parámetros, respuestas de error y seguridad bearer.</li>
+    <li><strong>Límites:</strong> JSON-only, sin escrituras anidadas, <code>PUT</code> y <code>PATCH</code> conservan campos ausentes.</li>
+  </ul>
+  <p><a href="guias/api.html">Guía de la API JSON →</a></p>
+</section>
+
+<section class="section" id="realtime">
+  <h2>11. Tiempo real y plugins</h2>
+  <p><code>channels</code> implementa un <code>Hub</code> concurrente de salas con suscripciones de buffer limitado (los suscriptores lentos descartan mensajes en vez de bloquear), <code>PublishJSON</code>, handlers <code>SSE</code> con keep-alive/retry y <code>WebSocket</code> RFC 6455 completo: handshake, frames enmascarados, longitud extendida, ping/pong, close, fragmentación y límite de 1 MiB, además de <code>Upgrade</code>/<code>Conn</code> para protocolos propios.</p>
+  <p><code>plugins</code> aporta un registro con orden de inicialización, ciclo de vida, middleware, rutas y hooks de extensión. El hub es por proceso; para múltiples instancias se conecta con Redis/NATS u otro broker.</p>
+  <p><a href="guias/tiempo-real.html">Guía de tiempo real y plugins →</a></p>
+</section>
+
+<section class="section" id="servicios">
+  <h2>12. Servicios de aplicación</h2>
+  <ul>
+    <li><strong>Jobs:</strong> <code>jobs.Queue</code> persiste trabajos en la base de datos (PostgreSQL con <code>FOR UPDATE SKIP LOCKED</code>), <code>Worker</code> con reintentos exponenciales, <code>OnError</code>/<code>RunOnce</code>, y <code>Scheduler</code> con calendarios periódicos.</li>
+    <li><strong>Archivos:</strong> <code>files.Storage</code> en disco o memoria, <code>StreamToStorage</code>/<code>StreamMultipart</code>, y <code>S3Storage</code> con SigV4 (MinIO compatible, tokens de sesión, <code>BaseURL</code>/<code>Prefix</code>).</li>
+    <li><strong>Email:</strong> backends console, SMTP (TLS, reutilización de conexión), locmem, SendGrid, Mailgun y Postmark; adjuntos, CC/BCC, Reply-To, envío asíncrono y plantillas localizadas.</li>
+    <li><strong>Caché:</strong> memoria, archivo, base de datos, memcached y redis con expiración, namespaces, tags, invalidación generacional, contadores atómicos y API bulk; <code>PageCache</code> y middleware de caché de respuestas.</li>
+    <li><strong>Búsqueda:</strong> <code>search.Filter</code> portable con <code>icontains</code> y <code>PostgresRanked</code>/<code>PostgresCount</code> con <code>to_tsvector</code>/<code>plainto_tsquery</code>/<code>ts_rank</code>.</li>
+    <li><strong>Sesiones y mensajes:</strong> sesiones en base de datos con middleware, mensajes con niveles y helpers de plantilla, fixtures JSON con claves naturales/M2M/sequence reset.</li>
+  </ul>
+  <p><a href="guias/servicios.html">Guía de servicios →</a></p>
+</section>
+
+<section class="section" id="i18n">
+  <h2>13. Internacionalización y formatos</h2>
+  <p><code>i18n</code> carga catálogos PO/MO automáticamente, soporta <code>{% trans %}</code>/<code>{% blocktrans %}</code>, <code>gettext</code>/<code>ngettext</code>, <code>makemessages</code>/<code>compilemessages</code>, middleware de locale y formatos por locale. El conjunto CLDR cubre las 657 locales CLDR más locales curadas (664), con reglas plurales generadas para enteros y decimales, dígitos nativos, formatos de número/moneda/porcentaje/científico/compacto/ordinal, fechas y zonas horarias con <code>USE_TZ</code>.</p>
+</section>
+
+<section class="section" id="observabilidad">
+  <h2>14. Observabilidad, producción y despliegue</h2>
+  <p>El comando <code>serve</code> ofrece TLS 1.2+, timeouts, graceful shutdown, archivos estáticos y middleware configurable. <code>check --deploy</code> valida secretos, debug, HSTS, cookies seguras, redirección SSL y cabeceras. <code>health.HealthHandler</code>/<code>ReadinessHandler</code> devuelven JSON y 503 si falla una dependencia; <code>middleware</code> añade request IDs, access log, métricas Prometheus, tracing y recuperación; <code>observability.Exporter</code> exporta trazas y métricas OTLP/HTTP JSON con propagación W3C <code>traceparent</code>.</p>
+  <p>Incluye recetas de Dockerfile multi-etapa sin root, unidad systemd endurecida y manifiestos Kubernetes (Deployment, Service, Ingress, HPA, PDB, Job de migración). Para operar: backups, migraciones con <code>--plan</code>/<code>--lint</code>, archivos en almacenamiento persistente y procedimiento de rollback documentado.</p>
+  <p><a href="guias/despliegue.html">Guía de despliegue y observabilidad →</a></p>
+</section>
+
+<section class="section" id="contrib">
+  <h2>15. Apps contrib y extensiones</h2>
+  <p>Foundry incluye las apps contrib habituales de Django: <code>sites</code>, <code>redirects</code>, <code>flatpages</code>, <code>humanize</code>, <code>sitemaps</code>, <code>syndication</code>, <code>contenttypes</code>, <code>postgres</code> y <code>gis</code>, además de <code>staticfiles</code> con manifiestos. También incluye un sistema de plugins con hooks y un shell interactivo con evaluador basado en <code>go/parser</code>, asignaciones múltiples, autocompletado TTY, historial y límites de evaluación.</p>
+  <p><a href="guias/contrib-extensiones.html">Guía de contrib, plugins y shell →</a></p>
+</section>
+
+<section class="section" id="cli">
+  <h2>16. CLI, shell y herramientas de calidad</h2>
+  <p>Los comandos se registran en <code>internal/cli</code> y se ejecutan con <code>go run . &lt;comando&gt;</code>: <code>startproject</code>, <code>startapp</code>, <code>check</code>, <code>migrate</code>, <code>makemigrations</code>, <code>showmigrations</code>, <code>sqlmigrate</code>, <code>optimizemigration</code>, <code>shell</code>, <code>runserver</code>, <code>serve</code>, <code>collectstatic</code>, <code>createsuperuser</code>, <code>testserver</code>, <code>dumpdata</code>/<code>loaddata</code>, <code>inspectdb</code>, <code>sqlsequencereset</code>, <code>remove_stale_contenttypes</code>.</p>
+  <p>La calidad se valida con <code>go vet</code>, <code>go test -race ./...</code>, cobertura mínima del 68 %, fuzzers continuos de SQLite y binding de formularios, benchmarks (incluido admin con un millón de filas) y pruebas de integración reales para PostgreSQL 16, PostGIS 16, MariaDB 11 y MySQL 8.</p>
+</section>
+
+<section class="section" id="limites">
+  <h2>17. Decisiones, límites y compatibilidad</h2>
+  <ul>
+    <li><strong>ASGI no aplica:</strong> Go usa goroutines y <code>net/http</code>; middleware y canales preservan streaming y upgrade.</li>
+    <li><strong>SQLite FTS fuera de alcance:</strong> el motor SQLite propio no implementa virtual tables FTS; usa PostgreSQL si necesitas búsqueda full-text avanzada o <code>search.Filter</code> para búsqueda portable.</li>
+    <li><strong>SQL específico de proveedor:</strong> existe como helpers opt-in (<code>contrib/postgres</code>, <code>db/postgres</code>, expresiones); el ORM base es portable.</li>
+    <li><strong>API JSON acotada:</strong> JSON-only, sin escrituras anidadas; para uploads usa formularios o handlers dedicados.</li>
+    <li><strong>Admin:</strong> la matriz de paridad Django 5.2 está auditada en el repositorio; las diferencias intencionales están documentadas.</li>
+    <li><strong>Migraciones entre versiones:</strong> consulta el changelog y las guías de migración 1.x→2.0 y 2.x→3.0.</li>
+  </ul>
+</section>
+
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>Foundry</strong>
+        <p>Framework web para Go inspirado en Django. Un solo binario, cero dependencias externas.</p>
+        <p class="muted">Documentación en español · v3.12.0 · Licencia MIT</p>
+      </div>
+      <div>
+        <strong>Explorar</strong>
+        <ul>
+          <li><a href="documentacion.html">Documentación completa</a></li>
+          <li><a href="guias.html">Todas las guías</a></li>
+          <li><a href="guias/primer-proyecto.html">Primer proyecto</a></li>
+          <li><a href="guias/despliegue.html">Despliegue</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Guías</strong>
+        <ul><li><a href="guias/primer-proyecto.html">Primer proyecto en 10 minutos</a></li><li><a href="guias/modelos-orm.html">Modelos y ORM</a></li><li><a href="guias/plantillas-vistas.html">Plantillas, vistas y estáticos</a></li><li><a href="guias/formularios.html">Formularios y validación</a></li><li><a href="guias/admin.html">Interfaz de administración</a></li><li><a href="guias/autenticacion.html">Autenticación y seguridad</a></li><li><a href="guias/api.html">API JSON</a></li><li><a href="guias/tiempo-real.html">Tiempo real y plugins</a></li><li><a href="guias/servicios.html">Servicios: jobs, correo, caché y archivos</a></li><li><a href="guias/postgres-gis.html">PostgreSQL, búsqueda y GIS</a></li><li><a href="guias/pruebas.html">Pruebas, fixtures y calidad</a></li><li><a href="guias/despliegue.html">Despliegue y observabilidad</a></li><li><a href="guias/contrib-extensiones.html">Apps contrib, shell y CLI</a></li></ul>
+      </div>
+    </div>
+  </footer>
+  <script src="assets/site.js" defer></script>
+</body>
+</html>

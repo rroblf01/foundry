@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Escribe pruebas aisladas con SQLite, PostgreSQL o MySQL, carga fixtures, usa factories y ejecuta fuzzing, benchmarks y checks de migraciones.">
+  <meta name="theme-color" content="#0d1b2a">
+  <title>Pruebas, fixtures y calidad · Foundry</title>
+  <link rel="icon" href="../favicon.ico">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html">
+        <img src="../favicon.ico" width="28" height="28" alt="">
+        <span>Foundry</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Abrir menú de navegación">☰</button>
+      <nav class="site-nav" id="site-nav" aria-label="Navegación principal">
+        <a href="../index.html">Inicio</a><a href="../documentacion.html">Documentación</a><a href="../guias.html">Guías</a>
+        <a href="https://github.com/rroblf01/foundry" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenido" class="container">
+
+<section class="page-header">
+  <p class="eyebrow">Guía · Intermedio</p>
+  <h1>Pruebas, fixtures y calidad</h1>
+  <p class="lead">Escribe pruebas aisladas con SQLite, PostgreSQL o MySQL, carga fixtures, usa factories y ejecuta fuzzing, benchmarks y checks de migraciones.</p>
+</section>
+<article class="guide">
+
+<section>
+<h2>1. Entornos de prueba aislados</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">func TestCrearPost(t *testing.T) {
+    env := testcase.New(t) // SQLite aislado por test, se limpia al terminar
+    post := &amp;Post{Title: &quot;Hola&quot;, Slug: &quot;hola&quot;, Published: true}
+    if err := foundry.Create(env.Ctx, post); err != nil { t.Fatal(err) }
+    total, err := foundry.Objects[Post]().Count(env.Ctx)
+    if err != nil || total != 1 { t.Fatalf(&quot;total=%d err=%v&quot;, total, err) }
+}</code></pre></div>
+<p>Opciones de entorno: <code>WithSQLite(path)</code>, <code>WithPostgres(dsn)</code>, <code>WithPostgresFromEnv()</code>, <code>WithMySQL(dsn)</code>, <code>WithMySQLAdmin(adminDSN)</code>, <code>WithMySQLFromEnv()</code>, <code>WithModels(...)</code>, <code>WithMigrations(...)</code>, <code>WithoutSchema()</code>. El entorno crea un esquema/base temporal, lo instala como base por defecto y lo elimina al acabar. <code>environment.Transaction(t, func(ctx){...})</code> ejecuta con rollback e incluso revierte si hay pánico.</p>
+</section>
+
+<section>
+<h2>2. Fixtures y factories</h2>
+<div class="code-block"><div class="code-head"><span>json</span></div><pre><code class="language-json">[
+  {&quot;model&quot;:&quot;blog.Post&quot;,&quot;pk&quot;:10,&quot;fields&quot;:{&quot;Title&quot;:&quot;Hola&quot;,&quot;Slug&quot;:&quot;hola&quot;,&quot;Published&quot;:true}}
+]</code></pre></div><div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">env := testcase.New(t)
+env.LoadFixtureData(t, []byte(fixtureJSON))
+
+factory := testcase.NewFactory(t, func(p *Post, seq int) {
+    p.Title = fmt.Sprintf(&quot;Post %d&quot;, seq)
+    p.Slug = fmt.Sprintf(&quot;post-%d&quot;, seq)
+})
+post := factory.Create(env.Ctx, func(p *Post) { p.Published = true })
+lote := factory.CreateMany(env.Ctx, 5)
+factory.Reset()</code></pre></div>
+<p>Los fixtures soportan claves naturales, relaciones y M2M, transacciones y reset de secuencias; <code>dumpdata</code> los exporta. Las factories van de la mano con <code>testcase.Set(&post, "Title", "nuevo")</code> para campos de tipos complejos.</p>
+</section>
+
+<section>
+<h2>3. Testclient y checks</h2>
+<div class="code-block"><div class="code-head"><span>go</span></div><pre><code class="language-go">client := testclient.New(handler)
+resp := client.Get(&quot;/blog/&quot;)
+if resp.StatusCode != 200 { t.Fatalf(&quot;status=%d&quot;, resp.StatusCode) }
+resp = client.Post(&quot;/accounts/login/&quot;, map[string]string{&quot;username&quot;: &quot;admin&quot;, &quot;password&quot;: &quot;pw&quot;})
+// El cliente conserva cookies, sigue redirecciones opcionalmente y resuelve CSRF.</code></pre></div><div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash">go vet ./...
+go test -race -count=1 ./...
+go test -coverprofile=/tmp/cover.out ./...
+go run . check</code></pre></div>
+<p><code>testclient</code> soporta cookies, redirecciones, CSRF y login de sesión. Los checks del proyecto incluyen configuración, modelos, campos y admin; <code>check --deploy</code> valida seguridad de producción.</p>
+</section>
+
+<section>
+<h2>4. Fuzzing, benchmarks y migraciones</h2>
+<div class="code-block"><div class="code-head"><span>bash</span></div><pre><code class="language-bash"># Fuzzers SQLite y binding de formularios
+go test ./db/sqlite -run &#x27;^$&#x27; -fuzz FuzzParseSQL -fuzztime=30s
+go test ./db/sqlite -run &#x27;^$&#x27; -fuzz FuzzDecodeRecord -fuzztime=30s
+
+# Benchmarks (incluye changelist admin con 1M de filas)
+go test ./benchmarks ./contrib/admin ./orm ./forms ./migrations \
+  -run &#x27;^$&#x27; -bench . -benchtime=1x
+
+# Lint y grafo de migraciones
+go run . migrate --lint
+go run . showmigrations --graph</code></pre></div>
+<p>La integración real usa PostgreSQL 16, PostGIS 16 (oráculo de uniones geométricas), MariaDB 11 y MySQL 8. El umbral de cobertura del repositorio es 68% y la CI ejecuta los 7 jobs más fuzzing y accesibilidad.</p>
+</section>
+
+<nav class="pager" aria-label="Guías anterior y siguiente"><a class="button" href="postgres-gis.html">← PostgreSQL, búsqueda y GIS</a><a class="button" href="despliegue.html">Despliegue y observabilidad →</a></nav>
+</article>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>Foundry</strong>
+        <p>Framework web para Go inspirado en Django. Un solo binario, cero dependencias externas.</p>
+        <p class="muted">Documentación en español · v3.12.0 · Licencia MIT</p>
+      </div>
+      <div>
+        <strong>Explorar</strong>
+        <ul>
+          <li><a href="../documentacion.html">Documentación completa</a></li>
+          <li><a href="../guias.html">Todas las guías</a></li>
+          <li><a href="../guias/primer-proyecto.html">Primer proyecto</a></li>
+          <li><a href="../guias/despliegue.html">Despliegue</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>Guías</strong>
+        <ul><li><a href="../guias/primer-proyecto.html">Primer proyecto en 10 minutos</a></li><li><a href="../guias/modelos-orm.html">Modelos y ORM</a></li><li><a href="../guias/plantillas-vistas.html">Plantillas, vistas y estáticos</a></li><li><a href="../guias/formularios.html">Formularios y validación</a></li><li><a href="../guias/admin.html">Interfaz de administración</a></li><li><a href="../guias/autenticacion.html">Autenticación y seguridad</a></li><li><a href="../guias/api.html">API JSON</a></li><li><a href="../guias/tiempo-real.html">Tiempo real y plugins</a></li><li><a href="../guias/servicios.html">Servicios: jobs, correo, caché y archivos</a></li><li><a href="../guias/postgres-gis.html">PostgreSQL, búsqueda y GIS</a></li><li><a href="../guias/pruebas.html">Pruebas, fixtures y calidad</a></li><li><a href="../guias/despliegue.html">Despliegue y observabilidad</a></li><li><a href="../guias/contrib-extensiones.html">Apps contrib, shell y CLI</a></li></ul>
+      </div>
+    </div>
+  </footer>
+  <script src="../assets/site.js" defer></script>
+</body>
+</html>
