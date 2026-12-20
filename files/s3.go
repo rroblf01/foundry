@@ -1,9 +1,11 @@
 package files
 
 import (
+	"bytes"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
@@ -13,6 +15,7 @@ import (
 	"os"
 	"path"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -41,6 +44,35 @@ type S3Storage struct {
 	// BaseURL is returned by URL. When empty, the object URL is used.
 	BaseURL string
 	Client  HTTPClient
+
+	// Now overrides the clock used for signing. It is intended for tests.
+	Now func() time.Time
+	// PartSize is the multipart chunk size. Zero defaults to 8 MiB.
+	PartSize int64
+	// MultipartThreshold switches Save to multipart uploads above this size.
+	// Zero defaults to 64 MiB; a negative value disables multipart uploads
+	// from Save.
+	MultipartThreshold int64
+}
+
+const (
+	defaultS3PartSize             = 8 << 20
+	defaultS3MultipartThreshold   = 64 << 20
+	presignedMaximumExpirySeconds = 7 * 24 * 60 * 60
+)
+
+func (s *S3Storage) now() time.Time {
+	if s.Now != nil {
+		return s.Now().UTC()
+	}
+	return time.Now().UTC()
+}
+
+func (s *S3Storage) partSize() int64 {
+	if s.PartSize > 0 {
+		return s.PartSize
+	}
+	return defaultS3PartSize
 }
 
 // NewS3Storage returns an S3 storage with the given bucket and credentials.
@@ -75,16 +107,28 @@ func (s *S3Storage) Save(name string, content io.Reader) (string, error) {
 		return "", err
 	}
 	defer temp.Close()
+	contentType := mime.TypeByExtension(path.Ext(clean))
+	size, statErr := temp.Stat()
+	threshold := s.MultipartThreshold
+	if threshold == 0 {
+		threshold = defaultS3MultipartThreshold
+	}
+	if statErr == nil && threshold > 0 && size.Size() > threshold {
+		if _, err := s.uploadMultipart(key, temp, size.Size(), contentType, s.partSize()); err != nil {
+			return "", err
+		}
+		return key, nil
+	}
 	payloadHash := hex.EncodeToString(hash.Sum(nil))
 	request, err := s.request(http.MethodPut, key, payloadHash)
 	if err != nil {
 		return "", err
 	}
 	request.Body = temp
-	if size, err := temp.Stat(); err == nil {
+	if statErr == nil {
 		request.ContentLength = size.Size()
 	}
-	if contentType := mime.TypeByExtension(path.Ext(clean)); contentType != "" {
+	if contentType != "" {
 		request.Header.Set("Content-Type", contentType)
 	}
 	if err := s.do(request); err != nil {
@@ -169,6 +213,238 @@ func (s *S3Storage) Path(string) (string, error) {
 	return "", errors.New("files: S3 storage has no local path")
 }
 
+// PresignedURL returns a time-limited signed URL for method (GET, PUT or
+// HEAD). Uploads and downloads can use it without exposing the secret key.
+func (s *S3Storage) PresignedURL(method, name string, expires time.Duration) (string, error) {
+	if s == nil || s.Bucket == "" {
+		return "", errors.New("files: S3 bucket is required")
+	}
+	method = strings.ToUpper(strings.TrimSpace(method))
+	if method == "" {
+		method = http.MethodGet
+	}
+	switch method {
+	case http.MethodGet, http.MethodPut, http.MethodHead:
+	default:
+		return "", fmt.Errorf("files: unsupported presign method %q", method)
+	}
+	seconds := int64(expires / time.Second)
+	if seconds < 1 || seconds > presignedMaximumExpirySeconds {
+		return "", errors.New("files: presigned URL expiry must be between 1 second and 7 days")
+	}
+	key, err := s.objectKey(name)
+	if err != nil {
+		return "", err
+	}
+	target, err := s.objectURL(key)
+	if err != nil {
+		return "", err
+	}
+	now := s.now()
+	amzDate := now.Format("20060102T150405Z")
+	date := now.Format("20060102")
+	region := s.Region
+	if region == "" {
+		region = "us-east-1"
+	}
+	scope := date + "/" + region + "/s3/aws4_request"
+	query := url.Values{}
+	query.Set("X-Amz-Algorithm", "AWS4-HMAC-SHA256")
+	query.Set("X-Amz-Credential", s.AccessKey+"/"+scope)
+	query.Set("X-Amz-Date", amzDate)
+	query.Set("X-Amz-Expires", strconv.FormatInt(seconds, 10))
+	query.Set("X-Amz-SignedHeaders", "host")
+	if s.SessionToken != "" {
+		query.Set("X-Amz-Security-Token", s.SessionToken)
+	}
+	canonicalQuery := query.Encode()
+	canonicalURI := target.EscapedPath()
+	if canonicalURI == "" {
+		canonicalURI = "/"
+	}
+	canonicalHeaders := "host:" + target.Host + "\n"
+	canonicalRequest := strings.Join([]string{
+		method, canonicalURI, canonicalQuery, canonicalHeaders, "host", "UNSIGNED-PAYLOAD",
+	}, "\n")
+	hashedRequest := sha256Hex([]byte(canonicalRequest))
+	stringToSign := "AWS4-HMAC-SHA256\n" + amzDate + "\n" + scope + "\n" + hashedRequest
+	signingKey := hmacSHA256([]byte("AWS4"+s.SecretKey), []byte(date))
+	signingKey = hmacSHA256(signingKey, []byte(region))
+	signingKey = hmacSHA256(signingKey, []byte("s3"))
+	signingKey = hmacSHA256(signingKey, []byte("aws4_request"))
+	signature := hex.EncodeToString(hmacSHA256(signingKey, []byte(stringToSign)))
+	query.Set("X-Amz-Signature", signature)
+	target.RawQuery = query.Encode()
+	return target.String(), nil
+}
+
+// UploadMultipart uploads content using the S3 multipart API. partSize zero
+// uses PartSize (8 MiB by default). S3 itself requires at least 5 MiB for
+// every part except the last; smaller values are useful for testing and
+// S3-compatible services.
+func (s *S3Storage) UploadMultipart(name string, content io.Reader, partSize int64) (string, error) {
+	if content == nil {
+		return "", errors.New("files: multipart upload needs content")
+	}
+	clean, err := CleanName(name)
+	if err != nil {
+		return "", err
+	}
+	available, err := s.availableName(clean)
+	if err != nil {
+		return "", err
+	}
+	if partSize <= 0 {
+		partSize = s.partSize()
+	}
+	key := s.key(available)
+	temp, err := os.CreateTemp("", "foundry-s3-multipart-*")
+	if err != nil {
+		return "", err
+	}
+	tempName := temp.Name()
+	defer os.Remove(tempName)
+	if _, err := io.Copy(temp, content); err != nil {
+		temp.Close()
+		return "", err
+	}
+	if _, err := temp.Seek(0, io.SeekStart); err != nil {
+		temp.Close()
+		return "", err
+	}
+	defer temp.Close()
+	size, _ := temp.Stat()
+	contentType := mime.TypeByExtension(path.Ext(clean))
+	uploadedKey, err := s.uploadMultipart(key, temp, size.Size(), contentType, partSize)
+	if err != nil {
+		return "", err
+	}
+	return uploadedKey, nil
+}
+
+type initiateMultipartUploadResult struct {
+	UploadID string `xml:"UploadId"`
+}
+
+type completeMultipartUpload struct {
+	XMLName xml.Name        `xml:"CompleteMultipartUpload"`
+	Parts   []completedPart `xml:"Part"`
+}
+
+type completedPart struct {
+	PartNumber int    `xml:"PartNumber"`
+	ETag       string `xml:"ETag"`
+}
+
+func (s *S3Storage) uploadMultipart(key string, content io.ReadSeeker, size int64, contentType string, partSize int64) (string, error) {
+	if partSize <= 0 {
+		partSize = s.partSize()
+	}
+	query := url.Values{"uploads": {""}}
+	request, err := s.signedRequest(http.MethodPost, key, query, emptySHA256, nil)
+	if err != nil {
+		return "", err
+	}
+	if contentType != "" {
+		request.Header.Set("Content-Type", contentType)
+	}
+	response, err := s.doResponse(request)
+	if err != nil {
+		return "", err
+	}
+	body, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
+	response.Body.Close()
+	if err != nil {
+		return "", err
+	}
+	var initiated initiateMultipartUploadResult
+	if err := xml.Unmarshal(body, &initiated); err != nil || initiated.UploadID == "" {
+		return "", fmt.Errorf("files: S3 initiate multipart upload failed: %s", strings.TrimSpace(string(body)))
+	}
+	uploadID := initiated.UploadID
+	abort := func() {
+		abortQuery := url.Values{"uploadId": {uploadID}}
+		if abortRequest, err := s.signedRequest(http.MethodDelete, key, abortQuery, emptySHA256, nil); err == nil {
+			_, _ = s.doResponse(abortRequest)
+		}
+	}
+	if content == nil {
+		abort()
+		return "", errors.New("files: multipart upload needs content")
+	}
+	if _, err := content.Seek(0, io.SeekStart); err != nil {
+		abort()
+		return "", err
+	}
+	var parts []completedPart
+	buffer := make([]byte, partSize)
+	partNumber := 1
+	uploaded := int64(0)
+	for {
+		n, readErr := io.ReadFull(content, buffer)
+		if readErr == io.EOF && n == 0 && uploaded > 0 {
+			break
+		}
+		if readErr != nil && readErr != io.EOF && readErr != io.ErrUnexpectedEOF {
+			abort()
+			return "", readErr
+		}
+		if n == 0 && uploaded == 0 {
+			// Upload an empty object as a single empty part.
+			n = 0
+		}
+		data := buffer[:n]
+		partQuery := url.Values{
+			"partNumber": {strconv.Itoa(partNumber)},
+			"uploadId":   {uploadID},
+		}
+		partRequest, err := s.signedRequest(http.MethodPut, key, partQuery, sha256Hex(data), bytes.NewReader(data))
+		if err != nil {
+			abort()
+			return "", err
+		}
+		partRequest.ContentLength = int64(len(data))
+		partResponse, err := s.doResponse(partRequest)
+		if err != nil {
+			abort()
+			return "", err
+		}
+		etag := partResponse.Header.Get("ETag")
+		io.Copy(io.Discard, partResponse.Body)
+		partResponse.Body.Close()
+		if etag == "" {
+			etag = `"` + sha256Hex(data) + `"`
+		}
+		parts = append(parts, completedPart{PartNumber: partNumber, ETag: etag})
+		uploaded += int64(n)
+		partNumber++
+		if readErr == io.EOF || readErr == io.ErrUnexpectedEOF || uploaded >= size {
+			if readErr == nil && uploaded < size {
+				continue
+			}
+			break
+		}
+	}
+	payload, err := xml.Marshal(completeMultipartUpload{Parts: parts})
+	if err != nil {
+		abort()
+		return "", err
+	}
+	completeQuery := url.Values{"uploadId": {uploadID}}
+	completeRequest, err := s.signedRequest(http.MethodPost, key, completeQuery, sha256Hex(payload), bytes.NewReader(payload))
+	if err != nil {
+		abort()
+		return "", err
+	}
+	completeRequest.ContentLength = int64(len(payload))
+	completeRequest.Header.Set("Content-Type", "application/xml")
+	if _, err := s.doResponse(completeRequest); err != nil {
+		abort()
+		return "", err
+	}
+	return key, nil
+}
+
 func (s *S3Storage) key(name string) string {
 	prefix := strings.Trim(s.Prefix, "/")
 	if prefix == "" {
@@ -228,15 +504,22 @@ func (s *S3Storage) objectURL(key string) (*url.URL, error) {
 }
 
 func (s *S3Storage) request(method, key, payloadHash string) (*http.Request, error) {
+	return s.signedRequest(method, key, nil, payloadHash, nil)
+}
+
+func (s *S3Storage) signedRequest(method, key string, query url.Values, payloadHash string, body io.Reader) (*http.Request, error) {
 	target, err := s.objectURL(key)
 	if err != nil {
 		return nil, err
 	}
-	request, err := http.NewRequest(method, target.String(), nil)
+	if len(query) > 0 {
+		target.RawQuery = query.Encode()
+	}
+	request, err := http.NewRequest(method, target.String(), body)
 	if err != nil {
 		return nil, err
 	}
-	s.sign(request, payloadHash, time.Now().UTC())
+	s.sign(request, payloadHash, s.now())
 	return request, nil
 }
 
@@ -292,15 +575,24 @@ func (s *S3Storage) sign(request *http.Request, payloadHash string, now time.Tim
 }
 
 func (s *S3Storage) do(request *http.Request) error {
-	response, err := s.client().Do(request)
+	response, err := s.doResponse(request)
 	if err != nil {
 		return err
 	}
-	defer response.Body.Close()
-	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return s3Error(request.Method, response)
+	io.Copy(io.Discard, response.Body)
+	return response.Body.Close()
+}
+
+func (s *S3Storage) doResponse(request *http.Request) (*http.Response, error) {
+	response, err := s.client().Do(request)
+	if err != nil {
+		return nil, err
 	}
-	return nil
+	if response.StatusCode < 200 || response.StatusCode >= 300 {
+		defer response.Body.Close()
+		return nil, s3Error(request.Method, response)
+	}
+	return response, nil
 }
 
 func s3Error(method string, response *http.Response) error {
