@@ -64,6 +64,32 @@ user, err := provider.FetchUserInfo(ctx, token.AccessToken)
 - RS256 ID-token verification with `iss`, `aud`, `exp` and `nonce` checks.
 - `Config.PublicKey` verifies tokens without a JWKS endpoint.
 
+### SAML 2.0 and LDAP
+
+SAML 2.0 SP-initiated SSO is available through `auth.BuildSAMLAuthnRequest`,
+`auth.ParseSAMLResponse`, `auth.SAMLMetadata` and `auth.SAMLLoginHandlers`.
+Responses or assertions must carry a valid RSA XMLDSig verified with the
+configured IdP certificate; conditions, audience, issuer, recipient and
+InResponseTo are checked, and consumed request IDs are rejected on replay.
+Single Logout, encrypted assertions and artifact binding are out of scope.
+
+```go
+fixture := auth.SAMLConfig{
+    EntityID: "https://app.example.com",
+    IdPEntityID: "https://idp.example.com",
+    SSOURL: "https://idp.example.com/sso",
+    ACSURL: "https://app.example.com/accounts/saml/acs/",
+    IdPCertificatePEM: idpCertPEM,
+}
+start, callback := auth.SAMLLoginHandlers(auth.SAMLOptions{Config: fixture})
+```
+
+`auth.NewLDAPBackend` / `auth.RegisterLDAPBackend` provide standard-library
+LDAP simple bind and subtree search with `ldap://`, `ldaps://`, StartTLS and
+direct-DN (`UserDNFormat`) modes. Social OAuth/OIDC login is provided by
+`auth.GoogleProvider`, `auth.GitHubProvider`, `auth.NewOIDCSocialProvider` and
+`auth.SocialLoginHandlers`.
+
 ## 4. Object permissions
 
 ```go

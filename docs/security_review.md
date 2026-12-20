@@ -83,6 +83,14 @@ rate-limit tests pass.
 - Email verification tokens are HMAC-signed, tied to the user's current email
   address, expire after `EmailVerificationTimeout` (3 days) and are checked
   with constant-time comparison; the mounted view is GET-only.
+- SAML 2.0 response verification requires an RSA XMLDSig over the Response or
+  Assertion, confirms the reference points at the exact signed element,
+  enforces an algorithm allow-list, checks Issuer/Audience/Conditions/
+  Recipient/InResponseTo/expiry and rejects multiple assertions or unsigned
+  responses. Consumed request ids are tracked in memory or a shared cache to
+  reject replay; the handler stores a signed HttpOnly SameSite=Lax state
+  cookie. Out of scope and documented: Single Logout, encrypted assertions,
+  artifact binding and IdP metadata ingestion.
 - API multipart bodies are capped by `MaxBodyBytes` (32 MiB default); nested
   relation writes run inside the serializer transaction and roll back on
   validation failures. Cursor tokens are unsigned and only affect pagination.

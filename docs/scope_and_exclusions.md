@@ -33,11 +33,16 @@ alternative where practical.
 
 ## Auth and identity
 
-- **SAML 2.0 is not implemented.** OAuth2/OIDC social login, generic OIDC
-  discovery, LDAP simple bind/search (including `ldap://`, `ldaps://`,
-  StartTLS and direct-DN binding) and email verification are built in. Projects
-  that must consume SAML assertions can add an adapter behind the backend or
-  HTTP layer; Foundry does not claim SAML support.
+- **SAML 2.0 covers SP-initiated SSO with signed XML responses/assertions.**
+  `BuildSAMLAuthnRequest`, `ParseSAMLResponse`, `SAMLMetadata` and
+  `SAMLLoginHandlers` implement HTTP-Redirect AuthnRequest, HTTP-POST
+  Response/Assertion, RSA XMLDSig over SHA-1/256/384/512, exclusive/inclusive
+  canonical XML, Issuer/Audience/Conditions/Recipient/InResponseTo validation
+  and request-ID replay protection. Single Logout, artifact resolution,
+  encrypted assertions/NameIDs and IdP metadata XML parsing are not included.
+  OAuth2/OIDC social login, generic OIDC discovery, LDAP simple bind/search
+  (`ldap://`, `ldaps://`, StartTLS, direct-DN binding) and email verification
+  remain built in.
 - **LDAP support covers simple bind and user search.** SASL, password modify
   extended operations, referrals, paged search and schema introspection are not
   implemented; use the LDAP server's directory search with

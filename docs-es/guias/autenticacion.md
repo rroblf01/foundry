@@ -91,6 +91,23 @@ _, _ = claims, userInfo
 
 El paquete `oauth` implementa descubrimiento, intercambio de código, PKCE y verificación RS256 de id_token contra JWKS/clave pública.
 
+### SAML 2.0 y LDAP
+
+El inicio de sesión SAML 2.0 SP-initiated está disponible con `auth.BuildSAMLAuthnRequest`, `auth.ParseSAMLResponse`, `auth.SAMLMetadata` y `auth.SAMLLoginHandlers`. Las respuestas o aserciones deben incluir una firma RSA XMLDSig válida con el certificado del IdP; se validan condiciones, audiencia, emisor, destinatario e `InResponseTo`, y los identificadores de petición consumidos se rechazan para evitar repeticiones. Single Logout, aserciones cifradas y artifact binding quedan fuera de alcance.
+
+```go
+config := auth.SAMLConfig{
+    EntityID: "https://app.example.com",
+    IdPEntityID: "https://idp.example.com",
+    SSOURL: "https://idp.example.com/sso",
+    ACSURL: "https://app.example.com/accounts/saml/acs/",
+    IdPCertificatePEM: idpCertPEM,
+}
+start, callback := auth.SAMLLoginHandlers(auth.SAMLOptions{Config: config})
+```
+
+También están disponibles el backend LDAP con librería estándar (`auth.NewLDAPBackend`, `auth.RegisterLDAPBackend`, `ldap://`, `ldaps://`, StartTLS y bind directo con `UserDNFormat`) y los proveedores sociales OAuth/OIDC (`auth.GoogleProvider`, `auth.GitHubProvider`, `auth.NewOIDCSocialProvider`).
+
 ## 5. Defensas web y multi-tenant
 
 ```go

@@ -17,7 +17,7 @@ listed explicitly as scope notes rather than unfinished core work.
 3. `go.mod` declares no dependencies and `TestNoExternalDependencies` passes.
 4. `docs/parity_audit.md`, `README.md` and `CHANGELOG.md` match the code.
 5. Documented exclusions (ASGI, provider-specific SQL, multi-table
-   inheritance, SAML, GIS raster) remain explicit and tested where applicable.
+   inheritance, GIS raster) remain explicit and tested where applicable.
 
 ## Models and fields
 
@@ -256,13 +256,18 @@ customizable, i18n-aware password-reset pages and emails, and a
 
 Implemented additionally (unreleased): social OAuth2/OIDC login providers
 (Google, GitHub, generic OIDC) with PKCE/state cookies and domain policies;
-email verification tokens/storage/view; and a standard-library LDAP backend
+email verification tokens/storage/view; a standard-library LDAP backend
 (simple bind, subtree search, `ldap://`, `ldaps://`, StartTLS, direct-DN
-binding and optional user creation).
+binding and optional user creation); and a SAML 2.0 service-provider subset
+(HTTP-Redirect AuthnRequest, HTTP-POST signed Response/Assertion with
+XMLDSig/C14N verification, audience/issuer/condition/InResponseTo checks,
+replay protection, SP metadata and login handlers).
 
-Missing/divergent: SAML 2.0 is not implemented; LDAP covers simple bind and
-user search rather than SASL, paged search or password-modify extended
-operations. See `docs/scope_and_exclusions.md`.
+Missing/divergent: LDAP covers simple bind and user search rather than SASL,
+paged search or password-modify extended operations. SAML covers SP-initiated
+SSO with RSA-signed XML responses/assertions; Single Logout, artifact binding,
+encrypted assertions/NameIDs and IdP metadata import are out of scope. See
+`docs/scope_and_exclusions.md`.
 
 ## Forms
 

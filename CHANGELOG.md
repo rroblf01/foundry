@@ -26,7 +26,11 @@
   email verification tokens, storage, notifier and `VerifyEmailView`; add a
   standard-library LDAP backend (`LDAPBackend`, `LDAPConfig`,
   `RegisterLDAPBackend`) supporting simple bind, subtree search, `ldap://`,
-  `ldaps://`, StartTLS and direct-DN binding.
+  `ldaps://`, StartTLS and direct-DN binding; and a SAML 2.0 SP subset
+  (`BuildSAMLAuthnRequest`, `ParseSAMLResponse`, `SAMLMetadata`,
+  `SAMLLoginHandlers`) with XMLDSig/C14N verification, condition/audience/
+  InResponseTo validation, replay protection and signed assertion/response
+  handler flow.
 - Docs/scope: add `docs/scope_and_exclusions.md` and `docs/concurrency.md`,
   formally documenting multi-table inheritance, native SQLite FTS, SAML and
   GIS raster/SpatiaLite boundaries; add ORM context-cancellation tests.

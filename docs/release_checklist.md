@@ -354,8 +354,10 @@ repository root on the release commit.
   `docs/scope_and_exclusions.md`.
 - Multi-table inheritance is not implemented; abstract embedding, proxy models
   and explicit `OneToOne` parent links are supported.
-- SAML 2.0 is not implemented (OAuth2/OIDC, LDAP and email verification are).
-  LDAP does not cover SASL, paged search or password-modify operations.
+- SAML 2.0 is supported for SP-initiated SSO with signed Responses/Assertions
+  and XMLDSig/C14N verification; Single Logout, artifact binding, encrypted
+  assertions/NameIDs and IdP metadata import are out of scope. LDAP does not
+  cover SASL, paged search or password-modify operations.
 - GIS raster, topology, spatial reference tables and SpatiaLite are out of
   scope (PostGIS geometry/point support is implemented).
 - Provider-specific SQL beyond the documented opt-in helpers is out of scope.

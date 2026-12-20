@@ -236,6 +236,7 @@ type socialState struct {
 	State    string `json:"s"`
 	Provider string `json:"p"`
 	Next     string `json:"n"`
+	Relay    string `json:"r,omitempty"`
 	Expires  int64  `json:"e"`
 }
 
