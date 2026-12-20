@@ -76,8 +76,27 @@ storage.PathStyle = true
 - `Open`, `Delete`, `Exists` and `URL` use the returned key.
 - `SessionToken` enables temporary credentials.
 - `Path` returns an error: S3 objects have no local path.
-- Presigned URLs and multipart uploads are not implemented; use a CDN/public
-  bucket or add a presigner above this storage.
+- `PresignedURL(method, key, expires)` creates signed GET/PUT/HEAD URLs valid
+  for up to 7 days; the secret key never appears in the URL.
+- `UploadMultipart` uploads large objects in parts, and `Save` switches to
+  multipart automatically above `MultipartThreshold` (64 MiB by default).
+- `PartSize` controls the multipart chunk size (8 MiB by default).
+
+### Image processing
+
+`files` also provides standard-library image resizing and thumbnails for JPEG,
+PNG and GIF:
+
+```go
+thumb, format, err := files.Thumbnail(content, 320)
+banner, format, err := files.Resize(content, files.ResizeOptions{
+    Width: 1200, Height: 400, Fit: "cover", Format: "jpeg", Quality: 82,
+})
+```
+
+`Fit` supports `contain` (default, preserves aspect inside the box), `cover`
+(crops to fill) and `fill` (stretches). `ImageDimensions` returns width, height
+and format without decoding the full image.
 
 ## 3. Transactional email providers
 
@@ -117,3 +136,11 @@ count, err := search.PostgresCount[Post](ctx, term)
 The `simple` dictionary does not stem; add a PostgreSQL expression index on the
 same vector for large tables. Field names are validated against the model
 schema, and table/column identifiers are quoted from that schema.
+
+Use `PostgresRankedConfig`/`PostgresCountConfig` to choose another dictionary
+such as `english` or `spanish`; dictionary names are validated before being
+embedded in SQL. MySQL/MariaDB FULLTEXT indexes are supported by
+`MySQLRanked`/`MySQLCount` using `MATCH ... AGAINST (... IN NATURAL LANGUAGE
+MODE)`. For SQLite or database-independent scoring, `search.Rank` orders an
+already-loaded slice with a portable token-frequency score (earlier fields
+weigh more).

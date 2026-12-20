@@ -49,7 +49,9 @@ Full methodology and reproducible commands: <https://rroblf01.github.io/foundry/
 
 ## Status
 
-Foundry is under active development. The public API is not frozen yet.
+Foundry is under active development. The `/v3` public API follows semantic
+versioning; see [Versioning and support](docs/versioning.md) for compatibility,
+release and deprecation policy.
 
 - [x] Bootstrap: module, license, CI, zero-dependency guard
 - [x] Core: settings, app registry, management commands
@@ -139,6 +141,13 @@ Foundry is under active development. The public API is not frozen yet.
 - [x] Native SQLite indexes and foreign key actions (`CASCADE`, `SET NULL`, `SET DEFAULT`, `RESTRICT`, `ON UPDATE`)
 - [x] Schema evolution: `AlterUniqueTogether` and foreign key/unique changes in `AlterField`
 - [x] Custom and composite primary keys, including foreign keys to non-integer keys
+- [x] Shared-cache rate limiting for HTTP middleware, login and password reset across instances
+- [x] Cross-instance realtime rooms through the channel broker interface and `PostgresBroker` (LISTEN/NOTIFY)
+- [x] Job leases, worker heartbeats, stale-job recovery and compare-and-swap scheduling
+- [x] API cursor/none pagination, throttling, versioned routers/headers, multipart uploads, nested relation writes and M2M fields
+- [x] Image resizing/thumbnails, S3 presigned URLs and multipart uploads
+- [x] Social OAuth/OIDC login providers (Google, GitHub and generic OIDC)
+- [x] Configurable PostgreSQL text-search dictionaries, MySQL full-text helpers and portable relevance ranking
 
 ## Why Foundry?
 
@@ -251,6 +260,10 @@ The API reference is published on
 - [Testing](docs/testing.md), [parity audit](docs/parity_audit.md),
   [admin checks](docs/admin_checks.md) and
   [Django admin parity](docs/admin_parity.md)
+- [Versioning and support](docs/versioning.md)
+
+Project policies: [Security policy](SECURITY.md),
+[Contributing](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Development
 

@@ -84,8 +84,29 @@ For custom protocols use `channels.Upgrade`, `Conn.ReadMessage`,
   text/event-stream`, which also lets session middleware stream rather than
   buffer the response.
 
-## 5. Scaling
+## 5. Scaling across instances
 
-The hub is per process. For multiple instances, publish through Redis,
-NATS or your message broker and feed the result into a local `Hub`; the SSE and
-WebSocket handlers only depend on the hub interface used in this package.
+A `Hub` is local by default, but it can be connected to a `channels.Broker`:
+
+```go
+pool, _ := postgres.OpenDSN(ctx, dsn)
+broker := channels.NewPostgresBroker(pool) // LISTEN/NOTIFY
+
+hub := channels.NewHub()
+cancel, err := hub.Connect(ctx, broker, "myapp")
+if err != nil { log.Fatal(err) }
+defer cancel()
+```
+
+Local subscribers still receive messages immediately. `Hub.PublishContext`
+forwards an envelope to the broker and returns transport errors; `Publish`
+keeps its fire-and-forget signature. Remote messages are delivered to local
+subscribers and self-echoes are ignored using a per-hub origin id. Connect
+several application instances to the same broker topic to share rooms.
+
+`PostgresBroker` encodes payloads as base64 inside PostgreSQL notifications,
+so a single message is limited to roughly 5.9 KiB of raw data (the PostgreSQL
+`NOTIFY` payload limit is 8000 bytes). Any custom broker can implement the
+small `Publish(ctx, topic, payload)` / `Subscribe(ctx, topic, handler)` pair
+using Redis, NATS or another transport. Broker transport errors are isolated
+from local delivery, so a broker outage degrades to per-instance rooms.

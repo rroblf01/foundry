@@ -23,9 +23,16 @@ payload := serializer.Serialize(model)
   read-only.
 - Foreign keys serialize as their target primary key; send the key back to
   update them.
-- Scalar fields and foreign keys are exposed. Many-to-many fields are handled
-  by the underlying `ModelForm` when present in the form, but the JSON
-  serializer does not read or write M2M collections yet.
+- Many-to-many fields serialize as a list of related primary keys and accept a
+  list of IDs or nested objects.
+- Nested relation writes: send an object for a `ForeignKey`/`OneToOne` field
+  instead of an ID to create the related row in the same transaction. Include
+  its primary key plus fields to update it; `{"id": 3}` reuses an existing row.
+  Nested objects for M2M lists work the same way. Failures roll back the whole
+  write.
+- `SaveWithFiles(ctx, input, uploaded, existing)` binds multipart files;
+  `SerializeWithContext`/`SerializeManyWithContext` use the request context
+  for M2M lookups.
 - Validation reuses `forms.ModelForm`, including choices, relations and model
   validators.
 
@@ -69,9 +76,36 @@ parameters:
   `?author=3`). Integer, float and boolean values are converted before the
   query.
 
+`ViewSet.Pagination` selects the list strategy:
+
+- `"page"` (default): page number pagination with `count`.
+- `"cursor"`: opaque keyset cursor on `CursorField` (defaults to the lookup
+  field, usually the primary key). Responses contain `next`, `previous` and
+  `results`; pass the returned `cursor` query parameter to continue. The cursor
+  field should be unique and immutable.
+- `"none"`: no pagination, returning `{"results": [...]}`.
+
+`ViewSet.Throttle` limits requests per authenticated principal subject (or
+client IP) with a fixed window. Set `Throttle.Cache` to a shared cache backend
+for multi-instance enforcement; rejected requests receive `429` and
+`Retry-After`.
+
+`Router.Version` prefixes every registered route (for example `"v1"` produces
+`/api/v1/posts/`); `RegisterVersion("v2", "posts", viewset)` mounts an explicit
+version alongside. Versioned responses include `X-API-Version`.
+
 `ViewSet.LookupField`/`LookupParam` support non-`ID` detail routes.
 `ViewSet.Permission` runs after authentication and can implement tenant or
 object checks.
+
+## 2.1 Multipart and form requests
+
+Create and update endpoints accept `application/json`,
+`application/x-www-form-urlencoded` and `multipart/form-data`. Use multipart
+for `FileField`/`ImageField` columns; files are saved through the configured
+storage and validation reuses the model form rules. Patches that omit a file
+field keep the stored path, and `MaxBodyBytes` caps JSON/multipart bodies
+(default 32 MiB).
 
 ## 3. Authentication
 
@@ -130,7 +164,11 @@ Swagger UI's style injection, allow its stylesheet origin/self as needed.
 
 - The serializer targets model fields; arbitrary computed properties can be
   added by post-processing `Serialize` output.
-- Nested writes are not supported: send foreign keys, not nested objects.
 - `PUT` and `PATCH` both keep absent fields unchanged.
-- The API is JSON-only; multipart uploads should use forms or a dedicated
-  handler.
+- Nested updates require a single-column primary key; composite-key targets
+  must be updated through their own endpoints.
+- Cursor tokens are opaque but not signed; tampering can only affect
+  pagination and invalid values return `400`.
+- File uploads accept multipart forms; the API does not support multipart
+  nested-relation payloads inside one file field.
+- Responses are JSON; XML/YAML renderers are not included.
