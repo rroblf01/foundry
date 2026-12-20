@@ -19,5 +19,6 @@ func URLs() *web.Router {
 		web.Path("password_reset/done/", PasswordResetDoneView, "password_reset_done"),
 		web.Path("reset/<uid>/<token>/", PasswordResetConfirmView, "password_reset_confirm"),
 		web.Path("reset/done/", PasswordResetCompleteView, "password_reset_complete"),
+		web.Path("verify-email/<uid>/<token>/", VerifyEmailView, "verify_email"),
 	)
 }

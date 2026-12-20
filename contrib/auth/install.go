@@ -76,6 +76,12 @@ func installTables(ctx context.Context, connection orm.DatabaseHandle) error {
 			user_id %s NOT NULL,
 			permission_id %s NOT NULL
 		)`, intType, intType),
+		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS auth_email_address (
+			user_id %s NOT NULL,
+			email TEXT NOT NULL,
+			verified INTEGER NOT NULL DEFAULT 0,
+			PRIMARY KEY (user_id, email)
+		)`, intType),
 	}
 	for _, statement := range statements {
 		if _, err := connection.Exec(ctx, statement); err != nil {
