@@ -10,6 +10,31 @@ import (
 )
 
 func TestSearchRankPortable(t *testing.T) {
+	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "search-ranked.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	restore := orm.SetDatabase(connection)
+	defer restore()
+	ctx := context.Background()
+	if _, err := connection.Exec(ctx, `CREATE TABLE search_docs (id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := connection.Exec(ctx, `INSERT INTO search_docs (id, title, body) VALUES (1, 'Other', 'go go go'), (2, 'Go tutorial', 'nothing'), (3, 'Nothing', 'go')`); err != nil {
+		t.Fatal(err)
+	}
+	rankedItems, err := PortableRanked[searchDoc](ctx, "go", "Title", "Body")
+	if err != nil || len(rankedItems) != 3 || rankedItems[0].ID != 1 {
+		t.Fatalf("PortableRanked = %+v, %v", rankedItems, err)
+	}
+	all, err := PortableRanked[searchDoc](ctx, "", "Title")
+	if err != nil || len(all) != 3 {
+		t.Fatalf("PortableRanked empty term = %+v, %v", all, err)
+	}
+	if _, err := PortableRanked[searchDoc](ctx, "go", "Missing"); err == nil {
+		t.Fatal("PortableRanked accepted unknown field")
+	}
 	items := []searchDoc{
 		{Model: orm.Model{ID: 1}, Title: "Other", Body: "go go go"},
 		{Model: orm.Model{ID: 2}, Title: "Go tutorial", Body: "nothing"},

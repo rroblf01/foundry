@@ -226,6 +226,21 @@ func matchExpression(dialect interface{ QuoteIdent(string) string }, fields []or
 	return strings.Join(parts, ", ")
 }
 
+// PortableRanked filters with Filter and orders the matches with Rank. It
+// works on every backend, including SQLite without FTS, at the cost of loading
+// all matching rows for scoring.
+func PortableRanked[T any](ctx context.Context, term string, fields ...string) ([]T, error) {
+	term = strings.TrimSpace(term)
+	if term == "" {
+		return orm.Objects[T]().All(ctx)
+	}
+	items, err := Filter(orm.Objects[T](), term, fields...).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return Rank(items, term, fields...), nil
+}
+
 // Rank orders already-loaded items by a simple portable relevance score:
 // term tokens are matched case-insensitively in the selected fields, and
 // earlier fields weigh more. Items with equal scores keep their input order.

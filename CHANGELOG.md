@@ -25,8 +25,8 @@
   state cookies, PKCE, domain restrictions and optional user creation; add
   email verification tokens, storage, notifier and `VerifyEmailView`.
 - Search: add configurable PostgreSQL text-search dictionaries
-  (`PostgresRankedConfig`/`PostgresCountConfig`), MySQL full-text helpers and
-  portable `search.Rank`.
+  (`PostgresRankedConfig`/`PostgresCountConfig`), MySQL full-text helpers,
+  portable `search.PortableRanked` and `search.Rank`.
 - Admin: add CSV import/export helpers (`ExportCSV`, `ImportCSV`,
   `ExportCSVHandler`, `ImportCSVHandler`) with validation, dry-run, update and
   stop-on-error options.

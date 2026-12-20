@@ -141,6 +141,9 @@ Use `PostgresRankedConfig`/`PostgresCountConfig` to choose another dictionary
 such as `english` or `spanish`; dictionary names are validated before being
 embedded in SQL. MySQL/MariaDB FULLTEXT indexes are supported by
 `MySQLRanked`/`MySQLCount` using `MATCH ... AGAINST (... IN NATURAL LANGUAGE
-MODE)`. For SQLite or database-independent scoring, `search.Rank` orders an
-already-loaded slice with a portable token-frequency score (earlier fields
-weigh more).
+MODE)`. For SQLite or database-independent scoring, `search.PortableRanked[T]`
+filters with `icontains` and orders matches with `search.Rank`, a portable
+token-frequency score where earlier fields weigh more. `search.Rank` can also
+reorder an already-loaded slice without another query. This fallback does not
+build an inverted index, so large SQLite/MySQL datasets should keep their own
+FTS/FULLTEXT index and separate query path.
