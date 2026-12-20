@@ -1,9 +1,17 @@
 package auth
 
 import (
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
+	"math/big"
 	"net"
 	"strings"
 	"testing"
+	"time"
 )
 
 type fakeLDAPServer struct {
@@ -17,6 +25,11 @@ func startFakeLDAP(t *testing.T) *fakeLDAPServer {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return startFakeLDAPListener(t, listener, nil)
+}
+
+func startFakeLDAPListener(t *testing.T, listener net.Listener, tlsConfig *tls.Config) *fakeLDAPServer {
+	t.Helper()
 	server := &fakeLDAPServer{address: listener.Addr().String(), closed: make(chan struct{})}
 	go func() {
 		defer close(server.closed)
@@ -25,7 +38,7 @@ func startFakeLDAP(t *testing.T) *fakeLDAPServer {
 			if err != nil {
 				return
 			}
-			go serveFakeLDAPConn(conn)
+			go serveFakeLDAPConn(conn, tlsConfig)
 		}
 	}()
 	t.Cleanup(func() {
@@ -35,7 +48,37 @@ func startFakeLDAP(t *testing.T) *fakeLDAPServer {
 	return server
 }
 
-func serveFakeLDAPConn(conn net.Conn) {
+func testTLSCertificate(t *testing.T) (tls.Certificate, *x509.CertPool) {
+	t.Helper()
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	template := &x509.Certificate{
+		SerialNumber: big.NewInt(1),
+		Subject:      pkix.Name{CommonName: "127.0.0.1"},
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(time.Hour),
+		KeyUsage:     x509.KeyUsageDigitalSignature | x509.KeyUsageKeyEncipherment,
+		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+		IPAddresses:  []net.IP{net.ParseIP("127.0.0.1")},
+	}
+	der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+	keyPEM := pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)})
+	certificate, err := tls.X509KeyPair(certPEM, keyPEM)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pool := x509.NewCertPool()
+	pool.AppendCertsFromPEM(certPEM)
+	return certificate, pool
+}
+
+func serveFakeLDAPConn(conn net.Conn, tlsConfig *tls.Config) {
 	defer conn.Close()
 	for {
 		tag, content, err := readBERTLV(conn)
@@ -50,6 +93,21 @@ func serveFakeLDAPConn(conn net.Conn) {
 		opTag := children[1].tag
 		opContent := children[1].value
 		switch opTag {
+		case 0x77: // ExtendedRequest StartTLS
+			if tlsConfig == nil {
+				return
+			}
+			body := append(berEnumerated(0x0a, 0), berOctet(0x04, "")...)
+			body = append(body, berOctet(0x04, "")...)
+			response := berTLV(0x30, append(berInteger(0x02, messageID), berTLV(0x78, body)...))
+			if _, err := conn.Write(response); err != nil {
+				return
+			}
+			tlsConn := tls.Server(conn, tlsConfig)
+			if err := tlsConn.Handshake(); err != nil {
+				return
+			}
+			conn = tlsConn
 		case 0x60: // BindRequest
 			parts, _ := parseBERTLV(opContent)
 			if len(parts) < 3 {
@@ -172,5 +230,51 @@ func TestLDAPBackendDirectDN(t *testing.T) {
 	t.Cleanup(func() { UnregisterBackend("tests.ldap") })
 	if _, ok := BackendByName("tests.ldap"); !ok {
 		t.Fatal("registered LDAP backend not found")
+	}
+}
+
+func TestLDAPBackendTLSAndStartTLS(t *testing.T) {
+	_, ctx := setup(t)
+	certificate, roots := testTLSCertificate(t)
+	tlsConfig := &tls.Config{Certificates: []tls.Certificate{certificate}}
+
+	// ldaps://
+	tlsListener, err := tls.Listen("tcp", "127.0.0.1:0", &tls.Config{Certificates: []tls.Certificate{certificate}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tlsServer := startFakeLDAPListener(t, tlsListener, nil)
+	backend := NewLDAPBackend(LDAPConfig{
+		URL:            "ldaps://" + tlsServer.address,
+		UserDNFormat:   "uid=%s,ou=people,dc=example,dc=com",
+		AutoCreateUser: true,
+		TLSConfig:      &tls.Config{RootCAs: roots},
+	})
+	user, err := backend.Authenticate(ctx, Credentials{Username: "alice", Password: "secret"})
+	if err != nil || user == nil || user.Username != "alice" {
+		t.Fatalf("ldaps login = %+v, %v", user, err)
+	}
+
+	// StartTLS on ldap://
+	plainListener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plainServer := startFakeLDAPListener(t, plainListener, tlsConfig)
+	startTLSBackend := NewLDAPBackend(LDAPConfig{
+		URL:          "ldap://" + plainServer.address,
+		UserDNFormat: "uid=%s,ou=people,dc=example,dc=com",
+		StartTLS:     true,
+		TLSConfig:    &tls.Config{RootCAs: roots},
+	})
+	startTLSUser, err := startTLSBackend.Authenticate(ctx, Credentials{Username: "alice", Password: "secret"})
+	if err != nil || startTLSUser == nil || startTLSUser.ID != user.ID {
+		t.Fatalf("StartTLS login = %+v, %v", startTLSUser, err)
+	}
+	if _, err := NewLDAPBackend(LDAPConfig{URL: "http://example.com"}).Authenticate(ctx, Credentials{Username: "a", Password: "b"}); err == nil {
+		t.Fatal("unsupported LDAP scheme accepted")
+	}
+	if _, err := NewLDAPBackend(LDAPConfig{URL: "ldap://" + plainServer.address}).Authenticate(ctx, Credentials{Username: "alice", Password: "secret"}); err == nil {
+		t.Fatal("LDAP config without BaseDN or UserDNFormat accepted")
 	}
 }
