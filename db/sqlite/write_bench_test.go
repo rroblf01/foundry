@@ -56,6 +56,27 @@ func BenchmarkIncrementalWrites(b *testing.B) {
 			}
 		}
 	})
+	b.Run("SelectByID", func(b *testing.B) {
+		db, ctx := setupWriteBenchmark(b, rows)
+		b.ResetTimer()
+		for i := 0; i < b.N; i++ {
+			id := int64(i%rows) + 1
+			rows, err := db.Query(ctx, `SELECT title FROM bench_items WHERE id = ?`, id)
+			if err != nil {
+				b.Fatal(err)
+			}
+			if !rows.Next() {
+				rows.Close()
+				b.Fatalf("missing row %d", id)
+			}
+			var title string
+			if err := rows.Scan(&title); err != nil {
+				rows.Close()
+				b.Fatal(err)
+			}
+			rows.Close()
+		}
+	})
 	b.Run("Update", func(b *testing.B) {
 		db, ctx := setupWriteBenchmark(b, rows)
 		b.ResetTimer()

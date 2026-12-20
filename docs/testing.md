@@ -61,8 +61,9 @@ Real protocol tests are env-gated and skip unless the matching server is
 configured. They exercise SMTP delivery through Mailpit, S3 upload/download and
 multipart/presigned requests through an S3-compatible endpoint (S3Mock),
 OAuth/OIDC discovery plus PKCE login against mock-oauth2-server, SP-initiated
-SAML login against SimpleSAMLphp, and LDAP search/bind plus direct DN bind
-against OpenLDAP.
+SAML login against SimpleSAMLphp, LDAP search/bind plus direct DN bind against
+OpenLDAP, and concurrent increments against real Redis, Memcached and
+database-backed caches.
 
 ```sh
 # SMTP (Mailpit HTTP API is used as the outbox)
@@ -92,6 +93,12 @@ TEST_SAML_IDP_URL=http://127.0.0.1:18082 \
   TEST_SAML_SP_ENTITY_ID=http://127.0.0.1:18083/sp \
   TEST_SAML_SP_ACS_URL=http://127.0.0.1:18083/sp/acs \
   go test ./contrib/auth -run TestSAMLSimpleSAMLphpIntegration -v
+
+# Real Redis/Memcached shared cache concurrent increments
+docker run -d --name foundry-redis -p 16379:6379 redis:7-alpine
+docker run -d --name foundry-memcached -p 11211:11211 memcached:1.6-alpine
+TEST_REDIS_ADDR=127.0.0.1:16379 TEST_MEMCACHED_ADDR=127.0.0.1:11211 \
+  go test -race ./cache -run 'TestRedisCacheIntegrationLoad|TestMemcachedCacheIntegrationLoad' -v
 
 # LDAP search/bind and direct DN bind (OpenLDAP)
 docker run -d --name foundry-ldap -p 1389:389 \

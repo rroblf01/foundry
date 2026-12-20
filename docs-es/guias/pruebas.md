@@ -89,7 +89,7 @@ La integración real usa PostgreSQL 16, PostGIS 16 (oráculo de uniones geométr
 
 ### Integraciones de protocolo reales
 
-Las pruebas de protocolo están condicionadas por variables de entorno y se omiten si no hay servidor. Cubren envío SMTP con Mailpit, subida/descarga S3, multipart y URLs prefirmadas contra un endpoint S3-compatible (S3Mock), descubrimiento OAuth/OIDC + PKCE contra mock-oauth2-server, login SAML SP-initiated contra SimpleSAMLphp y búsqueda/bind LDAP más bind directo por DN contra OpenLDAP. Los comandos `docker run` y variables `TEST_*` están documentados en `docs/testing.md` (sección *Protocol integration tests*).
+Las pruebas de protocolo están condicionadas por variables de entorno y se omiten si no hay servidor. Cubren envío SMTP con Mailpit, subida/descarga S3, multipart y URLs prefirmadas contra un endpoint S3-compatible (S3Mock), descubrimiento OAuth/OIDC + PKCE contra mock-oauth2-server, login SAML SP-initiated contra SimpleSAMLphp, búsqueda/bind LDAP más bind directo por DN contra OpenLDAP y contadores concurrentes reales en Redis/Memcached y `DatabaseCache`. Los comandos `docker run` y variables `TEST_*` están documentados en `docs/testing.md` (sección *Protocol integration tests*).
 
 ```bash
 # Ejemplos de ejecución

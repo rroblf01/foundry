@@ -31,12 +31,14 @@ alternative where practical.
 - **The built-in SQLite engine uses an incremental B-tree path for common
   rowid-table writes.** Single-row appends, updates and deletes without foreign
   keys or overflow cells update table/index trees in place (including page
-  splits and separator maintenance); multi-row statements, foreign-key tables,
-  overflow payloads, `WITHOUT ROWID` tables and multi-row matches fall back to
-  the verified full table/index rebuild. Simple single-table SELECTs stream
-  rows for filtering/projection/counting without materializing the whole table,
-  while joins, CTEs, windows and complex grouped/ordered queries use the
-  general evaluator. Use PostgreSQL/MySQL for write-heavy or multi-million-row
+  splits, separator maintenance and small constant multi-row INSERT batches);
+  large multi-row batches, foreign-key tables, overflow payloads, `WITHOUT
+  ROWID` tables and multi-row matches fall back to the verified full
+  table/index rebuild. Simple single-table SELECTs stream rows for
+  filtering/projection/counting and ungrouped `COUNT`/`SUM`/`AVG`/`MIN`/`MAX`
+  aggregates without materializing the whole table, and integer primary-key
+  equality lookups/updates/deletes use direct rowid paths, while joins, CTEs,
+  windows and complex grouped/ordered queries use the general evaluator. Use PostgreSQL/MySQL for write-heavy or multi-million-row
   workloads and keep SQLite datasets sized accordingly.
 - **Composite primary keys cannot be targeted by `ForeignKey`/`OneToOne`**,
   matching the existing relation validation; use a single-column key for

@@ -139,7 +139,7 @@ jobs:
           TEST_MYSQL_URL: mysql://foundry:foundry@127.0.0.1:3306/foundry
           TEST_MYSQL_ADMIN_URL: mysql://root:root@127.0.0.1:3306/
           TZ: UTC
-        run: go test -count=1 ./db/mysql ./orm ./conf ./migrations ./testcase
+        run: go test -count=1 ./db/mysql ./orm ./conf ./migrations ./testcase ./cache
 
   mysql8:
     runs-on: ubuntu-latest
@@ -227,6 +227,122 @@ jobs:
       - name: Stop example server
         if: always()
         run: kill "$(cat /tmp/blog-server.pid)" 2>/dev/null || true
+
+  protocol:
+    runs-on: ubuntu-latest
+    services:
+      mailpit:
+        image: axllent/mailpit:latest
+        ports:
+          - 1025:1025
+          - 8025:8025
+      s3mock:
+        image: adobe/s3mock:latest
+        env:
+          COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: foundry-test
+          COM_ADOBE_TESTING_S3MOCK_STORE_REGION: us-east-1
+        ports:
+          - 9090:9090
+      oauth:
+        image: ghcr.io/navikt/mock-oauth2-server:latest
+        ports:
+          - 8080:8080
+      saml:
+        image: kristophjunge/test-saml-idp:latest
+        env:
+          SIMPLESAMLPHP_SP_ENTITY_ID: http://127.0.0.1:18083/sp
+          SIMPLESAMLPHP_SP_ASSERTION_CONSUMER_SERVICE: http://127.0.0.1:18083/sp/acs
+          SIMPLESAMLPHP_SP_SINGLE_LOGOUT_SERVICE: http://127.0.0.1:18083/sp/logout
+        ports:
+          - 18082:8080
+          - 18443:8443
+      ldap:
+        image: osixia/openldap:1.5.0
+        env:
+          LDAP_ORGANISATION: Foundry Test
+          LDAP_DOMAIN: example.com
+          LDAP_ADMIN_PASSWORD: admin
+          LDAP_TLS: "false"
+        ports:
+          - 1389:389
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+      memcached:
+        image: memcached:1.6-alpine
+        ports:
+          - 11211:11211
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          check-latest: true
+          cache: false
+      - name: Wait for protocol services
+        run: |
+          for url in \
+            http://127.0.0.1:8025/api/v1/messages \
+            http://127.0.0.1:9090/ \
+            http://127.0.0.1:8080/default/.well-known/openid-configuration \
+            http://127.0.0.1:18082/simplesaml/saml2/idp/metadata.php; do
+            ready=0
+            for i in $(seq 1 60); do
+              if curl -fsS "$url" >/dev/null 2>&1; then ready=1; break; fi
+              sleep 1
+            done
+            if [ "$ready" != 1 ]; then echo "timed out waiting for $url"; exit 1; fi
+          done
+          for port in 1025 1389 6379 11211; do
+            ready=0
+            for i in $(seq 1 60); do
+              if (echo > "/dev/tcp/127.0.0.1/$port") >/dev/null 2>&1; then ready=1; break; fi
+              sleep 1
+            done
+            if [ "$ready" != 1 ]; then echo "timed out waiting for port $port"; exit 1; fi
+          done
+      - name: Seed LDAP directory
+        run: |
+          LDAP_CONTAINER=$(docker ps --filter "ancestor=osixia/openldap:1.5.0" --format '{{.ID}}' | head -n 1)
+          for i in $(seq 1 30); do
+            if docker exec "$LDAP_CONTAINER" ldapsearch -x -H ldap://127.0.0.1:389 \
+              -D 'cn=admin,dc=example,dc=com' -w admin -b 'dc=example,dc=com' -s base >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          docker exec -i "$LDAP_CONTAINER" ldapadd -x -H ldap://127.0.0.1:389 \
+            -D 'cn=admin,dc=example,dc=com' -w admin < contrib/auth/testdata/ldap/users.ldif
+      - name: Protocol and shared-cache integration tests
+        env:
+          TEST_SMTP_ADDR: 127.0.0.1:1025
+          TEST_SMTP_API_URL: http://127.0.0.1:8025
+          TEST_S3_ENDPOINT: http://127.0.0.1:9090
+          TEST_S3_BUCKET: foundry-test
+          TEST_S3_ACCESS_KEY: foo
+          TEST_S3_SECRET_KEY: bar
+          TEST_OIDC_ISSUER: http://127.0.0.1:8080/default
+          TEST_SAML_IDP_URL: http://127.0.0.1:18082
+          TEST_SAML_SP_ENTITY_ID: http://127.0.0.1:18083/sp
+          TEST_SAML_SP_ACS_URL: http://127.0.0.1:18083/sp/acs
+          TEST_LDAP_URL: ldap://127.0.0.1:1389
+          TEST_LDAP_BASE_DN: dc=example,dc=com
+          TEST_LDAP_BIND_DN: cn=admin,dc=example,dc=com
+          TEST_LDAP_BIND_PASSWORD: admin
+          TEST_LDAP_USERNAME: alice
+          TEST_LDAP_PASSWORD: secret
+          TEST_LDAP_EMAIL: alice@example.com
+          TEST_LDAP_USER_DN_FORMAT: uid=%s,ou=people,dc=example,dc=com
+          TEST_LDAP_DIRECT_USERNAME: bob
+          TEST_REDIS_ADDR: 127.0.0.1:6379
+          TEST_MEMCACHED_ADDR: 127.0.0.1:11211
+          TZ: UTC
+        run: |
+          go test -race -count=1 ./email -run TestSMTPBackendIntegration
+          go test -race -count=1 ./files -run TestS3StorageIntegration
+          go test -race -count=1 ./contrib/auth -run 'TestSocialLoginOIDCIntegration|TestSAMLSimpleSAMLphpIntegration|TestLDAPBackendIntegration'
+          go test -race -count=1 ./cache -run 'TestRedisCacheIntegrationLoad|TestMemcachedCacheIntegrationLoad'
 
   postgis:
     runs-on: ubuntu-latest

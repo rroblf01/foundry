@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- SQLite/performance: add direct rowid lookup fast paths for primary-key
+  UPDATE/DELETE statements and point SELECT streaming plus streaming
+  ungrouped COUNT/SUM/AVG/MIN/MAX aggregates and bounded multi-row INSERT
+  batches, avoiding full-table scans. On the 5,000-row incremental benchmark
+  point SELECT is ~30 µs, UPDATE ~136 µs and INSERT ~490 µs; deletes average
+  ~2.8 ms because removing a leaf's last row falls back to the verified full
+  rebuild while ordinary row deletes take ~0.5 ms. Make database cache
+  increments/adds concurrency-safe (including MySQL deadlock retries and
+  VARCHAR cache keys) and add real Redis/Memcached/PostgreSQL/MySQL cache and
+  PostgreSQL job-worker load tests plus a CI protocol job covering all local
+  protocol containers and shared-cache backends.
 - Tests/integrations: add env-gated real protocol integration suites for SMTP
   delivery (Mailpit), S3-compatible upload/download/presigned/multipart
   (S3Mock), OAuth2/OIDC discovery + PKCE login (mock-oauth2-server), SAML 2.0

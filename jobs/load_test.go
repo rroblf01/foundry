@@ -4,21 +4,46 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/rroblf01/foundry/v3/db/postgres"
 )
 
 func TestConcurrentWorkersProcessQueueExactlyOnce(t *testing.T) {
-	queue := testQueue(t)
+	runConcurrentQueueWorkers(t, testQueue(t), 160, 4, 8)
+}
+
+func TestConcurrentWorkersPostgres(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("set TEST_DATABASE_URL to run PostgreSQL job load test")
+	}
+	ctx := context.Background()
+	pool, err := postgres.OpenDSN(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	table := fmt.Sprintf("foundry_jobs_load_%d", time.Now().UnixNano())
+	queue := &Queue{DB: pool, Table: table}
+	if err := queue.Install(ctx); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_, _ = pool.Exec(context.Background(), "DROP TABLE IF EXISTS "+pool.Dialect().QuoteIdent(table+"_schedules"))
+		_, _ = pool.Exec(context.Background(), "DROP TABLE IF EXISTS "+pool.Dialect().QuoteIdent(table))
+	}()
+	runConcurrentQueueWorkers(t, queue, 160, 4, 8)
+}
+
+func runConcurrentQueueWorkers(t *testing.T, queue *Queue, total, producers, workers int) {
+	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	const (
-		total     = 160
-		producers = 4
-		workers   = 8
-	)
 	var processed atomic.Int64
 	var mu sync.Mutex
 	seen := make(map[int]int)
@@ -87,7 +112,7 @@ func TestConcurrentWorkersProcessQueueExactlyOnce(t *testing.T) {
 	}
 	producerWG.Wait()
 	deadline := time.Now().Add(20 * time.Second)
-	for processed.Load() < total && time.Now().Before(deadline) {
+	for processed.Load() < int64(total) && time.Now().Before(deadline) {
 		time.Sleep(5 * time.Millisecond)
 	}
 	cancel()
@@ -97,7 +122,7 @@ func TestConcurrentWorkersProcessQueueExactlyOnce(t *testing.T) {
 		t.Fatalf("worker/enqueue errors: %v", errs)
 	}
 	errMu.Unlock()
-	if processed.Load() != total {
+	if processed.Load() != int64(total) {
 		t.Fatalf("processed = %d, want %d", processed.Load(), total)
 	}
 	mu.Lock()

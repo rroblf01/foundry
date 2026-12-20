@@ -3,10 +3,16 @@ package cache
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/rroblf01/foundry/v3/db/mysql"
+	"github.com/rroblf01/foundry/v3/db/postgres"
+	"github.com/rroblf01/foundry/v3/db/sqlite"
 )
 
 func TestLocMemConcurrentLoadAndAtomicCounters(t *testing.T) {
@@ -58,4 +64,269 @@ func TestLocMemConcurrentLoadAndAtomicCounters(t *testing.T) {
 	if added.Load() != 1 {
 		t.Fatalf("Add winners = %d, want 1", added.Load())
 	}
+}
+
+func runConcurrentCacheIncrements(t *testing.T, ctx context.Context, caches []Cache, prefix string, workers, perWorker int) {
+	t.Helper()
+	var wg sync.WaitGroup
+	errs := make(chan error, workers)
+	for w := 0; w < workers; w++ {
+		wg.Add(1)
+		go func(w int) {
+			defer wg.Done()
+			cache := caches[w%len(caches)]
+			for i := 0; i < perWorker; i++ {
+				if _, err := cache.Incr(ctx, prefix+"shared", 1); err != nil {
+					errs <- err
+					return
+				}
+				key := fmt.Sprintf("%s-%d", prefix, w)
+				if err := cache.Set(ctx, key, fmt.Sprintf("v-%d", w%7), time.Minute); err != nil {
+					errs <- err
+					return
+				}
+				if value, ok := cache.Get(ctx, key); !ok || value != fmt.Sprintf("v-%d", w%7) {
+					errs <- fmt.Errorf("worker %d get %s = %v, %v", w, key, value, ok)
+					return
+				}
+			}
+		}(w)
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Fatal(err)
+	}
+	value, ok := caches[0].Get(ctx, prefix+"shared")
+	if !ok {
+		t.Fatalf("missing shared counter after concurrent increments")
+	}
+	if fmt.Sprint(value) != fmt.Sprint(workers*perWorker) {
+		t.Fatalf("shared counter = %v, want %d", value, workers*perWorker)
+	}
+}
+
+func TestDatabaseCacheConcurrentIncrementSQLite(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "database_cache_load.db")
+	first, err := sqlite.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer first.Close()
+	ctx := context.Background()
+	cacheA, err := NewDatabaseCache(ctx, first, "database_cache_load")
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := sqlite.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer second.Close()
+	cacheB, err := NewDatabaseCache(ctx, second, "database_cache_load")
+	if err != nil {
+		t.Fatal(err)
+	}
+	runConcurrentCacheIncrements(t, ctx, []Cache{cacheA, cacheB}, "sqlite-cross-connection", 16, 50)
+}
+
+func TestDatabaseCacheConcurrentIncrementPostgres(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("set TEST_DATABASE_URL to run PostgreSQL database cache load test")
+	}
+	ctx := context.Background()
+	first, err := postgres.OpenDSN(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer first.Close()
+	second, err := postgres.OpenDSN(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer second.Close()
+	table := fmt.Sprintf("foundry_cache_load_%d", time.Now().UnixNano())
+	cacheA, err := NewDatabaseCache(ctx, first, table)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer first.Exec(context.Background(), "DROP TABLE IF EXISTS "+first.Dialect().QuoteIdent(table))
+	cacheB, err := NewDatabaseCache(ctx, second, table)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runConcurrentCacheIncrements(t, ctx, []Cache{cacheA, cacheB}, "pg-cross-instance", 16, 50)
+}
+
+func TestRedisCacheIntegrationLoad(t *testing.T) {
+	address := os.Getenv("TEST_REDIS_ADDR")
+	if address == "" {
+		t.Skip("set TEST_REDIS_ADDR to run real Redis cache load test")
+	}
+	ctx := context.Background()
+	cache := NewRedisCache(address)
+	cache.Prefix = fmt.Sprintf("foundry_redis_load_%d", time.Now().UnixNano())
+	runConcurrentCacheIncrements(t, ctx, []Cache{cache}, "redis", 16, 50)
+	if err := cache.Delete(ctx, "redis-0"); err != nil {
+		t.Fatal(err)
+	}
+	if cache.Has(ctx, "redis-0") {
+		t.Fatal("Redis delete left key")
+	}
+}
+
+func TestMemcachedCacheIntegrationLoad(t *testing.T) {
+	address := os.Getenv("TEST_MEMCACHED_ADDR")
+	if address == "" {
+		t.Skip("set TEST_MEMCACHED_ADDR to run real Memcached cache load test")
+	}
+	ctx := context.Background()
+	cache := NewMemcachedCache(address)
+	cache.Prefix = fmt.Sprintf("foundry_memcached_load_%d", time.Now().UnixNano())
+	runConcurrentCacheIncrements(t, ctx, []Cache{cache}, "memcached", 16, 50)
+	if err := cache.Delete(ctx, "memcached-0"); err != nil {
+		t.Fatal(err)
+	}
+	if cache.Has(ctx, "memcached-0") {
+		t.Fatal("Memcached delete left key")
+	}
+}
+
+func TestDatabaseCacheConcurrentAddSQLite(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "database_cache_add.db")
+	first, err := sqlite.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer first.Close()
+	ctx := context.Background()
+	cacheA, err := NewDatabaseCache(ctx, first, "database_cache_add")
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := sqlite.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer second.Close()
+	cacheB, err := NewDatabaseCache(ctx, second, "database_cache_add")
+	if err != nil {
+		t.Fatal(err)
+	}
+	runConcurrentDatabaseCacheAdd(t, ctx, []Cache{cacheA, cacheB})
+}
+
+func TestDatabaseCacheConcurrentAddPostgres(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("set TEST_DATABASE_URL to run PostgreSQL database cache Add load test")
+	}
+	ctx := context.Background()
+	first, err := postgres.OpenDSN(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer first.Close()
+	second, err := postgres.OpenDSN(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer second.Close()
+	table := fmt.Sprintf("foundry_cache_add_%d", time.Now().UnixNano())
+	cacheA, err := NewDatabaseCache(ctx, first, table)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer first.Exec(context.Background(), "DROP TABLE IF EXISTS "+first.Dialect().QuoteIdent(table))
+	cacheB, err := NewDatabaseCache(ctx, second, table)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runConcurrentDatabaseCacheAdd(t, ctx, []Cache{cacheA, cacheB})
+}
+
+func TestDatabaseCacheConcurrentAddMySQL(t *testing.T) {
+	dsn := os.Getenv("TEST_MYSQL_URL")
+	if dsn == "" {
+		t.Skip("set TEST_MYSQL_URL to run MySQL/MariaDB database cache Add load test")
+	}
+	ctx := context.Background()
+	first, err := mysql.OpenDSN(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer first.Close()
+	second, err := mysql.OpenDSN(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer second.Close()
+	table := fmt.Sprintf("foundry_cache_add_%d", time.Now().UnixNano())
+	cacheA, err := NewDatabaseCache(ctx, first, table)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer first.Exec(context.Background(), "DROP TABLE IF EXISTS "+first.Dialect().QuoteIdent(table))
+	cacheB, err := NewDatabaseCache(ctx, second, table)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runConcurrentDatabaseCacheAdd(t, ctx, []Cache{cacheA, cacheB})
+}
+
+func runConcurrentDatabaseCacheAdd(t *testing.T, ctx context.Context, caches []Cache) {
+	t.Helper()
+	const workers = 16
+	var added atomic.Int64
+	var failures atomic.Int64
+	var wg sync.WaitGroup
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			cache := caches[i%len(caches)]
+			ok, err := cache.Add(ctx, "only-one-winner", i, time.Minute)
+			if err != nil {
+				failures.Add(1)
+				return
+			}
+			if ok {
+				added.Add(1)
+			}
+		}(i)
+	}
+	wg.Wait()
+	if failures.Load() != 0 || added.Load() != 1 {
+		t.Fatalf("concurrent Add winners=%d failures=%d", added.Load(), failures.Load())
+	}
+}
+
+func TestDatabaseCacheConcurrentIncrementMySQL(t *testing.T) {
+	dsn := os.Getenv("TEST_MYSQL_URL")
+	if dsn == "" {
+		t.Skip("set TEST_MYSQL_URL to run MySQL/MariaDB database cache load test")
+	}
+	ctx := context.Background()
+	first, err := mysql.OpenDSN(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer first.Close()
+	second, err := mysql.OpenDSN(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer second.Close()
+	table := fmt.Sprintf("foundry_cache_load_%d", time.Now().UnixNano())
+	cacheA, err := NewDatabaseCache(ctx, first, table)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer first.Exec(context.Background(), "DROP TABLE IF EXISTS "+first.Dialect().QuoteIdent(table))
+	cacheB, err := NewDatabaseCache(ctx, second, table)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runConcurrentCacheIncrements(t, ctx, []Cache{cacheA, cacheB}, "mysql-cross-instance", 16, 50)
 }

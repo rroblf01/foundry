@@ -88,6 +88,13 @@ func (db *DB) execute(query string, args []any) (foundrydb.Result, error) {
 			}
 			sets = append(sets, assignment{column: position, expr: item.value})
 		}
+		if rowid, ok, err := simpleRowidWhere(columns, statement.table, statement.where, args); err != nil {
+			return foundrydb.Result{}, err
+		} else if ok {
+			if affected, handled, err := db.tryIncrementalUpdateByRowid(statement.table, columns, rowid, sets, args); handled || err != nil {
+				return foundrydb.Result{RowsAffected: affected}, err
+			}
+		}
 		predicate, err := db.predicate(statement.table, statement.where, args)
 		if err != nil {
 			return foundrydb.Result{}, err
@@ -99,6 +106,16 @@ func (db *DB) execute(query string, args []any) (foundrydb.Result, error) {
 		return foundrydb.Result{RowsAffected: affected}, nil
 
 	case *deleteStmt:
+		columns, columnsErr := db.Columns(statement.table)
+		if columnsErr == nil {
+			if rowid, ok, err := simpleRowidWhere(columns, statement.table, statement.where, args); err != nil {
+				return foundrydb.Result{}, err
+			} else if ok {
+				if affected, handled, err := db.tryIncrementalDeleteByRowid(statement.table, columns, rowid); handled || err != nil {
+					return foundrydb.Result{RowsAffected: affected}, err
+				}
+			}
+		}
 		predicate, err := db.predicate(statement.table, statement.where, args)
 		if err != nil {
 			return foundrydb.Result{}, err
@@ -110,6 +127,41 @@ func (db *DB) execute(query string, args []any) (foundrydb.Result, error) {
 		return foundrydb.Result{RowsAffected: affected}, nil
 	}
 	return foundrydb.Result{}, fmt.Errorf("%w: %T", ErrNotSupported, parsed)
+}
+
+func simpleRowidWhere(columns []Column, table string, where sqlExpr, args []any) (int64, bool, error) {
+	ipk := findIntPrimaryKey(columns)
+	if ipk < 0 || where == nil {
+		return 0, false, nil
+	}
+	cmp, ok := where.(binaryExpr)
+	if !ok || cmp.op != "=" {
+		return 0, false, nil
+	}
+	var column columnExpr
+	var valueExpr sqlExpr
+	if left, ok := cmp.left.(columnExpr); ok {
+		column, valueExpr = left, cmp.right
+	} else if right, ok := cmp.right.(columnExpr); ok {
+		column, valueExpr = right, cmp.left
+	} else {
+		return 0, false, nil
+	}
+	if !strings.EqualFold(column.name, columns[ipk].Name) {
+		return 0, false, nil
+	}
+	if column.table != "" && !strings.EqualFold(column.table, table) {
+		return 0, false, nil
+	}
+	value, err := evalSQLExpr(valueExpr, nil, args)
+	if err != nil {
+		return 0, false, err
+	}
+	rowid, ok := indexID(value)
+	if !ok {
+		return 0, false, nil
+	}
+	return rowid, true, nil
 }
 
 func (db *DB) predicate(table string, where sqlExpr, args []any) (func(int64, []any) (bool, error), error) {

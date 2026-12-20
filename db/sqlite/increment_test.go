@@ -44,6 +44,13 @@ func TestIncrementalWritePathIntegrity(t *testing.T) {
 	if _, err := db.Exec(ctx, `UPDATE items SET slug = ? WHERE id = ?`, "slug-2", 3); !errors.Is(err, ErrConstraint) {
 		t.Fatalf("duplicate slug update error = %v", err)
 	}
+	// Point updates and deletes for absent primary keys are no-ops.
+	if result, err := db.Exec(ctx, `UPDATE items SET title = ? WHERE id = ?`, "missing", 999999); err != nil || result.RowsAffected != 0 {
+		t.Fatalf("missing update: result=%+v err=%v", result, err)
+	}
+	if result, err := db.Exec(ctx, `DELETE FROM items WHERE id = ?`, 999999); err != nil || result.RowsAffected != 0 {
+		t.Fatalf("missing delete: result=%+v err=%v", result, err)
+	}
 	for _, id := range []int64{1, 600, initialRows} {
 		if result, err := db.Exec(ctx, `DELETE FROM items WHERE id = ?`, id); err != nil || result.RowsAffected != 1 {
 			t.Fatalf("delete %d: result=%+v err=%v", id, result, err)
@@ -168,5 +175,62 @@ func TestIncrementalDeepTreesSmallPages(t *testing.T) {
 	}
 	if got := querySQL(t, path, `SELECT body FROM deep WHERE code = 'moved-0200';`); got != strings.Repeat("y", 120) {
 		t.Fatalf("updated body mismatch: %q", got)
+	}
+}
+
+func TestIncrementalMultiRowInsert(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "multi_insert.db")
+	db, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if _, err := db.Exec(ctx, `CREATE TABLE entries (id INTEGER PRIMARY KEY, slug TEXT UNIQUE NOT NULL, title TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO entries (slug, title) VALUES (?, ?), (?, ?), (?, ?)`,
+		"a", "A", "b", "B", "c", "C"); err != nil {
+		t.Fatal(err)
+	}
+	// Duplicate unique slug inside one statement must fail atomically before
+	// any row is inserted.
+	if _, err := db.Exec(ctx, `INSERT INTO entries (slug, title) VALUES (?, ?), (?, ?)`,
+		"d", "D", "a", "duplicate"); !errors.Is(err, ErrConstraint) {
+		t.Fatalf("batch duplicate error = %v", err)
+	}
+	var count int64
+	rows, err := db.Query(ctx, `SELECT count(*) FROM entries`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !rows.Next() {
+		t.Fatal("no count row")
+	}
+	if err := rows.Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	rows.Close()
+	if count != 3 {
+		t.Fatalf("count after rejected batch = %d", count)
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO entries (slug, title) VALUES (?, ?), (?, ?)`,
+		"d", "D", "e", "E"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO entries (id, slug, title) VALUES (?, ?, ?), (?, ?, ?)`,
+		10, "ten", "Ten", 11, "eleven", "Eleven"); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if got := querySQL(t, path, `PRAGMA integrity_check`); got != "ok" {
+		t.Fatalf("integrity = %s", got)
+	}
+	if got := querySQL(t, path, `SELECT count(*) FROM entries;`); got != "7" {
+		t.Fatalf("final count = %s", got)
+	}
+	if got := querySQL(t, path, `SELECT count(*) FROM entries INDEXED BY entries_slug_uniq;`); got != "7" {
+		t.Fatalf("index count = %s", got)
 	}
 }

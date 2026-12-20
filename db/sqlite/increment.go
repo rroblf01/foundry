@@ -1250,49 +1250,31 @@ type preparedIndexInsert struct {
 	payload []byte
 }
 
+type preparedInsertRow struct {
+	rowid   int64
+	cell    []byte
+	indexes []preparedIndexInsert
+}
+
+func indexUniqueSignature(key []any, columns int) string {
+	var builder strings.Builder
+	for i := 0; i < columns && i < len(key); i++ {
+		value := key[i]
+		if number, ok := normalizeNumber(value); ok {
+			value = number
+		}
+		builder.WriteString(fmt.Sprintf("%T:%v|", value, value))
+	}
+	return builder.String()
+}
+
 func (db *DB) tryIncrementalInsert(table string, columns []Column, ipk int, columnNames []string, tuples [][]any) (int64, bool, error) {
-	if len(tuples) != 1 || db.withoutRowID(table) || db.isFTS5Table(table) {
+	if len(tuples) == 0 || len(tuples) > 8 || db.withoutRowID(table) || db.isFTS5Table(table) {
 		return 0, false, nil
 	}
 	for _, column := range columns {
 		if column.References != nil {
 			return 0, false, nil
-		}
-	}
-	tuple := tuples[0]
-	values := make([]any, len(columns))
-	provided := make([]bool, len(columns))
-	if len(columnNames) == 0 {
-		if len(tuple) != len(columns) {
-			return 0, false, nil
-		}
-		copy(values, tuple)
-		for i := range provided {
-			provided[i] = true
-		}
-	} else {
-		if len(tuple) != len(columnNames) {
-			return 0, false, nil
-		}
-		indexByName := make(map[string]int, len(columns))
-		for i, column := range columns {
-			indexByName[strings.ToLower(column.Name)] = i
-		}
-		for i, name := range columnNames {
-			index, ok := indexByName[strings.ToLower(name)]
-			if !ok {
-				return 0, false, nil
-			}
-			values[index] = tuple[i]
-			provided[index] = true
-		}
-	}
-	for i, column := range columns {
-		if provided[i] || column.DefaultSQL == "" {
-			continue
-		}
-		if value, ok := defaultValueFromSQL(column.DefaultSQL); ok {
-			values[i] = value
 		}
 	}
 	root, err := db.tableRoot(table)
@@ -1303,73 +1285,129 @@ func (db *DB) tryIncrementalInsert(table string, columns []Column, ipk int, colu
 	if err != nil {
 		return 0, false, err
 	}
-	var rowid int64
-	if ipk >= 0 {
-		if explicit, ok := indexID(values[ipk]); ok {
-			rowid = explicit
-		} else {
-			rowid = maxRowid + 1
-		}
-		values[ipk] = nil
-	} else {
-		rowid = maxRowid + 1
+	indexByName := make(map[string]int, len(columns))
+	for i, column := range columns {
+		indexByName[strings.ToLower(column.Name)] = i
 	}
-	if rowid <= maxRowid || rowid <= 0 {
-		return 0, false, nil
-	}
-	payload, err := db.encodeRecord(values)
-	if err != nil {
-		return 0, false, err
-	}
-	if db.localPayloadSize(len(payload)) < len(payload) {
-		return 0, false, nil
-	}
-	cell, err := db.buildLeafCell(rowid, payload)
-	if err != nil {
-		return 0, false, err
-	}
-	effective := effectiveValues(values, ipk, rowid)
 	indexes, err := db.indexesFor(table)
 	if err != nil {
 		return 0, false, err
 	}
-	prepared := make([]preparedIndexInsert, 0, len(indexes))
-	for _, info := range indexes {
-		key, indexPayload, _, err := db.indexRowEntry(info, columns, rowid, effective)
-		if err != nil {
-			if errors.Is(err, errIncrementalFallback) {
-				return 0, false, nil
-			}
-			return 0, false, err
+	batchUnique := make([]map[string]struct{}, len(indexes))
+	for i, info := range indexes {
+		if info.Unique {
+			batchUnique[i] = make(map[string]struct{})
 		}
-		// Rebuild the leaf cell from the already-validated local payload.
-		leafCell, err := db.buildIndexCell(0, indexPayload)
-		if err != nil {
-			return 0, false, err
-		}
-		if err := db.preflightIndexInsert(info, key, leafCell, 0); err != nil {
-			if errors.Is(err, errIncrementalFallback) {
-				return 0, false, nil
-			}
-			return 0, false, err
-		}
-		prepared = append(prepared, preparedIndexInsert{info: info, key: key, payload: indexPayload})
 	}
-	if err := db.appendTableRowIncremental(table, rowid, cell); err != nil {
-		if errors.Is(err, errIncrementalFallback) {
+	pending := make([]preparedInsertRow, 0, len(tuples))
+	for _, tuple := range tuples {
+		values := make([]any, len(columns))
+		provided := make([]bool, len(columns))
+		if len(columnNames) == 0 {
+			if len(tuple) != len(columns) {
+				return 0, false, nil
+			}
+			copy(values, tuple)
+			for i := range provided {
+				provided[i] = true
+			}
+		} else {
+			if len(tuple) != len(columnNames) {
+				return 0, false, nil
+			}
+			for i, name := range columnNames {
+				index, ok := indexByName[strings.ToLower(name)]
+				if !ok {
+					return 0, false, nil
+				}
+				values[index] = tuple[i]
+				provided[index] = true
+			}
+		}
+		for i, column := range columns {
+			if provided[i] || column.DefaultSQL == "" {
+				continue
+			}
+			if value, ok := defaultValueFromSQL(column.DefaultSQL); ok {
+				values[i] = value
+			}
+		}
+		var rowid int64
+		if ipk >= 0 {
+			if explicit, ok := indexID(values[ipk]); ok {
+				rowid = explicit
+			} else {
+				rowid = maxRowid + 1
+			}
+			values[ipk] = nil
+		} else {
+			rowid = maxRowid + 1
+		}
+		if rowid <= maxRowid || rowid <= 0 {
 			return 0, false, nil
 		}
-		return 0, true, err
+		maxRowid = rowid
+		payload, err := db.encodeRecord(values)
+		if err != nil {
+			return 0, false, err
+		}
+		if db.localPayloadSize(len(payload)) < len(payload) {
+			return 0, false, nil
+		}
+		cell, err := db.buildLeafCell(rowid, payload)
+		if err != nil {
+			return 0, false, err
+		}
+		effective := effectiveValues(values, ipk, rowid)
+		row := preparedInsertRow{rowid: rowid, cell: cell, indexes: make([]preparedIndexInsert, 0, len(indexes))}
+		for indexPosition, info := range indexes {
+			key, indexPayload, _, err := db.indexRowEntry(info, columns, rowid, effective)
+			if err != nil {
+				if errors.Is(err, errIncrementalFallback) {
+					return 0, false, nil
+				}
+				return 0, false, err
+			}
+			leafCell, err := db.buildIndexCell(0, indexPayload)
+			if err != nil {
+				return 0, false, err
+			}
+			if info.Unique {
+				signature := indexUniqueSignature(key, len(info.Columns))
+				if _, duplicate := batchUnique[indexPosition][signature]; duplicate {
+					return 0, false, fmt.Errorf("%w: duplicate key for unique index %s", ErrConstraint, info.Name)
+				}
+				batchUnique[indexPosition][signature] = struct{}{}
+			}
+			if err := db.preflightIndexInsert(info, key, leafCell, 0); err != nil {
+				if errors.Is(err, errIncrementalFallback) {
+					return 0, false, nil
+				}
+				return 0, false, err
+			}
+			row.indexes = append(row.indexes, preparedIndexInsert{info: info, key: key, payload: indexPayload})
+		}
+		pending = append(pending, row)
 	}
-	for _, item := range prepared {
-		if err := db.insertIndexEntryIncremental(item.info, item.key, item.payload); err != nil {
+	// Validate all constraints before mutating any pages, then apply each
+	// preflighted row sequentially.
+	for _, row := range pending {
+		if err := db.appendTableRowIncremental(table, row.rowid, row.cell); err != nil {
+			if errors.Is(err, errIncrementalFallback) {
+				return 0, false, nil
+			}
 			return 0, true, err
+		}
+		for _, item := range row.indexes {
+			if err := db.insertIndexEntryIncremental(item.info, item.key, item.payload); err != nil {
+				return 0, true, err
+			}
 		}
 	}
 	if err := db.ftsRebuild(table); err != nil {
 		return 0, true, err
 	}
-	return rowid, true, nil
+	return pending[len(pending)-1].rowid, true, nil
 }
 
 func (db *DB) tableHasIncomingReferences(table string) (bool, error) {
@@ -1448,48 +1486,88 @@ type matchedUpdateRow struct {
 	raw       []any
 }
 
-func (db *DB) tryIncrementalUpdate(table string, columns []Column, sets []assignment, where func(int64, []any) (bool, error), args []any) (int64, bool, error) {
-	ready, err := db.incrementalTableReady(table, columns)
-	if !ready || err != nil {
-		return 0, false, err
-	}
-	ipk := findIntPrimaryKey(columns)
-	for _, set := range sets {
-		if set.column == ipk || set.column < 0 || set.column >= len(columns) {
-			return 0, false, nil
-		}
-	}
-	stop := errors.New("stop scan")
-	var matched []matchedUpdateRow
-	scanErr := db.ScanTable(table, func(rowid int64, values []any) error {
-		effective := append([]any(nil), values...)
-		ok, err := where(rowid, effective)
+func (db *DB) lookupTableRowByID(root uint32, rowid int64) (*tableLeafLocation, bool, error) {
+	var path []tablePathStep
+	pageNum := root
+	for {
+		page, err := db.pageCopy(pageNum)
 		if err != nil {
-			return err
+			return nil, false, err
 		}
-		if !ok {
-			return nil
+		base := pageBase(pageNum)
+		if len(page) < base+8 {
+			return nil, false, fmt.Errorf("%w: short table page %d", ErrCorrupt, pageNum)
 		}
-		if len(matched) > 0 {
-			return stop
+		switch page[base] {
+		case pageLeafTable:
+			entries, err := db.tableLeafEntries(pageNum, page)
+			if err != nil {
+				return nil, false, err
+			}
+			idx := sort.Search(len(entries), func(i int) bool { return entries[i].rowid >= rowid })
+			if idx >= len(entries) || entries[idx].rowid != rowid {
+				return nil, false, nil
+			}
+			return &tableLeafLocation{path: path, pageNum: pageNum, entries: entries, entryIndex: idx, maxRowid: entries[len(entries)-1].rowid}, true, nil
+		case pageInteriorTable:
+			entries, _, err := db.tableInteriorEntries(pageNum, page)
+			if err != nil {
+				return nil, false, err
+			}
+			idx := sort.Search(len(entries), func(i int) bool { return entries[i].maxRowid >= rowid })
+			var child uint32
+			if idx < len(entries) {
+				child = entries[idx].child
+			} else {
+				child = be32(page[base+8 : base+12])
+			}
+			path = append(path, tablePathStep{page: pageNum, childIndex: idx, cells: len(entries)})
+			pageNum = child
+		default:
+			return nil, false, fmt.Errorf("%w: page %d is not a table page", ErrCorrupt, pageNum)
 		}
-		raw := append([]any(nil), effective...)
-		if ipk >= 0 && ipk < len(raw) {
-			raw[ipk] = nil
-		}
-		matched = append(matched, matchedUpdateRow{rowid: rowid, effective: effective, raw: raw})
-		return nil
-	})
-	if scanErr != nil && !errors.Is(scanErr, stop) {
-		return 0, false, scanErr
 	}
-	if errors.Is(scanErr, stop) {
-		return 0, false, nil
+}
+
+func (db *DB) tableLeafEntryValues(entry tableLeafEntry) ([]any, error) {
+	if entry.hasOverflow {
+		return nil, errIncrementalFallback
 	}
-	if len(matched) == 0 {
-		return 0, true, nil
+	payloadLength, n := readVarint(entry.raw)
+	if n == 0 {
+		return nil, fmt.Errorf("%w: truncated leaf payload length", ErrCorrupt)
 	}
-	row := matched[0]
+	_, m := readVarint(entry.raw[n:])
+	if m == 0 {
+		return nil, fmt.Errorf("%w: truncated leaf rowid", ErrCorrupt)
+	}
+	start := n + m
+	end := start + int(payloadLength)
+	if end > len(entry.raw) {
+		return nil, fmt.Errorf("%w: leaf payload overflows cell", ErrCorrupt)
+	}
+	return db.decodeRecord(entry.raw[start:end])
+}
+
+func (db *DB) loadRowValuesByID(table string, columns []Column, ipk int, rowid int64) ([]any, []any, bool, error) {
+	root, err := db.tableRoot(table)
+	if err != nil {
+		return nil, nil, false, err
+	}
+	loc, found, err := db.lookupTableRowByID(root, rowid)
+	if err != nil || !found {
+		return nil, nil, found, err
+	}
+	raw, err := db.tableLeafEntryValues(loc.entries[loc.entryIndex])
+	if err != nil {
+		return nil, nil, false, err
+	}
+	effective := effectiveValues(raw, ipk, rowid)
+	return raw, effective, true, nil
+}
+
+func (db *DB) applyIncrementalUpdate(table string, columns []Column, row matchedUpdateRow, sets []assignment, args []any) (int64, bool, error) {
+	ipk := findIntPrimaryKey(columns)
 	rowMap := make(map[string]any, len(columns))
 	for i, column := range columns {
 		if i < len(row.effective) {
@@ -1595,6 +1673,128 @@ func (db *DB) tryIncrementalUpdate(table string, columns []Column, sets []assign
 	return 1, true, nil
 }
 
+func (db *DB) tryIncrementalUpdate(table string, columns []Column, sets []assignment, where func(int64, []any) (bool, error), args []any) (int64, bool, error) {
+	ready, err := db.incrementalTableReady(table, columns)
+	if !ready || err != nil {
+		return 0, false, err
+	}
+	ipk := findIntPrimaryKey(columns)
+	for _, set := range sets {
+		if set.column == ipk || set.column < 0 || set.column >= len(columns) {
+			return 0, false, nil
+		}
+	}
+	stop := errors.New("stop scan")
+	var matched []matchedUpdateRow
+	scanErr := db.ScanTable(table, func(rowid int64, values []any) error {
+		effective := append([]any(nil), values...)
+		ok, err := where(rowid, effective)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return nil
+		}
+		if len(matched) > 0 {
+			return stop
+		}
+		raw := append([]any(nil), values...)
+		if ipk >= 0 && ipk < len(raw) {
+			raw[ipk] = nil
+		}
+		matched = append(matched, matchedUpdateRow{rowid: rowid, effective: effective, raw: raw})
+		return nil
+	})
+	if scanErr != nil && !errors.Is(scanErr, stop) {
+		return 0, false, scanErr
+	}
+	if errors.Is(scanErr, stop) {
+		return 0, false, nil
+	}
+	if len(matched) == 0 {
+		return 0, true, nil
+	}
+	return db.applyIncrementalUpdate(table, columns, matched[0], sets, args)
+}
+
+func (db *DB) tryIncrementalUpdateByRowid(table string, columns []Column, rowid int64, sets []assignment, args []any) (int64, bool, error) {
+	if err := db.ensureUniqueIndexes(table); err != nil {
+		return 0, false, err
+	}
+	ready, err := db.incrementalTableReady(table, columns)
+	if !ready || err != nil {
+		return 0, false, err
+	}
+	ipk := findIntPrimaryKey(columns)
+	for _, set := range sets {
+		if set.column == ipk || set.column < 0 || set.column >= len(columns) {
+			return 0, false, nil
+		}
+	}
+	raw, effective, found, err := db.loadRowValuesByID(table, columns, ipk, rowid)
+	if err != nil {
+		if errors.Is(err, errIncrementalFallback) {
+			return 0, false, nil
+		}
+		return 0, false, err
+	}
+	if !found {
+		return 0, true, nil
+	}
+	return db.applyIncrementalUpdate(table, columns, matchedUpdateRow{rowid: rowid, effective: effective, raw: raw}, sets, args)
+}
+
+func (db *DB) applyIncrementalDelete(table string, columns []Column, rowid int64, effective []any) (int64, bool, error) {
+	root, err := db.tableRoot(table)
+	if err != nil {
+		return 0, false, err
+	}
+	if err := db.preflightTableDelete(root, rowid); err != nil {
+		if errors.Is(err, errIncrementalFallback) {
+			return 0, false, nil
+		}
+		return 0, false, err
+	}
+	indexes, err := db.indexesFor(table)
+	if err != nil {
+		return 0, false, err
+	}
+	oldKeys := make([][]any, 0, len(indexes))
+	actualIndexes := make([]indexInfo, 0, len(indexes))
+	for _, info := range indexes {
+		key, _, _, err := db.indexRowEntry(info, columns, rowid, effective)
+		if err != nil {
+			if errors.Is(err, errIncrementalFallback) {
+				return 0, false, nil
+			}
+			return 0, false, err
+		}
+		if err := db.preflightIndexDelete(info, key); err != nil {
+			if errors.Is(err, errIncrementalFallback) {
+				return 0, false, nil
+			}
+			return 0, false, err
+		}
+		oldKeys = append(oldKeys, key)
+		actualIndexes = append(actualIndexes, info)
+	}
+	if err := db.tableDeleteRowIncremental(root, rowid); err != nil {
+		if errors.Is(err, errIncrementalFallback) {
+			return 0, false, nil
+		}
+		return 0, true, err
+	}
+	for i, info := range actualIndexes {
+		if err := db.deleteIndexEntryIncremental(info, oldKeys[i]); err != nil {
+			return 0, true, err
+		}
+	}
+	if err := db.ftsRebuild(table); err != nil {
+		return 0, true, err
+	}
+	return 1, true, nil
+}
+
 func (db *DB) tryIncrementalDelete(table string, columns []Column, where func(int64, []any) (bool, error)) (int64, bool, error) {
 	ready, err := db.incrementalTableReady(table, columns)
 	if !ready || err != nil {
@@ -1630,52 +1830,27 @@ func (db *DB) tryIncrementalDelete(table string, columns []Column, where func(in
 	if count == 0 {
 		return 0, true, nil
 	}
-	root, err := db.tableRoot(table)
-	if err != nil {
+	return db.applyIncrementalDelete(table, columns, matchedRowid, matchedEffective)
+}
+
+func (db *DB) tryIncrementalDeleteByRowid(table string, columns []Column, rowid int64) (int64, bool, error) {
+	if err := db.ensureUniqueIndexes(table); err != nil {
 		return 0, false, err
 	}
-	if err := db.preflightTableDelete(root, matchedRowid); err != nil {
+	ready, err := db.incrementalTableReady(table, columns)
+	if !ready || err != nil {
+		return 0, false, err
+	}
+	ipk := findIntPrimaryKey(columns)
+	_, effective, found, err := db.loadRowValuesByID(table, columns, ipk, rowid)
+	if err != nil {
 		if errors.Is(err, errIncrementalFallback) {
 			return 0, false, nil
 		}
 		return 0, false, err
 	}
-	indexes, err := db.indexesFor(table)
-	if err != nil {
-		return 0, false, err
+	if !found {
+		return 0, true, nil
 	}
-	oldKeys := make([][]any, 0, len(indexes))
-	actualIndexes := make([]indexInfo, 0, len(indexes))
-	for _, info := range indexes {
-		key, _, _, err := db.indexRowEntry(info, columns, matchedRowid, matchedEffective)
-		if err != nil {
-			if errors.Is(err, errIncrementalFallback) {
-				return 0, false, nil
-			}
-			return 0, false, err
-		}
-		if err := db.preflightIndexDelete(info, key); err != nil {
-			if errors.Is(err, errIncrementalFallback) {
-				return 0, false, nil
-			}
-			return 0, false, err
-		}
-		oldKeys = append(oldKeys, key)
-		actualIndexes = append(actualIndexes, info)
-	}
-	if err := db.tableDeleteRowIncremental(root, matchedRowid); err != nil {
-		if errors.Is(err, errIncrementalFallback) {
-			return 0, false, nil
-		}
-		return 0, true, err
-	}
-	for i, info := range actualIndexes {
-		if err := db.deleteIndexEntryIncremental(info, oldKeys[i]); err != nil {
-			return 0, true, err
-		}
-	}
-	if err := db.ftsRebuild(table); err != nil {
-		return 0, true, err
-	}
-	return 1, true, nil
+	return db.applyIncrementalDelete(table, columns, rowid, effective)
 }
