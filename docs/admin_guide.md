@@ -295,3 +295,32 @@ go run . check
 `docs/admin_checks.md` lists every `admin.E*` check. `docs/admin_parity.md`
 maps the family against Django 5.2. Checks run at registration for structural
 errors and through the `check` command for project-level configuration.
+
+## 11. CSV import and export
+
+`contrib/admin` includes generic CSV helpers for bulk data exchange. Export
+uses snake_case headers, writes foreign keys as IDs and M2M relations as
+`|`-separated keys:
+
+```go
+handler := admin.ExportCSVHandler[Post]("posts.csv", nil)
+```
+
+`ExportCSV(ctx, w, models)` is available when the models are already loaded.
+Import validates each row through `forms.ModelForm`, so choices, relations,
+validators and unique checks follow the model definition:
+
+```go
+result, err := admin.ImportCSV[Post](ctx, reader, admin.ImportOptions{
+    Update:      true,  // load rows by id when the CSV has an id column
+    DryRun:      true,  // validate without writing
+    StopOnError: false, // otherwise collect per-row errors
+})
+```
+
+`ImportCSVHandler[T](options)` accepts a multipart `file` field or a
+`text/csv` request body and returns the `ImportResult` as JSON (`created`,
+`updated`, `skipped`, `errors`). Wrap either handler with your own permission
+checks before mounting it; they do not bypass admin permissions. Imports are
+row-by-row: each valid row is saved even if another row fails unless
+`StopOnError` is set or the caller wraps the call in an ORM transaction.

@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased
+
+- Security: `middleware.RateLimit` and `contrib/auth` login/password-reset
+  limiters can use a shared `cache.Cache` backend (`RateLimit.Cache`,
+  `auth.SetRateLimitCache`) so limits apply across instances; cache failures
+  fall back to per-process counters.
+- Realtime: `channels.Hub` can connect to a `channels.Broker`;
+  `channels.PostgresBroker` bridges rooms across instances with PostgreSQL
+  `LISTEN/NOTIFY`. Local delivery stays immediate and broker errors are
+  isolated.
+- Jobs: add running-job leases (`Queue.Lease`, `DefaultLease`),
+  `RecoverStale`, worker heartbeats and compare-and-swap schedule firing so
+  crashed workers and duplicate scheduler instances are handled.
+- API: add cursor/no pagination, shared-cache throttling, versioned routers
+  and `X-API-Version` headers, multipart uploads, nested `ForeignKey`/
+  `OneToOne`/M2M writes, M2M serialization and `MaxBodyBytes`.
+- Files: add standard-library image resizing/thumbnails (`files.Resize`,
+  `files.Thumbnail`, `files.ResizeOptions`), S3 presigned URLs and multipart
+  uploads (`S3Storage.PresignedURL`, `UploadMultipart`, automatic multipart
+  above `MultipartThreshold`).
+- Auth: add social OAuth/OIDC login (`SocialProvider`, `GoogleProvider`,
+  `GitHubProvider`, `NewOIDCSocialProvider`, `SocialLoginHandlers`) with signed
+  state cookies, PKCE, domain restrictions and optional user creation; add
+  email verification tokens, storage, notifier and `VerifyEmailView`.
+- Search: add configurable PostgreSQL text-search dictionaries
+  (`PostgresRankedConfig`/`PostgresCountConfig`), MySQL full-text helpers and
+  portable `search.Rank`.
+- Admin: add CSV import/export helpers (`ExportCSV`, `ImportCSV`,
+  `ExportCSVHandler`, `ImportCSVHandler`) with validation, dry-run, update and
+  stop-on-error options.
+- Docs/process: add `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`
+  and `docs/versioning.md`; update README status/list, API, services and
+  realtime guides.
+
 ## Documentation (unreleased)
 
 - Rebuild the Spanish documentation with MkDocs and Material for MkDocs:
