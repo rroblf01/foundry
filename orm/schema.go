@@ -43,6 +43,9 @@ type SchemaField struct {
 	TargetTable  string
 	TargetColumn string
 	OnDelete     string
+	// Inherited marks a field copied from a multi-table parent; it is not a
+	// column of the child table.
+	Inherited bool
 }
 
 // SchemaModel is a serialisable description of a registered model.
@@ -93,21 +96,7 @@ func Schema() []SchemaModel {
 
 	out := make([]SchemaModel, 0, len(metas))
 	for _, meta := range metas {
-		model := SchemaModel{
-			Name:           meta.GoType.Name(),
-			Table:          meta.Table,
-			AppLabel:       meta.AppLabel,
-			UniqueTogether: append([][]string(nil), meta.UniqueTogether...),
-			Indexes:        schemaIndexes(meta.Indexes),
-		}
-		if len(meta.PK) > 1 {
-			model.PrimaryKey = meta.pkColumns()
-		}
-		for _, field := range meta.Fields {
-			model.Fields = append(model.Fields, schemaFieldFromWithPK(field, len(meta.PK) > 1))
-		}
-		model.ManyToMany = schemaM2M(meta)
-		out = append(out, model)
+		out = append(out, schemaFromMeta(meta))
 	}
 	return out
 }
@@ -140,8 +129,31 @@ func schemaFromMeta(meta *ModelMeta) SchemaModel {
 	if len(meta.PK) > 1 {
 		model.PrimaryKey = meta.pkColumns()
 	}
+	if meta.Parent != nil && meta.ParentLink != nil && len(meta.Parent.PK) == 1 {
+		parentPK := meta.Parent.PK[0]
+		model.Fields = append(model.Fields, SchemaField{
+			Name:         meta.ParentLink.GoName,
+			Column:       meta.ParentLink.Column,
+			Type:         "OneToOne",
+			SQLType:      parentPK.SQLType,
+			PrimaryKey:   true,
+			Auto:         false,
+			Editable:     false,
+			TargetTable:  meta.Parent.Table,
+			TargetColumn: parentPK.Column,
+			OnDelete:     "CASCADE",
+		})
+	}
 	for _, field := range meta.Fields {
-		model.Fields = append(model.Fields, schemaFieldFromWithPK(field, len(meta.PK) > 1))
+		sf := schemaFieldFromWithPK(field, len(meta.PK) > 1)
+		if field.Inherited {
+			sf.Inherited = true
+			sf.PrimaryKey = false
+			if field.PrimaryKey {
+				sf.Auto = true
+			}
+		}
+		model.Fields = append(model.Fields, sf)
 	}
 	model.ManyToMany = schemaM2M(meta)
 	return model

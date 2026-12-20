@@ -16,8 +16,8 @@ listed explicitly as scope notes rather than unfinished core work.
    `TEST_DATABASE_URL` set.
 3. `go.mod` declares no dependencies and `TestNoExternalDependencies` passes.
 4. `docs/parity_audit.md`, `README.md` and `CHANGELOG.md` match the code.
-5. Documented exclusions (ASGI, provider-specific SQL, multi-table
-   inheritance, GIS raster) remain explicit and tested where applicable.
+5. Documented exclusions (ASGI, provider-specific SQL, GIS raster) remain
+   explicit and tested where applicable.
 
 ## Models and fields
 
@@ -38,13 +38,17 @@ models, custom `Manager[T]` helpers, model lifecycle hooks
 (`BeforeSave`/`AfterSave`/`BeforeDelete`/`AfterDelete`) and model `Validate`
 hooks, plus relations/cascades.
 
-Missing/divergent: Django multi-table inheritance is not implemented. Abstract
-field embedding and proxy models (`Meta.ProxyOf`) are supported; use an
-explicit `OneToOne` parent link when a separate parent table is required (see
-`docs/scope_and_exclusions.md`). `permissions`/`default_permissions` are
-declared in schema but automatic permission creation still belongs to the auth
-phase. Django-specific manager serialization semantics are intentionally not
-mirrored.
+Implemented additionally (unreleased): multi-table inheritance for models that
+embed a concrete parent model. The child table stores a `<parent>_ptr_id`
+primary-key foreign key (ON DELETE CASCADE) plus child-only fields; inherited
+fields are loaded through an automatic INNER JOIN, filters/ordering/values work
+on inherited and child fields, instance save/delete updates parent and child
+rows, bulk queryset update/delete traverse matching rows, and migration
+autodetection emits the parent CreateModel before the child link table.
+`permissions`/`default_permissions` are declared in schema but automatic
+permission creation still belongs to the auth phase. Inherited M2M fields are
+not copied automatically; access them through the parent model. Django-specific
+manager serialization semantics are intentionally not mirrored.
 
 ## ORM
 

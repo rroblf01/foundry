@@ -352,8 +352,11 @@ repository root on the release commit.
   `snippet()`/`highlight()`, custom tokenizers, FTS3/4 and `sqlite3` virtual
   table metadata interoperability are out of scope. See
   `docs/scope_and_exclusions.md`.
-- Multi-table inheritance is not implemented; abstract embedding, proxy models
-  and explicit `OneToOne` parent links are supported.
+- Multi-table inheritance supports embedded concrete parents with a child
+  `<parent>_ptr_id` link/PK, automatic join queries, parent+child save/delete
+  and parent-before-child migration autodetection; inherited M2M relations are
+  accessed through the parent model and parent primary keys must be
+  single-column.
 - SAML 2.0 is supported for SP-initiated SSO with signed Responses/Assertions
   and XMLDSig/C14N verification; Single Logout, artifact binding, encrypted
   assertions/NameIDs and IdP metadata import are out of scope. LDAP does not

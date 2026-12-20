@@ -31,6 +31,11 @@
   `SAMLLoginHandlers`) with XMLDSig/C14N verification, condition/audience/
   InResponseTo validation, replay protection and signed assertion/response
   handler flow.
+- ORM/migrations: add multi-table inheritance for embedded concrete parent
+  models: child `<parent>_ptr_id` primary-key foreign key (ON DELETE CASCADE),
+  automatic parent JOIN for queries/filters/ordering/values, parent+child
+  insert/update/delete and bulk queryset update/delete, schema inheritance flags
+  and parent-before-child migration autodetection.
 - Docs/scope: add `docs/scope_and_exclusions.md` and `docs/concurrency.md`,
   formally documenting multi-table inheritance, native SQLite FTS, SAML and
   GIS raster/SpatiaLite boundaries; add ORM context-cancellation tests.

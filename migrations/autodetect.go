@@ -68,6 +68,7 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 	sort.Slice(renamed, func(i, j int) bool { return renamed[i].Name < renamed[j].Name })
 	sort.Slice(altered, func(i, j int) bool { return altered[i].Name < altered[j].Name })
 
+	added = orderAddedModels(added)
 	for _, model := range added {
 		operations = append(operations, CreateModel{
 			Name:           model.Name,
@@ -166,9 +167,48 @@ func primaryColumnsFromState(model *ModelState) []string {
 func fieldsFromSchema(model orm.SchemaModel) []FieldDef {
 	fields := make([]FieldDef, 0, len(model.Fields))
 	for _, field := range model.Fields {
+		if field.Inherited {
+			continue
+		}
 		fields = append(fields, FieldFromSchema(field))
 	}
 	return fields
+}
+
+// orderAddedModels puts multi-table parents before their children.
+func orderAddedModels(models []orm.SchemaModel) []orm.SchemaModel {
+	if len(models) < 2 {
+		return models
+	}
+	byTable := make(map[string]orm.SchemaModel, len(models))
+	for _, model := range models {
+		byTable[model.Table] = model
+	}
+	visited := make(map[string]bool, len(models))
+	visiting := make(map[string]bool, len(models))
+	out := make([]orm.SchemaModel, 0, len(models))
+	var visit func(orm.SchemaModel)
+	visit = func(model orm.SchemaModel) {
+		if visited[model.Table] || visiting[model.Table] {
+			return
+		}
+		visiting[model.Table] = true
+		for _, field := range model.Fields {
+			if field.Inherited || field.TargetTable == "" {
+				continue
+			}
+			if parent, ok := byTable[field.TargetTable]; ok {
+				visit(parent)
+			}
+		}
+		visiting[model.Table] = false
+		visited[model.Table] = true
+		out = append(out, model)
+	}
+	for _, model := range models {
+		visit(model)
+	}
+	return out
 }
 
 func changed(old *ModelState, current orm.SchemaModel) bool {
@@ -185,6 +225,9 @@ func fieldDiff(old *ModelState, current orm.SchemaModel) []Operation {
 	var operations []Operation
 	currentByName := make(map[string]orm.SchemaField, len(current.Fields))
 	for _, field := range current.Fields {
+		if field.Inherited {
+			continue
+		}
 		currentByName[field.Name] = field
 	}
 	oldByName := make(map[string]FieldDef, len(old.Fields))
@@ -193,6 +236,9 @@ func fieldDiff(old *ModelState, current orm.SchemaModel) []Operation {
 	}
 
 	for _, field := range current.Fields {
+		if field.Inherited {
+			continue
+		}
 		def := FieldFromSchema(field)
 		previous, ok := oldByName[field.Name]
 		if !ok {

@@ -170,7 +170,7 @@ func (m *ModelMeta) saveValue(ctx context.Context, value reflect.Value, alias st
 
 // attach stores the metadata in the embedded Model so that post.Save works.
 func (m *ModelMeta) attach(value reflect.Value) {
-	embedded := value.FieldByIndex(m.modelIndex)
+	embedded := fieldAt(value, m.modelIndex)
 	if embedded.IsValid() && embedded.CanAddr() {
 		if model, ok := embedded.Addr().Interface().(*Model); ok {
 			model.meta = m
@@ -179,7 +179,7 @@ func (m *ModelMeta) attach(value reflect.Value) {
 	if len(m.M2M) > 0 {
 		ownerID := m.pkValueInt64(value)
 		for _, field := range m.M2M {
-			target := value.FieldByIndex(field.Index)
+			target := fieldAt(value, field.Index)
 			if !target.IsValid() || !target.CanAddr() {
 				continue
 			}
@@ -201,6 +201,9 @@ func setUnexported(field reflect.Value, value any) {
 }
 
 func (m *ModelMeta) insertValue(ctx context.Context, value reflect.Value, alias string) error {
+	if m.Parent != nil {
+		return m.mtiInsert(ctx, value, alias)
+	}
 	if err := m.prepareInsert(value); err != nil {
 		return err
 	}
@@ -256,6 +259,9 @@ func (m *ModelMeta) insertValue(ctx context.Context, value reflect.Value, alias 
 }
 
 func (m *ModelMeta) updateValue(ctx context.Context, value reflect.Value, alias string) error {
+	if m.Parent != nil {
+		return m.mtiUpdate(ctx, value, alias)
+	}
 	if err := m.prepareUpdate(value); err != nil {
 		return err
 	}
@@ -313,6 +319,9 @@ func (m *ModelMeta) updateValue(ctx context.Context, value reflect.Value, alias 
 }
 
 func (m *ModelMeta) deleteValue(ctx context.Context, value reflect.Value, alias string) error {
+	if m.Parent != nil {
+		return m.mtiDelete(ctx, value, alias)
+	}
 	if err := callBeforeDelete(ctx, value); err != nil {
 		return err
 	}
@@ -396,16 +405,34 @@ func (m *ModelMeta) fetchByPK(ctx context.Context, id int64, destination reflect
 func (m *ModelMeta) fetchByPKValues(ctx context.Context, keys []any, destination reflect.Value, alias string) error {
 	columns := make([]query.SelectColumn, 0, len(m.Fields))
 	for _, field := range m.Fields {
-		columns = append(columns, query.SelectColumn{Expr: query.Column{Name: field.Column}})
+		table := field.Table
+		if table == "" {
+			table = m.Table
+		}
+		columns = append(columns, query.SelectColumn{Expr: query.Column{Table: table, Name: field.Column}})
 	}
-	where, err := m.pkWhere(keys)
-	if err != nil {
-		return err
+	var where query.Expr
+	var err error
+	if m.Parent != nil {
+		if len(keys) != 1 {
+			return fmt.Errorf("foundry: %s multi-table primary key requires one value", m.GoType.Name())
+		}
+		where = query.Cmp{
+			Op:    "=",
+			Left:  query.Column{Table: m.Table, Name: m.ParentLink.Column},
+			Right: query.Value{V: keys[0]},
+		}
+	} else {
+		where, err = m.pkWhere(keys)
+		if err != nil {
+			return err
+		}
 	}
 	limit := int64(1)
 	statement := &query.Select{
 		Columns: columns,
 		From:    query.Table{Name: m.Table},
+		Joins:   m.ancestorJoins(),
 		Where:   where,
 		Limit:   &limit,
 	}
@@ -434,7 +461,7 @@ func (m *ModelMeta) prepareInsert(value reflect.Value) error {
 		if field.PrimaryKey {
 			continue
 		}
-		target := value.FieldByIndex(field.Index)
+		target := fieldAt(value, field.Index)
 		switch {
 		case field.AutoNowAdd || field.AutoNow || field.DefaultNow:
 			if err := db.AssignOne(target.Addr().Interface(), now); err != nil {
@@ -454,7 +481,7 @@ func (m *ModelMeta) prepareUpdate(value reflect.Value) error {
 	now := time.Now()
 	for _, field := range m.Fields {
 		if field.AutoNow || field.DefaultNow {
-			target := value.FieldByIndex(field.Index)
+			target := fieldAt(value, field.Index)
 			if err := db.AssignOne(target.Addr().Interface(), now); err != nil {
 				return err
 			}
@@ -469,7 +496,7 @@ func (m *ModelMeta) validate(value reflect.Value) error {
 		if field.PrimaryKey {
 			continue
 		}
-		target := value.FieldByIndex(field.Index)
+		target := fieldAt(value, field.Index)
 		if field.Relation == ForeignKey || field.Relation == OneToOne {
 			if !field.Null && keyIsZero(fkFieldKey(target)) {
 				if validation == nil {
@@ -512,7 +539,7 @@ func (m *ModelMeta) columnValues(value reflect.Value, forUpdate bool) ([]string,
 			if forUpdate {
 				continue
 			}
-			if field.Auto && value.FieldByIndex(field.Index).IsZero() {
+			if field.Auto && fieldAt(value, field.Index).IsZero() {
 				continue
 			}
 		}
@@ -527,7 +554,7 @@ func (m *ModelMeta) columnValues(value reflect.Value, forUpdate bool) ([]string,
 }
 
 func (m *ModelMeta) fieldValue(value reflect.Value, field *Field) (any, error) {
-	target := value.FieldByIndex(field.Index)
+	target := fieldAt(value, field.Index)
 	if field.Relation == ForeignKey || field.Relation == OneToOne {
 		key := fkFieldKey(target)
 		if keyIsZero(key) {

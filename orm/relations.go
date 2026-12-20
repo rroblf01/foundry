@@ -115,7 +115,7 @@ func (m *ModelMeta) scanJoined(rows db.Rows, value reflect.Value, fields []*Fiel
 		if plan.parent >= 0 && plan.parent < index {
 			target = plans[plan.parent].value
 		}
-		target.FieldByIndex(plan.field.Index).FieldByName("Value").Set(plan.value.Addr())
+		fieldAt(target, plan.field.Index).FieldByName("Value").Set(plan.value.Addr())
 	}
 	return nil
 }
@@ -153,7 +153,7 @@ func (qs *QuerySet[T]) prefetchForeignKey(ctx context.Context, items []T, field 
 	var ids []any
 	for i := range items {
 		item := reflect.ValueOf(&items[i]).Elem()
-		fk := item.FieldByIndex(field.Index)
+		fk := fieldAt(item, field.Index)
 		id := fkFieldKey(fk)
 		if keyIsZero(id) {
 			continue
@@ -203,7 +203,7 @@ func (qs *QuerySet[T]) prefetchForeignKey(ctx context.Context, items []T, field 
 	}
 	for i := range items {
 		item := reflect.ValueOf(&items[i]).Elem()
-		fk := item.FieldByIndex(field.Index)
+		fk := fieldAt(item, field.Index)
 		id := normalizeKey(fkFieldKey(fk))
 		if targetValue, ok := byID[id]; ok {
 			fk.FieldByName("Value").Set(targetValue)
@@ -231,7 +231,7 @@ func (qs *QuerySet[T]) prefetchManyToMany(ctx context.Context, items []T, field 
 		for _, value := range loaded {
 			slice = reflect.Append(slice, value)
 		}
-		item.FieldByIndex(field.Index).FieldByName("Values").Set(slice)
+		fieldAt(item, field.Index).FieldByName("Values").Set(slice)
 	}
 	return nil
 }

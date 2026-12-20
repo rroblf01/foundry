@@ -96,10 +96,29 @@ and SQLite ignores row locking entirely.
 ## 7. Model inheritance
 
 Foundry supports embedded abstract field structs (their fields are copied into
-each model table) and proxy models (`Meta.ProxyOf`, sharing another model's
-table). Django-style multi-table inheritance is intentionally not implemented;
-use an explicit `OneToOne` parent field plus helper methods when a separate
-parent table is required. See [Scope and exclusions](scope_and_exclusions.md).
+each model table), proxy models (`Meta.ProxyOf`, sharing another model's
+table) and multi-table inheritance by embedding a concrete registered parent:
+
+```go
+type Place struct {
+    orm.Model
+    Name string `foundry:"CharField,max_length=100"`
+}
+
+type Restaurant struct {
+    Place
+    ServesPizza bool `foundry:"BooleanField,default=false"`
+}
+```
+
+The `restaurants` table stores only `place_ptr_id` (primary key and
+`REFERENCES places(id) ON DELETE CASCADE`) plus child columns. `Objects[Restaurant]()`
+joins the parent automatically, filters/ordering/values accept inherited and
+child fields, `Create` inserts parent then child, `Save` updates both,
+`Delete` removes child and parent, and `SchemaFor`/migrations emit the parent
+`CreateModel` before the child link table. The parent must use a single-column
+primary key; inherited M2M relations are accessed through the parent model. See
+[Scope and exclusions](scope_and_exclusions.md).
 
 ## 7.1 SQLite FTS5 tables
 

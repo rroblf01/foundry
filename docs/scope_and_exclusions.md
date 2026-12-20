@@ -8,12 +8,15 @@ alternative where practical.
 
 ## ORM and models
 
-- **Multi-table inheritance is not implemented.** Foundry supports abstract
-  field embedding (copying shared fields into each model table) and proxy
-  models (`Meta.ProxyOf`, sharing another model's table). There is no implicit
-  parent `OneToOne` join or transparent multi-table query. Use abstract field
-  embedding when fields should be duplicated, or an explicit `OneToOne` field
-  plus helper methods when a separate parent table is required.
+- **Multi-table inheritance covers embedded concrete parent models.** A child
+  model that embeds a registered parent model gets a child table containing a
+  `<parent>_ptr_id` primary-key foreign key (ON DELETE CASCADE) plus child-only
+  columns. Queries/jointures load inherited fields automatically, save/delete
+  handle both rows, and migrations autodetect the parent-before-child link.
+  Parent must have a single-column primary key, child cannot redefine an
+  inherited column/field, and inherited M2M relations are accessed through the
+  parent model (not copied to the child). Abstract field embedding and proxy
+  models (`Meta.ProxyOf`) remain available.
 - **SQLite FTS3/4 and FTS5 extensions are supported through a built-in FTS5
   subset.** `CREATE VIRTUAL TABLE ... USING fts5(...)` creates a native virtual
   table backed by an ordinary content B-tree and a shadow inverted index;

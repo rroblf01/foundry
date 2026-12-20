@@ -185,7 +185,7 @@ func (qs *QuerySet[T]) Annotate(ctx context.Context, aggregates ...Agg) ([]map[s
 			return nil, err
 		}
 		columns = append(columns, query.SelectColumn{
-			Expr:  qualify(expr, qs.meta.Table),
+			Expr:  qs.meta.qualify(expr),
 			Alias: alias,
 		})
 		keys = append(keys, alias)

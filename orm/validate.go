@@ -37,7 +37,7 @@ func Validate(ctx context.Context, model any) error {
 		}
 	}
 	for _, field := range meta.Fields {
-		fieldValue := value.FieldByIndex(field.Index)
+		fieldValue := fieldAt(value, field.Index)
 		for _, validator := range field.Validators {
 			if fieldValue.Kind() == reflect.Pointer && fieldValue.IsNil() {
 				continue
@@ -66,12 +66,12 @@ func validateUniqueFor(ctx context.Context, value reflect.Value, meta *ModelMeta
 	if len(meta.PK) > 0 {
 		pkName = meta.PK[0].GoName
 	}
-	pkValue := value.FieldByIndex(meta.PK[0].Index)
+	pkValue := fieldAt(value, meta.PK[0].Index)
 	for _, field := range meta.Fields {
 		if field.UniqueForDate == "" && field.UniqueForMonth == "" && field.UniqueForYear == "" {
 			continue
 		}
-		fieldValue := value.FieldByIndex(field.Index)
+		fieldValue := fieldAt(value, field.Index)
 		if fieldValue.Kind() == reflect.Pointer {
 			if fieldValue.IsNil() {
 				continue
@@ -99,7 +99,7 @@ func validateUniqueFor(ctx context.Context, value reflect.Value, meta *ModelMeta
 				return fmt.Errorf("foundry: %s.%s unique_for references unknown field %q",
 					meta.GoType.Name(), field.GoName, check.name)
 			}
-			dateValue := value.FieldByIndex(dateField.Index)
+			dateValue := fieldAt(value, dateField.Index)
 			if dateValue.Kind() == reflect.Pointer {
 				if dateValue.IsNil() {
 					continue

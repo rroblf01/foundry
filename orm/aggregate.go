@@ -67,7 +67,7 @@ func (qs *QuerySet[T]) Aggregate(ctx context.Context, aggregates ...Agg) (map[st
 			return nil, err
 		}
 		columns = append(columns, query.SelectColumn{
-			Expr:  qualify(expr, qs.meta.Table),
+			Expr:  qs.meta.qualify(expr),
 			Alias: alias,
 		})
 		aliases = append(aliases, alias)
@@ -133,7 +133,7 @@ func (m *ModelMeta) aggregateExpr(aggregate Agg) (query.Expr, string, error) {
 		if err != nil {
 			return nil, "", err
 		}
-		filter = qualify(built, m.Table)
+		filter = m.qualify(built)
 	}
 	return query.Func{
 		Name:     aggregate.Func,

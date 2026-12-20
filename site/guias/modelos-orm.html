@@ -790,6 +790,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#31-herencia-multi-tabla" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1. Herencia multi-tabla
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#4-transacciones-y-escritura" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1664,6 +1675,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#31-herencia-multi-tabla" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1. Herencia multi-tabla
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#4-transacciones-y-escritura" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1847,6 +1869,8 @@
 <a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a><span class="nx">plan</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Producto</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Activo"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">).</span><span class="nx">Explain</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">)</span>
 </code></pre></div>
 <p>Lookups disponibles: <code>exact</code>, <code>iexact</code>, <code>contains</code>/<code>icontains</code>, <code>startswith</code>/<code>istartswith</code>, <code>endswith</code>/<code>iendswith</code>, <code>in</code>, <code>gt</code>/<code>gte</code>/<code>lt</code>/<code>lte</code>, <code>range</code>, <code>isnull</code>, <code>regex</code>/<code>iregex</code>, <code>year</code>/<code>month</code>/<code>day</code>/<code>date</code>/<code>time</code> y traversal arbitrario de relaciones. <code>None()</code> devuelve un queryset vacío y <code>Explain</code> devuelve el plan en PostgreSQL/MySQL o <code>ErrNotSupported</code> en SQLite.</p>
+<h2 id="31-herencia-multi-tabla">3.1. Herencia multi-tabla<a class="headerlink" href="#31-herencia-multi-tabla" title="Permanent link">&para;</a></h2>
+<p>Un modelo puede heredar de otro modelo concreto incrustándolo como campo anónimo. La tabla hija guarda la columna de enlace <code>&lt;parent&gt;_ptr_id</code> como clave primaria y <code>REFERENCES parent(id) ON DELETE CASCADE</code>, más sus propios campos; las consultas hacen JOIN automático con la tabla padre, guardar/borrar actualiza ambas filas y las migraciones crean primero la tabla padre y después la hija. El padre debe tener una clave primaria de una sola columna; las relaciones M2M heredadas se consultan desde el modelo padre.</p>
 <h2 id="4-transacciones-y-escritura">4. Transacciones y escritura<a class="headerlink" href="#4-transacciones-y-escritura" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Atomic</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">txCtx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Producto</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"ID"</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">).</span><span class="nx">Update</span><span class="p">(</span><span class="nx">txCtx</span><span class="p">,</span><span class="w"> </span><span class="s">"Stock"</span><span class="p">,</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">F</span><span class="p">(</span><span class="s">"Stock"</span><span class="p">).</span><span class="nx">Sub</span><span class="p">(</span><span class="mi">1</span><span class="p">));</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>

@@ -45,7 +45,7 @@ func (m *ModelMeta) scanDestinations(value reflect.Value, fields []*Field) ([]an
 	destinations := make([]any, 0, len(fields))
 	var jsonTargets []jsonScan
 	for _, field := range fields {
-		target := value.FieldByIndex(field.Index)
+		target := fieldAt(value, field.Index)
 		if !target.CanAddr() {
 			return nil, nil, fmt.Errorf("foundry: %s.%s is not addressable", m.GoType.Name(), field.GoName)
 		}
@@ -124,7 +124,7 @@ func (m *ModelMeta) scanFastValues(value reflect.Value, fields []*Field, values 
 		if field.Relation != "" || field.Type == JSONField {
 			return false, nil
 		}
-		target := value.FieldByIndex(field.Index)
+		target := fieldAt(value, field.Index)
 		if !target.IsValid() || !target.CanSet() {
 			return false, nil
 		}
@@ -242,7 +242,7 @@ func (m *ModelMeta) scanRawRow(rows db.Rows, value reflect.Value, columns []stri
 			destinations[i] = &discard
 			continue
 		}
-		target := value.FieldByIndex(field.Index)
+		target := fieldAt(value, field.Index)
 		if !target.CanAddr() {
 			var discard any
 			destinations[i] = &discard

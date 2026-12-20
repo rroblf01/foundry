@@ -47,7 +47,7 @@ func (m *ModelMeta) setPKValues(value reflect.Value, keys []any) error {
 			m.GoType.Name(), len(m.PK), len(keys))
 	}
 	for i, field := range m.PK {
-		target := value.FieldByIndex(field.Index)
+		target := fieldAt(value, field.Index)
 		if err := db.AssignOne(target.Addr().Interface(), keys[i]); err != nil {
 			return fmt.Errorf("foundry: set primary key %s.%s: %w", m.GoType.Name(), field.GoName, err)
 		}
@@ -151,7 +151,7 @@ func (m *ModelMeta) setPKInt64(value reflect.Value, id int64) error {
 	if len(m.PK) != 1 {
 		return fmt.Errorf("foundry: %s has a composite primary key", m.GoType.Name())
 	}
-	target := value.FieldByIndex(m.PK[0].Index)
+	target := fieldAt(value, m.PK[0].Index)
 	return db.AssignOne(target.Addr().Interface(), id)
 }
 

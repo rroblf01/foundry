@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"strings"
 	"sync"
+	"unsafe"
 
 	"github.com/rroblf01/foundry/v3/apps"
 	"github.com/rroblf01/foundry/v3/errs"
@@ -160,6 +161,12 @@ type Field struct {
 	Through      string
 	OwnerColumn  string
 	TargetColumn string
+
+	// Table is the physical table holding this field's column (parent table
+	// for inherited multi-table fields) and Inherited marks fields copied
+	// from an embedded parent model.
+	Table     string
+	Inherited bool
 }
 
 // GetChoices returns a copy of the field's choices.
@@ -189,6 +196,14 @@ type ModelMeta struct {
 	Managed               bool
 	DbTablespace          string
 	Proxy                 bool
+
+	// Multi-table inheritance: Parent is the embedded concrete parent model,
+	// ParentIndex is the index path to the embedded parent struct and
+	// ParentLink is the synthetic primary-key/link column stored on the child
+	// table.
+	Parent      *ModelMeta
+	ParentIndex []int
+	ParentLink  *Field
 
 	modelIndex  []int
 	modelOffset uintptr
@@ -294,26 +309,27 @@ type embeddedField struct {
 }
 
 func collectFields(t reflect.Type, prefix []int, out *[]embeddedField) error {
+	return collectFieldsSkipping(t, prefix, out, -1)
+}
+
+func collectFieldsSkipping(t reflect.Type, prefix []int, out *[]embeddedField, skipTop int) error {
 	modelType := reflect.TypeOf(Model{})
 	for i := 0; i < t.NumField(); i++ {
+		if len(prefix) == 0 && i == skipTop {
+			continue
+		}
 		field := t.Field(i)
 		if field.Anonymous && field.Type == modelType {
 			continue
 		}
 		tag := field.Tag.Get("foundry")
 		if field.Anonymous && tag == "" && field.Type.Kind() == reflect.Struct {
-			if err := collectFields(field.Type, append(append([]int(nil), prefix...), i), out); err != nil {
+			if err := collectFieldsSkipping(field.Type, append(append([]int(nil), prefix...), i), out, -1); err != nil {
 				return err
 			}
 			continue
 		}
 		if field.PkgPath != "" {
-			continue
-		}
-		if field.Anonymous && tag == "" && field.Type.Kind() == reflect.Struct {
-			if err := collectFields(field.Type, append(append([]int(nil), prefix...), i), out); err != nil {
-				return err
-			}
 			continue
 		}
 		if tag == "-" {
@@ -325,6 +341,27 @@ func collectFields(t reflect.Type, prefix []int, out *[]embeddedField) error {
 		})
 	}
 	return nil
+}
+
+// hasEmbeddedModel reports whether t is a model struct: either it embeds
+// Model directly or embeds a concrete parent model that does.
+func hasEmbeddedModel(t reflect.Type) bool {
+	if t.Kind() != reflect.Struct {
+		return false
+	}
+	modelType := reflect.TypeOf(Model{})
+	for i := 0; i < t.NumField(); i++ {
+		f := t.Field(i)
+		if f.Anonymous && f.Type == modelType {
+			return true
+		}
+		if f.Anonymous && f.Tag.Get("foundry") == "" && f.Type.Kind() == reflect.Struct && f.Type != modelType {
+			if hasEmbeddedModel(f.Type) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func buildMeta(t reflect.Type) (*ModelMeta, error) {
@@ -345,6 +382,8 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 
 	modelFieldIndex := -1
 	var modelField reflect.StructField
+	parentIndex := -1
+	var parentMeta *ModelMeta
 	for i := 0; i < t.NumField(); i++ {
 		f := t.Field(i)
 		if f.Anonymous && f.Type == modelType {
@@ -352,10 +391,30 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 			modelField = f
 			break
 		}
+		if f.Anonymous && f.Tag.Get("foundry") == "" &&
+			f.Type.Kind() == reflect.Struct && f.Type != modelType && hasEmbeddedModel(f.Type) {
+			if parentMeta != nil {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: %s embeds more than one model parent", t.Name())
+			}
+			parentIndex = i
+			parent, err := metaForType(f.Type)
+			if err != nil {
+				return nil, err
+			}
+			parentMeta = parent
+		}
 	}
-	if modelFieldIndex < 0 {
+	if modelFieldIndex < 0 && parentMeta == nil {
 		return nil, errs.ImproperlyConfigured(
 			"foundry: model %s must embed foundry.Model", t)
+	}
+	modelIndex := append([]int(nil), modelField.Index...)
+	modelOffset := modelField.Offset
+	if parentMeta != nil {
+		parentField := t.Field(parentIndex)
+		modelIndex = append([]int{parentIndex}, parentMeta.modelIndex...)
+		modelOffset = parentField.Offset + parentMeta.modelOffset
 	}
 
 	options := modelOptions(t)
@@ -372,10 +431,14 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 		Managed:               true,
 		DbTablespace:          options.DbTablespace,
 		Proxy:                 options.ProxyOf != "",
-		modelIndex:            append([]int(nil), modelField.Index...),
-		modelOffset:           modelField.Offset,
+		Parent:                parentMeta,
+		modelIndex:            modelIndex,
+		modelOffset:           modelOffset,
 		byGoName:              make(map[string]*Field),
 		byColumn:              make(map[string]*Field),
+	}
+	if parentMeta != nil {
+		meta.ParentIndex = []int{parentIndex}
 	}
 
 	label := options.AppLabel
@@ -404,6 +467,58 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 		meta.Table = base.Table
 	}
 
+	var inheritedPK *Field
+	if parentMeta != nil {
+		if len(parentMeta.PK) != 1 || parentMeta.ParentLink != nil && len(parentMeta.PK) > 1 {
+			// Chains of single-integer/single-column parents are supported.
+		}
+		for _, parentField := range parentMeta.Fields {
+			copied := *parentField
+			copied.Index = append(append([]int(nil), parentIndex), parentField.Index...)
+			copied.Inherited = true
+			copied.Table = parentField.Table
+			if copied.Table == "" {
+				copied.Table = parentMeta.Table
+			}
+			copied.Choices = append([]Choice(nil), parentField.Choices...)
+			copied.Validators = append([]Validator(nil), parentField.Validators...)
+			if _, exists := meta.byGoName[copied.GoName]; exists {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: %s inherits duplicate field %q", t.Name(), copied.GoName)
+			}
+			if _, exists := meta.byColumn[copied.Column]; exists {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: %s inherits duplicate column %q", t.Name(), copied.Column)
+			}
+			meta.Fields = append(meta.Fields, &copied)
+			meta.byGoName[copied.GoName] = &copied
+			meta.byColumn[copied.Column] = &copied
+			if parentField.PrimaryKey {
+				inheritedPK = &copied
+			}
+		}
+		if len(parentMeta.PK) != 1 {
+			return nil, errs.ImproperlyConfigured(
+				"foundry: %s multi-table parent %s must have a single primary key", t.Name(), parentMeta.GoType.Name())
+		}
+		parentPK := parentMeta.PK[0]
+		linkColumn := snakeCase(parentMeta.GoType.Name()) + "_ptr_id"
+		meta.ParentLink = &Field{
+			GoName:     parentMeta.GoType.Name() + "Ptr",
+			Column:     linkColumn,
+			Type:       OneToOne,
+			SQLType:    parentPK.SQLType,
+			GoType:     parentPK.GoType,
+			PrimaryKey: true,
+			Null:       false,
+			Unique:     true,
+			Editable:   false,
+			Relation:   OneToOne,
+			Target:     parentMeta.GoType,
+			OnDelete:   "CASCADE",
+			Table:      meta.Table,
+		}
+	}
 	defaultPK := &Field{
 		GoName:     "ID",
 		Column:     "id",
@@ -415,9 +530,13 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 		Auto:       true,
 		Editable:   false,
 	}
+	if parentMeta != nil && len(modelField.Index) == 0 && parentIndex >= 0 {
+		defaultPK.Index = append(append([]int(nil), parentIndex), parentMeta.modelIndex...)
+		defaultPK.Index = append(defaultPK.Index, idIndex)
+	}
 	var taggedPK *Field
 	var embedded []embeddedField
-	if err := collectFields(t, nil, &embedded); err != nil {
+	if err := collectFieldsSkipping(t, nil, &embedded, parentIndex); err != nil {
 		return nil, err
 	}
 
@@ -689,11 +808,30 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 		}
 	case taggedPK != nil:
 		meta.PK = []*Field{taggedPK}
+	case parentMeta != nil:
+		if len(options.PrimaryKey) > 0 {
+			return nil, errs.ImproperlyConfigured(
+				"foundry: %s cannot combine Meta.PrimaryKey with a multi-table parent", t.Name())
+		}
+		if inheritedPK == nil {
+			return nil, errs.ImproperlyConfigured(
+				"foundry: %s parent %s has no primary key field", t.Name(), parentMeta.GoType.Name())
+		}
+		meta.PK = []*Field{inheritedPK}
 	default:
 		meta.Fields = append([]*Field{defaultPK}, meta.Fields...)
 		meta.byGoName[defaultPK.GoName] = defaultPK
 		meta.byColumn[defaultPK.Column] = defaultPK
 		meta.PK = []*Field{defaultPK}
+	}
+	// Assign physical owner tables to concrete fields.
+	for _, field := range meta.Fields {
+		if field.Table == "" {
+			field.Table = meta.Table
+		}
+	}
+	if meta.ParentLink != nil {
+		meta.byColumn[meta.ParentLink.Column] = meta.ParentLink
 	}
 	for _, name := range meta.Ordering {
 		trimmed := strings.TrimPrefix(name, "-")
@@ -909,4 +1047,15 @@ func defaultIndexName(table string, columns []string, unique bool) string {
 		suffix = "_uniq"
 	}
 	return table + "_" + strings.Join(columns, "_") + suffix
+}
+
+// fieldAt reads a (possibly inherited) field through an embedded parent model
+// and returns an addressable, interfaceable value even when the embedded type
+// itself is unexported (a common pattern in Go test and application packages).
+func fieldAt(value reflect.Value, index []int) reflect.Value {
+	target := value.FieldByIndex(index)
+	if target.IsValid() && target.CanAddr() && !target.CanInterface() {
+		return reflect.NewAt(target.Type(), unsafe.Pointer(target.UnsafeAddr())).Elem()
+	}
+	return target
 }

@@ -140,7 +140,7 @@ release and deprecation policy.
 - [x] Data integrity: ORM-enforced unique fields and `UniqueTogether`
 - [x] Native SQLite indexes and foreign key actions (`CASCADE`, `SET NULL`, `SET DEFAULT`, `RESTRICT`, `ON UPDATE`)
 - [x] Schema evolution: `AlterUniqueTogether` and foreign key/unique changes in `AlterField`
-- [x] Custom and composite primary keys, including foreign keys to non-integer keys
+- [x] Custom and composite primary keys, including foreign keys to non-integer keys, and multi-table ORM inheritance with parent-link tables
 - [x] Shared-cache rate limiting for HTTP middleware, login and password reset across instances
 - [x] Cross-instance realtime rooms through the channel broker interface and `PostgresBroker` (LISTEN/NOTIFY)
 - [x] Job leases, worker heartbeats, stale-job recovery and compare-and-swap scheduling

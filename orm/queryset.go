@@ -109,7 +109,7 @@ func (qs *QuerySet[T]) Filter(pairs ...any) *QuerySet[T] {
 			return next
 		}
 		for _, expr := range exprs {
-			next.conditions = append(next.conditions, qualify(expr, next.meta.Table))
+			next.conditions = append(next.conditions, next.meta.qualify(expr))
 		}
 	}
 	return next
@@ -126,7 +126,7 @@ func (qs *QuerySet[T]) Exclude(pairs ...any) *QuerySet[T] {
 		next.err = err
 		return next
 	}
-	next.conditions = append(next.conditions, qualify(query.Not{Expr: andAll(exprs)}, next.meta.Table))
+	next.conditions = append(next.conditions, next.meta.qualify(query.Not{Expr: andAll(exprs)}))
 	return next
 }
 
@@ -142,7 +142,7 @@ func (qs *QuerySet[T]) FilterQ(q *QExpr) *QuerySet[T] {
 		return next
 	}
 	if expr != nil {
-		next.conditions = append(next.conditions, qualify(expr, next.meta.Table))
+		next.conditions = append(next.conditions, next.meta.qualify(expr))
 	}
 	return next
 }
@@ -459,9 +459,13 @@ func (qs *QuerySet[T]) Count(ctx context.Context) (int64, error) {
 	}
 	count := query.Func{Name: "COUNT", Args: []query.Expr{query.Star{}}}
 	if qs.distinct {
+		pkTable := qs.meta.PK[0].Table
+		if pkTable == "" {
+			pkTable = qs.meta.Table
+		}
 		count = query.Func{
 			Name:     "COUNT",
-			Args:     []query.Expr{query.Column{Name: qs.meta.PK[0].Column}},
+			Args:     []query.Expr{query.Column{Table: pkTable, Name: qs.meta.PK[0].Column}},
 			Distinct: true,
 		}
 	}
@@ -577,6 +581,52 @@ func (qs *QuerySet[T]) Update(ctx context.Context, pairs ...any) (int64, error) 
 	if len(pairs)%2 != 0 {
 		return 0, errs.ImproperlyConfigured("foundry: update arguments must be field/value pairs")
 	}
+	if qs.meta.Parent != nil {
+		items, err := qs.All(ctx)
+		if err != nil {
+			return 0, err
+		}
+		var updated int64
+		for i := range items {
+			value := reflect.ValueOf(&items[i]).Elem()
+			for j := 0; j < len(pairs); j += 2 {
+				name, ok := pairs[j].(string)
+				if !ok {
+					return updated, errs.ImproperlyConfigured("foundry: update field %d must be a string", j/2)
+				}
+				field := qs.meta.FieldFor(name)
+				if field == nil {
+					return updated, errs.ImproperlyConfigured("foundry: %s has no field %q", qs.meta.GoType.Name(), name)
+				}
+				if field.PrimaryKey {
+					return updated, errs.ImproperlyConfigured("foundry: cannot update the primary key")
+				}
+				raw, err := normalizeValue(field, pairs[j+1])
+				if err != nil {
+					return updated, err
+				}
+				target := fieldAt(value, field.Index)
+				if field.Relation == ForeignKey || field.Relation == OneToOne {
+					id, err := relationID(pairs[j+1])
+					if err != nil {
+						return updated, err
+					}
+					if err := dbAssignKey(target, id); err != nil {
+						return updated, err
+					}
+					continue
+				}
+				if err := assignFieldValue(target, raw); err != nil {
+					return updated, err
+				}
+			}
+			if err := qs.meta.updateValue(ctx, value, qs.alias); err != nil {
+				return updated, err
+			}
+			updated++
+		}
+		return updated, nil
+	}
 	assignments := make([]query.Assignment, 0, len(pairs)/2)
 	for i := 0; i < len(pairs); i += 2 {
 		name, ok := pairs[i].(string)
@@ -617,6 +667,20 @@ func (qs *QuerySet[T]) Update(ctx context.Context, pairs ...any) (int64, error) 
 func (qs *QuerySet[T]) Delete(ctx context.Context) (int64, error) {
 	if qs.err != nil {
 		return 0, qs.err
+	}
+	if qs.meta.Parent != nil {
+		items, err := qs.All(ctx)
+		if err != nil {
+			return 0, err
+		}
+		var deleted int64
+		for i := range items {
+			if err := qs.meta.deleteValue(ctx, reflect.ValueOf(&items[i]).Elem(), qs.alias); err != nil {
+				return deleted, err
+			}
+			deleted++
+		}
+		return deleted, nil
 	}
 	connection, err := database(ctx, qs.alias)
 	if err != nil {
@@ -696,10 +760,12 @@ func (qs *QuerySet[T]) writeCondition(ctx context.Context, connection conn) (que
 }
 
 func (qs *QuerySet[T]) selectStatement(fields []*Field) *query.Select {
+	joins := append([]query.Join(nil), qs.joins...)
+	joins = append(joins, qs.meta.ancestorJoins()...)
 	statement := &query.Select{
 		Distinct:        qs.distinct,
 		From:            query.Table{Name: qs.meta.Table},
-		Joins:           append([]query.Join(nil), qs.joins...),
+		Joins:           joins,
 		Where:           andAll(qs.conditions),
 		OrderBy:         qs.effectiveOrder(),
 		Limit:           qs.limit,
@@ -712,11 +778,15 @@ func (qs *QuerySet[T]) selectStatement(fields []*Field) *query.Select {
 	}
 	statement.Columns = make([]query.SelectColumn, 0, len(fields))
 	for _, field := range fields {
+		table := field.Table
+		if table == "" {
+			table = qs.meta.Table
+		}
 		statement.Columns = append(statement.Columns, query.SelectColumn{
-			Expr: query.Column{Table: qs.meta.Table, Name: field.Column},
+			Expr: query.Column{Table: table, Name: field.Column},
 		})
 	}
-	statement.OrderBy = qualifyOrder(statement.OrderBy, qs.meta.Table)
+	statement.OrderBy = qs.meta.qualifyOrder(statement.OrderBy)
 	return statement
 }
 

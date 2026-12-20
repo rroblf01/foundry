@@ -210,7 +210,7 @@ func (m *ModelMeta) applyValues(value reflect.Value, values map[string]any) erro
 		if field == nil {
 			return errs.ImproperlyConfigured("foundry: %s has no field %q", m.GoType.Name(), name)
 		}
-		target := value.FieldByIndex(field.Index)
+		target := fieldAt(value, field.Index)
 		if !target.CanAddr() || !target.CanSet() {
 			return errs.ImproperlyConfigured("foundry: field %s is not settable", field.GoName)
 		}

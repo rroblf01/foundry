@@ -107,6 +107,10 @@ plan, err := foundry.Objects[Producto]().Filter("Activo", true).Explain(ctx, fal
 
 Lookups disponibles: `exact`, `iexact`, `contains`/`icontains`, `startswith`/`istartswith`, `endswith`/`iendswith`, `in`, `gt`/`gte`/`lt`/`lte`, `range`, `isnull`, `regex`/`iregex`, `year`/`month`/`day`/`date`/`time` y traversal arbitrario de relaciones. `None()` devuelve un queryset vacío y `Explain` devuelve el plan en PostgreSQL/MySQL o `ErrNotSupported` en SQLite.
 
+## 3.1. Herencia multi-tabla
+
+Un modelo puede heredar de otro modelo concreto incrustándolo como campo anónimo. La tabla hija guarda la columna de enlace `<parent>_ptr_id` como clave primaria y `REFERENCES parent(id) ON DELETE CASCADE`, más sus propios campos; las consultas hacen JOIN automático con la tabla padre, guardar/borrar actualiza ambas filas y las migraciones crean primero la tabla padre y después la hija. El padre debe tener una clave primaria de una sola columna; las relaciones M2M heredadas se consultan desde el modelo padre.
+
 ## 4. Transacciones y escritura
 
 ```go
