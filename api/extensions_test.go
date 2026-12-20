@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/rroblf01/foundry/v3/files"
 	"github.com/rroblf01/foundry/v3/orm"
@@ -24,6 +25,26 @@ type apiNote struct {
 func (apiNote) Meta() orm.Meta { return orm.Meta{TableName: "api_notes"} }
 
 func init() { _ = orm.TryRegister[apiNote]() }
+
+type apiTag struct {
+	orm.Model
+	Name string `foundry:"CharField,max_length=60"`
+}
+
+func (apiTag) Meta() orm.Meta { return orm.Meta{TableName: "api_tags"} }
+
+type apiArticle struct {
+	orm.Model
+	Title string          `foundry:"CharField,max_length=120"`
+	Tags  orm.M2M[apiTag] `foundry:"ManyToMany"`
+}
+
+func (apiArticle) Meta() orm.Meta { return orm.Meta{TableName: "api_articles"} }
+
+func init() {
+	_ = orm.TryRegister[apiTag]()
+	_ = orm.TryRegister[apiArticle]()
+}
 
 func TestSerializerNestedWritesAndRollback(t *testing.T) {
 	connection := apiDB(t)
@@ -97,6 +118,144 @@ func asValidation(err error, target **ValidationError) bool {
 		*target = validation
 	}
 	return ok
+}
+
+func TestSerializerManyToManyAndNestedTags(t *testing.T) {
+	connection := apiDB(t)
+	ctx := context.Background()
+	for _, statement := range []string{
+		`CREATE TABLE api_tags (id INTEGER PRIMARY KEY, name TEXT NOT NULL)`,
+		`CREATE TABLE api_articles (id INTEGER PRIMARY KEY, title TEXT NOT NULL)`,
+		`CREATE TABLE api_articles_tags (api_article_id INTEGER NOT NULL, api_tag_id INTEGER NOT NULL)`,
+	} {
+		if _, err := connection.Exec(ctx, statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	serializer, err := NewSerializer[apiArticle]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	hasTags := false
+	for _, field := range serializer.Fields() {
+		if field.Name == "tags" && field.Type == "ManyToMany" && !field.ReadOnly {
+			hasTags = true
+		}
+	}
+	if !hasTags {
+		t.Fatalf("fields = %+v", serializer.Fields())
+	}
+	article, err := serializer.Save(ctx, map[string]any{
+		"title": "Nested tags",
+		"tags":  []any{map[string]any{"name": "go"}, map[string]any{"name": "web"}},
+	}, nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded := serializer.SerializeWithContext(ctx, article)
+	tags, ok := encoded["tags"].([]any)
+	if !ok || len(tags) != 2 {
+		t.Fatalf("serialized tags = %#v", encoded["tags"])
+	}
+	tagRecords, err := orm.Objects[apiTag]().OrderBy("ID").All(ctx)
+	if err != nil || len(tagRecords) != 2 {
+		t.Fatalf("tags = %+v, %v", tagRecords, err)
+	}
+	updated, err := serializer.Save(ctx, map[string]any{
+		"tags": []any{map[string]any{"id": tagRecords[0].ID, "name": "golang"}, map[string]any{"name": "new"}},
+	}, article, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded = serializer.SerializeWithContext(ctx, updated)
+	if got := encoded["tags"].([]any); len(got) != 2 {
+		t.Fatalf("updated tags = %#v", got)
+	}
+	renamed, err := orm.Objects[apiTag]().Get(ctx, "ID", tagRecords[0].ID)
+	if err != nil || renamed.Name != "golang" {
+		t.Fatalf("renamed tag = %+v, %v", renamed, err)
+	}
+}
+
+func TestViewSetCursorPagination(t *testing.T) {
+	_ = apiDB(t)
+	seedPosts(t, 5)
+	viewset := testViewSet(t)
+	viewset.Pagination = "cursor"
+	viewset.PerPage = 2
+	router := NewRouter("api")
+	if err := router.Register("posts", viewset); err != nil {
+		t.Fatal(err)
+	}
+	handler := router.URLs()
+	target := "/api/posts/"
+	seen := []int{}
+	for page := 0; page < 5; page++ {
+		recorder := apiRequest(t, handler, http.MethodGet, target, "")
+		if recorder.Code != http.StatusOK {
+			t.Fatalf("page %d = %d %s", page, recorder.Code, recorder.Body.String())
+		}
+		var response struct {
+			Next    *string          `json:"next"`
+			Results []map[string]any `json:"results"`
+		}
+		decodeBody(t, recorder, &response)
+		for _, item := range response.Results {
+			seen = append(seen, int(item["id"].(float64)))
+		}
+		if response.Next == nil {
+			break
+		}
+		target = *response.Next
+	}
+	if len(seen) != 5 || seen[0] != 1 || seen[4] != 5 {
+		t.Fatalf("cursor pages = %v", seen)
+	}
+	bad := apiRequest(t, handler, http.MethodGet, "/api/posts/?cursor=not-base64!", "")
+	if bad.Code != http.StatusBadRequest {
+		t.Fatalf("bad cursor = %d", bad.Code)
+	}
+}
+
+func TestViewSetThrottleAndVersioning(t *testing.T) {
+	_ = apiDB(t)
+	seedPosts(t, 2)
+	viewset := testViewSet(t)
+	viewset.Throttle = &Throttle{Limit: 2, Window: time.Hour, Scope: "test"}
+	router := NewRouter("api")
+	router.Version = "v1"
+	if err := router.Register("posts", viewset); err != nil {
+		t.Fatal(err)
+	}
+	if err := router.RegisterVersion("v2", "posts", viewset); err != nil {
+		t.Fatal(err)
+	}
+	handler := router.URLs()
+	request := func(target string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, target, nil)
+		req.RemoteAddr = "192.0.2.50:4444"
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, req)
+		return recorder
+	}
+	first := request("/api/v1/posts/")
+	if first.Code != http.StatusOK || first.Header().Get("X-API-Version") != "v1" {
+		t.Fatalf("v1 response = %d header=%q", first.Code, first.Header().Get("X-API-Version"))
+	}
+	second := request("/api/v2/posts/")
+	if second.Code != http.StatusOK || second.Header().Get("X-API-Version") != "v2" {
+		t.Fatalf("v2 response = %d header=%q", second.Code, second.Header().Get("X-API-Version"))
+	}
+	third := request("/api/v1/posts/")
+	if third.Code != http.StatusTooManyRequests || third.Header().Get("Retry-After") == "" {
+		t.Fatalf("throttled response = %d retry=%q", third.Code, third.Header().Get("Retry-After"))
+	}
+	document := router.OpenAPI(OpenAPIOptions{})
+	paths := document["paths"].(map[string]any)
+	if paths["/api/v1/posts/"] == nil || paths["/api/v2/posts/"] == nil {
+		t.Fatalf("versioned OpenAPI paths = %v", paths)
+	}
+	viewset.Throttle.Reset()
 }
 
 func TestViewSetMultipartUpload(t *testing.T) {

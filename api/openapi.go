@@ -88,7 +88,10 @@ func modelSchema(fields []FieldInfo) map[string]any {
 	for _, field := range fields {
 		kind, format := openapiType(field.Type)
 		property := map[string]any{"type": kind}
-		if format != "" {
+		if field.Type == "ManyToMany" {
+			property["type"] = "array"
+			property["items"] = map[string]any{"type": "integer", "format": "int64"}
+		} else if format != "" {
 			property["format"] = format
 		}
 		if field.Null {

@@ -28,6 +28,29 @@ func hasNestedRelations(input map[string]any, schema orm.SchemaModel) bool {
 			return true
 		}
 	}
+	for _, relation := range schema.ManyToMany {
+		raw, ok := lookupInput(input, relation.Name, fieldJSONName(relation.Name))
+		if !ok {
+			continue
+		}
+		if containsNestedMap(raw) {
+			return true
+		}
+	}
+	return false
+}
+
+func containsNestedMap(raw any) bool {
+	switch typed := raw.(type) {
+	case map[string]any:
+		return true
+	case []any:
+		for _, item := range typed {
+			if _, ok := item.(map[string]any); ok {
+				return true
+			}
+		}
+	}
 	return false
 }
 
@@ -64,6 +87,42 @@ func resolveNestedInput(ctx context.Context, input map[string]any, schema orm.Sc
 			return nil, wrapNestedError(fieldJSONName(field.Name), err)
 		}
 		output[key] = pk
+	}
+	for _, relation := range schema.ManyToMany {
+		key, raw, ok := lookupNestedInput(output, relation.Name, fieldJSONName(relation.Name))
+		if !ok {
+			continue
+		}
+		if !containsNestedMap(raw) {
+			continue
+		}
+		target := operationsByTable(relation.TargetTable)
+		if target == nil {
+			return nil, &ValidationError{Errors: map[string][]string{
+				fieldJSONName(relation.Name): {"related model is not registered"},
+			}}
+		}
+		var items []any
+		switch typed := raw.(type) {
+		case map[string]any:
+			items = []any{typed}
+		case []any:
+			items = typed
+		}
+		resolved := make([]any, 0, len(items))
+		for _, item := range items {
+			nested, ok := item.(map[string]any)
+			if !ok {
+				resolved = append(resolved, item)
+				continue
+			}
+			pk, err := saveNestedMap(ctx, target, nested, depth+1)
+			if err != nil {
+				return nil, wrapNestedError(fieldJSONName(relation.Name), err)
+			}
+			resolved = append(resolved, pk)
+		}
+		output[key] = resolved
 	}
 	return output, nil
 }

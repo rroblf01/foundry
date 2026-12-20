@@ -79,6 +79,22 @@ func NewSerializer[T any](fields ...string) (*Serializer[T], error) {
 			s.fields = append(s.fields, field)
 		}
 	}
+	for _, relation := range schema.ManyToMany {
+		jsonName := fieldJSONName(relation.Name)
+		field := orm.SchemaField{
+			Name:        relation.Name,
+			Type:        "ManyToMany",
+			Editable:    true,
+			Blank:       true,
+			TargetTable: relation.TargetTable,
+		}
+		s.jsonOf[field.Name] = jsonName
+		s.byName[normalize(field.Name)] = field
+		s.byName[normalize(jsonName)] = field
+		if len(include) == 0 || include[normalize(field.Name)] || include[normalize(jsonName)] {
+			s.fields = append(s.fields, field)
+		}
+	}
 	return s, nil
 }
 
@@ -98,14 +114,25 @@ func (s *Serializer[T]) Fields() []FieldInfo {
 	return out
 }
 
-// Serialize converts a model to a JSON-friendly map.
+// Serialize converts a model to a JSON-friendly map. Many-to-many fields are
+// returned as a list of related primary keys using a background context; use
+// SerializeWithContext to supply request cancellation and tenant context.
 func (s *Serializer[T]) Serialize(model *T) map[string]any {
+	return s.SerializeWithContext(context.Background(), model)
+}
+
+// SerializeWithContext is Serialize using ctx for many-to-many lookups.
+func (s *Serializer[T]) SerializeWithContext(ctx context.Context, model *T) map[string]any {
 	out := make(map[string]any, len(s.fields))
 	if model == nil {
 		return out
 	}
 	value := reflect.ValueOf(model).Elem()
 	for _, field := range s.fields {
+		if field.Type == "ManyToMany" {
+			out[s.jsonOf[field.Name]] = s.serializeM2M(ctx, value, field)
+			continue
+		}
 		out[s.jsonOf[field.Name]] = serializeValue(value, field)
 	}
 	return out
@@ -113,9 +140,52 @@ func (s *Serializer[T]) Serialize(model *T) map[string]any {
 
 // SerializeMany converts a slice of models.
 func (s *Serializer[T]) SerializeMany(models []T) []map[string]any {
+	return s.SerializeManyWithContext(context.Background(), models)
+}
+
+// SerializeManyWithContext converts a slice of models using ctx for
+// many-to-many lookups.
+func (s *Serializer[T]) SerializeManyWithContext(ctx context.Context, models []T) []map[string]any {
 	out := make([]map[string]any, 0, len(models))
 	for i := range models {
-		out = append(out, s.Serialize(&models[i]))
+		out = append(out, s.SerializeWithContext(ctx, &models[i]))
+	}
+	return out
+}
+
+func (s *Serializer[T]) serializeM2M(ctx context.Context, value reflect.Value, field orm.SchemaField) []any {
+	out := []any{}
+	fieldValue := value.FieldByName(field.Name)
+	if !fieldValue.IsValid() || !fieldValue.CanAddr() {
+		return out
+	}
+	method := fieldValue.Addr().MethodByName("All")
+	if !method.IsValid() {
+		return out
+	}
+	result := method.Call([]reflect.Value{reflect.ValueOf(ctx)})
+	if len(result) != 2 || !result[1].IsNil() || result[0].Kind() != reflect.Slice {
+		return out
+	}
+	target := operationsByTable(field.TargetTable)
+	if target == nil {
+		return out
+	}
+	pkField, err := primaryKeyField(target.Schema)
+	if err != nil {
+		return out
+	}
+	for i := 0; i < result[0].Len(); i++ {
+		item := result[0].Index(i)
+		if item.Kind() == reflect.Pointer {
+			if item.IsNil() {
+				continue
+			}
+			item = item.Elem()
+		}
+		if pk := item.FieldByName(pkField.Name); pk.IsValid() {
+			out = append(out, pk.Interface())
+		}
 	}
 	return out
 }

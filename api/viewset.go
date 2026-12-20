@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
@@ -37,6 +38,14 @@ type ViewSet[T any] struct {
 	// 32 MiB.
 	MaxBodyBytes int64
 
+	// Pagination selects "page" (default), "cursor" or "none".
+	Pagination string
+	// CursorField is the unique, ordered field used by cursor pagination. It
+	// defaults to LookupField or ID.
+	CursorField string
+	// Throttle limits requests per principal or client IP.
+	Throttle *Throttle
+
 	// FilterFields lists query parameters accepted as exact filters. Names
 	// may be Go fields or JSON names.
 	FilterFields []string
@@ -70,6 +79,9 @@ func (v *ViewSet[T]) Collection() web.Handler {
 			writeForbidden(w)
 			return
 		}
+		if !v.checkThrottle(w, r, principal) {
+			return
+		}
 		switch r.Method {
 		case http.MethodGet, http.MethodHead:
 			v.list(w, r)
@@ -95,6 +107,9 @@ func (v *ViewSet[T]) Detail() web.Handler {
 		}
 		if !v.allowed(r, principal) {
 			writeForbidden(w)
+			return
+		}
+		if !v.checkThrottle(w, r, principal) {
 			return
 		}
 		switch r.Method {
@@ -146,29 +161,30 @@ func (v *ViewSet[T]) list(w http.ResponseWriter, r *web.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"detail": err.Error()})
 		return
 	}
+	mode := strings.ToLower(strings.TrimSpace(v.Pagination))
+	if mode == "none" {
+		items, err := qs.All(r.Context())
+		if err != nil {
+			writeServerError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"results": v.Serializer.SerializeManyWithContext(r.Context(), items),
+		})
+		return
+	}
+	perPage, ok := v.pageSize(w, r)
+	if !ok {
+		return
+	}
+	if mode == "cursor" {
+		v.listCursor(w, r, qs, perPage)
+		return
+	}
 	count, err := qs.Count(r.Context())
 	if err != nil {
 		writeServerError(w, err)
 		return
-	}
-	perPage := v.PerPage
-	if perPage <= 0 {
-		perPage = 20
-	}
-	if raw := r.URL.Query().Get("page_size"); raw != "" {
-		parsed, err := strconv.Atoi(raw)
-		if err != nil || parsed < 1 {
-			writeJSON(w, http.StatusBadRequest, map[string]any{"detail": "page_size must be a positive integer."})
-			return
-		}
-		perPage = parsed
-	}
-	maxPerPage := v.MaxPerPage
-	if maxPerPage <= 0 {
-		maxPerPage = 100
-	}
-	if perPage > maxPerPage {
-		perPage = maxPerPage
 	}
 	paginator := views.NewPaginator(int(count), perPage)
 	page, err := views.PageFromRequest(r, paginator)
@@ -182,7 +198,7 @@ func (v *ViewSet[T]) list(w http.ResponseWriter, r *web.Request) {
 		writeServerError(w, err)
 		return
 	}
-	results := v.Serializer.SerializeMany(items)
+	results := v.Serializer.SerializeManyWithContext(r.Context(), items)
 	response := map[string]any{
 		"count":    count,
 		"next":     pageURL(r, page.Number+1, page.HasNext),
@@ -190,6 +206,102 @@ func (v *ViewSet[T]) list(w http.ResponseWriter, r *web.Request) {
 		"results":  results,
 	}
 	writeJSON(w, http.StatusOK, response)
+}
+
+func (v *ViewSet[T]) pageSize(w http.ResponseWriter, r *web.Request) (int, bool) {
+	perPage := v.PerPage
+	if perPage <= 0 {
+		perPage = 20
+	}
+	if raw := r.URL.Query().Get("page_size"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil || parsed < 1 {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"detail": "page_size must be a positive integer."})
+			return 0, false
+		}
+		perPage = parsed
+	}
+	maxPerPage := v.MaxPerPage
+	if maxPerPage <= 0 {
+		maxPerPage = 100
+	}
+	if perPage > maxPerPage {
+		perPage = maxPerPage
+	}
+	return perPage, true
+}
+
+type cursorToken struct {
+	Field string `json:"f"`
+	Value string `json:"v"`
+}
+
+func encodeCursor(field, value string) string {
+	data, _ := json.Marshal(cursorToken{Field: field, Value: value})
+	return base64.RawURLEncoding.EncodeToString(data)
+}
+
+func decodeCursor(raw string) (cursorToken, error) {
+	var token cursorToken
+	data, err := base64.RawURLEncoding.DecodeString(raw)
+	if err != nil {
+		return token, errors.New("invalid cursor")
+	}
+	if err := json.Unmarshal(data, &token); err != nil || token.Field == "" {
+		return token, errors.New("invalid cursor")
+	}
+	return token, nil
+}
+
+func (v *ViewSet[T]) listCursor(w http.ResponseWriter, r *web.Request, qs *orm.QuerySet[T], perPage int) {
+	field := strings.TrimSpace(v.CursorField)
+	if field == "" {
+		field = v.LookupField
+	}
+	if field == "" {
+		field = "ID"
+	}
+	canonical := v.fieldName(field)
+	if canonical == "" {
+		writeJSON(w, http.StatusInternalServerError, map[string]any{"detail": "CursorField is not a model field."})
+		return
+	}
+	fieldInfo, _ := v.Serializer.byName[normalize(canonical)]
+	jsonName := fieldJSONName(fieldInfo.Name)
+	qs = qs.OrderBy(canonical)
+	if raw := strings.TrimSpace(r.URL.Query().Get("cursor")); raw != "" {
+		token, err := decodeCursor(raw)
+		if err != nil || token.Field != canonical {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"detail": "Invalid cursor."})
+			return
+		}
+		value, err := v.filterValue(canonical, token.Value)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"detail": "Invalid cursor."})
+			return
+		}
+		qs = qs.Filter(canonical+"__gt", value)
+	}
+	items, err := qs.Limit(int64(perPage + 1)).All(r.Context())
+	if err != nil {
+		writeServerError(w, err)
+		return
+	}
+	var next any
+	if len(items) > perPage {
+		items = items[:perPage]
+		last := v.Serializer.SerializeWithContext(r.Context(), &items[len(items)-1])
+		token := encodeCursor(canonical, scalarString(last[jsonName]))
+		query := r.URL.Query()
+		query.Del("page")
+		query.Set("cursor", token)
+		next = r.URL.Path + "?" + query.Encode()
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"next":     next,
+		"previous": nil,
+		"results":  v.Serializer.SerializeManyWithContext(r.Context(), items),
+	})
 }
 
 func (v *ViewSet[T]) retrieve(w http.ResponseWriter, r *web.Request) {
