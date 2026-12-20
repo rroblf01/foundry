@@ -69,7 +69,7 @@ libros, err := foundry.Objects[Libro]().
     All(ctx)
 ```
 
-Las relaciones inversas tipadas permiten recorrer hijos desde el padre. `SelectRelated` resuelve etiquetas de relaciones en una consulta por relación y `PrefetchRelated` precarga colecciones.
+Las relaciones inversas tipadas permiten recorrer hijos desde el padre. `SelectRelated` resuelve etiquetas de relaciones en una consulta por relación y `PrefetchRelated` precarga colecciones. Las relaciones `M2M` implícitas generan automáticamente su tabla join en `makemigrations`/`migrate` (con claves foráneas `ON DELETE CASCADE`, unicidad por pareja e índice de la columna destino); si indicas `through=ModeloIntermedio`, la tabla la define ese modelo y no se crea una tabla implícita adicional.
 
 ## 3. QuerySet y lookups
 
@@ -191,4 +191,7 @@ go run . shell
 >>> Producto.Objects.Count()
 >>> exit
 ```
+
+!!! note "Rendimiento del motor SQLite nativo"
+    El motor SQLite integrado prioriza compatibilidad con el formato SQLite y corrección: cada escritura de una fila reescribe la tabla afectada y sus índices, y las consultas materializan las filas decodificadas antes de filtrar/agregar. Para cargas con muchas escrituras o millones de filas usa PostgreSQL/MySQL, agrupa escrituras en lotes y dimensiona los datos de SQLite en consecuencia.
 

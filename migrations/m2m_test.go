@@ -27,9 +27,27 @@ type migM2MPost struct {
 
 func (migM2MPost) Meta() orm.Meta { return orm.Meta{TableName: "mig_m2m_posts"} }
 
+type migM2MReader struct {
+	orm.Model
+	Name string             `foundry:"CharField,max_length=100"`
+	Tags orm.M2M[migM2MTag] `foundry:"ManyToMany,through=migM2MMembership"`
+}
+
+func (migM2MReader) Meta() orm.Meta { return orm.Meta{TableName: "mig_m2m_readers"} }
+
+type migM2MMembership struct {
+	orm.Model
+	Reader orm.FK[migM2MReader] `foundry:"ForeignKey,on_delete=CASCADE"`
+	Tag    orm.FK[migM2MTag]    `foundry:"ForeignKey,on_delete=CASCADE"`
+}
+
+func (migM2MMembership) Meta() orm.Meta { return orm.Meta{TableName: "mig_m2m_memberships"} }
+
 func init() {
 	_ = orm.TryRegister[migM2MTag]()
 	_ = orm.TryRegister[migM2MPost]()
+	_ = orm.TryRegister[migM2MReader]()
+	_ = orm.TryRegister[migM2MMembership]()
 }
 
 func TestManyToManyMigrationLifecycle(t *testing.T) {
@@ -135,5 +153,53 @@ func TestManyToManyMigrationLifecycle(t *testing.T) {
 	}
 	if !foundDelete || deleteJoin.Table != "mig_m2m_posts_tags" {
 		t.Fatalf("remove operations = %#v", removeOps)
+	}
+
+	// Explicit through models are created as regular models, not implicit
+	// join tables.
+	var readerSchema, membershipSchema orm.SchemaModel
+	for _, model := range orm.Schema() {
+		switch model.Name {
+		case "migM2MReader":
+			readerSchema = model
+		case "migM2MMembership":
+			membershipSchema = model
+		}
+	}
+	explicitOps := Detect([]orm.SchemaModel{postSchema, tagSchema, readerSchema, membershipSchema}, NewState())
+	joinTables := 0
+	for _, operation := range explicitOps {
+		if join, ok := operation.(CreateJoinTable); ok {
+			joinTables++
+			if join.JoinTable.Table == membershipSchema.Table {
+				t.Fatalf("explicit through table emitted as implicit join table: %#v", join)
+			}
+		}
+	}
+	if joinTables != 1 {
+		t.Fatalf("implicit join table count with explicit through = %d: %#v", joinTables, explicitOps)
+	}
+
+	// The optimizer keeps join-table operations intact.
+	if optimized := optimizeOperations(explicitOps); len(optimized) != len(explicitOps) {
+		t.Fatalf("optimizer changed join-table operation count: %d -> %d", len(explicitOps), len(optimized))
+	}
+
+	// Unapplying the migration removes the join table before dropping the
+	// referenced models; reapplying recreates the schema cleanly.
+	if _, err := Unapply(ctx, connection, []*Migration{migration}, "m2m_test"); err != nil {
+		t.Fatalf("unapply: %v", err)
+	}
+	if rows, err := connection.Query(ctx, `SELECT count(*) FROM mig_m2m_posts_tags`); err == nil {
+		rows.Close()
+		t.Fatal("join table still exists after unapply")
+	}
+	if _, err := Apply(ctx, connection, []*Migration{migration}); err != nil {
+		t.Fatalf("reapply: %v", err)
+	}
+	if rows, err := connection.Query(ctx, `SELECT count(*) FROM mig_m2m_posts_tags`); err != nil {
+		t.Fatalf("reapplied join table query: %v", err)
+	} else {
+		rows.Close()
 	}
 }

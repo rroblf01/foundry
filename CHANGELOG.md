@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- SQLite concurrency/performance: standalone readers now use shared POSIX
+  advisory locks while writers keep exclusive locks, so concurrent readers do
+  not block each other and readers wait for in-flight write transactions;
+  normal writes skip the schema autoindex scan when no repair is needed. Add
+  read/write locking regression tests and document the native SQLite
+  table-rewrite/scan-memory tradeoff.
+- Migrations: add cross-backend PostgreSQL/MySQL tests for implicit
+  many-to-many join tables, cascade deletes, uniqueness, unapply and optimizer
+  preservation; add explicit-through coverage.
+- Scaffold/docs: `startapp` models template documents `foundry.Register[T]()`;
+  sync Spanish API/M2M/SQLite guidance and rebuild the checked-in Spanish and
+  versioned English documentation sites.
 - SQLite engine: fix multi-page index B-tree construction and interior page
   headers so real SQLite clients see valid indexes; represent column `UNIQUE`
   constraints, non-integer primary keys and composite primary keys as explicit

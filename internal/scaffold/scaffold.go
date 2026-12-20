@@ -488,7 +488,21 @@ func init() {
 
 const appModels = `package {{app}}
 
-// Models for {{app}} go here.
+// Models for {{app}} go here. Register each model in init so migrations,
+// admin, fixtures and the shell can discover it, for example:
+//
+//	type Item struct {
+//		foundry.Model
+//		Name string // foundry:"CharField,max_length=120"
+//	}
+//
+//	func (Item) Meta() foundry.Meta {
+//		return foundry.Meta{TableName: "{{app}}_items"}
+//	}
+//
+//	func init() {
+//		foundry.Register[Item]()
+//	}
 `
 
 const appViews = `package {{app}}

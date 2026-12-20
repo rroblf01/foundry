@@ -191,7 +191,7 @@ func (db *DB) lockRead() (func(), error) {
 	if db.locked {
 		return func() {}, nil
 	}
-	if err := db.lockFile(); err != nil {
+	if err := db.lockFileShared(); err != nil {
 		return nil, err
 	}
 	if err := db.refresh(); err != nil {

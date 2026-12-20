@@ -65,6 +65,18 @@ protected := api.RequireAuth(jwtAuth, http.HandlerFunc(miHandler))
 
 Envía `Authorization: Bearer <token>`. Los tokens HS256 incluyen `sub`, `iat`, `exp` e `iss`; `StaticTokenAuth` sirve tokens opacos para integraciones internas. El principal autenticado queda en `api.PrincipalFromContext`.
 
+### CSRF y APIs con bearer
+
+Los proyectos generados instalan `middleware.CSRF` de forma global, por lo que las peticiones inseguras (`POST`, `PUT`, `PATCH`, `DELETE`) necesitan token CSRF aunque envíen un bearer token. Para rutas API sin estado, exime el prefijo `/api/` manteniendo CSRF en formularios del navegador:
+
+```go
+middleware.CSRF{Exempt: func(r *http.Request) bool {
+    return strings.HasPrefix(r.URL.Path, "/api/")
+}}
+```
+
+`Exempt` recibe la petición después de preparar la cookie y el token de contexto, y solo omite la verificación cuando devuelve `true`. En pilas de middleware propias puedes usar `csrf.ProtectWithExempt` directamente. Exime únicamente rutas que usen bearer tokens u otro autenticador que no dependa de cookies.
+
 ## 4. OpenAPI y Swagger UI
 
 ```go

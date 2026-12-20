@@ -172,6 +172,13 @@ func TestStartApp(t *testing.T) {
 	if !strings.Contains(string(appsGo), `_ "example.com/site/polls/migrations"`) {
 		t.Errorf("polls/apps.go does not link migrations:\n%s", appsGo)
 	}
+	modelsGo, err := os.ReadFile(filepath.Join(dir, "polls", "models.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(modelsGo), "foundry.Register[Item]()") {
+		t.Errorf("polls/models.go lacks a model registration hint:\n%s", modelsGo)
+	}
 	readme, err := os.ReadFile(filepath.Join(dir, "README.md"))
 	if err != nil {
 		t.Fatal(err)

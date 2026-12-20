@@ -28,6 +28,12 @@ alternative where practical.
   other virtual-table modules; `search.SQLiteRanked` applies portable ranking
   after the FTS match. FTS3/4 syntax and `sqlite3` interoperability of the
   custom virtual-table metadata are not claimed.
+- **The built-in SQLite engine prioritizes on-disk compatibility and
+  correctness over large-dataset write throughput.** Single-row DML rewrites
+  the affected table B-tree and its indexes, and SELECT evaluation materializes
+  decoded rows before filtering/aggregation. Use PostgreSQL/MySQL for
+  write-heavy or multi-million-row workloads, batch writes, and keep SQLite
+  datasets sized accordingly.
 - **Composite primary keys cannot be targeted by `ForeignKey`/`OneToOne`**,
   matching the existing relation validation; use a single-column key for
   relations.

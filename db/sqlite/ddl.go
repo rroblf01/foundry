@@ -136,12 +136,12 @@ func (db *DB) ensureUniqueIndexes(table string) error {
 	pkColumns, rowidAlias := primaryKeyPlan(columns, statement.primaryKey)
 	pkNeedsRepair := len(pkColumns) > 0 && !rowidAlias && len(decodePrimaryKeyMarker(entry.SQL)) == 0
 	uniqueNeedsRepair := hasUniqueConstraints(statement)
+	if !pkNeedsRepair && !uniqueNeedsRepair {
+		return db.createUniqueIndexes(table, statement.columns, statement.uniques)
+	}
 	autoindexes, err := db.autoindexes(table)
 	if err != nil {
 		return err
-	}
-	if !pkNeedsRepair && !uniqueNeedsRepair && len(autoindexes) == 0 {
-		return db.createUniqueIndexes(table, statement.columns, statement.uniques)
 	}
 	for _, name := range autoindexes {
 		if err := db.dropIndex(name); err != nil {

@@ -2,5 +2,6 @@
 
 package sqlite
 
-func lockFD(uintptr) error   { return nil }
-func unlockFD(uintptr) error { return nil }
+func lockFD(uintptr) error       { return nil }
+func lockSharedFD(uintptr) error { return nil }
+func unlockFD(uintptr) error     { return nil }

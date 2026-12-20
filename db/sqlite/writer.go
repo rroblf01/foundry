@@ -468,6 +468,17 @@ func (db *DB) lockFile() error {
 	return nil
 }
 
+func (db *DB) lockFileShared() error {
+	if db.locked {
+		return nil
+	}
+	if err := lockSharedFD(db.p.file.Fd()); err != nil {
+		return err
+	}
+	db.locked = true
+	return nil
+}
+
 func (db *DB) unlockFile() {
 	if !db.locked {
 		return

@@ -1836,7 +1836,7 @@
 <a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="w">    </span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"Titulo"</span><span class="p">).</span>
 <a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="w">    </span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
 </code></pre></div>
-<p>Las relaciones inversas tipadas permiten recorrer hijos desde el padre. <code>SelectRelated</code> resuelve etiquetas de relaciones en una consulta por relación y <code>PrefetchRelated</code> precarga colecciones.</p>
+<p>Las relaciones inversas tipadas permiten recorrer hijos desde el padre. <code>SelectRelated</code> resuelve etiquetas de relaciones en una consulta por relación y <code>PrefetchRelated</code> precarga colecciones. Las relaciones <code>M2M</code> implícitas generan automáticamente su tabla join en <code>makemigrations</code>/<code>migrate</code> (con claves foráneas <code>ON DELETE CASCADE</code>, unicidad por pareja e índice de la columna destino); si indicas <code>through=ModeloIntermedio</code>, la tabla la define ese modelo y no se crea una tabla implícita adicional.</p>
 <h2 id="3-queryset-y-lookups">3. QuerySet y lookups<a class="headerlink" href="#3-queryset-y-lookups" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1">// Filtros encadenados y operadores OR con Q</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nx">qs</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Producto</span><span class="p">]().</span>
@@ -1934,6 +1934,10 @@
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>&gt;&gt;&gt;<span class="w"> </span>Producto.Objects.Count<span class="o">()</span>
 <a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>&gt;&gt;&gt;<span class="w"> </span><span class="nb">exit</span>
 </code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">Rendimiento del motor SQLite nativo</p>
+<p>El motor SQLite integrado prioriza compatibilidad con el formato SQLite y corrección: cada escritura de una fila reescribe la tabla afectada y sus índices, y las consultas materializan las filas decodificadas antes de filtrar/agregar. Para cargas con muchas escrituras o millones de filas usa PostgreSQL/MySQL, agrupa escrituras en lotes y dimensiona los datos de SQLite en consecuencia.</p>
+</div>
 
 
 
