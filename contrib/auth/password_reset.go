@@ -213,6 +213,15 @@ func allowPasswordReset(email string) bool {
 	if limit < 0 || email == "" {
 		return true
 	}
+	if c := currentRateLimitCache(); c != nil {
+		ctx := context.Background()
+		cacheKey := "auth:reset:" + cacheGeneration(ctx, c, "reset") + ":" + email
+		if _, err := c.Add(ctx, cacheKey, int64(0), window); err == nil {
+			if count, err := c.Incr(ctx, cacheKey, 1); err == nil {
+				return count <= int64(limit)
+			}
+		}
+	}
 	now := resetNow()
 	resetRateMu.Lock()
 	defer resetRateMu.Unlock()
@@ -238,12 +247,16 @@ func resetRateConfig() (int, time.Duration) {
 	return PasswordResetRateLimit, PasswordResetRateWindow
 }
 
-// ResetPasswordResetLimiter clears the in-memory rate limiter. It is intended
-// for tests and embedding.
+// ResetPasswordResetLimiter clears the rate limiter. It is intended for tests
+// and embedding. With a shared cache configured it bumps a generation counter
+// so every instance sees the reset.
 func ResetPasswordResetLimiter() {
 	resetRateMu.Lock()
 	resetRateAttempts = make(map[string][]time.Time)
 	resetRateMu.Unlock()
+	if c := currentRateLimitCache(); c != nil {
+		bumpCacheGeneration(c, "reset")
+	}
 }
 
 // ResetPasswordByID validates token and the new password, then stores the new

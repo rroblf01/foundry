@@ -1,10 +1,14 @@
 package middleware
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
+
+	"github.com/rroblf01/foundry/v3/cache"
 )
 
 type fakeClock struct{ current time.Time }
@@ -88,6 +92,68 @@ func TestRateLimitTrustProxyAndExempt(t *testing.T) {
 		}
 	}
 }
+
+func TestRateLimitSharedCacheAcrossInstances(t *testing.T) {
+	clock := &fakeClock{current: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
+	shared := cache.NewLocMemCache("")
+	newHandler := func() http.Handler {
+		limiter := &RateLimit{Limit: 2, Window: time.Minute, Now: clock.Now, Cache: shared}
+		return limiter.Process(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusOK)
+		}))
+	}
+	first, second := newHandler(), newHandler()
+	if response := rateLimitRequest(first, "192.0.2.1:1000", "/", nil); response.Code != http.StatusOK {
+		t.Fatalf("first instance request 1 = %d", response.Code)
+	}
+	if response := rateLimitRequest(second, "192.0.2.1:1000", "/", nil); response.Code != http.StatusOK {
+		t.Fatalf("second instance request 2 = %d", response.Code)
+	}
+	if response := rateLimitRequest(first, "192.0.2.1:1000", "/", nil); response.Code != http.StatusTooManyRequests {
+		t.Fatalf("third request across instances = %d, want 429", response.Code)
+	}
+	clock.Advance(time.Minute)
+	if response := rateLimitRequest(second, "192.0.2.1:1000", "/", nil); response.Code != http.StatusOK {
+		t.Fatalf("request after window = %d, want 200", response.Code)
+	}
+}
+
+func TestRateLimitCacheOutageFallsBackToMemory(t *testing.T) {
+	clock := &fakeClock{current: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
+	limiter := &RateLimit{Limit: 1, Window: time.Minute, Now: clock.Now, Cache: failingCache{}}
+	handler := limiter.Process(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	if response := rateLimitRequest(handler, "192.0.2.1:1000", "/", nil); response.Code != http.StatusOK {
+		t.Fatalf("first request = %d", response.Code)
+	}
+	if response := rateLimitRequest(handler, "192.0.2.1:1000", "/", nil); response.Code != http.StatusTooManyRequests {
+		t.Fatalf("second request = %d, want 429 from memory fallback", response.Code)
+	}
+}
+
+type failingCache struct{}
+
+func (failingCache) Get(context.Context, string) (any, bool)               { return nil, false }
+func (failingCache) Set(context.Context, string, any, time.Duration) error { return errCacheDown }
+func (failingCache) Add(context.Context, string, any, time.Duration) (bool, error) {
+	return false, errCacheDown
+}
+func (failingCache) Delete(context.Context, string) error { return nil }
+func (failingCache) GetMany(context.Context, []string) (map[string]any, error) {
+	return nil, errCacheDown
+}
+func (failingCache) SetMany(context.Context, map[string]any, time.Duration) error {
+	return errCacheDown
+}
+func (failingCache) DeleteMany(context.Context, []string) error         { return nil }
+func (failingCache) Has(context.Context, string) bool                   { return false }
+func (failingCache) Touch(context.Context, string, time.Duration) bool  { return false }
+func (failingCache) Incr(context.Context, string, int64) (int64, error) { return 0, errCacheDown }
+func (failingCache) Decr(context.Context, string, int64) (int64, error) { return 0, errCacheDown }
+func (failingCache) Clear(context.Context) error                        { return nil }
+
+var errCacheDown = errors.New("cache down")
 
 func TestRateLimitDisabled(t *testing.T) {
 	limiter := &RateLimit{Limit: 0}

@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"context"
 	"net"
 	"net/http"
 	"strconv"
@@ -8,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/rroblf01/foundry/v3/cache"
 	"github.com/rroblf01/foundry/v3/conf"
 )
 
@@ -17,11 +19,21 @@ import (
 // middleware. Window defaults to one minute. By default the client key is the
 // request remote address; set TrustProxy to use the first X-Forwarded-For
 // address when running behind a trusted reverse proxy.
+//
+// By default counters live in process memory. Set Cache to a shared cache
+// (for example Redis, Memcached or the database cache) to enforce one limit
+// across multiple application instances.
 type RateLimit struct {
 	Limit      int
 	Window     time.Duration
 	TrustProxy bool
 	Exempt     []string
+
+	// Cache stores fixed-window counters shared across processes. A nil Cache
+	// keeps counters in process memory.
+	Cache cache.Cache
+	// CachePrefix namespaces keys in Cache. It defaults to "ratelimit".
+	CachePrefix string
 
 	// Now overrides the clock. It is intended for tests.
 	Now func() time.Time
@@ -61,21 +73,20 @@ func (rl *RateLimit) Process(next http.Handler) http.Handler {
 			now = rl.Now
 		}
 		key := rl.key(r)
-
-		rl.mu.Lock()
-		entry := rl.clients[key]
-		if entry == nil || now().Sub(entry.start) >= window {
-			entry = &rateWindow{start: now()}
-			rl.clients[key] = entry
+		current := now()
+		var allowed bool
+		var retry time.Duration
+		if rl.Cache != nil {
+			var err error
+			allowed, retry, err = rl.allowCached(r.Context(), key, window, current)
+			if err != nil {
+				// A shared cache outage should not take the site down. Fall
+				// back to the per-process limiter for this request.
+				allowed, retry = rl.allowMemory(key, window, current)
+			}
+		} else {
+			allowed, retry = rl.allowMemory(key, window, current)
 		}
-		entry.count++
-		allowed := entry.count <= rl.Limit
-		retry := window - now().Sub(entry.start)
-		rl.requests++
-		if rl.requests%1024 == 0 {
-			rl.cleanup(now(), window)
-		}
-		rl.mu.Unlock()
 
 		if !allowed {
 			seconds := int(retry.Seconds())
@@ -88,6 +99,50 @@ func (rl *RateLimit) Process(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+func (rl *RateLimit) allowMemory(key string, window time.Duration, now time.Time) (bool, time.Duration) {
+	rl.mu.Lock()
+	defer rl.mu.Unlock()
+	if rl.clients == nil {
+		rl.clients = make(map[string]*rateWindow)
+	}
+	entry := rl.clients[key]
+	if entry == nil || now.Sub(entry.start) >= window {
+		entry = &rateWindow{start: now}
+		rl.clients[key] = entry
+	}
+	entry.count++
+	allowed := entry.count <= rl.Limit
+	retry := window - now.Sub(entry.start)
+	rl.requests++
+	if rl.requests%1024 == 0 {
+		rl.cleanup(now, window)
+	}
+	return allowed, retry
+}
+
+func (rl *RateLimit) allowCached(ctx context.Context, key string, window time.Duration, now time.Time) (bool, time.Duration, error) {
+	start := now.Truncate(window)
+	slot := strconv.FormatInt(start.UnixNano(), 10)
+	prefix := rl.CachePrefix
+	if prefix == "" {
+		prefix = "ratelimit"
+	}
+	cacheKey := prefix + ":" + key + ":" + slot
+	ttl := window + time.Second
+	if _, err := rl.Cache.Add(ctx, cacheKey, int64(0), ttl); err != nil {
+		return false, 0, err
+	}
+	count, err := rl.Cache.Incr(ctx, cacheKey, 1)
+	if err != nil {
+		return false, 0, err
+	}
+	retry := window - now.Sub(start)
+	if retry <= 0 {
+		retry = time.Second
+	}
+	return count <= int64(rl.Limit), retry, nil
 }
 
 func (rl *RateLimit) key(r *http.Request) string {
