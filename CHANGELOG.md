@@ -32,7 +32,10 @@
   GIS raster/SpatiaLite boundaries; add ORM context-cancellation tests.
 - Search: add configurable PostgreSQL text-search dictionaries
   (`PostgresRankedConfig`/`PostgresCountConfig`), MySQL full-text helpers,
-  portable `search.PortableRanked` and `search.Rank`.
+  native SQLite FTS5 virtual-table support (`CREATE VIRTUAL TABLE ... USING
+  fts5`, `MATCH` terms/phrases/prefixes/boolean operators, shadow inverted
+  index maintained on writes/deletes and dropped with the table),
+  `search.SQLiteRanked`, portable `search.PortableRanked` and `search.Rank`.
 - Admin: add CSV import/export helpers (`ExportCSV`, `ImportCSV`,
   `ExportCSVHandler`, `ImportCSVHandler`) with validation, dry-run, update and
   stop-on-error options.

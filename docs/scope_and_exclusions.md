@@ -14,12 +14,17 @@ alternative where practical.
   parent `OneToOne` join or transparent multi-table query. Use abstract field
   embedding when fields should be duplicated, or an explicit `OneToOne` field
   plus helper methods when a separate parent table is required.
-- **SQLite FTS virtual tables are out of scope for the built-in engine.**
-  The native SQLite engine implements the core B-tree, WAL, executor and ORM
-  SQL, but not the FTS3/4/5 virtual-table modules. Use `search.PortableRanked`
-  / `search.Filter` for portable search, PostgreSQL full-text helpers
-  (`search.PostgresRanked*`) when available, or an external search service.
-  Raised native FTS support is tracked as future work, not a hidden fallback.
+- **SQLite FTS3/4 and FTS5 extensions are supported through a built-in FTS5
+  subset.** `CREATE VIRTUAL TABLE ... USING fts5(...)` creates a native virtual
+  table backed by an ordinary content B-tree and a shadow inverted index;
+  inserts/updates/deletes maintain the index; `MATCH` supports terms, phrases,
+  prefixes (`term*`), `AND`/`OR`/`NOT` and table or column matching;
+  `DROP TABLE` removes the shadow index. The engine implements unicode
+  word tokenization (no stemming/diacritic folding), does not expose BM25/rank
+  columns, `snippet()`/`highlight()` auxiliary functions, custom tokenizers or
+  other virtual-table modules; `search.SQLiteRanked` applies portable ranking
+  after the FTS match. FTS3/4 syntax and `sqlite3` interoperability of the
+  custom virtual-table metadata are not claimed.
 - **Composite primary keys cannot be targeted by `ForeignKey`/`OneToOne`**,
   matching the existing relation validation; use a single-column key for
   relations.

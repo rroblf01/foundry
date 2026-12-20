@@ -226,6 +226,54 @@ func matchExpression(dialect interface{ QuoteIdent(string) string }, fields []or
 	return strings.Join(parts, ", ")
 }
 
+// SQLiteRanked queries a SQLite FTS5 virtual table with MATCH and orders the
+// matches with Rank. The model's table must be created as
+// `CREATE VIRTUAL TABLE ... USING fts5(...)`; fields default to all text
+// fields. It returns an error on non-SQLite connections.
+func SQLiteRanked[T any](ctx context.Context, term string, fields ...string) ([]T, error) {
+	term = strings.TrimSpace(term)
+	if term == "" {
+		return orm.Objects[T]().All(ctx)
+	}
+	schema, err := orm.SchemaFor[T]()
+	if err != nil {
+		return nil, err
+	}
+	connection, err := orm.Connection(ctx, "default")
+	if err != nil {
+		return nil, err
+	}
+	if !strings.EqualFold(connection.Dialect().Name(), "sqlite") {
+		return nil, fmt.Errorf("search: SQLiteRanked requires SQLite")
+	}
+	selected, err := columns(schema, fields)
+	if err != nil {
+		return nil, err
+	}
+	dialect := connection.Dialect()
+	table := dialect.QuoteIdent(schema.Table)
+	var condition string
+	args := make([]any, 0, len(selected))
+	placeholder := dialect.Placeholder(1)
+	if len(fields) == 0 {
+		condition = table + " MATCH " + placeholder
+		args = append(args, term)
+	} else {
+		parts := make([]string, 0, len(selected))
+		for _, field := range selected {
+			parts = append(parts, dialect.QuoteIdent(field.Column)+" MATCH "+placeholder)
+			args = append(args, term)
+		}
+		condition = "(" + strings.Join(parts, " OR ") + ")"
+	}
+	statement := fmt.Sprintf(`SELECT * FROM %s WHERE %s`, table, condition)
+	items, err := orm.Raw[T](ctx, statement, args...)
+	if err != nil {
+		return nil, err
+	}
+	return Rank(items, term, fields...), nil
+}
+
 // PortableRanked filters with Filter and orders the matches with Rank. It
 // works on every backend, including SQLite without FTS, at the cost of loading
 // all matching rows for scoring.

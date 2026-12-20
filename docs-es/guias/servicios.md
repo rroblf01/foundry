@@ -111,13 +111,14 @@ ns := cache.NewNamespaceCache(store, "productos:")
 _ = ns.Set(ctx, "lista", data, time.Minute)
 _ = ns.Clear(ctx)
 
-// Búsqueda portable o PostgreSQL full-text
+// Búsqueda portable, SQLite FTS5 o PostgreSQL full-text
 resultados, err := search.Filter(foundry.Objects[Post](), "go", "Title", "Body").All(ctx)
 posts, err := search.PostgresRanked[Post](ctx, "go", "Title", "Body")
 total, err := search.PostgresCount[Post](ctx, "go")
+sqlitePosts, err := search.SQLiteRanked[Post](ctx, "go", "Title", "Body")
 ```
 
-La caché soporta memoria, archivo, base de datos, memcached y redis, con expiración, namespaces, tags, contadores atómicos, invalidación generacional y operaciones bulk. `PageCache` y el middleware de caché de respuestas cubren páginas completas. La búsqueda portable usa `icontains` OR; PostgreSQL usa `to_tsvector`/`plainto_tsquery`/`ts_rank` con validación de campos.
+La caché soporta memoria, archivo, base de datos, memcached y redis, con expiración, namespaces, tags, contadores atómicos, invalidación generacional y operaciones bulk. `PageCache` y el middleware de caché de respuestas cubren páginas completas. La búsqueda portable usa `icontains` OR; SQLite soporta tablas virtuales FTS5 con `MATCH` y `search.SQLiteRanked`; PostgreSQL usa `to_tsvector`/`plainto_tsquery`/`ts_rank` con validación de campos.
 
 ## 5. Más ejemplos: integrar jobs y caché en `main.go`
 

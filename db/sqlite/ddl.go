@@ -392,6 +392,11 @@ func (db *DB) dropTable(name string, ifExists bool) error {
 		}
 		return fmt.Errorf("%w: %s", ErrNoSuchTable, name)
 	}
+	if db.isFTS5Table(name) {
+		if err := db.dropTable(ftsShadowName(name), true); err != nil {
+			return err
+		}
+	}
 	schema, err := db.schemaRows()
 	if err != nil {
 		return err

@@ -268,6 +268,12 @@ type likeExpr struct {
 	not     bool
 }
 
+type matchExpr struct {
+	expr  sqlExpr
+	query sqlExpr
+	not   bool
+}
+
 type setItem struct {
 	column string
 	value  sqlExpr
@@ -280,6 +286,8 @@ type createTableStmt struct {
 	uniques      [][]string
 	ifNotExists  bool
 	withoutRowID bool
+	virtual      bool
+	module       string
 }
 
 type dropTableStmt struct {
@@ -460,6 +468,12 @@ func (p *sqlParser) statement() (any, error) {
 		}
 		if p.acceptKeyword("INDEX") {
 			return p.createIndex(false)
+		}
+		if p.acceptKeyword("VIRTUAL") {
+			if err := p.expectKeyword("TABLE"); err != nil {
+				return nil, err
+			}
+			return p.createVirtualTable()
 		}
 		if err := p.expectKeyword("TABLE"); err != nil {
 			return nil, err
@@ -653,6 +667,97 @@ func (p *sqlParser) createTable() (any, error) {
 		return nil, fmt.Errorf("%w: table without columns", ErrInvalidFormat)
 	}
 	return statement, nil
+}
+
+// createVirtualTable parses CREATE VIRTUAL TABLE name USING fts5(cols...).
+func (p *sqlParser) createVirtualTable() (any, error) {
+	statement := &createTableStmt{virtual: true}
+	if p.acceptKeyword("IF") {
+		if err := p.expectKeyword("NOT"); err != nil {
+			return nil, err
+		}
+		if err := p.expectKeyword("EXISTS"); err != nil {
+			return nil, err
+		}
+		statement.ifNotExists = true
+	}
+	name, err := p.identifier()
+	if err != nil {
+		return nil, err
+	}
+	statement.name = name
+	if err := p.expectKeyword("USING"); err != nil {
+		return nil, err
+	}
+	module, err := p.identifier()
+	if err != nil {
+		return nil, err
+	}
+	module = strings.ToLower(module)
+	if module != "fts5" {
+		return nil, fmt.Errorf("%w: virtual table module %q", ErrNotSupported, module)
+	}
+	statement.module = module
+	if err := p.expectPunct("("); err != nil {
+		return nil, err
+	}
+	option := false
+	depth := 0
+	for {
+		if p.isPunct(")") && depth == 0 {
+			p.advance()
+			break
+		}
+		if p.current().kind == tokEOF {
+			return nil, fmt.Errorf("%w: unterminated virtual table definition", ErrInvalidFormat)
+		}
+		if p.acceptPunct(",") {
+			option = false
+			continue
+		}
+		tok := p.current()
+		if !option && tok.kind == tokIdent && p.peekPunct("=") {
+			option = true
+		}
+		if option {
+			// Skip fts5 options such as tokenize = 'porter unicode61'.
+			if tok.kind == tokPunct && tok.text == "(" {
+				depth++
+			} else if tok.kind == tokPunct && tok.text == ")" {
+				if depth == 0 {
+					continue
+				}
+				depth--
+			}
+			p.advance()
+			continue
+		}
+		if tok.kind != tokIdent && tok.kind != tokString {
+			return nil, fmt.Errorf("%w: fts5 column name %q", ErrInvalidFormat, tok.text)
+		}
+		p.advance()
+		statement.columns = append(statement.columns, Column{Name: tok.text})
+	}
+	if len(statement.columns) == 0 {
+		return nil, fmt.Errorf("%w: fts5 table without columns", ErrInvalidFormat)
+	}
+	return statement, nil
+}
+
+func (p *sqlParser) peekPunct(text string) bool {
+	if p.pos+1 >= len(p.tokens) {
+		return false
+	}
+	tok := p.tokens[p.pos+1]
+	return tok.kind == tokPunct && tok.text == text
+}
+
+func (p *sqlParser) peekKeyword(word string) bool {
+	if p.pos+1 >= len(p.tokens) {
+		return false
+	}
+	tok := p.tokens[p.pos+1]
+	return tok.kind == tokIdent && strings.EqualFold(tok.text, word)
 }
 
 func (p *sqlParser) typeTokenText(tok token) string {
@@ -969,6 +1074,20 @@ func (p *sqlParser) predicate() (sqlExpr, error) {
 				}
 				left = inExpr{expr: left, list: list}
 			}
+		case p.acceptKeyword("MATCH"):
+			right, err := p.sumExpr()
+			if err != nil {
+				return nil, err
+			}
+			left = matchExpr{expr: left, query: right}
+		case p.isKeyword("NOT") && p.peekKeyword("MATCH"):
+			p.advance()
+			p.advance()
+			right, err := p.sumExpr()
+			if err != nil {
+				return nil, err
+			}
+			left = matchExpr{expr: left, query: right, not: true}
 		case p.acceptKeyword("BETWEEN"):
 			low, err := p.sumExpr()
 			if err != nil {

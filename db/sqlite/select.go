@@ -153,11 +153,13 @@ func (r evalRow) has(key string) bool {
 }
 
 type selectEngine struct {
-	db    *DB
-	ctx   context.Context
-	depth int
-	outer []evalRow
-	ctes  map[string]cteSource
+	db         *DB
+	ctx        context.Context
+	depth      int
+	outer      []evalRow
+	ctes       map[string]cteSource
+	ftsIndexes map[string]*ftsIndex
+	ftsQueries map[string]ftsQuery
 }
 
 type cteSource struct {
@@ -1266,6 +1268,16 @@ func (e *selectEngine) eval(expr query.Expr, row evalRow) (any, error) {
 		return nil, nil
 	case query.Column:
 		name := lowerKey(typed.Name)
+		if name == "rowid" {
+			if typed.Table != "" {
+				if value, ok := row.rowids[lowerKey(typed.Table)]; ok {
+					return value, nil
+				}
+			}
+			if value, ok := row.rowids["rowid"]; ok {
+				return value, nil
+			}
+		}
 		if typed.Table == "" || (row.tableName != "" && typed.Table == row.tableName) {
 			if value, ok := row.values[name]; ok {
 				return value, nil
@@ -1417,6 +1429,8 @@ func (e *selectEngine) eval(expr query.Expr, row evalRow) (any, error) {
 			return !inside, nil
 		}
 		return inside, nil
+	case query.Match:
+		return e.evalMatch(typed, row)
 	case query.Like:
 		value, err := e.eval(typed.Expr, row)
 		if err != nil {

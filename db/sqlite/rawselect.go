@@ -749,6 +749,16 @@ func (p *sqlParser) sqlExprToQuery(expr sqlExpr, args []any) (query.Expr, error)
 			return nil, err
 		}
 		return query.Like{Expr: value, Pattern: pattern, Not: typed.not}, nil
+	case matchExpr:
+		value, err := p.sqlExprToQuery(typed.expr, args)
+		if err != nil {
+			return nil, err
+		}
+		queryExpr, err := p.sqlExprToQuery(typed.query, args)
+		if err != nil {
+			return nil, err
+		}
+		return query.Match{Expr: value, Query: queryExpr, Not: typed.not}, nil
 	}
 	return nil, fmt.Errorf("%w: expression %T", ErrNotSupported, expr)
 }

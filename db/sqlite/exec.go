@@ -17,6 +17,12 @@ func (db *DB) execute(query string, args []any) (foundrydb.Result, error) {
 	}
 	switch statement := parsed.(type) {
 	case *createTableStmt:
+		if statement.virtual {
+			if err := db.createVirtualTable(statement.name, statement.columns, statement.ifNotExists); err != nil {
+				return foundrydb.Result{}, err
+			}
+			return foundrydb.Result{}, nil
+		}
 		if err := db.createTable(statement.name, statement.columns, statement.primaryKey, statement.uniques, statement.ifNotExists, statement.withoutRowID); err != nil {
 			return foundrydb.Result{}, err
 		}
@@ -114,6 +120,13 @@ func (db *DB) predicate(table string, where sqlExpr, args []any) (func(int64, []
 	if err != nil {
 		return nil, err
 	}
+	var index *ftsIndex
+	if db.isFTS5Table(table) {
+		index, err = db.loadFTSIndex(table)
+		if err != nil {
+			return nil, err
+		}
+	}
 	return func(rowid int64, values []any) (bool, error) {
 		row := make(map[string]any, len(columns)+1)
 		for i, column := range columns {
@@ -122,7 +135,13 @@ func (db *DB) predicate(table string, where sqlExpr, args []any) (func(int64, []
 			}
 		}
 		row["rowid"] = rowid
-		value, err := evalSQLExpr(where, row, args)
+		var value any
+		var err error
+		if index != nil {
+			value, err = evalFTSExpr(where, row, args, table, rowid, index, columns)
+		} else {
+			value, err = evalSQLExpr(where, row, args)
+		}
 		if err != nil {
 			return false, err
 		}

@@ -344,7 +344,7 @@ root := foundry.Patterns(
 - **Archivos:** `files.Storage` en disco o memoria, `StreamToStorage`/`StreamMultipart`, y `S3Storage` con SigV4 (MinIO compatible, tokens de sesión, `BaseURL`/`Prefix`).
 - **Email:** backends console, SMTP (TLS, reutilización de conexión), locmem, SendGrid, Mailgun y Postmark; adjuntos, CC/BCC, Reply-To, envío asíncrono y plantillas localizadas.
 - **Caché:** memoria, archivo, base de datos, memcached y redis con expiración, namespaces, tags, invalidación generacional, contadores atómicos y API bulk; `PageCache` y middleware de caché de respuestas.
-- **Búsqueda:** `search.Filter` portable con `icontains` y `PostgresRanked`/`PostgresCount` con `to_tsvector`/`plainto_tsquery`/`ts_rank`.
+- **Búsqueda:** `search.Filter` portable con `icontains`, `search.SQLiteRanked` sobre FTS5 nativo de SQLite y `PostgresRanked`/`PostgresCount` con `to_tsvector`/`plainto_tsquery`/`ts_rank`.
 - **Sesiones y mensajes:** sesiones en base de datos con middleware, mensajes con niveles y helpers de plantilla, fixtures JSON con claves naturales/M2M/sequence reset.
 
 [Guía de servicios →](guias/servicios.md)
@@ -464,7 +464,7 @@ Estas páginas profundizan en cada bloque con ejemplos adicionales, tablas y rec
 ## 17. Decisiones, límites y compatibilidad
 
 - **ASGI no aplica:** Go usa goroutines y `net/http`; middleware y canales preservan streaming y upgrade.
-- **SQLite FTS fuera de alcance:** el motor SQLite propio no implementa virtual tables FTS; usa PostgreSQL si necesitas búsqueda full-text avanzada o `search.Filter` para búsqueda portable.
+- **SQLite FTS5 parcial:** el motor SQLite implementa tablas virtuales FTS5 con índice invertido en tablas shadow, `MATCH` (términos, frases, prefijos y `AND`/`OR`/`NOT`) y `search.SQLiteRanked`; BM25/snippet/highlight, FTS3/4 y tokenizers personalizados quedan fuera de alcance.
 - **SQL específico de proveedor:** existe como helpers opt-in (`contrib/postgres`, `db/postgres`, expresiones); el ORM base es portable.
 - **API JSON acotada:** JSON-only, sin escrituras anidadas; para uploads usa formularios o handlers dedicados.
 - **Admin:** la matriz de paridad Django 5.2 está auditada en el repositorio; las diferencias intencionales están documentadas.

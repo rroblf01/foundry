@@ -323,6 +323,14 @@ type Like struct {
 	Escape      string
 }
 
+// Match evaluates a full-text MATCH predicate. Expr is the table or column
+// reference and Query is the search expression (for example an FTS5 query).
+type Match struct {
+	Expr  Expr
+	Query Expr
+	Not   bool
+}
+
 // Extract reads a date part such as YEAR or MONTH from an expression.
 type Extract struct {
 	Part string
@@ -402,6 +410,7 @@ func (IsNull) exprNode()         {}
 func (In) exprNode()             {}
 func (Between) exprNode()        {}
 func (Like) exprNode()           {}
+func (Match) exprNode()          {}
 func (Extract) exprNode()        {}
 func (Cast) exprNode()           {}
 func (JSONExtract) exprNode()    {}

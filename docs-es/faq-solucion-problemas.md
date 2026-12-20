@@ -81,4 +81,4 @@ Crea el `.md` en `docs-es/`, añádelo a `nav:` en `mkdocs.yml`, ejecuta `make d
 
 ## ¿Foundry tiene soporte para X?
 
-Antes de asumir que falta, revisa el [mapa de archivos](documentacion.md) y la lista de paquetes del repositorio. Foundry incluye ORM, SQLite/PostgreSQL/MySQL, admin, auth, API/OpenAPI/Swagger UI, SSE/WebSocket, jobs, S3, email, caché, búsqueda, i18n, OTLP, plugins, shell y CLI. Los límites conocidos (SQLite sin FTS, API JSON sin escrituras anidadas, sin ASGI, etc.) están en [Decisiones y límites](documentacion.md#17-decisiones-limites-y-compatibilidad).
+Antes de asumir que falta, revisa el [mapa de archivos](documentacion.md) y la lista de paquetes del repositorio. Foundry incluye ORM, SQLite/PostgreSQL/MySQL, admin, auth, API/OpenAPI/Swagger UI, SSE/WebSocket, jobs, S3, email, caché, búsqueda, i18n, OTLP, plugins, shell y CLI. Los límites conocidos (FTS5 parcial en SQLite, sin herencia multi-tabla, sin SAML, sin raster/SpatiaLite, sin ASGI, etc.) están en [Decisiones y límites](documentacion.md#17-decisiones-limites-y-compatibilidad).

@@ -347,8 +347,11 @@ repository root on the release commit.
 ## Explicit exclusions
 
 - ASGI is not implemented: Go's goroutines and `net/http` replace it.
-- SQLite FTS virtual tables are out of scope; use `search.PortableRanked` or
-  PostgreSQL/MySQL full-text helpers. See `docs/scope_and_exclusions.md`.
+- SQLite implements an FTS5 virtual-table subset (`fts5(...)`, `MATCH` with
+  terms/phrases/prefixes/boolean operators and shadow indexing); BM25 rank,
+  `snippet()`/`highlight()`, custom tokenizers, FTS3/4 and `sqlite3` virtual
+  table metadata interoperability are out of scope. See
+  `docs/scope_and_exclusions.md`.
 - Multi-table inheritance is not implemented; abstract embedding, proxy models
   and explicit `OneToOne` parent links are supported.
 - SAML 2.0 is not implemented (OAuth2/OIDC, LDAP and email verification are).

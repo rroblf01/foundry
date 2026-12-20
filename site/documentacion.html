@@ -3005,7 +3005,7 @@
 <li><strong>Archivos:</strong> <code>files.Storage</code> en disco o memoria, <code>StreamToStorage</code>/<code>StreamMultipart</code>, y <code>S3Storage</code> con SigV4 (MinIO compatible, tokens de sesión, <code>BaseURL</code>/<code>Prefix</code>).</li>
 <li><strong>Email:</strong> backends console, SMTP (TLS, reutilización de conexión), locmem, SendGrid, Mailgun y Postmark; adjuntos, CC/BCC, Reply-To, envío asíncrono y plantillas localizadas.</li>
 <li><strong>Caché:</strong> memoria, archivo, base de datos, memcached y redis con expiración, namespaces, tags, invalidación generacional, contadores atómicos y API bulk; <code>PageCache</code> y middleware de caché de respuestas.</li>
-<li><strong>Búsqueda:</strong> <code>search.Filter</code> portable con <code>icontains</code> y <code>PostgresRanked</code>/<code>PostgresCount</code> con <code>to_tsvector</code>/<code>plainto_tsquery</code>/<code>ts_rank</code>.</li>
+<li><strong>Búsqueda:</strong> <code>search.Filter</code> portable con <code>icontains</code>, <code>search.SQLiteRanked</code> sobre FTS5 nativo de SQLite y <code>PostgresRanked</code>/<code>PostgresCount</code> con <code>to_tsvector</code>/<code>plainto_tsquery</code>/<code>ts_rank</code>.</li>
 <li><strong>Sesiones y mensajes:</strong> sesiones en base de datos con middleware, mensajes con niveles y helpers de plantilla, fixtures JSON con claves naturales/M2M/sequence reset.</li>
 </ul>
 <p><a href="guias/servicios.html">Guía de servicios →</a></p>
@@ -3128,7 +3128,7 @@
 <h2 id="17-decisiones-limites-y-compatibilidad">17. Decisiones, límites y compatibilidad<a class="headerlink" href="#17-decisiones-limites-y-compatibilidad" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>ASGI no aplica:</strong> Go usa goroutines y <code>net/http</code>; middleware y canales preservan streaming y upgrade.</li>
-<li><strong>SQLite FTS fuera de alcance:</strong> el motor SQLite propio no implementa virtual tables FTS; usa PostgreSQL si necesitas búsqueda full-text avanzada o <code>search.Filter</code> para búsqueda portable.</li>
+<li><strong>SQLite FTS5 parcial:</strong> el motor SQLite implementa tablas virtuales FTS5 con índice invertido en tablas shadow, <code>MATCH</code> (términos, frases, prefijos y <code>AND</code>/<code>OR</code>/<code>NOT</code>) y <code>search.SQLiteRanked</code>; BM25/snippet/highlight, FTS3/4 y tokenizers personalizados quedan fuera de alcance.</li>
 <li><strong>SQL específico de proveedor:</strong> existe como helpers opt-in (<code>contrib/postgres</code>, <code>db/postgres</code>, expresiones); el ORM base es portable.</li>
 <li><strong>API JSON acotada:</strong> JSON-only, sin escrituras anidadas; para uploads usa formularios o handlers dedicados.</li>
 <li><strong>Admin:</strong> la matriz de paridad Django 5.2 está auditada en el repositorio; las diferencias intencionales están documentadas.</li>

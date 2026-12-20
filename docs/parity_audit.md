@@ -16,8 +16,8 @@ listed explicitly as scope notes rather than unfinished core work.
    `TEST_DATABASE_URL` set.
 3. `go.mod` declares no dependencies and `TestNoExternalDependencies` passes.
 4. `docs/parity_audit.md`, `README.md` and `CHANGELOG.md` match the code.
-5. Documented exclusions (SQLite FTS, ASGI, provider-specific SQL) remain
-   explicit and tested where applicable.
+5. Documented exclusions (ASGI, provider-specific SQL, multi-table
+   inheritance, SAML, GIS raster) remain explicit and tested where applicable.
 
 ## Models and fields
 
@@ -330,9 +330,11 @@ views, static server, sessions, CSRF, test client, and a production `serve`
 command with TLS 1.2+, graceful shutdown, configurable timeouts and static-file
 mounting.
 
-Scope notes: SQLite FTS virtual tables are intentionally excluded from the core
-B-tree engine; `search.PortableRanked`/`search.Filter` provide a portable
-fallback, while PostgreSQL and MySQL have native full-text helpers. GIS covers
+Scope notes: the SQLite engine implements a native FTS5 virtual-table subset
+(`CREATE VIRTUAL TABLE ... USING fts5`, `MATCH` terms/phrases/prefixes/boolean
+operators, incremental-shadow-index rebuilds and `DROP TABLE` cleanup), with
+portable ranking in `search.SQLiteRanked`/`PortableRanked`; BM25 rank/snippet/
+highlight functions and FTS3/4 are not implemented. GIS covers
 PostGIS geometry/point fields and spatial lookups; raster, topology and
 SpatiaLite are out of scope (use raw PostGIS SQL). Oracle, SQL Server and
 CockroachDB are not shipped backends. SQLite window SQL is validated against
@@ -511,8 +513,9 @@ The tutorial, admin guide, customization guide, production guide and
   `AlterOrderWithRespectTo`.
 - `makemigrations --run-python` generates editable RunPython stubs and
   partially applied squashed migrations are rejected instead of rerun.
-- SQLite FTS is formally closed as out of scope: it is a virtual-table module,
-  not part of the core B-tree engine.
+- SQLite adds a native FTS5 virtual-table subset with a shadow inverted index,
+  `MATCH` query evaluation, write/delete reindexing, persistence and
+  `search.SQLiteRanked`. BM25/snippet/highlight functions remain out of scope.
 - PostgreSQL unknown/custom types (for example enums and optional extensions)
   fall back to their text representation; hstore, citext and ltree have
   structured support, and `Config.TypeDecoders` registers application decoders.

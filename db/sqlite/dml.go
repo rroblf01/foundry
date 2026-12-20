@@ -103,6 +103,9 @@ func (db *DB) insertRows(table string, columnNames []string, tuples [][]any) (in
 	if err := db.writeRows(table, rows); err != nil {
 		return 0, err
 	}
+	if err := db.ftsRebuild(table); err != nil {
+		return 0, err
+	}
 	return lastRowid, nil
 }
 
@@ -178,6 +181,9 @@ func (db *DB) updateRows(table string, sets []assignment, where func(rowid int64
 	if err := db.writeRows(table, rows); err != nil {
 		return 0, err
 	}
+	if err := db.ftsRebuild(table); err != nil {
+		return 0, err
+	}
 	return affected, nil
 }
 
@@ -231,6 +237,9 @@ func (db *DB) deleteRows(table string, where func(rowid int64, values []any) (bo
 		}
 	}
 	if err := db.writeRows(table, kept); err != nil {
+		return 0, err
+	}
+	if err := db.ftsRebuild(table); err != nil {
 		return 0, err
 	}
 	return affected, nil

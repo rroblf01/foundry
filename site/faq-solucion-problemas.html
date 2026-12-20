@@ -1960,7 +1960,7 @@
 <h2 id="como-anado-una-pagina-a-esta-documentacion">¿Cómo añado una página a esta documentación?<a class="headerlink" href="#como-anado-una-pagina-a-esta-documentacion" title="Permanent link">&para;</a></h2>
 <p>Crea el <code>.md</code> en <code>docs-es/</code>, añádelo a <code>nav:</code> en <code>mkdocs.yml</code>, ejecuta <code>make docs-build</code> y revisa <code>go test .</code>. Los detalles y rutas están en <a href="contribuir.html">Editar la documentación</a>.</p>
 <h2 id="foundry-tiene-soporte-para-x">¿Foundry tiene soporte para X?<a class="headerlink" href="#foundry-tiene-soporte-para-x" title="Permanent link">&para;</a></h2>
-<p>Antes de asumir que falta, revisa el <a href="documentacion.html">mapa de archivos</a> y la lista de paquetes del repositorio. Foundry incluye ORM, SQLite/PostgreSQL/MySQL, admin, auth, API/OpenAPI/Swagger UI, SSE/WebSocket, jobs, S3, email, caché, búsqueda, i18n, OTLP, plugins, shell y CLI. Los límites conocidos (SQLite sin FTS, API JSON sin escrituras anidadas, sin ASGI, etc.) están en <a href="documentacion.html#17-decisiones-limites-y-compatibilidad">Decisiones y límites</a>.</p>
+<p>Antes de asumir que falta, revisa el <a href="documentacion.html">mapa de archivos</a> y la lista de paquetes del repositorio. Foundry incluye ORM, SQLite/PostgreSQL/MySQL, admin, auth, API/OpenAPI/Swagger UI, SSE/WebSocket, jobs, S3, email, caché, búsqueda, i18n, OTLP, plugins, shell y CLI. Los límites conocidos (FTS5 parcial en SQLite, sin herencia multi-tabla, sin SAML, sin raster/SpatiaLite, sin ASGI, etc.) están en <a href="documentacion.html#17-decisiones-limites-y-compatibilidad">Decisiones y límites</a>.</p>
 
 
 

@@ -147,7 +147,7 @@ release and deprecation policy.
 - [x] API cursor/none pagination, throttling, versioned routers/headers, multipart uploads, nested relation writes and M2M fields
 - [x] Image resizing/thumbnails, S3 presigned URLs and multipart uploads
 - [x] Social OAuth/OIDC login providers (Google, GitHub and generic OIDC)
-- [x] Configurable PostgreSQL text-search dictionaries, MySQL full-text helpers and portable relevance ranking
+- [x] Configurable PostgreSQL text-search dictionaries, MySQL full-text helpers, native SQLite FTS5 virtual-table subset and portable relevance ranking
 
 ## Why Foundry?
 

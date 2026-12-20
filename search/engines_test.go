@@ -54,6 +54,55 @@ func TestSearchRankPortable(t *testing.T) {
 	}
 }
 
+type searchFTSDoc struct {
+	orm.Model
+	Title string `foundry:"CharField,max_length=100"`
+	Body  string `foundry:"TextField,blank"`
+}
+
+func (searchFTSDoc) Meta() orm.Meta { return orm.Meta{TableName: "search_fts_docs"} }
+
+func init() { _ = orm.TryRegister[searchFTSDoc]() }
+
+func TestSQLiteRankedFTS5(t *testing.T) {
+	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "search-fts.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	restore := orm.SetDatabase(connection)
+	defer restore()
+	ctx := context.Background()
+	for _, statement := range []string{
+		`CREATE VIRTUAL TABLE search_fts_docs USING fts5(title, body)`,
+		`INSERT INTO search_fts_docs (title, body) VALUES ('Go web framework', 'Build sites in Go')`,
+		`INSERT INTO search_fts_docs (title, body) VALUES ('Cooking', 'Bread and butter')`,
+		`INSERT INTO search_fts_docs (title, body) VALUES ('Go tutorial', 'Routing and templates')`,
+	} {
+		if _, err := connection.Exec(ctx, statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	items, err := SQLiteRanked[searchFTSDoc](ctx, "go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 2 || items[0].Title == "" {
+		t.Fatalf("SQLiteRanked all fields = %+v", items)
+	}
+	items, err = SQLiteRanked[searchFTSDoc](ctx, "go", "Title")
+	if err != nil || len(items) != 2 {
+		t.Fatalf("SQLiteRanked title = %+v, %v", items, err)
+	}
+	items, err = SQLiteRanked[searchFTSDoc](ctx, "tutorial", "Body", "Title")
+	if err != nil || len(items) != 1 || items[0].Title != "Go tutorial" {
+		t.Fatalf("SQLiteRanked tutorial = %+v, %v", items, err)
+	}
+	if _, err := SQLiteRanked[searchFTSDoc](ctx, "go", "ID"); err == nil {
+		t.Fatal("SQLiteRanked accepted non-text field")
+	}
+}
+
 func TestSearchEngineValidationAndDialectChecks(t *testing.T) {
 	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "search-engine.db"))
 	if err != nil {

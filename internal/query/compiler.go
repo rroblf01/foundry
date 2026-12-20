@@ -784,6 +784,21 @@ func (c *compiler) expr(b *strings.Builder, expr Expr) error {
 		}
 		b.WriteString(")")
 		return nil
+	case Match:
+		b.WriteString("(")
+		if err := c.expr(b, e.Expr); err != nil {
+			return err
+		}
+		if e.Not {
+			b.WriteString(" NOT MATCH ")
+		} else {
+			b.WriteString(" MATCH ")
+		}
+		if err := c.expr(b, e.Query); err != nil {
+			return err
+		}
+		b.WriteString(")")
+		return nil
 	case Extract:
 		b.WriteString("EXTRACT(")
 		b.WriteString(e.Part)

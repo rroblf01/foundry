@@ -101,6 +101,24 @@ table). Django-style multi-table inheritance is intentionally not implemented;
 use an explicit `OneToOne` parent field plus helper methods when a separate
 parent table is required. See [Scope and exclusions](scope_and_exclusions.md).
 
+## 7.1 SQLite FTS5 tables
+
+The SQLite engine supports a native FTS5 virtual-table subset for full-text
+search. Create the table with raw SQL or a migration `RunSQL` operation, then
+query it with `MATCH` through `orm.Raw` or `search.SQLiteRanked`:
+
+```sql
+CREATE VIRTUAL TABLE post_fts USING fts5(title, body);
+```
+
+```go
+posts, err := search.SQLiteRanked[Post](ctx, term, "Title", "Body")
+```
+
+The shadow index is maintained automatically on insert, update and delete and
+removed by `DROP TABLE`. See [Scope and exclusions](scope_and_exclusions.md)
+for the supported FTS5 subset (no BM25/snippet/highlight/custom tokenizers).
+
 ## 8. Context cancellation
 
 Pass the request or operation context to every queryset, save and transaction
