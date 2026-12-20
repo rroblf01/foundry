@@ -118,6 +118,13 @@ func encodeSerialValue(value any, encoding uint32) (uint64, []byte, error) {
 		data := encodeText(text, encoding)
 		return 13 + uint64(2*len(data)), data, nil
 	default:
+		if encoder, ok := value.(interface{ SpatiaLiteBlob() ([]byte, error) }); ok {
+			blob, err := encoder.SpatiaLiteBlob()
+			if err != nil {
+				return 0, nil, err
+			}
+			return encodeSerialValue(blob, encoding)
+		}
 		return 0, nil, fmt.Errorf("cannot store %T in SQLite", value)
 	}
 }

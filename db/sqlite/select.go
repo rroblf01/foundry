@@ -1306,6 +1306,9 @@ func (e *selectEngine) eval(expr query.Expr, row evalRow) (any, error) {
 		}
 		return nil, nil
 	case query.Value:
+		if blob, ok := spatialiteParamValue(typed.V); ok {
+			return blob, nil
+		}
 		return typed.V, nil
 	case query.Star:
 		return nil, fmt.Errorf("%w: star outside an aggregate", ErrNotSupported)
@@ -2268,6 +2271,9 @@ func (e *selectEngine) scalarFunc(fn query.Func, row evalRow) (any, error) {
 }
 
 func scalarFuncValues(name string, args []any) (any, error) {
+	if result, handled, err := spatialiteFunction(name, args); handled {
+		return result, err
+	}
 	switch name {
 	case "LOWER":
 		if len(args) == 1 {

@@ -45,6 +45,12 @@
   fts5`, `MATCH` terms/phrases/prefixes/boolean operators, shadow inverted
   index maintained on writes/deletes and dropped with the table),
   `search.SQLiteRanked`, portable `search.PortableRanked` and `search.Rank`.
+- GIS/SQLite: add SpatiaLite BLOB geometry codec (start/end markers, SRID,
+  MBR, Point/LineString/Polygon/multi/collections with Z/M/ZM), automatic
+  `Geometry.SetDatabaseValue` detections and `GeometryField` SQLite storage,
+  plus built-in SQL functions `GeomFromText`/`MakePoint`/`AsText`/`AsEWKT`/
+  `ST_SRID`/`ST_GeometryType`/`X`/`Y` and spatial predicates/distance/area/
+  length functions wired into ORM spatial lookups on SQLite.
 - GIS: add PostGIS raster subset (`db/postgres.Raster`,
   `contrib/gis.RasterField`/`Raster`, 1BB..64BF pixel types, HEXWKB
   encode/decode, SetDatabaseValue/MarshalText, pixel access/mutation,

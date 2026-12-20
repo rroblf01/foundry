@@ -98,6 +98,46 @@ still work in tests.
 fields. Map algebra, `ST_MapAlgebra`, raster overviews, out-db bands and
 reprojection helpers are not built in; use raw PostGIS SQL for those.
 
+## 3.2 SpatiaLite on SQLite
+
+On SQLite, geometry fields can use the built-in SpatiaLite BLOB-Geometry
+format and a subset of SpatiaLite SQL functions. The payload includes the
+SpatiaLite start/end markers, endian marker, SRID, MBR, class type and class
+specific body, and is decoded/encoded through
+`gis.SpatiaLiteBlob`/`gis.ParseSpatiaLiteBlob` (also used automatically by
+`Geometry.SetDatabaseValue` and by `GeometryField` storage on SQLite).
+
+```sql
+CREATE TABLE places (id INTEGER PRIMARY KEY, name TEXT, geom BLOB);
+INSERT INTO places (name, geom)
+VALUES ('inside', GeomFromText('POINT(1 1)', 4326));
+SELECT name, AsText(geom), ST_SRID(geom)
+FROM places
+WHERE ST_Intersects(geom, GeomFromText('POLYGON((0 0,0 4,4 4,4 0,0 0))', 4326));
+```
+
+Supported functions in the SQLite engine:
+
+- Constructors/IO: `GeomFromText`/`ST_GeomFromText` (optional SRID),
+  `MakePoint`/`ST_MakePoint`, `AsText`/`ST_AsText`, `AsEWKT`/`ST_AsEWKT`.
+- Metadata/access: `ST_SRID`/`SRID`, `ST_GeometryType`, `X`/`Y`, `ST_X`/`ST_Y`,
+  `ST_IsEmpty`, `ST_NumGeometries`.
+- Predicates: `ST_Intersects`, `ST_Contains`, `ST_Within`, `ST_Disjoint`,
+  `ST_Touches`, `ST_Equals`, `ST_Overlaps`, `ST_Crosses`, `ST_Covers`,
+  `ST_CoveredBy`.
+- Measures: `ST_Distance`, `ST_DWithin`, `ST_Area`, `ST_Length`,
+  `ST_Perimeter`.
+
+ORM `GeometryField`/`PointField` values are stored as SpatiaLite blobs on
+SQLite, round-trip through scanning, and spatial lookups such as
+`Filter("Location__within", polygon)` or `Location__dwithin` run through these
+functions. Supported geometry classes are Point, LineString, Polygon,
+MultiPoint, MultiLineString, MultiPolygon and GeometryCollection in 2D, Z, M
+and ZM forms. TinyPoint blobs (0x80/0x81), compressed line/polygon classes,
+R*Tree spatial indexes, VirtualOGR/VirtualShape and the wider SpatiaLite
+function catalogue are not implemented. MySQL geometry columns remain text
+fallbacks without these functions.
+
 ## 4. Forms and admin
 
 `forms.NewModelForm` exposes geometry fields as text inputs and accepts EWKT,
@@ -116,7 +156,9 @@ the database as the source of truth for geometry parsing.
 ## 5. Limits
 
 High-level geo-django features such as spatial reference tables, topology,
-SpatiaLite and custom map widgets are not included. Raster fields cover the
+R*Tree indexes, compressed/tiny SpatiaLite blobs and custom map widgets are not
+included. SpatiaLite covers the BLOB codec and SQL-function subset above; raster
+fields cover the
 in-database HEXWKB value subset above; advanced raster operations (map algebra,
 overviews, out-db bands) use raw PostGIS SQL. Geometry operations include area,
 length, union, intersection, containment and SRID transforms.

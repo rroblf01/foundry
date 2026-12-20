@@ -363,6 +363,8 @@ repository root on the release commit.
   cover SASL, paged search or password-modify operations.
 - GIS raster support covers in-database PostGIS raster HEXWKB values
   (`RasterField`, pixel access/statistics/geotransform); topology, spatial
-  reference tables, out-db raster bands, map algebra and SpatiaLite are out of
-  scope.
+  reference tables, out-db raster bands, map algebra, R*Tree indexes and
+  compressed/tiny SpatiaLite blobs are out of scope; the SpatiaLite BLOB codec
+  and SQL-function subset (GeomFromText/AsText/predicates/measures and ORM
+  spatial lookups on SQLite) are implemented.
 - Provider-specific SQL beyond the documented opt-in helpers is out of scope.

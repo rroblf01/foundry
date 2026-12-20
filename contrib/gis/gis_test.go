@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -309,4 +310,89 @@ func TestRasterFieldSchemaFormsAdminAndSQLiteFallback(t *testing.T) {
 	if !ok || minX != -180 || maxY != 90 || minY != maxY-60 || maxX != minX+120 {
 		t.Fatalf("raster bounds = %g,%g,%g,%g %v", minX, minY, maxX, maxY, ok)
 	}
+}
+
+func TestSpatiaLiteBlobAndSQLiteSpatialORM(t *testing.T) {
+	point := ParseWKTMust(t, "SRID=4326;POINT(1 1)")
+	blob, err := SpatiaLiteBlob(point)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := ParseSpatiaLiteBlob(blob)
+	if err != nil || decoded.Kind != "Point" || decoded.SRID != 4326 {
+		t.Fatalf("SpatiaLite roundtrip = %+v, %v", decoded, err)
+	}
+	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "gis-spatialite.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	restore := orm.SetDatabase(connection)
+	defer restore()
+	ctx := context.Background()
+	if _, err := connection.Exec(ctx, `CREATE TABLE gis_places (id INTEGER PRIMARY KEY, name TEXT NOT NULL, location BLOB NOT NULL, area BLOB NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	square := Polygon([][]Point{{{X: 0, Y: 0}, {X: 0, Y: 4}, {X: 4, Y: 4}, {X: 4, Y: 0}}}, 4326)
+	inside := &geoPlace{Name: "inside", Location: PointAt(1, 1, 4326), Area: square}
+	outside := &geoPlace{Name: "outside", Location: PointAt(10, 10, 4326), Area: Polygon([][]Point{{{X: 8, Y: 8}, {X: 8, Y: 9}, {X: 9, Y: 9}, {X: 9, Y: 8}}}, 4326)}
+	for _, place := range []*geoPlace{inside, outside} {
+		if err := orm.Create(ctx, place); err != nil {
+			t.Fatal(err)
+		}
+	}
+	loaded, err := orm.Objects[geoPlace]().Filter("Name", "inside").First(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.Location.Kind != "Point" || loaded.Location.Points[0][0].X != 1 || loaded.Location.SRID != 4326 {
+		t.Fatalf("loaded SQLite geometry = %+v", loaded.Location)
+	}
+	// Raw SQL exposes the SpatiaLite BLOB as text through AsText.
+	rows, err := connection.Query(ctx, `SELECT AsText(location), ST_SRID(location) FROM gis_places WHERE name = 'inside'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !rows.Next() {
+		t.Fatal("raw geometry row missing")
+	}
+	var text string
+	var srid int64
+	if err := rows.Scan(&text, &srid); err != nil {
+		t.Fatal(err)
+	}
+	rows.Close()
+	if !strings.Contains(text, "POINT(1 1)") || srid != 4326 {
+		t.Fatalf("raw geometry = %q, %d", text, srid)
+	}
+	// ORM spatial lookups run through the built-in SQLite SpatiaLite functions.
+	count, err := orm.Objects[geoPlace]().Filter("Location__within", square).Count(ctx)
+	if err != nil || count != 1 {
+		t.Fatalf("SQLite within = %d, %v", count, err)
+	}
+	count, err = orm.Objects[geoPlace]().Filter("Area__contains", PointAt(1, 1, 4326)).Count(ctx)
+	if err != nil || count != 1 {
+		t.Fatalf("SQLite contains = %d, %v", count, err)
+	}
+	count, err = orm.Objects[geoPlace]().Filter("Area__intersects", PointAt(8.5, 8.5, 4326)).Count(ctx)
+	if err != nil || count != 1 {
+		t.Fatalf("SQLite intersects = %d, %v", count, err)
+	}
+	count, err = orm.Objects[geoPlace]().Filter("Location__distance_lte", orm.Distance{Geometry: PointAt(1, 1, 4326), Value: 0.5}).Count(ctx)
+	if err != nil || count != 1 {
+		t.Fatalf("SQLite distance_lte = %d, %v", count, err)
+	}
+	count, err = orm.Objects[geoPlace]().Filter("Location__dwithin", orm.Distance{Geometry: PointAt(1, 1, 4326), Value: 0.5}).Count(ctx)
+	if err != nil || count != 1 {
+		t.Fatalf("SQLite dwithin = %d, %v", count, err)
+	}
+}
+
+func ParseWKTMust(t *testing.T, text string) Geometry {
+	t.Helper()
+	geometry, err := ParseWKT(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return geometry
 }

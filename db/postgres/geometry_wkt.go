@@ -249,6 +249,15 @@ func (g *Geometry) SetDatabaseValue(src any) error {
 		*g = parsed
 		return nil
 	case []byte:
+		if len(typed) >= 44 && typed[0] == 0x00 && (typed[1] == 0x00 || typed[1] == 0x01) &&
+			typed[38] == 0x7c && typed[len(typed)-1] == 0xfe {
+			parsed, err := SpatiaLiteDecode(typed)
+			if err != nil {
+				return err
+			}
+			*g = parsed
+			return nil
+		}
 		parsed, err := ParseWKT(string(typed))
 		if err != nil {
 			return err

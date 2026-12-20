@@ -96,7 +96,7 @@ go run . migrate --lint
 go run . migrate
 ```
 
-SQLite y MySQL degradan los campos PostgreSQL/GIS a tipos de texto; los lookups espaciales son característicos de PostGIS. Para `pg_trgm` y `pgvector` se usan expresiones/helpers de `db/postgres` e índices GIN/GiST/HNSW; SQLite incluye un subconjunto nativo de FTS5 (`CREATE VIRTUAL TABLE ... USING fts5(...)`, `MATCH`, `search.SQLiteRanked`); las funciones BM25/snippet/highlight, FTS3/4, SpatiaLite, topología y raster fuera de base quedan fuera de alcance; incluye un subconjunto PostGIS raster (`gis.Raster`, `RasterField`, HEXWKB, píxeles, geotransformada y estadísticas).
+SQLite y MySQL degradan los campos PostgreSQL/GIS a tipos de texto; los lookups espaciales son característicos de PostGIS. Para `pg_trgm` y `pgvector` se usan expresiones/helpers de `db/postgres` e índices GIN/GiST/HNSW; SQLite incluye un subconjunto nativo de FTS5 (`CREATE VIRTUAL TABLE ... USING fts5(...)`, `MATCH`, `search.SQLiteRanked`); las funciones BM25/snippet/highlight, FTS3/4, topología, índices R*Tree y raster fuera de base quedan fuera de alcance. SQLite incluye un subconjunto SpatiaLite (codec BLOB de geometría, `GeomFromText`, `AsText`, `ST_Intersects`, `ST_Contains`, `ST_Within`, `ST_Distance`, `ST_DWithin` y lookups espaciales del ORM) y PostGIS raster (`gis.Raster`, `RasterField`, HEXWKB, píxeles, geotransformada y estadísticas).
 
 ## 5. Más ejemplos: conexión PostgreSQL y consultas espaciales
 

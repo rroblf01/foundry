@@ -136,6 +136,7 @@ release and deprecation policy.
 - [x] Release `v3.9.0` with PostgreSQL fields, content types, static manifests and DB routers
 - [x] Release `v3.10.0` with PostGIS GIS fields, spatial lookups and docs
 - [x] Release `v3.11.0` with typed/custom admin filters, selection counter and dynamic actions
+- [x] SpatiaLite BLOB geometry codec and SQL-function subset on SQLite (`GeomFromText`, `AsText`, `ST_Intersects`, spatial ORM lookups)
 - [x] PostGIS raster subset (`RasterField`/`gis.Raster`, HEXWKB codec, pixel access, statistics, forms/admin integration)
 - [x] Release `v3.12.0` with mapped callable ordering, tab fieldsets, nested inlines and form control options
 - [x] Data integrity: ORM-enforced unique fields and `UniqueTogether`

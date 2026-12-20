@@ -16,7 +16,7 @@ listed explicitly as scope notes rather than unfinished core work.
    `TEST_DATABASE_URL` set.
 3. `go.mod` declares no dependencies and `TestNoExternalDependencies` passes.
 4. `docs/parity_audit.md`, `README.md` and `CHANGELOG.md` match the code.
-5. Documented exclusions (ASGI, provider-specific SQL, SpatiaLite/topology)
+5. Documented exclusions (ASGI, provider-specific SQL, topology/R*Tree)
    remain explicit and tested where applicable.
 
 ## Models and fields
@@ -339,6 +339,13 @@ views, static server, sessions, CSRF, test client, and a production `serve`
 command with TLS 1.2+, graceful shutdown, configurable timeouts and static-file
 mounting.
 
+SpatiaLite subset: SQLite geometry BLOB codec (start/end markers, SRID, MBR,
+classes 1-7 with Z/M/ZM), GeometryField storage/scanning and SQL functions
+GeomFromText/MakePoint/AsText/AsEWKT/ST_SRID/ST_GeometryType/X/Y/ST_Intersects/
+ST_Contains/ST_Within/ST_Disjoint/ST_Touches/ST_Equals/ST_Overlaps/ST_Crosses/
+ST_Covers/ST_CoveredBy/ST_Distance/ST_DWithin/ST_Area/ST_Length/ST_Perimeter/
+ST_IsEmpty/ST_NumGeometries, wired into ORM spatial lookups on SQLite.
+
 Raster: PostGIS `RasterField`/`gis.Raster` with raster HEXWKB encoding/decoding
 (1BB/2BUI/4BUI/8BSI/8BUI/16BSI/16BUI/16BF/32BSI/32BUI/32BF/64BF), pixel access,
 mutation, geotransform, bounds and band statistics; out-db bands and advanced
@@ -350,7 +357,8 @@ operators, incremental-shadow-index rebuilds and `DROP TABLE` cleanup), with
 portable ranking in `search.SQLiteRanked`/`PortableRanked`; BM25 rank/snippet/
 highlight functions and FTS3/4 are not implemented. GIS covers
 PostGIS geometry/point fields, spatial lookups and the in-database raster
-subset; topology and SpatiaLite are out of scope (use raw PostGIS SQL). Oracle, SQL Server and
+subset and a SpatiaLite BLOB/SQL-function subset on SQLite; topology,
+R*Tree indexes and compressed/tiny SpatiaLite classes are out of scope. Oracle, SQL Server and
 CockroachDB are not shipped backends. SQLite window SQL is validated against
 the sqlite3 oracle and
 external-schema constraints are preserved. PostgreSQL prepared statements,
@@ -527,6 +535,9 @@ The tutorial, admin guide, customization guide, production guide and
   `AlterOrderWithRespectTo`.
 - `makemigrations --run-python` generates editable RunPython stubs and
   partially applied squashed migrations are rejected instead of rerun.
+- GIS adds a SpatiaLite BLOB geometry codec and SQL-function subset on
+  SQLite (`GeomFromText`, `AsText`, predicates, distance/measures, ORM spatial
+  lookups).
 - GIS adds PostGIS raster values (`gis.Raster`, `RasterField`) with HEXWKB
   codec, pixel statistics, geotransform/bounds, forms/admin integration and
   SQLite/MySQL TEXT fallback.

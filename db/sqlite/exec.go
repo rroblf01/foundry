@@ -159,7 +159,20 @@ func evalSQLExpr(expr sqlExpr, row map[string]any, args []any) (any, error) {
 		if typed.index < 1 || typed.index > len(args) {
 			return nil, fmt.Errorf("sqlite: placeholder $%d has no argument", typed.index)
 		}
+		if blob, ok := spatialiteParamValue(args[typed.index-1]); ok {
+			return blob, nil
+		}
 		return args[typed.index-1], nil
+	case funcExpr:
+		values := make([]any, len(typed.args))
+		for i, arg := range typed.args {
+			value, err := evalSQLExpr(arg, row, args)
+			if err != nil {
+				return nil, err
+			}
+			values[i] = value
+		}
+		return scalarFuncValues(strings.ToUpper(typed.name), values)
 	case columnExpr:
 		if row == nil {
 			return nil, fmt.Errorf("sqlite: column references are not allowed here")

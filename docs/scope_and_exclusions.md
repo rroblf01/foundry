@@ -57,11 +57,25 @@ alternative where practical.
 ## GIS
 
 - The built-in GIS layer targets **PostGIS geometry/point fields, spatial
-  lookups, EWKT/WKT/EWKB and PostGIS migrations**. Raster fields, spatial
-  reference system tables, topology and SpatiaLite are not part of the core.
-  Use raw PostGIS SQL through `orm.Raw` for raster-specific operations.
-- SQLite/MySQL store geometry fields as text fallbacks; spatial lookups are
-  PostgreSQL-specific.
+  lookups, EWKT/WKT/EWKB, PostGIS migrations and a PostGIS raster subset**
+  (`Raster`, `RasterBand`, `RasterField`, raster HEXWKB codec, pixel access,
+  geotransform, bounds and band statistics). Spatial reference system tables,
+  topology, out-db raster bands, overviews and map algebra are not part of the
+  core; use raw PostGIS SQL through `orm.Raw` for those operations.
+- **SQLite includes a SpatiaLite subset**: the BLOB-Geometry codec
+  (start/end markers, SRID, MBR, Point/LineString/Polygon/multi/collections in
+  2D/Z/M/ZM), automatic detection in `Geometry.SetDatabaseValue`,
+  `GeometryField` storage/scanning, and built-in SQL functions
+  `GeomFromText`/`MakePoint`/`AsText`/`AsEWKT`/`ST_SRID`/`ST_GeometryType`/
+  `X`/`Y`/`ST_Intersects`/`ST_Contains`/`ST_Within`/`ST_Disjoint`/`ST_Touches`/
+  `ST_Equals`/`ST_Overlaps`/`ST_Crosses`/`ST_Covers`/`ST_CoveredBy`/`ST_Distance`/
+  `ST_DWithin`/`ST_Area`/`ST_Length`/`ST_Perimeter`/`ST_IsEmpty`/
+  `ST_NumGeometries`, wired into ORM spatial lookups on SQLite. Tiny-point and
+  compressed SpatiaLite classes, R*Tree indexes, VirtualOGR/VirtualShape and
+  the rest of the SpatiaLite function catalogue are not implemented.
+- PostgreSQL uses PostGIS geometry/raster columns; SQLite stores SpatiaLite
+  BLOB geometry and raster HEXWKB in TEXT/BLOB columns; MySQL geometry/raster
+  columns remain text fallbacks without spatial functions.
 
 ## HTTP, async and deployment
 

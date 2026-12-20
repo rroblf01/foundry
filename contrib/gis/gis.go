@@ -88,3 +88,13 @@ func Polygon(rings [][]Point, srid int32) Geometry {
 func ParseWKT(text string) (Geometry, error) {
 	return postgres.ParseWKT(text)
 }
+
+// SpatiaLiteBlob encodes a geometry as a SpatiaLite BLOB-Geometry value.
+func SpatiaLiteBlob(geometry Geometry) ([]byte, error) {
+	return postgres.SpatiaLiteEncode(geometry)
+}
+
+// ParseSpatiaLiteBlob decodes a SpatiaLite BLOB-Geometry value.
+func ParseSpatiaLiteBlob(data []byte) (Geometry, error) {
+	return postgres.SpatiaLiteDecode(data)
+}
