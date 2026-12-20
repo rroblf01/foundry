@@ -34,9 +34,29 @@ packages and the extension points intended for third-party code.
 - **Templates**: `RegisterTag`, `RegisterFilter`, context processors.
 - **API**: custom serializers and ViewSet permissions.
 - **Storage/email**: implement `files.Storage` or `email.Backend`.
+- **Realtime/messaging**: implement `channels.Broker` for another pub/sub
+  transport and connect it with `Hub.Connect`; `PostgresBroker` is built in.
+- **Social auth**: wrap any OAuth2/OIDC provider with `auth.SocialProvider`
+  and mount `auth.SocialLoginHandlers`; Google and GitHub presets are built in.
+- **Search**: compose portable helpers with your engine's index; custom
+  queries can use `orm.Raw` after validating schema field names.
+- **Admin data exchange**: use `admin.ExportCSV`/`ImportCSV` and their HTTP
+  handlers behind your own authorization middleware.
 - **Databases**: implement `db.DB`/`db.Dialect` and register the engine in
   `orm` if it needs settings wiring.
 - **Checks**: `checks.Register` for project-specific diagnostics.
+
+## Optional integration modules
+
+The core module keeps zero external dependencies (`deps_test.go` enforces an
+empty `require` section). Integrations with the wider Go ecosystem—official
+OpenTelemetry exporters, cloud SDKs, Redis/NATS clients, templ rendering,
+pprof handlers or third-party migration tools—should live in **separate Go
+modules** that import Foundry and expose adapters through the interfaces above.
+This keeps the core's supply chain and release cadence independent while
+allowing applications to compose standard Go packages around it. Foundry
+handlers are ordinary `http.Handler`s, so standard `net/http` middleware,
+`http.ServeMux`, `httptest` and `net/http/pprof` can be mixed with routes.
 
 ## Release and compatibility
 

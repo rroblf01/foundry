@@ -66,6 +66,38 @@ rate-limit tests pass.
   files; `Form.Close`/`FormSet.Close` remove them. The legacy buffered
   `BindRequest` remains for compatibility.
 
+## Multi-instance and new-surface review (unreleased)
+
+- Rate limiters (`middleware.RateLimit`, login, password reset and API
+  throttles) use in-memory counters by default and can opt into a shared cache
+  backend. The shared path uses atomic `Add`/`Incr` counters with bounded TTLs,
+  namespaces keys, fails back to local counters on cache errors and bumps a
+  generation counter on reset. Deployments that need global limits must
+  configure a shared backend on every instance and use the same `SecretKey`
+  (also required for social-login state cookies).
+- Social login uses signed, HttpOnly, `SameSite=Lax` state cookies with a
+  10-minute lifetime, PKCE `S256`, server-side code exchange, optional email
+  domain allowlists, optional user-creation disablement and rejection of
+  inactive accounts. State is signed with the configured `SecretKey` using
+  constant-time HMAC comparison.
+- Email verification tokens are HMAC-signed, tied to the user's current email
+  address, expire after `EmailVerificationTimeout` (3 days) and are checked
+  with constant-time comparison; the mounted view is GET-only.
+- API multipart bodies are capped by `MaxBodyBytes` (32 MiB default); nested
+  relation writes run inside the serializer transaction and roll back on
+  validation failures. Cursor tokens are unsigned and only affect pagination.
+- Realtime broker forwarding isolates transport errors from local delivery and
+  ignores self-echoes by hub origin. `PostgresBroker` rejects payloads above
+  the PostgreSQL `NOTIFY` limit instead of truncating.
+- CSV import handlers do not perform authorization themselves; mount them
+  behind the same permission middleware as the admin views. Imported rows are
+  validated through `ModelForm`, including validators and relations, and the
+  import is row-by-row unless the caller wraps it in a transaction.
+- Remaining recommendations: an independent external security audit, TLS
+  termination/proxy configuration review per deployment, and a shared cache
+  outage policy appropriate for the threat model (the current fail-safe is
+  per-process rate limiting, not fail-closed).
+
 ## Generated-application exercise (v3.12.0)
 
 A throwaway project was created with `foundry startproject` plus
