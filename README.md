@@ -263,6 +263,8 @@ The API reference is published on
   [admin checks](docs/admin_checks.md) and
   [Django admin parity](docs/admin_parity.md)
 - [Versioning and support](docs/versioning.md)
+- [English documentation, versioned by release](https://rroblf01.github.io/foundry/en/) (source in `docs/`, built into `site/en/<version>/`)
+- [Audit and ecosystem readiness](docs/audit_and_ecosystem.md)
 - [Scope and exclusions](docs/scope_and_exclusions.md)
 - [Concurrency and cancellation](docs/concurrency.md)
 

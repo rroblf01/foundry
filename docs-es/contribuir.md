@@ -34,7 +34,12 @@ Estas son las rutas exactas que hay que modificar o crear:
 | `docs-es/favicon.ico` | Favicon copiado byte a byte del `favicon.ico` de la raíz. |
 | `docs-es/stylesheets/extra.css` | Colores de marca y ajustes visuales de Material. |
 | `mkdocs_hooks.py` | Hook post-build que crea `site/.nojekyll` para GitHub Pages. |
-| `.github/workflows/pages.yml` | Workflow de GitHub Actions que instala el entorno, ejecuta `mkdocs build --strict`, valida con Go y despliega `site/`. |
+| `mkdocs.en.yml` | Configuración del sitio inglés sobre `docs/`, con navegación, búsqueda en inglés y hook de versión. |
+| `mkdocs_en_hooks.py` | Hook del sitio inglés: banner con la versión en cada página y `.nojekyll`. |
+| `docs/index.md` | Portada de la documentación inglesa; `docs/audit_and_ecosystem.md` documenta evidencia reproducible y acciones externas. |
+| `tools/build_docs_en.py` | Construye `site/en/<versión>/`, conserva versiones anteriores y genera `site/en/index.html`, `versions.json` y `latest/`. |
+| `docs_en_test.go` | Pruebas Go que validan la configuración inglesa, las páginas versionadas, el banner, `versions.json` y el workflow. |
+| `.github/workflows/pages.yml` | Workflow de GitHub Actions que instala el entorno, ejecuta `mkdocs build --strict`, construye el sitio inglés versionado, valida con Go y despliega `site/`. |
 | `site_test.go` | Pruebas Go que validan las fuentes, las páginas generadas de `site/`, la búsqueda, los enlaces internos y el workflow. |
 
 Cada vez que añadas o renombres una página, actualiza también `documentationPages` en `site_test.go`; así la CI comprueba que el HTML generado existe, tiene `lang="es"`, descripción, favicon y enlaces internos válidos.
@@ -70,7 +75,7 @@ pip install -r requirements-docs.txt
 ```bash title="Makefile"
 make docs-install   # crea .venv-docs e instala requirements-docs.txt
 make docs-serve     # servidor local en http://127.0.0.1:8000 con recarga
-make docs-build     # genera site/ con --strict
+make docs-build     # genera site/ y site/en/<versión>/ con --strict
 ```
 
 ## Previsualizar y construir
@@ -81,7 +86,7 @@ mkdocs serve --strict        # http://127.0.0.1:8000
 mkdocs build --strict        # salida en site/
 ```
 
-`mkdocs.yml` usa `use_directory_urls: false`, por lo que las páginas se generan como `site/index.html`, `site/documentacion.html`, `site/guias/api.html`, etc. y conservan las URLs históricas de GitHub Pages.
+`mkdocs.yml` usa `use_directory_urls: false`, por lo que las páginas se generan como `site/index.html`, `site/documentacion.html`, `site/guias/api.html`, etc. y conservan las URLs históricas de GitHub Pages. La documentación inglesa se publica versionada por release en `site/en/<versión>/` (por ejemplo `/en/3.12.0/`), con `site/en/index.html`, `site/en/versions.json` y `site/en/latest/`; el script `tools/build_docs_en.py` conserva los directorios de versiones anteriores. Para construir solo el sitio inglés: `make docs-build-en`.
 
 ## Búsqueda
 

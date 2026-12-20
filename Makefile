@@ -1,4 +1,4 @@
-.PHONY: all fmt vet test test-race test-postgres test-sqlite coverage fuzz-smoke verify docs-install docs-serve docs-build
+.PHONY: all fmt vet test test-race test-postgres test-sqlite coverage fuzz-smoke verify docs-install docs-serve docs-build docs-build-en docs-serve-en
 
 DOCS_VENV ?= .venv-docs
 
@@ -44,5 +44,12 @@ docs-install:
 docs-serve:
 	$(DOCS_VENV)/bin/mkdocs serve
 
+docs-build-en:
+	$(DOCS_VENV)/bin/python tools/build_docs_en.py --site-dir site/en
+
 docs-build:
 	$(DOCS_VENV)/bin/mkdocs build --strict
+	$(DOCS_VENV)/bin/python tools/build_docs_en.py --site-dir site/en
+
+docs-serve-en:
+	FOUNDRY_DOCS_VERSION=$$(sed -n 's/.*Version = "\(.*\)"/\1/p' internal/buildinfo/buildinfo.go) $(DOCS_VENV)/bin/mkdocs serve -f mkdocs.en.yml --site-dir site-en

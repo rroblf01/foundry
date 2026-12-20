@@ -1751,8 +1751,28 @@
 <td>Hook post-build que crea <code>site/.nojekyll</code> para GitHub Pages.</td>
 </tr>
 <tr>
+<td><code>mkdocs.en.yml</code></td>
+<td>Configuración del sitio inglés sobre <code>docs/</code>, con navegación, búsqueda en inglés y hook de versión.</td>
+</tr>
+<tr>
+<td><code>mkdocs_en_hooks.py</code></td>
+<td>Hook del sitio inglés: banner con la versión en cada página y <code>.nojekyll</code>.</td>
+</tr>
+<tr>
+<td><code>docs/index.md</code></td>
+<td>Portada de la documentación inglesa; <code>docs/audit_and_ecosystem.md</code> documenta evidencia reproducible y acciones externas.</td>
+</tr>
+<tr>
+<td><code>tools/build_docs_en.py</code></td>
+<td>Construye <code>site/en/&lt;versión&gt;/</code>, conserva versiones anteriores y genera <code>site/en/index.html</code>, <code>versions.json</code> y <code>latest/</code>.</td>
+</tr>
+<tr>
+<td><code>docs_en_test.go</code></td>
+<td>Pruebas Go que validan la configuración inglesa, las páginas versionadas, el banner, <code>versions.json</code> y el workflow.</td>
+</tr>
+<tr>
 <td><code>.github/workflows/pages.yml</code></td>
-<td>Workflow de GitHub Actions que instala el entorno, ejecuta <code>mkdocs build --strict</code>, valida con Go y despliega <code>site/</code>.</td>
+<td>Workflow de GitHub Actions que instala el entorno, ejecuta <code>mkdocs build --strict</code>, construye el sitio inglés versionado, valida con Go y despliega <code>site/</code>.</td>
 </tr>
 <tr>
 <td><code>site_test.go</code></td>
@@ -1785,14 +1805,14 @@
 <p><code>.venv-docs/</code> está en <code>.gitignore</code>. También puedes usar los objetivos de <code>Makefile</code>:</p>
 <div class="highlight"><span class="filename">Makefile</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>make<span class="w"> </span>docs-install<span class="w">   </span><span class="c1"># crea .venv-docs e instala requirements-docs.txt</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>make<span class="w"> </span>docs-serve<span class="w">     </span><span class="c1"># servidor local en http://127.0.0.1:8000 con recarga</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>make<span class="w"> </span>docs-build<span class="w">     </span><span class="c1"># genera site/ con --strict</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>make<span class="w"> </span>docs-build<span class="w">     </span><span class="c1"># genera site/ y site/en/&lt;versión&gt;/ con --strict</span>
 </code></pre></div>
 <h2 id="previsualizar-y-construir">Previsualizar y construir<a class="headerlink" href="#previsualizar-y-construir" title="Permanent link">&para;</a></h2>
 <div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">source</span><span class="w"> </span>.venv-docs/bin/activate
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>mkdocs<span class="w"> </span>serve<span class="w"> </span>--strict<span class="w">        </span><span class="c1"># http://127.0.0.1:8000</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>mkdocs<span class="w"> </span>build<span class="w"> </span>--strict<span class="w">        </span><span class="c1"># salida en site/</span>
 </code></pre></div>
-<p><code>mkdocs.yml</code> usa <code>use_directory_urls: false</code>, por lo que las páginas se generan como <code>site/index.html</code>, <code>site/documentacion.html</code>, <code>site/guias/api.html</code>, etc. y conservan las URLs históricas de GitHub Pages.</p>
+<p><code>mkdocs.yml</code> usa <code>use_directory_urls: false</code>, por lo que las páginas se generan como <code>site/index.html</code>, <code>site/documentacion.html</code>, <code>site/guias/api.html</code>, etc. y conservan las URLs históricas de GitHub Pages. La documentación inglesa se publica versionada por release en <code>site/en/&lt;versión&gt;/</code> (por ejemplo <code>/en/3.12.0/</code>), con <code>site/en/index.html</code>, <code>site/en/versions.json</code> y <code>site/en/latest/</code>; el script <code>tools/build_docs_en.py</code> conserva los directorios de versiones anteriores. Para construir solo el sitio inglés: <code>make docs-build-en</code>.</p>
 <h2 id="busqueda">Búsqueda<a class="headerlink" href="#busqueda" title="Permanent link">&para;</a></h2>
 <p>La búsqueda es la del plugin <code>search</code> de MkDocs Material, configurada en <code>mkdocs.yml</code>:</p>
 <div class="highlight"><span class="filename">mkdocs.yml</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">plugins</span><span class="p">:</span>

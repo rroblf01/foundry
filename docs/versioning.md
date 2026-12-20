@@ -24,7 +24,7 @@ Foundry follows [Semantic Versioning](https://semver.org/) on the
 - Minor releases are cut when a coherent feature set is complete and CI is
   green (roughly every few weeks; there is no fixed calendar promise).
 - Patch and security releases are cut as needed. Security reports follow
-  [SECURITY.md](../SECURITY.md).
+  [SECURITY.md](https://github.com/rroblf01/foundry/blob/main/SECURITY.md).
 - Every release updates `CHANGELOG.md`, `README.md` status, documentation and
   the release gate in `docs/release_checklist.md`.
 - CI gates: `gofmt`, `go vet`, race tests, coverage floor, PostgreSQL/MySQL/
@@ -41,6 +41,16 @@ staffed LTS branch. Once a stable `v4` line exists, the previous major will
 receive security and critical bug fixes for at least six months after the
 first `v4` minor release. Projects that need longer support should pin exact
 versions and track the changelog.
+
+## Documentation versions
+
+English documentation is published per release under `/en/<version>/` (built
+by `tools/build_docs_en.py` into `site/en/`), with `site/en/index.html` and
+`site/en/versions.json` listing the available releases and `site/en/latest/`
+redirecting to the newest one. The Spanish documentation site is built at the
+site root from `docs-es/` with `mkdocs build --strict`. Both sites are rebuilt
+in CI and validated by the repository tests; historical English version
+directories are kept when a new release is built.
 
 ## Upgrading
 

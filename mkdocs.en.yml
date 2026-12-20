@@ -1,0 +1,105 @@
+site_name: Foundry
+site_description: English documentation for Foundry, a Django-inspired web framework for Go.
+site_url: https://rroblf01.github.io/foundry/en/
+docs_dir: docs
+site_dir: site-en
+use_directory_urls: false
+strict: true
+hooks:
+  - mkdocs_en_hooks.py
+
+theme:
+  name: material
+  language: en
+  font: false
+  palette:
+    - scheme: default
+      primary: custom
+      accent: teal
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: custom
+      accent: teal
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - search.share
+    - content.code.copy
+    - content.tabs.link
+    - toc.follow
+
+nav:
+  - Home: index.md
+  - Get started:
+      - Tutorial: tutorial.md
+      - Cookbook: cookbook.md
+      - Testing: testing.md
+  - Guides:
+      - ORM: orm.md
+      - Migrations: migrations.md
+      - Views and templates: views_and_templates.md
+      - API: api.md
+      - Admin: admin_guide.md
+      - Security and SaaS: security_saas.md
+      - Services: services.md
+      - GIS: gis.md
+      - PostgreSQL fields: postgres.md
+      - Static files: staticfiles.md
+      - Realtime: realtime.md
+      - Observability: observability.md
+      - Deployment: deployment.md
+      - Production: production.md
+      - Test environments: testcase.md
+      - Contrib apps: contrib.md
+      - Plugins: plugins.md
+      - Customization: customization.md
+      - Ecosystem: ecosystem.md
+      - Concurrency: concurrency.md
+  - Reference:
+      - Scope and exclusions: scope_and_exclusions.md
+      - Versioning and support: versioning.md
+      - Audit and ecosystem readiness: audit_and_ecosystem.md
+      - Admin check catalog: admin_checks.md
+      - Admin parity matrix: admin_parity.md
+      - Django parity audit: parity_audit.md
+      - Security review: security_review.md
+      - Browser accessibility: browser_accessibility.md
+      - Release checklist: release_checklist.md
+      - Roadmap: roadmap.md
+      - Migrating 1.x to 2.0: migration_1.x_to_2.0.md
+      - Migrating 2.x to 3.0: migration_2.x_to_3.0.md
+
+plugins:
+  - search:
+      lang: en
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - meta
+  - tables
+  - toc:
+      permalink: true
+      toc_depth: 3
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+copyright: "Foundry · English documentation · MIT License"

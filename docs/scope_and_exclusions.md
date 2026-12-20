@@ -111,7 +111,7 @@ alternative where practical.
 
 - An independent external security audit, infrastructure/proxy hardening and
   threat-model-specific policies are deployment responsibilities; see
-  [Security review](security_review.md) and [SECURITY.md](../SECURITY.md).
+  [Security review](security_review.md) and [SECURITY.md](https://github.com/rroblf01/foundry/blob/main/SECURITY.md).
 - Third-party integrations live in separate Go modules that import Foundry;
   see [Ecosystem and package map](ecosystem.md).
 - English documentation is versioned by release under `docs/` and

@@ -63,6 +63,19 @@
   and `docs/versioning.md`; update README status/list, API, services and
   realtime guides.
 
+## Documentation and verification (unreleased)
+
+- Add a versioned English documentation site (`mkdocs.en.yml`, `docs/index.md`,
+  `mkdocs_en_hooks.py`, `tools/build_docs_en.py`): builds release directories
+  into `site/en/<version>/` with a per-page version banner, version landing
+  page, `versions.json`, `/latest/` redirect and preserved historical version
+  directories. Both sites are rebuilt by `make docs-build` and GitHub Pages CI.
+- Add `docs/audit_and_ecosystem.md` and tests that separate reproducible
+  repository evidence from external actions (independent security audit,
+  community channels/ecosystem growth) that require maintainer/user action.
+- Add `docs_en_test.go` validating the English configuration, navigation pages,
+  banners, version metadata and CI/Makefile wiring.
+
 ## Documentation (unreleased)
 
 - Rebuild the Spanish documentation with MkDocs and Material for MkDocs:
