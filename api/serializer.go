@@ -12,6 +12,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/rroblf01/foundry/v3/files"
 	"github.com/rroblf01/foundry/v3/forms"
 	"github.com/rroblf01/foundry/v3/orm"
 )
@@ -123,10 +124,35 @@ func (s *Serializer[T]) SerializeMany(models []T) []map[string]any {
 // nil the form is loaded with its initial values; partial skips required
 // checks for fields that are absent and copies the current value instead.
 func (s *Serializer[T]) Save(ctx context.Context, input map[string]any, existing *T, _ bool) (*T, error) {
+	return s.SaveWithFiles(ctx, input, nil, existing)
+}
+
+// SaveWithFiles is Save with uploaded files bound to FileField/ImageField
+// fields. uploaded maps field names to files parsed from a multipart request.
+// Nested JSON objects for ForeignKey/OneToOne fields create (or update, when
+// they include a primary key) the related row in the same transaction.
+func (s *Serializer[T]) SaveWithFiles(ctx context.Context, input map[string]any, uploaded map[string][]*files.UploadedFile, existing *T) (*T, error) {
+	if !hasNestedRelations(input, s.schema) {
+		return s.saveWithFiles(ctx, input, uploaded, existing)
+	}
+	var result *T
+	err := orm.Atomic(ctx, func(txCtx context.Context) error {
+		resolved, err := resolveNestedInput(txCtx, input, s.schema, 0)
+		if err != nil {
+			return err
+		}
+		result, err = s.saveWithFiles(txCtx, resolved, uploaded, existing)
+		return err
+	})
+	return result, err
+}
+
+func (s *Serializer[T]) saveWithFiles(ctx context.Context, input map[string]any, uploaded map[string][]*files.UploadedFile, existing *T) (*T, error) {
 	form, err := forms.NewModelForm[T]()
 	if err != nil {
 		return nil, err
 	}
+	defer form.Close()
 	form.SetContext(ctx)
 	if existing != nil {
 		if err := form.SetInitialModel(ctx, existing); err != nil {
@@ -143,6 +169,9 @@ func (s *Serializer[T]) Save(ctx context.Context, input map[string]any, existing
 		if !ok {
 			// PUT and PATCH both treat absent fields as unchanged.
 			if existing != nil {
+				if field.Type == "FileField" || field.Type == "ImageField" {
+					continue
+				}
 				values[field.Name] = []string{scalarString(serializeValue(reflect.ValueOf(existing).Elem(), field))}
 				continue
 			}
@@ -153,6 +182,17 @@ func (s *Serializer[T]) Save(ctx context.Context, input map[string]any, existing
 		}
 	}
 	form.Bind(values)
+	if len(uploaded) > 0 {
+		filesByName := make(map[string][]*files.UploadedFile, len(uploaded))
+		for name, list := range uploaded {
+			fieldName := name
+			if field, ok := s.byName[normalize(name)]; ok {
+				fieldName = field.Name
+			}
+			filesByName[fieldName] = append(filesByName[fieldName], list...)
+		}
+		form.BindFiles(filesByName)
+	}
 	if !form.IsValid() {
 		return nil, &ValidationError{Errors: form.Errors()}
 	}

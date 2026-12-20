@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/rroblf01/foundry/v3/errs"
+	"github.com/rroblf01/foundry/v3/files"
 	"github.com/rroblf01/foundry/v3/orm"
 	"github.com/rroblf01/foundry/v3/views"
 	"github.com/rroblf01/foundry/v3/web"
@@ -31,6 +32,10 @@ type ViewSet[T any] struct {
 
 	PerPage    int
 	MaxPerPage int
+
+	// MaxBodyBytes limits JSON and multipart request bodies. Zero defaults to
+	// 32 MiB.
+	MaxBodyBytes int64
 
 	// FilterFields lists query parameters accepted as exact filters. Names
 	// may be Go fields or JSON names.
@@ -196,13 +201,24 @@ func (v *ViewSet[T]) retrieve(w http.ResponseWriter, r *web.Request) {
 	writeJSON(w, http.StatusOK, v.Serializer.Serialize(object))
 }
 
+func (v *ViewSet[T]) limitBody(w http.ResponseWriter, r *web.Request) {
+	limit := v.MaxBodyBytes
+	if limit <= 0 {
+		limit = 32 << 20
+	}
+	if r.Body != nil {
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
+	}
+}
+
 func (v *ViewSet[T]) create(w http.ResponseWriter, r *web.Request) {
-	input, err := decodeJSON(r)
+	v.limitBody(w, r)
+	input, uploaded, err := decodeRequest(r)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"detail": err.Error()})
 		return
 	}
-	object, err := v.Serializer.Save(r.Context(), input, nil, false)
+	object, err := v.Serializer.SaveWithFiles(r.Context(), input, uploaded, nil)
 	if err != nil {
 		writeSaveError(w, err)
 		return
@@ -216,13 +232,13 @@ func (v *ViewSet[T]) update(w http.ResponseWriter, r *web.Request) {
 		writeObjectError(w, err)
 		return
 	}
-	input, err := decodeJSON(r)
+	v.limitBody(w, r)
+	input, uploaded, err := decodeRequest(r)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"detail": err.Error()})
 		return
 	}
-	partial := r.Method == http.MethodPatch
-	updated, err := v.Serializer.Save(r.Context(), input, object, partial)
+	updated, err := v.Serializer.SaveWithFiles(r.Context(), input, uploaded, object)
 	if err != nil {
 		writeSaveError(w, err)
 		return
@@ -389,6 +405,52 @@ func decodeJSON(r *web.Request) (map[string]any, error) {
 		return nil, errors.New("JSON body must be an object")
 	}
 	return input, nil
+}
+
+func decodeRequest(r *web.Request) (map[string]any, map[string][]*files.UploadedFile, error) {
+	contentType := strings.ToLower(r.Header.Get("Content-Type"))
+	if strings.HasPrefix(contentType, "multipart/form-data") {
+		if err := r.ParseMultipartForm(32 << 20); err != nil {
+			return nil, nil, errors.New("invalid multipart body: " + err.Error())
+		}
+		input := make(map[string]any)
+		uploaded := make(map[string][]*files.UploadedFile)
+		if r.MultipartForm != nil {
+			for name, values := range r.MultipartForm.Value {
+				if len(values) == 1 {
+					input[name] = values[0]
+				} else {
+					input[name] = append([]string(nil), values...)
+				}
+			}
+			for name, headers := range r.MultipartForm.File {
+				for _, header := range headers {
+					file, err := files.FromMultipart(header)
+					if err != nil {
+						return nil, nil, err
+					}
+					uploaded[name] = append(uploaded[name], file)
+				}
+			}
+		}
+		return input, uploaded, nil
+	}
+	if strings.HasPrefix(contentType, "application/x-www-form-urlencoded") {
+		if err := r.ParseForm(); err != nil {
+			return nil, nil, errors.New("invalid form body: " + err.Error())
+		}
+		input := make(map[string]any, len(r.PostForm))
+		for name, values := range r.PostForm {
+			if len(values) == 1 {
+				input[name] = values[0]
+			} else {
+				input[name] = append([]string(nil), values...)
+			}
+		}
+		return input, nil, nil
+	}
+	input, err := decodeJSON(r)
+	return input, nil, err
 }
 
 func pageURL(r *web.Request, page int, ok bool) any {
