@@ -63,6 +63,21 @@ func MaxAttempts(attempts int) EnqueueOption {
 type Queue struct {
 	DB    db.DB
 	Table string
+
+	// Lease is how long a reserved job may run without a heartbeat before
+	// Reserve reclaims it for another worker. Zero uses DefaultLease.
+	Lease time.Duration
+}
+
+// DefaultLease is the default running-job lease. Workers heartbeat every
+// third of the lease while a handler is running.
+const DefaultLease = 5 * time.Minute
+
+func (q *Queue) lease() time.Duration {
+	if q != nil && q.Lease > 0 {
+		return q.Lease
+	}
+	return DefaultLease
 }
 
 // NewQueue returns a queue. The table is created by Install.
@@ -191,6 +206,9 @@ func (q *Queue) Reserve(ctx context.Context, limit int) ([]Job, error) {
 	if limit < 1 {
 		limit = 1
 	}
+	if _, err := q.RecoverStale(ctx, q.lease()); err != nil {
+		return nil, err
+	}
 	if strings.EqualFold(q.DB.Dialect().Name(), "postgres") {
 		return q.reservePostgres(ctx, limit)
 	}
@@ -286,6 +304,69 @@ func (q *Queue) byIDs(ctx context.Context, ids []int64) ([]Job, error) {
 	}
 	defer rows.Close()
 	return scanJobs(rows)
+}
+
+// RecoverStale requeues running jobs whose lease expired. Each reclaimed job
+// consumes an attempt; jobs without attempts left become failed. It returns
+// the number of reclaimed jobs. A lease <= 0 uses DefaultLease.
+func (q *Queue) RecoverStale(ctx context.Context, lease time.Duration) (int, error) {
+	if q == nil || q.DB == nil {
+		return 0, errors.New("jobs: Queue needs a DB")
+	}
+	if lease <= 0 {
+		lease = DefaultLease
+	}
+	cutoff := formatTime(time.Now().UTC().Add(-lease))
+	dialect := q.DB.Dialect()
+	statement := fmt.Sprintf(`SELECT id FROM %s WHERE status = %s AND updated_at < %s`,
+		dialect.QuoteIdent(q.table()), dialect.Placeholder(1), dialect.Placeholder(2))
+	rows, err := q.DB.Query(ctx, statement, string(StatusRunning), cutoff)
+	if err != nil {
+		return 0, fmt.Errorf("jobs: recover stale: %w", err)
+	}
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return 0, fmt.Errorf("jobs: recover stale scan: %w", err)
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return 0, err
+	}
+	rows.Close()
+	recovered := 0
+	for _, id := range ids {
+		job, err := q.Get(ctx, id)
+		if err != nil {
+			return recovered, err
+		}
+		if job.Status != StatusRunning {
+			continue
+		}
+		if err := q.Fail(ctx, id, errors.New("jobs: worker lease expired"), time.Now().UTC()); err != nil {
+			return recovered, err
+		}
+		recovered++
+	}
+	return recovered, nil
+}
+
+// Heartbeat extends the lease of a running job.
+func (q *Queue) Heartbeat(ctx context.Context, id int64) error {
+	if q == nil || q.DB == nil {
+		return errors.New("jobs: Queue needs a DB")
+	}
+	dialect := q.DB.Dialect()
+	statement := fmt.Sprintf(`UPDATE %s SET updated_at = %s WHERE id = %s AND status = %s`,
+		dialect.QuoteIdent(q.table()), dialect.Placeholder(1), dialect.Placeholder(2), dialect.Placeholder(3))
+	if _, err := q.DB.Exec(ctx, statement, formatTime(time.Now().UTC()), id, string(StatusRunning)); err != nil {
+		return fmt.Errorf("jobs: heartbeat: %w", err)
+	}
+	return nil
 }
 
 // Complete marks a job as done.
@@ -411,16 +492,16 @@ func (s *Scheduler) RunOnce(ctx context.Context) (int, error) {
 		interval int64
 		payload  []byte
 		next     time.Time
+		rawNext  string
 	}
 	var due []schedule
 	for rows.Next() {
 		var item schedule
-		var next string
-		if err := rows.Scan(&item.name, &item.interval, &item.payload, &next); err != nil {
+		if err := rows.Scan(&item.name, &item.interval, &item.payload, &item.rawNext); err != nil {
 			rows.Close()
 			return 0, err
 		}
-		item.next, _ = parseTime(next)
+		item.next, _ = parseTime(item.rawNext)
 		due = append(due, item)
 	}
 	if err := rows.Err(); err != nil {
@@ -428,18 +509,30 @@ func (s *Scheduler) RunOnce(ctx context.Context) (int, error) {
 		return 0, err
 	}
 	rows.Close()
+	fired := 0
 	for _, item := range due {
-		if _, err := s.Queue.Enqueue(ctx, item.name, item.payload); err != nil {
-			return 0, err
-		}
 		next := now.Add(time.Duration(item.interval) * time.Second)
-		update := fmt.Sprintf(`UPDATE %s SET next_run = %s, last_run = %s WHERE name = %s`,
-			table, dialect.Placeholder(1), dialect.Placeholder(2), dialect.Placeholder(3))
-		if _, err := s.Queue.DB.Exec(ctx, update, formatTime(next), formatTime(now), item.name); err != nil {
-			return 0, err
+		// Compare-and-swap on next_run so two scheduler instances cannot fire
+		// the same occurrence twice.
+		update := fmt.Sprintf(`UPDATE %s SET next_run = %s, last_run = %s WHERE name = %s AND next_run = %s`,
+			table, dialect.Placeholder(1), dialect.Placeholder(2), dialect.Placeholder(3), dialect.Placeholder(4))
+		result, err := s.Queue.DB.Exec(ctx, update, formatTime(next), formatTime(now), item.name, item.rawNext)
+		if err != nil {
+			return fired, err
 		}
+		if result.RowsAffected == 0 {
+			continue
+		}
+		if _, err := s.Queue.Enqueue(ctx, item.name, item.payload); err != nil {
+			// Best effort restore so the occurrence can be retried.
+			restore := fmt.Sprintf(`UPDATE %s SET next_run = %s WHERE name = %s`,
+				table, dialect.Placeholder(1), dialect.Placeholder(2))
+			_, _ = s.Queue.DB.Exec(ctx, restore, item.rawNext, item.name)
+			return fired, err
+		}
+		fired++
 	}
-	return len(due), nil
+	return fired, nil
 }
 
 func placeholders(dialect db.Dialect, start, count int) string {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 )
 
@@ -46,7 +47,10 @@ func (w *Worker) RunOnce(ctx context.Context) (bool, error) {
 			return fmt.Errorf("jobs: no handler registered for %q", job.Name)
 		}
 	}
-	if err := handler(ctx, job.Payload); err != nil {
+	stopHeartbeat := w.startHeartbeat(job.ID)
+	handlerErr := handler(ctx, job.Payload)
+	stopHeartbeat()
+	if err := handlerErr; err != nil {
 		delay := w.backoff(job.Attempts + 1)
 		if failErr := w.Queue.Fail(ctx, job.ID, err, time.Now().UTC().Add(delay)); failErr != nil {
 			return true, failErr
@@ -87,6 +91,41 @@ func (w *Worker) Run(ctx context.Context) error {
 			return ctx.Err()
 		case <-timer.C:
 		}
+	}
+}
+
+// startHeartbeat extends the job lease periodically while a handler runs. It
+// returns a stop function that is safe to call more than once.
+func (w *Worker) startHeartbeat(id int64) func() {
+	lease := w.Queue.lease()
+	interval := lease / 3
+	if interval < 10*time.Millisecond {
+		interval = 10 * time.Millisecond
+	}
+	done := make(chan struct{})
+	var once sync.Once
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-ticker.C:
+				ctx, cancel := context.WithTimeout(context.Background(), interval)
+				_ = w.Queue.Heartbeat(ctx, id)
+				cancel()
+			}
+		}
+	}()
+	return func() {
+		once.Do(func() {
+			close(done)
+			wg.Wait()
+		})
 	}
 }
 

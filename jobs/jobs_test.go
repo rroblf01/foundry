@@ -175,6 +175,87 @@ func TestWorkerRunStopsWithContext(t *testing.T) {
 	}
 }
 
+func TestRecoverStaleJobsAndHeartbeat(t *testing.T) {
+	queue := testQueue(t)
+	ctx := context.Background()
+	id, err := queue.Enqueue(ctx, "slow", nil, MaxAttempts(2))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reserved, err := queue.Reserve(ctx, 1); err != nil || len(reserved) != 1 {
+		t.Fatalf("reserve = %+v, %v", reserved, err)
+	}
+	old := formatTime(time.Now().UTC().Add(-time.Hour))
+	if _, err := queue.DB.Exec(ctx, `UPDATE foundry_jobs SET updated_at = ? WHERE id = ?`, old, id); err != nil {
+		t.Fatal(err)
+	}
+	if err := queue.Heartbeat(ctx, id); err != nil {
+		t.Fatal(err)
+	}
+	if recovered, err := queue.RecoverStale(ctx, time.Minute); err != nil || recovered != 0 {
+		t.Fatalf("fresh heartbeat was reclaimed: recovered=%d err=%v", recovered, err)
+	}
+	if _, err := queue.DB.Exec(ctx, `UPDATE foundry_jobs SET updated_at = ? WHERE id = ?`, old, id); err != nil {
+		t.Fatal(err)
+	}
+	if recovered, err := queue.RecoverStale(ctx, time.Minute); err != nil || recovered != 1 {
+		t.Fatalf("stale job recovery = %d, %v", recovered, err)
+	}
+	job, err := queue.Get(ctx, id)
+	if err != nil || job.Status != StatusPending || job.Attempts != 1 {
+		t.Fatalf("reclaimed job = %+v, %v", job, err)
+	}
+	if _, err := queue.Reserve(ctx, 1); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := queue.DB.Exec(ctx, `UPDATE foundry_jobs SET updated_at = ? WHERE id = ?`, old, id); err != nil {
+		t.Fatal(err)
+	}
+	if recovered, err := queue.RecoverStale(ctx, time.Minute); err != nil || recovered != 1 {
+		t.Fatalf("second stale recovery = %d, %v", recovered, err)
+	}
+	job, _ = queue.Get(ctx, id)
+	if job.Status != StatusFailed || job.Attempts != 2 {
+		t.Fatalf("exhausted reclaimed job = %+v", job)
+	}
+}
+
+func TestWorkerHeartbeatExtendsLease(t *testing.T) {
+	queue := testQueue(t)
+	queue.Lease = 60 * time.Millisecond
+	ctx := context.Background()
+	started := make(chan struct{})
+	release := make(chan struct{})
+	worker := NewWorker(queue, map[string]Handler{
+		"slow": func(context.Context, []byte) error {
+			close(started)
+			<-release
+			return nil
+		},
+	})
+	if _, err := queue.Enqueue(ctx, "slow", nil); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := worker.RunOnce(ctx)
+		done <- err
+	}()
+	<-started
+	time.Sleep(100 * time.Millisecond)
+	recovered, err := queue.RecoverStale(ctx, 50*time.Millisecond)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if recovered != 0 {
+		t.Fatalf("heartbeat did not extend lease: recovered %d jobs", recovered)
+	}
+	close(release)
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestSchedulerRunOnce(t *testing.T) {
 	queue := testQueue(t)
 	ctx := context.Background()
