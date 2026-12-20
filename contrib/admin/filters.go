@@ -169,7 +169,7 @@ func (admin *ModelAdmin) filterFieldChoices(ctx context.Context, field orm.Schem
 	switch field.Type {
 	case "TextField", "FileField", "ImageField", "DurationField", "TimeField",
 		"JSONField", "BinaryField", "ArrayField", "HStoreField", "RangeField",
-		"GeometryField", "PointField", "VectorField":
+		"GeometryField", "PointField", "RasterField", "VectorField":
 		return nil, nil
 	}
 	if admin.isSensitive(field.Name) {

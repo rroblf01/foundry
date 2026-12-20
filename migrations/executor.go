@@ -927,12 +927,12 @@ func columnType(dialectName, sqlType string) string {
 	if strings.EqualFold(dialectName, "sqlite") {
 		lower := strings.ToLower(sqlType)
 		if strings.Contains(lower, "[]") || strings.Contains(lower, "hstore") ||
-			strings.Contains(lower, "range") || strings.Contains(lower, "geometry") {
+			strings.Contains(lower, "range") || strings.Contains(lower, "geometry") || strings.Contains(lower, "raster") {
 			return "TEXT"
 		}
 	} else if strings.EqualFold(dialectName, "mysql") {
 		switch {
-		case strings.Contains(lower, "geometry"):
+		case strings.Contains(lower, "geometry"), strings.Contains(lower, "raster"):
 			return "TEXT"
 		case strings.Contains(lower, "[]"), strings.Contains(lower, "hstore"):
 			return "JSON"

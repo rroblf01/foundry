@@ -361,6 +361,8 @@ repository root on the release commit.
   and XMLDSig/C14N verification; Single Logout, artifact binding, encrypted
   assertions/NameIDs and IdP metadata import are out of scope. LDAP does not
   cover SASL, paged search or password-modify operations.
-- GIS raster, topology, spatial reference tables and SpatiaLite are out of
-  scope (PostGIS geometry/point support is implemented).
+- GIS raster support covers in-database PostGIS raster HEXWKB values
+  (`RasterField`, pixel access/statistics/geotransform); topology, spatial
+  reference tables, out-db raster bands, map algebra and SpatiaLite are out of
+  scope.
 - Provider-specific SQL beyond the documented opt-in helpers is out of scope.

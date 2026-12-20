@@ -557,6 +557,18 @@ func normalizeValue(field *Field, value any) (any, error) {
 		return nil, nil
 	}
 	switch field.Type {
+	case RasterField:
+		switch typed := value.(type) {
+		case string, []byte:
+			return typed, nil
+		}
+		if marshaler, ok := value.(interface{ MarshalText() ([]byte, error) }); ok {
+			text, err := marshaler.MarshalText()
+			if err != nil {
+				return nil, err
+			}
+			return string(text), nil
+		}
 	case DateField:
 		if t, ok := value.(time.Time); ok {
 			return t.Format("2006-01-02"), nil

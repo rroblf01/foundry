@@ -4,11 +4,13 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/rroblf01/foundry/v3/contrib/admin"
 	"github.com/rroblf01/foundry/v3/db/postgres"
+	"github.com/rroblf01/foundry/v3/db/sqlite"
 	"github.com/rroblf01/foundry/v3/forms"
 	"github.com/rroblf01/foundry/v3/migrations"
 	"github.com/rroblf01/foundry/v3/orm"
@@ -24,6 +26,16 @@ type geoPlace struct {
 func (geoPlace) Meta() orm.Meta { return orm.Meta{TableName: "gis_places", Ordering: []string{"ID"}} }
 
 func init() { _ = orm.TryRegister[geoPlace]() }
+
+type geoRaster struct {
+	orm.Model
+	Name string `foundry:"CharField,max_length=100"`
+	DEM  Raster `foundry:"RasterField,srid=4326"`
+}
+
+func (geoRaster) Meta() orm.Meta { return orm.Meta{TableName: "gis_rasters", Ordering: []string{"ID"}} }
+
+func init() { _ = orm.TryRegister[geoRaster]() }
 
 func TestGeometryConstructorsAndParsing(t *testing.T) {
 	point := PointAt(1, 2, 4326)
@@ -171,5 +183,130 @@ func TestPostGISFieldsAndLookups(t *testing.T) {
 	}
 	if created.Location.Kind != "Point" || created.Location.Points[0][0].X != 3 {
 		t.Fatalf("form location = %+v", created.Location)
+	}
+}
+
+func TestRasterFieldSchemaFormsAdminAndSQLiteFallback(t *testing.T) {
+	schema, err := orm.SchemaFor[geoRaster]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, field := range schema.Fields {
+		if field.Name == "DEM" {
+			found = true
+			if field.Type != "RasterField" || field.SQLType != "raster" {
+				t.Fatalf("raster schema field = %+v", field)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("raster schema field missing")
+	}
+	form, err := forms.NewModelForm[geoRaster]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	formFieldFound := false
+	for _, field := range form.Fields() {
+		if field.Name == "DEM" {
+			formFieldFound = true
+		}
+	}
+	if !formFieldFound {
+		t.Fatal("raster field missing from ModelForm")
+	}
+	site := admin.NewSite("Raster")
+	if err := admin.RegisterOn[geoRaster](site, admin.Options{ListDisplay: []string{"Name", "DEM"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := site.Lookup("gis", "georaster"); !ok {
+		t.Fatal("raster model not registered in admin")
+	}
+
+	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "gis-raster.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	restore := orm.SetDatabase(connection)
+	defer restore()
+	ctx := context.Background()
+	if _, err := connection.Exec(ctx, `CREATE TABLE gis_rasters (id INTEGER PRIMARY KEY, name TEXT NOT NULL, dem TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	dem, err := NewRaster(2, 2, 4326,
+		RasterBand{PixelType: Pixel8BUI, NoData: NoDataValue(255), Values: []float64{1, 2, 3, 255}},
+		RasterBand{PixelType: Pixel32BF, Values: []float64{10, 20, 30, 40}},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dem.ScaleX, dem.ScaleY = 30, -30
+	dem.IPX, dem.IPY = -180, 90
+	record := &geoRaster{Name: "elevation", DEM: dem}
+	if err := orm.Create(ctx, record); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := orm.Objects[geoRaster]().Get(ctx, "ID", record.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.DEM.SRID != 4326 || loaded.DEM.Width != 2 || len(loaded.DEM.Bands) != 2 {
+		t.Fatalf("loaded raster = %+v", loaded.DEM)
+	}
+	if value, err := loaded.DEM.At(0, 1, 0); err != nil || value != 2 {
+		t.Fatalf("loaded pixel = %g, %v", value, err)
+	}
+	if value, err := loaded.DEM.At(1, 1, 1); err != nil || value != 40 {
+		t.Fatalf("loaded float pixel = %g, %v", value, err)
+	}
+	stats, err := loaded.DEM.Statistics(0)
+	if err != nil || stats.Count != 3 || stats.NoData != 1 || stats.Mean != 2 {
+		t.Fatalf("raster stats = %+v, %v", stats, err)
+	}
+	// Exact lookup serializes the raster to HEXWKB on SQLite too.
+	filtered, err := orm.Objects[geoRaster]().Filter("DEM", loaded.DEM).All(ctx)
+	if err != nil || len(filtered) != 1 || filtered[0].Name != "elevation" {
+		t.Fatalf("raster filter = %+v, %v", filtered, err)
+	}
+	// Editing the raster persists the updated pixel and geotransform.
+	loaded.DEM.ScaleX = 60
+	loaded.DEM.SetValue(0, 0, 0, 9)
+	if err := orm.Save(ctx, loaded); err != nil {
+		t.Fatal(err)
+	}
+	if err := loaded.RefreshFromDB(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if loaded.DEM.ScaleX != 60 {
+		t.Fatalf("updated geotransform = %g", loaded.DEM.ScaleX)
+	}
+	if value, _ := loaded.DEM.At(0, 0, 0); value != 9 {
+		t.Fatalf("updated pixel = %g", value)
+	}
+	// ModelForm accepts HEXWKB input and saves through the same ORM field.
+	hexText, err := loaded.DEM.HexWKB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	editForm, err := forms.NewModelForm[geoRaster]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	editForm.Bind(map[string][]string{"Name": {"form-raster"}, "DEM": {hexText}})
+	if !editForm.IsValid() {
+		t.Fatalf("raster form errors = %+v", editForm.Errors())
+	}
+	created := &geoRaster{}
+	if err := editForm.Save(ctx, created); err != nil {
+		t.Fatal(err)
+	}
+	if created.DEM.Width != 2 || created.DEM.SRID != 4326 {
+		t.Fatalf("form saved raster = %+v", created.DEM)
+	}
+	minX, minY, maxX, maxY, ok := created.DEM.Bounds()
+	if !ok || minX != -180 || maxY != 90 || minY != maxY-60 || maxX != minX+120 {
+		t.Fatalf("raster bounds = %g,%g,%g,%g %v", minX, minY, maxX, maxY, ok)
 	}
 }

@@ -11,6 +11,49 @@ import (
 // model tags.
 type Geometry = postgres.Geometry
 
+// Raster is a PostGIS raster value backed by the standard PostGIS HEXWKB
+// representation. Use RasterField in model tags.
+type Raster = postgres.Raster
+
+// RasterBand is one band of a PostGIS raster.
+type RasterBand = postgres.RasterBand
+
+// RasterPixelType identifies the pixel storage type of a raster band.
+type RasterPixelType = postgres.RasterPixelType
+
+// RasterStatistics summarises valid pixels in a raster band.
+type RasterStatistics = postgres.RasterStatistics
+
+// Raster pixel type constants exposed from db/postgres.
+const (
+	Pixel1BB   = postgres.RasterPixel1BB
+	Pixel2BUI  = postgres.RasterPixel2BUI
+	Pixel4BUI  = postgres.RasterPixel4BUI
+	Pixel8BSI  = postgres.RasterPixel8BSI
+	Pixel8BUI  = postgres.RasterPixel8BUI
+	Pixel16BSI = postgres.RasterPixel16BSI
+	Pixel16BUI = postgres.RasterPixel16BUI
+	Pixel32BSI = postgres.RasterPixel32BSI
+	Pixel32BUI = postgres.RasterPixel32BUI
+	Pixel32BF  = postgres.RasterPixel32BF
+	Pixel64BF  = postgres.RasterPixel64BF
+	Pixel16BF  = postgres.RasterPixel16BF
+)
+
+// NoDataValue returns a pointer suitable for RasterBand.NoData.
+func NoDataValue(value float64) *float64 { return postgres.NoDataValue(value) }
+
+// NewRaster builds a PostGIS raster value.
+func NewRaster(width, height int, srid int32, bands ...RasterBand) (Raster, error) {
+	return postgres.NewRaster(width, height, srid, bands...)
+}
+
+// ParseRasterWKB decodes a PostGIS raster WKB payload.
+func ParseRasterWKB(data []byte) (Raster, error) { return postgres.ParseRasterWKB(data) }
+
+// ParseRasterHex parses PostGIS raster HEXWKB text.
+func ParseRasterHex(text string) (Raster, error) { return postgres.ParseRasterHex(text) }
+
 // Point is a coordinate pair (with optional Z/M).
 type Point = postgres.Point
 

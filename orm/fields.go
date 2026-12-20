@@ -44,6 +44,7 @@ const (
 	RangeField                = "RangeField"
 	GeometryField             = "GeometryField"
 	PointField                = "PointField"
+	RasterField               = "RasterField"
 	FileField                 = "FileField"
 	ImageField                = "ImageField"
 	FilePathField             = "FilePathField"
@@ -391,6 +392,8 @@ func sqlTypeFor(opts fieldOptions) (string, error) {
 			return fmt.Sprintf("geometry(Point,%d)", opts.srid), nil
 		}
 		return "geometry(Point)", nil
+	case RasterField:
+		return "raster", nil
 	case FileField, ImageField:
 		return fmt.Sprintf("varchar(%d)", maxLen(100)), nil
 	case FilePathField:
@@ -461,6 +464,10 @@ func validateGoType(opts fieldOptions, t reflect.Type) error {
 	case GeometryField, PointField:
 		if base.Kind() != reflect.Struct {
 			return fmt.Errorf("%s needs a Geometry struct, got %s", opts.typ, t)
+		}
+	case RasterField:
+		if base.Kind() != reflect.Struct {
+			return fmt.Errorf("%s needs a Raster struct, got %s", opts.typ, t)
 		}
 	case VectorField:
 		if base.Kind() != reflect.Slice || (base.Elem().Kind() != reflect.Float32 && base.Elem().Kind() != reflect.Float64) {

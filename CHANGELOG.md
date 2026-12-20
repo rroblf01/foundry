@@ -45,6 +45,11 @@
   fts5`, `MATCH` terms/phrases/prefixes/boolean operators, shadow inverted
   index maintained on writes/deletes and dropped with the table),
   `search.SQLiteRanked`, portable `search.PortableRanked` and `search.Rank`.
+- GIS: add PostGIS raster subset (`db/postgres.Raster`,
+  `contrib/gis.RasterField`/`Raster`, 1BB..64BF pixel types, HEXWKB
+  encode/decode, SetDatabaseValue/MarshalText, pixel access/mutation,
+  geotransform, bounds and band statistics, ModelForm/admin integration and
+  SQLite/MySQL TEXT fallback).
 - Admin: add CSV import/export helpers (`ExportCSV`, `ImportCSV`,
   `ExportCSVHandler`, `ImportCSVHandler`) with validation, dry-run, update and
   stop-on-error options.

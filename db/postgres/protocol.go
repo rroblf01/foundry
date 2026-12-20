@@ -197,6 +197,8 @@ func decodeTextAs(oid uint32, info typeInfo, raw []byte, types map[uint32]typeIn
 			return decodeVector(s)
 		case "geometry", "geography":
 			return decodeGeometry(s)
+		case "raster":
+			return decodeRaster(s)
 		case "_hstore", "_citext", "_ltree":
 			element := types[info.element]
 			return decodeArrayAs(s, info.element, element.name, types, decoders)

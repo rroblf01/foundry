@@ -56,6 +56,48 @@ Supported predicates: `contains`, `within`, `intersects`, `disjoint`, `equals`,
 `dwithin` uses `ST_DWithin`. For SRID 4326 geometry columns `ST_Distance` is in
 degrees unless a geography column is used.
 
+## 3.1 Raster fields
+
+PostGIS raster values use `gis.Raster` and the `RasterField` tag. The value
+implements PostGIS raster HEXWKB encoding/decoding (version 0, geotransform,
+SRID, dimensions and bands) for the common pixel types:
+
+```go
+type Elevation struct {
+    orm.Model
+    Name string     `foundry:"CharField,max_length=100"`
+    DEM  gis.Raster `foundry:"RasterField,srid=4326"`
+}
+```
+
+```go
+dem, err := gis.NewRaster(2, 2, 4326, gis.RasterBand{
+    PixelType: gis.Pixel8BUI,
+    NoData:    gis.NoDataValue(255),
+    Values:    []float64{1, 2, 3, 255},
+})
+dem.ScaleX, dem.ScaleY = 30, -30
+dem.IPX, dem.IPY = -180, 90
+v, _ := dem.At(0, 0, 0)          // pixel at column 0, row 0
+_ = dem.SetValue(0, 0, 0, 9)
+stats, _ := dem.Statistics(0)    // Min/Max/Mean/Sum/Count/NoData
+x, y := dem.PixelToWorld(1, 1)
+minX, minY, maxX, maxY, _ := dem.Bounds()
+```
+
+Supported pixel types: `1BB`, `2BUI`, `4BUI`, `8BSI`, `8BUI`, `16BSI`,
+`16BUI`, `16BF`, `32BSI`, `32BUI`, `32BF` and `64BF`. Out-of-database bands
+are rejected; in-database bands round-trip through
+`EncodeWKB`/`ParseRasterWKB`/`ParseRasterHex`/`HexWKB` and implement database
+scanning (`SetDatabaseValue`) and text marshaling for query parameters. On
+SQLite/MySQL the field falls back to `TEXT` storing HEXWKB, so models and forms
+still work in tests.
+
+`RasterField` maps to the PostGIS `raster` column type, appears in
+`forms.ModelForm` as a HEXWKB text input and registers in the admin like other
+fields. Map algebra, `ST_MapAlgebra`, raster overviews, out-db bands and
+reprojection helpers are not built in; use raw PostGIS SQL for those.
+
 ## 4. Forms and admin
 
 `forms.NewModelForm` exposes geometry fields as text inputs and accepts EWKT,
@@ -73,7 +115,8 @@ the database as the source of truth for geometry parsing.
 
 ## 5. Limits
 
-High-level geo-django features such as raster fields, spatial reference tables
-and custom map widgets are not included. Use the lower-level
-`db/postgres.Geometry` operations (area, length, union, intersection,
-containment, SRID transforms) or raw PostGIS SQL for advanced workflows.
+High-level geo-django features such as spatial reference tables, topology,
+SpatiaLite and custom map widgets are not included. Raster fields cover the
+in-database HEXWKB value subset above; advanced raster operations (map algebra,
+overviews, out-db bands) use raw PostGIS SQL. Geometry operations include area,
+length, union, intersection, containment and SRID transforms.

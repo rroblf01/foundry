@@ -16,8 +16,8 @@ listed explicitly as scope notes rather than unfinished core work.
    `TEST_DATABASE_URL` set.
 3. `go.mod` declares no dependencies and `TestNoExternalDependencies` passes.
 4. `docs/parity_audit.md`, `README.md` and `CHANGELOG.md` match the code.
-5. Documented exclusions (ASGI, provider-specific SQL, GIS raster) remain
-   explicit and tested where applicable.
+5. Documented exclusions (ASGI, provider-specific SQL, SpatiaLite/topology)
+   remain explicit and tested where applicable.
 
 ## Models and fields
 
@@ -339,13 +339,18 @@ views, static server, sessions, CSRF, test client, and a production `serve`
 command with TLS 1.2+, graceful shutdown, configurable timeouts and static-file
 mounting.
 
+Raster: PostGIS `RasterField`/`gis.Raster` with raster HEXWKB encoding/decoding
+(1BB/2BUI/4BUI/8BSI/8BUI/16BSI/16BUI/16BF/32BSI/32BUI/32BF/64BF), pixel access,
+mutation, geotransform, bounds and band statistics; out-db bands and advanced
+map algebra use raw PostGIS SQL.
+
 Scope notes: the SQLite engine implements a native FTS5 virtual-table subset
 (`CREATE VIRTUAL TABLE ... USING fts5`, `MATCH` terms/phrases/prefixes/boolean
 operators, incremental-shadow-index rebuilds and `DROP TABLE` cleanup), with
 portable ranking in `search.SQLiteRanked`/`PortableRanked`; BM25 rank/snippet/
 highlight functions and FTS3/4 are not implemented. GIS covers
-PostGIS geometry/point fields and spatial lookups; raster, topology and
-SpatiaLite are out of scope (use raw PostGIS SQL). Oracle, SQL Server and
+PostGIS geometry/point fields, spatial lookups and the in-database raster
+subset; topology and SpatiaLite are out of scope (use raw PostGIS SQL). Oracle, SQL Server and
 CockroachDB are not shipped backends. SQLite window SQL is validated against
 the sqlite3 oracle and
 external-schema constraints are preserved. PostgreSQL prepared statements,
@@ -522,6 +527,9 @@ The tutorial, admin guide, customization guide, production guide and
   `AlterOrderWithRespectTo`.
 - `makemigrations --run-python` generates editable RunPython stubs and
   partially applied squashed migrations are rejected instead of rerun.
+- GIS adds PostGIS raster values (`gis.Raster`, `RasterField`) with HEXWKB
+  codec, pixel statistics, geotransform/bounds, forms/admin integration and
+  SQLite/MySQL TEXT fallback.
 - SQLite adds a native FTS5 virtual-table subset with a shadow inverted index,
   `MATCH` query evaluation, write/delete reindexing, persistence and
   `search.SQLiteRanked`. BM25/snippet/highlight functions remain out of scope.

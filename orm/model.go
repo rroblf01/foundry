@@ -569,6 +569,15 @@ func (m *ModelMeta) fieldValue(value reflect.Value, field *Field) (any, error) {
 		target = target.Elem()
 	}
 	switch field.Type {
+	case RasterField:
+		if marshaler, ok := target.Interface().(interface{ MarshalText() ([]byte, error) }); ok {
+			text, err := marshaler.MarshalText()
+			if err != nil {
+				return nil, err
+			}
+			return string(text), nil
+		}
+		return target.Interface(), nil
 	case DateField:
 		if t, ok := target.Interface().(time.Time); ok {
 			return t.Format("2006-01-02"), nil
