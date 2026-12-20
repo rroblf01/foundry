@@ -32,8 +32,9 @@ access and background tasks.
   transaction context across goroutines.
 - PostgreSQL and MySQL drivers use pooled connections and honor context
   cancellation while acquiring a connection and exchanging protocol messages.
-  SQLite serializes writers with POSIX advisory locks and checks context
-  deadlines before operations.
+  SQLite serializes writers with exclusive POSIX advisory locks, allows
+  concurrent readers with shared locks, and checks context deadlines before
+  operations.
 - Model instances are ordinary values and are not safe for concurrent
   mutation without external synchronization. In particular, `RefreshFromDB`
   and `Save` mutate the receiver; protect shared instances or reload per

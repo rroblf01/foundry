@@ -193,5 +193,5 @@ go run . shell
 ```
 
 !!! note "Rendimiento del motor SQLite nativo"
-    El motor SQLite integrado prioriza compatibilidad con el formato SQLite y corrección: cada escritura de una fila reescribe la tabla afectada y sus índices, y las consultas materializan las filas decodificadas antes de filtrar/agregar. Para cargas con muchas escrituras o millones de filas usa PostgreSQL/MySQL, agrupa escrituras en lotes y dimensiona los datos de SQLite en consecuencia.
+    El motor SQLite integrado actualiza in-place los árboles B-tree de tabla e índices en inserciones, actualizaciones y borrados comunes de una fila en tablas rowid sin claves foráneas ni celdas overflow (incluidos splits y separadores); las sentencias multi-fila, tablas con FK, payloads grandes, `WITHOUT ROWID` y coincidencias múltiples usan la reconstrucción completa verificada. Las consultas `SELECT` simples de una tabla filtran/proyectan/cuentan en streaming sin materializar toda la tabla; joins, CTE, ventanas y agrupaciones/ordenaciones complejas usan el evaluador general. Para cargas con muchas escrituras o millones de filas sigue usando PostgreSQL/MySQL y dimensiona los datos de SQLite en consecuencia.
 

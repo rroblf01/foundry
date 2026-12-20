@@ -19,14 +19,17 @@ func (db *DB) insertRows(table string, columnNames []string, tuples [][]any) (in
 	if err != nil {
 		return 0, err
 	}
-	rows, err := db.loadRawRows(table)
-	if err != nil {
-		return 0, err
-	}
 	if err := db.ensureUniqueIndexes(table); err != nil {
 		return 0, err
 	}
 	ipk := findIntPrimaryKey(columns)
+	if lastID, handled, err := db.tryIncrementalInsert(table, columns, ipk, columnNames, tuples); handled || err != nil {
+		return lastID, err
+	}
+	rows, err := db.loadRawRows(table)
+	if err != nil {
+		return 0, err
+	}
 	indexByName := make(map[string]int, len(columns))
 	for i, column := range columns {
 		indexByName[strings.ToLower(column.Name)] = i
@@ -118,6 +121,9 @@ func (db *DB) updateRows(table string, sets []assignment, where func(rowid int64
 	if err := db.ensureUniqueIndexes(table); err != nil {
 		return 0, err
 	}
+	if affected, handled, err := db.tryIncrementalUpdate(table, columns, sets, where, args); handled || err != nil {
+		return affected, err
+	}
 	ipk := findIntPrimaryKey(columns)
 	for _, set := range sets {
 		if set.column == ipk {
@@ -192,6 +198,9 @@ func (db *DB) deleteRows(table string, where func(rowid int64, values []any) (bo
 	columns, err := db.Columns(table)
 	if err != nil {
 		return 0, err
+	}
+	if affected, handled, err := db.tryIncrementalDelete(table, columns, where); handled || err != nil {
+		return affected, err
 	}
 	ipk := findIntPrimaryKey(columns)
 	rows, err := db.loadRawRows(table)

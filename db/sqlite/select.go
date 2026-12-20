@@ -276,6 +276,14 @@ func (e *selectEngine) run(stmt *query.Select) ([][]any, []string, error) {
 		}
 	}
 
+	columns := make([]string, len(stmt.Columns))
+	for i, column := range stmt.Columns {
+		columns[i] = columnName(column, i)
+	}
+	if streamed, handled, err := e.tryStreamSelect(stmt); handled {
+		return streamed, columns, err
+	}
+
 	sources, err := e.sources(stmt)
 	if err != nil {
 		return nil, nil, err
@@ -292,11 +300,6 @@ func (e *selectEngine) run(stmt *query.Select) ([][]any, []string, error) {
 			}
 		}
 		sources = filtered
-	}
-
-	columns := make([]string, len(stmt.Columns))
-	for i, column := range stmt.Columns {
-		columns[i] = columnName(column, i)
 	}
 
 	grouped := len(stmt.GroupBy) > 0 || hasAggregate(stmt.Columns)

@@ -1863,12 +1863,16 @@ alternative where practical.</p>
   other virtual-table modules; <code>search.SQLiteRanked</code> applies portable ranking
   after the FTS match. FTS3/4 syntax and <code>sqlite3</code> interoperability of the
   custom virtual-table metadata are not claimed.</li>
-<li><strong>The built-in SQLite engine prioritizes on-disk compatibility and
-  correctness over large-dataset write throughput.</strong> Single-row DML rewrites
-  the affected table B-tree and its indexes, and SELECT evaluation materializes
-  decoded rows before filtering/aggregation. Use PostgreSQL/MySQL for
-  write-heavy or multi-million-row workloads, batch writes, and keep SQLite
-  datasets sized accordingly.</li>
+<li><strong>The built-in SQLite engine uses an incremental B-tree path for common
+  rowid-table writes.</strong> Single-row appends, updates and deletes without foreign
+  keys or overflow cells update table/index trees in place (including page
+  splits and separator maintenance); multi-row statements, foreign-key tables,
+  overflow payloads, <code>WITHOUT ROWID</code> tables and multi-row matches fall back to
+  the verified full table/index rebuild. Simple single-table SELECTs stream
+  rows for filtering/projection/counting without materializing the whole table,
+  while joins, CTEs, windows and complex grouped/ordered queries use the
+  general evaluator. Use PostgreSQL/MySQL for write-heavy or multi-million-row
+  workloads and keep SQLite datasets sized accordingly.</li>
 <li><strong>Composite primary keys cannot be targeted by <code>ForeignKey</code>/<code>OneToOne</code></strong>,
   matching the existing relation validation; use a single-column key for
   relations.</li>

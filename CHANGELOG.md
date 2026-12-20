@@ -5,9 +5,14 @@
 - SQLite concurrency/performance: standalone readers now use shared POSIX
   advisory locks while writers keep exclusive locks, so concurrent readers do
   not block each other and readers wait for in-flight write transactions;
-  normal writes skip the schema autoindex scan when no repair is needed. Add
-  read/write locking regression tests and document the native SQLite
-  table-rewrite/scan-memory tradeoff.
+  normal writes skip the schema autoindex scan when no repair is needed. Add an
+  incremental B-tree write path for common rowid-table row inserts/updates/
+  deletes and index updates/splits (with verified fallback for FK/overflow/
+  WITHOUT ROWID/bulk shapes), plus streaming evaluation for simple single-table
+  SELECT/COUNT queries to avoid materializing every decoded row. Add deep-tree
+  integrity, overflow-fallback, streaming and benchmark coverage; on 20k-row
+  tables single inserts improve from ~130 ms to ~0.4 ms and single-row
+  updates/deletes from ~150 ms to ~14 ms.
 - Migrations: add cross-backend PostgreSQL/MySQL tests for implicit
   many-to-many join tables, cascade deletes, uniqueness, unapply and optimizer
   preservation; add explicit-through coverage.
