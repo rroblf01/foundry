@@ -3,6 +3,7 @@
 package channels
 
 import (
+	"context"
 	"encoding/json"
 	"sync"
 	"time"
@@ -43,15 +44,30 @@ func (s *Subscription) Close() {
 
 // Hub is a concurrent room registry. Slow subscribers drop messages instead of
 // blocking publishers.
+//
+// A Hub can be connected to a Broker (for example PostgresBroker) so several
+// application instances share rooms. Local subscribers still receive
+// messages immediately; the broker forwards them to the other instances.
 type Hub struct {
 	mu     sync.RWMutex
 	rooms  map[string]map[*Subscription]struct{}
 	closed bool
+
+	origin       string
+	broker       Broker
+	brokerTopic  string
+	brokerCancel func()
 }
 
 // NewHub returns an empty hub.
 func NewHub() *Hub {
-	return &Hub{rooms: make(map[string]map[*Subscription]struct{})}
+	return &Hub{rooms: make(map[string]map[*Subscription]struct{}), origin: newOriginID()}
+}
+
+func (h *Hub) ensureOriginLocked() {
+	if h.origin == "" {
+		h.origin = newOriginID()
+	}
 }
 
 // Subscribe joins a room. Buffer controls how many pending messages a slow
@@ -77,17 +93,49 @@ func (h *Hub) Subscribe(room string, buffer int) *Subscription {
 	return subscription
 }
 
-// Publish sends a message to every subscriber in room and returns the number
-// of deliveries queued.
+// Publish sends a message to every local subscriber in room, forwards it to
+// the connected broker when present and returns the number of local deliveries
+// queued. Broker errors are reported by PublishContext; Publish ignores them so
+// existing fire-and-forget callers keep their signature.
 func (h *Hub) Publish(room, event string, data []byte) int {
+	delivered, _ := h.PublishContext(context.Background(), room, event, data)
+	return delivered
+}
+
+// PublishContext is Publish with error reporting for the broker transport.
+func (h *Hub) PublishContext(ctx context.Context, room, event string, data []byte) (int, error) {
 	message := Message{Room: room, Event: event, Data: append([]byte(nil), data...), Time: time.Now().UTC()}
+	delivered := h.publishLocal(message)
+
+	h.mu.RLock()
+	broker, topic := h.broker, h.brokerTopic
+	origin := h.origin
+	closed := h.closed
+	h.mu.RUnlock()
+	if closed || broker == nil {
+		return delivered, nil
+	}
+	payload, err := json.Marshal(hubEnvelope{
+		Origin: origin, Room: message.Room, Event: message.Event,
+		Data: message.Data, Time: message.Time,
+	})
+	if err != nil {
+		return delivered, err
+	}
+	if err := broker.Publish(ctx, topic, payload); err != nil {
+		return delivered, err
+	}
+	return delivered, nil
+}
+
+func (h *Hub) publishLocal(message Message) int {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
 	if h.closed {
 		return 0
 	}
 	delivered := 0
-	for subscription := range h.rooms[room] {
+	for subscription := range h.rooms[message.Room] {
 		select {
 		case subscription.messages <- message:
 			delivered++
@@ -96,6 +144,89 @@ func (h *Hub) Publish(room, event string, data []byte) int {
 		}
 	}
 	return delivered
+}
+
+type hubEnvelope struct {
+	Origin string    `json:"o"`
+	Room   string    `json:"r"`
+	Event  string    `json:"e"`
+	Data   []byte    `json:"d,omitempty"`
+	Time   time.Time `json:"t"`
+}
+
+// Connect attaches the hub to a broker topic. Messages published on this hub
+// are forwarded to the broker and messages from other hubs are delivered to
+// local subscribers. The returned function detaches the broker, and Close
+// detaches it automatically.
+func (h *Hub) Connect(ctx context.Context, broker Broker, topic string) (func(), error) {
+	if h == nil {
+		return nil, errNilHub
+	}
+	if broker == nil {
+		return nil, errNilBroker
+	}
+	h.mu.Lock()
+	h.ensureOriginLocked()
+	if h.brokerCancel != nil {
+		cancel := h.brokerCancel
+		h.brokerCancel = nil
+		h.mu.Unlock()
+		cancel()
+		h.mu.Lock()
+	}
+	h.broker = broker
+	h.brokerTopic = topic
+	h.mu.Unlock()
+
+	cancelBroker, err := broker.Subscribe(ctx, topic, func(payload []byte) {
+		var envelope hubEnvelope
+		if err := json.Unmarshal(payload, &envelope); err != nil {
+			return
+		}
+		h.mu.RLock()
+		if h.closed || h.broker != broker || h.origin == envelope.Origin {
+			h.mu.RUnlock()
+			return
+		}
+		h.mu.RUnlock()
+		h.publishLocal(Message{
+			Room: envelope.Room, Event: envelope.Event,
+			Data: append([]byte(nil), envelope.Data...), Time: envelope.Time,
+		})
+	})
+	if err != nil {
+		h.mu.Lock()
+		if h.broker == broker {
+			h.broker = nil
+			h.brokerTopic = ""
+		}
+		h.mu.Unlock()
+		return nil, err
+	}
+	h.mu.Lock()
+	if h.closed || h.broker != broker {
+		h.mu.Unlock()
+		if cancelBroker != nil {
+			cancelBroker()
+		}
+		return func() {}, nil
+	}
+	h.brokerCancel = cancelBroker
+	h.mu.Unlock()
+	detach := func() {
+		h.mu.Lock()
+		if h.broker == broker {
+			h.broker = nil
+			h.brokerTopic = ""
+		}
+		brokerCancel := h.brokerCancel
+		h.brokerCancel = nil
+		h.mu.Unlock()
+		if brokerCancel != nil {
+			brokerCancel()
+		}
+	}
+	return detach, nil
 }
 
 // PublishJSON encodes value and publishes it.
@@ -125,7 +256,14 @@ func (h *Hub) Close() {
 	h.closed = true
 	rooms := h.rooms
 	h.rooms = make(map[string]map[*Subscription]struct{})
+	h.broker = nil
+	h.brokerTopic = ""
+	brokerCancel := h.brokerCancel
+	h.brokerCancel = nil
 	h.mu.Unlock()
+	if brokerCancel != nil {
+		brokerCancel()
+	}
 	for _, subscriptions := range rooms {
 		for subscription := range subscriptions {
 			subscription.Close()
