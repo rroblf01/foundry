@@ -1,6 +1,7 @@
 package sqlite
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -66,7 +67,14 @@ func (db *DB) createTable(name string, columns []Column, primaryKey []string, un
 			maxRowid = row.rowid
 		}
 	}
-	sql := sanitizedCreateTable(name, columns, primaryKey)
+	schemaColumns := append([]Column(nil), columns...)
+	for i := range schemaColumns {
+		// Unique constraints are stored as explicit CREATE UNIQUE INDEX
+		// entries below. Leaving inline UNIQUE in the table SQL would make
+		// SQLite expect a sqlite_autoindex that this engine does not create.
+		schemaColumns[i].Unique = false
+	}
+	sql := sanitizedCreateTableMode(name, schemaColumns, primaryKey, withoutRowID)
 	if withoutRowID {
 		sql += " WITHOUT ROWID"
 	}
@@ -87,7 +95,17 @@ func (db *DB) createTable(name string, columns []Column, primaryKey []string, un
 	if err := db.reloadSchema(); err != nil {
 		return err
 	}
-	return db.createUniqueIndexes(name, columns, uniques)
+	if err := db.createUniqueIndexes(name, columns, uniques); err != nil {
+		return err
+	}
+	if !withoutRowID {
+		if pkColumns, rowidAlias := primaryKeyPlan(columns, primaryKey); len(pkColumns) > 0 && !rowidAlias {
+			if err := db.createIndex(name, uniqueIndexName(name, pkColumns), pkColumns, true); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func (db *DB) ensureUniqueIndexes(table string) error {
@@ -96,48 +114,77 @@ func (db *DB) ensureUniqueIndexes(table string) error {
 		return nil
 	}
 	parsed, err := parseSQL(entry.SQL)
-	if err == nil {
-		statement, ok := parsed.(*createTableStmt)
-		if ok && hasUniqueConstraints(statement) {
-			if len(statement.primaryKey) > 0 || hasNonIntegerColumnPrimaryKey(statement.columns) {
-				// SQLite also uses autoindexes for non-rowid primary keys;
-				// repairing UNIQUE would require maintaining those too.
-				return nil
-			}
-			autoindexes, err := db.autoindexes(table)
-			if err != nil {
-				return err
-			}
-			if len(autoindexes) > 0 {
-				for _, name := range autoindexes {
-					if err := db.dropIndex(name); err != nil {
-						return err
-					}
-				}
-				columns := append([]Column(nil), statement.columns...)
-				for i := range columns {
-					columns[i].Unique = false
-				}
-				constraints := make([]string, 0)
-				for _, constraint := range db.tableConstraints(table) {
-					upper := strings.ToUpper(strings.TrimSpace(constraint))
-					if strings.HasPrefix(upper, "UNIQUE") || strings.HasPrefix(upper, "CONSTRAINT") && strings.Contains(upper, " UNIQUE") {
-						continue
-					}
-					constraints = append(constraints, constraint)
-				}
-				if err := db.setTableSQL(table, db.buildTableSQLWithSuffix(table, columns, statement.primaryKey, constraints)); err != nil {
-					return err
-				}
-			}
-			return db.createUniqueIndexes(table, statement.columns, statement.uniques)
+	if err != nil {
+		columns, columnsErr := db.Columns(table)
+		if columnsErr != nil {
+			return columnsErr
 		}
+		return db.createUniqueIndexes(table, columns, nil)
+	}
+	statement, ok := parsed.(*createTableStmt)
+	if !ok || statement.virtual || statement.withoutRowID {
+		columns, columnsErr := db.Columns(table)
+		if columnsErr != nil {
+			return columnsErr
+		}
+		return db.createUniqueIndexes(table, columns, nil)
 	}
 	columns, err := db.Columns(table)
 	if err != nil {
 		return err
 	}
-	return db.createUniqueIndexes(table, columns, nil)
+	pkColumns, rowidAlias := primaryKeyPlan(columns, statement.primaryKey)
+	pkNeedsRepair := len(pkColumns) > 0 && !rowidAlias && len(decodePrimaryKeyMarker(entry.SQL)) == 0
+	uniqueNeedsRepair := hasUniqueConstraints(statement)
+	autoindexes, err := db.autoindexes(table)
+	if err != nil {
+		return err
+	}
+	if !pkNeedsRepair && !uniqueNeedsRepair && len(autoindexes) == 0 {
+		return db.createUniqueIndexes(table, statement.columns, statement.uniques)
+	}
+	for _, name := range autoindexes {
+		if err := db.dropIndex(name); err != nil {
+			return err
+		}
+	}
+	if uniqueNeedsRepair || pkNeedsRepair {
+		repairColumns := append([]Column(nil), statement.columns...)
+		for i := range repairColumns {
+			repairColumns[i].Unique = false
+		}
+		if len(pkColumns) > 0 && !rowidAlias {
+			for i := range repairColumns {
+				repairColumns[i].PrimaryKey = false
+			}
+		}
+		constraints := db.tableConstraints(table)
+		kept := make([]string, 0, len(constraints))
+		for _, constraint := range constraints {
+			upper := strings.ToUpper(strings.TrimSpace(constraint))
+			if strings.HasPrefix(upper, "UNIQUE") ||
+				strings.HasPrefix(upper, "CONSTRAINT") && strings.Contains(upper, " UNIQUE") {
+				continue
+			}
+			kept = append(kept, constraint)
+		}
+		pkArg := statement.primaryKey
+		if len(pkColumns) > 0 && !rowidAlias {
+			pkArg = pkColumns
+		}
+		if err := db.setTableSQL(table, db.buildTableSQLWithSuffix(table, repairColumns, pkArg, kept)); err != nil {
+			return err
+		}
+	}
+	if err := db.createUniqueIndexes(table, statement.columns, statement.uniques); err != nil {
+		return err
+	}
+	if len(pkColumns) > 0 && !rowidAlias {
+		if err := db.createIndex(table, uniqueIndexName(table, pkColumns), pkColumns, true); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func hasNonIntegerColumnPrimaryKey(columns []Column) bool {
@@ -190,8 +237,9 @@ func (db *DB) tableSQL(table string, columns []Column, primaryKey []string) stri
 }
 
 func (db *DB) buildTableSQLWithSuffix(table string, columns []Column, primaryKey, constraints []string) string {
-	sql := buildTableSQL(table, columns, primaryKey, constraints)
-	if db.withoutRowID(table) {
+	withoutRowID := db.withoutRowID(table)
+	sql := buildTableSQLMode(table, columns, primaryKey, constraints, withoutRowID)
+	if withoutRowID {
 		sql += " WITHOUT ROWID"
 	}
 	return sql
@@ -230,11 +278,18 @@ func (db *DB) tableChecks(table string) []string {
 }
 
 func buildTableSQL(table string, columns []Column, primaryKey, checks []string) string {
-	sql := sanitizedCreateTable(table, columns, primaryKey)
-	if len(checks) == 0 {
-		return sql
+	return buildTableSQLMode(table, columns, primaryKey, checks, false)
+}
+
+func buildTableSQLMode(table string, columns []Column, primaryKey, checks []string, withoutRowID bool) string {
+	sql, marker := createTableSQLParts(table, columns, primaryKey, withoutRowID)
+	if len(checks) > 0 {
+		sql = strings.TrimSuffix(sql, ")") + ", " + strings.Join(checks, ", ") + ")"
 	}
-	return strings.TrimSuffix(sql, ")") + ", " + strings.Join(checks, ", ") + ")"
+	if marker != "" {
+		sql += " " + marker
+	}
+	return sql
 }
 
 func tableDefinitions(sql string) []string {
@@ -330,9 +385,87 @@ func uniqueIndexName(table string, columns []string) string {
 	return table + "_" + strings.Join(columns, "_") + "_uniq"
 }
 
-func sanitizedCreateTable(name string, columns []Column, primaryKey []string) string {
-	parts := make([]string, 0, len(columns)+1)
-	for _, column := range columns {
+const primaryKeyMarkerPrefix = "foundry:PRIMARY KEY="
+
+func sanitizedCreateTableMode(name string, columns []Column, primaryKey []string, withoutRowID bool) string {
+	sql, marker := createTableSQLParts(name, columns, primaryKey, withoutRowID)
+	if marker != "" {
+		sql += " " + marker
+	}
+	return sql
+}
+
+// primaryKeyPlan reports the primary-key columns and whether the key is the
+// SQLite rowid alias (a single INTEGER PRIMARY KEY column).
+func primaryKeyPlan(columns []Column, primaryKey []string) ([]string, bool) {
+	var pkColumns []string
+	if len(primaryKey) > 0 {
+		pkColumns = append([]string(nil), primaryKey...)
+	} else {
+		for _, column := range columns {
+			if column.PrimaryKey {
+				pkColumns = append(pkColumns, column.Name)
+			}
+		}
+	}
+	if len(pkColumns) == 0 {
+		return nil, false
+	}
+	if len(pkColumns) == 1 {
+		for _, column := range columns {
+			if strings.EqualFold(column.Name, pkColumns[0]) {
+				return pkColumns, isIntegerDecl(column.DeclType)
+			}
+		}
+	}
+	return pkColumns, false
+}
+
+func encodePrimaryKeyMarker(columns []string) string {
+	data, _ := json.Marshal(columns)
+	return "/* " + primaryKeyMarkerPrefix + string(data) + " */"
+}
+
+func decodePrimaryKeyMarker(sql string) []string {
+	start := strings.Index(sql, "/* "+primaryKeyMarkerPrefix)
+	if start < 0 {
+		return nil
+	}
+	start += len("/* " + primaryKeyMarkerPrefix)
+	end := strings.Index(sql[start:], "*/")
+	if end < 0 {
+		return nil
+	}
+	var columns []string
+	if err := json.Unmarshal([]byte(strings.TrimSpace(sql[start:start+end])), &columns); err != nil {
+		return nil
+	}
+	return columns
+}
+
+func createTableSQLParts(name string, columns []Column, primaryKey []string, withoutRowID bool) (string, string) {
+	schemaColumns := append([]Column(nil), columns...)
+	pkArg := append([]string(nil), primaryKey...)
+	marker := ""
+	if !withoutRowID {
+		pkColumns, rowidAlias := primaryKeyPlan(schemaColumns, pkArg)
+		if len(pkColumns) > 0 {
+			if rowidAlias {
+				for i := range schemaColumns {
+					schemaColumns[i].PrimaryKey = strings.EqualFold(schemaColumns[i].Name, pkColumns[0])
+				}
+				pkArg = nil
+			} else {
+				for i := range schemaColumns {
+					schemaColumns[i].PrimaryKey = false
+				}
+				pkArg = nil
+				marker = encodePrimaryKeyMarker(pkColumns)
+			}
+		}
+	}
+	parts := make([]string, 0, len(schemaColumns)+1)
+	for _, column := range schemaColumns {
 		part := quoteIdent(column.Name)
 		if declType := strings.TrimSpace(column.DeclType); declType != "" {
 			part += " " + declType
@@ -374,14 +507,14 @@ func sanitizedCreateTable(name string, columns []Column, primaryKey []string) st
 		}
 		parts = append(parts, part)
 	}
-	if len(primaryKey) > 0 {
-		quoted := make([]string, len(primaryKey))
-		for i, column := range primaryKey {
+	if len(pkArg) > 0 {
+		quoted := make([]string, len(pkArg))
+		for i, column := range pkArg {
 			quoted[i] = quoteIdent(column)
 		}
 		parts = append(parts, "PRIMARY KEY ("+strings.Join(quoted, ", ")+")")
 	}
-	return fmt.Sprintf("CREATE TABLE %s (%s)", quoteIdent(name), strings.Join(parts, ", "))
+	return fmt.Sprintf("CREATE TABLE %s (%s)", quoteIdent(name), strings.Join(parts, ", ")), marker
 }
 
 func (db *DB) dropTable(name string, ifExists bool) error {
@@ -446,6 +579,9 @@ func (db *DB) primaryKeyColumns(table string) []string {
 	entry, ok := db.Table(table)
 	if !ok {
 		return nil
+	}
+	if columns := decodePrimaryKeyMarker(entry.SQL); len(columns) > 0 {
+		return columns
 	}
 	parsed, err := parseSQL(entry.SQL)
 	if err != nil {

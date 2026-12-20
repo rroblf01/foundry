@@ -11,15 +11,19 @@ import (
 	"github.com/rroblf01/foundry/v3/sessions"
 )
 
-// CSRF verifies CSRF tokens on unsafe requests.
-type CSRF struct{}
+// CSRF verifies CSRF tokens on unsafe requests. Exempt optionally identifies
+// requests (for example stateless bearer-token API routes) that skip the token
+// check.
+type CSRF struct {
+	Exempt func(*http.Request) bool
+}
 
 // Process implements conf.Middleware.
-func (CSRF) Process(next http.Handler) http.Handler {
+func (c CSRF) Process(next http.Handler) http.Handler {
 	if settings, ok := conf.Lookup(); ok {
 		csrf.SetSecure(settings.CSRFCookieSecure)
 	}
-	return csrf.Protect(next)
+	return csrf.ProtectWithExempt(next, c.Exempt)
 }
 
 // Session loads and saves the session around each request.

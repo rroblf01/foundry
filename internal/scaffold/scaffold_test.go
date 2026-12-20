@@ -63,6 +63,13 @@ func TestProjectEndToEnd(t *testing.T) {
 		}
 	}
 
+	gitignore, err := os.ReadFile(filepath.Join(dir, ".gitignore"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(gitignore), "/mysite") {
+		t.Errorf(".gitignore missing project binary:\n%s", gitignore)
+	}
 	runCommand(t, dir, 120*time.Second, "go", "build", "./...")
 	check := runCommand(t, dir, 120*time.Second, "go", "run", ".", "check")
 	if !strings.Contains(check, "no issues") {
@@ -157,6 +164,20 @@ func TestStartApp(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(dir, relative)); err != nil {
 			t.Errorf("missing %s", relative)
 		}
+	}
+	appsGo, err := os.ReadFile(filepath.Join(dir, "polls", "apps.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(appsGo), `_ "example.com/site/polls/migrations"`) {
+		t.Errorf("polls/apps.go does not link migrations:\n%s", appsGo)
+	}
+	readme, err := os.ReadFile(filepath.Join(dir, "README.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(readme), "8000/ for the blog") {
+		t.Errorf("README advertises missing root blog URL:\n%s", readme)
 	}
 	runCommand(t, dir, 120*time.Second, "go", "build", "./...")
 }

@@ -168,6 +168,39 @@ func (db *DB) Close() error {
 	return db.p.close()
 }
 
+// refresh reloads schema metadata when another connection has committed
+// changes to the database file.
+func (db *DB) refresh() error {
+	changed, err := db.p.refresh()
+	if err != nil {
+		return err
+	}
+	if !changed {
+		return nil
+	}
+	db.mu.Lock()
+	db.columns = make(map[string][]Column)
+	db.mu.Unlock()
+	db.hdr.loaded = false
+	return db.reloadSchema()
+}
+
+// lockRead acquires the file lock for a standalone read and refreshes cached
+// metadata. Transactions already hold the lock.
+func (db *DB) lockRead() (func(), error) {
+	if db.locked {
+		return func() {}, nil
+	}
+	if err := db.lockFile(); err != nil {
+		return nil, err
+	}
+	if err := db.refresh(); err != nil {
+		db.unlockFile()
+		return nil, err
+	}
+	return db.unlockFile, nil
+}
+
 // PageSize returns the page size recorded in the header.
 func (db *DB) PageSize() int {
 	return db.p.h.PageSize

@@ -157,6 +157,11 @@ func operationLiteral(operation Operation) (string, error) {
 		return body + "}", nil
 	case DeleteModel:
 		return fmt.Sprintf("migrations.DeleteModel{Name: %q}", op.Name), nil
+	case CreateJoinTable:
+		return fmt.Sprintf("migrations.CreateJoinTable{Model: %q, JoinTable: %s}",
+			op.Model, joinTableLiteral(op.JoinTable)), nil
+	case DeleteJoinTable:
+		return fmt.Sprintf("migrations.DeleteJoinTable{Model: %q, Table: %q}", op.Model, op.Table), nil
 	case AddField:
 		return fmt.Sprintf("migrations.AddField{Model: %q, Field: %s}", op.Model, fieldLiteral(op.Field)), nil
 	case RemoveField:
@@ -243,6 +248,12 @@ func constraintLiteral(constraint Constraint) (string, error) {
 		return fmt.Sprintf("migrations.UniqueConstraint{Name: %q, Fields: %s}", value.Name, stringList(value.Fields)), nil
 	}
 	return "", fmt.Errorf("migrations: cannot generate constraint %T", constraint)
+}
+
+func joinTableLiteral(def JoinTableDef) string {
+	return fmt.Sprintf("migrations.JoinTableDef{Name: %q, Table: %q, OwnerTable: %q, OwnerColumn: %q, OwnerPrimaryKey: %q, OwnerColumnType: %q, TargetTable: %q, TargetColumn: %q, TargetPrimaryKey: %q, TargetColumnType: %q}",
+		def.Name, def.Table, def.OwnerTable, def.OwnerColumn, def.OwnerPrimaryKey, def.OwnerColumnType,
+		def.TargetTable, def.TargetColumn, def.TargetPrimaryKey, def.TargetColumnType)
 }
 
 func fieldLiteral(field FieldDef) string {

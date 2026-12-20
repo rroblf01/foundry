@@ -317,6 +317,65 @@ type sqliteAlterer interface {
 	RenameIndex(ctx context.Context, from, to string) error
 }
 
+func joinColumnType(dialectName, sqlType string) string {
+	lower := strings.ToLower(sqlType)
+	switch {
+	case strings.Contains(lower, "bigserial"), strings.Contains(lower, "bigint"):
+		return columnType(dialectName, "bigint")
+	case strings.Contains(lower, "serial"), strings.Contains(lower, "int"):
+		return columnType(dialectName, "integer")
+	}
+	return columnType(dialectName, sqlType)
+}
+
+func joinTableCreate(def JoinTableDef, dialectName string) *query.CreateTable {
+	return &query.CreateTable{
+		Name: def.Table,
+		Columns: []query.ColumnDef{
+			{
+				Name:    def.OwnerColumn,
+				Type:    joinColumnType(dialectName, def.OwnerColumnType),
+				NotNull: true,
+				References: &query.Reference{
+					Table:    def.OwnerTable,
+					Column:   def.OwnerPrimaryKey,
+					OnDelete: "CASCADE",
+				},
+			},
+			{
+				Name:    def.TargetColumn,
+				Type:    joinColumnType(dialectName, def.TargetColumnType),
+				NotNull: true,
+				References: &query.Reference{
+					Table:    def.TargetTable,
+					Column:   def.TargetPrimaryKey,
+					OnDelete: "CASCADE",
+				},
+			},
+		},
+		Uniques: [][]string{{def.OwnerColumn, def.TargetColumn}},
+	}
+}
+
+func execJoinTable(ctx context.Context, tx db.Tx, isSQLite bool, def JoinTableDef) (string, error) {
+	statement := joinTableCreate(def, tx.Dialect().Name())
+	sql, _, err := query.Compile(tx.Dialect(), statement)
+	if err != nil {
+		return "", err
+	}
+	if err := execStatement(ctx, tx, statement); err != nil {
+		return "", err
+	}
+	index := IndexDef{
+		Name:   def.Table + "_" + def.TargetColumn + "_idx",
+		Fields: []string{def.TargetColumn},
+	}
+	if err := applyCreateIndex(ctx, tx, isSQLite, def.Table, index); err != nil {
+		return "", err
+	}
+	return sql, nil
+}
+
 func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *State) error {
 	dialectName := tx.Dialect().Name()
 	isSQLite := strings.EqualFold(dialectName, "sqlite")
@@ -366,6 +425,14 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 			}
 		}
 		return nil
+
+	case CreateJoinTable:
+		sql, err := execJoinTable(ctx, tx, isSQLite, op.JoinTable)
+		_ = sql
+		return err
+
+	case DeleteJoinTable:
+		return execStatement(ctx, tx, &query.DropTable{Name: op.Table})
 
 	case AlterUniqueTogether:
 		model, err := modelByName(state, op.Model)
@@ -1080,6 +1147,14 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 				}
 				out = append(out, indexSQL)
 			}
+		case CreateJoinTable:
+			sql, _, err := query.Compile(connection.Dialect(), joinTableCreate(op.JoinTable, dialectName))
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, sql)
+		case DeleteJoinTable:
+			out = append(out, fmt.Sprintf("DROP TABLE %s;", connection.Dialect().QuoteIdent(op.Table)))
 		case CreateIndex:
 			if isSQLite {
 				out = append(out, "-- CreateIndex "+op.Name)
@@ -1188,11 +1263,16 @@ func applyDropIndex(ctx context.Context, tx db.Tx, isSQLite bool, name string) e
 func initialTablesExist(ctx context.Context, connection db.DB, migration *Migration) (bool, error) {
 	tables := make([]string, 0)
 	for _, operation := range migration.Operations {
-		create, ok := operation.(CreateModel)
-		if !ok || create.Table == "" || create.Unmanaged {
-			continue
+		switch typed := operation.(type) {
+		case CreateModel:
+			if typed.Table != "" && !typed.Unmanaged {
+				tables = append(tables, typed.Table)
+			}
+		case CreateJoinTable:
+			if typed.JoinTable.Table != "" {
+				tables = append(tables, typed.JoinTable.Table)
+			}
 		}
-		tables = append(tables, create.Table)
 	}
 	if len(tables) == 0 {
 		return false, nil

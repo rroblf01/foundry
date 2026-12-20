@@ -46,8 +46,23 @@ type ModelState struct {
 	UniqueTogether     [][]string
 	Indexes            []IndexDef
 	Constraints        []ConstraintDef
+	ManyToMany         []JoinTableDef
 	Options            map[string]any
 	OrderWithRespectTo string
+}
+
+// JoinTableDef describes an implicit many-to-many join table.
+type JoinTableDef struct {
+	Name             string
+	Table            string
+	OwnerTable       string
+	OwnerColumn      string
+	OwnerPrimaryKey  string
+	OwnerColumnType  string
+	TargetTable      string
+	TargetColumn     string
+	TargetPrimaryKey string
+	TargetColumnType string
 }
 
 // IndexDef is an index in the migration IR. Fields are column names.
@@ -130,6 +145,55 @@ func (op DeleteModel) apply(state *State) error {
 		return fmt.Errorf("migrations: model %s does not exist", op.Name)
 	}
 	delete(state.Models, op.Name)
+	return nil
+}
+
+// CreateJoinTable creates an implicit many-to-many join table.
+type CreateJoinTable struct {
+	Model     string
+	JoinTable JoinTableDef
+}
+
+func (op CreateJoinTable) Describe() string { return "CreateJoinTable " + op.JoinTable.Table }
+
+func (op CreateJoinTable) apply(state *State) error {
+	model, err := modelByName(state, op.Model)
+	if err != nil {
+		return err
+	}
+	if op.JoinTable.Table == "" || op.JoinTable.OwnerColumn == "" || op.JoinTable.TargetColumn == "" {
+		return fmt.Errorf("migrations: CreateJoinTable %s needs a table and columns", op.Model)
+	}
+	filtered := model.ManyToMany[:0]
+	for _, existing := range model.ManyToMany {
+		if existing.Table != op.JoinTable.Table {
+			filtered = append(filtered, existing)
+		}
+	}
+	model.ManyToMany = append(filtered, op.JoinTable)
+	return nil
+}
+
+// DeleteJoinTable drops an implicit many-to-many join table.
+type DeleteJoinTable struct {
+	Model string
+	Table string
+}
+
+func (op DeleteJoinTable) Describe() string { return "DeleteJoinTable " + op.Table }
+
+func (op DeleteJoinTable) apply(state *State) error {
+	model, err := modelByName(state, op.Model)
+	if err != nil {
+		return err
+	}
+	filtered := model.ManyToMany[:0]
+	for _, existing := range model.ManyToMany {
+		if existing.Table != op.Table {
+			filtered = append(filtered, existing)
+		}
+	}
+	model.ManyToMany = filtered
 	return nil
 }
 

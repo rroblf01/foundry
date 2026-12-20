@@ -53,6 +53,11 @@ func (db *DB) Query(ctx context.Context, statement string, args ...any) (foundry
 	if err := db.checkOpen(); err != nil {
 		return nil, err
 	}
+	unlock, err := db.lockRead()
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
 	if err := db.expandSelectStars(stmt); err != nil {
 		return nil, err
 	}

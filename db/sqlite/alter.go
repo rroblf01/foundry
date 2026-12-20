@@ -134,7 +134,7 @@ func (db *DB) addCheckConstraint(table, name, check string) error {
 		return err
 	}
 	checks := append(db.tableChecks(table), "CONSTRAINT "+quoteIdent(name)+" CHECK ("+check+")")
-	return db.setTableSQL(table, buildTableSQL(table, columns, db.primaryKeyColumns(table), checks))
+	return db.setTableSQL(table, db.buildTableSQLWithSuffix(table, columns, db.primaryKeyColumns(table), checks))
 }
 
 func (db *DB) removeConstraint(table, name string) error {
@@ -160,7 +160,7 @@ func (db *DB) removeConstraint(table, name string) error {
 	if !removed {
 		return nil
 	}
-	return db.setTableSQL(table, buildTableSQL(table, columns, db.primaryKeyColumns(table), kept))
+	return db.setTableSQL(table, db.buildTableSQLWithSuffix(table, columns, db.primaryKeyColumns(table), kept))
 }
 
 // RenameIndex changes an index name without rebuilding its pages.
@@ -407,10 +407,14 @@ func (db *DB) alterColumnType(table, column, declType string) error {
 }
 
 func (db *DB) alterPrimaryKey(table string, names []string) error {
+	if err := db.ensureUniqueIndexes(table); err != nil {
+		return err
+	}
 	columns, err := db.Columns(table)
 	if err != nil {
 		return err
 	}
+	oldPKColumns, oldRowidAlias := primaryKeyPlan(columns, db.primaryKeyColumns(table))
 	if len(names) == 0 {
 		return fmt.Errorf("%w: primary key needs columns", ErrInvalidFormat)
 	}
@@ -471,6 +475,11 @@ func (db *DB) alterPrimaryKey(table string, names []string) error {
 			rows[i].values[newIPK] = nil
 		}
 	}
+	if len(oldPKColumns) > 0 && !oldRowidAlias {
+		if err := db.dropIndex(uniqueIndexName(table, oldPKColumns)); err != nil && !errors.Is(err, ErrNoSuchTable) {
+			return err
+		}
+	}
 	for i := range columns {
 		columns[i].PrimaryKey = len(names) == 1 && strings.EqualFold(columns[i].Name, names[0])
 	}
@@ -487,6 +496,12 @@ func (db *DB) alterPrimaryKey(table string, names []string) error {
 			return err
 		}
 		if err := db.rebuildTable(root, rows); err != nil {
+			return err
+		}
+	}
+	newPKColumns, newRowidAlias := primaryKeyPlan(columns, tableKey)
+	if len(newPKColumns) > 0 && !newRowidAlias {
+		if err := db.createIndex(table, uniqueIndexName(table, newPKColumns), newPKColumns, true); err != nil {
 			return err
 		}
 	}

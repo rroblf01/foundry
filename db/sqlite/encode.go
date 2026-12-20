@@ -177,7 +177,10 @@ type pageBuilder struct {
 
 func newPageBuilder(pageSize, reserved, base int, pageType byte) *pageBuilder {
 	headerSize := 8
-	if pageType == pageInteriorTable {
+	if pageType == pageInteriorTable || pageType == pageInteriorIndex {
+		// Interior table pages have the 4-byte right-most child pointer after
+		// the common 8-byte header; interior index pages have the same 12-byte
+		// header. Cell pointer arrays start after it, not at the 8-byte header.
 		headerSize = 12
 	}
 	return &pageBuilder{
@@ -193,6 +196,15 @@ func newPageBuilder(pageSize, reserved, base int, pageType byte) *pageBuilder {
 func (b *pageBuilder) fits(cellSize int) bool {
 	pointerEnd := b.base + b.headerSize + 2*(len(b.offsets)+1)
 	return b.content-cellSize >= pointerEnd+b.extra
+}
+
+func (b *pageBuilder) reserve(size int) bool {
+	if !b.fits(size) {
+		return false
+	}
+	b.content -= size
+	b.offsets = append(b.offsets, b.content)
+	return true
 }
 
 func (b *pageBuilder) addCell(cell []byte) bool {

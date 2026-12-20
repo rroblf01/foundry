@@ -75,6 +75,13 @@ func SetCookie(w http.ResponseWriter, token string, secure bool) {
 
 // Protect wraps a handler with CSRF verification.
 func Protect(next http.Handler) http.Handler {
+	return ProtectWithExempt(next, nil)
+}
+
+// ProtectWithExempt wraps a handler with CSRF verification, skipping the token
+// check for unsafe requests accepted by exempt. Exempt paths should rely on
+// stateless authentication such as bearer tokens rather than cookies.
+func ProtectWithExempt(next http.Handler, exempt func(*http.Request) bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		token := TokenFromCookie(r)
 		if token == "" {
@@ -88,7 +95,7 @@ func Protect(next http.Handler) http.Handler {
 		}
 		request := r.WithContext(context.WithValue(r.Context(), tokenKey, token))
 
-		if isSafeMethod(request.Method) {
+		if isSafeMethod(request.Method) || (exempt != nil && exempt(request)) {
 			next.ServeHTTP(w, request)
 			return
 		}

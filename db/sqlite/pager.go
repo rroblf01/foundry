@@ -11,12 +11,13 @@ import (
 // against the real file size, which is authoritative even when the page count
 // stored in the header is stale.
 type pager struct {
-	mu         sync.Mutex
-	file       *os.File
-	size       int64
-	h          header
-	cache      map[uint32][]byte
-	generation atomic.Uint64
+	mu            sync.Mutex
+	file          *os.File
+	size          int64
+	h             header
+	cache         map[uint32][]byte
+	generation    atomic.Uint64
+	changeCounter uint32
 }
 
 func openPager(path string) (*pager, error) {
@@ -44,10 +45,11 @@ func openPager(path string) (*pager, error) {
 		return nil, err
 	}
 	return &pager{
-		file:  file,
-		size:  info.Size(),
-		h:     h,
-		cache: make(map[uint32][]byte),
+		file:          file,
+		size:          info.Size(),
+		h:             h,
+		cache:         make(map[uint32][]byte),
+		changeCounter: be32(buffer[24:28]),
 	}, nil
 }
 
@@ -87,6 +89,39 @@ func (p *pager) page(number uint32) ([]byte, error) {
 	return buffer, nil
 }
 
+// refresh checks whether another connection changed the database file and
+// reloads the header and cache when it did. It reports whether a change was
+// observed.
+func (p *pager) refresh() (bool, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	info, err := p.file.Stat()
+	if err != nil {
+		return false, err
+	}
+	if info.Size() < headerSize {
+		return false, fmt.Errorf("%w: database file is too small", ErrInvalidFormat)
+	}
+	p.size = info.Size()
+	buffer := make([]byte, headerSize)
+	if _, err := p.file.ReadAt(buffer, 0); err != nil {
+		return false, err
+	}
+	h, err := parseHeader(buffer)
+	if err != nil {
+		return false, err
+	}
+	counter := be32(buffer[24:28])
+	if counter == p.changeCounter && h.PageSize == p.h.PageSize && h.Reserved == p.h.Reserved {
+		return false, nil
+	}
+	p.h = h
+	p.changeCounter = counter
+	p.cache = make(map[uint32][]byte)
+	p.generation.Add(1)
+	return true, nil
+}
+
 // writePage replaces a page and updates the in-memory cache.
 func (p *pager) writePage(number uint32, data []byte) error {
 	if number == 0 {
@@ -103,6 +138,9 @@ func (p *pager) writePage(number uint32, data []byte) error {
 		p.size = end
 	}
 	p.mu.Lock()
+	if number == 1 && len(data) >= 28 {
+		p.changeCounter = be32(data[24:28])
+	}
 	p.cache[number] = append([]byte(nil), data...)
 	p.mu.Unlock()
 	p.generation.Add(1)

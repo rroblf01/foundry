@@ -35,8 +35,10 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 	var operations []Operation
 
 	currentByName := make(map[string]orm.SchemaModel, len(current))
+	currentByTable := make(map[string]orm.SchemaModel, len(current))
 	for _, model := range current {
 		currentByName[model.Name] = model
+		currentByTable[model.Table] = model
 	}
 	stateByName := make(map[string]*ModelState, len(state.Models))
 	for _, model := range state.Models {
@@ -131,7 +133,47 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 			operations = append(operations, AlterModelOptions{Model: model.Name, Options: options})
 		}
 	}
+	// Many-to-many join tables are separate operations so they can be created
+	// after both referenced models exist and detected when relations change.
+	joinModels := append([]orm.SchemaModel(nil), current...)
+	sort.Slice(joinModels, func(i, j int) bool { return joinModels[i].Name < joinModels[j].Name })
+	for _, model := range joinModels {
+		desired := joinTableDefs(model, currentByTable)
+		old := stateByName[model.Name]
+		var previous []JoinTableDef
+		if old != nil {
+			previous = old.ManyToMany
+		}
+		oldByTable := make(map[string]JoinTableDef, len(previous))
+		for _, def := range previous {
+			oldByTable[def.Table] = def
+		}
+		desiredByTable := make(map[string]JoinTableDef, len(desired))
+		for _, def := range desired {
+			desiredByTable[def.Table] = def
+			if existing, ok := oldByTable[def.Table]; ok && sameJoinTable(existing, def) {
+				continue
+			}
+			if _, ok := oldByTable[def.Table]; ok {
+				operations = append(operations, DeleteJoinTable{Model: model.Name, Table: def.Table})
+			}
+			operations = append(operations, CreateJoinTable{Model: model.Name, JoinTable: def})
+		}
+		for _, def := range previous {
+			if _, ok := desiredByTable[def.Table]; !ok {
+				operations = append(operations, DeleteJoinTable{Model: model.Name, Table: def.Table})
+			}
+		}
+	}
 	for _, model := range removed {
+		old, ok := stateByName[model.Name]
+		if ok {
+			joins := append([]JoinTableDef(nil), old.ManyToMany...)
+			sort.Slice(joins, func(i, j int) bool { return joins[i].Table < joins[j].Table })
+			for _, def := range joins {
+				operations = append(operations, DeleteJoinTable{Model: model.Name, Table: def.Table})
+			}
+		}
 		operations = append(operations, DeleteModel{Name: model.Name})
 	}
 	return operations
@@ -173,6 +215,84 @@ func fieldsFromSchema(model orm.SchemaModel) []FieldDef {
 		fields = append(fields, FieldFromSchema(field))
 	}
 	return fields
+}
+
+func joinTableDefs(model orm.SchemaModel, all map[string]orm.SchemaModel) []JoinTableDef {
+	out := make([]JoinTableDef, 0, len(model.ManyToMany))
+	for _, relation := range model.ManyToMany {
+		if relation.Through == "" || relation.OwnerColumn == "" || relation.TargetColumn == "" {
+			continue
+		}
+		if _, isModel := all[relation.Through]; isModel {
+			continue // explicit through model has its own CreateModel
+		}
+		ownerPK := primarySchemaField(model)
+		targetModel, ok := all[relation.TargetTable]
+		if !ok {
+			targetModel = orm.SchemaModel{Table: relation.TargetTable}
+		}
+		targetPK := primarySchemaField(targetModel)
+		def := JoinTableDef{
+			Name:             relation.Name,
+			Table:            relation.Through,
+			OwnerTable:       model.Table,
+			OwnerColumn:      relation.OwnerColumn,
+			OwnerPrimaryKey:  ownerPK.Column,
+			OwnerColumnType:  ownerPK.SQLType,
+			TargetTable:      relation.TargetTable,
+			TargetColumn:     relation.TargetColumn,
+			TargetPrimaryKey: targetPK.Column,
+			TargetColumnType: targetPK.SQLType,
+		}
+		if def.OwnerPrimaryKey == "" {
+			def.OwnerPrimaryKey = "id"
+		}
+		if def.TargetPrimaryKey == "" {
+			def.TargetPrimaryKey = "id"
+		}
+		if def.OwnerColumnType == "" {
+			def.OwnerColumnType = "bigint"
+		}
+		if def.TargetColumnType == "" {
+			def.TargetColumnType = "bigint"
+		}
+		out = append(out, def)
+	}
+	return out
+}
+
+func primarySchemaField(model orm.SchemaModel) orm.SchemaField {
+	if len(model.PrimaryKey) == 1 {
+		for _, field := range model.Fields {
+			if field.Column == model.PrimaryKey[0] {
+				return field
+			}
+		}
+	}
+	for _, field := range model.Fields {
+		if field.PrimaryKey {
+			return field
+		}
+	}
+	for _, field := range model.Fields {
+		if field.Name == "ID" {
+			return field
+		}
+	}
+	return orm.SchemaField{}
+}
+
+func sameJoinTable(a, b JoinTableDef) bool {
+	return a == b
+}
+
+func findJoinTable(defs []JoinTableDef, table string) (JoinTableDef, bool) {
+	for _, def := range defs {
+		if def.Table == table {
+			return def, true
+		}
+	}
+	return JoinTableDef{}, false
 }
 
 // orderAddedModels puts multi-table parents before their children.

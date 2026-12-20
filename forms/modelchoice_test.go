@@ -314,3 +314,24 @@ func TestModelFormRelationsAndM2MPostgres(t *testing.T) {
 		t.Fatalf("postgres initial tags = %v", values)
 	}
 }
+
+func TestModelFormRelationLabelsUseReadableNames(t *testing.T) {
+	_, _, _, alice, tags := setupChoices(t)
+	form, err := NewModelForm[choicePost]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := form.AsDiv()
+	for _, want := range []string{
+		fmt.Sprintf(`<option value="%d">%s</option>`, alice.ID, alice.Name),
+		fmt.Sprintf(`<option value="%d">%s</option>`, tags[0].ID, tags[0].Name),
+		fmt.Sprintf(`<option value="%d">%s</option>`, tags[1].ID, tags[1].Name),
+	} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("form missing %s:\n%s", want, html)
+		}
+	}
+	if strings.Contains(html, "0x") {
+		t.Fatalf("raw struct label leaked into form: %s", html)
+	}
+}

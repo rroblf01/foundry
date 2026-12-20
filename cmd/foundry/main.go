@@ -108,15 +108,23 @@ func startApp(args []string) error {
 		}
 		name = flags.Arg(0)
 	}
+	modulePath := *module
+	if modulePath == "" {
+		resolved, err := scaffold.ModulePath(*dir)
+		if err != nil {
+			return err
+		}
+		modulePath = resolved
+	}
 	if err := scaffold.StartApp(scaffold.AppOptions{
 		ProjectDir: *dir,
 		Name:       name,
-		Module:     *module,
+		Module:     modulePath,
 	}); err != nil {
 		return err
 	}
 	fmt.Printf("Application %s created in %s/%s\n\nNext steps:\n", name, *dir, name)
-	fmt.Printf("  1. Add %q to Settings.InstalledApps.\n", name)
-	fmt.Printf("  2. Import the package and include its URLs.\n")
+	fmt.Printf("  1. Add %q to Settings.InstalledApps.\n", modulePath+"/"+name)
+	fmt.Printf("  2. Import \"%s/%s\" (for example in main.go) and include its URLs.\n", modulePath, name)
 	return nil
 }

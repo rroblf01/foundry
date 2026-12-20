@@ -177,4 +177,7 @@ func TestIntegerToTextPrimaryKeyMaterializesIDs(t *testing.T) {
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
+	if output := querySQL(t, path, `PRAGMA integrity_check`); output != "ok" {
+		t.Fatalf("integrity = %q", output)
+	}
 }

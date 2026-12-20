@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- SQLite engine: fix multi-page index B-tree construction and interior page
+  headers so real SQLite clients see valid indexes; represent column `UNIQUE`
+  constraints, non-integer primary keys and composite primary keys as explicit
+  unique indexes (with primary-key metadata preserved in the schema SQL)
+  instead of mismatched autoindexes; refresh schema, page cache, file size and
+  header state when another connection commits; and speed up `LIKE` matching
+  and index-key comparisons. External processes can now create or update
+  tables while an application server keeps running without stale schema/page
+  errors.
+- Migrations: detect and generate implicit many-to-many join tables
+  (`CreateJoinTable`/`DeleteJoinTable`) with foreign keys, cascade deletes,
+  composite uniqueness and target indexes; include them in state replay,
+  unapply, preview, lint and fake-initial checks.
+- Forms/admin: model choice and M2M select widgets now label related rows
+  with `String()`, `Meta.NaturalKey` or readable name fields instead of raw Go
+  struct formatting.
+- Scaffold/CSRF: `startapp` links its migrations package and prints the full
+  module import path for `InstalledApps`; generated `.gitignore` and README
+  match the project binary and routes; `middleware.CSRF`/`csrf.ProtectWithExempt`
+  support exempting stateless bearer-token API paths, documented in the API
+  guide.
 - Security: `middleware.RateLimit` and `contrib/auth` login/password-reset
   limiters can use a shared `cache.Cache` backend (`RateLimit.Cache`,
   `auth.SetRateLimitCache`) so limits apply across instances; cache failures

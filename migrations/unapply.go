@@ -98,6 +98,17 @@ func inverseOperations(operation Operation, before, after *State) ([]Operation, 
 	switch op := operation.(type) {
 	case CreateModel:
 		return []Operation{DeleteModel{Name: op.Name}}, nil
+	case CreateJoinTable:
+		return []Operation{DeleteJoinTable{Model: op.Model, Table: op.JoinTable.Table}}, nil
+	case DeleteJoinTable:
+		model, err := modelByName(before, op.Model)
+		if err != nil {
+			return nil, err
+		}
+		if def, ok := findJoinTable(model.ManyToMany, op.Table); ok {
+			return []Operation{CreateJoinTable{Model: op.Model, JoinTable: def}}, nil
+		}
+		return nil, fmt.Errorf("migrations: join table %s does not exist", op.Table)
 	case DeleteModel:
 		model, err := modelByName(before, op.Name)
 		if err != nil {
@@ -274,6 +285,7 @@ func (s *State) clone() *State {
 		}
 		clone.Indexes = append([]IndexDef(nil), model.Indexes...)
 		clone.Constraints = append([]ConstraintDef(nil), model.Constraints...)
+		clone.ManyToMany = append([]JoinTableDef(nil), model.ManyToMany...)
 		if model.Options != nil {
 			clone.Options = make(map[string]any, len(model.Options))
 			for key, value := range model.Options {

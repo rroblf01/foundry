@@ -153,3 +153,23 @@ func TestProtectAcceptsMultipartFormToken(t *testing.T) {
 		t.Errorf("wrong multipart token status = %d", recorder.Code)
 	}
 }
+
+func TestProtectWithExempt(t *testing.T) {
+	handler := ProtectWithExempt(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("ok"))
+	}), func(r *http.Request) bool {
+		return strings.HasPrefix(r.URL.Path, "/api/")
+	})
+	api := httptest.NewRequest(http.MethodPost, "/api/token/", nil)
+	apiRecorder := httptest.NewRecorder()
+	handler.ServeHTTP(apiRecorder, api)
+	if apiRecorder.Code != http.StatusOK {
+		t.Fatalf("exempt POST status = %d", apiRecorder.Code)
+	}
+	web := httptest.NewRequest(http.MethodPost, "/admin/", nil)
+	webRecorder := httptest.NewRecorder()
+	handler.ServeHTTP(webRecorder, web)
+	if webRecorder.Code != http.StatusForbidden {
+		t.Fatalf("non-exempt POST status = %d", webRecorder.Code)
+	}
+}

@@ -94,11 +94,14 @@ func runAlterPrimaryKeySQLite(t *testing.T, connection db.DB, initial orm.Schema
 	}
 	if file, ok := connection.(*sqlite.DB); ok {
 		table, _ := file.Table(initial.Table)
-		if !strings.Contains(table.SQL, `"tenant" TEXT PRIMARY KEY`) {
+		if !strings.Contains(table.SQL, `foundry:PRIMARY KEY=["tenant"]`) {
 			t.Fatalf("SQLite primary key not altered: %s", table.SQL)
 		}
 		if strings.Contains(table.SQL, `"tenant", "code"`) {
 			t.Fatalf("SQLite composite primary key was not removed: %s", table.SQL)
+		}
+		if strings.Contains(table.SQL, "TEXT PRIMARY KEY") {
+			t.Fatalf("SQLite text primary key must use an explicit unique index: %s", table.SQL)
 		}
 	}
 }

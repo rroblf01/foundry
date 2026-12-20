@@ -72,6 +72,11 @@ func (db *DB) ExecSelect(ctx context.Context, stmt *query.Select) (foundrydb.Row
 	if err := db.checkOpen(); err != nil {
 		return nil, err
 	}
+	unlock, err := db.lockRead()
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
 	data, columns, err := db.execSelect(ctx, stmt)
 	if err != nil {
 		return nil, err

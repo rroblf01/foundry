@@ -350,17 +350,23 @@ func (db *DB) buildIndex(info indexInfo, rows []tableRow, oldPages map[uint32]bo
 		return compareIndexKeys(entries[i].key, entries[j].key) < 0
 	})
 
-	var level []indexNode
+	type buildNode struct {
+		page     uint32
+		entries  []indexEntry
+		children []*buildNode
+		cells    []indexEntry
+	}
+	var level []*buildNode
 	if len(entries) == 0 {
 		page, err := db.allocatePage()
 		if err != nil {
 			return err
 		}
-		builder := newPageBuilder(db.p.h.PageSize, db.p.h.Reserved, 0, pageLeafIndex)
-		if err := db.writePage(page, builder.finish(0)); err != nil {
+		b := newPageBuilder(db.p.h.PageSize, db.p.h.Reserved, 0, pageLeafIndex)
+		if err := db.writePage(page, b.finish(0)); err != nil {
 			return err
 		}
-		level = []indexNode{{page: page}}
+		level = []*buildNode{{page: page}}
 	} else {
 		for i := 0; i < len(entries); {
 			page, err := db.allocatePage()
@@ -371,61 +377,109 @@ func (db *DB) buildIndex(info indexInfo, rows []tableRow, oldPages map[uint32]bo
 			start := i
 			for i < len(entries) {
 				size := db.indexCellSize(0, len(entries[i].payload))
-				if !builder.fits(size) {
+				if !builder.reserve(size) {
 					break
-				}
-				cell, err := db.buildIndexCell(0, entries[i].payload)
-				if err != nil {
-					return err
-				}
-				if !builder.addCell(cell) {
-					return fmt.Errorf("sqlite: could not fit index cell")
 				}
 				i++
 			}
 			if i == start {
 				return fmt.Errorf("sqlite: index entry is too large")
 			}
-			if err := db.writePage(page, builder.finish(0)); err != nil {
-				return err
-			}
-			last := entries[i-1]
-			level = append(level, indexNode{page: page, maxKey: last.key, payload: last.payload})
+			level = append(level, &buildNode{page: page, entries: entries[start:i]})
 		}
 	}
-
+	var peekMax func(*buildNode) (indexEntry, bool)
+	peekMax = func(node *buildNode) (indexEntry, bool) {
+		if len(node.children) == 0 {
+			if len(node.entries) == 0 {
+				return indexEntry{}, false
+			}
+			return node.entries[len(node.entries)-1], true
+		}
+		return peekMax(node.children[len(node.children)-1])
+	}
+	var popMax func(*buildNode) (indexEntry, bool)
+	popMax = func(node *buildNode) (indexEntry, bool) {
+		if len(node.children) == 0 {
+			if len(node.entries) == 0 {
+				return indexEntry{}, false
+			}
+			entry := node.entries[len(node.entries)-1]
+			node.entries = node.entries[:len(node.entries)-1]
+			return entry, true
+		}
+		return popMax(node.children[len(node.children)-1])
+	}
 	for len(level) > 1 {
-		var next []indexNode
+		var next []*buildNode
 		for i := 0; i < len(level); {
+			builder := newPageBuilder(db.p.h.PageSize, db.p.h.Reserved, 0, pageInteriorIndex)
+			group := []*buildNode{level[i]}
+			j := i + 1
+			for j < len(level) {
+				entry, ok := peekMax(group[len(group)-1])
+				if !ok {
+					break
+				}
+				size := db.indexCellSize(4, len(entry.payload))
+				if !builder.reserve(size) {
+					break
+				}
+				group = append(group, level[j])
+				j++
+			}
 			page, err := db.allocatePage()
 			if err != nil {
 				return err
 			}
-			builder := newPageBuilder(db.p.h.PageSize, db.p.h.Reserved, 0, pageInteriorIndex)
-			rightMost := level[i]
-			j := i + 1
-			for j < len(level) {
-				size := db.indexCellSize(4, len(rightMost.payload))
-				if !builder.fits(size) {
-					break
+			cells := make([]indexEntry, 0, len(group)-1)
+			for k := 0; k < len(group)-1; k++ {
+				entry, ok := popMax(group[k])
+				if !ok {
+					return fmt.Errorf("sqlite: empty index child during split")
 				}
-				cell, err := db.buildIndexCell(rightMost.page, rightMost.payload)
-				if err != nil {
-					return err
-				}
-				builder.addCell(cell)
-				rightMost = level[j]
-				j++
+				cells = append(cells, entry)
 			}
-			if err := db.writePage(page, builder.finish(rightMost.page)); err != nil {
-				return err
-			}
-			next = append(next, indexNode{page: page, maxKey: rightMost.maxKey, payload: rightMost.payload})
+			next = append(next, &buildNode{page: page, children: group, cells: cells})
 			i = j
 		}
 		level = next
 	}
-
+	var writeNode func(*buildNode) error
+	writeNode = func(node *buildNode) error {
+		if len(node.children) == 0 {
+			builder := newPageBuilder(db.p.h.PageSize, db.p.h.Reserved, 0, pageLeafIndex)
+			for _, entry := range node.entries {
+				cell, err := db.buildIndexCell(0, entry.payload)
+				if err != nil {
+					return err
+				}
+				if !builder.addCell(cell) {
+					return fmt.Errorf("sqlite: could not fit index cell")
+				}
+			}
+			return db.writePage(node.page, builder.finish(0))
+		}
+		for _, child := range node.children {
+			if err := writeNode(child); err != nil {
+				return err
+			}
+		}
+		builder := newPageBuilder(db.p.h.PageSize, db.p.h.Reserved, 0, pageInteriorIndex)
+		for k := 0; k < len(node.children)-1; k++ {
+			cell, err := db.buildIndexCell(node.children[k].page, node.cells[k].payload)
+			if err != nil {
+				return err
+			}
+			if !builder.addCell(cell) {
+				return fmt.Errorf("sqlite: could not fit index interior cell")
+			}
+		}
+		return db.writePage(node.page, builder.finish(node.children[len(node.children)-1].page))
+	}
+	if err := writeNode(level[0]); err != nil {
+		return err
+	}
 	final := level[0]
 	if final.page != info.Root {
 		if err := db.installRoot(info.Root, final.page); err != nil {
@@ -655,6 +709,11 @@ func compareIndexValue(left, right any) int {
 		}
 		return 0
 	case 2:
+		if l, ok := left.(string); ok {
+			if r, ok := right.(string); ok {
+				return strings.Compare(l, r)
+			}
+		}
 		return strings.Compare(fmt.Sprint(left), fmt.Sprint(right))
 	case 3:
 		return bytes.Compare(indexBytes(left), indexBytes(right))
@@ -680,7 +739,25 @@ func indexNumber(value any) (float64, bool) {
 	switch typed := value.(type) {
 	case int:
 		return float64(typed), true
+	case int8:
+		return float64(typed), true
+	case int16:
+		return float64(typed), true
+	case int32:
+		return float64(typed), true
 	case int64:
+		return float64(typed), true
+	case uint:
+		return float64(typed), true
+	case uint8:
+		return float64(typed), true
+	case uint16:
+		return float64(typed), true
+	case uint32:
+		return float64(typed), true
+	case uint64:
+		return float64(typed), true
+	case float32:
 		return float64(typed), true
 	case float64:
 		return typed, true

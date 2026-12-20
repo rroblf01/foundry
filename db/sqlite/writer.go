@@ -94,6 +94,10 @@ func (db *DB) beginWrite() error {
 	if err := db.lockFile(); err != nil {
 		return err
 	}
+	if err := db.refresh(); err != nil {
+		db.unlockFile()
+		return err
+	}
 	if err := db.loadHeaderState(); err != nil {
 		db.unlockFile()
 		return err

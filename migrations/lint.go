@@ -118,6 +118,9 @@ func lintOperation(migration *Migration, index int, state *State, operation Oper
 	case DeleteModel:
 		add(LintWarning, "destructive-delete-model",
 			fmt.Sprintf("deleting model %s drops its table and data", typed.Name))
+	case DeleteJoinTable:
+		add(LintWarning, "destructive-delete-join-table",
+			fmt.Sprintf("deleting join table %s drops its rows", typed.Table))
 	case RemoveField:
 		add(LintWarning, "destructive-remove-field",
 			fmt.Sprintf("removing %s.%s drops the column and its data", typed.Model, typed.Field))

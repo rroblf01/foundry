@@ -86,7 +86,8 @@ type Field struct {
 	// ModelMultipleChoiceField.
 	Model *orm.Ops
 
-	// LabelFunc renders model choices. It defaults to fmt.Sprint.
+	// LabelFunc renders model choices. By default it uses String() when present,
+	// then Meta.NaturalKey, then common name fields.
 	LabelFunc func(any) string
 
 	// SplitDateTime renders a DateTime field as separate date and time inputs
@@ -706,13 +707,57 @@ func (f *Field) modelOptions(ctx context.Context) []Choice {
 	options := make([]Choice, 0, len(items))
 	for _, item := range items {
 		value := modelChoiceValue(item, pk)
-		label := fmt.Sprint(item)
+		label := modelChoiceLabel(f.Model, item)
 		if f.LabelFunc != nil {
 			label = f.LabelFunc(item)
 		}
 		options = append(options, Choice{Value: value, Label: label})
 	}
 	return options
+}
+
+func modelChoiceLabel(ops *orm.Ops, item any) string {
+	if stringer, ok := item.(fmt.Stringer); ok {
+		if text := stringer.String(); text != "" {
+			return text
+		}
+	}
+	value := reflect.ValueOf(item)
+	for value.Kind() == reflect.Pointer {
+		if value.IsNil() {
+			return ""
+		}
+		value = value.Elem()
+	}
+	if value.Kind() != reflect.Struct {
+		return fmt.Sprint(item)
+	}
+	names := append([]string(nil), ops.NaturalKey...)
+	if len(names) == 0 {
+		names = []string{"Name", "Title", "Username", "Slug", "Label", "Email"}
+	}
+	for _, name := range names {
+		field := value.FieldByName(name)
+		if field.IsValid() && field.Kind() == reflect.String && field.String() != "" {
+			return field.String()
+		}
+	}
+	for _, schemaField := range ops.Schema.Fields {
+		if schemaField.PrimaryKey {
+			continue
+		}
+		switch schemaField.Type {
+		case "CharField", "TextField", "EmailField", "SlugField":
+			field := value.FieldByName(schemaField.Name)
+			if field.IsValid() && field.Kind() == reflect.String && field.String() != "" {
+				return field.String()
+			}
+		}
+	}
+	if pk, ok := singlePrimaryKey(ops); ok {
+		return modelChoiceValue(item, pk)
+	}
+	return ""
 }
 
 func modelChoiceValue(item any, pk orm.SchemaField) string {

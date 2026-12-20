@@ -550,11 +550,12 @@ func runCustomPrimaryKeyScenario(t *testing.T, connection db.DB) {
 		}); err != nil {
 			t.Fatal(err)
 		}
-		if !strings.Contains(customSQL, "PRIMARY KEY") || !strings.Contains(compositeSQL, "PRIMARY KEY") {
+		if !strings.Contains(customSQL, `foundry:PRIMARY KEY=["slug"]`) ||
+			!strings.Contains(compositeSQL, `foundry:PRIMARY KEY=["tenant","code"]`) {
 			t.Fatalf("missing primary keys: %q / %q", customSQL, compositeSQL)
 		}
-		if !strings.Contains(compositeSQL, `"tenant", "code"`) {
-			t.Errorf("composite primary key not preserved: %s", compositeSQL)
+		if strings.Contains(customSQL, "TEXT PRIMARY KEY") || strings.Contains(compositeSQL, "TEXT PRIMARY KEY") {
+			t.Errorf("SQLite text primary keys must use explicit unique indexes: %q / %q", customSQL, compositeSQL)
 		}
 	}
 

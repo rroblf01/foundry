@@ -125,6 +125,25 @@ tokens to subjects. `api.RequireAuth(auth, handler)` protects non-ViewSet
 handlers. The authenticated `*api.Principal` lives in the request context
 (`api.PrincipalFromContext`).
 
+### CSRF and bearer-token APIs
+
+Generated projects install `middleware.CSRF` globally, so unsafe requests
+(`POST`, `PUT`, `PATCH`, `DELETE`) need a CSRF token even when they send a
+bearer token. For stateless API routes, exempt the API prefix while keeping
+CSRF protection on browser-facing forms:
+
+```go
+middleware.CSRF{Exempt: func(r *http.Request) bool {
+    return strings.HasPrefix(r.URL.Path, "/api/")
+}}
+```
+
+`Exempt` receives the request after the CSRF cookie and context token are
+prepared, and only skips verification for matching requests. Custom middleware
+stacks can use `csrf.ProtectWithExempt` directly. Only exempt routes that rely
+on bearer tokens or another non-cookie authenticator; cookie-authenticated
+routes must keep CSRF verification.
+
 ## 4. OpenAPI and Swagger UI
 
 ```go

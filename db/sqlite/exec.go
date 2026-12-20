@@ -439,28 +439,37 @@ func likeMatch(text, pattern string) bool {
 func likeMatchEscape(text, pattern string, escape rune) bool {
 	value := []rune(strings.ToLower(text))
 	want := []rune(strings.ToLower(pattern))
-	memo := make(map[[2]int]bool)
-	visited := make(map[[2]int]bool)
-	var match func(i, j int) bool
-	match = func(i, j int) bool {
-		key := [2]int{i, j}
-		if visited[key] {
-			return memo[key]
+	vi, pi := 0, 0
+	star, match := -1, 0
+	for vi < len(value) {
+		if pi < len(want) {
+			if escape != 0 && want[pi] == escape && pi+1 < len(want) {
+				if value[vi] == want[pi+1] {
+					vi++
+					pi += 2
+					continue
+				}
+			} else if want[pi] == '%' {
+				star = pi
+				match = vi
+				pi++
+				continue
+			} else if want[pi] == '_' || want[pi] == value[vi] {
+				vi++
+				pi++
+				continue
+			}
 		}
-		visited[key] = true
-		result := false
-		switch {
-		case j == len(want):
-			result = i == len(value)
-		case escape != 0 && want[j] == escape && j+1 < len(want):
-			result = i < len(value) && value[i] == want[j+1] && match(i+1, j+2)
-		case want[j] == '%':
-			result = match(i, j+1) || (i < len(value) && match(i+1, j))
-		case i < len(value) && (want[j] == '_' || want[j] == value[i]):
-			result = match(i+1, j+1)
+		if star >= 0 {
+			pi = star + 1
+			match++
+			vi = match
+			continue
 		}
-		memo[key] = result
-		return result
+		return false
 	}
-	return match(0, 0)
+	for pi < len(want) && want[pi] == '%' {
+		pi++
+	}
+	return pi == len(want)
 }
