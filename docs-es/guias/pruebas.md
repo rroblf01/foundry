@@ -87,6 +87,26 @@ go run . showmigrations --graph
 
 La integración real usa PostgreSQL 16, PostGIS 16 (oráculo de uniones geométricas), MariaDB 11 y MySQL 8. El umbral de cobertura del repositorio es 68% y la CI ejecuta los 7 jobs más fuzzing y accesibilidad.
 
+### Integraciones de protocolo reales
+
+Las pruebas de protocolo están condicionadas por variables de entorno y se omiten si no hay servidor. Cubren envío SMTP con Mailpit, subida/descarga S3, multipart y URLs prefirmadas contra un endpoint S3-compatible (S3Mock), descubrimiento OAuth/OIDC + PKCE contra mock-oauth2-server, login SAML SP-initiated contra SimpleSAMLphp y búsqueda/bind LDAP más bind directo por DN contra OpenLDAP. Los comandos `docker run` y variables `TEST_*` están documentados en `docs/testing.md` (sección *Protocol integration tests*).
+
+```bash
+# Ejemplos de ejecución
+TEST_S3_ENDPOINT=http://127.0.0.1:9090 TEST_S3_BUCKET=foundry-test \
+  go test ./files -run TestS3StorageIntegration -v
+TEST_OIDC_ISSUER=http://127.0.0.1:18081/default \
+  go test ./contrib/auth -run TestSocialLoginOIDCIntegration -v
+TEST_SAML_IDP_URL=http://127.0.0.1:18082 \
+  TEST_SAML_SP_ENTITY_ID=http://127.0.0.1:18083/sp \
+  TEST_SAML_SP_ACS_URL=http://127.0.0.1:18083/sp/acs \
+  go test ./contrib/auth -run TestSAMLSimpleSAMLphpIntegration -v
+TEST_LDAP_URL=ldap://127.0.0.1:1389 TEST_LDAP_BASE_DN=dc=example,dc=com \
+  TEST_LDAP_BIND_DN=cn=admin,dc=example,dc=com TEST_LDAP_BIND_PASSWORD=admin \
+  TEST_LDAP_USERNAME=alice TEST_LDAP_PASSWORD=secret \
+  go test ./contrib/auth -run TestLDAPBackendIntegration -v
+```
+
 ## 5. Más ejemplos: test HTTP completo
 
 ```go title="blog/views_test.go"

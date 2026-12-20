@@ -580,6 +580,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#protocol-integration-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Protocol integration tests
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#sqlite-tests-and-the-sqlite3-oracle" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1853,6 +1864,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#protocol-integration-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Protocol integration tests
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#sqlite-tests-and-the-sqlite3-oracle" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2020,19 +2042,68 @@ GeometryCollections and disjoint multi-part unions, plus a deterministic
 100-case randomized suite of partially overlapping radial polygons
 (<code>TestGeometryUnionRandomPostGISOracle</code>). The test skips when <code>TEST_POSTGIS_URL</code> is
 unset or PostGIS cannot be enabled.</p>
+<h2 id="protocol-integration-tests">Protocol integration tests<a class="headerlink" href="#protocol-integration-tests" title="Permanent link">&para;</a></h2>
+<p>Real protocol tests are env-gated and skip unless the matching server is
+configured. They exercise SMTP delivery through Mailpit, S3 upload/download and
+multipart/presigned requests through an S3-compatible endpoint (S3Mock),
+OAuth/OIDC discovery plus PKCE login against mock-oauth2-server, SP-initiated
+SAML login against SimpleSAMLphp, and LDAP search/bind plus direct DN bind
+against OpenLDAP.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># SMTP (Mailpit HTTP API is used as the outbox)</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>foundry-smtp<span class="w"> </span>-p<span class="w"> </span><span class="m">1025</span>:1025<span class="w"> </span>-p<span class="w"> </span><span class="m">8025</span>:8025<span class="w"> </span>axllent/mailpit:latest
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nv">TEST_SMTP_ADDR</span><span class="o">=</span><span class="m">127</span>.0.0.1:1025<span class="w"> </span><span class="nv">TEST_SMTP_API_URL</span><span class="o">=</span>http://127.0.0.1:8025<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./email<span class="w"> </span>-run<span class="w"> </span>TestSMTPBackendIntegration<span class="w"> </span>-v
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="c1"># S3-compatible (S3Mock with an initial bucket)</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>foundry-s3<span class="w"> </span>-p<span class="w"> </span><span class="m">9090</span>:9090<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS</span><span class="o">=</span>foundry-test<span class="w"> </span>adobe/s3mock:latest
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="nv">TEST_S3_ENDPOINT</span><span class="o">=</span>http://127.0.0.1:9090<span class="w"> </span><span class="nv">TEST_S3_BUCKET</span><span class="o">=</span>foundry-test<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">  </span><span class="nv">TEST_S3_ACCESS_KEY</span><span class="o">=</span>foo<span class="w"> </span><span class="nv">TEST_S3_SECRET_KEY</span><span class="o">=</span>bar<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">  </span>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./files<span class="w"> </span>-run<span class="w"> </span>TestS3StorageIntegration<span class="w"> </span>-v
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="c1"># OAuth2/OIDC login flow (discovery, PKCE, token, ID token/userinfo)</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>foundry-oauth<span class="w"> </span>-p<span class="w"> </span><span class="m">18081</span>:8080<span class="w"> </span>ghcr.io/navikt/mock-oauth2-server:latest
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="nv">TEST_OIDC_ISSUER</span><span class="o">=</span>http://127.0.0.1:18081/default<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="w">  </span>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./contrib/auth<span class="w"> </span>-run<span class="w"> </span>TestSocialLoginOIDCIntegration<span class="w"> </span>-v
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>
+<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="c1"># SAML 2.0 login flow (SimpleSAMLphp test IdP)</span>
+<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>foundry-saml<span class="w"> </span>-p<span class="w"> </span><span class="m">18082</span>:8080<span class="w"> </span>-p<span class="w"> </span><span class="m">18443</span>:8443<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">SIMPLESAMLPHP_SP_ENTITY_ID</span><span class="o">=</span>http://127.0.0.1:18083/sp<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">SIMPLESAMLPHP_SP_ASSERTION_CONSUMER_SERVICE</span><span class="o">=</span>http://127.0.0.1:18083/sp/acs<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">SIMPLESAMLPHP_SP_SINGLE_LOGOUT_SERVICE</span><span class="o">=</span>http://127.0.0.1:18083/sp/logout<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a><span class="w">  </span>kristophjunge/test-saml-idp:latest
+<a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="nv">TEST_SAML_IDP_URL</span><span class="o">=</span>http://127.0.0.1:18082<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a><span class="w">  </span><span class="nv">TEST_SAML_SP_ENTITY_ID</span><span class="o">=</span>http://127.0.0.1:18083/sp<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="w">  </span><span class="nv">TEST_SAML_SP_ACS_URL</span><span class="o">=</span>http://127.0.0.1:18083/sp/acs<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a><span class="w">  </span>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./contrib/auth<span class="w"> </span>-run<span class="w"> </span>TestSAMLSimpleSAMLphpIntegration<span class="w"> </span>-v
+<a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a>
+<a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a><span class="c1"># LDAP search/bind and direct DN bind (OpenLDAP)</span>
+<a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>foundry-ldap<span class="w"> </span>-p<span class="w"> </span><span class="m">1389</span>:389<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">LDAP_ORGANISATION</span><span class="o">=</span><span class="s1">'Foundry Test'</span><span class="w"> </span>-e<span class="w"> </span><span class="nv">LDAP_DOMAIN</span><span class="o">=</span><span class="s1">'example.com'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">LDAP_ADMIN_PASSWORD</span><span class="o">=</span><span class="s1">'admin'</span><span class="w"> </span>-e<span class="w"> </span><span class="nv">LDAP_TLS</span><span class="o">=</span><span class="nb">false</span><span class="w"> </span>osixia/openldap:1.5.0
+<a id="__codelineno-3-33" name="__codelineno-3-33" href="#__codelineno-3-33"></a>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-i<span class="w"> </span>foundry-ldap<span class="w"> </span>ldapadd<span class="w"> </span>-x<span class="w"> </span>-H<span class="w"> </span>ldap://127.0.0.1:389<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-34" name="__codelineno-3-34" href="#__codelineno-3-34"></a><span class="w">  </span>-D<span class="w"> </span><span class="s1">'cn=admin,dc=example,dc=com'</span><span class="w"> </span>-w<span class="w"> </span>admin<span class="w"> </span>&lt;<span class="w"> </span>contrib/auth/testdata/ldap/users.ldif
+<a id="__codelineno-3-35" name="__codelineno-3-35" href="#__codelineno-3-35"></a><span class="nv">TEST_LDAP_URL</span><span class="o">=</span>ldap://127.0.0.1:1389<span class="w"> </span><span class="nv">TEST_LDAP_BASE_DN</span><span class="o">=</span><span class="nv">dc</span><span class="o">=</span>example,dc<span class="o">=</span>com<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-36" name="__codelineno-3-36" href="#__codelineno-3-36"></a><span class="w">  </span><span class="nv">TEST_LDAP_BIND_DN</span><span class="o">=</span><span class="nv">cn</span><span class="o">=</span>admin,dc<span class="o">=</span>example,dc<span class="o">=</span>com<span class="w"> </span><span class="nv">TEST_LDAP_BIND_PASSWORD</span><span class="o">=</span>admin<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-37" name="__codelineno-3-37" href="#__codelineno-3-37"></a><span class="w">  </span><span class="nv">TEST_LDAP_USERNAME</span><span class="o">=</span>alice<span class="w"> </span><span class="nv">TEST_LDAP_PASSWORD</span><span class="o">=</span>secret<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-38" name="__codelineno-3-38" href="#__codelineno-3-38"></a><span class="w">  </span><span class="nv">TEST_LDAP_EMAIL</span><span class="o">=</span>alice@example.com<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-39" name="__codelineno-3-39" href="#__codelineno-3-39"></a><span class="w">  </span><span class="nv">TEST_LDAP_USER_DN_FORMAT</span><span class="o">=</span><span class="s1">'uid=%s,ou=people,dc=example,dc=com'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-40" name="__codelineno-3-40" href="#__codelineno-3-40"></a><span class="w">  </span><span class="nv">TEST_LDAP_DIRECT_USERNAME</span><span class="o">=</span>bob<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-41" name="__codelineno-3-41" href="#__codelineno-3-41"></a><span class="w">  </span>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./contrib/auth<span class="w"> </span>-run<span class="w"> </span>TestLDAPBackendIntegration<span class="w"> </span>-v
+</code></pre></div>
 <h2 id="sqlite-tests-and-the-sqlite3-oracle">SQLite tests and the sqlite3 oracle<a class="headerlink" href="#sqlite-tests-and-the-sqlite3-oracle" title="Permanent link">&para;</a></h2>
 <p>The native SQLite engine is tested directly. Some SQL-generation tests compare
 Foundry's output with the <code>sqlite3</code> command-line tool, which is used only as an
 oracle:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>sqlite3<span class="w"> </span>--version
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./db/sqlite<span class="w"> </span>./internal/query<span class="w"> </span>./orm
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>sqlite3<span class="w"> </span>--version
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./db/sqlite<span class="w"> </span>./internal/query<span class="w"> </span>./orm
 </code></pre></div>
 <p>No SQLite library is linked into Foundry; the pager, B-tree, journal and index
 code live in <code>db/sqlite</code>.</p>
 <h2 id="migration-lint">Migration lint<a class="headerlink" href="#migration-lint" title="Permanent link">&para;</a></h2>
 <p><code>migrate --lint</code> analyses registered migrations without touching the database:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>go<span class="w"> </span>run<span class="w"> </span>./cmd/foundry<span class="w"> </span>migrate<span class="w"> </span>--lint
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>go<span class="w"> </span>run<span class="w"> </span>./cmd/foundry<span class="w"> </span>migrate<span class="w"> </span>--lint<span class="w"> </span>blog
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>go<span class="w"> </span>run<span class="w"> </span>./cmd/foundry<span class="w"> </span>migrate<span class="w"> </span>--lint
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>go<span class="w"> </span>run<span class="w"> </span>./cmd/foundry<span class="w"> </span>migrate<span class="w"> </span>--lint<span class="w"> </span>blog
 </code></pre></div>
 <p>It reports destructive operations, missing backfills for non-nullable fields,
 irreversible <code>RunPython</code>/<code>RunSQL</code>, duplicate fields and dependency cycles.
@@ -2040,27 +2111,27 @@ The command exits non-zero when any finding is present.</p>
 <h2 id="coverage-floor">Coverage floor<a class="headerlink" href="#coverage-floor" title="Permanent link">&para;</a></h2>
 <p><code>tools/check_coverage.sh</code> runs the suite with a cover profile and fails below the
 repository floor (currently 68%, override with <code>COVERAGE_MIN</code>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>tools/check_coverage.sh
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nv">COVERAGE_MIN</span><span class="o">=</span><span class="m">75</span><span class="w"> </span>tools/check_coverage.sh
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>tools/check_coverage.sh
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nv">COVERAGE_MIN</span><span class="o">=</span><span class="m">75</span><span class="w"> </span>tools/check_coverage.sh
 </code></pre></div>
 <p>CI uses the same script. The lowest-covered packages are printed for triage.</p>
 <h2 id="continuous-fuzzing">Continuous fuzzing<a class="headerlink" href="#continuous-fuzzing" title="Permanent link">&para;</a></h2>
 <p>The <code>fuzz-nightly</code> workflow runs the SQLite parser/record fuzzers for five
 minutes and form binding/decimal plural fuzzers for three minutes, caching
 <code>~/.cache/go-build/fuzz</code> between runs and uploading failing corpora. Locally:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>make<span class="w"> </span>fuzz-smoke
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>make<span class="w"> </span>fuzz-smoke
 </code></pre></div>
 <h2 id="benchmarks">Benchmarks<a class="headerlink" href="#benchmarks" title="Permanent link">&para;</a></h2>
 <p>The smoke suite covers templates, admin with one million rows, ORM
 create/filter/aggregate/first, nested JOIN lookups, form binding, the squash
 optimizer and the migration graph:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./benchmarks<span class="w"> </span>./contrib/admin<span class="w"> </span>./orm<span class="w"> </span>./forms<span class="w"> </span>./migrations<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span>-run<span class="w"> </span><span class="s1">'^$'</span><span class="w"> </span>-bench<span class="w"> </span>.<span class="w"> </span>-benchtime<span class="o">=</span>1x<span class="w"> </span>-count<span class="o">=</span><span class="m">1</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./benchmarks<span class="w"> </span>./contrib/admin<span class="w"> </span>./orm<span class="w"> </span>./forms<span class="w"> </span>./migrations<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span>-run<span class="w"> </span><span class="s1">'^$'</span><span class="w"> </span>-bench<span class="w"> </span>.<span class="w"> </span>-benchtime<span class="o">=</span>1x<span class="w"> </span>-count<span class="o">=</span><span class="m">1</span>
 </code></pre></div>
 <h2 id="i18n-fixtures">i18n fixtures<a class="headerlink" href="#i18n-fixtures" title="Permanent link">&para;</a></h2>
 <p>The plural suites are generated from CLDR <code>plurals.json</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>python3<span class="w"> </span>tools/genpluralrules.py
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>python3<span class="w"> </span>tools/genpluraldecimals.py
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>python3<span class="w"> </span>tools/genpluralrules.py
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>python3<span class="w"> </span>tools/genpluraldecimals.py
 </code></pre></div>
 <p><code>TestPluralCategoryMatchesCLDRSamples</code> covers the <code>@integer</code> fixture and
 <code>TestPluralCategoryMatchesCLDRDecimals</code> the <code>@decimal</code> fixture.</p>
@@ -2068,18 +2139,18 @@ optimizer and the migration graph:</p>
 <p><code>showmigrations --graph</code> prints the dependency graph without touching the
 database and flags missing dependencies, cycles and apps with more than one
 leaf (a branch requiring <code>makemigrations --merge</code>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>go<span class="w"> </span>run<span class="w"> </span>./cmd/foundry<span class="w"> </span>showmigrations<span class="w"> </span>--graph
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>go<span class="w"> </span>run<span class="w"> </span>./cmd/foundry<span class="w"> </span>showmigrations<span class="w"> </span>--graph<span class="w"> </span>blog
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>go<span class="w"> </span>run<span class="w"> </span>./cmd/foundry<span class="w"> </span>showmigrations<span class="w"> </span>--graph
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>go<span class="w"> </span>run<span class="w"> </span>./cmd/foundry<span class="w"> </span>showmigrations<span class="w"> </span>--graph<span class="w"> </span>blog
 </code></pre></div>
 <p><code>makemigrations --squash</code> folds rename/alter chains and removes elidable
 <code>RunPython</code> operations. <code>--no-optimize</code> keeps the original sequence.</p>
 <h2 id="make-targets">Make targets<a class="headerlink" href="#make-targets" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>make<span class="w"> </span>vet<span class="w">            </span><span class="c1"># go vet ./...</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>make<span class="w"> </span><span class="nb">test</span><span class="w">           </span><span class="c1"># go test ./...</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>make<span class="w"> </span>test-race<span class="w">      </span><span class="c1"># go test -race ./...</span>
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>make<span class="w"> </span>test-sqlite<span class="w">    </span><span class="c1"># SQLite engine/compiler/ORM tests</span>
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>make<span class="w"> </span>test-postgres<span class="w">  </span><span class="c1"># PostgreSQL integration matrix (PG_URL override)</span>
-<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>make<span class="w"> </span>verify<span class="w">         </span><span class="c1"># vet + race suite</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>make<span class="w"> </span>vet<span class="w">            </span><span class="c1"># go vet ./...</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>make<span class="w"> </span><span class="nb">test</span><span class="w">           </span><span class="c1"># go test ./...</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>make<span class="w"> </span>test-race<span class="w">      </span><span class="c1"># go test -race ./...</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>make<span class="w"> </span>test-sqlite<span class="w">    </span><span class="c1"># SQLite engine/compiler/ORM tests</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>make<span class="w"> </span>test-postgres<span class="w">  </span><span class="c1"># PostgreSQL integration matrix (PG_URL override)</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>make<span class="w"> </span>verify<span class="w">         </span><span class="c1"># vet + race suite</span>
 </code></pre></div>
 <h2 id="release-criteria">Release criteria<a class="headerlink" href="#release-criteria" title="Permanent link">&para;</a></h2>
 <p>A release is ready when all of the following hold:</p>

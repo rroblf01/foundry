@@ -55,6 +55,59 @@ GeometryCollections and disjoint multi-part unions, plus a deterministic
 (`TestGeometryUnionRandomPostGISOracle`). The test skips when `TEST_POSTGIS_URL` is
 unset or PostGIS cannot be enabled.
 
+## Protocol integration tests
+
+Real protocol tests are env-gated and skip unless the matching server is
+configured. They exercise SMTP delivery through Mailpit, S3 upload/download and
+multipart/presigned requests through an S3-compatible endpoint (S3Mock),
+OAuth/OIDC discovery plus PKCE login against mock-oauth2-server, SP-initiated
+SAML login against SimpleSAMLphp, and LDAP search/bind plus direct DN bind
+against OpenLDAP.
+
+```sh
+# SMTP (Mailpit HTTP API is used as the outbox)
+docker run -d --name foundry-smtp -p 1025:1025 -p 8025:8025 axllent/mailpit:latest
+TEST_SMTP_ADDR=127.0.0.1:1025 TEST_SMTP_API_URL=http://127.0.0.1:8025 \
+  go test ./email -run TestSMTPBackendIntegration -v
+
+# S3-compatible (S3Mock with an initial bucket)
+docker run -d --name foundry-s3 -p 9090:9090 \
+  -e COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS=foundry-test adobe/s3mock:latest
+TEST_S3_ENDPOINT=http://127.0.0.1:9090 TEST_S3_BUCKET=foundry-test \
+  TEST_S3_ACCESS_KEY=foo TEST_S3_SECRET_KEY=bar \
+  go test ./files -run TestS3StorageIntegration -v
+
+# OAuth2/OIDC login flow (discovery, PKCE, token, ID token/userinfo)
+docker run -d --name foundry-oauth -p 18081:8080 ghcr.io/navikt/mock-oauth2-server:latest
+TEST_OIDC_ISSUER=http://127.0.0.1:18081/default \
+  go test ./contrib/auth -run TestSocialLoginOIDCIntegration -v
+
+# SAML 2.0 login flow (SimpleSAMLphp test IdP)
+docker run -d --name foundry-saml -p 18082:8080 -p 18443:8443 \
+  -e SIMPLESAMLPHP_SP_ENTITY_ID=http://127.0.0.1:18083/sp \
+  -e SIMPLESAMLPHP_SP_ASSERTION_CONSUMER_SERVICE=http://127.0.0.1:18083/sp/acs \
+  -e SIMPLESAMLPHP_SP_SINGLE_LOGOUT_SERVICE=http://127.0.0.1:18083/sp/logout \
+  kristophjunge/test-saml-idp:latest
+TEST_SAML_IDP_URL=http://127.0.0.1:18082 \
+  TEST_SAML_SP_ENTITY_ID=http://127.0.0.1:18083/sp \
+  TEST_SAML_SP_ACS_URL=http://127.0.0.1:18083/sp/acs \
+  go test ./contrib/auth -run TestSAMLSimpleSAMLphpIntegration -v
+
+# LDAP search/bind and direct DN bind (OpenLDAP)
+docker run -d --name foundry-ldap -p 1389:389 \
+  -e LDAP_ORGANISATION='Foundry Test' -e LDAP_DOMAIN='example.com' \
+  -e LDAP_ADMIN_PASSWORD='admin' -e LDAP_TLS=false osixia/openldap:1.5.0
+docker exec -i foundry-ldap ldapadd -x -H ldap://127.0.0.1:389 \
+  -D 'cn=admin,dc=example,dc=com' -w admin < contrib/auth/testdata/ldap/users.ldif
+TEST_LDAP_URL=ldap://127.0.0.1:1389 TEST_LDAP_BASE_DN=dc=example,dc=com \
+  TEST_LDAP_BIND_DN=cn=admin,dc=example,dc=com TEST_LDAP_BIND_PASSWORD=admin \
+  TEST_LDAP_USERNAME=alice TEST_LDAP_PASSWORD=secret \
+  TEST_LDAP_EMAIL=alice@example.com \
+  TEST_LDAP_USER_DN_FORMAT='uid=%s,ou=people,dc=example,dc=com' \
+  TEST_LDAP_DIRECT_USERNAME=bob \
+  go test ./contrib/auth -run TestLDAPBackendIntegration -v
+```
+
 ## SQLite tests and the sqlite3 oracle
 
 The native SQLite engine is tested directly. Some SQL-generation tests compare

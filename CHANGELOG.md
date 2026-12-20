@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Tests/integrations: add env-gated real protocol integration suites for SMTP
+  delivery (Mailpit), S3-compatible upload/download/presigned/multipart
+  (S3Mock), OAuth2/OIDC discovery + PKCE login (mock-oauth2-server), SAML 2.0
+  SP-initiated login (SimpleSAMLphp) and LDAP search/bind/direct-DN
+  authentication (OpenLDAP), with reproducible container commands in the
+  testing guide and LDAP fixture data.
 - SQLite concurrency/performance: standalone readers now use shared POSIX
   advisory locks while writers keep exclusive locks, so concurrent readers do
   not block each other and readers wait for in-flight write transactions;
