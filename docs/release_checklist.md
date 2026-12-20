@@ -347,5 +347,12 @@ repository root on the release commit.
 ## Explicit exclusions
 
 - ASGI is not implemented: Go's goroutines and `net/http` replace it.
-- SQLite FTS is out of scope.
+- SQLite FTS virtual tables are out of scope; use `search.PortableRanked` or
+  PostgreSQL/MySQL full-text helpers. See `docs/scope_and_exclusions.md`.
+- Multi-table inheritance is not implemented; abstract embedding, proxy models
+  and explicit `OneToOne` parent links are supported.
+- SAML 2.0 is not implemented (OAuth2/OIDC, LDAP and email verification are).
+  LDAP does not cover SASL, paged search or password-modify operations.
+- GIS raster, topology, spatial reference tables and SpatiaLite are out of
+  scope (PostGIS geometry/point support is implemented).
 - Provider-specific SQL beyond the documented opt-in helpers is out of scope.

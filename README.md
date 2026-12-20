@@ -261,6 +261,8 @@ The API reference is published on
   [admin checks](docs/admin_checks.md) and
   [Django admin parity](docs/admin_parity.md)
 - [Versioning and support](docs/versioning.md)
+- [Scope and exclusions](docs/scope_and_exclusions.md)
+- [Concurrency and cancellation](docs/concurrency.md)
 
 Project policies: [Security policy](SECURITY.md),
 [Contributing](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md).

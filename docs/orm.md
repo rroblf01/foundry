@@ -92,3 +92,19 @@ posts, err := orm.Objects[Post]().
 `SelectForUpdateOf` implies `SelectForUpdate` and emits `FOR UPDATE OF <tables>`
 on PostgreSQL. MySQL/MariaDB ignore the table list (the rows are still locked)
 and SQLite ignores row locking entirely.
+
+## 7. Model inheritance
+
+Foundry supports embedded abstract field structs (their fields are copied into
+each model table) and proxy models (`Meta.ProxyOf`, sharing another model's
+table). Django-style multi-table inheritance is intentionally not implemented;
+use an explicit `OneToOne` parent field plus helper methods when a separate
+parent table is required. See [Scope and exclusions](scope_and_exclusions.md).
+
+## 8. Context cancellation
+
+Pass the request or operation context to every queryset, save and transaction
+call. Cancelled or expired contexts return `context.Canceled` /
+`context.DeadlineExceeded` from ORM and driver operations instead of executing
+in the background. See [Concurrency and cancellation](concurrency.md) for the
+full model.

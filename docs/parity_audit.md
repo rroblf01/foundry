@@ -38,9 +38,13 @@ models, custom `Manager[T]` helpers, model lifecycle hooks
 (`BeforeSave`/`AfterSave`/`BeforeDelete`/`AfterDelete`) and model `Validate`
 hooks, plus relations/cascades.
 
-Missing/divergent: none recorded in this area beyond Django-specific manager
-serialization semantics. `permissions`/`default_permissions` are declared in schema but
-automatic permission creation still belongs to the auth phase.
+Missing/divergent: Django multi-table inheritance is not implemented. Abstract
+field embedding and proxy models (`Meta.ProxyOf`) are supported; use an
+explicit `OneToOne` parent link when a separate parent table is required (see
+`docs/scope_and_exclusions.md`). `permissions`/`default_permissions` are
+declared in schema but automatic permission creation still belongs to the auth
+phase. Django-specific manager serialization semantics are intentionally not
+mirrored.
 
 ## ORM
 
@@ -250,7 +254,15 @@ backends including allow-inactive variants and unusable passwords,
 customizable, i18n-aware password-reset pages and emails, and a
 `UserModelAdapter` registry for project-defined user tables and models.
 
-Missing/divergent: none recorded for the current auth scope.
+Implemented additionally (unreleased): social OAuth2/OIDC login providers
+(Google, GitHub, generic OIDC) with PKCE/state cookies and domain policies;
+email verification tokens/storage/view; and a standard-library LDAP backend
+(simple bind, subtree search, `ldap://`, `ldaps://`, StartTLS, direct-DN
+binding and optional user creation).
+
+Missing/divergent: SAML 2.0 is not implemented; LDAP covers simple bind and
+user search rather than SASL, paged search or password-modify extended
+operations. See `docs/scope_and_exclusions.md`.
 
 ## Forms
 
@@ -319,7 +331,12 @@ command with TLS 1.2+, graceful shutdown, configurable timeouts and static-file
 mounting.
 
 Scope notes: SQLite FTS virtual tables are intentionally excluded from the core
-B-tree engine. SQLite window SQL is validated against the sqlite3 oracle and
+B-tree engine; `search.PortableRanked`/`search.Filter` provide a portable
+fallback, while PostgreSQL and MySQL have native full-text helpers. GIS covers
+PostGIS geometry/point fields and spatial lookups; raster, topology and
+SpatiaLite are out of scope (use raw PostGIS SQL). Oracle, SQL Server and
+CockroachDB are not shipped backends. SQLite window SQL is validated against
+the sqlite3 oracle and
 external-schema constraints are preserved. PostgreSQL prepared statements,
 core arrays/UUID/network/JSON/date-time types, hstore/citext/ltree and
 pgvector `Vector` and PostGIS `Geometry` values (EWKB/SRID with Point,

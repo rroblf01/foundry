@@ -23,7 +23,13 @@
 - Auth: add social OAuth/OIDC login (`SocialProvider`, `GoogleProvider`,
   `GitHubProvider`, `NewOIDCSocialProvider`, `SocialLoginHandlers`) with signed
   state cookies, PKCE, domain restrictions and optional user creation; add
-  email verification tokens, storage, notifier and `VerifyEmailView`.
+  email verification tokens, storage, notifier and `VerifyEmailView`; add a
+  standard-library LDAP backend (`LDAPBackend`, `LDAPConfig`,
+  `RegisterLDAPBackend`) supporting simple bind, subtree search, `ldap://`,
+  `ldaps://`, StartTLS and direct-DN binding.
+- Docs/scope: add `docs/scope_and_exclusions.md` and `docs/concurrency.md`,
+  formally documenting multi-table inheritance, native SQLite FTS, SAML and
+  GIS raster/SpatiaLite boundaries; add ORM context-cancellation tests.
 - Search: add configurable PostgreSQL text-search dictionaries
   (`PostgresRankedConfig`/`PostgresCountConfig`), MySQL full-text helpers,
   portable `search.PortableRanked` and `search.Rank`.
