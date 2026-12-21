@@ -38,3 +38,16 @@
 .md-typeset table:not([class]) th {
   background-color: rgba(13, 107, 92, 0.08);
 }
+
+.md-typeset kbd {
+  border: 1px solid rgba(13, 107, 92, 0.35);
+  border-bottom-width: 2px;
+  border-radius: 0.3rem;
+  padding: 0.05rem 0.35rem;
+  background: rgba(13, 107, 92, 0.08);
+  font-size: 0.85em;
+}
+
+.md-typeset table:not([class]) td:first-child {
+  min-width: 14rem;
+}

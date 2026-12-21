@@ -12,6 +12,50 @@ description: Foundry es un framework web para Go inspirado en Django: ORM, migra
 
 **Go 1.27+** · **Sin dependencias externas** · **SQLite · PostgreSQL · MySQL/MariaDB** · **Un solo binario**
 
+## Cómo usar esta documentación
+
+<div class="grid cards" markdown>
+
+-   **¿Buscas algo concreto?**
+
+    Pulsa <kbd>/</kbd> o usa la **lupa de la barra superior** para buscar por concepto, comando, opción de configuración o texto de un error. La búsqueda está en español y encuentra también términos técnicos como `ForeignKey`, `CSRF`, `JWT`, `S3` o `WebSocket`.
+
+-   **¿Empiezas de cero?**
+
+    Sigue el [Primer proyecto en 10 minutos](guias/primer-proyecto.md) y después consulta el [índice de guías](guias.md). Cada guía empieza indicando los **archivos que vas a crear o modificar** y sus ejemplos se pueden copiar con un clic.
+
+-   **¿Vienes de Django?**
+
+    Empieza por [Visión completa](documentacion.md), [Configuración](configuracion.md), [Migraciones](migraciones.md) y [Seguridad](seguridad.md): ahí están las equivalencias, los cambios de nombre y las diferencias deliberadas.
+
+-   **¿Vas a producción?**
+
+    Revisa [Despliegue y observabilidad](guias/despliegue.md), [Seguridad](seguridad.md), [Pruebas y calidad](guias/pruebas.md) y [Benchmark](benchmark.md).
+
+</div>
+
+### Encuentra por tarea
+
+| Si quieres… | Empieza aquí |
+| --- | --- |
+| Crear tu primer proyecto y verlo funcionando | [Primer proyecto en 10 minutos](guias/primer-proyecto.md) |
+| Entender modelos, relaciones, lookups y transacciones | [Modelos y ORM](guias/modelos-orm.md) · [Referencia rápida](referencia-rapida.md) |
+| Crear páginas, plantillas, formularios y subidas | [Plantillas, vistas y estáticos](guias/plantillas-vistas.md) · [Formularios y validación](guias/formularios.md) |
+| Configurar el panel de administración | [Interfaz de administración](guias/admin.md) |
+| Añadir login, permisos, MFA, OAuth/OIDC o SAML | [Autenticación y seguridad](guias/autenticacion.md) · [Seguridad](seguridad.md) |
+| Exponer una API JSON con JWT y OpenAPI | [API JSON](guias/api.md) |
+| Usar WebSocket, SSE o plugins | [Tiempo real y plugins](guias/tiempo-real.md) |
+| Añadir jobs, email, S3, caché o búsqueda | [Servicios de aplicación](guias/servicios.md) |
+| Cambiar el esquema o escribir migraciones | [Migraciones](migraciones.md) |
+| Usar PostgreSQL, PostGIS o SQLite FTS5/SpatiaLite | [PostgreSQL y GIS](guias/postgres-gis.md) |
+| Escribir tests, fixtures y benchmarks | [Pruebas, fixtures y calidad](guias/pruebas.md) |
+| Diagnosticar un error, un 403 o un 404 | [FAQ y solución de problemas](faq-solucion-problemas.md) |
+| Desplegar con TLS, Docker, systemd o Kubernetes | [Despliegue y observabilidad](guias/despliegue.md) |
+| Consultar comandos, flags y settings | [Instalación y CLI](instalacion-cli.md) · [Configuración](configuracion.md) |
+
+!!! tip "Atajos de lectura"
+    La barra superior separa **Primeros pasos**, **Guías**, **Referencia**, **Benchmark** y **Documentación**. Dentro de una página, el icono de lupa abre la búsqueda, los bloques de código tienen botón de copia y el icono de sol/luna cambia entre tema claro y oscuro. Si conoces un nombre de API o un mensaje de error, búscalo directamente con `/`.
+
 ## ¿Por qué existe Foundry?
 
 Django demostró que un framework con todo incluido permite a un equipo pequeño entregar productos completos: modelos declarativos, migraciones, panel de administración, autenticación y seguridad vienen integrados. Pero requiere un runtime de Python, un entorno virtual y un despliegue más pesado.

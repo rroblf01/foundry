@@ -334,7 +334,7 @@ func TestDocumentationSite(t *testing.T) {
 	// file paths, many examples and search assets.
 	index := pageHTML["site/index.html"]
 	for _, want := range []string{
-		"¿Por qué existe Foundry?", "Inicio rápido", "Guías paso a paso", "Django para Go",
+		"¿Por qué existe Foundry?", "Cómo usar esta documentación", "Encuentra por tarea", "Inicio rápido", "Guías paso a paso", "Django para Go",
 		"Cero dependencias", "138.788,55", "33.396,74", "MkDocs", "contribuir.html",
 		"Referencia, configuración y ayuda", "instalacion-cli.html", "configuracion.html",
 		"migraciones.html", "seguridad.html", "internacionalizacion.html",

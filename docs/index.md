@@ -9,6 +9,43 @@ This is the English documentation. Each release is published in its own
 versioned directory under `/en/<version>/`; use the version menu in the banner
 to switch releases.
 
+## How to use this documentation
+
+- **Looking for something specific?** Click the search icon or press `/` to
+  search concepts, commands, configuration fields and error messages. Results
+  include technical terms such as `ForeignKey`, `CSRF`, `JWT`, `S3` and
+  `WebSocket`.
+- **New to Foundry?** Start with the [Tutorial](tutorial.md), then follow
+  [Views and templates](views_and_templates.md), [ORM guide](orm.md),
+  [API guide](api.md) and [Services guide](services.md).
+- **Coming from Django?** Read the [migration guides](migration_2.x_to_3.0.md),
+  [Scope and exclusions](scope_and_exclusions.md) and
+  [Django parity audit](parity_audit.md).
+- **Preparing production?** Use the [Deployment guide](deployment.md),
+  [Production guide](production.md), [Security and SaaS guide](security_saas.md),
+  [Testing guide](testing.md) and [Release checklist](release_checklist.md).
+
+### Find by task
+
+| I want to… | Start here |
+| --- | --- |
+| Create a project and run it | [Tutorial](tutorial.md) · [Production guide](production.md) |
+| Define models, relations and querysets | [ORM guide](orm.md) · [PostgreSQL fields](postgres.md) |
+| Render pages, templates and static files | [Views and templates](views_and_templates.md) · [Static files](staticfiles.md) |
+| Build a typed admin interface | [Admin guide](admin_guide.md) · [Customization](customization.md) |
+| Add authentication, OAuth/OIDC, SAML or LDAP | [Security and SaaS guide](security_saas.md) |
+| Build a JSON API, pagination or throttling | [API guide](api.md) |
+| Use SSE, WebSocket and cross-instance brokers | [Realtime guide](realtime.md) |
+| Add jobs, cache, email, S3 or search | [Services guide](services.md) |
+| Change a schema or apply migrations | [Migrations](migrations.md) |
+| Use PostGIS, rasters or SpatiaLite | [GIS guide](gis.md) |
+| Write tests, fixtures or load checks | [Testing guide](testing.md) · [Test environments](testcase.md) |
+| Deploy with TLS, Docker, systemd or Kubernetes | [Deployment](deployment.md) · [Production](production.md) |
+| Diagnose an error or check support policy | [Troubleshooting / cookbook](cookbook.md) · [Versioning and support](versioning.md) |
+
+!!! tip "Reading shortcuts"
+    The top navigation groups pages under **Home**, **Get started**, **Guides** and **Reference**. Search is always available with `/` or the magnifying-glass button, code blocks include copy buttons and the sun/moon toggle switches between light and dark themes.
+
 ## Start here
 
 - [Tutorial](tutorial.md) — build and run the generated blog project.
