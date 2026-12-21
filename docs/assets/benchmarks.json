@@ -1,0 +1,51 @@
+{
+  "environment": {
+    "cpu": "AMD Ryzen 5 3600 6-Core Processor (12 logical CPUs)",
+    "os": "Linux 6.18.68-1-lts x86_64",
+    "go": "go1.27.5 linux/amd64",
+    "foundry": "v3.13.0 + optimizaciones de rendimiento",
+    "application": "examples/blog (SQLite, 20 published posts)",
+    "server_command": "/tmp/foundry-blog serve --addr 127.0.0.1:18080",
+    "load_tool": "wrk -t4 -c100 -d10s --latency",
+    "idle_method": "median of 7 VmRSS readings from /proc/<pid>/status after warm-up and 1s settle, no traffic",
+    "load_method": "VmRSS sampled every 20ms during wrk; mean and peak reported"
+  },
+  "results": [
+    {
+      "path": "/healthz",
+      "url": "http://127.0.0.1:18080/healthz",
+      "threads": 4,
+      "connections": 100,
+      "duration_seconds": 10,
+      "elapsed_seconds": 10.041,
+      "requests_per_sec": 138788.55,
+      "latency_avg_ms": 0.92,
+      "latency_p50_ms": 0.478,
+      "latency_p99_ms": 4.31,
+      "latency_max_ms": 30.43,
+      "transfer_per_sec": "41.96MB",
+      "rss_idle_kb": 24076,
+      "rss_load_avg_kb": 36755,
+      "rss_load_peak_kb": 40988,
+      "rss_samples": 490
+    },
+    {
+      "path": "/blog/",
+      "url": "http://127.0.0.1:18080/blog/",
+      "threads": 4,
+      "connections": 100,
+      "duration_seconds": 10,
+      "elapsed_seconds": 10.032,
+      "requests_per_sec": 33396.74,
+      "latency_avg_ms": 3.04,
+      "latency_p50_ms": 3.18,
+      "latency_p99_ms": 8.22,
+      "latency_max_ms": 23.53,
+      "transfer_per_sec": "148.20MB",
+      "rss_idle_kb": 25360,
+      "rss_load_avg_kb": 40153,
+      "rss_load_peak_kb": 41900,
+      "rss_samples": 495
+    }
+  ]
+}

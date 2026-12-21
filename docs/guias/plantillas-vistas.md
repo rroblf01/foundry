@@ -1,0 +1,190 @@
+# Views and templates guide
+
+This guide covers the v2.1 developer-experience layer: generic CRUD views,
+pagination, static files, context processors and custom template tags/filters.
+
+## 1. Generic views
+
+`views.CreateView`, `UpdateView` and `DeleteView` wrap a generated
+`forms.ModelForm[T]` and the ORM. Each option returns the redirect target:
+
+```go
+var PostCreate = views.CreateView(views.CreateViewOptions[Post]{
+    Template: "posts/form.html",
+    Form:     func() (*forms.ModelForm[Post], error) { return forms.NewModelForm[Post]() },
+    SuccessURL: func(r *web.Request, post *Post) string {
+        return fmt.Sprintf("/posts/%d/", post.ID)
+    },
+})
+
+var PostUpdate = views.UpdateView(views.UpdateViewOptions[Post]{
+    Template: "posts/form.html",
+    Fetch: func(r *web.Request) (*Post, error) {
+        return orm.Objects[Post]().Get(r.Context(), "ID", r.ParamIntDefault("id", 0))
+    },
+    Form:       func() (*forms.ModelForm[Post], error) { return forms.NewModelForm[Post]() },
+    SuccessURL: func(r *web.Request, post *Post) string { return "/posts/" },
+})
+
+var PostDelete = views.DeleteView(views.DeleteViewOptions[Post]{
+    Template:   "posts/confirm_delete.html",
+    Fetch:      fetchPost,
+    SuccessURL: func(r *web.Request, post *Post) string { return "/posts/" },
+})
+```
+
+`GET` renders the form (or the delete confirmation); `POST` validates, saves
+or deletes, and redirects. Invalid submissions re-render with HTTP 200 and the
+form errors. The templates receive `form` and, for update/delete, `object`.
+
+Use `views.FormView` for forms that are not tied to a model:
+
+```go
+var Contact = views.FormView(views.FormViewOptions{
+    Template: "contact.html",
+    Form:     func() *forms.Form { return forms.New(forms.Email("Email", forms.Required())) },
+    OnValid: func(ctx context.Context, form *forms.Form) error {
+        return email.Send(ctx, "team@example.com", "Contact", form.CleanedData()["Email"].(string))
+    },
+    SuccessURL: func(*web.Request) string { return "/thanks/" },
+})
+```
+
+Render generated HTML with `|safe`: `{{ form.AsDiv|safe }}`.
+
+### Redirect and date-based views
+
+```go
+var OldPost = views.RedirectView(views.RedirectViewOptions{
+    Target:    func(r *web.Request) string { return "/posts/" + r.Param("slug") + "/" },
+    Permanent: true,
+})
+
+var Archive = views.ArchiveIndexView(views.ArchiveIndexViewOptions[Post]{
+    DateViewOptions: views.DateViewOptions[Post]{
+        Template:  "posts/archive.html",
+        Queryset:  func(r *web.Request) *orm.QuerySet[Post] { return orm.Objects[Post]() },
+        DateField: "Published",
+    },
+})
+```
+
+- `ArchiveIndexView` exposes `date_list` (years) and `latest`.
+- `YearArchiveView` exposes `year`, `date_list` (months) and `object_list`.
+- `MonthArchiveView` exposes `year`, `month`, `date_list` (days) and `object_list`.
+- `DayArchiveView` and `TodayArchiveView` expose `year`, `month`, `day`,
+  `object_list` (and `today`).
+- `DateDetailView` combines the date filters with `LookupField`/`LookupParam`
+  (`ID`/`id` by default) and exposes `object`.
+- `AllowEmpty` controls 404 on empty archives; `AllowFuture` controls whether
+  future dates are included. Invalid dates return 400.
+
+`date_list` entries are `views.DateValue` values with numeric `Year`, `Month`
+and `Day` fields plus `Time`, so templates can render `{{ d.Month }}` as a
+number.
+
+## 2. Pagination
+
+```go
+var PostList = views.PaginatedListView("posts/list.html", func(r *web.Request) *orm.QuerySet[Post] {
+    return orm.Objects[Post]().OrderBy("-Created")
+}, 20)
+```
+
+The template receives:
+
+- `object_list`: the current page rows.
+- `page_obj`: `Number`, `StartIndex`, `EndIndex`, `HasNext`, `HasPrev`,
+  `NextPageNumber`, `PreviousPageNumber` and `Items`.
+- `paginator`: `Count`, `PerPage`, `NumPages` and `PageRange`.
+- `is_paginated`.
+
+`?page=N` selects the page (1-based). Out-of-range pages return 404. Use
+`views.NewPaginator`/`PaginateSlice` directly for custom handlers.
+
+## 3. Static files
+
+```html
+<link rel="stylesheet" href="{% static "css/app.css" %}">
+```
+
+Set `templates.Engine.StaticURL` (normally from `Settings.StaticURL`). It
+defaults to `/static/`.
+
+## 4. Context processors
+
+```go
+engine.ContextProcessors = []templates.ContextProcessor{
+    func(r *http.Request) templates.D {
+        return templates.D{"current_user": auth.UserFromRequest(r)}
+    },
+}
+```
+
+Processors run for every `views.Render` call. Explicit view data wins when
+keys collide.
+
+## 5. Custom tags and filters
+
+Libraries group tags/filters and are imported with a real `{% load %}`:
+
+```go
+engine.RegisterLibrary("posts", templates.Library{
+    Tags: map[string]templates.TagFunc{"badge": badgeTag},
+    Filters: map[string]templates.FilterFunc{"shout": shoutFilter},
+})
+```
+
+```html
+{% load posts %}
+{% load badge shout from posts %}
+{% badge "new" %} {{ title|shout }}
+```
+
+Unknown libraries or members fail at parse time. Loaded tags/filters are scoped
+to the template that loaded them.
+
+Register before parsing templates:
+
+```go
+engine.RegisterTag("badge", func(args []any, data templates.D) (any, error) {
+    label := fmt.Sprint(args[0])
+    return templates.SafeString(`<span class="badge">` + html.EscapeString(label) + `</span>`), nil
+})
+
+engine.RegisterFilter("shout", func(value any, args []any) (any, error) {
+    return strings.ToUpper(fmt.Sprint(value)) + "!", nil
+})
+```
+
+```html
+{% badge "new" %} {{ title|shout }}
+```
+
+Tag results are HTML-escaped unless wrapped in `templates.SafeString`.
+Unknown tags still fail at parse time.
+
+## 6. Additional built-in tags and filters
+
+Tags: `{% now "Y" %}`, `{% firstof a b "fallback" %}`, `{% cycle "a" "b" %}`,
+`{% cycle ... as name silent %}`, `{% widthratio value max width %}`,
+`{% templatetag openblock %}`, `{% ifchanged %}...{% endifchanged %}`,
+`{% filter upper %}...{% endfilter %}`, `{% lorem 3 w %}` and
+`{% regroup items by Category as groups %}`.
+
+Filters include `addslashes`, `center`, `ljust`/`rjust`, `dictsort`,
+`dictsortreversed`, `divisibleby`, `escapejs`, `filesizeformat`, `get_digit`,
+`json_script`, `linebreaks`, `linenumbers`, `make_list`, `phone2numeric`,
+`pprint`, `safeseq`, `slice`, `slugify`, `stringformat`, `striptags`,
+`timesince`, `timeuntil`, `truncatechars_html`, `truncatewords_html`,
+`urlize`, `urlizetrunc` and `wordwrap`.
+
+The humanize filters (`intcomma`, `intword`, `ordinal`, `apnumber`,
+`naturaltime`, `naturalday`) live in `contrib/humanize`; see
+`docs/contrib.md`.
+
+## 7. Admin select-all
+
+Changelists with actions render a header checkbox (`#action-toggle`) and a
+dependency-free script that selects or clears every row and shows the
+indeterminate state.

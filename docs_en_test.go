@@ -50,6 +50,22 @@ func TestEnglishDocsSourceAndConfig(t *testing.T) {
 	requireFile(t, "mkdocs_en_hooks.py")
 	requireFile(t, "docs/index.md")
 	requireFile(t, "docs/audit_and_ecosystem.md")
+	if !strings.Contains(config, "extra_css:") || !strings.Contains(config, "stylesheets/extra.css") {
+		t.Error("mkdocs.en.yml does not load the shared extra.css theme stylesheet")
+	}
+	esCSS, err := os.ReadFile("docs-es/stylesheets/extra.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	enCSS, err := os.ReadFile("docs/stylesheets/extra.css")
+	if err != nil || string(esCSS) != string(enCSS) {
+		t.Errorf("English extra.css must match the Spanish theme stylesheet: %v", err)
+	}
+	esFavicon, _ := os.ReadFile("docs-es/favicon.ico")
+	enFavicon, _ := os.ReadFile("docs/favicon.ico")
+	if len(esFavicon) == 0 || string(esFavicon) != string(enFavicon) {
+		t.Error("English favicon must match docs-es/favicon.ico")
+	}
 	script := string(requireFile(t, "tools/build_docs_en.py"))
 	for _, want := range []string{"versions.json", "FOUNDRY_DOCS_VERSION", "mkdocs.en.yml", "--site-dir"} {
 		if !strings.Contains(script, want) {
@@ -117,7 +133,7 @@ func TestEnglishVersionedSite(t *testing.T) {
 	// Every page in the English navigation exists, is English and carries the
 	// version banner and internal MkDocs assets.
 	config := string(requireFile(t, "mkdocs.en.yml"))
-	navPages := regexp.MustCompile(`[A-Za-z0-9_.-]+\.md`).FindAllString(config, -1)
+	navPages := regexp.MustCompile(`[A-Za-z0-9_./-]+\.md`).FindAllString(config, -1)
 	if len(navPages) < 30 {
 		t.Fatalf("English navigation has only %d pages", len(navPages))
 	}
@@ -145,6 +161,12 @@ func TestEnglishVersionedSite(t *testing.T) {
 		}
 		if !strings.Contains(text, "All versions") {
 			t.Errorf("%s missing version selector link", htmlPath)
+		}
+		if !strings.Contains(text, `class="foundry-lang-switch"`) || !strings.Contains(text, `hreflang="es"`) {
+			t.Errorf("%s missing Spanish language switch", htmlPath)
+		}
+		if !strings.Contains(text, "stylesheets/extra.css") {
+			t.Errorf("%s missing shared theme stylesheet", htmlPath)
 		}
 		for _, pattern := range []string{
 			`<script src="http`,
@@ -181,5 +203,41 @@ func TestEnglishVersionedSite(t *testing.T) {
 		if !strings.Contains(makefile, want) {
 			t.Errorf("Makefile missing %q", want)
 		}
+	}
+
+	// Every Spanish page must have an English translation with the same path
+	// and the language switch must navigate between both versions.
+	err := filepath.Walk("docs-es", func(path string, info os.FileInfo, walkErr error) error {
+		if walkErr != nil || info.IsDir() || !strings.HasSuffix(path, ".md") {
+			return walkErr
+		}
+		rel := strings.TrimPrefix(filepath.ToSlash(path), "docs-es/")
+		enPath := filepath.Join("docs", filepath.FromSlash(rel))
+		data, readErr := os.ReadFile(enPath)
+		if readErr != nil || len(data) < 100 {
+			t.Errorf("missing English translation for Spanish page %s", rel)
+		}
+		enHTML := filepath.Join("site/en", version, strings.TrimSuffix(rel, ".md")+".html")
+		enPage, pageErr := os.ReadFile(enHTML)
+		if pageErr != nil {
+			t.Errorf("missing built English page %s: %v", enHTML, pageErr)
+		} else if !strings.Contains(string(enPage), `hreflang="es"`) {
+			t.Errorf("English page %s has no Spanish switch", enHTML)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Spanish pages link back to the matching versioned English page.
+	siteIndex := string(requireFile(t, "site/index.html"))
+	if !strings.Contains(siteIndex, `class="foundry-lang-switch"`) ||
+		!strings.Contains(siteIndex, `en/`+version+`/index.html`) {
+		t.Error("Spanish home page is missing the English language switch")
+	}
+	spanishGuide := string(requireFile(t, "site/guias/api.html"))
+	if !strings.Contains(spanishGuide, `class="foundry-lang-switch"`) ||
+		!strings.Contains(spanishGuide, `../en/`+version+`/guias/api.html`) {
+		t.Error("Spanish guide is missing the English language switch")
 	}
 }

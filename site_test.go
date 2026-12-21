@@ -357,6 +357,10 @@ func TestDocumentationSite(t *testing.T) {
 			t.Errorf("documentacion.html missing section %q", want)
 		}
 	}
+	if !strings.Contains(index, `class="foundry-lang-switch"`) || !strings.Contains(index, `hreflang="en"`) ||
+		!strings.Contains(index, "en/3.13.0/index.html") {
+		t.Error("Spanish index is missing the English language switch")
+	}
 	benchmark := pageHTML["site/benchmark.html"]
 	for _, want := range []string{
 		"Benchmark HTTP y consumo de memoria", "138.788,55", "33.396,74",

@@ -1,0 +1,85 @@
+# Migrations guide
+
+Foundry migrations mirror Django's workflow: `makemigrations`, `migrate`,
+`showmigrations`, `sqlmigrate`, linting, squashing and now fake/initial-fake
+runs, cross-process locking and operation simplification.
+
+## 1. Standard workflow
+
+```sh
+go run . makemigrations
+go run . migrate --plan
+go run . migrate
+go run . showmigrations --plan
+go run . migrate --lint
+```
+
+- `makemigrations --empty/--merge/--squash/--check/--run-python/--name`.
+- `migrate --plan`, `--unapply <app>`, `--rollback N`, `--lint`.
+- `showmigrations --plan/--graph`.
+- `sqlmigrate <app> <name>` prints SQL without applying it.
+
+## 2. Faking migrations
+
+Use `--fake` when the database schema already matches the migration:
+
+```sh
+go run . migrate --fake
+go run . migrate myapp --fake
+```
+
+The migration operations are applied to the in-memory state and recorded in
+`foundry_migrations`, but no DDL/DML is executed. `--fake` cannot be combined
+with `--plan`, `--lint`, `--unapply` or `--rollback`.
+
+`--fake-initial` is safer for adopting an existing database:
+
+```sh
+go run . migrate --fake-initial
+```
+
+For migrations whose name ends in `initial`, Foundry checks whether every table
+created by `CreateModel` already exists. Only then is the migration recorded as
+faked; otherwise it runs normally. Table detection uses `sqlite_master` on
+SQLite and `information_schema.tables` on PostgreSQL/MySQL.
+
+## 3. Migration locking
+
+Every non-plan migration run acquires a row in `foundry_migration_lock`.
+- A second concurrent run receives `migrations.ErrLocked`.
+- Locks older than `MigrationLock.TTL` (default one hour) are treated as stale
+  and replaced.
+- The lock is released after success or failure.
+- `ApplyOptions.SkipLock` disables locking for controlled maintenance scripts.
+
+The lock is created automatically and works on SQLite, PostgreSQL and
+MySQL/MariaDB.
+
+## 4. Optimizing one migration
+
+```sh
+go run . optimizemigration myapp 0002_combined --check
+go run . optimizemigration myapp 0002_combined
+```
+
+`optimizemigration` runs the migration optimizer over that migration's
+operations (rename folding, repeated `AlterField`, `AddField`/`RemoveField`
+pairs, elidable `RunPython`, etc.) and rewrites the generated Go file in place.
+The previous file is kept as `<name>.go.bak`. `--check` reports whether the
+migration can be optimized without writing. Migrations containing closures or
+other non-serializable operations are reported as errors.
+
+## 5. Squashing and graph checks
+
+`makemigrations --squash` uses the same optimizer across an app and writes a
+replacement migration. `showmigrations --graph` prints dependencies, branches,
+leaves and missing edges. `migrate --lint` reports destructive operations,
+missing backfills, irreversible operations and partially applied squashed
+migrations.
+
+## 6. Backend notes
+
+- SQLite and PostgreSQL are the primary development/production targets.
+- MySQL/MariaDB use `BIGINT AUTO_INCREMENT` recorder IDs and `DATETIME(6)`
+  timestamps; `migrate --fake-initial` works via `information_schema`.
+- All DDL operations run inside a transaction unless `Atomic` is false.

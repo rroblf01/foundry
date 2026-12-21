@@ -12,6 +12,7 @@ theme:
   name: material
   language: en
   font: false
+  favicon: favicon.ico
   palette:
     - scheme: default
       primary: custom
@@ -41,15 +42,43 @@ theme:
 nav:
   - Home: index.md
   - Get started:
-      - Tutorial: tutorial.md
-      - Cookbook: cookbook.md
-      - Testing: testing.md
+      - Installation and commands: instalacion-cli.md
+      - Settings: configuracion.md
+      - Full overview: documentacion.md
   - Guides:
-      - ORM: orm.md
-      - Migrations: migrations.md
+      - Guide index: guias.md
+      - First project in 10 minutes: guias/primer-proyecto.md
+      - Models and ORM: guias/modelos-orm.md
+      - Templates, views and static files: guias/plantillas-vistas.md
+      - Forms and validation: guias/formularios.md
+      - Admin interface: guias/admin.md
+      - Authentication and security: guias/autenticacion.md
+      - JSON API: guias/api.md
+      - Realtime and plugins: guias/tiempo-real.md
+      - Application services: guias/servicios.md
+      - PostgreSQL and GIS: guias/postgres-gis.md
+      - Testing, fixtures and quality: guias/pruebas.md
+      - Deployment and observability: guias/despliegue.md
+      - Contrib apps, shell and CLI: guias/contrib-extensiones.md
+  - Reference:
+      - Quick reference: referencia-rapida.md
+      - Web, routing and middleware: web-routing-middleware.md
+      - Migrations: migraciones.md
+      - Security: seguridad.md
+      - Internationalization: internacionalizacion.md
+      - Internal architecture: arquitectura-interna.md
+      - Practical recipes: recetas.md
+      - FAQ and troubleshooting: faq-solucion-problemas.md
+  - Benchmark: benchmark.md
+  - Documentation:
+      - Edit documentation: contribuir.md
+  - Additional English reference:
+      - Tutorial: tutorial.md
+      - ORM guide: orm.md
+      - Migrations guide: migrations.md
       - Views and templates: views_and_templates.md
-      - API: api.md
-      - Admin: admin_guide.md
+      - API guide: api.md
+      - Admin guide: admin_guide.md
       - Security and SaaS: security_saas.md
       - Services: services.md
       - GIS: gis.md
@@ -60,12 +89,13 @@ nav:
       - Deployment: deployment.md
       - Production: production.md
       - Test environments: testcase.md
+      - Testing: testing.md
       - Contrib apps: contrib.md
       - Plugins: plugins.md
       - Customization: customization.md
       - Ecosystem: ecosystem.md
       - Concurrency: concurrency.md
-  - Reference:
+      - Cookbook: cookbook.md
       - Scope and exclusions: scope_and_exclusions.md
       - Versioning and support: versioning.md
       - Audit and ecosystem readiness: audit_and_ecosystem.md
@@ -101,5 +131,8 @@ markdown_extensions:
       alternate_style: true
   - pymdownx.tasklist:
       custom_checkbox: true
+
+extra_css:
+  - stylesheets/extra.css
 
 copyright: "Foundry · English documentation · MIT License"
