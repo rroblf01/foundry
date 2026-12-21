@@ -1368,6 +1368,14 @@ func listURL(r *web.Request, page int) string {
 	return r.URL.Path + "?" + values.Encode()
 }
 
+func changelistWithQuery(r *web.Request, admin *ModelAdmin) string {
+	target := listPath(admin)
+	if r.URL.RawQuery != "" {
+		target += "?" + r.URL.RawQuery
+	}
+	return target
+}
+
 func withoutQueryValue(r *web.Request, name string) string {
 	values := r.URL.Query()
 	values.Del(name)
@@ -1477,7 +1485,7 @@ func renderActionPreview(w http.ResponseWriter, r *web.Request, admin *ModelAdmi
 		fmt.Fprintf(&builder, `<pre class="preview">%s</pre>`, html.EscapeString(preview))
 	}
 	fmt.Fprintf(&builder, `<p><a class="button secondary" href="%s">%s</a></p>`,
-		html.EscapeString(listPath(admin)), html.EscapeString(siteText(r.Context(), "Back")))
+		html.EscapeString(changelistWithQuery(r, admin)), html.EscapeString(siteText(r.Context(), "Back")))
 	page(w, r, user, siteText(r.Context(), "Action preview"), builder.String())
 }
 
@@ -1499,7 +1507,8 @@ func renderActionConfirmation(w http.ResponseWriter, r *web.Request, admin *Mode
 			fmt.Fprintf(&builder, `<pre class="preview">%s</pre>`, html.EscapeString(preview))
 		}
 	}
-	fmt.Fprintf(&builder, `<form method="post" action="%s">%s`, html.EscapeString(listPath(admin)), csrfField(r))
+	target := changelistWithQuery(r, admin)
+	fmt.Fprintf(&builder, `<form method="post" action="%s">%s`, html.EscapeString(target), csrfField(r))
 	fmt.Fprintf(&builder, `<input type="hidden" name="action" value="%s"><input type="hidden" name="confirm" value="yes">`,
 		html.EscapeString(action.Name))
 	for _, id := range ids {
@@ -1512,6 +1521,6 @@ func renderActionConfirmation(w http.ResponseWriter, r *web.Request, admin *Mode
 			html.EscapeString(siteText(r.Context(), "Dry run")))
 	}
 	fmt.Fprintf(&builder, ` <a class="button secondary" href="%s">%s</a></form>`,
-		html.EscapeString(listPath(admin)), html.EscapeString(siteText(r.Context(), "Cancel")))
+		html.EscapeString(target), html.EscapeString(siteText(r.Context(), "Cancel")))
 	page(w, r, user, siteText(r.Context(), "Confirm action"), builder.String())
 }

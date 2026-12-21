@@ -142,6 +142,39 @@ func TestDynamicActionHooksAndSelectionCounter(t *testing.T) {
 	}
 }
 
+func TestActionConfirmationPreservesChangelistQuery(t *testing.T) {
+	handler, cookie, ctx := newAdmin(t)
+	item := createItem(t, ctx, "Filtered action", true)
+	base := "/admin/admin/adminitem/"
+	query := "Active=true&q=Filtered"
+	confirmation := do(handler, http.MethodPost, base+"?"+query, cookie, url.Values{
+		"action":    {"delete_selected"},
+		"_selected": {strconv.FormatInt(item.ID, 10)},
+	})
+	if confirmation.Code != http.StatusOK {
+		t.Fatalf("confirmation = %d: %s", confirmation.Code, confirmation.Body.String())
+	}
+	body := confirmation.Body.String()
+	if !strings.Contains(body, `action="`+base+`?Active=true&amp;q=Filtered"`) {
+		t.Fatalf("confirmation form did not preserve the changelist query:\n%s", body)
+	}
+	if !strings.Contains(body, `href="`+base+`?Active=true&amp;q=Filtered"`) {
+		t.Fatalf("confirmation cancel link did not preserve the changelist query:\n%s", body)
+	}
+	confirmed := do(handler, http.MethodPost, base+"?"+query, cookie, url.Values{
+		"action":    {"delete_selected"},
+		"_selected": {strconv.FormatInt(item.ID, 10)},
+		"confirm":   {"yes"},
+	})
+	if confirmed.Code != http.StatusFound {
+		t.Fatalf("confirmed = %d: %s", confirmed.Code, confirmed.Body.String())
+	}
+	location := confirmed.Header().Get("Location")
+	if !strings.Contains(location, "Active=true") || !strings.Contains(location, "q=Filtered") {
+		t.Fatalf("redirect lost the changelist query: %q", location)
+	}
+}
+
 func TestActionFuncAndBatching(t *testing.T) {
 	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "actions.db"))
 	if err != nil {
