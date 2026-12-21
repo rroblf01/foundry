@@ -279,3 +279,51 @@ func TestLoadResetsPostgresSequences(t *testing.T) {
 		t.Fatalf("sequence was not reset: next ID = %d", next.ID)
 	}
 }
+
+func TestDumpAndLoadXMLAndYAML(t *testing.T) {
+	ctx := context.Background()
+	for _, format := range []string{"xml", "yaml"} {
+		t.Run(format, func(t *testing.T) {
+			openFixtureDB(t)
+			author, post, tags := seedFixtures(t, ctx)
+			data, err := Dump(ctx, DumpOptions{Format: format, Indent: 2})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if format == "xml" && (!strings.Contains(string(data), "<django-objects") || !strings.Contains(string(data), `model="fixtures.fxPost"`)) {
+				t.Fatalf("unexpected XML:\n%s", data)
+			}
+			if format == "yaml" && (!strings.Contains(string(data), "model: fixtures.fxPost") || !strings.Contains(string(data), "fields:")) {
+				t.Fatalf("unexpected YAML:\n%s", data)
+			}
+			if detected := DetectFormat(data); detected != format {
+				t.Fatalf("DetectFormat = %q, want %q", detected, format)
+			}
+			if count, err := RecordCount(data, format); err != nil || count != 4 {
+				t.Fatalf("RecordCount = %d, %v", count, err)
+			}
+			openFixtureDB(t)
+			if err := Load(ctx, data); err != nil {
+				t.Fatal(err)
+			}
+			loadedAuthor, err := orm.Objects[fxAuthor]().Get(ctx, "ID", author.ID)
+			if err != nil || loadedAuthor.Name != "Alice" {
+				t.Fatalf("author = %+v, %v", loadedAuthor, err)
+			}
+			loadedPost, err := orm.Objects[fxPost]().Get(ctx, "ID", post.ID)
+			if err != nil || loadedPost.Title != "Hello" || loadedPost.Author.ID != author.ID {
+				t.Fatalf("post = %+v, %v", loadedPost, err)
+			}
+			loadedTags, err := loadedPost.Tags.All(ctx)
+			if err != nil || len(loadedTags) != len(tags) {
+				t.Fatalf("tags = %v, %v", loadedTags, err)
+			}
+		})
+	}
+}
+
+func TestUnsupportedFixtureFormat(t *testing.T) {
+	if _, err := Dump(context.Background(), DumpOptions{Format: "toml"}); err == nil {
+		t.Fatal("expected unsupported format error")
+	}
+}

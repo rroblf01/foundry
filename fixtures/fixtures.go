@@ -33,7 +33,10 @@ type dumpRecord struct {
 type DumpOptions struct {
 	// Filters accept an app label, an app.Model label or a short model name.
 	Filters []string
-	// Indent is passed to json.MarshalIndent when greater than zero.
+	// Format selects json (default), xml or yaml.
+	Format string
+	// Indent controls formatting for JSON/XML/YAML output when greater than
+	// zero.
 	Indent int
 
 	// NaturalForeign serializes foreign keys and M2M targets as natural keys
@@ -44,8 +47,28 @@ type DumpOptions struct {
 	NaturalPrimary bool
 }
 
-// Dump serializes the registered models selected by options.
+// Dump serializes the registered models selected by options in the requested
+// format (JSON by default, or XML/YAML).
 func Dump(ctx context.Context, options DumpOptions) ([]byte, error) {
+	records, err := dumpRecords(ctx, options)
+	if err != nil {
+		return nil, err
+	}
+	format, err := NormalizeFormat(options.Format)
+	if err != nil {
+		return nil, err
+	}
+	switch format {
+	case "xml":
+		return encodeXML(records, options.Indent)
+	case "yaml":
+		return encodeYAML(records)
+	default:
+		return encodeJSON(records, options.Indent)
+	}
+}
+
+func dumpRecords(ctx context.Context, options DumpOptions) ([]dumpRecord, error) {
 	state := &dumpState{ctx: ctx, options: options, opsByTable: make(map[string]*orm.Ops)}
 	for _, ops := range orm.Operations() {
 		state.opsByTable[ops.Schema.Table] = ops
@@ -77,9 +100,13 @@ func Dump(ctx context.Context, options DumpOptions) ([]byte, error) {
 		}
 		return fmt.Sprint(records[i].PK) < fmt.Sprint(records[j].PK)
 	})
+	return records, nil
+}
+
+func encodeJSON(records []dumpRecord, indentSize int) ([]byte, error) {
 	indent := ""
-	if options.Indent > 0 {
-		indent = strings.Repeat(" ", options.Indent)
+	if indentSize > 0 {
+		indent = strings.Repeat(" ", indentSize)
 	}
 	var data []byte
 	var err error
@@ -373,8 +400,13 @@ func opsForType(modelType reflect.Type) *orm.Ops {
 	return nil
 }
 
-// Load restores records into the active database inside one transaction.
+// Load restores records from JSON, XML or YAML into the active database inside
+// one transaction. The format is auto-detected when possible.
 func Load(ctx context.Context, data []byte) error {
+	return LoadFormat(ctx, data, DetectFormat(data))
+}
+
+func loadJSON(ctx context.Context, data []byte) error {
 	var records []Record
 	if err := json.Unmarshal(data, &records); err != nil {
 		return fmt.Errorf("fixtures: decode JSON: %w", err)

@@ -14,14 +14,14 @@ import (
 func init() {
 	Register(Command{
 		Name:    "dumpdata",
-		Usage:   "dumpdata [app[.Model] ...] [--indent=N] [--output=FILE] [--natural-foreign] [--natural-primary]",
-		Summary: "Dump model data as JSON fixtures.",
+		Usage:   "dumpdata [app[.Model] ...] [--indent=N] [--output=FILE] [--format=json|xml|yaml] [--natural-foreign] [--natural-primary]",
+		Summary: "Dump model data as JSON, XML or YAML fixtures.",
 		Run:     runDumpData,
 	})
 	Register(Command{
 		Name:    "loaddata",
-		Usage:   "loaddata FILE [FILE ...]",
-		Summary: "Load JSON fixtures into the database.",
+		Usage:   "loaddata [--format=json|xml|yaml] FILE [FILE ...]",
+		Summary: "Load JSON, XML or YAML fixtures into the database.",
 		Run:     runLoadData,
 	})
 }
@@ -47,9 +47,12 @@ func runDumpData(ctx context.Context, env *Env, args []string) error {
 		case arg == "--natural-primary":
 			options.NaturalPrimary = true
 		case strings.HasPrefix(arg, "--format="):
-			if format := strings.TrimPrefix(arg, "--format="); format != "json" {
-				return fmt.Errorf("dumpdata only supports json, got %q", format)
+			format := strings.TrimPrefix(arg, "--format=")
+			normalized, err := fixtures.NormalizeFormat(format)
+			if err != nil {
+				return err
 			}
+			options.Format = normalized
 		case strings.HasPrefix(arg, "-"):
 			return fmt.Errorf("unknown dumpdata argument %q", arg)
 		default:
@@ -69,11 +72,15 @@ func runDumpData(ctx context.Context, env *Env, args []string) error {
 
 func runLoadData(ctx context.Context, env *Env, args []string) error {
 	files := make([]string, 0, len(args))
+	format := ""
 	for _, arg := range args {
 		if strings.HasPrefix(arg, "--format=") {
-			if format := strings.TrimPrefix(arg, "--format="); format != "json" {
-				return fmt.Errorf("loaddata only supports json, got %q", format)
+			requested := strings.TrimPrefix(arg, "--format=")
+			normalized, err := fixtures.NormalizeFormat(requested)
+			if err != nil {
+				return err
 			}
+			format = normalized
 			continue
 		}
 		if strings.HasPrefix(arg, "-") && arg != "-" {
@@ -95,15 +102,14 @@ func runLoadData(ctx context.Context, env *Env, args []string) error {
 		if err != nil {
 			return fmt.Errorf("loaddata %s: %w", name, err)
 		}
-		if err := fixtures.Load(ctx, data); err != nil {
+		if err := fixtures.LoadFormat(ctx, data, format); err != nil {
 			return fmt.Errorf("loaddata %s: %w", name, err)
 		}
-		fmt.Fprintf(env.Out, "Installed %d object(s) from %s.\n", countRecords(data), name)
+		count, err := fixtures.RecordCount(data, format)
+		if err != nil {
+			return fmt.Errorf("loaddata %s: %w", name, err)
+		}
+		fmt.Fprintf(env.Out, "Installed %d object(s) from %s.\n", count, name)
 	}
 	return nil
-}
-
-func countRecords(data []byte) int {
-	// The fixture decoder already validated the data; this is only for output.
-	return strings.Count(strings.TrimSpace(string(data)), `"model"`)
 }
