@@ -1739,7 +1739,7 @@
 
 <h1 id="benchmark-http-y-consumo-de-memoria">Benchmark HTTP y consumo de memoria<a class="headerlink" href="#benchmark-http-y-consumo-de-memoria" title="Permanent link">&para;</a></h1>
 <p>Peticiones por segundo, latencia y RSS de un servidor Foundry real ejecutando el ejemplo del blog con SQLite. Todas las cifras se obtuvieron con <code>wrk</code> y el script reproducible <code>tools/bench_http.py</code>.</p>
-<p><strong>Configuración:</strong> <code>wrk -t4 -c100 -d10s</code> · Go 1.27.5 · Foundry v3.12.0 · SQLite con 20 posts · Linux x86_64 · loopback.</p>
+<p><strong>Configuración:</strong> <code>wrk -t4 -c100 -d10s</code> · Go 1.27.5 · Foundry v3.13.0 · SQLite con 20 posts · Linux x86_64 · loopback.</p>
 <h2 id="resultados">Resultados<a class="headerlink" href="#resultados" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1758,42 +1758,42 @@
 <tbody>
 <tr>
 <td><code>GET /healthz</code> (JSON liveness)</td>
-<td style="text-align: right;"><strong>141.161,21</strong></td>
-<td style="text-align: right;">0,90 ms</td>
-<td style="text-align: right;">0,464 ms</td>
-<td style="text-align: right;">4,22 ms</td>
-<td style="text-align: right;">19,16 ms</td>
-<td style="text-align: right;">22,6 MiB</td>
-<td style="text-align: right;">35,2 MiB</td>
-<td style="text-align: right;">41,2 MiB</td>
+<td style="text-align: right;"><strong>138.788,55</strong></td>
+<td style="text-align: right;">0,92 ms</td>
+<td style="text-align: right;">0,478 ms</td>
+<td style="text-align: right;">4,31 ms</td>
+<td style="text-align: right;">30,43 ms</td>
+<td style="text-align: right;">23,5 MiB</td>
+<td style="text-align: right;">35,9 MiB</td>
+<td style="text-align: right;">40,0 MiB</td>
 </tr>
 <tr>
 <td><code>GET /blog/</code> (20 posts SQLite + plantilla)</td>
-<td style="text-align: right;"><strong>36.078,95</strong></td>
-<td style="text-align: right;">2,83 ms</td>
-<td style="text-align: right;">2,97 ms</td>
-<td style="text-align: right;">8,20 ms</td>
-<td style="text-align: right;">21,10 ms</td>
-<td style="text-align: right;">25,1 MiB</td>
-<td style="text-align: right;">40,7 MiB</td>
-<td style="text-align: right;">43,2 MiB</td>
+<td style="text-align: right;"><strong>33.396,74</strong></td>
+<td style="text-align: right;">3,04 ms</td>
+<td style="text-align: right;">3,18 ms</td>
+<td style="text-align: right;">8,22 ms</td>
+<td style="text-align: right;">23,53 ms</td>
+<td style="text-align: right;">24,8 MiB</td>
+<td style="text-align: right;">39,2 MiB</td>
+<td style="text-align: right;">40,9 MiB</td>
 </tr>
 </tbody>
 </table>
-<p>Transferencia: 42,68 MB/s en <code>/healthz</code> y 331,66 MB/s en <code>/blog/</code>. Los resultados JSON completos están en <a href="assets/benchmarks.json">assets/benchmarks.json</a>.</p>
+<p>Transferencia: 41,96 MB/s en <code>/healthz</code> y 148,20 MB/s en <code>/blog/</code>. Los resultados JSON completos están en <a href="assets/benchmarks.json">assets/benchmarks.json</a>.</p>
 <h3 id="throughput">Throughput<a class="headerlink" href="#throughput" title="Permanent link">&para;</a></h3>
-<p>El endpoint ligero supera las 141.000 peticiones/s; la vista completa con consulta ORM, renderizado de 20 artículos y escape HTML supera las 36.000 peticiones/s en un solo proceso (5,3× la medición inicial de 6.820 req/s).</p>
+<p>El endpoint ligero supera las 138.000 peticiones/s; la vista completa con consulta ORM, renderizado de 20 artículos y escape HTML supera las 33.000 peticiones/s en un solo proceso (4,9× la medición inicial de 6.820 req/s).</p>
 <h3 id="memoria-en-idle">Memoria en IDLE<a class="headerlink" href="#memoria-en-idle" title="Permanent link">&para;</a></h3>
-<p>22,6 MiB para el servidor recién arrancado con <code>/healthz</code> warm-up y 25,1 MiB cuando ya se compiló y ejecutó la plantilla del blog.</p>
+<p>23,5 MiB para el servidor recién arrancado con <code>/healthz</code> warm-up y 24,8 MiB cuando ya se compiló y ejecutó la plantilla del blog.</p>
 <h3 id="memoria-bajo-carga">Memoria bajo carga<a class="headerlink" href="#memoria-bajo-carga" title="Permanent link">&para;</a></h3>
-<p>La media durante los 10 segundos de <code>wrk</code> es 35,2–40,7 MiB y el pico muestreado cada 20 ms es 41,2–43,2 MiB. El GC de Go conserva parte del heap; no es un límite máximo.</p>
+<p>La media durante los 10 segundos de <code>wrk</code> es 35,9–39,2 MiB y el pico muestreado cada 20 ms es 40,0–40,9 MiB. El GC de Go conserva parte del heap; no es un límite máximo.</p>
 <h2 id="entorno-y-metodologia">Entorno y metodología<a class="headerlink" href="#entorno-y-metodologia" title="Permanent link">&para;</a></h2>
 <h3 id="entorno">Entorno<a class="headerlink" href="#entorno" title="Permanent link">&para;</a></h3>
 <ul>
 <li>CPU: AMD Ryzen 5 3600 6-Core Processor, 12 hilos visibles.</li>
 <li>SO: Linux 6.18.68-1-lts x86_64.</li>
 <li>Go: <code>go1.27.5 linux/amd64</code>; binario construido con <code>go build</code> estándar.</li>
-<li>Aplicación: <code>examples/blog</code> de Foundry v3.12.0.</li>
+<li>Aplicación: <code>examples/blog</code> de Foundry v3.13.0.</li>
 <li>Servidor: <code>foundry serve --addr 127.0.0.1:18080</code>.</li>
 <li>Base de datos: SQLite local con 20 posts publicados.</li>
 <li>Middleware del ejemplo: Security, Session, CSRF, Messages y Authentication.</li>
@@ -1851,8 +1851,8 @@
 <div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>wrk<span class="w"> </span>-t4<span class="w"> </span>-c100<span class="w"> </span>-d10s<span class="w"> </span>--latency<span class="w"> </span>http://127.0.0.1:18080/blog/
 </code></pre></div>
 <p>Salida del script durante la medición registrada:</p>
-<div class="highlight"><span class="filename">Salida de tools/bench_http.py</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>/healthz: 141161.21 req/s, latencia media 0.90 ms, p99 4.22 ms, RSS idle 22.6 MiB, RSS carga media 35.2 MiB, pico 41.2 MiB
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>/blog/: 36078.95 req/s, latencia media 2.83 ms, p99 8.20 ms, RSS idle 25.1 MiB, RSS carga media 40.7 MiB, pico 43.2 MiB
+<div class="highlight"><span class="filename">Salida de tools/bench_http.py</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>/healthz: 138788.55 req/s, latencia media 0.92 ms, p99 4.31 ms, RSS idle 23.5 MiB, RSS carga media 35.9 MiB, pico 40.0 MiB
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>/blog/: 33396.74 req/s, latencia media 3.04 ms, p99 8.22 ms, RSS idle 24.8 MiB, RSS carga media 39.2 MiB, pico 40.9 MiB
 </code></pre></div>
 <p>El script también puede ejecutarse con <code>--json</code> para guardar todos los campos, y el repositorio incluye además los benchmarks internos de Go para ORM, formularios, migraciones y admin:</p>
 <div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./benchmarks<span class="w"> </span>./contrib/admin<span class="w"> </span>./orm<span class="w"> </span>./forms<span class="w"> </span>./migrations<span class="w"> </span><span class="se">\</span>

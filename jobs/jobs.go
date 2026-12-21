@@ -102,41 +102,74 @@ func (q *Queue) Install(ctx context.Context) error {
 	dialect := q.DB.Dialect()
 	table := dialect.QuoteIdent(q.table())
 	schedules := dialect.QuoteIdent(q.scheduleTable())
+	dialectName := strings.ToLower(dialect.Name())
 	idType := "INTEGER PRIMARY KEY AUTOINCREMENT"
 	payloadType := "BLOB"
-	if strings.EqualFold(dialect.Name(), "postgres") {
+	statusType := "TEXT NOT NULL DEFAULT 'pending'"
+	lastErrorType := "TEXT NOT NULL DEFAULT ''"
+	lastRunType := "TEXT NOT NULL DEFAULT ''"
+	timeType := "TEXT"
+	scheduleNameType := "TEXT"
+	if dialectName == "postgres" {
 		idType = "BIGSERIAL PRIMARY KEY"
 		payloadType = "BYTEA"
+	}
+	if dialectName == "mysql" {
+		idType = "BIGINT AUTO_INCREMENT PRIMARY KEY"
+		statusType = "VARCHAR(32) NOT NULL DEFAULT 'pending'"
+		// MySQL/MariaDB reject literal defaults on TEXT columns and cannot use
+		// TEXT columns without a prefix length in indexes/primary keys.
+		lastErrorType = "TEXT NOT NULL"
+		lastRunType = "TEXT NOT NULL"
+		timeType = "VARCHAR(64)"
+		scheduleNameType = "VARCHAR(255)"
 	}
 	statements := []string{
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
 			id %s,
 			name TEXT NOT NULL,
 			payload %s,
-			run_at TEXT NOT NULL,
+			run_at %s NOT NULL,
 			attempts INTEGER NOT NULL DEFAULT 0,
 			max_attempts INTEGER NOT NULL DEFAULT 1,
-			status TEXT NOT NULL DEFAULT 'pending',
-			last_error TEXT NOT NULL DEFAULT '',
-			created_at TEXT NOT NULL,
-			updated_at TEXT NOT NULL
-		)`, table, idType, payloadType),
-		fmt.Sprintf(`CREATE INDEX IF NOT EXISTS %s ON %s (status, run_at)`,
-			dialect.QuoteIdent(q.table()+"_due"), table),
+			status %s,
+			last_error %s,
+			created_at %s NOT NULL,
+			updated_at %s NOT NULL
+		)`, table, idType, payloadType, timeType, statusType, lastErrorType, timeType, timeType),
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
-			name TEXT PRIMARY KEY,
+			name %s PRIMARY KEY,
 			interval_seconds INTEGER NOT NULL,
 			payload %s,
-			next_run TEXT NOT NULL,
-			last_run TEXT NOT NULL DEFAULT ''
-		)`, schedules, payloadType),
+			next_run %s NOT NULL,
+			last_run %s
+		)`, schedules, scheduleNameType, payloadType, timeType, lastRunType),
 	}
 	for _, statement := range statements {
 		if _, err := q.DB.Exec(ctx, statement); err != nil {
 			return fmt.Errorf("jobs: install: %w", err)
 		}
 	}
+	index := fmt.Sprintf(`CREATE INDEX %s ON %s (status, run_at)`,
+		dialect.QuoteIdent(q.table()+"_due"), table)
+	if dialectName != "mysql" {
+		index = strings.Replace(index, "CREATE INDEX ", "CREATE INDEX IF NOT EXISTS ", 1)
+	}
+	if _, err := q.DB.Exec(ctx, index); err != nil {
+		if dialectName != "mysql" || !isDuplicateIndexError(err) {
+			return fmt.Errorf("jobs: install: %w", err)
+		}
+	}
 	return nil
+}
+
+func isDuplicateIndexError(err error) bool {
+	if err == nil {
+		return false
+	}
+	message := strings.ToLower(err.Error())
+	return strings.Contains(message, "duplicate key name") ||
+		strings.Contains(message, "already exists")
 }
 
 // Enqueue inserts a pending job and returns its id.
@@ -209,10 +242,62 @@ func (q *Queue) Reserve(ctx context.Context, limit int) ([]Job, error) {
 	if _, err := q.RecoverStale(ctx, q.lease()); err != nil {
 		return nil, err
 	}
-	if strings.EqualFold(q.DB.Dialect().Name(), "postgres") {
+	switch strings.ToLower(q.DB.Dialect().Name()) {
+	case "postgres":
 		return q.reservePostgres(ctx, limit)
+	case "mysql":
+		return q.reserveMySQL(ctx, limit)
+	default:
+		return q.reserveSQLite(ctx, limit)
 	}
-	return q.reserveSQLite(ctx, limit)
+}
+
+func (q *Queue) reserveMySQL(ctx context.Context, limit int) ([]Job, error) {
+	dialect := q.DB.Dialect()
+	table := dialect.QuoteIdent(q.table())
+	tx, err := q.DB.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("jobs: reserve begin: %w", err)
+	}
+	defer tx.Rollback(ctx)
+	now := formatTime(time.Now().UTC())
+	selectSQL := fmt.Sprintf(`SELECT id FROM %s WHERE status = %s AND run_at <= %s ORDER BY run_at, id LIMIT %s FOR UPDATE SKIP LOCKED`,
+		table, dialect.Placeholder(1), dialect.Placeholder(2), dialect.Placeholder(3))
+	rows, err := tx.Query(ctx, selectSQL, string(StatusPending), now, limit)
+	if err != nil {
+		return nil, fmt.Errorf("jobs: reserve select: %w", err)
+	}
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return nil, fmt.Errorf("jobs: reserve scan: %w", err)
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+	if len(ids) == 0 {
+		if err := tx.Commit(ctx); err != nil {
+			return nil, err
+		}
+		return nil, nil
+	}
+	for _, id := range ids {
+		update := fmt.Sprintf(`UPDATE %s SET status = %s, updated_at = %s WHERE id = %s`,
+			table, dialect.Placeholder(1), dialect.Placeholder(2), dialect.Placeholder(3))
+		if _, err := tx.Exec(ctx, update, string(StatusRunning), now, id); err != nil {
+			return nil, fmt.Errorf("jobs: reserve update: %w", err)
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return q.byIDs(ctx, ids)
 }
 
 func (q *Queue) reservePostgres(ctx context.Context, limit int) ([]Job, error) {

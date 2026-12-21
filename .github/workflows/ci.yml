@@ -187,7 +187,7 @@ jobs:
           TZ: UTC
         run: |
           set -o pipefail
-          go test -count=1 ./db/mysql ./orm ./conf ./migrations ./testcase ./cache ./contrib/auth ./contrib/admin \
+          go test -count=1 ./db/mysql ./orm ./conf ./migrations ./testcase ./cache ./contrib/auth ./contrib/admin ./jobs \
             2>&1 | tee /tmp/mysql-tests.log
       - name: Upload MySQL test log
         if: failure()

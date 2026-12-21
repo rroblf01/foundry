@@ -314,7 +314,10 @@ func (a *streamAggregate) result() any {
 // tryStreamSelect runs the streaming fast path for simple single-table SELECTs.
 // It returns handled=false when the query needs the general evaluator.
 func (e *selectEngine) tryStreamSelect(stmt *query.Select) ([][]any, bool, error) {
-	if !e.canStreamSimpleTable(stmt) {
+	// Ordered result sets need every row in memory for sorting anyway; the
+	// general evaluator is faster for that shape. Unordered filters,
+	// projections, limits and aggregates still stream without retaining rows.
+	if len(stmt.OrderBy) > 0 || !e.canStreamSimpleTable(stmt) {
 		return nil, false, nil
 	}
 	streamRows := func(fn func(evalRow) error) error {

@@ -211,6 +211,16 @@ func TestStaticServer(t *testing.T) {
 	if recorder := serve(router, http.MethodGet, "/static/"); recorder.Code != http.StatusNotFound {
 		t.Errorf("directory listing status = %d", recorder.Code)
 	}
+	for _, target := range []string{
+		"/static/../secret.txt",
+		"/static/%2e%2e/secret.txt",
+		"/static/css/../../secret.txt",
+		"/static/..%2fsecret.txt",
+	} {
+		if recorder := serve(router, http.MethodGet, target); recorder.Code != http.StatusNotFound {
+			t.Errorf("traversal %q status = %d, want 404", target, recorder.Code)
+		}
+	}
 	if recorder := serve(router, http.MethodPost, "/static/css/site.css"); recorder.Code != http.StatusMethodNotAllowed {
 		t.Errorf("POST static status = %d", recorder.Code)
 	}

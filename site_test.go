@@ -335,7 +335,7 @@ func TestDocumentationSite(t *testing.T) {
 	index := pageHTML["site/index.html"]
 	for _, want := range []string{
 		"¿Por qué existe Foundry?", "Inicio rápido", "Guías paso a paso", "Django para Go",
-		"Cero dependencias", "141.161,21", "36.078,95", "MkDocs", "contribuir.html",
+		"Cero dependencias", "138.788,55", "33.396,74", "MkDocs", "contribuir.html",
 		"Referencia, configuración y ayuda", "instalacion-cli.html", "configuracion.html",
 		"migraciones.html", "seguridad.html", "internacionalizacion.html",
 		"arquitectura-interna.html", "recetas.html", "referencia-rapida.html",
@@ -359,7 +359,7 @@ func TestDocumentationSite(t *testing.T) {
 	}
 	benchmark := pageHTML["site/benchmark.html"]
 	for _, want := range []string{
-		"Benchmark HTTP y consumo de memoria", "141.161,21", "36.078,95",
+		"Benchmark HTTP y consumo de memoria", "138.788,55", "33.396,74",
 		"req/s", "RSS IDLE", "RSS medio en carga", "Reproducir el benchmark",
 		"tools/bench_http.py", "assets/benchmarks.json", "wrk",
 	} {

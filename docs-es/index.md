@@ -33,7 +33,7 @@ No es un envoltorio de Django ni un generador de código: es un framework comple
 Solo necesitas Go 1.27 o superior. El proyecto generado incluye un blog funcional con modelos, migraciones, plantillas, autenticación, panel de administración y shell interactivo.
 
 ```bash title="Terminal"
-go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.12.0 startproject mysite
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.13.0 startproject mysite
 cd mysite
 go run . migrate
 go run . installadmin
@@ -150,8 +150,8 @@ Resultados reproducibles con `wrk -t4 -c100 -d10s` sobre `examples/blog` con SQL
 
 | Endpoint | Peticiones/s | Latencia media | p99 | RSS IDLE |
 | --- | ---: | ---: | ---: | ---: |
-| `GET /healthz` | **141.161,21** | 0,90 ms | 4,22 ms | 22,6 MiB |
-| `GET /blog/` (20 posts + plantilla) | **36.078,95** | 2,83 ms | 8,20 ms | 25,1 MiB |
+| `GET /healthz` | **138.788,55** | 0,92 ms | 4,31 ms | 23,5 MiB |
+| `GET /blog/` (20 posts + plantilla) | **33.396,74** | 3,04 ms | 8,22 ms | 24,8 MiB |
 
 [Ver metodología, memoria bajo carga y cómo reproducirlo →](benchmark.md)
 

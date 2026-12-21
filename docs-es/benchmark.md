@@ -6,28 +6,28 @@ description: Resultados de rendimiento de Foundry: peticiones por segundo con wr
 
 Peticiones por segundo, latencia y RSS de un servidor Foundry real ejecutando el ejemplo del blog con SQLite. Todas las cifras se obtuvieron con `wrk` y el script reproducible `tools/bench_http.py`.
 
-**Configuración:** `wrk -t4 -c100 -d10s` · Go 1.27.5 · Foundry v3.12.0 · SQLite con 20 posts · Linux x86_64 · loopback.
+**Configuración:** `wrk -t4 -c100 -d10s` · Go 1.27.5 · Foundry v3.13.0 · SQLite con 20 posts · Linux x86_64 · loopback.
 
 ## Resultados
 
 | Endpoint | Peticiones/s | Latencia media | p50 | p99 | Máx. | RSS IDLE | RSS medio en carga | RSS pico |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `GET /healthz` (JSON liveness) | **141.161,21** | 0,90 ms | 0,464 ms | 4,22 ms | 19,16 ms | 22,6 MiB | 35,2 MiB | 41,2 MiB |
-| `GET /blog/` (20 posts SQLite + plantilla) | **36.078,95** | 2,83 ms | 2,97 ms | 8,20 ms | 21,10 ms | 25,1 MiB | 40,7 MiB | 43,2 MiB |
+| `GET /healthz` (JSON liveness) | **138.788,55** | 0,92 ms | 0,478 ms | 4,31 ms | 30,43 ms | 23,5 MiB | 35,9 MiB | 40,0 MiB |
+| `GET /blog/` (20 posts SQLite + plantilla) | **33.396,74** | 3,04 ms | 3,18 ms | 8,22 ms | 23,53 ms | 24,8 MiB | 39,2 MiB | 40,9 MiB |
 
-Transferencia: 42,68 MB/s en `/healthz` y 331,66 MB/s en `/blog/`. Los resultados JSON completos están en [assets/benchmarks.json](assets/benchmarks.json).
+Transferencia: 41,96 MB/s en `/healthz` y 148,20 MB/s en `/blog/`. Los resultados JSON completos están en [assets/benchmarks.json](assets/benchmarks.json).
 
 ### Throughput
 
-El endpoint ligero supera las 141.000 peticiones/s; la vista completa con consulta ORM, renderizado de 20 artículos y escape HTML supera las 36.000 peticiones/s en un solo proceso (5,3× la medición inicial de 6.820 req/s).
+El endpoint ligero supera las 138.000 peticiones/s; la vista completa con consulta ORM, renderizado de 20 artículos y escape HTML supera las 33.000 peticiones/s en un solo proceso (4,9× la medición inicial de 6.820 req/s).
 
 ### Memoria en IDLE
 
-22,6 MiB para el servidor recién arrancado con `/healthz` warm-up y 25,1 MiB cuando ya se compiló y ejecutó la plantilla del blog.
+23,5 MiB para el servidor recién arrancado con `/healthz` warm-up y 24,8 MiB cuando ya se compiló y ejecutó la plantilla del blog.
 
 ### Memoria bajo carga
 
-La media durante los 10 segundos de `wrk` es 35,2–40,7 MiB y el pico muestreado cada 20 ms es 41,2–43,2 MiB. El GC de Go conserva parte del heap; no es un límite máximo.
+La media durante los 10 segundos de `wrk` es 35,9–39,2 MiB y el pico muestreado cada 20 ms es 40,0–40,9 MiB. El GC de Go conserva parte del heap; no es un límite máximo.
 
 ## Entorno y metodología
 
@@ -36,7 +36,7 @@ La media durante los 10 segundos de `wrk` es 35,2–40,7 MiB y el pico muestread
 - CPU: AMD Ryzen 5 3600 6-Core Processor, 12 hilos visibles.
 - SO: Linux 6.18.68-1-lts x86_64.
 - Go: `go1.27.5 linux/amd64`; binario construido con `go build` estándar.
-- Aplicación: `examples/blog` de Foundry v3.12.0.
+- Aplicación: `examples/blog` de Foundry v3.13.0.
 - Servidor: `foundry serve --addr 127.0.0.1:18080`.
 - Base de datos: SQLite local con 20 posts publicados.
 - Middleware del ejemplo: Security, Session, CSRF, Messages y Authentication.
@@ -101,8 +101,8 @@ wrk -t4 -c100 -d10s --latency http://127.0.0.1:18080/blog/
 Salida del script durante la medición registrada:
 
 ```text title="Salida de tools/bench_http.py"
-/healthz: 141161.21 req/s, latencia media 0.90 ms, p99 4.22 ms, RSS idle 22.6 MiB, RSS carga media 35.2 MiB, pico 41.2 MiB
-/blog/: 36078.95 req/s, latencia media 2.83 ms, p99 8.20 ms, RSS idle 25.1 MiB, RSS carga media 40.7 MiB, pico 43.2 MiB
+/healthz: 138788.55 req/s, latencia media 0.92 ms, p99 4.31 ms, RSS idle 23.5 MiB, RSS carga media 35.9 MiB, pico 40.0 MiB
+/blog/: 33396.74 req/s, latencia media 3.04 ms, p99 8.22 ms, RSS idle 24.8 MiB, RSS carga media 39.2 MiB, pico 40.9 MiB
 ```
 
 El script también puede ejecutarse con `--json` para guardar todos los campos, y el repositorio incluye además los benchmarks internos de Go para ORM, formularios, migraciones y admin:

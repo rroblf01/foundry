@@ -172,3 +172,24 @@ Findings fixed in this exercise:
 - API JSON responses set `X-Content-Type-Options: nosniff` and escape HTML
   characters in JSON strings.
 
+
+
+## v3.13.0 full-stack and upgrade exercises
+
+A generated `prodstack` project was exercised against PostgreSQL and MySQL 8.4
+with the complete local service set (Redis, Memcached, Mailpit, S3Mock):
+migrations, auth/admin installation, superuser creation, blog data, generated
+health/readiness routes, concurrent job workers exactly-once processing, shared
+cache get/set, S3 upload/download/delete, SMTP delivery and realtime hub
+fan-out all passed.
+
+A separate `upgradecheck` project simulated an existing deployed application:
+an initial migration with three rows was followed by a generated `0002` field
+addition with a default, `migrate --plan/--lint`, graph verification, data
+preservation/default backfill, `pg_dump`/`mysqldump` backup and restore on both
+PostgreSQL and MySQL. The exercise exposed and fixed migrations generated
+without a dependency on the prior app leaf, which previously made
+`showmigrations --graph` report a false branch; the same run also exposed and
+fixed MySQL `ON DELETE CASCADE`/`jobs.Install` DDL and job-lock compatibility.
+Independent external audit remains a release/time-of-engagement responsibility
+and is not implied by these automated checks.

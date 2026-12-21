@@ -29,7 +29,13 @@ jobs:
       - name: Build documentation site
         env:
           NO_MKDOCS_2_WARNING: "1"
-        run: mkdocs build --strict
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          if [ -d site/en ]; then cp -a site/en "$tmp/en"; fi
+          mkdocs build --strict
+          if [ -d "$tmp/en" ]; then rm -rf site/en; cp -a "$tmp/en" site/en; fi
+          rm -rf "$tmp"
       - name: Build versioned English documentation
         run: python3 tools/build_docs_en.py --site-dir site/en
       - uses: actions/setup-go@v5

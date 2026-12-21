@@ -4,7 +4,7 @@ This document is the working plan for the next major Foundry releases. It
 covers the administrative interface in depth, the remaining database-engine
 gaps, platform work and the release criteria for `v1.0.0`.
 
-## Status (v3.12.0)
+## Status (v3.13.0)
 
 The documented core scope, the v1.0.0 release checklist and the v1.1.0
 closure criteria below are complete.
@@ -54,6 +54,13 @@ closure criteria below are complete.
 - v3.12 closes the remaining admin surface: per-button save/delete/close
   controls, mapped ordering for callable columns, tabbed/wide/extrapretty
   fieldsets and nested admin inlines.
+- v3.13 hardens production readiness: PostgreSQL 14-17, PostGIS 14-17,
+  MariaDB 10.11/11 and MySQL 8.0/8.4 CI matrices; MinIO/S3Mock, Mailpit,
+  OIDC, SAML, OpenLDAP, Redis and Memcached integration jobs; a production
+  TLS/container smoke test; `Database.DSN`/Options fixes; MySQL foreign-key
+  and job-queue DDL/locking fixes; migration leaf dependencies; streaming
+  read fast paths without slowing ordered queries; and broad security
+  regression coverage.
 - v3.11 closes the admin parity block: typed date/all-values/custom changelist
   filters with typed hooks, the live selection counter and dynamic action
   hooks.

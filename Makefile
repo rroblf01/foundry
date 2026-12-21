@@ -57,7 +57,10 @@ docs-build-en:
 	$(DOCS_VENV)/bin/python tools/build_docs_en.py --site-dir site/en
 
 docs-build:
-	$(DOCS_VENV)/bin/mkdocs build --strict
+	@tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	if [ -d site/en ]; then cp -a site/en "$$tmp/en"; fi; \
+	$(DOCS_VENV)/bin/mkdocs build --strict; \
+	if [ -d "$$tmp/en" ]; then rm -rf site/en; cp -a "$$tmp/en" site/en; fi; \
 	$(DOCS_VENV)/bin/python tools/build_docs_en.py --site-dir site/en
 
 docs-serve-en:

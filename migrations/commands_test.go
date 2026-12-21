@@ -284,3 +284,28 @@ func TestShowMigrationsGraphWithoutDatabase(t *testing.T) {
 		t.Fatalf("graph output:\n%s", text)
 	}
 }
+
+func TestMakeMigrationsDependsOnExistingLeaves(t *testing.T) {
+	dir := t.TempDir()
+	app := "example.com/depapp"
+	if err := apps.Register(apps.Config{Name: app, Label: "depapp", Path: dir}); err != nil {
+		t.Fatal(err)
+	}
+	Register("depapp", "0001_initial", nil)
+	var out bytes.Buffer
+	env := &cli.Env{Out: &out}
+	if err := runMakeMigrations(context.Background(), env, []string{"--empty", "depapp"}); err != nil {
+		t.Fatal(err)
+	}
+	files, err := os.ReadDir(filepath.Join(dir, "migrations"))
+	if err != nil || len(files) != 1 {
+		t.Fatalf("files = %v, %v", files, err)
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "migrations", files[0].Name()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), `Dependency{App: "depapp", Name: "0001_initial"}`) {
+		t.Fatalf("generated migration has no dependency on prior leaf:\n%s", data)
+	}
+}

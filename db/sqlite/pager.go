@@ -18,6 +18,7 @@ type pager struct {
 	cache         map[uint32][]byte
 	generation    atomic.Uint64
 	changeCounter uint32
+	modTimeNano   int64
 }
 
 func openPager(path string) (*pager, error) {
@@ -50,6 +51,7 @@ func openPager(path string) (*pager, error) {
 		h:             h,
 		cache:         make(map[uint32][]byte),
 		changeCounter: be32(buffer[24:28]),
+		modTimeNano:   info.ModTime().UnixNano(),
 	}, nil
 }
 
@@ -102,6 +104,9 @@ func (p *pager) refresh() (bool, error) {
 	if info.Size() < headerSize {
 		return false, fmt.Errorf("%w: database file is too small", ErrInvalidFormat)
 	}
+	if info.Size() == p.size && info.ModTime().UnixNano() == p.modTimeNano {
+		return false, nil
+	}
 	p.size = info.Size()
 	buffer := make([]byte, headerSize)
 	if _, err := p.file.ReadAt(buffer, 0); err != nil {
@@ -113,9 +118,11 @@ func (p *pager) refresh() (bool, error) {
 	}
 	counter := be32(buffer[24:28])
 	if counter == p.changeCounter && h.PageSize == p.h.PageSize && h.Reserved == p.h.Reserved {
+		p.modTimeNano = info.ModTime().UnixNano()
 		return false, nil
 	}
 	p.h = h
+	p.modTimeNano = info.ModTime().UnixNano()
 	p.changeCounter = counter
 	p.cache = make(map[uint32][]byte)
 	p.generation.Add(1)

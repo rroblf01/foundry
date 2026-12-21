@@ -86,7 +86,7 @@ mkdocs serve --strict        # http://127.0.0.1:8000
 mkdocs build --strict        # salida en site/
 ```
 
-`mkdocs.yml` usa `use_directory_urls: false`, por lo que las páginas se generan como `site/index.html`, `site/documentacion.html`, `site/guias/api.html`, etc. y conservan las URLs históricas de GitHub Pages. La documentación inglesa se publica versionada por release en `site/en/<versión>/` (por ejemplo `/en/3.12.0/`), con `site/en/index.html`, `site/en/versions.json` y `site/en/latest/`; el script `tools/build_docs_en.py` conserva los directorios de versiones anteriores. Para construir solo el sitio inglés: `make docs-build-en`.
+`mkdocs.yml` usa `use_directory_urls: false`, por lo que las páginas se generan como `site/index.html`, `site/documentacion.html`, `site/guias/api.html`, etc. y conservan las URLs históricas de GitHub Pages. La documentación inglesa se publica versionada por release en `site/en/<versión>/` (por ejemplo `/en/3.13.0/`), con `site/en/index.html`, `site/en/versions.json` y `site/en/latest/`; el script `tools/build_docs_en.py` conserva los directorios de versiones anteriores. Para construir solo el sitio inglés: `make docs-build-en`.
 
 ## Búsqueda
 

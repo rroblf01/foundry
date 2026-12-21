@@ -269,7 +269,14 @@ func TestGeneratedProjectRejectsSQLInjectionCSRFAndXSS(t *testing.T) {
 	if sessionCookie == "" {
 		t.Fatal("admin session cookie missing")
 	}
-	tampered := sessionCookie[:len(sessionCookie)-1] + "A"
+	// Flip a character in the signed payload/signature body; changing only
+	// the final base64 character can leave the decoded bytes unchanged.
+	index := len(sessionCookie) / 2
+	replacement := byte('A')
+	if sessionCookie[index] == 'A' {
+		replacement = 'B'
+	}
+	tampered := sessionCookie[:index] + string(replacement) + sessionCookie[index+1:]
 	request, err := http.NewRequest(http.MethodGet, base+"/admin/", nil)
 	if err != nil {
 		t.Fatal(err)

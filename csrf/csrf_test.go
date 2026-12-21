@@ -173,3 +173,57 @@ func TestProtectWithExempt(t *testing.T) {
 		t.Fatalf("non-exempt POST status = %d", webRecorder.Code)
 	}
 }
+
+func TestProtectJSONRequiresHeaderToken(t *testing.T) {
+	handler := Protect(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("ok"))
+	}))
+	get := httptest.NewRequest(http.MethodGet, "/", nil)
+	getRecorder := httptest.NewRecorder()
+	handler.ServeHTTP(getRecorder, get)
+	cookie := getRecorder.Result().Cookies()[0]
+
+	post := func(token string, sendCookie bool) *httptest.ResponseRecorder {
+		request := httptest.NewRequest(http.MethodPost, "/api/items/", strings.NewReader(`{"title":"x"}`))
+		request.Header.Set("Content-Type", "application/json")
+		if token != "" {
+			request.Header.Set(HeaderName, token)
+		}
+		if sendCookie {
+			request.AddCookie(cookie)
+		}
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, request)
+		return recorder
+	}
+	if recorder := post(cookie.Value, true); recorder.Code != http.StatusOK {
+		t.Fatalf("JSON header token status = %d", recorder.Code)
+	}
+	if recorder := post("", true); recorder.Code != http.StatusForbidden {
+		t.Fatalf("JSON missing header status = %d", recorder.Code)
+	}
+	if recorder := post("wrong-token", true); recorder.Code != http.StatusForbidden {
+		t.Fatalf("JSON wrong header status = %d", recorder.Code)
+	}
+	if recorder := post(cookie.Value, false); recorder.Code != http.StatusForbidden {
+		t.Fatalf("JSON missing cookie status = %d", recorder.Code)
+	}
+}
+
+func TestProtectDoesNotAcceptQueryToken(t *testing.T) {
+	handler := Protect(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("ok"))
+	}))
+	get := httptest.NewRequest(http.MethodGet, "/", nil)
+	getRecorder := httptest.NewRecorder()
+	handler.ServeHTTP(getRecorder, get)
+	cookie := getRecorder.Result().Cookies()[0]
+
+	request := httptest.NewRequest(http.MethodPost, "/?csrfmiddlewaretoken="+cookie.Value, nil)
+	request.AddCookie(cookie)
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusForbidden {
+		t.Fatalf("query-string CSRF token status = %d, want 403", recorder.Code)
+	}
+}

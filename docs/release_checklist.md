@@ -359,6 +359,33 @@ repository root on the release commit.
 - [x] Admin guide, parity audit, changelog, roadmap and HTML goldens updated.
 - [x] Tag `v3.12.0` after the full gate passes on CI.
 
+## v3.13.0 production release
+
+- [x] CI matrices pass for PostgreSQL 14-17 (`pgvector`, `pg_trgm`, `hstore`,
+      `citext`, `ltree`), PostGIS 14-17, MariaDB 10.11/11 and MySQL 8.0/8.4.
+- [x] Storage/protocol/cache jobs pass for S3Mock, MinIO, Mailpit, OIDC,
+      SAML 2.0, OpenLDAP, Redis and Memcached; PostgreSQL and MySQL job load
+      tests process every queued job exactly once.
+- [x] Security regression coverage includes JWT/API validation, CSRF
+      multipart/JSON/header and query-token rejection, session rotation and
+      tampering, static/uploads path traversal, SSRF-safe external helpers,
+      SAML/LDAP protocol validation, WebSocket origin/SSE sanitization and
+      shared-cache rate-limit failover.
+- [x] Local full-stack exercises pass against PostgreSQL and MySQL with
+      Redis, Memcached, Mailpit and S3Mock/S3-compatible storage; upgrade
+      exercises verify `migrate --plan/--lint`, data-preserving field adds,
+      default backfill and backup/restore on PostgreSQL and MySQL.
+- [x] Production binary/container smoke tests pass (`serve` TLS, `/healthz`,
+      `/readyz`, `/blog/`, login, graceful shutdown, migrations inside the
+      container, DNS/static assets).
+- [x] Performance/RSS benchmark re-run is recorded for `/healthz` and `/blog/`
+      with `tools/bench_http.py`; `docs/es` benchmark data and README table
+      updated for v3.13.0.
+- [x] `go test -race -count=1 ./...`, `go vet ./...`, coverage floor, examples,
+      docs site and GitHub Actions CI/Pages are green.
+- [x] Tag `v3.13.0` with the release notes and publish the versioned English
+      documentation site.
+
 ## Explicit exclusions
 
 - ASGI is not implemented: Go's goroutines and `net/http` replace it.

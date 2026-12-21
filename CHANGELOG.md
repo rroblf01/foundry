@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.13.0 - 2026-12-21
 
 - Production readiness: expand GitHub Actions to a PostgreSQL 14-17 matrix
   (pgvector, pg_trgm, hstore, citext, ltree), MariaDB 10.11/11 and MySQL
@@ -17,7 +17,23 @@
   and cover the production deployment configuration with a local scaffold
   project. The runtime container image now copies application templates and
   static assets and is smoke-tested with migrations, `/healthz`, `/readyz`,
-  `/blog/` and login routes in CI.- SQLite/performance: add direct rowid lookup fast paths for primary-key
+  `/blog/` and login routes in CI.
+- Performance: reproducible `tools/bench_http.py` measurement on the 20-post
+  SQLite blog (AMD Ryzen 5 3600, Go 1.27.5, `wrk -t4 -c100 -d10s`) recorded
+  138,788.55 req/s (0.92 ms avg, 4.31 ms p99, 23.5 MiB idle / 40.0 MiB peak
+  RSS) for `/healthz` and 33,396.74 req/s (3.04 ms avg, 8.22 ms p99, 24.8 MiB
+  idle / 40.9 MiB peak) for `/blog/`. Ordered SQLite reads stay on the faster
+  evaluator while unordered projections/aggregates stream, and pager refreshes
+  avoid redundant header reads when the file metadata is unchanged.
+- Production validation and fixes: generate migration dependencies on prior
+  app leaves (fixing false `showmigrations --graph` branches), make job queue
+  DDL and `FOR UPDATE SKIP LOCKED` reservation compatible with MySQL/MariaDB,
+  keep SQLite ordered queries on the faster evaluator while retaining
+  streaming for unordered projections/aggregates, cache SQLite pager mtime
+  checks, and add CSRF JSON/query-token and static path-traversal regression
+  tests. Add local full-stack and upgrade/backup-restore exercises, MySQL job
+  load tests, expanded CI matrices and production container smoke coverage.
+- SQLite/performance: add direct rowid lookup fast paths for primary-key
   UPDATE/DELETE statements and point SELECT streaming plus streaming
   ungrouped COUNT/SUM/AVG/MIN/MAX aggregates and bounded multi-row INSERT
   batches, avoiding full-table scans. On the 5,000-row incremental benchmark

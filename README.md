@@ -34,14 +34,14 @@ nothing to install on the operating system.
 
 ## Benchmark
 
-The published results (AMD Ryzen 5 3600, Go 1.27.5, Foundry v3.12.0, example
+The published results (AMD Ryzen 5 3600, Go 1.27.5, Foundry v3.13.0, example
 blog with SQLite and 20 published posts) measured with `wrk -t4 -c100 -d10s`
 and RSS sampling from `/proc/<pid>/status`:
 
 | Endpoint | Requests/sec | Latency avg | p99 | RSS idle | RSS load avg | RSS load peak |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `GET /healthz` | 141,161.21 | 0.90 ms | 4.22 ms | 22.6 MiB | 35.2 MiB | 41.2 MiB |
-| `GET /blog/` (20 posts + template) | 36,078.95 | 2.83 ms | 8.20 ms | 25.1 MiB | 40.7 MiB | 43.2 MiB |
+| `GET /healthz` | 138,788.55 | 0.92 ms | 4.31 ms | 23.5 MiB | 35.9 MiB | 40.0 MiB |
+| `GET /blog/` (20 posts + template) | 33,396.74 | 3.04 ms | 8.22 ms | 24.8 MiB | 39.2 MiB | 40.9 MiB |
 
 Full methodology and reproducible commands: <https://rroblf01.github.io/foundry/benchmark.html>
 (script: [`tools/bench_http.py`](tools/bench_http.py), raw data:
@@ -139,6 +139,7 @@ release and deprecation policy.
 - [x] SpatiaLite BLOB geometry codec and SQL-function subset on SQLite (`GeomFromText`, `AsText`, `ST_Intersects`, spatial ORM lookups)
 - [x] PostGIS raster subset (`RasterField`/`gis.Raster`, HEXWKB codec, pixel access, statistics, forms/admin integration)
 - [x] Release `v3.12.0` with mapped callable ordering, tab fieldsets, nested inlines and form control options
+- [x] Release `v3.13.0` with production CI matrices, MySQL job/FK fixes, DSN/options, ordered-stream performance and integration hardening
 - [x] Data integrity: ORM-enforced unique fields and `UniqueTogether`
 - [x] Native SQLite indexes and foreign key actions (`CASCADE`, `SET NULL`, `SET DEFAULT`, `RESTRICT`, `ON UPDATE`)
 - [x] Schema evolution: `AlterUniqueTogether` and foreign key/unique changes in `AlterField`
@@ -165,7 +166,7 @@ release and deprecation policy.
 ## Quick start
 
 ```sh
-go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.12.0 startproject mysite
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.13.0 startproject mysite
 cd mysite
 go run . migrate
 go run . installadmin

@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rroblf01/foundry/v3/db/mysql"
 	"github.com/rroblf01/foundry/v3/db/postgres"
 	"github.com/rroblf01/foundry/v3/internal/testenv"
 )
@@ -25,6 +26,29 @@ func TestConcurrentWorkersPostgres(t *testing.T) {
 	}
 	ctx := context.Background()
 	pool, err := postgres.OpenDSN(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	table := fmt.Sprintf("foundry_jobs_load_%d", time.Now().UnixNano())
+	queue := &Queue{DB: pool, Table: table}
+	if err := queue.Install(ctx); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_, _ = pool.Exec(context.Background(), "DROP TABLE IF EXISTS "+pool.Dialect().QuoteIdent(table+"_schedules"))
+		_, _ = pool.Exec(context.Background(), "DROP TABLE IF EXISTS "+pool.Dialect().QuoteIdent(table))
+	}()
+	runConcurrentQueueWorkers(t, queue, 160, 4, 8)
+}
+
+func TestConcurrentWorkersMySQL(t *testing.T) {
+	dsn := os.Getenv("TEST_MYSQL_URL")
+	if dsn == "" {
+		testenv.Skip(t, "TEST_MYSQL_URL", "set TEST_MYSQL_URL to run MySQL/MariaDB job load test")
+	}
+	ctx := context.Background()
+	pool, err := mysql.OpenDSN(ctx, dsn)
 	if err != nil {
 		t.Fatal(err)
 	}

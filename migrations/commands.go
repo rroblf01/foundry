@@ -111,6 +111,11 @@ func runMakeMigrations(ctx context.Context, env *cli.Env, args []string) error {
 				continue
 			}
 		}
+		if mode == "changes" || mode == "empty" || options.runPython {
+			for _, leaf := range LeafMigrations(app.Label) {
+				dependencies = append(dependencies, Dependency{App: app.Label, Name: leaf.Name})
+			}
+		}
 		name := NextNameWithSuffix(app.Label, options.name)
 		if mode == "merge" && options.name == "" {
 			name = NextNameWithSuffix(app.Label, "merge")

@@ -76,7 +76,7 @@ run_tests() {
 
   TEST_MYSQL_URL="$mariadb" TEST_MYSQL_ADMIN_URL='mysql://root:root@127.0.0.1:3306/' \
     TEST_REQUIRE_SERVICES=TEST_MYSQL_URL,TEST_MYSQL_ADMIN_URL TEST_REQUIRE_MYSQL=1 \
-    go test -count=1 ./db/mysql ./orm ./conf ./migrations ./testcase ./cache ./contrib/auth ./contrib/admin
+    go test -count=1 ./db/mysql ./orm ./conf ./migrations ./testcase ./cache ./contrib/auth ./contrib/admin ./jobs
 
   TEST_MYSQL_URL="$mysql8" TEST_MYSQL8_URL="$mysql8" \
     TEST_MYSQL_ADMIN_URL='mysql://root:root@127.0.0.1:3308/' \

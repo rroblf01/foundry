@@ -1797,7 +1797,7 @@
 <h2 id="1-requisitos-e-instalacion">1. Requisitos e instalación<a class="headerlink" href="#1-requisitos-e-instalacion" title="Permanent link">&para;</a></h2>
 <p>Solo necesitas <strong>Go 1.27 o superior</strong>. Foundry no añade dependencias externas a tu <code>go.mod</code>: SQLite, PostgreSQL, MySQL y todas las utilidades están dentro del módulo.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># genera un proyecto completo en ./mysite</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>go<span class="w"> </span>run<span class="w"> </span>github.com/rroblf01/foundry/v3/cmd/foundry@v3.12.0<span class="w"> </span>startproject<span class="w"> </span>mysite
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>go<span class="w"> </span>run<span class="w"> </span>github.com/rroblf01/foundry/v3/cmd/foundry@v3.13.0<span class="w"> </span>startproject<span class="w"> </span>mysite
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nb">cd</span><span class="w"> </span>mysite
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>go<span class="w"> </span>mod<span class="w"> </span>tidy
@@ -1918,7 +1918,7 @@
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>check
 </code></pre></div>
 <div class="admonition note">
-<p><strong>Consejo:</strong> para añadir una app nueva usa <code>foundry startapp tareas</code> (o <code>go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.12.0 startapp tareas</code>); creará el directorio con <code>apps.go</code>, <code>models.go</code>, <code>views.go</code>, <code>urls.go</code>, <code>admin.go</code>, plantillas y migraciones.</p>
+<p><strong>Consejo:</strong> para añadir una app nueva usa <code>foundry startapp tareas</code> (o <code>go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.13.0 startapp tareas</code>); creará el directorio con <code>apps.go</code>, <code>models.go</code>, <code>views.go</code>, <code>urls.go</code>, <code>admin.go</code>, plantillas y migraciones.</p>
 </div>
 <h2 id="7-mas-ejemplos-configuracion-y-una-pagina-nueva">7. Más ejemplos: configuración y una página nueva<a class="headerlink" href="#7-mas-ejemplos-configuracion-y-una-pagina-nueva" title="Permanent link">&para;</a></h2>
 <h3 id="settingsgo-explicado"><code>settings.go</code> explicado<a class="headerlink" href="#settingsgo-explicado" title="Permanent link">&para;</a></h3>
@@ -1947,7 +1947,7 @@
 <h3 id="anadir-una-app-nueva">Añadir una app nueva<a class="headerlink" href="#anadir-una-app-nueva" title="Permanent link">&para;</a></h3>
 <div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>foundry<span class="w"> </span>startapp<span class="w"> </span>articulos
 <a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="c1"># o sin instalar el binario:</span>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>go<span class="w"> </span>run<span class="w"> </span>github.com/rroblf01/foundry/v3/cmd/foundry@v3.12.0<span class="w"> </span>startapp<span class="w"> </span>articulos
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>go<span class="w"> </span>run<span class="w"> </span>github.com/rroblf01/foundry/v3/cmd/foundry@v3.13.0<span class="w"> </span>startapp<span class="w"> </span>articulos
 </code></pre></div>
 <p>Esto crea <code>articulos/apps.go</code>, <code>articulos/models.go</code>, <code>articulos/views.go</code>, <code>articulos/urls.go</code>, <code>articulos/admin.go</code>, <code>articulos/templates/articulos/index.html</code> y <code>articulos/migrations/doc.go</code>. Después añade su import a <code>main.go</code> y <code>"example.com/mysite/articulos"</code> a <code>InstalledApps</code> en <code>settings.go</code>.</p>
 <h3 id="probar-la-ruta-publica">Probar la ruta pública<a class="headerlink" href="#probar-la-ruta-publica" title="Permanent link">&para;</a></h3>
