@@ -386,7 +386,10 @@ func bindInlineFormSet[T any](r *web.Request, prefix string, fields []string, ro
 	formset.SetInitialForms(len(rows))
 	formset.SetCanDelete(inline.CanDelete)
 	formset.SetCanDeleteExtra(inline.CanDeleteExtra)
-	formset.SetLimits(inlineMinNum(inline, r.Context()), inlineMaxNum(inline, r.Context()))
+	minNum, maxNum := inlineMinNum(inline, r.Context()), inlineMaxNum(inline, r.Context())
+	if minNum > 0 || maxNum > 0 {
+		formset.SetLimits(minNum, maxNum)
+	}
 	applyInlineFormfieldHooks(r.Context(), formset, inline)
 	ids := make([]string, count)
 	for index, row := range rows {

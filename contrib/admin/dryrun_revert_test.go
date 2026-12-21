@@ -129,6 +129,9 @@ func TestHistoryRevertChangeAddDelete(t *testing.T) {
 	if _, err := orm.Objects[adminItem]().Get(ctx, "ID", added.ID); err == nil {
 		t.Fatal("revert add did not delete the object")
 	}
+	if deletedHistory := do(handler, http.MethodGet, response.Header().Get("Location"), cookie, nil); deletedHistory.Code != http.StatusOK {
+		t.Fatalf("history after revert add = %d", deletedHistory.Code)
+	}
 
 	deleted := createItem(t, ctx, "Deleted", true)
 	snapshot, err = admin.rowValues(ctx, deleted.ID)
@@ -145,8 +148,16 @@ func TestHistoryRevertChangeAddDelete(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	path = "/admin/" + admin.AppLabel + "/" + strings.ToLower(admin.Name) + "/" +
-		strconv.FormatInt(deleted.ID, 10) + "/history/" + strconv.FormatInt(entry.ID, 10) + "/revert/"
+	historyPath := "/admin/" + admin.AppLabel + "/" + strings.ToLower(admin.Name) + "/" +
+		strconv.FormatInt(deleted.ID, 10) + "/history/"
+	deletedHistory := do(handler, http.MethodGet, historyPath, cookie, nil)
+	if deletedHistory.Code != http.StatusOK {
+		t.Fatalf("deleted object history = %d: %s", deletedHistory.Code, deletedHistory.Body.String())
+	}
+	if !strings.Contains(deletedHistory.Body.String(), "Revert") {
+		t.Fatal("deleted object history has no Revert button")
+	}
+	path = historyPath + strconv.FormatInt(entry.ID, 10) + "/revert/"
 	response = do(handler, http.MethodPost, path, cookie, url.Values{})
 	if response.Code != http.StatusFound {
 		t.Fatalf("revert delete status = %d: %s", response.Code, response.Body.String())

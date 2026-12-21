@@ -52,6 +52,22 @@ func editablePaths(t *testing.T) (string, string) {
 		"inline-" + strings.ToLower("editableNote")
 }
 
+func TestInlineAddPageUsesDefaultMaxForms(t *testing.T) {
+	handler, cookie, _ := newAdmin(t)
+	base, prefix := editablePaths(t)
+	page := do(handler, http.MethodGet, base+"add/", cookie, nil)
+	if page.Code != http.StatusOK {
+		t.Fatalf("add page = %d", page.Code)
+	}
+	body := page.Body.String()
+	if strings.Contains(body, `name="`+prefix+`-MAX_NUM_FORMS" value="0"`) {
+		t.Fatal("inline add page rendered MAX_NUM_FORMS=0")
+	}
+	if !strings.Contains(body, `name="`+prefix+`-MAX_NUM_FORMS" value="1000"`) {
+		t.Fatalf("inline add page missing default MAX_NUM_FORMS=1000")
+	}
+}
+
 func TestEditableInlineChangeAndDelete(t *testing.T) {
 	handler, cookie, ctx := newAdmin(t)
 	base, prefix := editablePaths(t)
@@ -122,6 +138,62 @@ func TestEditableInlineChangeAndDelete(t *testing.T) {
 	}
 }
 
+func TestEditableInlineChangeIgnoresEmptyExtraRowAndDeletes(t *testing.T) {
+	handler, cookie, ctx := newAdmin(t)
+	base, prefix := editablePaths(t)
+	parent := &editableItem{Name: "Parent", Active: true}
+	if err := orm.Create(ctx, parent); err != nil {
+		t.Fatal(err)
+	}
+	note := &editableNote{Body: "existing"}
+	if err := note.Item.Set(parent); err != nil {
+		t.Fatal(err)
+	}
+	if err := orm.Create(ctx, note); err != nil {
+		t.Fatal(err)
+	}
+	changeURL := base + strconv.FormatInt(parent.ID, 10) + "/change/"
+	// An untouched extra blank row must not invalidate the form.
+	unchanged := url.Values{
+		"Name":                    {"Parent"},
+		"Active":                  {"on"},
+		prefix + "-TOTAL_FORMS":   {"2"},
+		prefix + "-INITIAL_FORMS": {"1"},
+		prefix + "-MIN_NUM_FORMS": {"0"},
+		prefix + "-MAX_NUM_FORMS": {"1000"},
+		prefix + "-0-id":          {strconv.FormatInt(note.ID, 10)},
+		prefix + "-0-Body":        {"existing"},
+		prefix + "-1-Body":        {""},
+	}
+	response := do(handler, http.MethodPost, changeURL, cookie, unchanged)
+	if response.Code != http.StatusFound {
+		t.Fatalf("save with blank extra row = %d: %s", response.Code, response.Body.String())
+	}
+	count, err := orm.Objects[editableNote]().Filter("Item", parent.ID).Count(ctx)
+	if err != nil || count != 1 {
+		t.Fatalf("notes after blank extra save = %d, %v", count, err)
+	}
+	// Deleting the existing row while the extra row is blank must work too.
+	deleted := url.Values{
+		"Name":                    {"Parent"},
+		"Active":                  {"on"},
+		prefix + "-TOTAL_FORMS":   {"2"},
+		prefix + "-INITIAL_FORMS": {"1"},
+		prefix + "-0-id":          {strconv.FormatInt(note.ID, 10)},
+		prefix + "-0-Body":        {"existing"},
+		prefix + "-0-DELETE":      {"on"},
+		prefix + "-1-Body":        {""},
+	}
+	response = do(handler, http.MethodPost, changeURL, cookie, deleted)
+	if response.Code != http.StatusFound {
+		t.Fatalf("delete with blank extra row = %d: %s", response.Code, response.Body.String())
+	}
+	count, err = orm.Objects[editableNote]().Filter("Item", parent.ID).Count(ctx)
+	if err != nil || count != 0 {
+		t.Fatalf("notes after inline delete = %d, %v", count, err)
+	}
+}
+
 func TestEditableInlineAddAndValidation(t *testing.T) {
 	handler, cookie, ctx := newAdmin(t)
 	base, prefix := editablePaths(t)
@@ -130,14 +202,22 @@ func TestEditableInlineAddAndValidation(t *testing.T) {
 		t.Fatal(err)
 	}
 	changeURL := base + strconv.FormatInt(parent.ID, 10) + "/change/"
+	existing := &editableNote{Body: "existing body"}
+	if err := existing.Item.Set(parent); err != nil {
+		t.Fatal(err)
+	}
+	if err := orm.Create(ctx, existing); err != nil {
+		t.Fatal(err)
+	}
 
 	invalid := map[string]string{
 		"Name":                    "Should roll back",
 		"Active":                  "on",
 		prefix + "-TOTAL_FORMS":   "1",
-		prefix + "-INITIAL_FORMS": "0",
+		prefix + "-INITIAL_FORMS": "1",
 		prefix + "-MIN_NUM_FORMS": "0",
 		prefix + "-MAX_NUM_FORMS": "1000",
+		prefix + "-0-id":          strconv.FormatInt(existing.ID, 10),
 		prefix + "-0-Body":        "",
 	}
 	response := do(handler, http.MethodPost, changeURL, cookie, values(invalid))
@@ -148,8 +228,8 @@ func TestEditableInlineAddAndValidation(t *testing.T) {
 	if err != nil || reloaded.Name != "Parent" {
 		t.Fatalf("parent was not rolled back: %+v, %v", reloaded, err)
 	}
-	if count, err := orm.Objects[editableNote]().Filter("Item", parent.ID).Count(ctx); err != nil || count != 0 {
-		t.Fatalf("invalid inline created notes: %d, %v", count, err)
+	if count, err := orm.Objects[editableNote]().Filter("Item", parent.ID).Count(ctx); err != nil || count != 1 {
+		t.Fatalf("invalid inline changed notes: %d, %v", count, err)
 	}
 
 	addURL := base + "add/"

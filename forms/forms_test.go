@@ -217,6 +217,75 @@ func TestModelForm(t *testing.T) {
 	}
 }
 
+type uniqueFormItem struct {
+	orm.Model
+	Code string `foundry:"CharField,max_length=40,unique"`
+}
+
+func (uniqueFormItem) Meta() orm.Meta { return orm.Meta{TableName: "unique_form_items"} }
+
+func TestModelFormUniqueIntegrityBecomesValidationError(t *testing.T) {
+	ctx := context.Background()
+	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "unique-forms.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	restore := orm.SetDatabase(connection)
+	defer restore()
+	if _, err := connection.Exec(ctx, `CREATE TABLE unique_form_items (id INTEGER PRIMARY KEY, code TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := orm.TryRegister[uniqueFormItem](); err != nil {
+		t.Fatal(err)
+	}
+	first, err := NewModelForm[uniqueFormItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	first.Bind(url.Values{"Code": {"same"}})
+	var firstItem uniqueFormItem
+	if err := first.Save(ctx, &firstItem); err != nil {
+		t.Fatalf("first save: %v", err)
+	}
+	second, err := NewModelForm[uniqueFormItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	second.Bind(url.Values{"Code": {"same"}})
+	var secondItem uniqueFormItem
+	err = second.Save(ctx, &secondItem)
+	var validation *errs.ValidationError
+	if !errors.As(err, &validation) {
+		t.Fatalf("duplicate save error = %v, want ValidationError", err)
+	}
+	if len(second.Errors()[""]) == 0 {
+		t.Fatalf("duplicate save did not attach a non-field error: %v", second.Errors())
+	}
+	count, countErr := orm.Objects[uniqueFormItem]().Count(ctx)
+	if countErr != nil || count != 1 {
+		t.Fatalf("count = %d, %v", count, countErr)
+	}
+}
+
+func TestFormSetIgnoresEmptyExtraForms(t *testing.T) {
+	formset := NewFormSet("items", func() *Form { return New(Char("Name", Required())) }, 0)
+	formset.SetInitialForms(0)
+	formset.Bind(url.Values{
+		"items-TOTAL_FORMS":   {"2"},
+		"items-INITIAL_FORMS": {"0"},
+		"items-MAX_NUM_FORMS": {"1000"},
+		"items-0-Name":        {"One"},
+		"items-1-Name":        {""},
+	})
+	if !formset.IsValid() {
+		t.Fatalf("empty extra form was not ignored: %v", formset.ErrorMessages())
+	}
+	if formset.Empty(0) || !formset.Empty(1) {
+		t.Fatalf("empty flags = %v, %v", formset.Empty(0), formset.Empty(1))
+	}
+}
+
 func TestUnboundFormHasNoErrors(t *testing.T) {
 	form := New(Char("name", Required()))
 	if errors := form.Errors(); len(errors) != 0 {

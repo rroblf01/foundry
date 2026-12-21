@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/rroblf01/foundry/v3/contrib/auth"
 	"github.com/rroblf01/foundry/v3/db"
+	"github.com/rroblf01/foundry/v3/errs"
 	"github.com/rroblf01/foundry/v3/orm"
 	"github.com/rroblf01/foundry/v3/web"
 )
@@ -353,9 +355,9 @@ func historyView(w http.ResponseWriter, r *web.Request) {
 		web.NotFound(w, r)
 		return
 	}
-	object, err := admin.get(r.Context(), id)
-	if err != nil {
-		web.NotFound(w, r)
+	object, objectErr := admin.get(r.Context(), id)
+	if objectErr != nil && !errors.Is(objectErr, errs.ErrDoesNotExist) {
+		web.ServerError(w, r, objectErr)
 		return
 	}
 	entries, err := orm.Objects[LogEntry]().
@@ -369,8 +371,23 @@ func historyView(w http.ResponseWriter, r *web.Request) {
 		web.ServerError(w, r, err)
 		return
 	}
+	if objectErr != nil && len(entries) == 0 {
+		web.NotFound(w, r)
+		return
+	}
+	label := objectRepr(admin, id)
+	if objectErr == nil {
+		label = objectDisplay(admin, object, id)
+	} else {
+		for _, entry := range entries {
+			if text := strings.TrimSpace(entry.ObjectRepr); text != "" {
+				label = text
+				break
+			}
+		}
+	}
 	var builder strings.Builder
-	fmt.Fprintf(&builder, `<p>%s</p>`, html.EscapeString(objectDisplay(admin, object, id)))
+	fmt.Fprintf(&builder, `<p>%s</p>`, html.EscapeString(label))
 	if len(entries) == 0 {
 		fmt.Fprintf(&builder, `<p class="muted">%s</p>`, html.EscapeString(siteText(r.Context(), "No history entries.")))
 	} else {
@@ -406,10 +423,27 @@ func historyView(w http.ResponseWriter, r *web.Request) {
 		}
 		builder.WriteString(`</tbody></table>`)
 	}
-	fmt.Fprintf(&builder, `<p><a class="button secondary" href="%s%s/%s/%d/change/">%s</a></p>`,
-		html.EscapeString(admin.Site.Prefix()), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), id,
-		html.EscapeString(siteText(r.Context(), "Back to edit")))
+	if objectErr == nil {
+		fmt.Fprintf(&builder, `<p><a class="button secondary" href="%s%s/%s/%d/change/">%s</a></p>`,
+			html.EscapeString(admin.Site.Prefix()), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), id,
+			html.EscapeString(siteText(r.Context(), "Back to edit")))
+	} else {
+		fmt.Fprintf(&builder, `<p><a class="button secondary" href="%s">%s</a></p>`,
+			html.EscapeString(listPath(admin)), html.EscapeString(siteText(r.Context(), "Back")))
+	}
 	page(w, r, user, "History: "+admin.VerboseName, builder.String())
+}
+
+func historyObjectLink(admin *ModelAdmin, entry *LogEntry) string {
+	label := html.EscapeString(entry.ObjectRepr)
+	if entry.ObjectID <= 0 || admin == nil {
+		return label
+	}
+	base := fmt.Sprintf("%s%s/%s/%d", admin.Site.Prefix(), admin.AppLabel, strings.ToLower(admin.Name), entry.ObjectID)
+	if entry.Action == "delete" {
+		return fmt.Sprintf(`<a href="%s/history/">%s</a>`, html.EscapeString(base), label)
+	}
+	return fmt.Sprintf(`<a href="%s/change/">%s</a>`, html.EscapeString(base), label)
 }
 
 // recentActions renders the latest history entries the user may view.
@@ -443,12 +477,7 @@ func recentActions(ctx context.Context, user *auth.User, limit int) (string, err
 				continue
 			}
 		}
-		object := html.EscapeString(entry.ObjectRepr)
-		if entry.ObjectID > 0 {
-			object = fmt.Sprintf(`<a href="%s%s/%s/%d/change/">%s</a>`,
-				html.EscapeString(admin.Site.Prefix()), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name),
-				entry.ObjectID, object)
-		}
+		object := historyObjectLink(admin, &entry)
 		fmt.Fprintf(&rows, `<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>`,
 			html.EscapeString(entry.ActionTime.Format("2006-01-02 15:04:05")),
 			html.EscapeString(entry.Actor),
@@ -517,14 +546,8 @@ func adminHistory(w http.ResponseWriter, r *web.Request) {
 	} else {
 		builder.WriteString(`<table><thead><tr><th scope="col">When</th><th scope="col">User</th><th scope="col">Action</th><th scope="col">Object</th><th scope="col">Message</th></tr></thead><tbody>`)
 		for _, entry := range entries {
-			object := html.EscapeString(entry.ObjectRepr)
-			if entry.ObjectID > 0 {
-				if admin, found := site.Lookup(entry.AppLabel, strings.ToLower(entry.ModelName)); found {
-					object = fmt.Sprintf(`<a href="%s%s/%s/%d/change/">%s</a>`,
-						html.EscapeString(admin.Site.Prefix()), html.EscapeString(admin.AppLabel),
-						strings.ToLower(admin.Name), entry.ObjectID, object)
-				}
-			}
+			admin, _ := site.Lookup(entry.AppLabel, strings.ToLower(entry.ModelName))
+			object := historyObjectLink(admin, &entry)
 			fmt.Fprintf(&builder, `<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>`,
 				html.EscapeString(entry.ActionTime.Format("2006-01-02 15:04:05")),
 				html.EscapeString(entry.Actor), html.EscapeString(entry.Action), object,

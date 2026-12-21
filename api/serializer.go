@@ -4,6 +4,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/url"
 	"reflect"
@@ -12,6 +13,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/rroblf01/foundry/v3/errs"
 	"github.com/rroblf01/foundry/v3/files"
 	"github.com/rroblf01/foundry/v3/forms"
 	"github.com/rroblf01/foundry/v3/orm"
@@ -271,6 +273,10 @@ func (s *Serializer[T]) saveWithFiles(ctx context.Context, input map[string]any,
 		model = new(T)
 	}
 	if err := form.Save(ctx, model); err != nil {
+		var validation *errs.ValidationError
+		if errors.As(err, &validation) {
+			return nil, &ValidationError{Errors: form.Errors()}
+		}
 		return nil, err
 	}
 	return model, nil

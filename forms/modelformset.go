@@ -79,7 +79,7 @@ func (fs *ModelFormSet[T]) SaveWithObjects(ctx context.Context, existing []*T) (
 	fs.saved = make(map[int]*T, len(fs.models))
 	out := make([]*T, 0, len(fs.models))
 	for index, form := range fs.models {
-		if fs.Deleted(index) {
+		if fs.Deleted(index) || fs.Empty(index) {
 			continue
 		}
 		form.Storage = fs.Storage

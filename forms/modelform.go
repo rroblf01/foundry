@@ -2,6 +2,7 @@ package forms
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path"
 	"reflect"
@@ -253,6 +254,16 @@ func (f *ModelForm[T]) Save(ctx context.Context, model *T) error {
 		return err
 	}
 	if err := orm.Save(ctx, model); err != nil {
+		if errors.Is(err, errs.ErrIntegrity) {
+			f.AddError(translate(f.ctx, "A record with these unique values already exists."))
+			validation := &errs.ValidationError{}
+			for field, messages := range f.Errors() {
+				for _, message := range messages {
+					validation.Add(field, "%s", message)
+				}
+			}
+			return validation
+		}
 		return err
 	}
 	return f.SaveM2M(ctx, model)

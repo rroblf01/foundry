@@ -120,6 +120,44 @@ func TestSerializerCreateUpdateAndSerialize(t *testing.T) {
 	}
 }
 
+type apiUniqueItem struct {
+	orm.Model
+	Code string `foundry:"CharField,max_length=40,unique"`
+}
+
+func (apiUniqueItem) Meta() orm.Meta { return orm.Meta{TableName: "api_unique_items"} }
+
+func TestSerializerUniqueIntegrityIsValidationError(t *testing.T) {
+	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "api-unique.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	restore := orm.SetDatabase(connection)
+	t.Cleanup(func() { _ = connection.Close(); restore() })
+	ctx := context.Background()
+	if _, err := connection.Exec(ctx, `CREATE TABLE api_unique_items (id INTEGER PRIMARY KEY, code TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := orm.TryRegister[apiUniqueItem](); err != nil {
+		t.Fatal(err)
+	}
+	serializer, err := NewSerializer[apiUniqueItem]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := serializer.Save(ctx, map[string]any{"code": "same"}, nil, false); err != nil {
+		t.Fatalf("first save: %v", err)
+	}
+	_, err = serializer.Save(ctx, map[string]any{"code": "same"}, nil, false)
+	var validation *ValidationError
+	if !errors.As(err, &validation) {
+		t.Fatalf("duplicate save error = %v, want ValidationError", err)
+	}
+	if validation.Errors[""] == nil {
+		t.Fatalf("validation errors = %v", validation.Errors)
+	}
+}
+
 func TestSerializerMany(t *testing.T) {
 	_ = apiDB(t)
 	author := seedAuthor(t)

@@ -145,6 +145,24 @@ func (admin *ModelAdmin) filterFieldChoices(ctx context.Context, field orm.Schem
 				continue
 			}
 			columns := candidate.ListDisplayFor(ctx)
+			labelColumn := ""
+			for _, name := range candidate.Options.ListDisplayLinks {
+				if field, ok := candidate.Field(name); ok && !field.PrimaryKey {
+					labelColumn = name
+					break
+				}
+			}
+			if labelColumn == "" {
+				for _, name := range columns {
+					if field, ok := candidate.Field(name); ok && !field.PrimaryKey {
+						labelColumn = name
+						break
+					}
+				}
+			}
+			if labelColumn == "" && len(columns) > 0 {
+				labelColumn = columns[0]
+			}
 			rows, _, err := candidate.listRows(ctx, listQuery{
 				Limit:   200,
 				Columns: columns,
@@ -157,8 +175,10 @@ func (admin *ModelAdmin) filterFieldChoices(ctx context.Context, field orm.Schem
 			for _, row := range rows {
 				value := strconv.FormatInt(toInt64(row["__id"]), 10)
 				label := value
-				if len(columns) > 0 {
-					label = candidate.displayColumn(columns[0], row[columns[0]])
+				if labelColumn != "" {
+					if rendered := candidate.displayColumn(labelColumn, row[labelColumn]); rendered != "" && rendered != "-" {
+						label = rendered
+					}
 				}
 				choices = append(choices, FilterChoice{Value: value, Label: label})
 			}

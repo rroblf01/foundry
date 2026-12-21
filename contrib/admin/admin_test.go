@@ -209,6 +209,20 @@ func createItem(t *testing.T, ctx context.Context, name string, active bool) *ad
 	return item
 }
 
+func TestAdminLoginDefaultsToAdminIndex(t *testing.T) {
+	handler, _, _ := newAdmin(t)
+	getPage := do(handler, http.MethodGet, "/admin/login/", nil, nil)
+	if getPage.Code != http.StatusOK || !strings.Contains(getPage.Body.String(), `<input type="hidden" name="next" value="/admin/">`) {
+		t.Fatalf("admin login page does not default next to /admin/: %d", getPage.Code)
+	}
+	response := do(handler, http.MethodPost, "/admin/login/", nil, url.Values{
+		"username": {"root"}, "password": {"pw"},
+	})
+	if response.Code != http.StatusFound || response.Header().Get("Location") != "/admin/" {
+		t.Fatalf("admin login redirect = %d %q", response.Code, response.Header().Get("Location"))
+	}
+}
+
 func TestDashboardAndChangelist(t *testing.T) {
 	handler, cookie, ctx := newAdmin(t)
 	alpha := createItem(t, ctx, "Alpha", true)

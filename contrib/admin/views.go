@@ -33,9 +33,7 @@ func (s *AdminSite) URLs() *web.Router {
 	ns := s.NamespaceName()
 	return web.Patterns(
 		web.Path("", s.bind(dashboard), ns+":index"),
-		web.Path("login/", s.bind(func(w http.ResponseWriter, r *web.Request) {
-			auth.LoginView(w, r)
-		}), ns+":login"),
+		web.Path("login/", s.bind(s.loginView), ns+":login"),
 		web.Path("autocomplete/", s.bind(autocompleteView), ns+":autocomplete"),
 		web.Path("logout/", s.bind(func(w http.ResponseWriter, r *web.Request) {
 			auth.LogoutView(w, r)
@@ -48,6 +46,21 @@ func (s *AdminSite) URLs() *web.Router {
 		web.Path("<app>/<model>/<int:id>/history/<int:log>/revert/", s.bind(historyRevert), ns+":history-revert"),
 		web.Path("<app>/<model>/<int:id>/history/", s.bind(historyView), ns+":history"),
 	)
+}
+
+func (s *AdminSite) loginView(w http.ResponseWriter, r *web.Request) {
+	if r.URL.Query().Get("next") == "" {
+		next := ""
+		if r.Method == http.MethodPost {
+			next = r.PostFormValue("next")
+		}
+		if next == "" {
+			query := r.URL.Query()
+			query.Set("next", s.Prefix())
+			r.URL.RawQuery = query.Encode()
+		}
+	}
+	auth.LoginView(w, r)
 }
 
 func (s *AdminSite) bind(handler web.Handler) web.Handler {
@@ -518,6 +531,11 @@ func changelist(w http.ResponseWriter, r *web.Request) {
 		}
 		if !actionAllowed(r.Context(), user, action) {
 			web.PermissionDenied(w, r)
+			return
+		}
+		if len(selected) == 0 {
+			admin.messageUser(r, user, messages.Warning, siteText(r.Context(), "No items selected."))
+			http.Redirect(w, r.Request, listURL(r, listPage(r)), http.StatusFound)
 			return
 		}
 		if r.PostFormValue("_dryrun") != "" {

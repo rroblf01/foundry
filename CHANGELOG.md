@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Admin/forms/API bug fixes: return validation errors instead of HTTP 500 for
+  unique constraint conflicts, ignore empty extra inline rows on save and
+  render usable inline `MAX_NUM_FORMS` defaults, show related labels in
+  foreign-key filters, redirect `/admin/login/` back to the admin by default,
+  make deleted-object history and revert reachable from the global history,
+  and warn when an action runs with no selected rows.
 - Admin history: keep bulk-action messages concise per object instead of
   repeating the full selected-ID list in every history entry.
 - Admin/auth UI: redesign the built-in admin chrome and login page with a

@@ -28,6 +28,7 @@ type FormSet struct {
 	initial        int
 	minNum         int
 	maxNum         int
+	empty          []bool
 	canDelete      bool
 	canDeleteExtra bool
 	bound          bool
@@ -355,14 +356,19 @@ func (fs *FormSet) bind() {
 
 	forms := make([]*Form, total)
 	deleted := make([]bool, total)
+	empty := make([]bool, total)
 	for i := 0; i < total; i++ {
 		form := fs.newForm(i)
 		form.SetContext(fs.context())
 		values := make(url.Values)
+		hasData := false
 		for _, field := range form.Fields() {
 			key := fs.indexedKey(i, field.Name)
 			if raw, ok := fs.data[key]; ok {
 				values.Set(field.Name, first(raw))
+				if strings.TrimSpace(first(raw)) != "" {
+					hasData = true
+				}
 			}
 		}
 		if raw, ok := fs.data[fs.indexedKey(i, "DELETE")]; ok {
@@ -372,12 +378,21 @@ func (fs *FormSet) bind() {
 		if fs.files != nil {
 			if uploaded, ok := fs.files[i]; ok {
 				form.BindFiles(uploaded)
+				if len(uploaded) > 0 {
+					hasData = true
+				}
 			}
+		}
+		// Extra forms with no submitted data are ignored, matching Django's
+		// empty_permitted behavior for extra rows.
+		if i >= fs.initial && !hasData && !deleted[i] {
+			empty[i] = true
 		}
 		forms[i] = form
 	}
 	fs.forms = forms
 	fs.deleted = deleted
+	fs.empty = empty
 	fs.total = total
 }
 
@@ -415,13 +430,19 @@ func first(values []string) string {
 	return values[0]
 }
 
+// Empty reports whether an extra form row had no submitted data and is
+// therefore ignored.
+func (fs *FormSet) Empty(index int) bool {
+	return index >= 0 && index < len(fs.empty) && fs.empty[index]
+}
+
 // IsValid validates the management form and every non-deleted form.
 func (fs *FormSet) IsValid() bool {
 	if len(fs.errors) > 0 {
 		return false
 	}
 	for index, form := range fs.forms {
-		if fs.Deleted(index) {
+		if fs.Deleted(index) || fs.Empty(index) {
 			continue
 		}
 		if !form.IsValid() {
