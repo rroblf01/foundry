@@ -361,6 +361,11 @@ func TestDocumentationSite(t *testing.T) {
 		!strings.Contains(index, "en/3.13.0/index.html") {
 		t.Error("Spanish index is missing the English language switch")
 	}
+	if !strings.Contains(index, "foundry-version-banner") ||
+		!strings.Contains(index, "Foundry documentation <strong>v") ||
+		!strings.Contains(index, "All versions") {
+		t.Error("Spanish index is missing the version banner")
+	}
 	benchmark := pageHTML["site/benchmark.html"]
 	for _, want := range []string{
 		"Benchmark HTTP y consumo de memoria", "138.788,55", "33.396,74",

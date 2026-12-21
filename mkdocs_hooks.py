@@ -28,15 +28,31 @@ def inject_header(output: str, link: str) -> str:
     return output.replace("<body", link + "<body", 1)
 
 
+def inject_banner(output: str, banner: str) -> str:
+    match = re.search(r"<body[^>]*>", output)
+    if match:
+        return output[: match.end()] + banner + output[match.end() :]
+    return banner + output
+
+
 def on_post_page(output, page, config, **kwargs):
     version = docs_version()
     src = page.file.src_path.replace("\\", "/")
     target = src[:-3] + ".html" if src.endswith(".md") else src
     dest = page.file.dest_path.replace("\\", "/") if getattr(page.file, "dest_path", "") else page.url
     depth = dest.count("/")
-    href = ("../" * depth) + f"en/{version}/{target}"
+    prefix = "../" * depth
+    href = prefix + f"en/{version}/{target}"
     link = language_link(href, "English", "en", "Read this page in English")
-    return inject_header(output, link)
+    output = inject_header(output, link)
+    banner = (
+        '<div class="foundry-version-banner">'
+        f"Foundry documentation <strong>v{version}</strong> &middot; "
+        f'<a href="{html.escape(prefix)}en/index.html">All versions</a> &middot; '
+        f'<a href="{html.escape(href)}">English</a>'
+        "</div>"
+    )
+    return inject_banner(output, banner)
 
 
 def on_post_build(config, **kwargs):
