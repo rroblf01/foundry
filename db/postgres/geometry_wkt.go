@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"encoding/binary"
 	"encoding/hex"
 	"fmt"
 	"strconv"
@@ -230,6 +231,17 @@ func parseWKTRings(text string) ([][]Point, error) {
 }
 
 // SetDatabaseValue implements database scanning for geometry columns.
+// SQLGeometry returns WKT and SRID for SQL backends that construct geometry
+// values with a function (MySQL ST_GeomFromText).
+func (g Geometry) SQLGeometry() (string, int32) {
+	if g.Kind == "" && len(g.EWKB) > 0 {
+		if parsed, _, err := parseGeometryAt(g.EWKB, 0); err == nil {
+			return parsed.WKT(), g.SRID
+		}
+	}
+	return g.WKT(), g.SRID
+}
+
 func (g *Geometry) SetDatabaseValue(src any) error {
 	if g == nil {
 		return fmt.Errorf("postgres: nil geometry destination")
@@ -257,6 +269,16 @@ func (g *Geometry) SetDatabaseValue(src any) error {
 			}
 			*g = parsed
 			return nil
+		}
+		// MySQL/MariaDB geometry columns return a 4-byte little-endian SRID
+		// followed by standard WKB.
+		if len(typed) >= 9 && (typed[4] == 0x00 || typed[4] == 0x01) {
+			if parsed, _, parseErr := parseGeometryAt(typed[4:], 0); parseErr == nil {
+				parsed.SRID = int32(binary.LittleEndian.Uint32(typed[:4]))
+				parsed.EWKB = append([]byte(nil), typed[4:]...)
+				*g = parsed
+				return nil
+			}
 		}
 		parsed, err := ParseWKT(string(typed))
 		if err != nil {

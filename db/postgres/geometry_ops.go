@@ -982,3 +982,123 @@ func uniqueSorted(values []float64) []float64 {
 func pointKey(point Point) string {
 	return fmt.Sprintf("%.9f,%.9f", point.X, point.Y)
 }
+
+// Dimension returns the topological dimension: 0 for points, 1 for lines, 2
+// for polygons and the maximum component dimension for collections.
+func (g Geometry) Dimension() int {
+	switch g.Kind {
+	case "Point", "MultiPoint":
+		return 0
+	case "LineString", "MultiLineString":
+		return 1
+	case "Polygon", "MultiPolygon":
+		return 2
+	case "GeometryCollection":
+		dimension := 0
+		for _, part := range g.Parts {
+			if partDimension := part.Dimension(); partDimension > dimension {
+				dimension = partDimension
+			}
+		}
+		return dimension
+	}
+	if len(g.Parts) > 0 {
+		dimension := 0
+		for _, part := range g.Parts {
+			if partDimension := part.Dimension(); partDimension > dimension {
+				dimension = partDimension
+			}
+		}
+		return dimension
+	}
+	if len(g.Points) > 0 {
+		return 1
+	}
+	return 0
+}
+
+// Envelope returns the bounding-box polygon of the geometry.
+func (g Geometry) Envelope() (Geometry, bool) {
+	minX, minY, maxX, maxY, ok := g.BoundingBox()
+	if !ok {
+		return Geometry{}, false
+	}
+	ring := []Point{
+		{X: minX, Y: minY},
+		{X: minX, Y: maxY},
+		{X: maxX, Y: maxY},
+		{X: maxX, Y: minY},
+		{X: minX, Y: minY},
+	}
+	return Geometry{Kind: "Polygon", SRID: g.SRID, Points: [][]Point{ring}}, true
+}
+
+// Centroid returns a representative point for the geometry. Polygon rings use
+// the signed-area centroid of the exterior ring; lines and points average
+// their coordinates.
+func (g Geometry) Centroid() (Point, bool) {
+	if g.Kind == "Polygon" && len(g.Points) > 0 && len(g.Points[0]) >= 3 {
+		ring := g.Points[0]
+		var twiceArea, cx, cy float64
+		for i := 0; i < len(ring)-1; i++ {
+			a, b := ring[i], ring[i+1]
+			cross := a.X*b.Y - b.X*a.Y
+			twiceArea += cross
+			cx += (a.X + b.X) * cross
+			cy += (a.Y + b.Y) * cross
+		}
+		if twiceArea != 0 {
+			return Point{X: cx / (3 * twiceArea), Y: cy / (3 * twiceArea)}, true
+		}
+	}
+	points := g.allPoints()
+	if len(points) == 0 {
+		return Point{}, false
+	}
+	var x, y float64
+	for _, point := range points {
+		x += point.X
+		y += point.Y
+	}
+	return Point{X: x / float64(len(points)), Y: y / float64(len(points))}, true
+}
+
+// Translate returns a copy shifted by dx and dy.
+func (g Geometry) Translate(dx, dy float64) Geometry {
+	out := g.clone()
+	out.EWKB = nil
+	translateGeometryPoints(&out, dx, dy)
+	return out
+}
+
+func translateGeometryPoints(g *Geometry, dx, dy float64) {
+	for i := range g.Points {
+		for j := range g.Points[i] {
+			g.Points[i][j].X += dx
+			g.Points[i][j].Y += dy
+		}
+	}
+	for i := range g.Parts {
+		translateGeometryPoints(&g.Parts[i], dx, dy)
+	}
+}
+
+// Scale returns a copy scaled around the origin by sx and sy.
+func (g Geometry) Scale(sx, sy float64) Geometry {
+	out := g.clone()
+	out.EWKB = nil
+	scaleGeometryPoints(&out, sx, sy)
+	return out
+}
+
+func scaleGeometryPoints(g *Geometry, sx, sy float64) {
+	for i := range g.Points {
+		for j := range g.Points[i] {
+			g.Points[i][j].X *= sx
+			g.Points[i][j].Y *= sy
+		}
+	}
+	for i := range g.Parts {
+		scaleGeometryPoints(&g.Parts[i], sx, sy)
+	}
+}

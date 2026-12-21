@@ -666,7 +666,34 @@ func (c *compiler) expr(b *strings.Builder, expr Expr) error {
 			b.WriteString(")")
 			return nil
 		}
-		b.WriteString(e.Name)
+		functionName := e.Name
+		if strings.EqualFold(c.dialect.Name(), "mysql") {
+			switch strings.ToUpper(functionName) {
+			case "ST_DWITHIN":
+				if len(e.Args) != 3 {
+					return fmt.Errorf("query: ST_DWithin needs 3 arguments")
+				}
+				b.WriteString("(ST_Distance(")
+				if err := c.expr(b, e.Args[0]); err != nil {
+					return err
+				}
+				b.WriteString(", ")
+				if err := c.expr(b, e.Args[1]); err != nil {
+					return err
+				}
+				b.WriteString(") <= ")
+				if err := c.expr(b, e.Args[2]); err != nil {
+					return err
+				}
+				b.WriteString(")")
+				return nil
+			case "ST_COVERS":
+				functionName = "ST_Contains"
+			case "ST_COVEREDBY":
+				functionName = "ST_Within"
+			}
+		}
+		b.WriteString(functionName)
 		b.WriteString("(")
 		if e.Distinct {
 			b.WriteString("DISTINCT ")

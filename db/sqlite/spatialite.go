@@ -238,6 +238,211 @@ func spatialiteFunction(name string, args []any) (any, bool, error) {
 			return nil, true, err
 		}
 		return int64(geometry.NumGeometries()), true, nil
+	case "ST_TRANSFORM":
+		if len(args) != 2 {
+			return nil, true, fmt.Errorf("sqlite: %s expects 2 arguments", name)
+		}
+		if args[0] == nil || args[1] == nil {
+			return nil, true, nil
+		}
+		geometry, err := spatialiteGeometry(args[0])
+		if err != nil {
+			return nil, true, err
+		}
+		srid, ok := numericValue(args[1])
+		if !ok {
+			return nil, true, fmt.Errorf("sqlite: %s expects a numeric SRID", name)
+		}
+		transformed, err := geometry.TransformSRID(int32(srid))
+		if err != nil {
+			return nil, true, err
+		}
+		blob, err := transformed.SpatiaLiteBlob()
+		if err != nil {
+			return nil, true, err
+		}
+		return blob, true, nil
+	case "ST_UNION":
+		if len(args) != 2 {
+			return nil, true, fmt.Errorf("sqlite: %s expects 2 arguments", name)
+		}
+		if args[0] == nil || args[1] == nil {
+			return nil, true, nil
+		}
+		left, err := spatialiteGeometry(args[0])
+		if err != nil {
+			return nil, true, err
+		}
+		right, err := spatialiteGeometry(args[1])
+		if err != nil {
+			return nil, true, err
+		}
+		merged, err := left.Union(right)
+		if err != nil {
+			return nil, true, err
+		}
+		blob, err := merged.SpatiaLiteBlob()
+		if err != nil {
+			return nil, true, err
+		}
+		return blob, true, nil
+	case "ST_INTERSECTION":
+		if len(args) != 2 {
+			return nil, true, fmt.Errorf("sqlite: %s expects 2 arguments", name)
+		}
+		if args[0] == nil || args[1] == nil {
+			return nil, true, nil
+		}
+		left, err := spatialiteGeometry(args[0])
+		if err != nil {
+			return nil, true, err
+		}
+		right, err := spatialiteGeometry(args[1])
+		if err != nil {
+			return nil, true, err
+		}
+		intersection, err := left.Intersection(right)
+		if err != nil {
+			return nil, true, err
+		}
+		blob, err := intersection.SpatiaLiteBlob()
+		if err != nil {
+			return nil, true, err
+		}
+		return blob, true, nil
+	case "ST_NUMPOINTS":
+		if len(args) != 1 {
+			return nil, true, fmt.Errorf("sqlite: %s expects 1 argument", name)
+		}
+		if args[0] == nil {
+			return int64(0), true, nil
+		}
+		geometry, err := spatialiteGeometry(args[0])
+		if err != nil {
+			return nil, true, err
+		}
+		return int64(geometry.NumPoints()), true, nil
+	case "ST_DIMENSION":
+		if len(args) != 1 {
+			return nil, true, fmt.Errorf("sqlite: %s expects 1 argument", name)
+		}
+		if args[0] == nil {
+			return nil, true, nil
+		}
+		geometry, err := spatialiteGeometry(args[0])
+		if err != nil {
+			return nil, true, err
+		}
+		return int64(geometry.Dimension()), true, nil
+	case "ST_ENVELOPE":
+		if len(args) != 1 {
+			return nil, true, fmt.Errorf("sqlite: %s expects 1 argument", name)
+		}
+		if args[0] == nil {
+			return nil, true, nil
+		}
+		geometry, err := spatialiteGeometry(args[0])
+		if err != nil {
+			return nil, true, err
+		}
+		envelope, ok := geometry.Envelope()
+		if !ok {
+			return nil, true, nil
+		}
+		blob, err := envelope.SpatiaLiteBlob()
+		if err != nil {
+			return nil, true, err
+		}
+		return blob, true, nil
+	case "ST_CENTROID":
+		if len(args) != 1 {
+			return nil, true, fmt.Errorf("sqlite: %s expects 1 argument", name)
+		}
+		if args[0] == nil {
+			return nil, true, nil
+		}
+		geometry, err := spatialiteGeometry(args[0])
+		if err != nil {
+			return nil, true, err
+		}
+		centroid, ok := geometry.Centroid()
+		if !ok {
+			return nil, true, nil
+		}
+		result := postgres.Geometry{Kind: "Point", SRID: geometry.SRID, Points: [][]postgres.Point{{centroid}}}
+		blob, err := result.SpatiaLiteBlob()
+		if err != nil {
+			return nil, true, err
+		}
+		return blob, true, nil
+	case "ST_MAKEENVELOPE":
+		if len(args) < 4 || len(args) > 5 {
+			return nil, true, fmt.Errorf("sqlite: %s expects 4 or 5 arguments", name)
+		}
+		coordinates := make([]float64, 4)
+		for i := 0; i < 4; i++ {
+			value, ok := numericValue(args[i])
+			if !ok {
+				return nil, true, fmt.Errorf("sqlite: %s expects numeric coordinates", name)
+			}
+			coordinates[i] = value
+		}
+		minX, minY, maxX, maxY := coordinates[0], coordinates[1], coordinates[2], coordinates[3]
+		if minX > maxX {
+			minX, maxX = maxX, minX
+		}
+		if minY > maxY {
+			minY, maxY = maxY, minY
+		}
+		srid := int32(0)
+		if len(args) == 5 {
+			if value, ok := numericValue(args[4]); ok {
+				srid = int32(value)
+			}
+		}
+		ring := []postgres.Point{{X: minX, Y: minY}, {X: minX, Y: maxY}, {X: maxX, Y: maxY}, {X: maxX, Y: minY}, {X: minX, Y: minY}}
+		geometry := postgres.Geometry{Kind: "Polygon", SRID: srid, Points: [][]postgres.Point{ring}}
+		blob, err := geometry.SpatiaLiteBlob()
+		if err != nil {
+			return nil, true, err
+		}
+		return blob, true, nil
+	case "ST_TRANSLATE":
+		if len(args) != 3 {
+			return nil, true, fmt.Errorf("sqlite: %s expects 3 arguments", name)
+		}
+		geometry, err := spatialiteGeometry(args[0])
+		if err != nil {
+			return nil, true, err
+		}
+		dx, ok1 := numericValue(args[1])
+		dy, ok2 := numericValue(args[2])
+		if !ok1 || !ok2 {
+			return nil, true, fmt.Errorf("sqlite: %s expects numeric offsets", name)
+		}
+		blob, err := geometry.Translate(dx, dy).SpatiaLiteBlob()
+		if err != nil {
+			return nil, true, err
+		}
+		return blob, true, nil
+	case "ST_SCALE":
+		if len(args) != 3 {
+			return nil, true, fmt.Errorf("sqlite: %s expects 3 arguments", name)
+		}
+		geometry, err := spatialiteGeometry(args[0])
+		if err != nil {
+			return nil, true, err
+		}
+		sx, ok1 := numericValue(args[1])
+		sy, ok2 := numericValue(args[2])
+		if !ok1 || !ok2 {
+			return nil, true, fmt.Errorf("sqlite: %s expects numeric factors", name)
+		}
+		blob, err := geometry.Scale(sx, sy).SpatiaLiteBlob()
+		if err != nil {
+			return nil, true, err
+		}
+		return blob, true, nil
 	}
 	return nil, false, nil
 }

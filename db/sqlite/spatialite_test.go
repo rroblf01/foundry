@@ -241,3 +241,47 @@ func minInt(a, b int) int {
 	}
 	return b
 }
+
+func TestSpatiaLiteAdvancedSQLFunctions(t *testing.T) {
+	db, err := Open(filepath.Join(t.TempDir(), "spatialite-advanced.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx := context.Background()
+	queries := []struct {
+		sql  string
+		want string
+	}{
+		{`SELECT ST_NumPoints(GeomFromText('LINESTRING(0 0,1 1,2 2)'))`, "3"},
+		{`SELECT ST_Dimension(GeomFromText('POLYGON((0 0,0 2,2 2,2 0,0 0))'))`, "2"},
+		{`SELECT ST_AsText(ST_Envelope(GeomFromText('LINESTRING(0 0,4 2)')))`, "POLYGON((0 0, 0 2, 4 2, 4 0, 0 0))"},
+		{`SELECT ST_AsText(ST_Centroid(GeomFromText('POLYGON((0 0,0 4,4 4,4 0,0 0))')))`, "POINT(2 2)"},
+		{`SELECT ST_SRID(ST_Transform(GeomFromText('POINT(0 0)', 4326), 3857))`, "3857"},
+		{`SELECT ST_Area(ST_Union(GeomFromText('POLYGON((0 0,0 2,2 2,2 0,0 0))'), GeomFromText('POLYGON((2 0,2 2,4 2,4 0,2 0))')))`, "8"},
+		{`SELECT ST_Area(ST_Intersection(GeomFromText('POLYGON((0 0,0 4,4 4,4 0,0 0))'), GeomFromText('POLYGON((2 2,2 6,6 6,6 2,2 2))')))`, "4"},
+		{`SELECT ST_AsText(ST_Translate(MakePoint(1, 2), 3, 4))`, "POINT(4 6)"},
+		{`SELECT ST_AsText(ST_Scale(MakePoint(2, 3), 2, 3))`, "POINT(4 9)"},
+		{`SELECT ST_AsText(ST_MakeEnvelope(0, 0, 2, 3, 4326))`, "POLYGON((0 0, 0 3, 2 3, 2 0, 0 0))"},
+	}
+	for _, query := range queries {
+		rows, err := db.Query(ctx, query.sql)
+		if err != nil {
+			t.Fatalf("%s: %v", query.sql, err)
+		}
+		if !rows.Next() {
+			rows.Close()
+			t.Fatalf("%s returned no rows", query.sql)
+		}
+		var raw any
+		if err := rows.Scan(&raw); err != nil {
+			rows.Close()
+			t.Fatal(err)
+		}
+		rows.Close()
+		got := strings.TrimSpace(formatScalar(raw))
+		if got != query.want {
+			t.Fatalf("%s = %q, want %q", query.sql, got, query.want)
+		}
+	}
+}

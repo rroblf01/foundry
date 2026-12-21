@@ -649,3 +649,114 @@ func float16BitsToFloat32(bits uint16) float32 {
 		return math.Float32frombits(sign | ((exponent + 127 - 15) << 23) | (mantissa << 13))
 	}
 }
+
+// Resample returns a new raster with the requested dimensions using
+// nearest-neighbor sampling for every in-database band.
+func (r Raster) Resample(width, height int) (Raster, error) {
+	if width <= 0 || height <= 0 {
+		return Raster{}, fmt.Errorf("postgres: raster dimensions %dx%d are out of range", width, height)
+	}
+	bands := make([]RasterBand, len(r.Bands))
+	for i, band := range r.Bands {
+		values := make([]float64, width*height)
+		for y := 0; y < height; y++ {
+			sourceY := 0
+			if r.Height > 1 {
+				sourceY = y * (r.Height - 1) / (height - 1)
+			}
+			if height == 1 {
+				sourceY = 0
+			}
+			for x := 0; x < width; x++ {
+				sourceX := 0
+				if r.Width > 1 {
+					sourceX = x * (r.Width - 1) / (width - 1)
+				}
+				if width == 1 {
+					sourceX = 0
+				}
+				values[y*width+x] = band.Values[sourceY*r.Width+sourceX]
+			}
+		}
+		bands[i] = RasterBand{PixelType: band.PixelType, NoData: band.NoData, Values: values}
+	}
+	result := Raster{
+		Width: width, Height: height, SRID: r.SRID,
+		ScaleX: r.ScaleX, ScaleY: r.ScaleY, SkewX: r.SkewX, SkewY: r.SkewY,
+		IPX: r.IPX, IPY: r.IPY, Bands: bands,
+	}
+	return result, nil
+}
+
+// MapBand applies fn to every pixel in one band, preserving NoData values.
+// NoData pixels remain NoData.
+func (r Raster) MapBand(band int, fn func(float64) float64) (Raster, error) {
+	if band < 0 || band >= len(r.Bands) {
+		return Raster{}, fmt.Errorf("postgres: raster band %d out of range", band)
+	}
+	if fn == nil {
+		return Raster{}, fmt.Errorf("postgres: nil raster map function")
+	}
+	copied := r.cloneRaster()
+	target := &copied.Bands[band]
+	for i, value := range target.Values {
+		if target.NoData != nil && value == *target.NoData {
+			continue
+		}
+		target.Values[i] = fn(value)
+	}
+	return copied, nil
+}
+
+// OverlayBands combines one band from each raster with fn. Both rasters must
+// have the same dimensions and SRID; the result keeps the receiver's
+// geotransform.
+func (r Raster) OverlayBands(other Raster, bandA, bandB int, fn func(float64, float64) float64) (Raster, error) {
+	if r.Width != other.Width || r.Height != other.Height {
+		return Raster{}, fmt.Errorf("postgres: overlay rasters have different dimensions")
+	}
+	if r.SRID != other.SRID {
+		return Raster{}, fmt.Errorf("postgres: overlay rasters have different SRIDs")
+	}
+	if bandA < 0 || bandA >= len(r.Bands) || bandB < 0 || bandB >= len(other.Bands) {
+		return Raster{}, fmt.Errorf("postgres: raster overlay band out of range")
+	}
+	if fn == nil {
+		return Raster{}, fmt.Errorf("postgres: nil raster overlay function")
+	}
+	copied := r.cloneRaster()
+	a := r.Bands[bandA]
+	b := other.Bands[bandB]
+	var noData *float64
+	if a.NoData != nil {
+		value := *a.NoData
+		noData = &value
+	}
+	values := make([]float64, len(a.Values))
+	for i := range values {
+		if (a.NoData != nil && a.Values[i] == *a.NoData) || (b.NoData != nil && b.Values[i] == *b.NoData) {
+			if noData != nil {
+				values[i] = *noData
+			}
+			continue
+		}
+		values[i] = fn(a.Values[i], b.Values[i])
+	}
+	copied.Bands[bandA] = RasterBand{PixelType: a.PixelType, NoData: noData, Values: values}
+	return copied, nil
+}
+
+func (r Raster) cloneRaster() Raster {
+	out := r
+	out.Bands = make([]RasterBand, len(r.Bands))
+	for i, band := range r.Bands {
+		copyBand := band
+		copyBand.Values = append([]float64(nil), band.Values...)
+		if band.NoData != nil {
+			value := *band.NoData
+			copyBand.NoData = &value
+		}
+		out.Bands[i] = copyBand
+	}
+	return out
+}

@@ -933,6 +933,13 @@ func interpolate(statement string, args ...any) string {
 }
 
 func quoteValue(value any) string {
+	if spatial, ok := value.(interface{ SQLGeometry() (string, int32) }); ok {
+		wkt, srid := spatial.SQLGeometry()
+		if srid > 0 {
+			return "ST_GeomFromText('" + escapeString(wkt) + "', " + strconv.FormatInt(int64(srid), 10) + ")"
+		}
+		return "ST_GeomFromText('" + escapeString(wkt) + "')"
+	}
 	switch typed := value.(type) {
 	case nil:
 		return "NULL"
