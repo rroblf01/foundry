@@ -23,6 +23,9 @@ func TestAdminAccessibilityStructure(t *testing.T) {
 	for _, want := range []string{
 		`<html lang="en">`,
 		`class="skip-link" href="#main"`,
+		`class="admin-header"`,
+		`class="admin-sidebar"`,
+		`class="breadcrumbs"`,
 		`<main id="main" tabindex="-1">`,
 	} {
 		if !strings.Contains(body, want) {

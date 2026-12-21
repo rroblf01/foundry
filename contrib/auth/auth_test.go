@@ -304,6 +304,37 @@ func TestLoginRequiredAndLoginView(t *testing.T) {
 	}
 }
 
+func TestLoginViewStyledPage(t *testing.T) {
+	connection, _ := setup(t)
+	store, err := sessions.NewDBStore(context.Background(), connection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	manager := sessions.NewManager(store)
+	handler := manager.Middleware(Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		LoginView(w, &web.Request{Request: r})
+	})))
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/accounts/login/?next=/admin/", nil))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("login page = %d", recorder.Code)
+	}
+	body := recorder.Body.String()
+	for _, want := range []string{
+		`name="viewport"`,
+		`class="login-card"`,
+		`prefers-color-scheme`,
+		`name="username"`,
+		`name="password"`,
+		`name="csrfmiddlewaretoken"`,
+		`action="/accounts/login/"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("login page missing %q", want)
+		}
+	}
+}
+
 func TestCreateSuperuser(t *testing.T) {
 	_, ctx := setup(t)
 	user, err := CreateSuperuser(ctx, "root", "root@example.com", "admin")

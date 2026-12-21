@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Admin/auth UI: redesign the built-in admin chrome and login page with a
+  responsive Django-inspired layout, sidebar model navigation, breadcrumbs,
+  visible filter labels, cards, forms, inline formsets, alerts and a light/dark
+  palette while preserving all existing admin features.
 - Documentation: publish the English documentation directly under `/en/`
   (`site/en/`) without per-version directories, version landing page, version
   manifest or version banner.

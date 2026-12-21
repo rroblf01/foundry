@@ -57,30 +57,160 @@ func (s *AdminSite) bind(handler web.Handler) web.Handler {
 	}
 }
 
-const layoutCSS = `:root{--admin-bg:#f4f5f7;--admin-fg:#1d2327;--admin-card:#fff;--admin-header:#1d2327;--admin-header-fg:#fff;--admin-border:#e2e4e7;--admin-hover:#fafafa;--admin-muted:#646970;--admin-accent:#2271b1;--admin-danger:#b00020}
-@media (prefers-color-scheme: dark){:root{--admin-bg:#111418;--admin-fg:#e7e9ec;--admin-card:#1b1f24;--admin-header:#0b0d10;--admin-header-fg:#f2f4f7;--admin-border:#2c3238;--admin-hover:#22272d;--admin-muted:#9aa4ae;--admin-accent:#4da3ff;--admin-danger:#ff6b81}}
-*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;background:var(--admin-bg);color:var(--admin-fg)}
-header{background:var(--admin-header);color:var(--admin-header-fg);padding:.9rem 1.5rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
-header a{color:var(--admin-header-fg);text-decoration:none;margin-right:1rem}main{max-width:70rem;margin:2rem auto;padding:0 1rem}
-h1{font-size:1.6rem}table{width:100%;border-collapse:collapse;background:var(--admin-card);box-shadow:0 1px 3px rgba(0,0,0,.1)}
-th,td{padding:.55rem .7rem;border-bottom:1px solid var(--admin-border);text-align:left;font-size:.95rem}
-th{background:var(--admin-card);filter:brightness(.97)}tr:hover td{background:var(--admin-hover)}
-.button{display:inline-block;background:var(--admin-accent);color:#fff;padding:.45rem .9rem;border-radius:3px;text-decoration:none;border:0;cursor:pointer}
-.button.secondary{background:var(--admin-muted)}.actions{margin:1rem 0;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
-.form-buttons{margin:1rem 0;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
-.errors{color:var(--admin-danger)}.messages{list-style:none;padding:0;margin:0 0 1rem}
-.messages .message{padding:.6rem .9rem;border-radius:3px;background:var(--admin-card);border-left:4px solid var(--admin-accent);margin-bottom:.4rem}
-.messages .message.success{border-left-color:#2e7d32}.messages .message.error{border-left-color:var(--admin-danger)}.messages .message.warning{border-left-color:#f0a500}
-.muted{color:var(--admin-muted)}.pagination{margin-top:1rem;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
-input[type=text],input[type=password],input[type=number],input[type=email],input[type=date],textarea,select{
-width:100%;max-width:32rem;padding:.45rem;box-sizing:border-box}form.inline{display:inline}
-.inline-formset{border-top:1px solid var(--admin-border);margin-top:1.5rem;padding-top:1rem}
-.inline-tabular table,.inline-stacked .formset{width:100%}.inline-stacked .form-row{margin:.5rem 0}
-.admin-logo{height:1.8rem;width:auto;vertical-align:middle;margin-inline-end:.5rem}
-.filter-horizontal,.filter-vertical{min-height:8rem}.radio{display:flex;gap:1rem;flex-wrap:wrap}
-.skip-link{position:absolute;left:-999px;top:.5rem;background:var(--admin-accent);color:#fff;padding:.5rem 1rem;z-index:10}
-.skip-link:focus{left:.5rem}.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-@media (max-width:640px){main{margin:1rem auto}h1{font-size:1.3rem}th,td{padding:.4rem}.button{padding:.5rem .7rem}}`
+const layoutCSS = `:root{--admin-bg:#f3f5f7;--admin-fg:#1f2937;--admin-card:#fff;--admin-header:#264b5d;--admin-header-fg:#fff;--admin-border:#d9e0e6;--admin-hover:#f0f6f8;--admin-muted:#667085;--admin-accent:#417690;--admin-danger:#b42318}
+@media (prefers-color-scheme: dark){:root{--admin-bg:#0f1720;--admin-fg:#e5edf5;--admin-card:#17212b;--admin-header:#0b141b;--admin-header-fg:#f3f6f9;--admin-border:#2b3a47;--admin-hover:#1e2c38;--admin-muted:#9aa9b8;--admin-accent:#5aa7c7;--admin-danger:#ff7b86}}
+*{box-sizing:border-box}
+html{background:var(--admin-bg)}
+body{margin:0;background:var(--admin-bg);color:var(--admin-fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:var(--admin-accent);text-decoration:none}
+a:hover{text-decoration:underline}
+h1,h2,h3{letter-spacing:-.02em}
+.admin-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;min-height:3.65rem;padding:.65rem clamp(1rem,3vw,2rem);background:var(--admin-header);color:var(--admin-header-fg);box-shadow:0 2px 12px rgba(15,23,32,.18)}
+.admin-header a{color:var(--admin-header-fg);text-decoration:none}
+.admin-brand{display:inline-flex;align-items:center;gap:.55rem;font-size:1.05rem;font-weight:800;letter-spacing:-.02em}
+.admin-brand:hover{text-decoration:none;opacity:.92}
+.admin-tools{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;font-size:.86rem}
+.admin-tools .inline{display:inline-flex;margin:0}
+.admin-tool-link{padding:.38rem .6rem;border-radius:7px;font-weight:600;opacity:.92}
+.admin-tool-link:hover{background:rgba(255,255,255,.14);text-decoration:none;opacity:1}
+.admin-user{display:inline-flex;align-items:center;gap:.35rem;padding:.32rem .65rem;border:1px solid rgba(255,255,255,.25);border-radius:999px;background:rgba(255,255,255,.10);font-weight:600;font-size:.8rem}
+.admin-user::before{content:"●";font-size:.55rem;color:#6ee7b7}
+.admin-header .button.secondary{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.38);color:#fff;padding:.38rem .7rem;font-size:.8rem}
+.admin-header .button.secondary:hover{background:rgba(255,255,255,.2);color:#fff}
+.admin-shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:1.5rem;max-width:1440px;margin:0 auto;padding:1.5rem clamp(1rem,2.5vw,2rem) 3rem}
+.admin-sidebar{min-width:0}
+.admin-nav{position:sticky;top:5rem;display:flex;flex-direction:column;gap:.35rem;padding:1rem;border:1px solid var(--admin-border);border-radius:12px;background:var(--admin-card);box-shadow:0 1px 2px rgba(15,23,32,.04)}
+.admin-nav-link{display:block;padding:.42rem .6rem;border-radius:7px;color:var(--admin-fg);font-size:.9rem;font-weight:550;line-height:1.3}
+.admin-nav-link:hover{background:var(--admin-hover);text-decoration:none;color:var(--admin-accent)}
+.admin-nav-link.is-active{background:var(--admin-hover);color:var(--admin-accent);font-weight:700}
+.admin-nav-home{font-weight:750;margin-bottom:.2rem}
+.admin-nav-group{margin-top:.55rem;padding-top:.55rem;border-top:1px solid var(--admin-border)}
+.admin-nav-group h2{margin:0 0 .3rem;padding:0 .6rem;font-size:.68rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--admin-muted)}
+.admin-nav-group ul{list-style:none;margin:0;padding:0}
+main{min-width:0;max-width:none;margin:0;padding:0}
+.breadcrumbs{margin:0 0 .85rem;color:var(--admin-muted);font-size:.82rem}
+.breadcrumbs ol{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;list-style:none;margin:0;padding:0}
+.breadcrumbs li+li::before{content:"›";margin-right:.45rem;color:var(--admin-muted);opacity:.65}
+.breadcrumbs a{color:var(--admin-muted);font-weight:600}
+.breadcrumbs a:hover{color:var(--admin-accent)}
+.breadcrumbs [aria-current=page]{color:var(--admin-fg);font-weight:650}
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:0 0 1.1rem}
+.page-head h1{margin:0;font-size:clamp(1.45rem,2.4vw,1.95rem);font-weight:800;line-height:1.2;color:var(--admin-fg)}
+p{margin:.55rem 0}
+.muted{color:var(--admin-muted)}
+.errors{color:var(--admin-danger);background:rgba(180,35,24,.07);border:1px solid rgba(180,35,24,.25);border-radius:9px;padding:.7rem .85rem;margin:0 0 1rem;list-style:disc;list-style-position:inside}
+.messages{list-style:none;padding:0;margin:0 0 1.2rem;display:grid;gap:.5rem}
+.messages .message{padding:.72rem .9rem;border:1px solid var(--admin-border);border-left:4px solid var(--admin-accent);border-radius:9px;background:var(--admin-card);box-shadow:0 1px 2px rgba(15,23,32,.04)}
+.messages .message.success{border-color:#abefc6;border-left-color:#067647;background:#ecfdf3;color:#067647}
+.messages .message.error{border-color:#fecdca;border-left-color:var(--admin-danger);background:rgba(180,35,24,.07);color:var(--admin-danger)}
+.messages .message.warning{border-color:#fedf89;border-left-color:#b54708;background:#fffaeb;color:#b54708}
+.module{border:1px solid var(--admin-border);border-radius:12px;background:var(--admin-card);box-shadow:0 1px 2px rgba(15,23,32,.04);margin:0 0 1.15rem;padding:1.15rem 1.25rem}
+fieldset.module{margin-inline:0;min-width:0}
+.module>h2,.module>summary{margin:0 0 .85rem;padding:0 0 .65rem;border-bottom:1px solid var(--admin-border);font-size:1rem;font-weight:800;color:var(--admin-fg)}
+.module>summary{cursor:pointer}
+.module>.description{margin:-.35rem 0 .85rem;color:var(--admin-muted);font-size:.88rem}
+.app-module{margin-bottom:1.5rem}
+.app-module h2{margin:0 0 .55rem;font-size:.82rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--admin-muted)}
+.recent-actions{background:var(--admin-card);border:1px solid var(--admin-border);border-radius:12px;padding:1.15rem 1.25rem;box-shadow:0 1px 2px rgba(15,23,32,.04)}
+.recent-actions h2{margin:0 0 .75rem;padding:0 0 .65rem;border-bottom:1px solid var(--admin-border);font-size:1rem;font-weight:800}
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--admin-card);border:1px solid var(--admin-border);border-radius:10px;overflow:hidden;box-shadow:0 1px 2px rgba(15,23,32,.04);margin:.5rem 0 1rem}
+.app-module table,.recent-actions table{margin:0}
+th,td{padding:.68rem .8rem;border-bottom:1px solid var(--admin-border);text-align:left;vertical-align:middle;font-size:.9rem}
+th{background:var(--admin-hover);color:var(--admin-muted);font-size:.72rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+th a{color:var(--admin-muted)}
+th a:hover{color:var(--admin-accent)}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--admin-hover)}
+td a{font-weight:650}
+td input[type=checkbox],th input[type=checkbox]{width:1.05rem;height:1.05rem;accent-color:var(--admin-accent);vertical-align:middle}
+td[colspan]{color:var(--admin-muted);padding:1rem}
+.button{display:inline-flex;align-items:center;justify-content:center;gap:.3rem;background:var(--admin-accent);color:#fff;border:1px solid transparent;border-radius:7px;padding:.5rem .85rem;font:inherit;font-size:.84rem;font-weight:700;line-height:1.2;text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s,filter .15s}
+.button:hover{filter:brightness(.92);text-decoration:none;color:#fff}
+.button.secondary{background:var(--admin-card);color:var(--admin-fg);border-color:var(--admin-border)}
+.button.secondary:hover{background:var(--admin-hover);color:var(--admin-fg);filter:none}
+.button.danger,a.button.danger{background:var(--admin-danger);color:#fff}
+.actions{display:flex;align-items:flex-end;gap:.55rem;flex-wrap:wrap;margin:.9rem 0}
+.changelist-toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin:0 0 .8rem}
+.changelist-toolbar form{flex:1 1 32rem;margin:0}
+form#changelist-filters{display:flex;align-items:flex-end;gap:.55rem;flex-wrap:wrap;padding:.8rem;border:1px solid var(--admin-border);border-radius:10px;background:var(--admin-card);box-shadow:0 1px 2px rgba(15,23,32,.04)}
+.filter-field{display:flex;flex-direction:column;gap:.22rem;min-width:8rem;flex:1 1 8rem}
+.filter-field.filter-search{flex:2 1 14rem}
+.filter-label{font-size:.68rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--admin-muted)}
+form#changelist-filters .button{align-self:flex-end}
+main>form:not(.actions):not(#changelist-filters){margin:.85rem 0;padding:1rem;border:1px solid var(--admin-border);border-radius:12px;background:var(--admin-card);box-shadow:0 1px 2px rgba(15,23,32,.04)}
+main>form.actions{padding:.85rem;border:1px solid var(--admin-border);border-radius:10px;background:var(--admin-card);box-shadow:0 1px 2px rgba(15,23,32,.04)}
+.form-buttons{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin:1rem 0 0;padding:1rem 0 0;border-top:1px solid var(--admin-border)}
+.module .form-buttons:last-child{margin-bottom:0}
+.form-row{display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr);align-items:start;gap:.45rem 1.1rem;margin:0;padding:.55rem 0;border-bottom:1px solid var(--admin-border)}
+.form-row:last-child{border-bottom:0}
+.form-row>label{padding-top:.45rem;color:var(--admin-fg);font-size:.86rem;font-weight:700;line-height:1.35}
+.form-row .help{margin:.15rem 0 0;color:var(--admin-muted);font-size:.8rem}
+.form-row .errorlist{margin:.2rem 0 0;padding:0;list-style:none;color:var(--admin-danger);font-size:.82rem}
+.form-row.readonly .readonly,.readonly{display:inline-block;padding:.25rem 0;color:var(--admin-fg)}
+input[type=text],input[type=password],input[type=number],input[type=email],input[type=date],input[type=time],input[type=datetime-local],input[type=url],input[type=tel],textarea,select{width:100%;max-width:42rem;min-height:2.35rem;padding:.48rem .62rem;border:1px solid var(--admin-border);border-radius:7px;background:var(--admin-card);color:var(--admin-fg);font:inherit;font-size:.9rem}
+textarea{min-height:8rem;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:2px solid color-mix(in srgb,var(--admin-accent) 30%,transparent);outline-offset:1px;border-color:var(--admin-accent)}
+input[type=checkbox],input[type=radio]{width:1.1rem;height:1.1rem;accent-color:var(--admin-accent)}
+.form-row input[type=checkbox]{margin-top:.55rem}
+.form-row input[type=text],.form-row input[type=password],.form-row input[type=number],.form-row input[type=email],.form-row input[type=date],.form-row input[type=time],.form-row input[type=datetime-local],.form-row textarea,.form-row select{justify-self:start}
+.form-row .help,.form-row .errorlist,.form-row .readonly{grid-column:2}
+.form-row .help{grid-column:2}
+.form-row .errorlist{grid-column:2}
+form.inline{display:inline}
+.object-tools{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:0 0 .85rem}
+.delete-confirmation{border-left:4px solid var(--admin-danger)}
+.preview{background:var(--admin-bg);border:1px solid var(--admin-border);border-radius:8px;padding:.8rem;overflow:auto;white-space:pre-wrap}
+.inline-formset{border:1px solid var(--admin-border);border-radius:12px;background:var(--admin-card);box-shadow:0 1px 2px rgba(15,23,32,.04);margin:1.15rem 0;padding:1.15rem 1.25rem}
+.inline-formset>h2{margin:0 0 .75rem;padding:0 0 .6rem;border-bottom:1px solid var(--admin-border);font-size:1rem;font-weight:800}
+.inline-formset .formset{display:grid;gap:.7rem}
+.inline-formset .formset-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.55rem .85rem;margin:0;padding:.9rem;border:1px solid var(--admin-border);border-radius:9px;background:var(--admin-bg);min-width:0}
+.inline-formset .formset-form .form-row{display:flex;flex-direction:column;align-items:stretch;gap:.2rem;padding:0;border:0}
+.inline-formset .formset-form .form-row>label{padding:0;font-size:.74rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--admin-muted)}
+.inline-formset .formset-form .form-row input,.inline-formset .formset-form .form-row select,.inline-formset .formset-form .form-row textarea{max-width:none}
+.inline-formset .formset-form>label{grid-column:1/-1;display:inline-flex;align-items:center;gap:.35rem;font-size:.8rem;font-weight:650;color:var(--admin-danger)}
+.inline-formset .formset-form>.inline-formset{grid-column:1/-1;margin:.25rem 0 0;box-shadow:none}
+.pagination{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;margin:.75rem 0 0;color:var(--admin-muted);font-size:.86rem}
+.date-hierarchy{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;margin:.5rem 0 .75rem;padding:.55rem .75rem;border:1px solid var(--admin-border);border-radius:9px;background:var(--admin-card);font-size:.86rem}
+.date-hierarchy strong{color:var(--admin-fg)}
+.actions select[aria-label=Action]{width:auto;min-width:11rem}
+.actions .action-counter{color:var(--admin-muted);font-size:.84rem}
+.radio{display:flex;gap:1rem;flex-wrap:wrap}
+.radio label{display:inline-flex;align-items:center;gap:.35rem;font-weight:500}
+.filter-horizontal,.filter-vertical{min-height:8rem}
+.autocomplete{position:relative}
+.autocomplete-control{position:relative}
+.autocomplete-input{max-width:none}
+.autocomplete-suggestions{position:absolute;z-index:30;left:0;right:0;margin:.2rem 0 0;padding:.25rem;list-style:none;border:1px solid var(--admin-border);border-radius:8px;background:var(--admin-card);box-shadow:0 8px 22px rgba(15,23,32,.16);max-height:16rem;overflow:auto}
+.autocomplete-suggestions li{padding:.45rem .55rem;border-radius:6px;cursor:pointer;font-size:.88rem}
+.autocomplete-suggestions li:hover,.autocomplete-suggestions li[aria-selected=true]{background:var(--admin-hover);color:var(--admin-accent)}
+.autocomplete-selected{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.35rem}
+.autocomplete-item{display:inline-flex;align-items:center;gap:.3rem;padding:.22rem .45rem;border:1px solid var(--admin-border);border-radius:999px;background:var(--admin-bg);font-size:.82rem}
+.autocomplete-remove{border:0;background:transparent;color:var(--admin-muted);cursor:pointer;padding:0 .15rem;font-size:1rem;line-height:1}
+.autocomplete-remove:hover{color:var(--admin-danger)}
+.autocomplete-status{font-size:.78rem;color:var(--admin-muted)}
+.admin-logo{height:1.7rem;width:auto;vertical-align:middle;margin-inline-end:.45rem}
+.skip-link{position:absolute;left:-999px;top:.5rem;z-index:100;background:var(--admin-accent);color:#fff;padding:.5rem 1rem;border-radius:6px;text-decoration:none}
+.skip-link:focus{left:.5rem}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media (max-width:900px){
+.admin-shell{display:block;padding:1rem .8rem 2rem}
+.admin-sidebar{margin-bottom:1rem}
+.admin-nav{position:static;display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;padding:.6rem}
+.admin-nav-group{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;margin:0;padding:0 0 0 .55rem;border:0;border-left:1px solid var(--admin-border)}
+.admin-nav-group h2{margin:0;padding:0}
+.admin-nav-group ul{display:flex;flex-wrap:wrap;gap:.2rem}
+}
+@media (max-width:640px){
+.admin-header{padding:.6rem .8rem}
+.admin-tools{gap:.35rem}
+.form-row{grid-template-columns:1fr;gap:.25rem;padding:.6rem 0}
+.form-row>label{padding-top:0}
+.form-row .help,.form-row .errorlist,.form-row .readonly{grid-column:1}
+.module,.inline-formset,.recent-actions{padding:.9rem}
+th,td{padding:.55rem .6rem}
+table{display:block;overflow-x:auto;white-space:nowrap}
+.inline-formset .formset-form{grid-template-columns:1fr}
+}`
 
 func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body string) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -121,11 +251,15 @@ func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body st
 		scripts += adminTabsJS
 	}
 	scripts += site.JS
+	sidebar := renderSidebar(r, site)
+	breadcrumbs := renderBreadcrumbs(r, site)
 	fmt.Fprintf(w, `<!DOCTYPE html><html lang="%s"%s><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 %s<title>%s | %s</title><style>%s</style></head><body>
-<a class="skip-link" href="#main">%s</a><header><div><a href="%s">%s</a></div>
-<div><a href="%shistory/">%s</a> %s <form class="inline" method="post" action="%slogout/">%s<button class="button secondary" type="submit">%s</button></form></div></header>
-<main id="main" tabindex="-1"><h1>%s</h1>%s%s</main>%s</body></html>`,
+<a class="skip-link" href="#main">%s</a>
+<header class="admin-header"><a class="admin-brand" href="%s">%s</a>
+<div class="admin-tools"><a class="admin-tool-link" href="%shistory/">%s</a><span class="admin-user">%s</span><form class="inline" method="post" action="%slogout/">%s<button class="button secondary" type="submit">%s</button></form></div></header>
+<div class="admin-shell">%s<main id="main" tabindex="-1">%s<div class="page-head"><h1>%s</h1></div>%s%s</main></div>%s</body></html>`,
 		html.EscapeString(language), direction, favicon,
 		html.EscapeString(title), html.EscapeString(siteTitle), styles,
 		html.EscapeString(site.Text(r.Context(), "Skip to content")),
@@ -133,7 +267,106 @@ func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body st
 		html.EscapeString(site.Prefix()), html.EscapeString(site.Text(r.Context(), "History")),
 		html.EscapeString(user.Username), html.EscapeString(site.Prefix()),
 		csrfField(r), html.EscapeString(site.Text(r.Context(), "Log out")),
+		sidebar, breadcrumbs,
 		html.EscapeString(title), renderMessages(r), body, scripts)
+}
+
+type adminCrumb struct {
+	Label string
+	URL   string
+}
+
+func renderSidebar(r *web.Request, site *AdminSite) string {
+	ctx := r.Context()
+	prefix := site.Prefix()
+	admins := site.Registered()
+	var builder strings.Builder
+	builder.WriteString(`<aside class="admin-sidebar"><nav class="admin-nav" aria-label="`)
+	builder.WriteString(html.EscapeString(site.Text(ctx, "Admin navigation")))
+	builder.WriteString(`">`)
+	homeClass := "admin-nav-link admin-nav-home"
+	homeCurrent := ""
+	if r.URL.Path == prefix {
+		homeClass += " is-active"
+		homeCurrent = ` aria-current="page"`
+	}
+	fmt.Fprintf(&builder, `<a class="%s" href="%s"%s>%s</a>`,
+		homeClass, html.EscapeString(prefix), homeCurrent, html.EscapeString(site.Text(ctx, "Dashboard")))
+	if len(admins) > 0 {
+		apps := map[string][]*ModelAdmin{}
+		var labels []string
+		for _, admin := range admins {
+			if _, exists := apps[admin.AppLabel]; !exists {
+				labels = append(labels, admin.AppLabel)
+			}
+			apps[admin.AppLabel] = append(apps[admin.AppLabel], admin)
+		}
+		for _, label := range labels {
+			fmt.Fprintf(&builder, `<div class="admin-nav-group"><h2>%s</h2><ul>`, html.EscapeString(label))
+			for _, admin := range apps[label] {
+				href := prefix + admin.AppLabel + "/" + strings.ToLower(admin.Name) + "/"
+				class := "admin-nav-link"
+				current := ""
+				if strings.HasPrefix(r.URL.Path, href) {
+					class += " is-active"
+					current = ` aria-current="true"`
+				}
+				fmt.Fprintf(&builder, `<li><a class="%s" href="%s"%s>%s</a></li>`,
+					class, html.EscapeString(href), current, html.EscapeString(admin.VerboseName))
+			}
+			builder.WriteString(`</ul></div>`)
+		}
+	}
+	builder.WriteString(`</nav></aside>`)
+	return builder.String()
+}
+
+func renderBreadcrumbs(r *web.Request, site *AdminSite) string {
+	ctx := r.Context()
+	prefix := site.Prefix()
+	crumbs := []adminCrumb{{Label: site.Text(ctx, "Home"), URL: prefix}}
+	path := strings.Trim(strings.TrimPrefix(r.URL.Path, prefix), "/")
+	if path != "" {
+		parts := strings.Split(path, "/")
+		if len(parts) == 1 && strings.EqualFold(parts[0], "history") {
+			crumbs = append(crumbs, adminCrumb{Label: site.Text(ctx, "History")})
+		} else if len(parts) >= 2 {
+			if admin, ok := site.Lookup(parts[0], parts[1]); ok {
+				modelURL := prefix + admin.AppLabel + "/" + strings.ToLower(admin.Name) + "/"
+				if len(parts) == 2 {
+					crumbs = append(crumbs, adminCrumb{Label: admin.VerboseName})
+				} else {
+					crumbs = append(crumbs, adminCrumb{Label: admin.VerboseName, URL: modelURL})
+					action := parts[len(parts)-1]
+					label := action
+					switch strings.ToLower(action) {
+					case "add":
+						label = site.Text(ctx, "Add")
+					case "change":
+						label = site.Text(ctx, "Change")
+					case "delete":
+						label = site.Text(ctx, "Delete")
+					case "history":
+						label = site.Text(ctx, "History")
+					}
+					crumbs = append(crumbs, adminCrumb{Label: label})
+				}
+			}
+		}
+	}
+	var builder strings.Builder
+	builder.WriteString(`<nav class="breadcrumbs" aria-label="Breadcrumb"><ol>`)
+	for index, crumb := range crumbs {
+		if crumb.URL != "" && index < len(crumbs)-1 {
+			fmt.Fprintf(&builder, `<li><a href="%s">%s</a></li>`,
+				html.EscapeString(crumb.URL), html.EscapeString(crumb.Label))
+		} else {
+			fmt.Fprintf(&builder, `<li><span aria-current="page">%s</span></li>`,
+				html.EscapeString(crumb.Label))
+		}
+	}
+	builder.WriteString(`</ol></nav>`)
+	return builder.String()
 }
 
 // filterJS auto-applies changelist filter selects while keeping the Apply
@@ -149,8 +382,9 @@ func rtlCSS(direction string) string {
 		return ""
 	}
 	return `[dir=rtl] body{text-align:right}[dir=rtl] th,[dir=rtl] td{text-align:right}` +
-		`[dir=rtl] header a{margin-right:0;margin-left:1rem}` +
-		`[dir=rtl] .form-row label{text-align:right}` +
+		`[dir=rtl] .admin-tools{margin-left:0}` +
+		`[dir=rtl] .form-row>label{text-align:right}` +
+		`[dir=rtl] .breadcrumbs li+li::before{content:"‹";margin-right:0;margin-left:.45rem}` +
 		`[dir=rtl] .skip-link{left:auto;right:-999px}` +
 		`[dir=rtl] .skip-link:focus{left:auto;right:.5rem}`
 }
@@ -222,16 +456,16 @@ func dashboard(w http.ResponseWriter, r *web.Request) {
 		apps[admin.AppLabel] = append(apps[admin.AppLabel], admin)
 	}
 	for _, label := range labels {
-		fmt.Fprintf(&builder, "<h2>%s</h2><table><tbody>", html.EscapeString(label))
+		fmt.Fprintf(&builder, `<section class="app-module"><h2>%s</h2><table><tbody>`, html.EscapeString(label))
 		for _, admin := range apps[label] {
-			fmt.Fprintf(&builder, `<tr><td><a href="%s%s/%s/">%s</a></td><td><a class="button" href="%s%s/%s/add/">%s</a></td></tr>`,
+			fmt.Fprintf(&builder, `<tr><td><a href="%s%s/%s/">%s</a></td><td style="text-align:right;white-space:nowrap"><a class="button" href="%s%s/%s/add/">%s</a></td></tr>`,
 				html.EscapeString(prefix), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), html.EscapeString(admin.VerboseName),
 				html.EscapeString(prefix), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), html.EscapeString(siteText(r.Context(), "Add")))
 		}
-		builder.WriteString("</tbody></table>")
+		builder.WriteString("</tbody></table></section>")
 	}
 	if builder.Len() == 0 {
-		builder.WriteString(`<p class="muted">No models are registered.</p>`)
+		builder.WriteString(`<div class="module"><p class="muted">No models are registered.</p></div>`)
 	}
 	recent, err := recentActions(r.Context(), user, 10)
 	if err != nil {
@@ -465,7 +699,9 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	}
 	builder.WriteString(renderDateHierarchy(r, hierarchy))
 	builder.WriteString(`<form method="get" id="changelist-filters" class="actions" data-auto-submit="1">`)
-	fmt.Fprintf(&builder, `<input type="text" name="q" value="%s" placeholder="Search" aria-label="Search">`, html.EscapeString(query.Get("q")))
+	fmt.Fprintf(&builder, `<label class="filter-field filter-search"><span class="filter-label">%s</span><input type="text" name="q" value="%s" placeholder="%s" aria-label="%s"></label>`,
+		html.EscapeString(siteText(ctx, "Search")), html.EscapeString(query.Get("q")),
+		html.EscapeString(siteText(ctx, "Search")), html.EscapeString(siteText(ctx, "Search")))
 	for _, spec := range filterSpecs {
 		builder.WriteString(admin.renderFilterSpec(ctx, spec, query.Get(spec.filter.Name)))
 	}
@@ -917,14 +1153,14 @@ func deleteView(w http.ResponseWriter, r *web.Request) {
 		return
 	}
 	var builder strings.Builder
-	fmt.Fprintf(&builder, `<p>Are you sure you want to delete <strong>%s</strong>?</p>`, html.EscapeString(objectDisplay(admin, object, id)))
-	fmt.Fprintf(&builder, `<form method="post">%s<button class="button" type="submit">%s</button>`,
+	fmt.Fprintf(&builder, `<div class="module delete-confirmation"><p>Are you sure you want to delete <strong>%s</strong>?</p>`, html.EscapeString(objectDisplay(admin, object, id)))
+	fmt.Fprintf(&builder, `<form method="post">%s<button class="button danger" type="submit">%s</button>`,
 		csrfField(r), html.EscapeString(siteText(r.Context(), "Delete")))
 	if optionBool(admin.Options.ShowClose, true) {
 		fmt.Fprintf(&builder, ` <a class="button secondary" href="%s">%s</a>`,
 			html.EscapeString(listPath(admin)), html.EscapeString(siteText(r.Context(), "Cancel")))
 	}
-	builder.WriteString(`</form>`)
+	builder.WriteString(`</form></div>`)
 	page(w, r, user, "Delete "+admin.VerboseName, builder.String())
 }
 
@@ -961,20 +1197,26 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 		action = fmt.Sprintf("%s%s/%s/%d/change/", prefix, admin.AppLabel, strings.ToLower(admin.Name), *objectID)
 	}
 	if objectID != nil {
-		fmt.Fprintf(&builder, `<p><a class="button secondary" href="%s%s/%s/%d/history/">%s</a></p>`,
+		var tools strings.Builder
+		fmt.Fprintf(&tools, `<a class="button secondary" href="%s%s/%s/%d/history/">%s</a>`,
 			html.EscapeString(prefix), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), *objectID, html.EscapeString(siteText(r.Context(), "History")))
 		if admin.Options.ViewOnSite != nil && object != nil {
 			if target := admin.Options.ViewOnSite(object); target != "" {
-				fmt.Fprintf(&builder, `<p><a class="button secondary" href="%s">%s</a></p>`,
+				fmt.Fprintf(&tools, `<a class="button secondary" href="%s">%s</a>`,
 					html.EscapeString(target), html.EscapeString(siteText(r.Context(), "View on site")))
 			}
 		}
 		if object != nil && optionBool(admin.Options.ShowDelete, true) {
 			if allowed, err := admin.permissionAllowed(r.Context(), user, "delete", object); err == nil && allowed {
-				fmt.Fprintf(&builder, `<p><a class="button secondary" href="%s%s/%s/%d/delete/">%s</a></p>`,
+				fmt.Fprintf(&tools, `<a class="button secondary danger" href="%s%s/%s/%d/delete/">%s</a>`,
 					html.EscapeString(prefix), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), *objectID,
 					html.EscapeString(siteText(r.Context(), "Delete")))
 			}
+		}
+		if tools.Len() > 0 {
+			builder.WriteString(`<div class="object-tools">`)
+			builder.WriteString(tools.String())
+			builder.WriteString(`</div>`)
 		}
 	}
 	enctype := form.Enctype()

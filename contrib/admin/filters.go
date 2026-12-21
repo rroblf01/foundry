@@ -336,8 +336,10 @@ func (admin *ModelAdmin) renderFilterSpec(ctx context.Context, spec filterSpec, 
 		label = spec.filter.Name
 	}
 	name := spec.filter.Name
+	prefix := `<label class="filter-field"><span class="filter-label">` + html.EscapeString(label) + `</span>`
 	if input == "select" {
 		var builder strings.Builder
+		builder.WriteString(prefix)
 		builder.WriteString(`<select class="filter-select" data-auto-submit="1" name="`)
 		builder.WriteString(html.EscapeString(name))
 		builder.WriteString(`" aria-label="`)
@@ -354,12 +356,12 @@ func (admin *ModelAdmin) renderFilterSpec(ctx context.Context, spec filterSpec, 
 			builder.WriteString(html.EscapeString(choice.Label))
 			builder.WriteString(`</option>`)
 		}
-		builder.WriteString(`</select>`)
+		builder.WriteString(`</select></label>`)
 		return builder.String()
 	}
-	return `<input type="` + html.EscapeString(input) + `" class="filter-text" name="` + html.EscapeString(name) +
+	return prefix + `<input type="` + html.EscapeString(input) + `" class="filter-text" name="` + html.EscapeString(name) +
 		`" aria-label="` + html.EscapeString(label) + `" value="` +
-		html.EscapeString(current) + `" placeholder="` + html.EscapeString(label) + `">`
+		html.EscapeString(current) + `" placeholder="` + html.EscapeString(label) + `"></label>`
 }
 
 // applyFilterValue applies a built-in or custom field filter to base.

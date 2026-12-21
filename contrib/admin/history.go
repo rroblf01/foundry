@@ -427,6 +427,7 @@ func recentActions(ctx context.Context, user *auth.User, limit int) (string, err
 		return "", err
 	}
 	var builder strings.Builder
+	builder.WriteString(`<section class="recent-actions">`)
 	fmt.Fprintf(&builder, `<h2>%s</h2>`, html.EscapeString(siteText(ctx, "Recent actions")))
 	visible := 0
 	var rows strings.Builder
@@ -462,12 +463,12 @@ func recentActions(ctx context.Context, user *auth.User, limit int) (string, err
 		visible++
 	}
 	if visible == 0 {
-		fmt.Fprintf(&builder, `<p class="muted">%s</p>`, html.EscapeString(siteText(ctx, "No recent actions.")))
+		fmt.Fprintf(&builder, `<p class="muted">%s</p></section>`, html.EscapeString(siteText(ctx, "No recent actions.")))
 		return builder.String(), nil
 	}
-	builder.WriteString(`<table><thead><tr><th>When</th><th>User</th><th>Action</th><th>Object</th><th>Message</th></tr></thead><tbody>`)
+	builder.WriteString(`<table><thead><tr><th scope="col">When</th><th scope="col">User</th><th scope="col">Action</th><th scope="col">Object</th><th scope="col">Message</th></tr></thead><tbody>`)
 	builder.WriteString(rows.String())
-	builder.WriteString(`</tbody></table>`)
+	builder.WriteString(`</tbody></table></section>`)
 	return builder.String(), nil
 }
 
@@ -501,11 +502,11 @@ func adminHistory(w http.ResponseWriter, r *web.Request) {
 		return
 	}
 	var builder strings.Builder
-	builder.WriteString(`<form method="get" class="actions">`)
-	fmt.Fprintf(&builder, `<input type="text" name="app" value="%s" placeholder="App">`, html.EscapeString(r.URL.Query().Get("app")))
-	fmt.Fprintf(&builder, `<input type="text" name="model" value="%s" placeholder="Model">`, html.EscapeString(r.URL.Query().Get("model")))
-	fmt.Fprintf(&builder, `<input type="text" name="actor" value="%s" placeholder="User">`, html.EscapeString(r.URL.Query().Get("actor")))
-	builder.WriteString(`<select name="action"><option value="">All actions</option>`)
+	builder.WriteString(`<form method="get" class="actions history-filters">`)
+	builder.WriteString(`<label class="filter-field"><span class="filter-label">App</span><input type="text" name="app" value="` + html.EscapeString(r.URL.Query().Get("app")) + `" placeholder="App"></label>`)
+	builder.WriteString(`<label class="filter-field"><span class="filter-label">Model</span><input type="text" name="model" value="` + html.EscapeString(r.URL.Query().Get("model")) + `" placeholder="Model"></label>`)
+	builder.WriteString(`<label class="filter-field"><span class="filter-label">User</span><input type="text" name="actor" value="` + html.EscapeString(r.URL.Query().Get("actor")) + `" placeholder="User"></label>`)
+	builder.WriteString(`<label class="filter-field"><span class="filter-label">Action</span><select name="action"><option value="">All actions</option>`)
 	for _, action := range []string{"add", "change", "delete"} {
 		selected := ""
 		if r.URL.Query().Get("action") == action {
@@ -513,8 +514,8 @@ func adminHistory(w http.ResponseWriter, r *web.Request) {
 		}
 		fmt.Fprintf(&builder, `<option value="%s"%s>%s</option>`, action, selected, action)
 	}
-	builder.WriteString(`</select>`)
-	fmt.Fprintf(&builder, `<input type="text" name="q" value="%s" placeholder="Object">`, html.EscapeString(r.URL.Query().Get("q")))
+	builder.WriteString(`</select></label>`)
+	builder.WriteString(`<label class="filter-field"><span class="filter-label">Object</span><input type="text" name="q" value="` + html.EscapeString(r.URL.Query().Get("q")) + `" placeholder="Object"></label>`)
 	builder.WriteString(`<button class="button" type="submit">Filter</button></form>`)
 	if len(entries) == 0 {
 		builder.WriteString(`<p class="muted">No history entries.</p>`)

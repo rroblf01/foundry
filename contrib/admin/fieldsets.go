@@ -148,6 +148,7 @@ func (admin *ModelAdmin) renderFieldsetMarkup(fieldset Fieldset, form Form, load
 
 func (admin *ModelAdmin) renderFlatFields(form Form, loader *readonlyLoader) (string, error) {
 	var builder strings.Builder
+	builder.WriteString(`<fieldset class="module aligned">`)
 	if len(admin.Options.Fields) > 0 {
 		for _, name := range admin.fieldOrder {
 			rendered, err := admin.renderField(form, loader, Field{Name: name})
@@ -157,6 +158,7 @@ func (admin *ModelAdmin) renderFlatFields(form Form, loader *readonlyLoader) (st
 			builder.WriteString(rendered)
 		}
 		writeNonFieldErrors(&builder, form)
+		builder.WriteString(`</fieldset>`)
 		return builder.String(), nil
 	}
 	builder.WriteString(form.AsDiv())
@@ -170,6 +172,7 @@ func (admin *ModelAdmin) renderFlatFields(form Form, loader *readonlyLoader) (st
 		}
 		builder.WriteString(rendered)
 	}
+	builder.WriteString(`</fieldset>`)
 	return builder.String(), nil
 }
 
@@ -235,12 +238,17 @@ func (admin *ModelAdmin) readonlyField(field Field, value any) string {
 	return builder.String()
 }
 
-const fieldsetCSS = `.module.wide{max-width:none}.module.extrapretty{padding:.75rem 1rem;border:1px solid var(--admin-border);background:var(--admin-card);border-radius:3px}`
+const fieldsetCSS = `.module.wide{max-width:none}.module.extrapretty{border-color:var(--admin-border);background:var(--admin-card)}
+.module>summary{list-style:none}.module>summary::-webkit-details-marker{display:none}.module>summary::before{content:"▸";display:inline-block;margin-right:.45rem;transition:transform .15s}
+.module[open]>summary::before{transform:rotate(90deg)}
+.tab-panel>.module{border:0;box-shadow:none;padding:0;margin:0}`
 
-const tabsCSS = `.admin-tabs .tab-nav{display:flex;gap:.25rem;flex-wrap:wrap;border-bottom:1px solid var(--admin-border);margin:1rem 0 0}
-.admin-tabs [role=tab]{background:var(--admin-card);color:var(--admin-fg);border:1px solid var(--admin-border);border-bottom:0;padding:.45rem .9rem;cursor:pointer;border-radius:3px 3px 0 0}
-.admin-tabs [role=tab][aria-selected=true]{font-weight:600;border-bottom:2px solid var(--admin-accent)}
-.admin-tabs .tab-panel{padding-top:.5rem}
+const tabsCSS = `.admin-tabs{margin:0 0 1.15rem}
+.admin-tabs .tab-nav{display:flex;gap:.2rem;flex-wrap:wrap;border-bottom:1px solid var(--admin-border);margin:0 0 .85rem}
+.admin-tabs [role=tab]{appearance:none;background:transparent;color:var(--admin-muted);border:0;border-bottom:2px solid transparent;padding:.55rem .85rem;margin-bottom:-1px;font:inherit;font-size:.88rem;font-weight:650;cursor:pointer;border-radius:6px 6px 0 0}
+.admin-tabs [role=tab]:hover{color:var(--admin-fg);background:var(--admin-hover)}
+.admin-tabs [role=tab][aria-selected=true]{color:var(--admin-accent);border-bottom-color:var(--admin-accent);font-weight:800}
+.admin-tabs .tab-panel{padding-top:.1rem;outline:none}
 .admin-tabs[data-enhanced="1"] .tab-panel[hidden]{display:none}`
 
 const adminTabsJS = `<script>(function(){document.querySelectorAll('[data-admin-tabs]').forEach(function(root){var tabs=[].slice.call(root.querySelectorAll('[role=tab]'));var panels=[].slice.call(root.querySelectorAll('[role=tabpanel]'));if(!tabs.length)return;root.setAttribute('data-enhanced','1');function activate(index,focus){tabs.forEach(function(tab,i){var selected=i===index;tab.setAttribute('aria-selected',selected?'true':'false');tab.tabIndex=selected?0:-1;if(panels[i])panels[i].hidden=!selected;});if(focus)tabs[index].focus();}tabs.forEach(function(tab,i){tab.addEventListener('click',function(){activate(i,false);});tab.addEventListener('keydown',function(event){var next=null;if(event.key==='ArrowRight')next=(i+1)%tabs.length;else if(event.key==='ArrowLeft')next=(i-1+tabs.length)%tabs.length;else if(event.key==='Home')next=0;else if(event.key==='End')next=tabs.length-1;if(next!==null){event.preventDefault();activate(next,true);}});});activate(0,false);})})();</script>`
