@@ -24,7 +24,9 @@ package conf
 import (
 	"fmt"
 	"net/http"
+	"net/url"
 	"sort"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -92,12 +94,85 @@ type Database struct {
 
 	// TestName overrides the database name used by the test runner.
 	TestName string
+
+	// DSN is an optional postgres://, postgresql://, mysql:// or mariadb://
+	// URL. Normalize parses it into the connection fields and query Options;
+	// explicit fields already set are preserved.
+	DSN string
+}
+
+// applyDSN parses a URL DSN and fills any fields not explicitly configured.
+func (d *Database) applyDSN() error {
+	dsn := strings.TrimSpace(d.DSN)
+	parsed, err := url.Parse(dsn)
+	if err != nil {
+		return errs.ImproperlyConfigured("invalid database DSN: %v", err)
+	}
+	var inferredEngine string
+	switch strings.ToLower(parsed.Scheme) {
+	case "postgres", "postgresql":
+		inferredEngine = EnginePostgres
+	case "mysql", "mariadb":
+		inferredEngine = EngineMySQL
+	default:
+		return errs.ImproperlyConfigured("unsupported database DSN scheme %q", parsed.Scheme)
+	}
+	if d.Engine == "" {
+		d.Engine = inferredEngine
+	} else {
+		engine := strings.ToLower(strings.TrimSpace(d.Engine))
+		switch engine {
+		case "pg", "postgresql":
+			engine = EnginePostgres
+		case "mariadb":
+			engine = EngineMySQL
+		}
+		if engine != inferredEngine {
+			return errs.ImproperlyConfigured("database engine %q does not match DSN scheme %q", d.Engine, parsed.Scheme)
+		}
+	}
+	if d.Host == "" {
+		d.Host = parsed.Hostname()
+	}
+	if d.Port == 0 && parsed.Port() != "" {
+		port, err := strconv.Atoi(parsed.Port())
+		if err != nil {
+			return errs.ImproperlyConfigured("invalid database DSN port %q", parsed.Port())
+		}
+		d.Port = port
+	}
+	if d.User == "" && parsed.User != nil {
+		d.User = parsed.User.Username()
+	}
+	if d.Password == "" && parsed.User != nil {
+		if password, ok := parsed.User.Password(); ok {
+			d.Password = password
+		}
+	}
+	if d.Name == "" {
+		d.Name = strings.TrimPrefix(parsed.Path, "/")
+	}
+	if d.Options == nil {
+		d.Options = make(map[string]string)
+	}
+	for key, values := range parsed.Query() {
+		if _, exists := d.Options[key]; exists || len(values) == 0 {
+			continue
+		}
+		d.Options[key] = values[len(values)-1]
+	}
+	return nil
 }
 
 // Normalize validates the configuration and applies engine defaults. It is
 // called automatically by Configure.
 func (d *Database) Normalize() error {
 	d.Engine = strings.ToLower(strings.TrimSpace(d.Engine))
+	if strings.TrimSpace(d.DSN) != "" {
+		if err := d.applyDSN(); err != nil {
+			return err
+		}
+	}
 	switch d.Engine {
 	case "postgresql", "pg":
 		d.Engine = EnginePostgres

@@ -476,6 +476,26 @@ func (c *compiler) createTableStmt(b *strings.Builder, s *CreateTable) error {
 		c.identList(b, unique)
 		b.WriteString(")")
 	}
+	if strings.EqualFold(c.dialect.Name(), "mysql") {
+		// MySQL ignores inline column REFERENCES clauses; foreign keys must be
+		// declared as table constraints to enforce ON DELETE behavior.
+		for _, column := range s.Columns {
+			if column.References == nil {
+				continue
+			}
+			b.WriteString(", FOREIGN KEY (")
+			b.WriteString(c.quote(column.Name))
+			b.WriteString(") REFERENCES ")
+			b.WriteString(c.quote(column.References.Table))
+			b.WriteString(" (")
+			b.WriteString(c.quote(column.References.Column))
+			b.WriteString(")")
+			if column.References.OnDelete != "" {
+				b.WriteString(" ON DELETE ")
+				b.WriteString(column.References.OnDelete)
+			}
+		}
+	}
 	b.WriteString(")")
 	return nil
 }
@@ -505,7 +525,7 @@ func (c *compiler) columnDef(b *strings.Builder, column ColumnDef) error {
 			return err
 		}
 	}
-	if column.References != nil {
+	if column.References != nil && !strings.EqualFold(c.dialect.Name(), "mysql") {
 		b.WriteString(" REFERENCES ")
 		b.WriteString(c.quote(column.References.Table))
 		b.WriteString(" (")

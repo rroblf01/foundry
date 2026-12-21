@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 	"github.com/rroblf01/foundry/v3/orm"
 )
 
@@ -81,7 +82,7 @@ func TestFactory(t *testing.T) {
 func TestMySQLEnvironment(t *testing.T) {
 	adminDSN := strings.TrimSpace(os.Getenv("TEST_MYSQL_ADMIN_URL"))
 	if adminDSN == "" {
-		t.Skip("set TEST_MYSQL_ADMIN_URL to run MySQL testcase tests")
+		testenv.Skip(t, "TEST_MYSQL_ADMIN_URL", "set TEST_MYSQL_ADMIN_URL to run MySQL testcase tests")
 	}
 	schema, err := orm.SchemaFor[Note]()
 	if err != nil {

@@ -21,13 +21,23 @@ Run tests with `TZ=UTC` when touching date/time code:
 TZ=UTC go test -race -count=1 ./...
 ```
 
-Database integration tests are opt-in:
+Database and protocol integration tests are opt-in:
 
-- `TEST_DATABASE_URL` — PostgreSQL (with `pg_trgm` and `vector` extensions).
+- `TEST_DATABASE_URL` — PostgreSQL (with `pg_trgm`, `vector`, `hstore`,
+  `citext` and `ltree` extensions).
 - `TEST_POSTGIS_URL` — PostGIS oracle tests.
 - `TEST_MYSQL_URL`, `TEST_MYSQL8_URL`, `TEST_MYSQL_ADMIN_URL` — MySQL/MariaDB.
+- `TEST_REDIS_ADDR`, `TEST_MEMCACHED_ADDR`, `TEST_SMTP_ADDR`,
+  `TEST_SMTP_API_URL`, `TEST_S3_ENDPOINT`, `TEST_OIDC_ISSUER`,
+  `TEST_SAML_*`, `TEST_LDAP_*` — protocol and shared-cache suites.
+- `TEST_REQUIRE_SERVICES=TEST_DATABASE_URL,TEST_MYSQL_URL` turns missing
+  required services into failures instead of skips.
 - `TEST_REQUIRE_POSTGRES=1` / `TEST_REQUIRE_MYSQL=1` make missing databases
   fail instead of skip.
+
+`docker compose up -d` starts every service used by CI; `tools/integration.sh
+up` waits for them and seeds OpenLDAP, and `tools/integration.sh test` runs all
+integration suites. See `docs/testing.md`.
 
 Useful checks:
 

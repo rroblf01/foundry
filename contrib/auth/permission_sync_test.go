@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/rroblf01/foundry/v3/db/postgres"
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 	"github.com/rroblf01/foundry/v3/orm"
 )
 
@@ -69,7 +70,7 @@ func TestSignalTriggeredPermissionSync(t *testing.T) {
 func TestSignalTriggeredPermissionSyncPostgres(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("set TEST_DATABASE_URL to run PostgreSQL auth tests")
+		testenv.Skip(t, "TEST_DATABASE_URL", "set TEST_DATABASE_URL to run PostgreSQL auth tests")
 	}
 	ctx := context.Background()
 	pool, err := postgres.OpenDSN(ctx, dsn)

@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 	"os"
 	"strings"
 	"testing"
@@ -10,7 +11,7 @@ func TestLDAPBackendIntegration(t *testing.T) {
 	ldapURL := os.Getenv("TEST_LDAP_URL")
 	baseDN := os.Getenv("TEST_LDAP_BASE_DN")
 	if ldapURL == "" || baseDN == "" {
-		t.Skip("set TEST_LDAP_URL and TEST_LDAP_BASE_DN to run OpenLDAP integration")
+		testenv.Skip(t, "TEST_LDAP_URL,TEST_LDAP_BASE_DN", "set TEST_LDAP_URL and TEST_LDAP_BASE_DN to run OpenLDAP integration")
 	}
 	_, ctx := setup(t)
 	username := os.Getenv("TEST_LDAP_USERNAME")

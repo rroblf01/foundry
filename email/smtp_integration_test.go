@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 	"io"
 	"net"
 	"net/http"
@@ -19,7 +20,7 @@ func TestSMTPBackendIntegration(t *testing.T) {
 	address := os.Getenv("TEST_SMTP_ADDR")
 	apiURL := strings.TrimRight(os.Getenv("TEST_SMTP_API_URL"), "/")
 	if address == "" || apiURL == "" {
-		t.Skip("set TEST_SMTP_ADDR and TEST_SMTP_API_URL to run Mailpit SMTP integration")
+		testenv.Skip(t, "TEST_SMTP_ADDR,TEST_SMTP_API_URL", "set TEST_SMTP_ADDR and TEST_SMTP_API_URL to run Mailpit SMTP integration")
 	}
 	host, portText, err := net.SplitHostPort(address)
 	if err != nil {

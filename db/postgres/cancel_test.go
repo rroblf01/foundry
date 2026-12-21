@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 	"os"
 	"testing"
 	"time"
@@ -10,7 +11,7 @@ import (
 func TestCancelRunningQuery(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("set TEST_DATABASE_URL to run PostgreSQL tests")
+		testenv.Skip(t, "TEST_DATABASE_URL", "set TEST_DATABASE_URL to run PostgreSQL tests")
 	}
 	cfg, err := ParseDSN(dsn)
 	if err != nil {

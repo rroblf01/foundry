@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/rroblf01/foundry/v3/db/postgres"
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 )
 
 type pgVectorDoc struct {
@@ -33,7 +34,7 @@ func ensureVectorExtension(t *testing.T) {
 	}
 	defer bootstrap.Close()
 	if _, err := bootstrap.Exec(ctx, `CREATE EXTENSION IF NOT EXISTS vector`); err != nil {
-		t.Skipf("pgvector is unavailable: %v", err)
+		testenv.Skip(t, "TEST_DATABASE_URL", "pgvector is unavailable: %v", err)
 	}
 }
 

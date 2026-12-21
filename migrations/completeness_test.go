@@ -17,6 +17,7 @@ import (
 	"github.com/rroblf01/foundry/v3/db/mysql"
 	"github.com/rroblf01/foundry/v3/db/postgres"
 	"github.com/rroblf01/foundry/v3/internal/cli"
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 	"github.com/rroblf01/foundry/v3/orm"
 )
 
@@ -117,7 +118,7 @@ func TestMigrationLock(t *testing.T) {
 func TestApplyFakePostgres(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("set TEST_DATABASE_URL to run PostgreSQL fake tests")
+		testenv.Skip(t, "TEST_DATABASE_URL", "set TEST_DATABASE_URL to run PostgreSQL fake tests")
 	}
 	ctx := context.Background()
 	pool, err := postgres.OpenDSN(ctx, dsn)
@@ -131,7 +132,7 @@ func TestApplyFakePostgres(t *testing.T) {
 func TestApplyFakeMySQL(t *testing.T) {
 	dsn := os.Getenv("TEST_MYSQL_URL")
 	if dsn == "" {
-		t.Skip("set TEST_MYSQL_URL to run MySQL fake tests")
+		testenv.Skip(t, "TEST_MYSQL_URL", "set TEST_MYSQL_URL to run MySQL fake tests")
 	}
 	ctx := context.Background()
 	pool, err := mysql.OpenDSN(ctx, dsn)

@@ -156,8 +156,9 @@ Databases: map[string]foundry.Database{
 },
 ```
 
-`docker compose up -d` in the Foundry checkout starts a disposable PostgreSQL 17
-server for development and tests.
+`docker compose up -d postgres` in the Foundry checkout starts a disposable
+PostgreSQL 17 server for development and tests; use `tools/integration.sh up`
+when you need the full integration fleet.
 
 ## Tests
 

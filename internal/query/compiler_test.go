@@ -390,3 +390,32 @@ func TestSelectForUpdateOf(t *testing.T) {
 		t.Fatalf("sql = %q", sql)
 	}
 }
+
+type mysqlTestDialect struct{ questionDialect }
+
+func (mysqlTestDialect) Name() string { return "mysql" }
+func (mysqlTestDialect) QuoteIdent(name string) string {
+	return "`" + strings.ReplaceAll(name, "`", "``") + "`"
+}
+
+func TestCreateTableMySQLForeignKey(t *testing.T) {
+	sql, _, err := Compile(mysqlTestDialect{}, &CreateTable{
+		Name: "memberships",
+		Columns: []ColumnDef{
+			{Name: "post_id", Type: "BIGINT", NotNull: true, References: &Reference{
+				Table: "posts", Column: "id", OnDelete: "CASCADE",
+			}},
+			{Name: "tag_id", Type: "BIGINT", NotNull: true, References: &Reference{
+				Table: "tags", Column: "id", OnDelete: "SET NULL",
+			}},
+		},
+		Uniques: [][]string{{"post_id", "tag_id"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "CREATE TABLE `memberships` (`post_id` BIGINT NOT NULL, `tag_id` BIGINT NOT NULL, UNIQUE (`post_id`, `tag_id`), FOREIGN KEY (`post_id`) REFERENCES `posts` (`id`) ON DELETE CASCADE, FOREIGN KEY (`tag_id`) REFERENCES `tags` (`id`) ON DELETE SET NULL)"
+	if sql != want {
+		t.Fatalf("sql =\n%s\nwant\n%s", sql, want)
+	}
+}

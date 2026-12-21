@@ -13,6 +13,7 @@ import (
 	"github.com/rroblf01/foundry/v3/db/postgres"
 	"github.com/rroblf01/foundry/v3/db/sqlite"
 	"github.com/rroblf01/foundry/v3/forms"
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 	"github.com/rroblf01/foundry/v3/migrations"
 	"github.com/rroblf01/foundry/v3/orm"
 )
@@ -103,7 +104,7 @@ func TestSchemaAndFormsRegistration(t *testing.T) {
 func TestPostGISFieldsAndLookups(t *testing.T) {
 	dsn := os.Getenv("TEST_POSTGIS_URL")
 	if dsn == "" {
-		t.Skip("set TEST_POSTGIS_URL to run PostGIS GIS tests")
+		testenv.Skip(t, "TEST_POSTGIS_URL", "set TEST_POSTGIS_URL to run PostGIS GIS tests")
 	}
 	ctx := context.Background()
 	pool, err := postgres.OpenDSN(ctx, dsn)
@@ -112,7 +113,7 @@ func TestPostGISFieldsAndLookups(t *testing.T) {
 	}
 	defer pool.Close()
 	if _, err := pool.Exec(ctx, `CREATE EXTENSION IF NOT EXISTS postgis`); err != nil {
-		t.Skipf("PostGIS is not available: %v", err)
+		testenv.Skip(t, "TEST_POSTGIS_URL", "PostGIS is not available: %v", err)
 	}
 	restore := orm.SetDatabase(pool)
 	defer restore()

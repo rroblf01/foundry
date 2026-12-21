@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/rroblf01/foundry/v3/errs"
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 )
 
 // integrationDSN returns the DSN of the disposable PostgreSQL instance used by
@@ -21,7 +22,7 @@ func requireDB(t *testing.T) *Pool {
 	t.Helper()
 	dsn := integrationDSN()
 	if dsn == "" {
-		t.Skip("set TEST_DATABASE_URL to run PostgreSQL integration tests")
+		testenv.Skip(t, "TEST_DATABASE_URL", "set TEST_DATABASE_URL to run PostgreSQL integration tests")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()

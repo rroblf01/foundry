@@ -136,5 +136,5 @@ CREATE EXTENSION IF NOT EXISTS hstore;
 ```
 
 !!! note "Extensiones y pruebas"
-    Usa un contenedor PostgreSQL/PostGIS en desarrollo (`docker-compose up -d`) o la base de CI; si ejecutas los tests en SQLite, los campos PostgreSQL/GIS se degradan a texto y los lookups espaciales se omiten.
+    Usa contenedores PostgreSQL/PostGIS en desarrollo (`docker compose up -d postgres postgis`) o la base de CI; si ejecutas los tests en SQLite, los campos PostgreSQL/GIS se degradan a texto y los lookups espaciales se omiten.
 

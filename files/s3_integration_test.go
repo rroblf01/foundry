@@ -2,6 +2,7 @@ package files
 
 import (
 	"bytes"
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 	"io"
 	"net/http"
 	"os"
@@ -13,7 +14,7 @@ import (
 func TestS3StorageIntegration(t *testing.T) {
 	endpoint := strings.TrimRight(os.Getenv("TEST_S3_ENDPOINT"), "/")
 	if endpoint == "" {
-		t.Skip("set TEST_S3_ENDPOINT to run S3-compatible integration")
+		testenv.Skip(t, "TEST_S3_ENDPOINT", "set TEST_S3_ENDPOINT to run S3-compatible integration")
 	}
 	bucket := os.Getenv("TEST_S3_BUCKET")
 	if bucket == "" {
@@ -29,13 +30,17 @@ func TestS3StorageIntegration(t *testing.T) {
 	}
 	secretKey := os.Getenv("TEST_S3_SECRET_KEY")
 	if secretKey == "" {
-		secretKey = "bar"
+		secretKey = "foundry123"
+	}
+	if accessKey == "foo" && os.Getenv("TEST_S3_ACCESS_KEY") == "" {
+		accessKey = "foundry"
 	}
 	storage := NewS3Storage(bucket, region, accessKey, secretKey)
 	storage.Endpoint = endpoint
 	storage.PathStyle = true
 	storage.Prefix = "foundry-integration"
 	storage.Client = &http.Client{Timeout: 30 * time.Second}
+	ensureS3Bucket(t, storage)
 
 	content := []byte("hello from Foundry over real S3-compatible storage")
 	key, err := storage.Save("docs/report.txt", bytes.NewReader(content))
@@ -125,5 +130,28 @@ func TestS3StorageIntegration(t *testing.T) {
 	}
 	if storage.Exists(key) {
 		t.Fatal("Exists returned true after Delete")
+	}
+}
+
+func ensureS3Bucket(t *testing.T, storage *S3Storage) {
+	t.Helper()
+	target, err := storage.objectURL("")
+	if err != nil {
+		t.Fatalf("bucket URL: %v", err)
+	}
+	request, err := http.NewRequest(http.MethodPut, target.String(), nil)
+	if err != nil {
+		t.Fatalf("bucket request: %v", err)
+	}
+	storage.sign(request, emptySHA256, storage.now())
+	response, err := storage.client().Do(request)
+	if err != nil {
+		t.Fatalf("create bucket: %v", err)
+	}
+	body, _ := io.ReadAll(io.LimitReader(response.Body, 4096))
+	response.Body.Close()
+	if response.StatusCode != http.StatusOK && response.StatusCode != http.StatusNoContent &&
+		response.StatusCode != http.StatusConflict {
+		t.Fatalf("create bucket status=%d body=%s", response.StatusCode, strings.TrimSpace(string(body)))
 	}
 }

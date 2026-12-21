@@ -13,6 +13,7 @@ import (
 	"github.com/rroblf01/foundry/v3/db/mysql"
 	"github.com/rroblf01/foundry/v3/db/postgres"
 	"github.com/rroblf01/foundry/v3/db/sqlite"
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 )
 
 func TestLocMemConcurrentLoadAndAtomicCounters(t *testing.T) {
@@ -133,7 +134,7 @@ func TestDatabaseCacheConcurrentIncrementSQLite(t *testing.T) {
 func TestDatabaseCacheConcurrentIncrementPostgres(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("set TEST_DATABASE_URL to run PostgreSQL database cache load test")
+		testenv.Skip(t, "TEST_DATABASE_URL", "set TEST_DATABASE_URL to run PostgreSQL database cache load test")
 	}
 	ctx := context.Background()
 	first, err := postgres.OpenDSN(ctx, dsn)
@@ -162,7 +163,7 @@ func TestDatabaseCacheConcurrentIncrementPostgres(t *testing.T) {
 func TestRedisCacheIntegrationLoad(t *testing.T) {
 	address := os.Getenv("TEST_REDIS_ADDR")
 	if address == "" {
-		t.Skip("set TEST_REDIS_ADDR to run real Redis cache load test")
+		testenv.Skip(t, "TEST_REDIS_ADDR", "set TEST_REDIS_ADDR to run real Redis cache load test")
 	}
 	ctx := context.Background()
 	cache := NewRedisCache(address)
@@ -179,7 +180,7 @@ func TestRedisCacheIntegrationLoad(t *testing.T) {
 func TestMemcachedCacheIntegrationLoad(t *testing.T) {
 	address := os.Getenv("TEST_MEMCACHED_ADDR")
 	if address == "" {
-		t.Skip("set TEST_MEMCACHED_ADDR to run real Memcached cache load test")
+		testenv.Skip(t, "TEST_MEMCACHED_ADDR", "set TEST_MEMCACHED_ADDR to run real Memcached cache load test")
 	}
 	ctx := context.Background()
 	cache := NewMemcachedCache(address)
@@ -220,7 +221,7 @@ func TestDatabaseCacheConcurrentAddSQLite(t *testing.T) {
 func TestDatabaseCacheConcurrentAddPostgres(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("set TEST_DATABASE_URL to run PostgreSQL database cache Add load test")
+		testenv.Skip(t, "TEST_DATABASE_URL", "set TEST_DATABASE_URL to run PostgreSQL database cache Add load test")
 	}
 	ctx := context.Background()
 	first, err := postgres.OpenDSN(ctx, dsn)
@@ -249,7 +250,7 @@ func TestDatabaseCacheConcurrentAddPostgres(t *testing.T) {
 func TestDatabaseCacheConcurrentAddMySQL(t *testing.T) {
 	dsn := os.Getenv("TEST_MYSQL_URL")
 	if dsn == "" {
-		t.Skip("set TEST_MYSQL_URL to run MySQL/MariaDB database cache Add load test")
+		testenv.Skip(t, "TEST_MYSQL_URL", "set TEST_MYSQL_URL to run MySQL/MariaDB database cache Add load test")
 	}
 	ctx := context.Background()
 	first, err := mysql.OpenDSN(ctx, dsn)
@@ -305,7 +306,7 @@ func runConcurrentDatabaseCacheAdd(t *testing.T, ctx context.Context, caches []C
 func TestDatabaseCacheConcurrentIncrementMySQL(t *testing.T) {
 	dsn := os.Getenv("TEST_MYSQL_URL")
 	if dsn == "" {
-		t.Skip("set TEST_MYSQL_URL to run MySQL/MariaDB database cache load test")
+		testenv.Skip(t, "TEST_MYSQL_URL", "set TEST_MYSQL_URL to run MySQL/MariaDB database cache load test")
 	}
 	ctx := context.Background()
 	first, err := mysql.OpenDSN(ctx, dsn)

@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 	"os"
 	"testing"
 	"time"
@@ -17,14 +18,14 @@ func requireVector(t *testing.T, dsn string) {
 	}
 	defer bootstrap.Close()
 	if _, err := bootstrap.Exec(ctx, `CREATE EXTENSION IF NOT EXISTS vector`); err != nil {
-		t.Skipf("pgvector is unavailable: %v", err)
+		testenv.Skip(t, "TEST_DATABASE_URL", "pgvector is unavailable: %v", err)
 	}
 }
 
 func TestVectorOperatorsAndIndexPostgres(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("set TEST_DATABASE_URL to run PostgreSQL tests")
+		testenv.Skip(t, "TEST_DATABASE_URL", "set TEST_DATABASE_URL to run PostgreSQL tests")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

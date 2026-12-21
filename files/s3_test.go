@@ -169,6 +169,21 @@ func TestS3PresignedURLs(t *testing.T) {
 	if put == raw {
 		t.Fatal("GET and PUT presigned URLs have the same signature")
 	}
+	endpointStorage := NewS3Storage("bucket", "us-east-1", "AKID", "SECRET")
+	endpointStorage.Endpoint = "http://127.0.0.1:9000"
+	endpointStorage.PathStyle = true
+	endpointStorage.Now = func() time.Time { return fixed }
+	endpointURL, err := endpointStorage.PresignedURL(http.MethodGet, "docs/report.pdf", time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsedEndpoint, err := url.Parse(endpointURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if parsedEndpoint.Path != "/bucket/docs/report.pdf" {
+		t.Fatalf("endpoint presigned path = %q", parsedEndpoint.Path)
+	}
 	if _, err := storage.PresignedURL(http.MethodDelete, "x", time.Hour); err == nil {
 		t.Fatal("DELETE presigning accepted")
 	}

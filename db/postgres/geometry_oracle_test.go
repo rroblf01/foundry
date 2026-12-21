@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"fmt"
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 	"math"
 	"math/rand"
 	"os"
@@ -15,7 +16,7 @@ func requirePostGIS(t *testing.T) *Pool {
 	t.Helper()
 	dsn := os.Getenv("TEST_POSTGIS_URL")
 	if dsn == "" {
-		t.Skip("set TEST_POSTGIS_URL to run the PostGIS oracle tests")
+		testenv.Skip(t, "TEST_POSTGIS_URL", "set TEST_POSTGIS_URL to run the PostGIS oracle tests")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -25,22 +26,22 @@ func requirePostGIS(t *testing.T) *Pool {
 	}
 	t.Cleanup(func() { _ = pool.Close() })
 	if _, err := pool.Exec(ctx, `CREATE EXTENSION IF NOT EXISTS postgis`); err != nil {
-		t.Skipf("PostGIS extension is not available: %v", err)
+		testenv.Skip(t, "TEST_POSTGIS_URL", "PostGIS extension is not available: %v", err)
 	}
 	rows, err := pool.Query(ctx, `SELECT postgis_version()`)
 	if err != nil {
-		t.Skipf("PostGIS is not available: %v", err)
+		testenv.Skip(t, "TEST_POSTGIS_URL", "PostGIS is not available: %v", err)
 	}
 	defer rows.Close()
 	if !rows.Next() {
-		t.Skip("PostGIS version query returned no row")
+		testenv.Skip(t, "TEST_POSTGIS_URL", "PostGIS version query returned no row")
 	}
 	var version string
 	if err := rows.Scan(&version); err != nil {
-		t.Skipf("PostGIS version scan: %v", err)
+		testenv.Skip(t, "TEST_POSTGIS_URL", "PostGIS version scan: %v", err)
 	}
 	if version == "" {
-		t.Skip("PostGIS is not installed")
+		testenv.Skip(t, "TEST_POSTGIS_URL", "PostGIS is not installed")
 	}
 	return pool
 }

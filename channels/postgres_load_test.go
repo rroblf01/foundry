@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/rroblf01/foundry/v3/db/postgres"
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 )
 
 func collectBridgeMessages(t *testing.T, subscription *Subscription, expected int) map[string]int {
@@ -41,7 +42,7 @@ func collectBridgeMessages(t *testing.T, subscription *Subscription, expected in
 func TestPostgresBrokerTwoInstancesConcurrentMessages(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("set TEST_DATABASE_URL to run PostgreSQL broker tests")
+		testenv.Skip(t, "TEST_DATABASE_URL", "set TEST_DATABASE_URL to run PostgreSQL broker tests")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()

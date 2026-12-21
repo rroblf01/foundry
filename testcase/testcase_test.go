@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/rroblf01/foundry/v3/db/postgres"
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 	"github.com/rroblf01/foundry/v3/orm"
 )
 
@@ -131,7 +132,7 @@ func TestExplicitMigrationsAndSchemaOptions(t *testing.T) {
 func TestPostgresEnvironment(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("set TEST_DATABASE_URL to run PostgreSQL testcase environments")
+		testenv.Skip(t, "TEST_DATABASE_URL", "set TEST_DATABASE_URL to run PostgreSQL testcase environments")
 	}
 	first := New(t, WithPostgres(dsn))
 	second := New(t, WithPostgres(dsn))
@@ -151,7 +152,7 @@ func TestPostgresEnvironment(t *testing.T) {
 func TestPostgresSchemaCleanup(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("set TEST_DATABASE_URL to run PostgreSQL testcase environments")
+		testenv.Skip(t, "TEST_DATABASE_URL", "set TEST_DATABASE_URL to run PostgreSQL testcase environments")
 	}
 	var schema string
 	t.Run("environment", func(t *testing.T) {

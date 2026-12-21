@@ -11,6 +11,7 @@ import (
 	"github.com/rroblf01/foundry/v3/conf"
 	"github.com/rroblf01/foundry/v3/db/postgres"
 	"github.com/rroblf01/foundry/v3/db/sqlite"
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 	"github.com/rroblf01/foundry/v3/orm"
 )
 
@@ -137,7 +138,7 @@ func TestDatabaseCacheSQLite(t *testing.T) {
 func TestDatabaseCachePostgres(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("set TEST_DATABASE_URL to run PostgreSQL cache tests")
+		testenv.Skip(t, "TEST_DATABASE_URL", "set TEST_DATABASE_URL to run PostgreSQL cache tests")
 	}
 	ctx := context.Background()
 	pool, err := postgres.OpenDSN(ctx, dsn)
@@ -252,7 +253,7 @@ func TestDatabaseIncrDecrSQLite(t *testing.T) {
 func TestDatabaseIncrPostgres(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("set TEST_DATABASE_URL to run PostgreSQL cache tests")
+		testenv.Skip(t, "TEST_DATABASE_URL", "set TEST_DATABASE_URL to run PostgreSQL cache tests")
 	}
 	ctx := context.Background()
 	pool, err := postgres.OpenDSN(ctx, dsn)

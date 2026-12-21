@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/rroblf01/foundry/v3/db/postgres"
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 )
 
 type jsonLookupDoc struct {
@@ -19,7 +20,7 @@ func (jsonLookupDoc) Meta() Meta { return Meta{TableName: "orm_json_lookup_docs"
 func TestJSONNestedLookupsPostgres(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("set TEST_DATABASE_URL to run PostgreSQL tests")
+		testenv.Skip(t, "TEST_DATABASE_URL", "set TEST_DATABASE_URL to run PostgreSQL tests")
 	}
 	ctx := context.Background()
 	pool, err := postgres.OpenDSN(ctx, dsn)

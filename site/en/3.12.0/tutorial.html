@@ -2019,8 +2019,9 @@ HTML is escaped by default; use <code>|safe</code> for trusted markup.</p>
 <a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="w">    </span><span class="p">},</span>
 <a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="p">},</span>
 </code></pre></div>
-<p><code>docker compose up -d</code> in the Foundry checkout starts a disposable PostgreSQL 17
-server for development and tests.</p>
+<p><code>docker compose up -d postgres</code> in the Foundry checkout starts a disposable
+PostgreSQL 17 server for development and tests; use <code>tools/integration.sh up</code>
+when you need the full integration fleet.</p>
 <h2 id="tests">Tests<a class="headerlink" href="#tests" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./...
 </code></pre></div>

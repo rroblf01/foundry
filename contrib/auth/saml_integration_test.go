@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 	"github.com/rroblf01/foundry/v3/sessions"
 	"github.com/rroblf01/foundry/v3/web"
 )
@@ -126,7 +127,7 @@ func TestSAMLSimpleSAMLphpIntegration(t *testing.T) {
 	spEntityID := os.Getenv("TEST_SAML_SP_ENTITY_ID")
 	spACS := os.Getenv("TEST_SAML_SP_ACS_URL")
 	if idpBase == "" || spEntityID == "" || spACS == "" {
-		t.Skip("set TEST_SAML_IDP_URL, TEST_SAML_SP_ENTITY_ID and TEST_SAML_SP_ACS_URL to run SimpleSAMLphp SAML integration")
+		testenv.Skip(t, "TEST_SAML_IDP_URL,TEST_SAML_SP_ENTITY_ID,TEST_SAML_SP_ACS_URL", "set TEST_SAML_IDP_URL, TEST_SAML_SP_ENTITY_ID and TEST_SAML_SP_ACS_URL to run SimpleSAMLphp SAML integration")
 	}
 	idpUsername := os.Getenv("TEST_SAML_USERNAME")
 	if idpUsername == "" {

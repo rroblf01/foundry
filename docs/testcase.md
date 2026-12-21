@@ -47,8 +47,8 @@ env := testcase.New(t,
 - `WithMySQLFromEnv()` uses `TEST_MYSQL_URL` and `TEST_MYSQL_ADMIN_URL`;
   `TEST_REQUIRE_MYSQL=1` makes a missing DSN fatal.
 
-The CI jobs `mysql` and `mysql8` set root-host access and
-`TEST_MYSQL_ADMIN_URL`, so the same test runs against MariaDB 11 and MySQL 8.
+The CI `mysql` matrix sets root-host access and `TEST_MYSQL_ADMIN_URL`, so the
+same test runs against MariaDB 10.11/11 and MySQL 8.0/8.4.
 
 ## 4. Migrations, fixtures and transactions
 

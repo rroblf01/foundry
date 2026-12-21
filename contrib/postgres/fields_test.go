@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/rroblf01/foundry/v3/db/postgres"
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 	"github.com/rroblf01/foundry/v3/migrations"
 	"github.com/rroblf01/foundry/v3/orm"
 )
@@ -77,7 +78,7 @@ func TestSchemaTypes(t *testing.T) {
 func TestPostgresFields(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("set TEST_DATABASE_URL to run PostgreSQL field tests")
+		testenv.Skip(t, "TEST_DATABASE_URL", "set TEST_DATABASE_URL to run PostgreSQL field tests")
 	}
 	ctx := context.Background()
 	pool, err := postgres.OpenDSN(ctx, dsn)
@@ -86,7 +87,7 @@ func TestPostgresFields(t *testing.T) {
 	}
 	defer pool.Close()
 	if _, err := pool.Exec(ctx, `CREATE EXTENSION IF NOT EXISTS hstore`); err != nil {
-		t.Skipf("hstore extension is not available: %v", err)
+		testenv.Skip(t, "TEST_DATABASE_URL", "hstore extension is not available: %v", err)
 	}
 	restore := orm.SetDatabase(pool)
 	defer restore()

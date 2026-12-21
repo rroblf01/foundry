@@ -488,7 +488,7 @@ func (s *S3Storage) objectURL(key string) (*url.URL, error) {
 		if err != nil {
 			return nil, err
 		}
-		base.Path = path.Join(base.Path, s.Bucket, key)
+		base.Path = "/" + strings.TrimPrefix(path.Join(base.Path, s.Bucket, key), "/")
 		base.RawPath = ""
 		return base, nil
 	}

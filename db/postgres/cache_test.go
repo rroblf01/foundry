@@ -2,13 +2,14 @@ package postgres
 
 import (
 	"context"
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 	"testing"
 )
 
 func TestPreparedStatementCache(t *testing.T) {
 	dsn := integrationDSN()
 	if dsn == "" {
-		t.Skip("set TEST_DATABASE_URL to run PostgreSQL integration tests")
+		testenv.Skip(t, "TEST_DATABASE_URL", "set TEST_DATABASE_URL to run PostgreSQL integration tests")
 	}
 	cfg, err := ParseDSN(dsn)
 	if err != nil {
@@ -58,7 +59,7 @@ func TestPreparedStatementCache(t *testing.T) {
 func TestPreparedStatementCacheDisabled(t *testing.T) {
 	dsn := integrationDSN()
 	if dsn == "" {
-		t.Skip("set TEST_DATABASE_URL to run PostgreSQL integration tests")
+		testenv.Skip(t, "TEST_DATABASE_URL", "set TEST_DATABASE_URL to run PostgreSQL integration tests")
 	}
 	cfg, err := ParseDSN(dsn)
 	if err != nil {

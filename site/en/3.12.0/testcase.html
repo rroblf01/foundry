@@ -1828,8 +1828,8 @@ a failure.</p>
 <li><code>WithMySQLFromEnv()</code> uses <code>TEST_MYSQL_URL</code> and <code>TEST_MYSQL_ADMIN_URL</code>;
   <code>TEST_REQUIRE_MYSQL=1</code> makes a missing DSN fatal.</li>
 </ul>
-<p>The CI jobs <code>mysql</code> and <code>mysql8</code> set root-host access and
-<code>TEST_MYSQL_ADMIN_URL</code>, so the same test runs against MariaDB 11 and MySQL 8.</p>
+<p>The CI <code>mysql</code> matrix sets root-host access and <code>TEST_MYSQL_ADMIN_URL</code>, so the
+same test runs against MariaDB 10.11/11 and MySQL 8.0/8.4.</p>
 <h2 id="4-migrations-fixtures-and-transactions">4. Migrations, fixtures and transactions<a class="headerlink" href="#4-migrations-fixtures-and-transactions" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nx">env</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">testcase</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="nx">t</span><span class="p">,</span><span class="w"> </span><span class="nx">testcase</span><span class="p">.</span><span class="nx">WithModels</span><span class="p">(</span><span class="nx">schema</span><span class="p">))</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nx">env</span><span class="p">.</span><span class="nx">LoadFixtures</span><span class="p">(</span><span class="nx">t</span><span class="p">,</span><span class="w"> </span><span class="s">"testdata/notes.json"</span><span class="p">)</span>

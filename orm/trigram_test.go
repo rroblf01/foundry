@@ -3,13 +3,15 @@ package orm
 import (
 	"context"
 	"testing"
+
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 )
 
 func TestTrigramLookupsAndOrdering(t *testing.T) {
 	pool := integrationPool(t)
 	ctx := context.Background()
 	if _, err := pool.Exec(ctx, `CREATE EXTENSION IF NOT EXISTS pg_trgm`); err != nil {
-		t.Skipf("pg_trgm is unavailable: %v", err)
+		testenv.Skip(t, "TEST_DATABASE_URL", "pg_trgm is unavailable: %v", err)
 	}
 	resetUsers(t, pool)
 	t.Cleanup(func() { resetUsers(t, pool) })

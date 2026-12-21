@@ -13,7 +13,7 @@ description: Prepara Foundry para producción: settings seguros, serve con TLS, 
     - `Dockerfile` — imagen multi-etapa sin root con binario estático.
     - `deploy/systemd/foundry.service` — unidad systemd endurecida.
     - `deploy/kubernetes/` — Deployment, Service, Ingress, HPA, PDB y Job de migración.
-    - `deploy/docker-compose.yml` — composición local con PostgreSQL.
+    - `docker-compose.yml` — composición local con PostgreSQL y el resto de servicios de integración.
 
 ## 1. Settings de producción
 

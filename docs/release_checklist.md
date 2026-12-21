@@ -11,6 +11,21 @@ repository root on the release commit.
 - [x] `go mod tidy -diff` prints nothing and `TestNoExternalDependencies`
       passes.
 
+## Production readiness (v3.12.x)
+
+- [x] CI matrices cover PostgreSQL 14/15/16/17 with `pgvector`/`pg_trgm`/
+      `hstore`/`citext`/`ltree`, PostGIS 14/15/16/17, MariaDB 10.11/11 and
+      MySQL 8.0/8.4.
+- [x] Dedicated CI jobs cover S3Mock + MinIO (including the bucket bootstrap
+      and presigned/multipart paths), Mailpit SMTP, OAuth/OIDC, SAML 2.0,
+      OpenLDAP, Redis, Memcached and PostgreSQL channels/jobs load tests.
+- [x] `TEST_REQUIRE_SERVICES` makes missing CI dependencies fatal, and a
+      production TLS `serve` smoke test verifies `/healthz`, `/readyz`, static
+      and login routes plus graceful shutdown.
+- [x] `docker-compose.yml`, `tools/integration.sh` and the deployment/DSN
+      documentation cover every local integration service and production
+      settings.
+
 ## Databases
 
 - [x] PostgreSQL 16 matrix passes:

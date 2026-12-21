@@ -15,6 +15,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -49,6 +50,7 @@ jobs:
 
   fuzz:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -63,9 +65,14 @@ jobs:
 
   postgres:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ["14", "15", "16", "17"]
     services:
       postgres:
-        image: pgvector/pgvector:pg16
+        image: pgvector/pgvector:pg${{ matrix.postgres }}
         env:
           POSTGRES_USER: foundry
           POSTGRES_PASSWORD: foundry
@@ -76,7 +83,8 @@ jobs:
           --health-cmd "pg_isready -U foundry -d foundry"
           --health-interval 5s
           --health-timeout 5s
-          --health-retries 10
+          --health-retries 30
+          --health-start-period 10s
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -88,65 +96,68 @@ jobs:
         env:
           PGPASSWORD: foundry
         run: |
-          psql -h 127.0.0.1 -U foundry -d foundry -c 'CREATE EXTENSION IF NOT EXISTS pg_trgm'
-          psql -h 127.0.0.1 -U foundry -d foundry -c 'CREATE EXTENSION IF NOT EXISTS vector'
-      - name: PostgreSQL integration suite
+          for extension in hstore citext ltree pg_trgm vector; do
+            psql -h 127.0.0.1 -U foundry -d foundry \
+              -c "CREATE EXTENSION IF NOT EXISTS ${extension}"
+          done
+      - name: PostgreSQL ${{ matrix.postgres }} integration suite
         env:
           TEST_DATABASE_URL: postgres://foundry:foundry@127.0.0.1:5432/foundry?sslmode=disable
+          TEST_REQUIRE_SERVICES: TEST_DATABASE_URL
+          TEST_REQUIRE_POSTGRES: "1"
           TZ: UTC
         run: |
           set -o pipefail
           go test -count=1 -p 1 \
             ./orm ./migrations ./forms ./contrib/admin ./fixtures ./sessions \
-            ./cache ./testcase ./contrib/auth ./db/postgres ./db/sqlite \
-            ./internal/query ./i18n ./api ./jobs ./search ./audit ./tenancy ./oauth \
+            ./cache ./testcase ./contrib/auth ./contrib/postgres ./db/postgres \
+            ./db/sqlite ./internal/query ./i18n ./api ./jobs ./search ./audit \
+            ./tenancy ./oauth ./channels \
             2>&1 | tee /tmp/postgres-tests.log
       - name: Upload PostgreSQL test log
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: postgres-test-log
+          name: postgres-${{ matrix.postgres }}-test-log
           path: /tmp/postgres-tests.log
           if-no-files-found: ignore
 
   mysql:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: mariadb-10.11
+            image: mariadb:10.11
+            health: healthcheck.sh --connect --innodb_initialized
+            mysql8_url: ""
+            require: TEST_MYSQL_URL,TEST_MYSQL_ADMIN_URL
+          - name: mariadb-11
+            image: mariadb:11
+            health: healthcheck.sh --connect --innodb_initialized
+            mysql8_url: ""
+            require: TEST_MYSQL_URL,TEST_MYSQL_ADMIN_URL
+          - name: mysql-8.0
+            image: mysql:8.0
+            health: mysqladmin ping -h 127.0.0.1 -ufoundry -pfoundry
+            mysql8_url: mysql://foundry:foundry@127.0.0.1:3306/foundry
+            require: TEST_MYSQL_URL,TEST_MYSQL_ADMIN_URL,TEST_MYSQL8_URL
+          - name: mysql-8.4
+            image: mysql:8.4
+            health: mysqladmin ping -h 127.0.0.1 -ufoundry -pfoundry
+            mysql8_url: mysql://foundry:foundry@127.0.0.1:3306/foundry
+            require: TEST_MYSQL_URL,TEST_MYSQL_ADMIN_URL,TEST_MYSQL8_URL
     services:
-      mariadb:
-        image: mariadb:11
+      mysql:
+        image: ${{ matrix.image }}
         env:
           MARIADB_ROOT_PASSWORD: root
           MARIADB_ROOT_HOST: "%"
           MARIADB_DATABASE: foundry
           MARIADB_USER: foundry
           MARIADB_PASSWORD: foundry
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd "healthcheck.sh --connect --innodb_initialized"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: "1.27.x"
-          check-latest: true
-          cache: false
-      - name: MySQL/MariaDB integration suite
-        env:
-          TEST_MYSQL_URL: mysql://foundry:foundry@127.0.0.1:3306/foundry
-          TEST_MYSQL_ADMIN_URL: mysql://root:root@127.0.0.1:3306/
-          TZ: UTC
-        run: go test -count=1 ./db/mysql ./orm ./conf ./migrations ./testcase ./cache
-
-  mysql8:
-    runs-on: ubuntu-latest
-    services:
-      mysql:
-        image: mysql:8
-        env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_ROOT_HOST: "%"
           MYSQL_DATABASE: foundry
@@ -155,7 +166,7 @@ jobs:
         ports:
           - 3306:3306
         options: >-
-          --health-cmd "mysqladmin ping -h 127.0.0.1 -ufoundry -pfoundry"
+          --health-cmd "${{ matrix.health }}"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 30
@@ -166,15 +177,29 @@ jobs:
           go-version: "1.27.x"
           check-latest: true
           cache: false
-      - name: MySQL 8 caching_sha2/TLS suite
+      - name: ${{ matrix.name }} integration suite
         env:
-          TEST_MYSQL8_URL: mysql://foundry:foundry@127.0.0.1:3306/foundry
+          TEST_MYSQL_URL: mysql://foundry:foundry@127.0.0.1:3306/foundry
           TEST_MYSQL_ADMIN_URL: mysql://root:root@127.0.0.1:3306/
+          TEST_MYSQL8_URL: ${{ matrix.mysql8_url }}
+          TEST_REQUIRE_SERVICES: ${{ matrix.require }}
+          TEST_REQUIRE_MYSQL: "1"
           TZ: UTC
-        run: go test -count=1 ./db/mysql ./testcase
+        run: |
+          set -o pipefail
+          go test -count=1 ./db/mysql ./orm ./conf ./migrations ./testcase ./cache ./contrib/auth ./contrib/admin \
+            2>&1 | tee /tmp/mysql-tests.log
+      - name: Upload MySQL test log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mysql-${{ matrix.name }}-test-log
+          path: /tmp/mysql-tests.log
+          if-no-files-found: ignore
 
   a11y:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -195,7 +220,7 @@ jobs:
         working-directory: examples/blog
         run: |
           go build -o /tmp/foundry-blog .
-          /tmp/foundry-blog runserver 127.0.0.1:8000 > /tmp/blog-server.log 2>&1 &
+          /tmp/foundry-blog serve --addr 127.0.0.1:8000 > /tmp/blog-server.log 2>&1 &
           echo $! > /tmp/blog-server.pid
           for i in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:8000/accounts/login/ >/dev/null; then
@@ -205,6 +230,10 @@ jobs:
           done
           cat /tmp/blog-server.log
           exit 1
+      - name: Verify production health endpoints
+        run: |
+          curl -fsS http://127.0.0.1:8000/healthz
+          curl -fsS http://127.0.0.1:8000/readyz
       - name: Install Playwright and browsers
         working-directory: tools/a11y
         run: |
@@ -224,18 +253,81 @@ jobs:
             tools/a11y/playwright-report
             tools/a11y/test-results
           if-no-files-found: ignore
+      - name: Upload example server log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a11y-server-log
+          path: /tmp/blog-server.log
+          if-no-files-found: ignore
       - name: Stop example server
         if: always()
         run: kill "$(cat /tmp/blog-server.pid)" 2>/dev/null || true
 
-  protocol:
+  production:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          check-latest: true
+          cache: false
+      - name: Prepare blog example
+        working-directory: examples/blog
+        run: |
+          go run . migrate
+          go run . installadmin
+          go run . createsuperuser --username admin --email admin@example.com --password admin
+      - name: Start and verify TLS production server
+        working-directory: examples/blog
+        run: |
+          set -euo pipefail
+          go build -o /tmp/foundry-blog .
+          openssl req -x509 -newkey rsa:2048 -nodes \
+            -keyout /tmp/foundry-key.pem -out /tmp/foundry-cert.pem \
+            -days 1 -subj "/CN=127.0.0.1" \
+            -addext "subjectAltName=IP:127.0.0.1"
+          /tmp/foundry-blog serve --addr 127.0.0.1:8443 \
+            --tls-cert /tmp/foundry-cert.pem --tls-key /tmp/foundry-key.pem \
+            --rate-limit 1000 --rate-window 1m \
+            --read-header-timeout 5s --read-timeout 30s --idle-timeout 2m \
+            > /tmp/foundry-serve.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat /tmp/foundry-serve.log' EXIT
+          ready=0
+          for i in $(seq 1 60); do
+            if curl -kfsS https://127.0.0.1:8443/healthz >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != 1 ]; then
+            echo "TLS production server did not start"
+            exit 1
+          fi
+          curl -kfsS https://127.0.0.1:8443/healthz | grep -q '"status":"ok"'
+          curl -kfsS https://127.0.0.1:8443/readyz | grep -q '"status":"ready"'
+          curl -kfsS https://127.0.0.1:8443/blog/ >/dev/null
+          curl -kfsS https://127.0.0.1:8443/accounts/login/ >/dev/null
+          kill -TERM "$pid"
+          wait "$pid"
+          trap - EXIT
+          grep -q 'Serving at https://' /tmp/foundry-serve.log
+      - name: Upload production server log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-server-log
+          path: /tmp/foundry-serve.log
+          if-no-files-found: ignore
+
+  storage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
-      mailpit:
-        image: axllent/mailpit:latest
-        ports:
-          - 1025:1025
-          - 8025:8025
       s3mock:
         image: adobe/s3mock:latest
         env:
@@ -243,6 +335,73 @@ jobs:
           COM_ADOBE_TESTING_S3MOCK_STORE_REGION: us-east-1
         ports:
           - 9090:9090
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          check-latest: true
+          cache: false
+      - name: Start MinIO
+        run: |
+          docker run -d --name foundry-minio \
+            -p 9000:9000 -p 9001:9001 \
+            -e MINIO_ROOT_USER=foundry \
+            -e MINIO_ROOT_PASSWORD=foundry123 \
+            elestio/minio:latest server /data --console-address :9001
+          ready=0
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:9000/minio/health/live >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != 1 ]; then
+            docker logs foundry-minio
+            exit 1
+          fi
+          ready=0
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:9090/ >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != 1 ]; then
+            echo "S3Mock did not become ready"
+            exit 1
+          fi
+      - name: S3Mock integration tests
+        env:
+          TEST_REQUIRE_SERVICES: TEST_S3_ENDPOINT
+          TEST_S3_ENDPOINT: http://127.0.0.1:9090
+          TEST_S3_BUCKET: foundry-test
+          TEST_S3_ACCESS_KEY: foo
+          TEST_S3_SECRET_KEY: bar
+        run: go test -race -count=1 ./files -run TestS3StorageIntegration
+      - name: MinIO integration tests
+        env:
+          TEST_REQUIRE_SERVICES: TEST_S3_ENDPOINT
+          TEST_S3_ENDPOINT: http://127.0.0.1:9000
+          TEST_S3_BUCKET: foundry-test
+          TEST_S3_ACCESS_KEY: foundry
+          TEST_S3_SECRET_KEY: foundry123
+        run: go test -race -count=1 ./files -run TestS3StorageIntegration
+      - name: MinIO logs on failure
+        if: failure()
+        run: docker logs foundry-minio || true
+
+  auth-protocols:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mailpit:
+        image: axllent/mailpit:latest
+        ports:
+          - 1025:1025
+          - 8025:8025
       oauth:
         image: ghcr.io/navikt/mock-oauth2-server:latest
         ports:
@@ -265,14 +424,6 @@ jobs:
           LDAP_TLS: "false"
         ports:
           - 1389:389
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-      memcached:
-        image: memcached:1.6-alpine
-        ports:
-          - 11211:11211
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -280,11 +431,10 @@ jobs:
           go-version: "1.27.x"
           check-latest: true
           cache: false
-      - name: Wait for protocol services
+      - name: Wait for auth protocol services
         run: |
           for url in \
             http://127.0.0.1:8025/api/v1/messages \
-            http://127.0.0.1:9090/ \
             http://127.0.0.1:8080/default/.well-known/openid-configuration \
             http://127.0.0.1:18082/simplesaml/saml2/idp/metadata.php; do
             ready=0
@@ -294,7 +444,7 @@ jobs:
             done
             if [ "$ready" != 1 ]; then echo "timed out waiting for $url"; exit 1; fi
           done
-          for port in 1025 1389 6379 11211; do
+          for port in 1025 1389; do
             ready=0
             for i in $(seq 1 60); do
               if (echo > "/dev/tcp/127.0.0.1/$port") >/dev/null 2>&1; then ready=1; break; fi
@@ -314,14 +464,11 @@ jobs:
           done
           docker exec -i "$LDAP_CONTAINER" ldapadd -x -H ldap://127.0.0.1:389 \
             -D 'cn=admin,dc=example,dc=com' -w admin < contrib/auth/testdata/ldap/users.ldif
-      - name: Protocol and shared-cache integration tests
+      - name: SMTP, OAuth/OIDC, SAML and LDAP integration tests
         env:
+          TEST_REQUIRE_SERVICES: TEST_SMTP_ADDR,TEST_SMTP_API_URL,TEST_OIDC_ISSUER,TEST_SAML_IDP_URL,TEST_SAML_SP_ENTITY_ID,TEST_SAML_SP_ACS_URL,TEST_LDAP_URL,TEST_LDAP_BASE_DN
           TEST_SMTP_ADDR: 127.0.0.1:1025
           TEST_SMTP_API_URL: http://127.0.0.1:8025
-          TEST_S3_ENDPOINT: http://127.0.0.1:9090
-          TEST_S3_BUCKET: foundry-test
-          TEST_S3_ACCESS_KEY: foo
-          TEST_S3_SECRET_KEY: bar
           TEST_OIDC_ISSUER: http://127.0.0.1:8080/default
           TEST_SAML_IDP_URL: http://127.0.0.1:18082
           TEST_SAML_SP_ENTITY_ID: http://127.0.0.1:18083/sp
@@ -335,20 +482,48 @@ jobs:
           TEST_LDAP_EMAIL: alice@example.com
           TEST_LDAP_USER_DN_FORMAT: uid=%s,ou=people,dc=example,dc=com
           TEST_LDAP_DIRECT_USERNAME: bob
-          TEST_REDIS_ADDR: 127.0.0.1:6379
-          TEST_MEMCACHED_ADDR: 127.0.0.1:11211
           TZ: UTC
         run: |
           go test -race -count=1 ./email -run TestSMTPBackendIntegration
-          go test -race -count=1 ./files -run TestS3StorageIntegration
           go test -race -count=1 ./contrib/auth -run 'TestSocialLoginOIDCIntegration|TestSAMLSimpleSAMLphpIntegration|TestLDAPBackendIntegration'
-          go test -race -count=1 ./cache -run 'TestRedisCacheIntegrationLoad|TestMemcachedCacheIntegrationLoad'
+
+  cache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+      memcached:
+        image: memcached:1.6-alpine
+        ports:
+          - 11211:11211
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          check-latest: true
+          cache: false
+      - name: Redis and Memcached load tests
+        env:
+          TEST_REQUIRE_SERVICES: TEST_REDIS_ADDR,TEST_MEMCACHED_ADDR
+          TEST_REDIS_ADDR: 127.0.0.1:6379
+          TEST_MEMCACHED_ADDR: 127.0.0.1:11211
+          TZ: UTC
+        run: go test -race -count=1 ./cache -run 'TestRedisCacheIntegrationLoad|TestMemcachedCacheIntegrationLoad'
 
   postgis:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        postgis: ["14-3.4", "15-3.4", "16-3.4", "17-3.5"]
     services:
       postgis:
-        image: postgis/postgis:16-3.4
+        image: postgis/postgis:${{ matrix.postgis }}
         env:
           POSTGRES_USER: foundry
           POSTGRES_PASSWORD: foundry
@@ -359,7 +534,8 @@ jobs:
           --health-cmd "pg_isready -U foundry -d foundry"
           --health-interval 5s
           --health-timeout 5s
-          --health-retries 10
+          --health-retries 30
+          --health-start-period 10s
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -367,7 +543,9 @@ jobs:
           go-version: "1.27.x"
           check-latest: true
           cache: false
-      - name: PostGIS oracle and GIS suite
+      - name: PostGIS ${{ matrix.postgis }} oracle and GIS suite
         env:
           TEST_POSTGIS_URL: postgres://foundry:foundry@127.0.0.1:5432/foundry?sslmode=disable
+          TEST_REQUIRE_SERVICES: TEST_POSTGIS_URL
+          TZ: UTC
         run: go test -count=1 ./db/postgres ./contrib/gis

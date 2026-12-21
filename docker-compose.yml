@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:17-alpine
+    image: pgvector/pgvector:pg17
     container_name: foundry-postgres
     environment:
       POSTGRES_DB: foundry
@@ -8,13 +8,29 @@ services:
       POSTGRES_PASSWORD: foundry
     ports:
       - "5432:5432"
+    volumes:
+      - ./deploy/postgres/init-extensions.sql:/docker-entrypoint-initdb.d/10-extensions.sql:ro
+      - foundry-postgres:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U foundry -d foundry"]
       interval: 2s
       timeout: 3s
       retries: 30
-    volumes:
-      - foundry-postgres:/var/lib/postgresql/data
+
+  postgis:
+    image: postgis/postgis:16-3.4
+    container_name: foundry-postgis
+    environment:
+      POSTGRES_DB: foundry
+      POSTGRES_USER: foundry
+      POSTGRES_PASSWORD: foundry
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U foundry -d foundry"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
 
   mysql:
     image: mariadb:11
@@ -27,16 +43,16 @@ services:
       MARIADB_PASSWORD: foundry
     ports:
       - "3306:3306"
+    volumes:
+      - foundry-mysql:/var/lib/mysql
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
       timeout: 5s
       retries: 20
-    volumes:
-      - foundry-mysql:/var/lib/mysql
 
   mysql8:
-    image: mysql:8
+    image: mysql:8.4
     container_name: foundry-mysql8
     environment:
       MYSQL_ROOT_PASSWORD: root
@@ -46,15 +62,90 @@ services:
       MYSQL_PASSWORD: foundry
     ports:
       - "3308:3306"
+    volumes:
+      - foundry-mysql8:/var/lib/mysql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-ufoundry", "-pfoundry"]
       interval: 5s
       timeout: 5s
       retries: 30
+
+  redis:
+    image: redis:7-alpine
+    container_name: foundry-redis
+    ports:
+      - "16379:6379"
+
+  memcached:
+    image: memcached:1.6-alpine
+    container_name: foundry-memcached
+    ports:
+      - "11211:11211"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: foundry-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  minio:
+    image: elestio/minio:latest
+    container_name: foundry-minio
+    command: server /data --console-address :9001
+    environment:
+      MINIO_ROOT_USER: foundry
+      MINIO_ROOT_PASSWORD: foundry123
+    ports:
+      - "9000:9000"
+      - "9001:9001"
     volumes:
-      - foundry-mysql8:/var/lib/mysql
+      - foundry-minio:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/minio/health/live || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  s3mock:
+    image: adobe/s3mock:latest
+    container_name: foundry-s3mock
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: foundry-test
+      COM_ADOBE_TESTING_S3MOCK_STORE_REGION: us-east-1
+    ports:
+      - "9090:9090"
+
+  oauth:
+    image: ghcr.io/navikt/mock-oauth2-server:latest
+    container_name: foundry-oauth
+    ports:
+      - "18081:8080"
+
+  saml:
+    image: kristophjunge/test-saml-idp:latest
+    container_name: foundry-saml
+    environment:
+      SIMPLESAMLPHP_SP_ENTITY_ID: http://127.0.0.1:18083/sp
+      SIMPLESAMLPHP_SP_ASSERTION_CONSUMER_SERVICE: http://127.0.0.1:18083/sp/acs
+      SIMPLESAMLPHP_SP_SINGLE_LOGOUT_SERVICE: http://127.0.0.1:18083/sp/logout
+    ports:
+      - "18082:8080"
+      - "18443:8443"
+
+  ldap:
+    image: osixia/openldap:1.5.0
+    container_name: foundry-ldap
+    environment:
+      LDAP_ORGANISATION: Foundry Test
+      LDAP_DOMAIN: example.com
+      LDAP_ADMIN_PASSWORD: admin
+      LDAP_TLS: "false"
+    ports:
+      - "1389:389"
 
 volumes:
   foundry-postgres:
   foundry-mysql:
   foundry-mysql8:
+  foundry-minio:

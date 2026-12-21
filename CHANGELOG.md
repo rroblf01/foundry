@@ -2,7 +2,20 @@
 
 ## Unreleased
 
-- SQLite/performance: add direct rowid lookup fast paths for primary-key
+- Production readiness: expand GitHub Actions to a PostgreSQL 14-17 matrix
+  (pgvector, pg_trgm, hstore, citext, ltree), MariaDB 10.11/11 and MySQL
+  8.0/8.4 matrix, PostGIS 14-17 matrix, dedicated S3Mock + MinIO storage,
+  SMTP/OIDC/SAML/LDAP, Redis/Memcached cache, TLS production-server smoke,
+  accessibility and fuzz jobs. Add `TEST_REQUIRE_SERVICES` so missing
+  integration dependencies fail instead of skipping, expand
+  `docker-compose.yml` with every dependent service and add
+  `tools/integration.sh`/Make targets. Fix MinIO-compatible endpoint URL
+  signing (leading slash for presigned URLs), emit table-level MySQL foreign
+  keys so `ON DELETE CASCADE` works on MySQL 8, isolate MySQL test tables,
+  make `auth`/`admin` install DDL valid on MySQL/MariaDB, honor `Database.DSN`
+  and driver-specific `Options` without leaking PostgreSQL startup parameters,
+  and cover the production deployment configuration with a local scaffold
+  project.- SQLite/performance: add direct rowid lookup fast paths for primary-key
   UPDATE/DELETE statements and point SELECT streaming plus streaming
   ungrouped COUNT/SUM/AVG/MIN/MAX aggregates and bounded multi-row INSERT
   batches, avoiding full-table scans. On the 5,000-row incremental benchmark

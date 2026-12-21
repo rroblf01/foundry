@@ -2,6 +2,7 @@ package orm
 
 import (
 	"context"
+	"strings"
 	"sync"
 
 	"github.com/rroblf01/foundry/v3/conf"
@@ -114,34 +115,13 @@ func database(ctx context.Context, alias string) (conn, error) {
 	var pool db.DB
 	switch cfg.Engine {
 	case conf.EnginePostgres:
-		p, err := postgres.Open(ctx, postgres.Config{
-			Host:            cfg.Host,
-			Port:            cfg.Port,
-			User:            cfg.User,
-			Password:        cfg.Password,
-			Database:        cfg.Name,
-			SSLMode:         cfg.Options["sslmode"],
-			ApplicationName: conApplicationName(alias),
-			Options:         cfg.Options,
-			MaxOpenConns:    cfg.MaxOpenConns,
-			MaxIdleConns:    cfg.MaxIdleConns,
-			ConnMaxLifetime: cfg.ConnMaxLifetime,
-		})
+		p, err := postgres.Open(ctx, postgresConfig(alias, cfg))
 		if err != nil {
 			return nil, err
 		}
 		pool = p
 	case conf.EngineMySQL:
-		p, err := mysql.Open(ctx, mysql.Config{
-			Host:            cfg.Host,
-			Port:            cfg.Port,
-			User:            cfg.User,
-			Password:        cfg.Password,
-			Database:        cfg.Name,
-			MaxOpenConns:    cfg.MaxOpenConns,
-			MaxIdleConns:    cfg.MaxIdleConns,
-			ConnMaxLifetime: cfg.ConnMaxLifetime,
-		})
+		p, err := mysql.Open(ctx, mysqlConfig(cfg))
 		if err != nil {
 			return nil, err
 		}
@@ -157,6 +137,54 @@ func database(ctx context.Context, alias string) (conn, error) {
 	}
 	dbCache[alias] = pool
 	return pool, nil
+}
+
+func postgresConfig(alias string, cfg conf.Database) postgres.Config {
+	pgCfg := postgres.Config{
+		Host:            cfg.Host,
+		Port:            cfg.Port,
+		User:            cfg.User,
+		Password:        cfg.Password,
+		Database:        cfg.Name,
+		SSLMode:         cfg.Options["sslmode"],
+		ApplicationName: conApplicationName(alias),
+		MaxOpenConns:    cfg.MaxOpenConns,
+		MaxIdleConns:    cfg.MaxIdleConns,
+		ConnMaxLifetime: cfg.ConnMaxLifetime,
+	}
+	if application := cfg.Options["application_name"]; application != "" {
+		pgCfg.ApplicationName = application
+	}
+	if len(cfg.Options) > 0 {
+		pgCfg.Options = make(map[string]string)
+		for key, value := range cfg.Options {
+			switch strings.ToLower(key) {
+			case "sslmode", "application_name", "connect_timeout",
+				"pool_max_conns", "pool_max_idle", "statement_cache_size":
+				// Handled by dedicated Config fields or ignored rather than
+				// sent as unrecognized PostgreSQL startup parameters.
+			default:
+				pgCfg.Options[key] = value
+			}
+		}
+	}
+	return pgCfg
+}
+
+func mysqlConfig(cfg conf.Database) mysql.Config {
+	return mysql.Config{
+		Host:            cfg.Host,
+		Port:            cfg.Port,
+		User:            cfg.User,
+		Password:        cfg.Password,
+		Database:        cfg.Name,
+		Charset:         cfg.Options["charset"],
+		TLSMode:         cfg.Options["tls"],
+		ServerName:      cfg.Options["servername"],
+		MaxOpenConns:    cfg.MaxOpenConns,
+		MaxIdleConns:    cfg.MaxIdleConns,
+		ConnMaxLifetime: cfg.ConnMaxLifetime,
+	}
 }
 
 func conApplicationName(alias string) string {

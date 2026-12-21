@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 	"github.com/rroblf01/foundry/v3/oauth"
 	"github.com/rroblf01/foundry/v3/sessions"
 	"github.com/rroblf01/foundry/v3/web"
@@ -20,7 +21,7 @@ import (
 func TestSocialLoginOIDCIntegration(t *testing.T) {
 	issuer := strings.TrimRight(os.Getenv("TEST_OIDC_ISSUER"), "/")
 	if issuer == "" {
-		t.Skip("set TEST_OIDC_ISSUER to run mock-oauth2-server OIDC integration")
+		testenv.Skip(t, "TEST_OIDC_ISSUER", "set TEST_OIDC_ISSUER to run mock-oauth2-server OIDC integration")
 	}
 	connection, ctx := setup(t)
 	store, err := sessions.NewDBStore(ctx, connection)

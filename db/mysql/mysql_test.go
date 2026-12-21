@@ -2,6 +2,7 @@ package mysql
 
 import (
 	"context"
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 	"os"
 	"strings"
 	"sync"
@@ -13,7 +14,7 @@ func testPool(t *testing.T) *Pool {
 	t.Helper()
 	dsn := os.Getenv("TEST_MYSQL_URL")
 	if dsn == "" {
-		t.Skip("set TEST_MYSQL_URL to run MySQL/MariaDB tests")
+		testenv.Skip(t, "TEST_MYSQL_URL", "set TEST_MYSQL_URL to run MySQL/MariaDB tests")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -258,15 +259,21 @@ func withTLSMode(dsn, mode string) string {
 func TestTLSMariaDB(t *testing.T) {
 	dsn := os.Getenv("TEST_MYSQL_URL")
 	if dsn == "" {
-		t.Skip("set TEST_MYSQL_URL to run MariaDB TLS tests")
+		testenv.Skip(t, "TEST_MYSQL_URL", "set TEST_MYSQL_URL to run MariaDB TLS tests")
 	}
 	ctx := context.Background()
 	pool, err := OpenDSN(ctx, withTLSMode(dsn, "require"))
 	if err != nil {
+		if strings.Contains(err.Error(), "does not support TLS") {
+			t.Skip("MySQL/MariaDB server does not advertise TLS support")
+		}
 		t.Fatal(err)
 	}
 	defer pool.Close()
 	if err := pool.Ping(ctx); err != nil {
+		if strings.Contains(err.Error(), "does not support TLS") {
+			t.Skip("MySQL/MariaDB server does not advertise TLS support")
+		}
 		t.Fatal(err)
 	}
 	rows, err := pool.Query(ctx, `SELECT 1`)
@@ -279,7 +286,7 @@ func TestTLSMariaDB(t *testing.T) {
 func TestMySQL8CachingSha2(t *testing.T) {
 	dsn := os.Getenv("TEST_MYSQL8_URL")
 	if dsn == "" {
-		t.Skip("set TEST_MYSQL8_URL to run MySQL 8 caching_sha2 tests")
+		testenv.Skip(t, "TEST_MYSQL8_URL", "set TEST_MYSQL8_URL to run MySQL 8 caching_sha2 tests")
 	}
 	ctx := context.Background()
 	for _, mode := range []string{"disable", "require"} {

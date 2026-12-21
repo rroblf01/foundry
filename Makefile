@@ -1,4 +1,4 @@
-.PHONY: all fmt vet test test-race test-postgres test-sqlite coverage fuzz-smoke verify docs-install docs-serve docs-build docs-build-en docs-serve-en
+.PHONY: all fmt vet test test-race test-postgres test-sqlite coverage fuzz-smoke verify docs-install docs-serve docs-build docs-build-en docs-serve-en integration-up integration-down integration-test
 
 DOCS_VENV ?= .venv-docs
 
@@ -20,7 +20,16 @@ test-race:
 
 # Integration packages that need a live PostgreSQL server.
 test-postgres:
-	TEST_DATABASE_URL='$(PG_URL)' go test ./orm ./migrations ./forms ./contrib/admin ./fixtures ./sessions ./cache ./testcase ./contrib/auth ./db/postgres ./db/sqlite ./internal/query ./i18n
+	TEST_DATABASE_URL='$(PG_URL)' TEST_REQUIRE_SERVICES=TEST_DATABASE_URL go test ./orm ./migrations ./forms ./contrib/admin ./fixtures ./sessions ./cache ./testcase ./contrib/auth ./contrib/postgres ./db/postgres ./db/sqlite ./internal/query ./i18n ./channels
+
+integration-up:
+	tools/integration.sh up
+
+integration-test:
+	tools/integration.sh test
+
+integration-down:
+	tools/integration.sh down
 
 # SQLite engine and SQL-compiler tests; the sqlite3 CLI is an oracle only.
 test-sqlite:

@@ -3,6 +3,7 @@ package postgres
 import (
 	"bytes"
 	"context"
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 	"math"
 	"strings"
 	"testing"
@@ -110,7 +111,7 @@ func TestIntegrationExtensionTypes(t *testing.T) {
 	ctx := context.Background()
 	for _, extension := range []string{"hstore", "citext", "ltree"} {
 		if _, err := setup.Exec(ctx, `CREATE EXTENSION IF NOT EXISTS `+extension); err != nil {
-			t.Skipf("extension %s unavailable: %v", extension, err)
+			testenv.Skip(t, "TEST_DATABASE_URL", "extension %s unavailable: %v", extension, err)
 		}
 	}
 	setup.Close()

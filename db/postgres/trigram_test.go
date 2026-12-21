@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 	"os"
 	"testing"
 	"time"
@@ -10,7 +11,7 @@ import (
 func TestTrigramOperatorsAndIndexPostgres(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("set TEST_DATABASE_URL to run PostgreSQL tests")
+		testenv.Skip(t, "TEST_DATABASE_URL", "set TEST_DATABASE_URL to run PostgreSQL tests")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
@@ -20,7 +21,7 @@ func TestTrigramOperatorsAndIndexPostgres(t *testing.T) {
 	}
 	defer pool.Close()
 	if _, err := pool.Exec(ctx, `CREATE EXTENSION IF NOT EXISTS pg_trgm`); err != nil {
-		t.Skipf("pg_trgm is unavailable: %v", err)
+		testenv.Skip(t, "TEST_DATABASE_URL", "pg_trgm is unavailable: %v", err)
 	}
 	const table = "trgm_operator_items"
 	_, _ = pool.Exec(ctx, `DROP TABLE IF EXISTS `+table)

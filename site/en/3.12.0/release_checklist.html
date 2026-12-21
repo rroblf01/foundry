@@ -1550,6 +1550,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#production-readiness-v312x" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Production readiness (v3.12.x)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#databases" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1973,6 +1984,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#production-readiness-v312x" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Production readiness (v3.12.x)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#databases" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2285,6 +2307,21 @@ repository root on the release commit.</p>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <code>go test -race -count=1 ./...</code> passes.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <code>go mod tidy -diff</code> prints nothing and <code>TestNoExternalDependencies</code>
       passes.</li>
+</ul>
+<h2 id="production-readiness-v312x">Production readiness (v3.12.x)<a class="headerlink" href="#production-readiness-v312x" title="Permanent link">&para;</a></h2>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> CI matrices cover PostgreSQL 14/15/16/17 with <code>pgvector</code>/<code>pg_trgm</code>/
+      <code>hstore</code>/<code>citext</code>/<code>ltree</code>, PostGIS 14/15/16/17, MariaDB 10.11/11 and
+      MySQL 8.0/8.4.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Dedicated CI jobs cover S3Mock + MinIO (including the bucket bootstrap
+      and presigned/multipart paths), Mailpit SMTP, OAuth/OIDC, SAML 2.0,
+      OpenLDAP, Redis, Memcached and PostgreSQL channels/jobs load tests.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <code>TEST_REQUIRE_SERVICES</code> makes missing CI dependencies fatal, and a
+      production TLS <code>serve</code> smoke test verifies <code>/healthz</code>, <code>/readyz</code>, static
+      and login routes plus graceful shutdown.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <code>docker-compose.yml</code>, <code>tools/integration.sh</code> and the deployment/DSN
+      documentation cover every local integration service and production
+      settings.</li>
 </ul>
 <h2 id="databases">Databases<a class="headerlink" href="#databases" title="Permanent link">&para;</a></h2>
 <ul class="task-list">

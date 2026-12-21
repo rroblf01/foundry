@@ -18,6 +18,7 @@ import (
 	"github.com/rroblf01/foundry/v3/conf"
 	"github.com/rroblf01/foundry/v3/db/postgres"
 	"github.com/rroblf01/foundry/v3/db/sqlite"
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 )
 
 func serve(handler http.Handler, method, target string, cookies ...*http.Cookie) *httptest.ResponseRecorder {
@@ -225,7 +226,7 @@ func TestDBStoreDeleteUserSessionsSQLite(t *testing.T) {
 func TestDBStoreDeleteUserSessionsPostgres(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("set TEST_DATABASE_URL to run PostgreSQL session tests")
+		testenv.Skip(t, "TEST_DATABASE_URL", "set TEST_DATABASE_URL to run PostgreSQL session tests")
 	}
 	ctx := context.Background()
 	pool, err := postgres.OpenDSN(ctx, dsn)

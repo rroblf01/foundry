@@ -324,3 +324,57 @@ func TestNormalizeMySQLDefaults(t *testing.T) {
 		t.Fatal("mysql database without user accepted")
 	}
 }
+
+func TestNormalizePostgresDSN(t *testing.T) {
+	registerApp(t)
+	s := baseSettings()
+	s.Databases["default"] = Database{DSN: "postgres://app:secret@db.example.com:6543/appdb?sslmode=require&application_name=web"}
+	if err := s.Normalize(); err != nil {
+		t.Fatalf("Normalize: %v", err)
+	}
+	db := s.Databases["default"]
+	if db.Engine != EnginePostgres || db.Host != "db.example.com" || db.Port != 6543 ||
+		db.User != "app" || db.Password != "secret" || db.Name != "appdb" {
+		t.Fatalf("DSN fields = %+v", db)
+	}
+	if db.Options["sslmode"] != "require" || db.Options["application_name"] != "web" {
+		t.Fatalf("DSN options = %v", db.Options)
+	}
+}
+
+func TestNormalizeMySQLDSNAndExplicitOverrides(t *testing.T) {
+	registerApp(t)
+	s := baseSettings()
+	s.Databases["default"] = Database{
+		Engine: "mariadb",
+		DSN:    "mysql://app:secret@127.0.0.1:3307/appdb?tls=require&charset=utf8mb4",
+		Name:   "override",
+	}
+	if err := s.Normalize(); err != nil {
+		t.Fatalf("Normalize: %v", err)
+	}
+	db := s.Databases["default"]
+	if db.Engine != EngineMySQL || db.Port != 3307 || db.Name != "override" ||
+		db.User != "app" || db.Options["tls"] != "require" || db.Options["charset"] != "utf8mb4" {
+		t.Fatalf("DSN fields = %+v", db)
+	}
+}
+
+func TestNormalizeDSNErrors(t *testing.T) {
+	registerApp(t)
+	for _, dsn := range []string{
+		"oracle://user:pass@host/db",
+		"postgres://user:pass@host:bad/db",
+	} {
+		s := baseSettings()
+		s.Databases["default"] = Database{DSN: dsn}
+		if err := s.Normalize(); err == nil {
+			t.Fatalf("invalid DSN %q accepted", dsn)
+		}
+	}
+	s := baseSettings()
+	s.Databases["default"] = Database{Engine: EngineMySQL, DSN: "postgres://user:pass@host/db"}
+	if err := s.Normalize(); err == nil {
+		t.Fatal("mismatched engine and DSN scheme accepted")
+	}
+}

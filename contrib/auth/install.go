@@ -23,16 +23,20 @@ func Install(ctx context.Context, connection orm.DatabaseHandle) error {
 }
 
 func installTables(ctx context.Context, connection orm.DatabaseHandle) error {
-	sqlite := strings.EqualFold(connection.Dialect().Name(), "sqlite")
+	dialect := strings.ToLower(connection.Dialect().Name())
 	id := "BIGSERIAL PRIMARY KEY"
 	boolType := "BOOLEAN"
 	timestamp := "TIMESTAMPTZ"
 	intType := "BIGINT"
-	if sqlite {
+	switch dialect {
+	case "sqlite":
 		id = "INTEGER PRIMARY KEY"
 		boolType = "INTEGER"
 		timestamp = "TEXT"
 		intType = "INTEGER"
+	case "mysql":
+		id = "BIGINT AUTO_INCREMENT PRIMARY KEY"
+		timestamp = "DATETIME(6)"
 	}
 	statements := []string{
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS auth_user (
@@ -60,8 +64,8 @@ func installTables(ctx context.Context, connection orm.DatabaseHandle) error {
 		)`, id),
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS auth_content_type (
 			id %s,
-			app_label TEXT NOT NULL,
-			model TEXT NOT NULL,
+			app_label VARCHAR(255) NOT NULL,
+			model VARCHAR(255) NOT NULL,
 			UNIQUE (app_label, model)
 		)`, id),
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS auth_user_groups (
@@ -78,7 +82,7 @@ func installTables(ctx context.Context, connection orm.DatabaseHandle) error {
 		)`, intType, intType),
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS auth_email_address (
 			user_id %s NOT NULL,
-			email TEXT NOT NULL,
+			email VARCHAR(320) NOT NULL,
 			verified INTEGER NOT NULL DEFAULT 0,
 			PRIMARY KEY (user_id, email)
 		)`, intType),

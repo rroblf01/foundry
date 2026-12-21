@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/rroblf01/foundry/v3/db/mysql"
+	"github.com/rroblf01/foundry/v3/internal/testenv"
 )
 
 type mysqlItem struct {
@@ -17,14 +18,14 @@ type mysqlItem struct {
 	Created time.Time `foundry:"DateTimeField,auto_now_add"`
 }
 
-func (mysqlItem) Meta() Meta { return Meta{TableName: "mysql_items", Ordering: []string{"ID"}} }
+func (mysqlItem) Meta() Meta { return Meta{TableName: "orm_mysql_items", Ordering: []string{"ID"}} }
 
 func init() { _ = TryRegister[mysqlItem]() }
 
 func TestORMWithMySQL(t *testing.T) {
 	dsn := os.Getenv("TEST_MYSQL_URL")
 	if dsn == "" {
-		t.Skip("set TEST_MYSQL_URL to run MySQL ORM tests")
+		testenv.Skip(t, "TEST_MYSQL_URL", "set TEST_MYSQL_URL to run MySQL ORM tests")
 	}
 	ctx := context.Background()
 	pool, err := mysql.OpenDSN(ctx, dsn)
@@ -35,8 +36,8 @@ func TestORMWithMySQL(t *testing.T) {
 	restore := SetDatabase(pool)
 	defer restore()
 	for _, statement := range []string{
-		`DROP TABLE IF EXISTS mysql_items`,
-		`CREATE TABLE mysql_items (id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL, active TINYINT(1) NOT NULL DEFAULT 0, score BIGINT NOT NULL DEFAULT 0, created DATETIME(6) NOT NULL)`,
+		`DROP TABLE IF EXISTS orm_mysql_items`,
+		`CREATE TABLE orm_mysql_items (id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL, active TINYINT(1) NOT NULL DEFAULT 0, score BIGINT NOT NULL DEFAULT 0, created DATETIME(6) NOT NULL)`,
 	} {
 		if _, err := pool.Exec(ctx, statement); err != nil {
 			t.Fatal(err)

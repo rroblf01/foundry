@@ -85,11 +85,23 @@ go run . migrate --lint
 go run . showmigrations --graph
 ```
 
-La integración real usa PostgreSQL 16, PostGIS 16 (oráculo de uniones geométricas), MariaDB 11 y MySQL 8. El umbral de cobertura del repositorio es 68% y la CI ejecuta los 7 jobs más fuzzing y accesibilidad.
+La integración real usa una matriz de PostgreSQL 14/15/16/17 con `pgvector` y extensiones `hstore`/`citext`/`ltree`/`pg_trgm`, PostGIS 14/15/16/17 (oráculo de uniones geométricas), MariaDB 10.11/11 y MySQL 8.0/8.4. El umbral de cobertura del repositorio es 68% y la CI ejecuta matrices de bases de datos, almacenamiento, protocolos de autenticación, caché, accesibilidad, producción con TLS, fuzzing, cobertura y benchmarks.
+
+### Pila local de integración
+
+`docker-compose.yml` levanta todos los servicios: PostgreSQL 17 con `pgvector`, PostGIS 16, MariaDB 11, MySQL 8.4, Redis, Memcached, Mailpit, MinIO, S3Mock, mock-oauth2-server, SimpleSAMLphp y OpenLDAP. El script espera cada servicio y siembra el fixture LDAP:
+
+```bash
+tools/integration.sh up     # o make integration-up
+tools/integration.sh test   # o make integration-test
+tools/integration.sh down   # o make integration-down (borra volúmenes)
+```
+
+Las pruebas de integración se omiten limpiamente si falta su variable `TEST_*`. Define `TEST_REQUIRE_SERVICES=TEST_DATABASE_URL,TEST_MYSQL_URL` (lista separada por comas) para convertir en fallo la ausencia de una dependencia requerida; la CI lo activa en todos los jobs con servicios.
 
 ### Integraciones de protocolo reales
 
-Las pruebas de protocolo están condicionadas por variables de entorno y se omiten si no hay servidor. Cubren envío SMTP con Mailpit, subida/descarga S3, multipart y URLs prefirmadas contra un endpoint S3-compatible (S3Mock), descubrimiento OAuth/OIDC + PKCE contra mock-oauth2-server, login SAML SP-initiated contra SimpleSAMLphp, búsqueda/bind LDAP más bind directo por DN contra OpenLDAP y contadores concurrentes reales en Redis/Memcached y `DatabaseCache`. Los comandos `docker run` y variables `TEST_*` están documentados en `docs/testing.md` (sección *Protocol integration tests*).
+Las pruebas de protocolo están condicionadas por variables de entorno y se omiten si no hay servidor. Cubren envío SMTP con Mailpit, subida/descarga S3, multipart y URLs prefirmadas contra S3Mock y contra MinIO real, descubrimiento OAuth/OIDC + PKCE contra mock-oauth2-server, login SAML SP-initiated contra SimpleSAMLphp, búsqueda/bind LDAP más bind directo por DN contra OpenLDAP y contadores concurrentes reales en Redis/Memcached y `DatabaseCache`. Los comandos `docker run`, la pila `docker compose` y las variables `TEST_*` están documentados en `docs/testing.md` (sección *Protocol integration tests*).
 
 ```bash
 # Ejemplos de ejecución

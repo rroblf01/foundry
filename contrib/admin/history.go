@@ -44,14 +44,23 @@ func init() { _ = orm.TryRegister[LogEntry]() }
 // Install creates the admin history table. Projects normally create it with a
 // migration; this helper keeps the admin usable in tests and embedded apps.
 func Install(ctx context.Context, connection db.DB) error {
-	sqlite := strings.EqualFold(connection.Dialect().Name(), "sqlite")
+	dialect := strings.ToLower(connection.Dialect().Name())
 	id := "BIGSERIAL PRIMARY KEY"
 	intType := "BIGINT"
 	timestamp := "TIMESTAMPTZ"
-	if sqlite {
+	snapshot := `TEXT NOT NULL DEFAULT ''`
+	addSnapshot := `ALTER TABLE admin_log_entry ADD COLUMN snapshot TEXT NOT NULL DEFAULT ''`
+	switch dialect {
+	case "sqlite":
 		id = "INTEGER PRIMARY KEY"
 		intType = "INTEGER"
 		timestamp = "TEXT"
+	case "mysql":
+		id = "BIGINT AUTO_INCREMENT PRIMARY KEY"
+		timestamp = "DATETIME(6)"
+		// MySQL/MariaDB reject literal defaults on TEXT columns.
+		snapshot = "TEXT NOT NULL"
+		addSnapshot = "ALTER TABLE admin_log_entry ADD COLUMN snapshot TEXT NOT NULL"
 	}
 	statement := fmt.Sprintf(`CREATE TABLE IF NOT EXISTS admin_log_entry (
 		id %s,
@@ -64,14 +73,14 @@ func Install(ctx context.Context, connection db.DB) error {
 		object_repr TEXT NOT NULL,
 		action TEXT NOT NULL,
 		change_message TEXT NOT NULL,
-		snapshot TEXT NOT NULL DEFAULT ''
-	)`, id, timestamp, intType, intType)
+		snapshot %s
+	)`, id, timestamp, intType, intType, snapshot)
 	_, err := connection.Exec(ctx, statement)
 	if err != nil {
 		return fmt.Errorf("admin: install history: %w", err)
 	}
 	// Older installations predate the snapshot column.
-	if _, err := connection.Exec(ctx, `ALTER TABLE admin_log_entry ADD COLUMN snapshot TEXT NOT NULL DEFAULT ''`); err != nil {
+	if _, err := connection.Exec(ctx, addSnapshot); err != nil {
 		// The column already exists or the backend rejects the duplicate.
 		_ = err
 	}

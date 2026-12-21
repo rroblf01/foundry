@@ -15,24 +15,53 @@ go test -race ./...
 `go.mod` must not contain `require` or `replace` directives and every import
 must be standard library or `github.com/rroblf01/foundry/v3/...`.
 
+## Full local integration stack
+
+`docker-compose.yml` starts PostgreSQL 17 with `pgvector`, PostGIS 16,
+MariaDB 11, MySQL 8.4, Redis, Memcached, Mailpit, MinIO, S3Mock,
+mock-oauth2-server, SimpleSAMLphp and OpenLDAP. The helper waits for every
+service, creates the MinIO bucket on first use and seeds the LDAP fixture:
+
+```sh
+tools/integration.sh up     # or: make integration-up
+tools/integration.sh test   # or: make integration-test
+tools/integration.sh down   # or: make integration-down (removes volumes)
+```
+
+Integration tests are gated by their usual `TEST_*` variables and skip cleanly
+when a service is absent. Set `TEST_REQUIRE_SERVICES` to a comma-separated list
+of variables (for example `TEST_DATABASE_URL,TEST_MYSQL_URL`) to make a
+missing required dependency fail the test instead of skipping. CI sets this
+list in every service job so a broken container cannot turn into a green run.
+
 ## PostgreSQL integration tests
 
-The PostgreSQL suite needs a reachable server. The repository ships a
-`docker-compose.yml` for local use:
+The PostgreSQL suite needs a reachable server. CI runs the full matrix against
+PostgreSQL 14, 15, 16 and 17 using `pgvector/pgvector:pgNN`, enabling
+`hstore`, `citext`, `ltree`, `pg_trgm` and `vector` before the suite:
 
 ```sh
 docker compose up -d postgres
 export TEST_DATABASE_URL='postgres://foundry:foundry@127.0.0.1:5432/foundry?sslmode=disable'
-go test ./orm ./migrations ./forms ./contrib/admin ./fixtures ./sessions ./cache \
-  ./testcase ./contrib/auth ./db/postgres ./db/sqlite ./internal/query ./i18n
+export TEST_REQUIRE_SERVICES=TEST_DATABASE_URL
+go test -count=1 -p 1 ./orm ./migrations ./forms ./contrib/admin ./fixtures \
+  ./sessions ./cache ./testcase ./contrib/auth ./contrib/postgres ./db/postgres \
+  ./db/sqlite ./internal/query ./i18n ./api ./jobs ./search ./audit ./tenancy \
+  ./oauth ./channels
 ```
 
-Tests that need the server skip themselves when `TEST_DATABASE_URL` is unset.
-PostgreSQL extension tests (`hstore`, `citext`, `ltree`, `pg_trgm`, `vector`)
-skip when an extension is unavailable. CI uses the `pgvector/pgvector:pg16`
-image and runs `CREATE EXTENSION IF NOT EXISTS pg_trgm` plus
-`CREATE EXTENSION IF NOT EXISTS vector` before the integration suite; locally
-you can do the same with `psql`.
+Tests that need PostgreSQL skip when `TEST_DATABASE_URL` is unset. Extension
+tests and channel/worker load tests run in the PostgreSQL job; local
+`docker-compose.yml` applies `deploy/postgres/init-extensions.sql` to the
+fresh PostgreSQL volume.
+
+### MySQL and MariaDB matrix
+
+CI runs the same integration packages against MariaDB 10.11, MariaDB 11,
+MySQL 8.0 and MySQL 8.4. The `mysql` job sets `TEST_MYSQL_URL` and
+`TEST_MYSQL_ADMIN_URL`; MySQL 8 engines also receive `TEST_MYSQL8_URL` for the
+`caching_sha2_password` and TLS tests. `TEST_REQUIRE_MYSQL=1` prevents a
+missing admin DSN from silently selecting SQLite in `testcase`.
 
 ### PostGIS union oracle
 
@@ -47,6 +76,9 @@ export TEST_POSTGIS_URL='postgres://foundry:foundry@127.0.0.1:5434/foundry?sslmo
 go test ./db/postgres -run TestGeometryUnionPostGISOracle -v
 ```
 
+CI runs the oracle and GIS suite against PostGIS 14/3.4, 15/3.4, 16/3.4
+and 17/3.5.
+
 The oracle compares our area and symmetric difference with
 `ST_Union(ST_MakeValid(...))` for overlapping, non-convex, holed, shared-vertex,
 self-tangent and disjoint polygons, overlapping MultiPolygons, polygon-only
@@ -59,11 +91,13 @@ unset or PostGIS cannot be enabled.
 
 Real protocol tests are env-gated and skip unless the matching server is
 configured. They exercise SMTP delivery through Mailpit, S3 upload/download and
-multipart/presigned requests through an S3-compatible endpoint (S3Mock),
+multipart/presigned requests through both S3Mock and real MinIO,
 OAuth/OIDC discovery plus PKCE login against mock-oauth2-server, SP-initiated
 SAML login against SimpleSAMLphp, LDAP search/bind plus direct DN bind against
 OpenLDAP, and concurrent increments against real Redis, Memcached and
-database-backed caches.
+database-backed caches. CI runs storage, auth protocols, cache and PostgreSQL
+channel-broker tests as separate jobs, plus a production TLS server smoke
+test against `examples/blog`.
 
 ```sh
 # SMTP (Mailpit HTTP API is used as the outbox)
@@ -76,6 +110,14 @@ docker run -d --name foundry-s3 -p 9090:9090 \
   -e COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS=foundry-test adobe/s3mock:latest
 TEST_S3_ENDPOINT=http://127.0.0.1:9090 TEST_S3_BUCKET=foundry-test \
   TEST_S3_ACCESS_KEY=foo TEST_S3_SECRET_KEY=bar \
+  go test ./files -run TestS3StorageIntegration -v
+
+# MinIO (the integration test signs bucket creation when missing)
+docker run -d --name foundry-minio -p 9000:9000 -p 9001:9001 \
+  -e MINIO_ROOT_USER=foundry -e MINIO_ROOT_PASSWORD=foundry123 \
+  elestio/minio:latest server /data --console-address :9001
+TEST_S3_ENDPOINT=http://127.0.0.1:9000 TEST_S3_BUCKET=foundry-test \
+  TEST_S3_ACCESS_KEY=foundry TEST_S3_SECRET_KEY=foundry123 \
   go test ./files -run TestS3StorageIntegration -v
 
 # OAuth2/OIDC login flow (discovery, PKCE, token, ID token/userinfo)
