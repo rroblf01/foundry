@@ -277,6 +277,9 @@ func Unmarshal(data []byte) (any, error) {
 		if strings.HasPrefix(trimmed, "#") || trimmed == "---" || trimmed == "..." {
 			continue
 		}
+		if strings.HasPrefix(line, "\t") {
+			return nil, fmt.Errorf("yamlio: tabs are not allowed for indentation")
+		}
 		indent := len(line) - len(strings.TrimLeft(line, " "))
 		if strings.Contains(line[:indent], "\t") {
 			return nil, fmt.Errorf("yamlio: tabs are not allowed for indentation")
@@ -303,12 +306,20 @@ type yamlLine struct {
 
 type parser struct {
 	lines []yamlLine
+	depth int
 }
+
+const maxYAMLDepth = 128
 
 func (p *parser) parseNode(index, indent int) (any, int, error) {
 	if index >= len(p.lines) {
 		return nil, index, nil
 	}
+	if p.depth >= maxYAMLDepth {
+		return nil, index, fmt.Errorf("yamlio: nesting too deep (maximum %d levels)", maxYAMLDepth)
+	}
+	p.depth++
+	defer func() { p.depth-- }()
 	line := p.lines[index]
 	if line.indent < indent {
 		return nil, index, nil

@@ -160,7 +160,10 @@ func isNameContinue(r rune) bool {
 type parser struct {
 	tokens []token
 	pos    int
+	depth  int
 }
+
+const maxGraphQLDepth = 64
 
 func parseDocument(source string) ([]*operation, map[string]*fragment, error) {
 	p := &parser{}
@@ -446,6 +449,11 @@ func typeByName(name string) Type {
 }
 
 func (p *parser) parseSelectionSet() ([]selection, error) {
+	if p.depth >= maxGraphQLDepth {
+		return nil, &ParseError{Message: "selection set nesting too deep", Position: p.peek().pos}
+	}
+	p.depth++
+	defer func() { p.depth-- }()
 	if err := p.expectPunct("{"); err != nil {
 		return nil, err
 	}

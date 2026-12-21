@@ -102,8 +102,14 @@ func runLoadData(ctx context.Context, env *Env, args []string) error {
 		if err != nil {
 			return fmt.Errorf("loaddata %s: %w", name, err)
 		}
-		if err := fixtures.LoadFormat(ctx, data, format); err != nil {
-			return fmt.Errorf("loaddata %s: %w", name, err)
+		var loadErr error
+		if format == "" {
+			loadErr = fixtures.Load(ctx, data)
+		} else {
+			loadErr = fixtures.LoadFormat(ctx, data, format)
+		}
+		if loadErr != nil {
+			return fmt.Errorf("loaddata %s: %w", name, loadErr)
 		}
 		count, err := fixtures.RecordCount(data, format)
 		if err != nil {

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Verification and security hardening: fix `loaddata` format auto-detection and XML/YAML fixture serialization of nullable time fields, install content types from `admin.Install`, include `installadmin` in generated project quickstarts, coerce numeric GraphQL ID variables, reject backslash/control-character login `next` open redirects, block static-directory symlink escapes, cap `Common` middleware response buffering, detect oversized multipart uploads, and bound XML/YAML/GraphQL/LDAP/SAML nesting plus GraphQL fragment cycles and resolver panics.
 - Middleware: add `GZip`/`GZipMiddleware`, `Conditional`/`ConditionalGetMiddleware` and `Common`/`CommonMiddleware` for gzip negotiation, automatic ETags/304 conditional GETs and trailing-slash/WWW redirects.
 - Admin: support page layout overrides via `AdminSite.PageTemplate`/`Templates`, custom routes via `AdminSite.AddRoute`/`RequireStaff`, and editable generic inlines via `GenericInlineFor`/`GenericTabularInlineFor`/`GenericStackedInlineFor`.
 - Contenttypes: add embedded `GenericForeignKey` (`Set`/`Get`/`Clear`/`IsSet`) and typed `GenericRelation[T]` (`All`/`Count`/`Add`) for generic relations across registered models.

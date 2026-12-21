@@ -466,7 +466,7 @@ func encodeLDAPFilter(filter string) ([]byte, error) {
 	if filter == "" {
 		return nil, errors.New("auth: empty LDAP filter")
 	}
-	node, rest, err := parseLDAPFilterString(filter)
+	node, rest, err := parseLDAPFilterStringDepth(filter, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -477,6 +477,13 @@ func encodeLDAPFilter(filter string) ([]byte, error) {
 }
 
 func parseLDAPFilterString(input string) ([]byte, string, error) {
+	return parseLDAPFilterStringDepth(input, 0)
+}
+
+func parseLDAPFilterStringDepth(input string, depth int) ([]byte, string, error) {
+	if depth > 32 {
+		return nil, input, errors.New("auth: LDAP filter nesting too deep")
+	}
 	input = strings.TrimLeft(input, " \t\r\n")
 	if !strings.HasPrefix(input, "(") {
 		return nil, input, errors.New("auth: LDAP filter must start with '('")
@@ -492,7 +499,7 @@ func parseLDAPFilterString(input string) ([]byte, string, error) {
 				input = input[1:]
 				break
 			}
-			part, rest, err := parseLDAPFilterString(input)
+			part, rest, err := parseLDAPFilterStringDepth(input, depth+1)
 			if err != nil {
 				return nil, input, err
 			}

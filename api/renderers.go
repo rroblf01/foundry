@@ -529,6 +529,9 @@ func decodeXMLObject(data []byte) (map[string]any, error) {
 		}
 		switch typed := token.(type) {
 		case xml.StartElement:
+			if len(stack) >= 64 {
+				return nil, errors.New("invalid XML body: nesting too deep")
+			}
 			node := &genericXMLNode{name: typed.Name.Local}
 			if len(stack) > 0 {
 				parent := stack[len(stack)-1]

@@ -35,9 +35,11 @@ func (fxTag) Meta() orm.Meta {
 
 type fxPost struct {
 	orm.Model
-	Title  string           `foundry:"CharField,max_length=100"`
-	Author orm.FK[fxAuthor] `foundry:"ForeignKey,on_delete=CASCADE"`
-	Tags   orm.M2M[fxTag]   `foundry:"ManyToMany"`
+	Title    string           `foundry:"CharField,max_length=100"`
+	Author   orm.FK[fxAuthor] `foundry:"ForeignKey,on_delete=CASCADE"`
+	Tags     orm.M2M[fxTag]   `foundry:"ManyToMany"`
+	Created  time.Time        `foundry:"DateTimeField"`
+	Optional *time.Time       `foundry:"DateTimeField,null"`
 }
 
 func (fxPost) Meta() orm.Meta {
@@ -63,7 +65,7 @@ func openFixtureDB(t *testing.T) *sqlite.DB {
 	for _, statement := range []string{
 		`CREATE TABLE fx_authors (id INTEGER PRIMARY KEY, name TEXT NOT NULL)`,
 		`CREATE TABLE fx_tags (id INTEGER PRIMARY KEY, name TEXT NOT NULL)`,
-		`CREATE TABLE fx_posts (id INTEGER PRIMARY KEY, title TEXT NOT NULL, author_id INTEGER NOT NULL REFERENCES fx_authors (id) ON DELETE CASCADE)`,
+		`CREATE TABLE fx_posts (id INTEGER PRIMARY KEY, title TEXT NOT NULL, author_id INTEGER NOT NULL REFERENCES fx_authors (id) ON DELETE CASCADE, created TEXT NOT NULL, optional TEXT NULL)`,
 		`CREATE TABLE fx_posts_tags (fx_post_id INTEGER NOT NULL, fx_tag_id INTEGER NOT NULL)`,
 	} {
 		if _, err := connection.Exec(ctx, statement); err != nil {
@@ -87,7 +89,9 @@ func seedFixtures(t *testing.T, ctx context.Context) (*fxAuthor, *fxPost, []*fxT
 	if err := orm.Create(ctx, second); err != nil {
 		t.Fatal(err)
 	}
-	post := &fxPost{Title: "Hello"}
+	created := time.Date(2026, 12, 21, 10, 30, 0, 0, time.UTC)
+	optional := created.Add(2 * time.Hour)
+	post := &fxPost{Title: "Hello", Created: created, Optional: &optional}
 	if err := post.Author.Set(author); err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +137,8 @@ func TestDumpAndLoad(t *testing.T) {
 		t.Fatalf("author = %+v, %v", loadedAuthor, err)
 	}
 	loadedPost, err := orm.Objects[fxPost]().Get(ctx, "ID", post.ID)
-	if err != nil || loadedPost.Title != "Hello" || loadedPost.Author.ID != author.ID {
+	if err != nil || loadedPost.Title != "Hello" || loadedPost.Author.ID != author.ID ||
+		!loadedPost.Created.Equal(post.Created) || loadedPost.Optional == nil || post.Optional == nil || !loadedPost.Optional.Equal(*post.Optional) {
 		t.Fatalf("post = %+v, %v", loadedPost, err)
 	}
 	loadedTags, err := loadedPost.Tags.All(ctx)
@@ -311,8 +316,9 @@ func TestDumpAndLoadXMLAndYAML(t *testing.T) {
 				t.Fatalf("author = %+v, %v", loadedAuthor, err)
 			}
 			loadedPost, err := orm.Objects[fxPost]().Get(ctx, "ID", post.ID)
-			if err != nil || loadedPost.Title != "Hello" || loadedPost.Author.ID != author.ID {
-				t.Fatalf("post = %+v, %v", loadedPost, err)
+			if err != nil || loadedPost.Title != "Hello" || loadedPost.Author.ID != author.ID ||
+				!loadedPost.Created.Equal(post.Created) || loadedPost.Optional == nil || post.Optional == nil || !loadedPost.Optional.Equal(*post.Optional) {
+				t.Fatalf("post %s = %+v, %v", format, loadedPost, err)
 			}
 			loadedTags, err := loadedPost.Tags.All(ctx)
 			if err != nil || len(loadedTags) != len(tags) {

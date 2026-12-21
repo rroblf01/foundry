@@ -11,7 +11,12 @@ import (
 )
 
 // Execute parses and runs a GraphQL document against the schema.
-func (s *Schema) Execute(ctx context.Context, document string, variables map[string]any, operationName string) *Result {
+func (s *Schema) Execute(ctx context.Context, document string, variables map[string]any, operationName string) (result *Result) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			result = &Result{Errors: []FieldError{{Message: fmt.Sprintf("graphql: resolver panic: %v", recovered)}}}
+		}
+	}()
 	if s == nil {
 		return &Result{Errors: []FieldError{{Message: "graphql: nil schema"}}}
 	}
@@ -57,8 +62,8 @@ func (s *Schema) Execute(ctx context.Context, document string, variables map[str
 		operation: op.name,
 		ctx:       ctx,
 	}
-	data, _ := executor.executeSelectionSet(root, nil, op.selection, nil)
-	result := &Result{Data: data}
+	data, _ := executor.executeSelectionSet(root, nil, op.selection, nil, 0)
+	result = &Result{Data: data}
 	if len(executor.errors) > 0 {
 		result.Errors = executor.errors
 	}
@@ -72,13 +77,23 @@ type executionContext struct {
 	operation string
 	ctx       context.Context
 	errors    []FieldError
+	fields    int
 }
+
+const (
+	maxGraphQLNesting = 64
+	maxGraphQLFields  = 100000
+)
 
 func (e *executionContext) addError(path []any, message string) {
 	e.errors = append(e.errors, FieldError{Message: message, Path: append([]any(nil), path...)})
 }
 
-func (e *executionContext) executeSelectionSet(object *ObjectType, source any, selections []selection, path []any) (map[string]any, bool) {
+func (e *executionContext) executeSelectionSet(object *ObjectType, source any, selections []selection, path []any, depth int) (map[string]any, bool) {
+	if depth > maxGraphQLNesting {
+		e.addError(path, "Query nesting is too deep.")
+		return nil, false
+	}
 	out := make(map[string]any)
 	for _, item := range selections {
 		if item.fragment != "" {
@@ -90,7 +105,7 @@ func (e *executionContext) executeSelectionSet(object *ObjectType, source any, s
 			if !e.typeMatches(object, fragment.TypeCondition) {
 				continue
 			}
-			values, _ := e.executeSelectionSet(object, source, fragment.Selection, path)
+			values, _ := e.executeSelectionSet(object, source, fragment.Selection, path, depth+1)
 			for key, value := range values {
 				out[key] = value
 			}
@@ -103,7 +118,7 @@ func (e *executionContext) executeSelectionSet(object *ObjectType, source any, s
 			if !e.typeMatches(object, item.inline.typeCondition) {
 				continue
 			}
-			values, _ := e.executeSelectionSet(object, source, item.inline.selection, path)
+			values, _ := e.executeSelectionSet(object, source, item.inline.selection, path, depth+1)
 			for key, value := range values {
 				out[key] = value
 			}
@@ -121,6 +136,11 @@ func (e *executionContext) executeSelectionSet(object *ObjectType, source any, s
 			key = fieldSel.alias
 		}
 		fieldPath := append(append([]any(nil), path...), key)
+		e.fields++
+		if e.fields > maxGraphQLFields {
+			e.addError(fieldPath, "Query is too complex.")
+			continue
+		}
 		if fieldSel.name == "__typename" {
 			out[key] = object.Name
 			continue
@@ -154,7 +174,7 @@ func (e *executionContext) executeSelectionSet(object *ObjectType, source any, s
 		} else {
 			value = resolveDefault(source, field.Name)
 		}
-		completed, nonNullFailed := e.completeValue(field.Type, value, fieldSel.selection, fieldPath)
+		completed, nonNullFailed := e.completeValue(field.Type, value, fieldSel.selection, fieldPath, depth)
 		if nonNullFailed {
 			return nil, true
 		}
@@ -388,7 +408,14 @@ func coerceInputValue(typ Type, value any, label string) (any, error) {
 			if _, ok := value.(bool); ok {
 				return value, nil
 			}
-		case "String", "ID":
+		case "ID":
+			if s, ok := value.(string); ok {
+				return s, nil
+			}
+			if id, ok := numericIDValue(value); ok {
+				return id, nil
+			}
+		case "String":
 			if s, ok := value.(string); ok {
 				return s, nil
 			}
@@ -409,6 +436,38 @@ func coerceInputValue(typ Type, value any, label string) (any, error) {
 	return value, nil
 }
 
+func numericIDValue(value any) (any, bool) {
+	switch typed := value.(type) {
+	case int:
+		return int64(typed), true
+	case int8:
+		return int64(typed), true
+	case int16:
+		return int64(typed), true
+	case int32:
+		return int64(typed), true
+	case int64:
+		return typed, true
+	case uint:
+		return int64(typed), true
+	case uint64:
+		return int64(typed), true
+	case float64:
+		if typed == float64(int64(typed)) {
+			return int64(typed), true
+		}
+	case float32:
+		if typed == float32(int64(typed)) {
+			return int64(typed), true
+		}
+	case json.Number:
+		if parsed, err := typed.Int64(); err == nil {
+			return parsed, true
+		}
+	}
+	return nil, false
+}
+
 func isIntLike(value any) bool {
 	switch value.(type) {
 	case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64:
@@ -417,7 +476,7 @@ func isIntLike(value any) bool {
 	return false
 }
 
-func (e *executionContext) completeValue(typ Type, value any, selections []selection, path []any) (any, bool) {
+func (e *executionContext) completeValue(typ Type, value any, selections []selection, path []any, depth int) (any, bool) {
 	if value == nil {
 		if isNonNull(typ) {
 			e.addError(path, fmt.Sprintf("Cannot return null for non-nullable field at %s.", pathString(path)))
@@ -441,7 +500,7 @@ func (e *executionContext) completeValue(typ Type, value any, selections []selec
 		out := make([]any, 0, rv.Len())
 		for i := 0; i < rv.Len(); i++ {
 			itemPath := append(append([]any(nil), path...), i)
-			item, failed := e.completeValue(list.of, rv.Index(i).Interface(), selections, itemPath)
+			item, failed := e.completeValue(list.of, rv.Index(i).Interface(), selections, itemPath, depth)
 			if failed {
 				if isNonNull(list.of) {
 					return nil, true
@@ -480,7 +539,7 @@ func (e *executionContext) completeValue(typ Type, value any, selections []selec
 			rv = rv.Elem()
 		}
 		if rv.Kind() == reflect.Map || rv.Kind() == reflect.Struct {
-			completed, failed := e.executeSelectionSet(object, value, selections, path)
+			completed, failed := e.executeSelectionSet(object, value, selections, path, depth+1)
 			if failed {
 				return nil, true
 			}

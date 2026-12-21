@@ -116,6 +116,9 @@ func parseSAMLXML(content []byte) (*samlXMLNode, error) {
 		}
 		switch typed := token.(type) {
 		case xml.StartElement:
+			if len(stack) >= 128 {
+				return nil, errors.New("auth: SAML XML nesting too deep")
+			}
 			node := &samlXMLNode{Prefix: typed.Name.Space, Local: typed.Name.Local}
 			for _, attr := range typed.Attr {
 				node.Attrs = append(node.Attrs, samlXMLAttr{

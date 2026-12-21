@@ -145,7 +145,18 @@ func safeNext(next string) string {
 	if next == "" || !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") {
 		return ""
 	}
-	if _, err := url.Parse(next); err != nil {
+	// Reject backslashes and control characters: browsers normalize backslashes
+	// to slashes, which would turn "/\evil.example" into an external redirect.
+	for _, r := range next {
+		if r < 0x20 || r == 0x7f || r == '\\' {
+			return ""
+		}
+	}
+	if strings.Contains(strings.ToLower(next), "%5c") {
+		return ""
+	}
+	parsed, err := url.Parse(next)
+	if err != nil || parsed.IsAbs() || parsed.Host != "" || parsed.Scheme != "" {
 		return ""
 	}
 	return next

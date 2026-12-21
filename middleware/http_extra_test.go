@@ -160,3 +160,18 @@ func TestCommonAppendSlashAndPrependWWW(t *testing.T) {
 		t.Fatalf("prepend www = %d %q", rec.Code, rec.Header().Get("Location"))
 	}
 }
+
+func TestCommonLargeSlashlessResponseIsNotTruncated(t *testing.T) {
+	payload := strings.Repeat("x", 2<<20)
+	handler := Common{}.Process(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(payload))
+	}))
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/large", nil))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("large slashless status = %d", recorder.Code)
+	}
+	if recorder.Body.Len() != len(payload) {
+		t.Fatalf("large slashless body length = %d, want %d", recorder.Body.Len(), len(payload))
+	}
+}

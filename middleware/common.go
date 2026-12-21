@@ -38,9 +38,13 @@ func (c Common) Process(next http.Handler) http.Handler {
 			return
 		}
 		// Only buffer slash-less safe requests so a 404 can be converted into
-		// the canonical slash redirect without copying normal streaming calls.
-		recorder := &bufferedHTTPResponse{header: make(http.Header), status: http.StatusOK}
+		// the canonical slash redirect. Large responses switch to passthrough
+		// mode after 1 MiB so a slash-less URL cannot force unbounded buffering.
+		recorder := &bufferedHTTPResponse{ResponseWriter: w, header: make(http.Header), status: http.StatusOK, maxBuffer: 1 << 20}
 		next.ServeHTTP(recorder, r)
+		if recorder.passthrough {
+			return
+		}
 		target := r.URL.Path + "/"
 		if r.URL.RawQuery != "" {
 			target += "?" + r.URL.RawQuery
@@ -71,16 +75,58 @@ func (c Common) Process(next http.Handler) http.Handler {
 }
 
 type bufferedHTTPResponse struct {
-	header http.Header
-	status int
-	body   bytes.Buffer
+	http.ResponseWriter
+	header      http.Header
+	status      int
+	body        bytes.Buffer
+	maxBuffer   int
+	passthrough bool
 }
 
-func (b *bufferedHTTPResponse) Header() http.Header { return b.header }
+func (b *bufferedHTTPResponse) Header() http.Header {
+	if b.passthrough && b.ResponseWriter != nil {
+		return b.ResponseWriter.Header()
+	}
+	return b.header
+}
+
 func (b *bufferedHTTPResponse) WriteHeader(status int) {
+	if b.passthrough && b.ResponseWriter != nil {
+		b.ResponseWriter.WriteHeader(status)
+		return
+	}
 	b.status = status
 }
-func (b *bufferedHTTPResponse) Write(p []byte) (int, error) { return b.body.Write(p) }
+
+func (b *bufferedHTTPResponse) Write(p []byte) (int, error) {
+	if b.passthrough && b.ResponseWriter != nil {
+		return b.ResponseWriter.Write(p)
+	}
+	if b.maxBuffer > 0 && b.body.Len()+len(p) > b.maxBuffer {
+		b.startPassthrough()
+		return b.ResponseWriter.Write(p)
+	}
+	return b.body.Write(p)
+}
+
+func (b *bufferedHTTPResponse) startPassthrough() {
+	if b.passthrough || b.ResponseWriter == nil {
+		return
+	}
+	for key, values := range b.header {
+		b.ResponseWriter.Header()[key] = append([]string(nil), values...)
+	}
+	b.passthrough = true
+	status := b.status
+	if status == 0 {
+		status = http.StatusOK
+	}
+	b.ResponseWriter.WriteHeader(status)
+	if b.body.Len() > 0 {
+		_, _ = b.ResponseWriter.Write(b.body.Bytes())
+		b.body.Reset()
+	}
+}
 
 func requestScheme(r *http.Request) string {
 	if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {

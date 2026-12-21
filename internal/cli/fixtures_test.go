@@ -66,4 +66,28 @@ func TestDumpDataAndLoadDataCommands(t *testing.T) {
 	if err != nil || loaded.Name != "fixture item" {
 		t.Fatalf("loaded = %+v, %v", loaded, err)
 	}
+
+	for _, format := range []string{"xml", "yaml"} {
+		t.Run(format, func(t *testing.T) {
+			out.Reset()
+			if code := Main(ctx, env, []string{"dumpdata", "--format=" + format}); code != 0 {
+				t.Fatalf("dumpdata --format=%s = %d: %s", format, code, errOut.String())
+			}
+			if _, err := orm.Objects[cliFixtureItem]().Filter("ID", item.ID).Delete(ctx); err != nil {
+				t.Fatal(err)
+			}
+			file := filepath.Join(t.TempDir(), "fixture."+format)
+			if err := os.WriteFile(file, out.Bytes(), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			out.Reset()
+			if code := Main(ctx, env, []string{"loaddata", file}); code != 0 {
+				t.Fatalf("loaddata %s = %d: %s", format, code, errOut.String())
+			}
+			loaded, err := orm.Objects[cliFixtureItem]().Filter("ID", item.ID).First(ctx)
+			if err != nil || loaded.Name != "fixture item" {
+				t.Fatalf("loaded %s = %+v, %v", format, loaded, err)
+			}
+		})
+	}
 }

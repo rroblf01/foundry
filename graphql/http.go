@@ -20,8 +20,13 @@ type HTTPOptions struct {
 
 // Handler returns a Foundry web handler serving this schema over HTTP.
 func (s *Schema) Handler() web.Handler {
+	return s.HandlerWithOptions(HTTPOptions{AllowGET: true})
+}
+
+// HandlerWithOptions returns a web handler with explicit HTTP limits.
+func (s *Schema) HandlerWithOptions(options HTTPOptions) web.Handler {
 	return func(w http.ResponseWriter, r *web.Request) {
-		s.serveHTTP(w, r.Request)
+		s.serveHTTPWithOptions(w, r.Request, options)
 	}
 }
 
@@ -31,12 +36,21 @@ func (s *Schema) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Schema) serveHTTP(w http.ResponseWriter, r *http.Request) {
+	s.serveHTTPWithOptions(w, r, HTTPOptions{AllowGET: true})
+}
+
+func (s *Schema) serveHTTPWithOptions(w http.ResponseWriter, r *http.Request, options HTTPOptions) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	query := ""
 	var variables map[string]any
 	operationName := ""
 	switch r.Method {
 	case http.MethodGet:
+		if !options.AllowGET {
+			w.Header().Set("Allow", "POST")
+			writeGraphQLError(w, http.StatusMethodNotAllowed, "GET requests are disabled.")
+			return
+		}
 		query = r.URL.Query().Get("query")
 		operationName = r.URL.Query().Get("operationName")
 		if raw := r.URL.Query().Get("variables"); raw != "" {
@@ -50,9 +64,17 @@ func (s *Schema) serveHTTP(w http.ResponseWriter, r *http.Request) {
 		if semi := strings.IndexByte(contentType, ';'); semi >= 0 {
 			contentType = strings.TrimSpace(contentType[:semi])
 		}
-		body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+		limit := options.MaxBodyBytes
+		if limit <= 0 {
+			limit = 1 << 20
+		}
+		body, err := io.ReadAll(io.LimitReader(r.Body, limit+1))
 		if err != nil {
 			writeGraphQLError(w, http.StatusBadRequest, "Unable to read request body.")
+			return
+		}
+		if int64(len(body)) > limit {
+			writeGraphQLError(w, http.StatusRequestEntityTooLarge, "GraphQL request body is too large.")
 			return
 		}
 		switch contentType {

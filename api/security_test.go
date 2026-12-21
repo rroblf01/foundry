@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -138,5 +139,38 @@ func TestViewSetRejectsInjectedFiltersAndOrdering(t *testing.T) {
 	// The table and route are still intact after all attempts.
 	if recorder := apiRequest(t, handler, http.MethodGet, "/api/posts/", ""); recorder.Code != http.StatusOK {
 		t.Fatalf("API unavailable after injection attempts: %d", recorder.Code)
+	}
+}
+
+func TestViewSetRejectsDeeplyNestedXMLAndYAML(t *testing.T) {
+	_ = apiDB(t)
+	router := NewRouter("api")
+	if err := router.Register("posts", testViewSet(t)); err != nil {
+		t.Fatal(err)
+	}
+	handler := router.URLs()
+
+	xmlBody := strings.Repeat("<a>", 80) + "1" + strings.Repeat("</a>", 80)
+	request := httptest.NewRequest(http.MethodPost, "/api/posts/", strings.NewReader(xmlBody))
+	request.Header.Set("Content-Type", "application/xml")
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusBadRequest {
+		t.Fatalf("deep XML status = %d body=%s", recorder.Code, recorder.Body.String())
+	}
+
+	var yaml strings.Builder
+	for i := 0; i < 140; i++ {
+		yaml.WriteString(strings.Repeat("  ", i))
+		yaml.WriteString("a:\n")
+	}
+	yaml.WriteString(strings.Repeat("  ", 140))
+	yaml.WriteString("value: 1\n")
+	request = httptest.NewRequest(http.MethodPost, "/api/posts/", strings.NewReader(yaml.String()))
+	request.Header.Set("Content-Type", "application/yaml")
+	recorder = httptest.NewRecorder()
+	handler.ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusBadRequest {
+		t.Fatalf("deep YAML status = %d body=%s", recorder.Code, recorder.Body.String())
 	}
 }

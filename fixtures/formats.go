@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
+	"reflect"
 	"sort"
 	"strconv"
 	"strings"
@@ -255,8 +256,24 @@ func xmlPK(ops *orm.Ops, pk any) (string, error) {
 	return fmt.Sprint(normalizeIDValue(pk)), nil
 }
 
+func unwrapFixtureValue(value any) any {
+	if value == nil {
+		return nil
+	}
+	rv := reflect.ValueOf(value)
+	for rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Interface {
+		if rv.IsNil() {
+			return nil
+		}
+		rv = rv.Elem()
+	}
+	return rv.Interface()
+}
+
 func xmlScalarValue(value any) string {
-	switch typed := value.(type) {
+	switch typed := unwrapFixtureValue(value).(type) {
+	case nil:
+		return ""
 	case string:
 		return typed
 	case []byte:
@@ -441,7 +458,10 @@ func encodeYAML(records []dumpRecord) ([]byte, error) {
 }
 
 func yamlValue(value any) any {
+	value = unwrapFixtureValue(value)
 	switch typed := value.(type) {
+	case nil:
+		return nil
 	case time.Time:
 		return typed.Format(time.RFC3339Nano)
 	case []byte:

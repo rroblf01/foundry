@@ -57,7 +57,27 @@ func (s *StaticServer) ServeHTTP(w http.ResponseWriter, request *http.Request) {
 		http.NotFound(w, request)
 		return
 	}
-	full := filepath.Join(s.Root, filepath.FromSlash(relative))
+	root, err := filepath.Abs(s.Root)
+	if err != nil {
+		http.NotFound(w, request)
+		return
+	}
+	realRoot, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		realRoot = root
+	}
+	full := filepath.Join(root, filepath.FromSlash(relative))
+	realFull, err := filepath.EvalSymlinks(full)
+	if err != nil {
+		http.NotFound(w, request)
+		return
+	}
+	inside, err := filepath.Rel(realRoot, realFull)
+	if err != nil || inside == ".." || strings.HasPrefix(inside, ".."+string(filepath.Separator)) || filepath.IsAbs(inside) {
+		http.NotFound(w, request)
+		return
+	}
+	full = realFull
 	info, err := os.Stat(full)
 	if err != nil || info.IsDir() {
 		http.NotFound(w, request)

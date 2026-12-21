@@ -54,9 +54,12 @@ func FromMultipart(header *multipart.FileHeader) (*UploadedFile, error) {
 		return nil, fmt.Errorf("files: open upload %q: %w", header.Filename, err)
 	}
 	defer source.Close()
-	content, err := io.ReadAll(io.LimitReader(source, 64<<20))
+	content, err := io.ReadAll(io.LimitReader(source, (64<<20)+1))
 	if err != nil {
 		return nil, fmt.Errorf("files: read upload %q: %w", header.Filename, err)
+	}
+	if len(content) > 64<<20 {
+		return nil, errors.New("files: uploaded file exceeds the 64 MiB limit")
 	}
 	contentType := header.Header.Get("Content-Type")
 	if contentType == "" {

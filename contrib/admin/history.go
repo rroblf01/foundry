@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/rroblf01/foundry/v3/contrib/auth"
+	"github.com/rroblf01/foundry/v3/contrib/contenttypes"
 	"github.com/rroblf01/foundry/v3/db"
 	"github.com/rroblf01/foundry/v3/errs"
 	"github.com/rroblf01/foundry/v3/orm"
@@ -85,6 +86,11 @@ func Install(ctx context.Context, connection db.DB) error {
 	if _, err := connection.Exec(ctx, addSnapshot); err != nil {
 		// The column already exists or the backend rejects the duplicate.
 		_ = err
+	}
+	// Generic inlines are part of the admin package, so install the content
+	// types table alongside the history table to keep dumpdata/admin usable.
+	if err := contenttypes.Install(ctx, connection); err != nil {
+		return fmt.Errorf("admin: install content types: %w", err)
 	}
 	return nil
 }

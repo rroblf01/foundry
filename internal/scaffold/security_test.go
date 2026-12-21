@@ -190,6 +190,9 @@ func TestGeneratedProjectRejectsSQLInjectionCSRFAndXSS(t *testing.T) {
 	if response.StatusCode != http.StatusFound || response.Header.Get("Location") != "/admin/" {
 		t.Fatalf("admin login = %d %q", response.StatusCode, response.Header.Get("Location"))
 	}
+	if response, dashboardBody := admin.request(t, http.MethodGet, base+"/admin/", "", nil); response.StatusCode != http.StatusOK || !strings.Contains(dashboardBody, "Dashboard") {
+		t.Fatalf("admin dashboard after login = %d body=%s", response.StatusCode, dashboardBody[:minIntTest(len(dashboardBody), 200)])
+	}
 
 	// CSRF on admin mutations and multipart form handling.
 	_, addBody := admin.request(t, http.MethodGet, base+"/admin/blog/post/add/", "", nil)
@@ -299,6 +302,17 @@ func TestGeneratedProjectRejectsSQLInjectionCSRFAndXSS(t *testing.T) {
 	})
 	if response.StatusCode != http.StatusFound || strings.Contains(response.Header.Get("Location"), "evil.example") {
 		t.Fatalf("open redirect = %d %q", response.StatusCode, response.Header.Get("Location"))
+	}
+	for _, next := range []string{`/\\evil.example/steal`} {
+		redirect = newSecurityClient(t)
+		_, body = redirect.request(t, http.MethodGet, base+"/accounts/login/?next=/admin/", "", nil)
+		response, _ = redirect.form(t, http.MethodPost, base+"/accounts/login/", url.Values{
+			"username": {"admin"}, "password": {"S3cure-passw0rd!"}, "next": {next},
+			"csrfmiddlewaretoken": {securityCSRF(body)},
+		})
+		if response.StatusCode != http.StatusFound || strings.Contains(response.Header.Get("Location"), "evil.example") {
+			t.Fatalf("backslash open redirect %q = %d %q", next, response.StatusCode, response.Header.Get("Location"))
+		}
 	}
 
 	// OpenAPI: JSON-only, no internal/admin paths, escaped content and nosniff.
@@ -676,4 +690,11 @@ func readSecuritySSEEvent(t *testing.T, reader *bufio.Reader) string {
 		t.Fatal("timed out waiting for SSE event")
 		return ""
 	}
+}
+
+func minIntTest(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
 }
