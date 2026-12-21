@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Documentation: publish the English documentation directly under `/en/`
+  (`site/en/`) without per-version directories, version landing page, version
+  manifest or version banner.
+
 ## 3.13.0 - 2026-12-21
 
 - Production readiness: expand GitHub Actions to a PostgreSQL 14-17 matrix

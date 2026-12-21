@@ -54,14 +54,11 @@ docs-serve:
 	$(DOCS_VENV)/bin/mkdocs serve
 
 docs-build-en:
-	$(DOCS_VENV)/bin/python tools/build_docs_en.py --site-dir site/en
+	$(DOCS_VENV)/bin/mkdocs build --strict -f mkdocs.en.yml -d site/en
 
 docs-build:
-	@tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
-	if [ -d site/en ]; then cp -a site/en "$$tmp/en"; fi; \
-	$(DOCS_VENV)/bin/mkdocs build --strict; \
-	if [ -d "$$tmp/en" ]; then rm -rf site/en; cp -a "$$tmp/en" site/en; fi; \
-	$(DOCS_VENV)/bin/python tools/build_docs_en.py --site-dir site/en
+	$(DOCS_VENV)/bin/mkdocs build --strict
+	$(DOCS_VENV)/bin/mkdocs build --strict -f mkdocs.en.yml -d site/en
 
 docs-serve-en:
-	FOUNDRY_DOCS_VERSION=$$(sed -n 's/.*Version = "\(.*\)"/\1/p' internal/buildinfo/buildinfo.go) $(DOCS_VENV)/bin/mkdocs serve -f mkdocs.en.yml --site-dir site-en
+	$(DOCS_VENV)/bin/mkdocs serve -f mkdocs.en.yml --site-dir site-en

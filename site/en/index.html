@@ -1,22 +1,3342 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Versioned English documentation for Foundry.">
-<title>Foundry documentation versions</title>
-<style>
-body{font-family:system-ui,sans-serif;max-width:46rem;margin:4rem auto;padding:0 1rem;line-height:1.6}
-li{margin:.5rem 0} code{background:#f2f4f7;padding:.1rem .3rem;border-radius:4px}
-</style>
-</head>
-<body>
-<h1>Foundry documentation</h1>
-<p>Versioned English documentation, published by release. The current release is <strong>3.13.0</strong>.</p>
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="English documentation for Foundry, a Django-inspired web framework for Go.">
+      
+      
+      
+        <link rel="canonical" href="https://rroblf01.github.io/foundry/en/index.html">
+      
+      
+      
+        <link rel="next" href="instalacion-cli.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="favicon.ico">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Foundry</title>
+      
+    
+    
+      <link rel="stylesheet" href="assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="stylesheets/extra.css">
+    
+    <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#django-for-go-the-same-workflow-the-speed-of-go" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="index.html" title="Foundry" class="md-header__button md-logo" aria-label="Foundry" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Foundry
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Home
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="teal"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="teal"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <a class="foundry-lang-switch" href="../index.html" hreflang="es" lang="es" title="Leer esta página en español" aria-label="Leer esta página en español">Español</a><label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="index.html" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="instalacion-cli.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Get started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="guias.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="referencia-rapida.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="benchmark.html" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Benchmark
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="contribuir.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Documentation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="tutorial.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Additional English reference
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="index.html" title="Foundry" class="md-nav__button md-logo" aria-label="Foundry" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Foundry
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="index.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-to-use-this-documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How to use this documentation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How to use this documentation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#find-by-task" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Find by task
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-foundry-exists" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why Foundry exists
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Why Foundry exists">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#principles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Principles
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quick-start-your-project-in-four-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quick start: your project in four commands
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-framework-includes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the framework includes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#foundry-in-60-seconds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Foundry in 60 seconds
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#measured-benchmark" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Measured benchmark
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#step-by-step-guides" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step-by-step guides
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reference-configuration-and-help" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reference, configuration and help
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#this-documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        This documentation
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Get started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="instalacion-cli.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation and commands
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="configuracion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="documentacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Full overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guide index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/primer-proyecto.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    First project in 10 minutes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/modelos-orm.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models and ORM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/plantillas-vistas.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Templates, views and static files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/formularios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Forms and validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/admin.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Admin interface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/autenticacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication and security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JSON API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/tiempo-real.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Realtime and plugins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/servicios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Application services
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/postgres-gis.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL and GIS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/pruebas.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing, fixtures and quality
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/despliegue.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment and observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/contrib-extensiones.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contrib apps, shell and CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="referencia-rapida.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="web-routing-middleware.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web, routing and middleware
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="migraciones.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="seguridad.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="internacionalizacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Internationalization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="arquitectura-interna.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Internal architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="recetas.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Practical recipes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="faq-solucion-problemas.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ and troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="benchmark.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Documentation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="contribuir.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Edit documentation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Additional English reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Additional English reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="tutorial.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="orm.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ORM guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="migrations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrations guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="views_and_templates.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Views and templates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="admin_guide.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Admin guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="security_saas.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and SaaS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="services.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Services
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="gis.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GIS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="postgres.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL fields
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="staticfiles.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Static files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="realtime.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Realtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="observability.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="deployment.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="production.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="testcase.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Test environments
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="testing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="contrib.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contrib apps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="plugins.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="customization.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Customization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="ecosystem.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ecosystem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="concurrency.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Concurrency
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="cookbook.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cookbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="scope_and_exclusions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scope and exclusions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="versioning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versioning and support
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="audit_and_ecosystem.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audit and ecosystem readiness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="admin_checks.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Admin check catalog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="admin_parity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Admin parity matrix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="parity_audit.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Django parity audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="security_review.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="browser_accessibility.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Browser accessibility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="release_checklist.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release checklist
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="roadmap.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="migration_1.x_to_2.0.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrating 1.x to 2.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="migration_2.x_to_3.0.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrating 2.x to 3.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-to-use-this-documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How to use this documentation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How to use this documentation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#find-by-task" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Find by task
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-foundry-exists" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why Foundry exists
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Why Foundry exists">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#principles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Principles
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quick-start-your-project-in-four-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quick start: your project in four commands
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-framework-includes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the framework includes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#foundry-in-60-seconds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Foundry in 60 seconds
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#measured-benchmark" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Measured benchmark
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#step-by-step-guides" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step-by-step guides
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reference-configuration-and-help" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reference, configuration and help
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#this-documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        This documentation
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="django-for-go-the-same-workflow-the-speed-of-go">Django for Go: the same workflow, the speed of Go<a class="headerlink" href="#django-for-go-the-same-workflow-the-speed-of-go" title="Permanent link">&para;</a></h1>
+<p><strong>Foundry</strong> brings everything needed to build serious web applications in Go into one module: typed ORM, migrations, admin interface, forms, authentication, JSON API, background jobs, realtime channels, observability and deployment tooling.</p>
+<p><a class="md-button md-button--primary" href="guias/primer-proyecto.html">Get started in 10 minutes</a>
+<a class="md-button" href="documentacion.html">See the documentation</a>
+<a class="md-button" href="guias.html">Explore the 13 guides</a></p>
+<p><strong>Go 1.27+</strong> · <strong>Zero external dependencies</strong> · <strong>SQLite · PostgreSQL · MySQL/MariaDB</strong> · <strong>Single binary</strong></p>
+<h2 id="how-to-use-this-documentation">How to use this documentation<a class="headerlink" href="#how-to-use-this-documentation" title="Permanent link">&para;</a></h2>
+<div class="grid cards">
 <ul>
-<li><a href="3.13.0/">3.13.0</a> <span style="background:#0b6bcb;color:#fff;padding:1px 6px;border-radius:999px;font-size:12px">latest</span> &middot; <a href="3.13.0/index.html">Documentation</a></li><li><a href="3.12.0/">3.12.0</a> &middot; <a href="3.12.0/index.html">Documentation</a></li>
+<li>
+<p><strong>Looking for something specific?</strong></p>
+<p>Click the search icon or press <kbd>/</kbd> to search concepts, commands, settings or error messages. Search finds technical terms such as <code>ForeignKey</code>, <code>CSRF</code>, <code>JWT</code>, <code>S3</code> and <code>WebSocket</code>.</p>
+</li>
+<li>
+<p><strong>New to Foundry?</strong></p>
+<p>Start with <a href="guias/primer-proyecto.html">First project in 10 minutes</a>, then browse the <a href="guias.html">guide index</a>. Every guide lists the <strong>files you will create or modify</strong> and has copyable examples.</p>
+</li>
+<li>
+<p><strong>Coming from Django?</strong></p>
+<p>Read <a href="documentacion.html">Full overview</a>, <a href="configuracion.html">Settings</a>, <a href="migraciones.html">Migrations</a>, <a href="seguridad.html">Security</a> and the <a href="migration_2.x_to_3.0.html">migration guide</a>.</p>
+</li>
+<li>
+<p><strong>Preparing production?</strong></p>
+<p>Review <a href="guias/despliegue.html">Deployment and observability</a>, <a href="seguridad.html">Security</a>, <a href="guias/pruebas.html">Testing and quality</a>, <a href="production.html">Production guide</a> and <a href="benchmark.html">Benchmark</a>.</p>
+</li>
 </ul>
-<p>Machine-readable list: <a href="versions.json">versions.json</a>.
-Spanish documentation lives at the <a href="../../">site root</a>.</p>
-</body>
+</div>
+<h3 id="find-by-task">Find by task<a class="headerlink" href="#find-by-task" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>I want to…</th>
+<th>Start here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Create my first project and run it</td>
+<td><a href="guias/primer-proyecto.html">First project in 10 minutes</a></td>
+</tr>
+<tr>
+<td>Define models, relations, lookups and transactions</td>
+<td><a href="guias/modelos-orm.html">Models and ORM</a> · <a href="orm.html">ORM reference</a></td>
+</tr>
+<tr>
+<td>Create pages, templates, forms and uploads</td>
+<td><a href="guias/plantillas-vistas.html">Templates, views and static files</a> · <a href="guias/formularios.html">Forms and validation</a></td>
+</tr>
+<tr>
+<td>Configure the admin interface</td>
+<td><a href="guias/admin.html">Admin guide</a> · <a href="admin_guide.html">Admin reference</a></td>
+</tr>
+<tr>
+<td>Add login, permissions, MFA, OAuth/OIDC or SAML</td>
+<td><a href="guias/autenticacion.html">Authentication and security</a> · <a href="seguridad.html">Security guide</a></td>
+</tr>
+<tr>
+<td>Expose a JSON API with JWT and OpenAPI</td>
+<td><a href="guias/api.html">JSON API guide</a></td>
+</tr>
+<tr>
+<td>Use WebSocket, SSE or plugins</td>
+<td><a href="guias/tiempo-real.html">Realtime and plugins</a> · <a href="realtime.html">Realtime reference</a></td>
+</tr>
+<tr>
+<td>Add jobs, email, S3, cache or search</td>
+<td><a href="guias/servicios.html">Application services</a> · <a href="services.html">Services reference</a></td>
+</tr>
+<tr>
+<td>Change a schema or write migrations</td>
+<td><a href="migraciones.html">Migrations guide</a></td>
+</tr>
+<tr>
+<td>Use PostgreSQL, PostGIS or SQLite FTS5/SpatiaLite</td>
+<td><a href="guias/postgres-gis.html">PostgreSQL and GIS</a> · <a href="postgres.html">PostgreSQL fields</a> · <a href="gis.html">GIS</a></td>
+</tr>
+<tr>
+<td>Write tests, fixtures and benchmarks</td>
+<td><a href="guias/pruebas.html">Testing, fixtures and quality</a> · <a href="testing.html">Testing reference</a></td>
+</tr>
+<tr>
+<td>Diagnose an error, a 403 or a 404</td>
+<td><a href="faq-solucion-problemas.html">FAQ and troubleshooting</a></td>
+</tr>
+<tr>
+<td>Deploy with TLS, Docker, systemd or Kubernetes</td>
+<td><a href="guias/despliegue.html">Deployment and observability</a> · <a href="deployment.html">Deployment reference</a></td>
+</tr>
+<tr>
+<td>Look up commands, flags and settings</td>
+<td><a href="instalacion-cli.html">Installation and commands</a> · <a href="configuracion.html">Settings</a></td>
+</tr>
+<tr>
+<td>Consult versioning, release cadence and support</td>
+<td><a href="versioning.html">Versioning and support</a></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition tip">
+<p class="admonition-title">Reading shortcuts</p>
+<p>The top bar groups pages under <strong>Home</strong>, <strong>Get started</strong>, <strong>Guides</strong>, <strong>Reference</strong>, <strong>Benchmark</strong> and <strong>Documentation</strong>. Inside a page, the search icon opens search, code blocks have copy buttons and the sun/moon icon switches between light and dark themes. Use the <strong>English / Español</strong> switch in the header to change languages while staying on the same page.</p>
+</div>
+<h2 id="why-foundry-exists">Why Foundry exists<a class="headerlink" href="#why-foundry-exists" title="Permanent link">&para;</a></h2>
+<p>Django proved that a batteries-included framework lets a small team ship complete products: declarative models, migrations, an admin, authentication and security are built in. But it requires a Python runtime, a virtual environment and a heavier deployment.</p>
+<p>Go offers fast execution, simple concurrency, single-binary deployments and an excellent standard library, but usually requires assembling routing, ORM, templates, authentication, migrations, admin and observability by hand. Foundry combines both worlds: <strong>Django's workflow with Go's operational simplicity and performance</strong>.</p>
+<p>It is not a Django wrapper or a code generator: it is a complete framework written in Go, with its own SQLite engine, PostgreSQL and MySQL/MariaDB drivers, generic ORM, migration system and admin panel.</p>
+<h3 id="principles">Principles<a class="headerlink" href="#principles" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Familiar:</strong> models, migrations, admin, settings and commands like Django.</li>
+<li><strong>Zero dependencies:</strong> <code>go.mod</code> has no <code>require</code>; everything lives in the repository.</li>
+<li><strong>Typed:</strong> Go generics for models, querysets, forms and factories.</li>
+<li><strong>Portable:</strong> SQLite for development and tests; PostgreSQL and MySQL/MariaDB in production.</li>
+<li><strong>Operable:</strong> TLS server, graceful shutdown, health checks, metrics and OTLP.</li>
+</ul>
+<h2 id="quick-start-your-project-in-four-commands">Quick start: your project in four commands<a class="headerlink" href="#quick-start-your-project-in-four-commands" title="Permanent link">&para;</a></h2>
+<p>You only need Go 1.27 or newer. The generated project includes a working blog with models, migrations, templates, authentication, an admin panel and an interactive shell.</p>
+<div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>go<span class="w"> </span>run<span class="w"> </span>github.com/rroblf01/foundry/v3/cmd/foundry@v3.13.0<span class="w"> </span>startproject<span class="w"> </span>mysite
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>mysite
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>installadmin
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>createsuperuser<span class="w"> </span>--username<span class="w"> </span>admin<span class="w"> </span>--email<span class="w"> </span>admin@example.com<span class="w"> </span>--password<span class="w"> </span>admin
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>runserver
+</code></pre></div>
+<p>Open <code>http://127.0.0.1:8000/</code> for the blog and <code>http://127.0.0.1:8000/admin/</code> for the admin panel.</p>
+<div class="admonition info">
+<p class="admonition-title">Files created by <code>startproject</code></p>
+<ul>
+<li><code>main.go</code>: entry point and commands (<code>migrate</code>, <code>runserver</code>, <code>shell</code>, <code>check</code>, ...).</li>
+<li><code>settings.go</code>: configuration, database, middleware and templates.</li>
+<li><code>urls.go</code>: root URL routes.</li>
+<li><code>templates/base.html</code>: base template.</li>
+<li><code>blog/models.go</code>, <code>blog/views.go</code>, <code>blog/urls.go</code>, <code>blog/admin.go</code>, <code>blog/migrations/0001_initial.go</code>: sample app.</li>
+</ul>
+</div>
+<h2 id="what-the-framework-includes">What the framework includes<a class="headerlink" href="#what-the-framework-includes" title="Permanent link">&para;</a></h2>
+<div class="grid cards">
+<ul>
+<li>
+<p><strong>Web core</strong></p>
+<p>Router with converters, middleware and hooks, generic views, pagination, shortcuts, static files, CSRF, sessions, messages and error handling.</p>
+<p><a class="card-link" href="web-routing-middleware.html">See the web guide</a></p>
+</li>
+<li>
+<p><strong>Templates</strong></p>
+<p>Django syntax: inheritance, include, filters and tags, autoescape, <code>{% load %}</code> libraries, context processors, i18n and humanize.</p>
+<p><a class="card-link" href="guias/plantillas-vistas.html">Templates guide</a></p>
+</li>
+<li>
+<p><strong>ORM and databases</strong></p>
+<p>Models, FK/O2O/M2M relations, nested lookups, aggregates and expressions, transactions, set ops, multi-DB routers, built-in SQLite and PostgreSQL/MySQL drivers.</p>
+<p><a class="card-link" href="guias/modelos-orm.html">ORM guide</a></p>
+</li>
+<li>
+<p><strong>Migrations</strong></p>
+<p>Autodetection, code generation, transactional execution, cross-process locking, <code>--fake</code>, squash, lint, graphs, <code>RunPython</code>/<code>RunSQL</code> and rollback.</p>
+<p><a class="card-link" href="migraciones.html">See migrations</a></p>
+</li>
+<li>
+<p><strong>Automatic admin</strong></p>
+<p>Changelist with search/filters/ordering, confirmation actions and dry runs, revertible history, nested inlines, tab fieldsets, themes, RTL and accessibility.</p>
+<p><a class="card-link" href="guias/admin.html">Admin guide</a></p>
+</li>
+<li>
+<p><strong>Authentication and security</strong></p>
+<p>Users, groups and permissions, PBKDF2/Argon2id/scrypt/bcrypt, sessions, password reset, TOTP, OAuth2/OIDC, SAML, LDAP, audit log and multi-tenancy.</p>
+<p><a class="card-link" href="guias/autenticacion.html">Authentication guide</a></p>
+</li>
+<li>
+<p><strong>Forms</strong></p>
+<p>Typed fields, <code>ModelForm</code>, formsets and nested formsets, streaming file uploads, localized validation, CSRF and multipart handling.</p>
+<p><a class="card-link" href="guias/formularios.html">Forms guide</a></p>
+</li>
+<li>
+<p><strong>JSON API</strong></p>
+<p>Serializers, ViewSets, router, pagination, filters, search, ordering, JWT, static tokens, OpenAPI and optional embedded Swagger UI.</p>
+<p><a class="card-link" href="guias/api.html">API guide</a></p>
+</li>
+<li>
+<p><strong>Realtime</strong></p>
+<p>Concurrent room hub, Server-Sent Events, RFC 6455 WebSocket with <code>Origin</code> checks, ping/pong, fragmentation and message limits.</p>
+<p><a class="card-link" href="guias/tiempo-real.html">Realtime guide</a></p>
+</li>
+<li>
+<p><strong>Application services</strong></p>
+<p>Persistent jobs with retries and scheduling, S3 storage with SigV4, SMTP/SendGrid/Mailgun/Postmark email, cache and search.</p>
+<p><a class="card-link" href="guias/servicios.html">Services guide</a></p>
+</li>
+<li>
+<p><strong>PostgreSQL and GIS</strong></p>
+<p>Arrays, HStore, ranges, pg_trgm, pgvector, LISTEN/NOTIFY, COPY, PostGIS and spatial lookups with SRID, WKT/EWKT and EWKB.</p>
+<p><a class="card-link" href="guias/postgres-gis.html">PostgreSQL and GIS guide</a></p>
+</li>
+<li>
+<p><strong>Quality and deployment</strong></p>
+<p>SQLite/PostgreSQL/MySQL testcase environments, factories, fixtures, testclient, fuzzing, benchmarks, coverage, health checks, metrics, OTLP traces, Docker, systemd and Kubernetes.</p>
+<p><a class="card-link" href="guias/despliegue.html">Deployment guide</a></p>
+</li>
+</ul>
+</div>
+<h2 id="foundry-in-60-seconds">Foundry in 60 seconds<a class="headerlink" href="#foundry-in-60-seconds" title="Permanent link">&para;</a></h2>
+<p>A Foundry application is a normal Go module. <code>main.go</code> is your <code>manage.py</code>: it validates settings and dispatches commands (<code>migrate</code>, <code>runserver</code>, <code>shell</code>, <code>check</code>, <code>collectstatic</code>, ...). Models register with <code>foundry.Model</code> and the ORM builds a query IR compiled to SQL for PostgreSQL/MySQL or executed by the built-in SQLite engine.</p>
+<div class="highlight"><span class="filename">Layered architecture</span><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>main.go / CLI commands
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>  ├─ conf · checks · apps
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>  ├─ web · middleware · templates · forms · views
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>  ├─ contrib/auth · sessions · cache · messages · csrf
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>  ├─ orm · migrations · fixtures · admin
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>  ├─ db (SQLite · PostgreSQL · MySQL) · postgres fields · GIS
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>  └─ api · channels · jobs · email · files · search · observability
+</code></pre></div>
+<p>Everything is explicit and auditable: no cgo, no third-party packages in <code>go.mod</code> and every layer has unit, integration and security tests. See <a href="scope_and_exclusions.html">Scope and exclusions</a> for deliberate boundaries.</p>
+<h2 id="measured-benchmark">Measured benchmark<a class="headerlink" href="#measured-benchmark" title="Permanent link">&para;</a></h2>
+<p>Reproducible results with <code>wrk -t4 -c100 -d10s</code> on <code>examples/blog</code> with SQLite and 20 published posts, production <code>serve</code> on loopback (AMD Ryzen 5 3600, Go 1.27.5):</p>
+<table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th style="text-align: right;">Requests/sec</th>
+<th style="text-align: right;">Average latency</th>
+<th style="text-align: right;">p99</th>
+<th style="text-align: right;">RSS IDLE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /healthz</code></td>
+<td style="text-align: right;"><strong>138,788.55</strong></td>
+<td style="text-align: right;">0.92 ms</td>
+<td style="text-align: right;">4.31 ms</td>
+<td style="text-align: right;">23.5 MiB</td>
+</tr>
+<tr>
+<td><code>GET /blog/</code> (20 posts + template)</td>
+<td style="text-align: right;"><strong>33,396.74</strong></td>
+<td style="text-align: right;">3.04 ms</td>
+<td style="text-align: right;">8.22 ms</td>
+<td style="text-align: right;">24.8 MiB</td>
+</tr>
+</tbody>
+</table>
+<p><a href="benchmark.html">See methodology, memory under load and reproduction steps</a></p>
+<h2 id="step-by-step-guides">Step-by-step guides<a class="headerlink" href="#step-by-step-guides" title="Permanent link">&para;</a></h2>
+<p>The 13 Spanish-origin guides are also available in English under the same navigation structure. Each guide starts with the <strong>files to create or modify</strong>, with complete copyable examples:</p>
+<ul>
+<li><a href="guias/primer-proyecto.html">First project in 10 minutes</a></li>
+<li><a href="guias/modelos-orm.html">Models and ORM</a> · <a href="guias/plantillas-vistas.html">Templates, views and static files</a> · <a href="guias/formularios.html">Forms and validation</a></li>
+<li><a href="guias/admin.html">Admin interface</a> · <a href="guias/autenticacion.html">Authentication and security</a></li>
+<li><a href="guias/api.html">JSON API</a> · <a href="guias/tiempo-real.html">Realtime and plugins</a> · <a href="guias/servicios.html">Application services</a></li>
+<li><a href="guias/postgres-gis.html">PostgreSQL and GIS</a> · <a href="guias/pruebas.html">Testing, fixtures and quality</a></li>
+<li><a href="guias/despliegue.html">Deployment and observability</a> · <a href="guias/contrib-extensiones.html">Contrib apps, shell and CLI</a></li>
+</ul>
+<p><a href="guias.html">See all guides and recommended learning paths</a></p>
+<h2 id="reference-configuration-and-help">Reference, configuration and help<a class="headerlink" href="#reference-configuration-and-help" title="Permanent link">&para;</a></h2>
+<div class="grid cards">
+<ul>
+<li>
+<p><strong>Installation and commands</strong></p>
+<p>Create projects and apps, inspect the project layout and use every management command and <code>serve</code> flag.</p>
+<p><a class="card-link" href="instalacion-cli.html">See installation and CLI</a></p>
+</li>
+<li>
+<p><strong>Settings (<code>settings.go</code>)</strong></p>
+<p>Every <code>foundry.Settings</code> field, SQLite/PostgreSQL/MySQL databases, middleware, templates, email, cache and security.</p>
+<p><a class="card-link" href="configuracion.html">See settings</a></p>
+</li>
+<li>
+<p><strong>Web, routing and middleware</strong></p>
+<p>Request lifecycle, router and converters, <code>Request</code>, hooks, errors, generic views, streaming and static files.</p>
+<p><a class="card-link" href="web-routing-middleware.html">See web and middleware</a></p>
+</li>
+<li>
+<p><strong>Security</strong></p>
+<p>CSRF (including multipart), CSP nonces, sessions, passwords, MFA/OAuth, permissions, uploads, WebSocket/SSE and deployment checklist.</p>
+<p><a class="card-link" href="seguridad.html">See security</a></p>
+</li>
+<li>
+<p><strong>Internationalization</strong></p>
+<p><code>.po</code>/<code>.mo</code> catalogs, <code>LocaleMiddleware</code>, CLDR plurals, 664 locale format definitions and time zones.</p>
+<p><a class="card-link" href="internacionalizacion.html">See i18n and formats</a></p>
+</li>
+<li>
+<p><strong>Internal architecture</strong></p>
+<p>Layers, request lifecycle, ORM IR, SQLite/PostgreSQL/MySQL engines, templates, migrations and where to contribute.</p>
+<p><a class="card-link" href="arquitectura-interna.html">See architecture</a></p>
+</li>
+<li>
+<p><strong>Practical recipes</strong></p>
+<p>Multi-tenant SaaS, JWT API with Swagger UI, uploads, jobs, realtime, health/metrics and custom admin.</p>
+<p><a class="card-link" href="recetas.html">See recipes</a></p>
+</li>
+<li>
+<p><strong>Quick reference</strong></p>
+<p>Cheat sheet for commands, fields, lookups, forms, tags/filters, admin options, API and settings.</p>
+<p><a class="card-link" href="referencia-rapida.html">See quick reference</a></p>
+</li>
+<li>
+<p><strong>FAQ and troubleshooting</strong></p>
+<p>Diagnose CSRF 403s, multipart forms, locked migrations, static files, <code>{% url %}</code>, WebSocket, SSE and Swagger UI 404.</p>
+<p><a class="card-link" href="faq-solucion-problemas.html">See FAQ and troubleshooting</a></p>
+</li>
+<li>
+<p><strong>Versioning and support</strong></p>
+<p>Semantic versioning, release cadence, long-term support and documentation builds.</p>
+<p><a class="card-link" href="versioning.html">See versioning and support</a></p>
+</li>
+<li>
+<p><strong>Contributing and policies</strong></p>
+<p><a href="contribuir.html">Edit documentation</a> · <a href="https://github.com/rroblf01/foundry/blob/main/CONTRIBUTING.md">Contributing</a> · <a href="https://github.com/rroblf01/foundry/blob/main/SECURITY.md">Security policy</a> · <a href="https://github.com/rroblf01/foundry/blob/main/CODE_OF_CONDUCT.md">Code of Conduct</a></p>
+</li>
+</ul>
+</div>
+<h2 id="this-documentation">This documentation<a class="headerlink" href="#this-documentation" title="Permanent link">&para;</a></h2>
+<p>The documentation is written in Markdown and generated with <strong>MkDocs + Material for MkDocs</strong>, with built-in English and Spanish search (press <code>/</code> or use the search button). This English documentation is published under <code>/en/</code>; use the language switch in the header to read the same page in Spanish. Both sites share the same theme colors, typography and layout.</p>
+<p>For the broader technical reference, also see the <a href="audit_and_ecosystem.html">audit and ecosystem readiness</a>, <a href="release_checklist.html">release checklist</a>, <a href="security_review.html">security review</a>, <a href="browser_accessibility.html">browser accessibility</a>, <a href="scope_and_exclusions.html">scope and exclusions</a> and <a href="parity_audit.html">Django parity audit</a>. SQLite includes the SpatiaLite subset (<code>GeomFromText</code>, <code>AsText</code>, spatial lookups) and FTS5 search; see <a href="gis.html">GIS</a> and <a href="services.html">Services</a>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+        
+          
+          <a href="instalacion-cli.html" class="md-footer__link md-footer__link--next" aria-label="Next: Installation and commands">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Installation and commands
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Foundry · English documentation · MIT License
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": ".", "features": ["navigation.tabs", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.tabs.link", "toc.follow"], "search": "assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
 </html>

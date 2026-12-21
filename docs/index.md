@@ -52,7 +52,7 @@ description: Foundry is a Django-inspired web framework for Go: ORM, migrations,
 | Diagnose an error, a 403 or a 404 | [FAQ and troubleshooting](faq-solucion-problemas.md) |
 | Deploy with TLS, Docker, systemd or Kubernetes | [Deployment and observability](guias/despliegue.md) · [Deployment reference](deployment.md) |
 | Look up commands, flags and settings | [Installation and commands](instalacion-cli.md) · [Settings](configuracion.md) |
-| Consult the versioned English documentation rules | [Versioning and support](versioning.md) |
+| Consult versioning, release cadence and support | [Versioning and support](versioning.md) |
 
 !!! tip "Reading shortcuts"
     The top bar groups pages under **Home**, **Get started**, **Guides**, **Reference**, **Benchmark** and **Documentation**. Inside a page, the search icon opens search, code blocks have copy buttons and the sun/moon icon switches between light and dark themes. Use the **English / Español** switch in the header to change languages while staying on the same page.
@@ -273,7 +273,7 @@ The 13 Spanish-origin guides are also available in English under the same naviga
 
 -   **Versioning and support**
 
-    Semantic versioning, release cadence, long-term support and documentation versions.
+    Semantic versioning, release cadence, long-term support and documentation builds.
 
     [See versioning and support](versioning.md){ .card-link }
 
@@ -285,6 +285,6 @@ The 13 Spanish-origin guides are also available in English under the same naviga
 
 ## This documentation
 
-The documentation is written in Markdown and generated with **MkDocs + Material for MkDocs**, with built-in English and Spanish search (press `/` or use the search button). This English release is published in its own **versioned directory** under `/en/<version>/`; use the language switch in the header to read the same page in Spanish. Both sites share the same theme colors, typography and layout.
+The documentation is written in Markdown and generated with **MkDocs + Material for MkDocs**, with built-in English and Spanish search (press `/` or use the search button). This English documentation is published under `/en/`; use the language switch in the header to read the same page in Spanish. Both sites share the same theme colors, typography and layout.
 
 For the broader technical reference, also see the [audit and ecosystem readiness](audit_and_ecosystem.md), [release checklist](release_checklist.md), [security review](security_review.md), [browser accessibility](browser_accessibility.md), [scope and exclusions](scope_and_exclusions.md) and [Django parity audit](parity_audit.md). SQLite includes the SpatiaLite subset (`GeomFromText`, `AsText`, spatial lookups) and FTS5 search; see [GIS](gis.md) and [Services](services.md).

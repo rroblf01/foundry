@@ -1,0 +1,3995 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="English documentation for Foundry, a Django-inspired web framework for Go.">
+      
+      
+      
+        <link rel="canonical" href="https://rroblf01.github.io/foundry/en/parity_audit.html">
+      
+      
+        <link rel="prev" href="admin_parity.html">
+      
+      
+        <link rel="next" href="security_review.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="favicon.ico">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Django parity audit - Foundry</title>
+      
+    
+    
+      <link rel="stylesheet" href="assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="stylesheets/extra.css">
+    
+    <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#foundry-django-core-parity-audit" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="index.html" title="Foundry" class="md-header__button md-logo" aria-label="Foundry" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Foundry
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Django parity audit
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="teal"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="teal"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <a class="foundry-lang-switch" href="../documentacion.html" hreflang="es" lang="es" title="Leer esta página en español" aria-label="Leer esta página en español">Español</a><label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="index.html" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="instalacion-cli.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Get started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="guias.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="referencia-rapida.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="benchmark.html" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Benchmark
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="contribuir.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Documentation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="tutorial.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Additional English reference
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="index.html" title="Foundry" class="md-nav__button md-logo" aria-label="Foundry" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Foundry
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Get started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="instalacion-cli.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation and commands
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="configuracion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="documentacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Full overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guide index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/primer-proyecto.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    First project in 10 minutes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/modelos-orm.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models and ORM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/plantillas-vistas.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Templates, views and static files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/formularios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Forms and validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/admin.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Admin interface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/autenticacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication and security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JSON API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/tiempo-real.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Realtime and plugins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/servicios.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Application services
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/postgres-gis.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL and GIS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/pruebas.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing, fixtures and quality
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/despliegue.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment and observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guias/contrib-extensiones.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contrib apps, shell and CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="referencia-rapida.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="web-routing-middleware.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web, routing and middleware
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="migraciones.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="seguridad.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="internacionalizacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Internationalization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="arquitectura-interna.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Internal architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="recetas.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Practical recipes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="faq-solucion-problemas.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ and troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="benchmark.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Documentation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="contribuir.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Edit documentation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Additional English reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Additional English reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="tutorial.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="orm.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ORM guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="migrations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrations guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="views_and_templates.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Views and templates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="admin_guide.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Admin guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="security_saas.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and SaaS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="services.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Services
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="gis.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GIS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="postgres.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL fields
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="staticfiles.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Static files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="realtime.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Realtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="observability.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="deployment.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="production.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="testcase.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Test environments
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="testing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="contrib.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contrib apps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="plugins.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="customization.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Customization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="ecosystem.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ecosystem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="concurrency.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Concurrency
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="cookbook.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cookbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="scope_and_exclusions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scope and exclusions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="versioning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versioning and support
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="audit_and_ecosystem.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audit and ecosystem readiness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="admin_checks.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Admin check catalog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="admin_parity.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Admin parity matrix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Django parity audit
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="parity_audit.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Django parity audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#release-criteria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Release criteria
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#models-and-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Models and fields
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#orm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ORM
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#migrations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Migrations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#admin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Admin
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Admin">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a2a5-option-audit-v11x" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A2–A5 option audit (v1.1.x)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#auth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Auth
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#forms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Forms
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#email" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Email
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cache" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cache
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#management-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Management commands
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#backends-and-http" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backends and HTTP
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#security-i18n-and-testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security, i18n and testing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#guides-and-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Guides and examples
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#recently-closed-gaps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recently closed gaps
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="security_review.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="browser_accessibility.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Browser accessibility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="release_checklist.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release checklist
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="roadmap.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="migration_1.x_to_2.0.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrating 1.x to 2.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="migration_2.x_to_3.0.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrating 2.x to 3.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#release-criteria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Release criteria
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#models-and-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Models and fields
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#orm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ORM
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#migrations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Migrations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#admin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Admin
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Admin">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a2a5-option-audit-v11x" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A2–A5 option audit (v1.1.x)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#auth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Auth
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#forms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Forms
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#email" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Email
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cache" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cache
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#management-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Management commands
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#backends-and-http" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backends and HTTP
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#security-i18n-and-testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security, i18n and testing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#guides-and-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Guides and examples
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#recently-closed-gaps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recently closed gaps
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="foundry-django-core-parity-audit">Foundry / Django core parity audit<a class="headerlink" href="#foundry-django-core-parity-audit" title="Permanent link">&para;</a></h1>
+<p>Audit date: 2026-12-10. Method: package and public-API review, management
+command inventory, migration-operation inventory and the test suite
+(<code>go test ./...</code>, PostgreSQL integration with <code>TEST_DATABASE_URL</code>).</p>
+<p>Status: <strong>complete for the documented core scope</strong>. The matrix below records
+implemented behavior; optional modules and provider-specific features are
+listed explicitly as scope notes rather than unfinished core work.</p>
+<h2 id="release-criteria">Release criteria<a class="headerlink" href="#release-criteria" title="Permanent link">&para;</a></h2>
+<ol>
+<li><code>gofmt -l .</code> is empty, <code>go vet ./...</code> passes and <code>go test -race ./...</code>
+   passes.</li>
+<li>The PostgreSQL matrix in <code>docs/testing.md</code> passes with
+   <code>TEST_DATABASE_URL</code> set.</li>
+<li><code>go.mod</code> declares no dependencies and <code>TestNoExternalDependencies</code> passes.</li>
+<li><code>docs/parity_audit.md</code>, <code>README.md</code> and <code>CHANGELOG.md</code> match the code.</li>
+<li>Documented exclusions (ASGI, provider-specific SQL, topology/R*Tree)
+   remain explicit and tested where applicable.</li>
+</ol>
+<h2 id="models-and-fields">Models and fields<a class="headerlink" href="#models-and-fields" title="Permanent link">&para;</a></h2>
+<p>Implemented: automatic and custom/composite primary keys, <code>AutoField</code>,
+<code>BigAutoField</code>, <code>CharField</code>, <code>TextField</code>, <code>SlugField</code>, <code>EmailField</code>,
+<code>URLField</code>, integer variants, <code>DecimalField</code>, <code>FloatField</code>, <code>BooleanField</code>,
+date/time fields (including first-class <code>TimeField</code> and split date/time admin
+forms),
+<code>DurationField</code>, <code>GenericIPAddressField</code>, <code>IPAddressField</code>,
+<code>UUIDField</code>, <code>JSONField</code>, <code>BinaryField</code>, <code>FileField</code>, <code>ImageField</code>,
+<code>ForeignKey</code>, <code>OneToOne</code>, <code>ManyToMany</code>, <code>Meta.TableName</code>,
+<code>Ordering</code>, <code>UniqueTogether</code>, <code>Indexes</code>, <code>PrimaryKey</code>, <code>NaturalKey</code>, defaults,
+<code>db_default</code>, <code>auto_now</code>, <code>auto_now_add</code>, choices/<code>GetChoices</code>,
+<code>verbose_name</code>/<code>help_text</code>, <code>editable</code>, <code>db_index</code>, <code>unique_for_date/month/year</code>,
+<code>FilePathField</code>, model field validators (<code>Meta.Validators</code>), <code>Meta.Managed</code>,
+<code>Meta.DbTablespace</code>, embedded abstract field structs, <code>Meta.ProxyOf</code> proxy
+models, custom <code>Manager[T]</code> helpers, model lifecycle hooks
+(<code>BeforeSave</code>/<code>AfterSave</code>/<code>BeforeDelete</code>/<code>AfterDelete</code>) and model <code>Validate</code>
+hooks, plus relations/cascades.</p>
+<p>Implemented additionally (unreleased): multi-table inheritance for models that
+embed a concrete parent model. The child table stores a <code>&lt;parent&gt;_ptr_id</code>
+primary-key foreign key (ON DELETE CASCADE) plus child-only fields; inherited
+fields are loaded through an automatic INNER JOIN, filters/ordering/values work
+on inherited and child fields, instance save/delete updates parent and child
+rows, bulk queryset update/delete traverse matching rows, and migration
+autodetection emits the parent CreateModel before the child link table.
+<code>permissions</code>/<code>default_permissions</code> are declared in schema but automatic
+permission creation still belongs to the auth phase. Inherited M2M fields are
+not copied automatically; access them through the parent model. Django-specific
+manager serialization semantics are intentionally not mirrored.</p>
+<h2 id="orm">ORM<a class="headerlink" href="#orm" title="Permanent link">&para;</a></h2>
+<p>Implemented: <code>Create</code>, <code>Save</code>, <code>Delete</code>, <code>RefreshFromDB</code>, <code>All</code>, <code>First</code>,
+<code>Last</code>, <code>Get</code>, <code>Filter</code>, <code>Exclude</code>, <code>FilterQ</code>, <code>OrderBy</code>, <code>Limit</code>, <code>Offset</code>,
+<code>Distinct</code>, <code>Only</code>, <code>Values</code>, <code>ValuesList</code>, <code>Count</code>, <code>Exists</code>, <code>Update</code>,
+<code>Delete</code>, <code>GroupBy</code>, <code>GroupByRollup</code>, <code>GroupByCube</code>, <code>GroupByGroupingSets</code>,
+<code>Annotate</code>, <code>Aggregate</code>, aggregate/window <code>FILTER (WHERE ...)</code>, <code>MODE</code>, <code>SelectRelated</code>,
+<code>PrefetchRelated</code>, <code>Using</code>, <code>GetOrCreate</code>, <code>UpdateOrCreate</code>, <code>InBulk</code>,
+<code>BulkUpdate</code>, <code>Latest</code>, <code>Earliest</code>, <code>SelectForUpdate</code> (with NOWAIT/SKIP
+LOCKED), <code>Defer</code>, <code>Dates</code>, <code>Datetimes</code>, <code>Subquery</code>/<code>OuterRef</code>, <code>Case</code>/<code>When</code>,
+<code>Cast</code>, <code>Coalesce</code>, general <code>Func</code>, <code>NULLS FIRST</code>/<code>NULLS LAST</code> ordering, scalar functions (<code>SUBSTR</code>, <code>TRIM</code>,
+<code>LTRIM</code>/<code>RTRIM</code>, <code>REPLACE</code>, <code>CONCAT</code>, <code>ROUND</code>, <code>CEIL</code>/<code>FLOOR</code>, <code>POWER</code>, <code>MOD</code>,
+<code>NULLIF</code>, <code>GREATEST</code>/<code>LEAST</code>, <code>INITCAP</code>, <code>REVERSE</code>, <code>LPAD</code>/<code>RPAD</code>, <code>LEFT</code>/
+<code>RIGHT</code>, <code>REPEAT</code>, <code>STRPOS</code>, <code>ASCII</code>, <code>CHR</code>, <code>CONCAT_WS</code>, <code>SPLIT_PART</code>,
+<code>TRANSLATE</code>, <code>MD5</code>, <code>DATE_PART</code>, <code>DATE_TRUNC</code>, <code>SIGN</code>, <code>SQRT</code>, <code>CBRT</code>, <code>EXP</code>,
+<code>LN</code>, <code>LOG</code>, <code>LOG10</code>, <code>SIN</code>, <code>COS</code>, <code>TAN</code>, <code>ASIN</code>, <code>ACOS</code>, <code>ATAN</code>, <code>ATAN2</code>,
+<code>RADIANS</code>, <code>DEGREES</code>, <code>PI</code>, numeric <code>TRUNC</code>), window
+functions (<code>ROW_NUMBER</code>, <code>RANK</code>, <code>DENSE_RANK</code>, <code>NTILE</code>, <code>LAG</code>/<code>LEAD</code>,
+<code>FIRST_VALUE</code>, <code>LAST_VALUE</code>, <code>NTH_VALUE</code>, <code>CUME_DIST</code>, <code>PERCENT_RANK</code>,
+<code>LAG</code>/<code>LEAD</code> defaults, statistical aggregates (<code>STDDEV</code>, <code>STDDEV_POP</code>,
+<code>STDDEV_SAMP</code>, <code>VARIANCE</code>, <code>VAR_POP</code>, <code>VAR_SAMP</code>, <code>BOOL_AND</code>, <code>BOOL_OR</code>,
+<code>EVERY</code>, <code>BIT_AND</code>, <code>BIT_OR</code>, <code>PERCENTILE_CONT</code>, <code>PERCENTILE_DISC</code>),
+<code>ROWS</code>/<code>RANGE</code>/<code>GROUPS</code> window frames with
+numeric <code>RANGE</code> offsets and <code>EXCLUDE CURRENT ROW</code>/<code>GROUP</code>/<code>TIES</code>/<code>NO OTHERS</code>,
+aggregates over partitions),
+date arithmetic (<code>DateAdd</code>/<code>DateSub</code> for year/month/week/day/hour/minute/
+second), <code>Trunc</code> for decade/century/millennium/year/quarter/month/week/day/
+hour/minute/second and <code>Extract</code> including timezone/epoch/millisecond/
+microsecond/decade/century/millennium,
+<code>AnnotateExpressions</code>, <code>Iterator</code>, regex/iregex, date-part lookups and nested
+JSON path lookups,
+<code>InBulkKeys</code> for composite keys, FK and M2M reverse relation helpers, raw SQL
+on both SQLite and PostgreSQL (including CTEs, subqueries and derived tables),
+JOIN-based multi-level FK lookups (with subquery fallbacks for <code>Exclude</code>/<code>Q</code>),
+nested
+<code>select_related</code>, M2M through models, transactions/<code>Atomic</code>, raw SQL and
+QLookups for exact/in/isnull/comparisons/contains/starts/ends and selected
+related traversal.</p>
+<p>Intentional divergences: reverse managers are helpers rather than generated
+methods; provider-specific SQL functions outside the portable set are not
+exposed. <code>InBulk</code> keeps its int64 signature for compatibility, <code>InBulkBy</code>
+accepts any comparable single-column key and <code>InBulkKeys</code> covers composite
+keys.</p>
+<h2 id="migrations">Migrations<a class="headerlink" href="#migrations" title="Permanent link">&para;</a></h2>
+<p>Implemented: <code>CreateModel</code>, <code>DeleteModel</code>, <code>AddField</code>, <code>RemoveField</code>,
+<code>AlterField</code>, <code>RenameModel</code>, <code>RenameField</code>, <code>CreateIndex</code>, <code>DeleteIndex</code>,
+<code>AlterUniqueTogether</code>, <code>AlterPrimaryKey</code>, <code>RunSQL</code> with <code>ReverseSQL</code>,
+<code>RunPython</code> with <code>Backward</code>/<code>Hints</code>/<code>Elidable</code> and <code>Noop</code>,
+<code>AddConstraint</code>/<code>RemoveConstraint</code> with <code>CheckConstraint</code>/<code>UniqueConstraint</code>,
+<code>AddIndex</code>/<code>RemoveIndex</code>/<code>RenameIndex</code>, <code>AlterModelOptions</code>,
+<code>AlterModelTable</code>, <code>AlterOrderWithRespectTo</code>, <code>SeparateDatabaseAndState</code>,
+autodetection, code generation, recorder, <code>makemigrations</code> (<code>--check</code>,
+<code>--empty</code>, <code>--merge</code>, <code>--run-python</code>, <code>--squash</code>, <code>--no-optimize</code>), <code>migrate</code>
+(<code>--plan</code>, <code>--unapply</code>, <code>--rollback N</code>), <code>showmigrations</code> (<code>--plan</code>), <code>sqlmigrate</code>,
+PostgreSQL/SQLite execution.</p>
+<p>Missing/divergent: none recorded for the current migration scope. The squash
+optimizer folds rename/alter chains and elidable RunPython operations, and
+<code>showmigrations --graph</code> exposes dependency edges, leaves and missing edges
+without a database.</p>
+<h2 id="admin">Admin<a class="headerlink" href="#admin" title="Permanent link">&para;</a></h2>
+<p>Implemented: dashboard, changelist, search/filter/order/pagination, add/change/
+delete forms, <code>fields</code>/<code>exclude</code>/<code>readonly_fields</code>, fieldsets with per-field
+classes/descriptions and read-only values, changelist <code>list_editable</code> with
+row-level validation/logging, <code>list_select_related</code> labels loaded in one
+query per relation, <code>date_hierarchy</code> year/month/day navigation with
+localized month names and validation, raw-id relationship inputs, FK/M2M
+autocomplete widgets with a search endpoint, custom admin forms, inline
+permissions and custom inlines, permissions, actions, read-only/editable
+inlines, object history with field-value diffs, bulk-action history,
+permission-aware recent actions, <code>LogEntry</code>, multipart/file upload forms,
+custom <code>AdminSite</code> title/header/index title/ordering, injected CSS/JS,
+register/unregister helpers, field overrides/palettes, admin labels and i18n
+translation, permission-checked actions and confirmation pages for destructive
+bulk actions, plus a default <code>delete_selected</code> action.</p>
+<p>Implemented additionally: independent <code>AdminSite</code> instances with their own
+registries, namespaces and base paths; <code>list_display_links</code>,
+<code>empty_value_display</code>, <code>sortable_by</code>, <code>list_max_show_all</code>,
+<code>show_full_result_count</code>,
+<code>actions_on_top</code>/<code>actions_on_bottom</code>, typed boolean/choice filters, radio
+widgets, prepopulated fields, <code>save_as</code>/<code>save_on_top</code>, collapsible fieldsets,
+display labels/callables, horizontal/vertical many-to-many widgets and inline
+<code>Extra</code>/<code>MinNum</code>/<code>MaxNum</code>/<code>CanDelete</code>/<code>ShowChangeLink</code> options and search
+operators (<code>=</code>, <code>^</code>, <code>@</code>), permission hooks with object-level checks,
+<code>ActionFunc</code> with batching, a filterable global history view, secure
+session/CSRF cookies (deploy checks W012/W016), login rate limiting, typed
+queryset/search hooks, tabular/stacked inline helpers and label/display
+helpers. The <code>admin.E*</code> family is catalogued in <code>docs/admin_checks.md</code> and
+kept in sync by <code>TestAdminCheckCatalog</code>.</p>
+<p>Missing/divergent: the admin check family is complete against the Django 5.2
+matrix in <code>docs/admin_parity.md</code> (36 checks mapped, 35 compile-time type
+guarantees, 5 documented divergences, 7 framework-specific n/a). The
+documented divergences are: explicit-through many-to-many fields remain
+editable (Django E013/E020), random <code>?</code> ordering is not supported
+(Django E032/E033), and <code>ReadOnlyFields</code> accepts field names while callables
+use <code>DisplayFuncs</code> (Django E035). Admin sites also expose a theme palette,
+logo/favicon, language and RTL direction, and <code>SensitiveFields</code> masks values
+in changelists, read-only values, history messages and snapshots. The A2–A5
+option surface is audited below;
+the Admin 2.0 roadmap in <code>docs/roadmap.md</code> tracks optional surface polish,
+theming and accessibility work, not missing checks.</p>
+<h3 id="a2a5-option-audit-v11x">A2–A5 option audit (v1.1.x)<a class="headerlink" href="#a2a5-option-audit-v11x" title="Permanent link">&para;</a></h3>
+<p>The roadmap option lists were audited against the exported API and the
+tests. Every option is classified as <strong>implemented</strong>, an <strong>alternative</strong>
+API with the same capability, <strong>partial</strong> (a documented subset), or
+<strong>out of scope</strong> for Foundry's typed, server-rendered design.</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Roadmap option</th>
+<th>Status</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A2</td>
+<td><code>ListDisplayLinks</code></td>
+<td>implemented</td>
+<td><code>Options.ListDisplayLinks</code>; check <code>E133</code>; changelist links in <code>views.go</code>.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><code>ListMaxShowAll</code></td>
+<td>implemented</td>
+<td><code>Options.ListMaxShowAll</code>; checks <code>E239</code>/<code>E254</code>/<code>E274</code>/<code>E318</code>; <code>?all=1</code> in <code>views.go</code>.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><code>ShowFullResultCount</code></td>
+<td>implemented</td>
+<td><code>Options.ShowFullResultCount</code> (<code>*bool</code>); exact count vs probe in <code>registry.go</code>.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><code>SortableBy</code></td>
+<td>implemented</td>
+<td><code>Options.SortableBy</code>; check <code>E134</code>; changelist sort links.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><code>EmptyValueDisplay</code> (global)</td>
+<td>implemented</td>
+<td><code>Options.EmptyValueDisplay</code>; check <code>E253</code>; <code>displayValue</code> in <code>views.go</code>.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><code>EmptyValueDisplay</code> (per column)</td>
+<td>alternative</td>
+<td>Per-column formatting goes through <code>DisplayFuncs</code>; there is no separate per-column option.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><code>ListDisplay</code> callables and short descriptions</td>
+<td>implemented</td>
+<td><code>DisplayFuncs</code> plus <code>DisplayLabels</code>; boolean/time/nil rendering in <code>displayValue</code>.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td>Callable ordering field</td>
+<td>implemented</td>
+<td><code>Options.DisplayOrderFields</code> maps custom <code>ListDisplay</code>/<code>DisplayFuncs</code> columns to model fields; headers sort by the mapped field with typed validation and checks (<code>TestDisplayOrderFields</code>).</td>
+</tr>
+<tr>
+<td>A2</td>
+<td>Typed list filters</td>
+<td>implemented</td>
+<td><code>ListFilter</code> derives boolean, choices, relation, date-range and distinct all-values selects with a text fallback; <code>CustomFilters</code>/<code>GetCustomFilters</code> support dynamic choices, lookup suffixes and <code>TypedHooks.ApplyFilter</code>; <code>filters_custom_test.go</code>.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><code>SearchFields</code> operators</td>
+<td>implemented</td>
+<td><code>searchCondition</code> supports <code>=</code>, <code>^</code>, <code>@</code> and <code>__</code> nested lookups; checks <code>E190</code>/<code>E202</code>/<code>E204</code>.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><code>SaveAs</code></td>
+<td>implemented</td>
+<td><code>Options.SaveAs</code>; <code>_saveasnew</code> handling in <code>views.go</code>; <code>saveButtons</code>.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><code>SaveOnTop</code></td>
+<td>implemented</td>
+<td><code>Options.SaveOnTop</code>; second button group in <code>views.go</code>.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><code>SaveAsNew</code></td>
+<td>implemented</td>
+<td>The <code>SaveAs</code> button posts <code>_saveasnew</code> and creates a new object.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><code>ShowSave*</code>, <code>ShowDelete</code>, <code>ShowClose</code></td>
+<td>implemented</td>
+<td>Pointer options default to true and toggle Save, <code>_continue</code>, <code>_addanother</code>, Delete and Close/Cancel controls; <code>_continue</code>/<code>_addanother</code> redirects are handled on add and change (<code>TestShowActionButtonsAndRedirects</code>, <code>TestButtonVisibilityOptions</code>).</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><code>PrepopulatedFields</code></td>
+<td>implemented</td>
+<td><code>Options.PrepopulatedFields</code>; dependency-free <code>prepopulatedScript</code>; checks <code>E136</code>/<code>E137</code>/<code>E196</code>.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><code>FilterHorizontal</code> / <code>FilterVertical</code></td>
+<td>implemented</td>
+<td>Options fields; <code>widgets.go</code>; checks <code>E155</code>/<code>E156</code>/<code>E162</code>/<code>E168</code>.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><code>RadioFields</code></td>
+<td>implemented</td>
+<td><code>Options.RadioFields</code>; <code>widgets.go</code>; checks <code>E135</code>/<code>E157</code>.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><code>ViewOnSite</code></td>
+<td>implemented</td>
+<td><code>Options.ViewOnSite</code>; change view renders the link.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><code>GetQueryset</code> / <code>GetSearchResults</code></td>
+<td>implemented</td>
+<td><code>TypedHooks[T]</code> and <code>RegisterWith</code>; exercised by <code>hooks_test.go</code>.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><code>GetListDisplay</code>, <code>GetListFilter</code>, <code>GetSearchFields</code>, <code>GetOrdering</code>, <code>GetReadonlyFields</code></td>
+<td>implemented</td>
+<td>Per-request hooks with static fallbacks; wired through changelist rendering, query building, forms and autocomplete (<code>dynamic_changelist_test.go</code>).</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><code>GetFields</code>, <code>GetFieldsets</code>, <code>GetInlineInstances</code>, <code>GetForm</code>, <code>GetFormsets</code></td>
+<td>implemented</td>
+<td><code>Options.Get*</code> hooks; <code>dynamic.go</code>; tests in <code>dynamic_test.go</code>.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><code>ResponseAdd</code> / <code>ResponseChange</code> / <code>ResponseDelete</code></td>
+<td>implemented</td>
+<td><code>Options.Response*</code>; change/add/delete views.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><code>MessageUser</code></td>
+<td>implemented</td>
+<td><code>Options.MessageUser</code>; <code>messages.go</code>; tests in <code>options_test.go</code>.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><code>LogAddition</code> / <code>LogChange</code> / <code>LogDeletion</code></td>
+<td>implemented</td>
+<td><code>Options.Log*</code>; <code>logging.go</code>.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><code>ConstructChangeMessage</code></td>
+<td>alternative</td>
+<td><code>Options.ChangeMessage</code> builds the history message from before/after values.</td>
+</tr>
+<tr>
+<td>A2</td>
+<td>Permission hooks and object-level checks</td>
+<td>implemented</td>
+<td><code>Options.Has*Permission</code>; <code>permissions.go</code>; negative permission matrix.</td>
+</tr>
+<tr>
+<td>A3</td>
+<td><code>FormfieldForForeignKey</code>, <code>FormfieldForManyToMany</code>, <code>FormfieldForChoiceField</code>, <code>FormfieldForDbField</code></td>
+<td>implemented</td>
+<td><code>Options.FormfieldFor*</code>; <code>dynamic.go</code>; tests in <code>hooks_test.go</code>.</td>
+</tr>
+<tr>
+<td>A3</td>
+<td><code>FormfieldOverrides</code> by type and field</td>
+<td>alternative</td>
+<td><code>Options.FieldOverrides</code> keys on schema type or Go field name and customises attributes/widgets.</td>
+</tr>
+<tr>
+<td>A3</td>
+<td><code>LabelForField</code>, <code>DisplayForField</code>, <code>DisplayForValue</code></td>
+<td>implemented</td>
+<td><code>display.go</code>.</td>
+</tr>
+<tr>
+<td>A3</td>
+<td>Admin date/time widget</td>
+<td>implemented</td>
+<td><code>forms.Date</code>/<code>forms.DateTime</code>; <code>modelform.go</code> mapping; field overrides can replace the widget.</td>
+</tr>
+<tr>
+<td>A3</td>
+<td>Split datetime widget</td>
+<td>implemented</td>
+<td><code>forms.SplitDateTime</code> and <code>Options.SplitDateTimeFields</code> render separate date/time inputs and combine them in validation; <code>forms_test.go</code>/<code>timefield_test.go</code>.</td>
+</tr>
+<tr>
+<td>A3</td>
+<td>File and image widgets</td>
+<td>implemented</td>
+<td><code>forms.File</code>/<code>forms.Image</code>; streaming uploads; file checks <code>E328</code>.</td>
+</tr>
+<tr>
+<td>A3</td>
+<td>Autocomplete widget</td>
+<td>implemented</td>
+<td><code>autocompleteWidget</code> and the permission-checked autocomplete endpoint; checks <code>E130</code>-<code>E132</code>.</td>
+</tr>
+<tr>
+<td>A3</td>
+<td>Filtered multi-select widget</td>
+<td>implemented</td>
+<td><code>FilterHorizontal</code>/<code>FilterVertical</code> multi-select rendering in <code>widgets.go</code>.</td>
+</tr>
+<tr>
+<td>A3</td>
+<td>Raw-id widget</td>
+<td>implemented</td>
+<td><code>RawIdFields</code> numeric relationship inputs; checks <code>E128</code>/<code>E129</code>.</td>
+</tr>
+<tr>
+<td>A3</td>
+<td>Fieldset <code>collapse</code></td>
+<td>implemented</td>
+<td><code>renderFieldsWith</code> emits <code>&lt;details&gt;</code> when the class contains <code>collapse</code>.</td>
+</tr>
+<tr>
+<td>A3</td>
+<td>Fieldset <code>wide</code> / <code>extrapretty</code></td>
+<td>implemented</td>
+<td><code>renderFieldsWith</code> emits the classes on fieldsets and ships <code>.module.wide</code>/<code>.module.extrapretty</code> layout CSS (<code>fieldsetCSS</code>).</td>
+</tr>
+<tr>
+<td>A3</td>
+<td>Fieldset <code>tab</code></td>
+<td>implemented</td>
+<td>Contiguous <code>tab</code> fieldsets render an accessible tablist/tabpanel group with progressive enhancement, keyboard navigation, CSS and no dependencies (<code>TestFieldsetTabsAndLayoutClasses</code>).</td>
+</tr>
+<tr>
+<td>A3</td>
+<td><code>prepopulated_fields</code> JavaScript without dependencies</td>
+<td>implemented</td>
+<td><code>prepopulatedScript</code> is inline and dependency-free.</td>
+</tr>
+<tr>
+<td>A4</td>
+<td><code>TabularInline</code> / <code>StackedInline</code></td>
+<td>implemented</td>
+<td><code>TabularInlineFor</code>/<code>StackedInlineFor</code>; <code>inlines.go</code>; inlines tests.</td>
+</tr>
+<tr>
+<td>A4</td>
+<td><code>extra</code>, <code>min_num</code>, <code>max_num</code>, <code>can_delete</code></td>
+<td>implemented</td>
+<td><code>Inline.Extra</code>/<code>MinNum</code>/<code>MaxNum</code>/<code>CanDelete</code>; <code>forms.FormSet.SetLimits</code>; checks <code>E140</code>/<code>E141</code>/<code>E179</code>.</td>
+</tr>
+<tr>
+<td>A4</td>
+<td><code>can_delete_extra</code></td>
+<td>implemented</td>
+<td><code>Inline.CanDeleteExtra</code> and <code>FormSet.SetCanDeleteExtra</code>; extra rows omit the checkbox and ignore submitted deletes.</td>
+</tr>
+<tr>
+<td>A4</td>
+<td><code>show_change_link</code></td>
+<td>implemented</td>
+<td><code>Inline.ShowChangeLink</code>; check <code>E247</code>; change links in <code>inlines.go</code>.</td>
+</tr>
+<tr>
+<td>A4</td>
+<td><code>fk_name</code></td>
+<td>alternative</td>
+<td>The parent field is an explicit argument to <code>InlineFor[T](parentField, fields...)</code>.</td>
+</tr>
+<tr>
+<td>A4</td>
+<td>Custom formset type</td>
+<td>alternative</td>
+<td><code>CustomInline</code> render/save hooks replace the formset with fully custom behavior (<code>CustomInlineOptions</code>).</td>
+</tr>
+<tr>
+<td>A4</td>
+<td><code>get_extra</code>, <code>get_max_num</code>, <code>get_min_num</code>, <code>get_queryset</code></td>
+<td>implemented</td>
+<td><code>Inline.GetExtra</code>/<code>GetMinNum</code>/<code>GetMaxNum</code> and <code>Queryset</code>, plus the typed <code>InlineQueryset[T]</code> helper.</td>
+</tr>
+<tr>
+<td>A4</td>
+<td>Per-inline <code>formfield_for_*</code></td>
+<td>implemented</td>
+<td><code>Inline.FormfieldForDbField</code>/<code>ForeignKey</code>/<code>ManyToMany</code>/<code>ChoiceField</code>, applied to every inline row form.</td>
+</tr>
+<tr>
+<td>A4</td>
+<td>Per-inline permissions</td>
+<td>implemented</td>
+<td><code>Inline.Permission</code>; checks <code>E195</code>/<code>E270</code>/<code>E312</code>/<code>E313</code>; <code>TestInlinePermissions</code>.</td>
+</tr>
+<tr>
+<td>A4</td>
+<td>Read-only inlines</td>
+<td>implemented</td>
+<td><code>InlineFor</code> read-only rendering; <code>EditableInlineFor</code> for editing.</td>
+</tr>
+<tr>
+<td>A4</td>
+<td>Nested inlines</td>
+<td>implemented</td>
+<td><code>Inline.Nested</code> child inlines are validated, bound recursively, rendered per parent row and saved through <code>renderInlineFormSet</code>/<code>saveInlineFormSet</code>; nested validation rolls back atomically (<code>TestNestedAdminInlinesRenderAndSave</code>).</td>
+</tr>
+<tr>
+<td>A4</td>
+<td>Inline validation, deletion and limits</td>
+<td>implemented</td>
+<td>Formset binding, management errors, <code>SetLimits</code>, <code>SetCanDelete</code>; inline tests.</td>
+</tr>
+<tr>
+<td>A5</td>
+<td><code>ActionFunc</code> helper</td>
+<td>implemented</td>
+<td><code>actions.go</code> with <code>ActionRequiresConfirmation</code>, <code>ActionPermission</code>, <code>ActionLog</code>, <code>ActionBatchSize</code>.</td>
+</tr>
+<tr>
+<td>A5</td>
+<td><code>ActionsOnTop</code> / <code>ActionsOnBottom</code></td>
+<td>implemented</td>
+<td>Options fields; changelist placement in <code>views.go</code>.</td>
+</tr>
+<tr>
+<td>A5</td>
+<td>Selection counter</td>
+<td>implemented</td>
+<td>Accessible <code>.action-counter</code> status is updated by the dependency-free changelist script as rows are checked or select-all is toggled; <code>TestChangelistJSEnhancements</code>.</td>
+</tr>
+<tr>
+<td>A5</td>
+<td><code>GetActions</code> / <code>GetAction</code></td>
+<td>implemented</td>
+<td>Per-request <code>Options.GetActions</code> and <code>Options.GetAction</code> hooks feed rendering, selection, confirmation and execution (<code>TestDynamicActionHooksAndSelectionCounter</code>).</td>
+</tr>
+<tr>
+<td>A5</td>
+<td>Action confirmation</td>
+<td>implemented</td>
+<td><code>Action.RequiresConfirmation</code>; confirmation page; check <code>E211</code>.</td>
+</tr>
+<tr>
+<td>A5</td>
+<td>Dry-run actions</td>
+<td>implemented</td>
+<td><code>Action.Preview</code> plus the confirmation-page <code>Dry run</code> button and <code>_dryrun</code> handling; previews never execute or log.</td>
+</tr>
+<tr>
+<td>A5</td>
+<td>Action logging</td>
+<td>implemented</td>
+<td><code>Action.LogAction</code>/<code>LogMessage</code>; history entries; checks <code>E182</code>/<code>E203</code>/<code>E331</code>.</td>
+</tr>
+<tr>
+<td>A5</td>
+<td>Batched execution</td>
+<td>implemented</td>
+<td><code>Action.BatchSize</code>; check <code>E185</code>; batching tests.</td>
+</tr>
+<tr>
+<td>A5</td>
+<td>Structured history diffs</td>
+<td>implemented</td>
+<td><code>history.go</code> records per-field before/after diffs in the change message.</td>
+</tr>
+<tr>
+<td>A5</td>
+<td>Per-object and global history views</td>
+<td>implemented</td>
+<td><code>historyView</code> and <code>adminHistory</code>; golden <code>history.html</code>.</td>
+</tr>
+<tr>
+<td>A5</td>
+<td>History filters</td>
+<td>implemented</td>
+<td>Global history filters by app, model, actor, action and object text.</td>
+</tr>
+<tr>
+<td>A5</td>
+<td>Revert from history</td>
+<td>implemented</td>
+<td><code>LogEntry.Snapshot</code> stores pre-change values; per-object history exposes a POST revert for add/change/delete with permission checks.</td>
+</tr>
+<tr>
+<td>A5</td>
+<td>Audit entries for bulk actions</td>
+<td>implemented</td>
+<td>Bulk actions log the action and selected IDs in <code>history.go</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>Summary: <strong>64</strong> options audited, <strong>59</strong> implemented,
+<strong>5</strong> alternative API, <strong>0</strong> partial and
+<strong>0</strong> explicitly out of scope. No option is unclassified.</p>
+<h2 id="auth">Auth<a class="headerlink" href="#auth" title="Permanent link">&para;</a></h2>
+<p>Implemented: <code>User</code>/<code>Group</code>/<code>Permission</code>, PBKDF2 hashers, login/logout,
+session authentication, permissions, <code>createsuperuser</code>, password reset,
+password change and validators, <code>LoginRequired</code>/<code>PermissionRequired</code>, email
+notification hook, session auth hashes, invalidation of stored sessions on
+password reset, a pluggable request-aware authentication backend chain with
+configurable order and session backend restoration, email-based
+authentication, content types, and idempotent add/change/delete/view
+permission creation on <code>auth.Install</code>/<code>SyncPermissions</code>, <code>UserManager</code>
+helpers (<code>CreateUser</code>, <code>CreateUserValidated</code>, <code>CreateSuperuser</code>,
+<code>GetByUsername</code>, <code>GetByEmail</code>) and <code>UserLoggedIn</code>/<code>UserLoggedOut</code>/
+<code>UserLoginFailed</code> signals, HTTP group/permission management with user group and
+direct-permission assignment, password-reset rate limiting, UTC <code>last_login</code>
+updates on successful login only, idempotent signal-triggered permission
+synchronization on model post-save, built-in model/email/remote-user
+backends including allow-inactive variants and unusable passwords,
+customizable, i18n-aware password-reset pages and emails, and a
+<code>UserModelAdapter</code> registry for project-defined user tables and models.</p>
+<p>Implemented additionally (unreleased): social OAuth2/OIDC login providers
+(Google, GitHub, generic OIDC) with PKCE/state cookies and domain policies;
+email verification tokens/storage/view; a standard-library LDAP backend
+(simple bind, subtree search, <code>ldap://</code>, <code>ldaps://</code>, StartTLS, direct-DN
+binding and optional user creation); and a SAML 2.0 service-provider subset
+(HTTP-Redirect AuthnRequest, HTTP-POST signed Response/Assertion with
+XMLDSig/C14N verification, audience/issuer/condition/InResponseTo checks,
+replay protection, SP metadata and login handlers).</p>
+<p>Missing/divergent: LDAP covers simple bind and user search rather than SASL,
+paged search or password-modify extended operations. SAML covers SP-initiated
+SSO with RSA-signed XML responses/assertions; Single Logout, artifact binding,
+encrypted assertions/NameIDs and IdP metadata import are out of scope. See
+<code>docs/scope_and_exclusions.md</code>.</p>
+<h2 id="forms">Forms<a class="headerlink" href="#forms" title="Permanent link">&para;</a></h2>
+<p>Implemented: declarative fields, validation, rendering, <code>ModelForm</code>,
+formsets/model formsets, management form, add/delete, multipart uploads,
+<code>FileField</code>/<code>ImageField</code>, file storage, admin multipart binding and enctype,
+plus <code>ModelChoiceField</code> and <code>ModelMultipleChoiceField</code> with queryset binding,
+validation, rendering and custom labels; HTML attributes, <code>has_changed</code>,
+duration/IP fields, widget media bundles, custom validators, disabled fields
+that ignore submitted values, use initial values, bypass required validation
+and render disabled, localized field/formset validation through i18n catalogs
+(with a replaceable <code>Translate</code> hook), ModelForm FK/OneToOne integration, M2M
+<code>save_m2m</code> and initial M2M loading for edit forms.</p>
+<p>Missing/divergent: none recorded for the current forms scope.</p>
+<h2 id="email">Email<a class="headerlink" href="#email" title="Permanent link">&para;</a></h2>
+<p>Implemented: RFC 5322 encoding, text/HTML multipart, quoted-printable,
+attachments (<code>multipart/mixed</code> with base64 parts), console/SMTP/locmem
+backends, STARTTLS/implicit TLS/PLAIN auth, batch SMTP delivery over one
+connection, <code>fail_silently</code> through explicit options and settings, <code>Reply-To</code>
+and generated/custom <code>Message-ID</code> headers, strict custom-header name/value
+validation with RFC 2047 encoding, queue-backed asynchronous delivery with
+flush/close and error collection, templated sending with locale-aware
+<code>{% trans %}</code>/<code>translate</code> tags and <code>trans</code> filters, password-reset
+integration and settings.</p>
+<p>Missing/divergent: none recorded for the current email scope.</p>
+<h2 id="cache">Cache<a class="headerlink" href="#cache" title="Permanent link">&para;</a></h2>
+<p>Implemented: locmem, file-based, database, memcached and redis backends,
+versioned/prefixed keys, expiration, <code>Get</code>, <code>Set</code>, <code>Add</code>, <code>Delete</code>, bulk
+operations, <code>Touch</code>, <code>Has</code>, <code>Incr</code>, <code>Decr</code>, <code>GetOrSet</code>, <code>MaxEntries</code> (locmem),
+settings, response cache middleware/<code>PageCache</code> and a cache-backed session
+store.</p>
+<p>Implemented additionally: <code>KeyWarning</code>, <code>NamespaceCache</code>, <code>TaggedCache</code>
+(tag invalidation), native atomic memcached/redis counters and bulk
+cache-session invalidation through a generation counter (auth hashes also
+invalidate stored sessions).</p>
+<h2 id="management-commands">Management commands<a class="headerlink" href="#management-commands" title="Permanent link">&para;</a></h2>
+<p>Implemented: <code>changepassword</code>, <code>check</code> (including <code>--deploy</code>), <code>clearsessions</code>,
+<code>collectstatic</code>, <code>compilemessages</code>, <code>createsuperuser</code>, <code>dbshell</code>, <code>dumpdata</code>,
+<code>help</code>, <code>inspectdb</code>, <code>loaddata</code>, <code>makemessages</code>, <code>makemigrations</code>, <code>migrate</code>,
+<code>remove_stale_contenttypes</code>, <code>runserver</code>, <code>shell</code>, <code>showmigrations</code>,
+<code>sqlmigrate</code>, <code>sqlsequencereset</code>, <code>test</code>, <code>testserver</code>, <code>version</code>.</p>
+<p>The <code>shell</code> command supports multi-value assignments, TTY line editing, history
+navigation, Tab completion and per-line evaluation limits; <code>showmigrations
+--graph</code> prints dependency edges, leaves, missing dependencies and branches
+without a database.</p>
+<p>Intentional divergence: Foundry exposes the documented option subset rather
+than mirroring every Django command flag.</p>
+<h2 id="backends-and-http">Backends and HTTP<a class="headerlink" href="#backends-and-http" title="Permanent link">&para;</a></h2>
+<p>Implemented: PostgreSQL wire protocol/SCRAM/pooling/transactions; native SQLite
+pager/B-tree/overflow/journal/freelist/IR SELECT/writes/indexes; HTTP router,
+views, static server, sessions, CSRF, test client, and a production <code>serve</code>
+command with TLS 1.2+, graceful shutdown, configurable timeouts and static-file
+mounting.</p>
+<p>SpatiaLite subset: SQLite geometry BLOB codec (start/end markers, SRID, MBR,
+classes 1-7 with Z/M/ZM), GeometryField storage/scanning and SQL functions
+GeomFromText/MakePoint/AsText/AsEWKT/ST_SRID/ST_GeometryType/X/Y/ST_Intersects/
+ST_Contains/ST_Within/ST_Disjoint/ST_Touches/ST_Equals/ST_Overlaps/ST_Crosses/
+ST_Covers/ST_CoveredBy/ST_Distance/ST_DWithin/ST_Area/ST_Length/ST_Perimeter/
+ST_IsEmpty/ST_NumGeometries, wired into ORM spatial lookups on SQLite.</p>
+<p>Raster: PostGIS <code>RasterField</code>/<code>gis.Raster</code> with raster HEXWKB encoding/decoding
+(1BB/2BUI/4BUI/8BSI/8BUI/16BSI/16BUI/16BF/32BSI/32BUI/32BF/64BF), pixel access,
+mutation, geotransform, bounds and band statistics; out-db bands and advanced
+map algebra use raw PostGIS SQL.</p>
+<p>Scope notes: the SQLite engine implements a native FTS5 virtual-table subset
+(<code>CREATE VIRTUAL TABLE ... USING fts5</code>, <code>MATCH</code> terms/phrases/prefixes/boolean
+operators, incremental-shadow-index rebuilds and <code>DROP TABLE</code> cleanup), with
+portable ranking in <code>search.SQLiteRanked</code>/<code>PortableRanked</code>; BM25 rank/snippet/
+highlight functions and FTS3/4 are not implemented. GIS covers
+PostGIS geometry/point fields, spatial lookups and the in-database raster
+subset and a SpatiaLite BLOB/SQL-function subset on SQLite; topology,
+R*Tree indexes and compressed/tiny SpatiaLite classes are out of scope. Oracle, SQL Server and
+CockroachDB are not shipped backends. SQLite window SQL is validated against
+the sqlite3 oracle and
+external-schema constraints are preserved. PostgreSQL prepared statements,
+core arrays/UUID/network/JSON/date-time types, hstore/citext/ltree and
+pgvector <code>Vector</code> and PostGIS <code>Geometry</code> values (EWKB/SRID with Point,
+MultiPoint, MultiLineString, MultiPolygon and GeometryCollection parsing with
+Z/M coordinates, type codes, dimensions, bounding boxes, area/length,
+distance, convex/non-convex polygon union, overlapping MultiPolygon and
+polygon-only GeometryCollection union, rectilinear multi-intersection union,
+hole-aware intersection, SRID transforms and containment) are supported; the full <code>pg_type</code> catalog is loaded per connection and
+<code>Config.TypeDecoders</code> accepts custom decoders by type name. Other extension
+types fall back to their PostgreSQL text representation and remain readable. ASGI is a Python-specific server
+contract; Foundry targets Go's <code>net/http</code>.</p>
+<h2 id="security-i18n-and-testing">Security, i18n and testing<a class="headerlink" href="#security-i18n-and-testing" title="Permanent link">&para;</a></h2>
+<p>Implemented: password hashing, CSRF, session cookies, permission checks,
+safe redirects, system checks, test client, security middleware (HSTS,
+SSL redirect, nosniff, frame options, referrer policy and CSP),
+gettext-style i18n catalogs with automatic <code>.mo</code>/<code>.po</code> loading from
+<code>LocalePaths</code>, template <code>{% trans %}</code>/<code>{% translate %}</code> tags and <code>trans</code>
+filters, <code>makemessages</code> extraction (templates and Go AST) and
+<code>compilemessages</code>, locale negotiation middleware, CLDR plural-category
+metadata with per-locale rules and gettext ordering, localized date/time/number
+formatting for 664 locales, timezone utilities, Django-style test
+environments (<code>testcase</code>) with isolated SQLite/PostgreSQL schemas, automatic
+model schema, fixture loading and transaction rollback, and Django-style
+request/response/exception middleware hooks plus <code>process_view</code> short-circuit
+hooks, template-response hooks around <code>views.Render</code>, and streaming-aware
+middleware for SSE/<code>text/event-stream</code>, protocol upgrades and
+<code>web.WithStreaming</code>, preserving <code>http.Flusher</code>, <code>http.Hijacker</code>, <code>http.Pusher</code>
+and <code>io.ReaderFrom</code> with session/cache bypass; request IDs, structured access
+logging, metrics hooks with Prometheus text exposition, tracing hooks, panic
+recovery and a JSON health endpoint.</p>
+<p>Missing/divergent: none recorded for the current i18n scope. The built-in data
+covers 664 locale identifiers and <code>formats.RegisterLocale</code> accepts additional
+CLDR data at runtime. CLDR 49 lists 657 locales. All 657 are covered: 540 are
+generated by <code>tools/genlocales</code> from <code>cldr-dates-full</code>, and 117 are supplied by
+the curated Django-parity entries. <code>formats/testdata/cldr_locales.txt</code> records
+the CLDR list and <code>TestEveryCLDRLocaleHasData</code> fails if any locale is missing or
+has incomplete months, weekdays, date/time patterns, number grouping or
+currency data. The currency table in <code>formats/zz_locales_currency_cldr.go</code> is
+generated for all 664 identifiers. <code>i18n.PluralCategory</code>,
+<code>PluralCategoryDecimal</code>, <code>PluralCategoryFloat</code> and <code>PluralCategoriesFloat</code>
+evaluate the generated CLDR cardinal rules with the full n/i/v/w/f/t/e/c
+operands. <code>tools/genpluralrules.py</code> emits
+<code>i18n/zz_plural_rules_cldr.go</code>; <code>TestPluralCategoryMatchesCLDRSamples</code> checks
+all 5,715 <code>@integer</code> samples and <code>TestPluralCategoryMatchesCLDRDecimals</code> checks
+all 4,631 <code>@decimal</code> samples across 225 locales, including <code>fil</code>, <code>pt-PT</code>, the
+Indic zero/one languages and the <code>many</code> category for
+<code>fr</code>/<code>pt</code>/<code>es</code>/<code>it</code>/<code>ca</code>. <code>formats/zz_locales_numbers_cldr.go</code> supplies native
+digits, percent patterns, compact suffixes and exponent markers, backing
+<code>PercentFormat</code>, <code>ScientificFormat</code>, <code>CompactFormat</code> and <code>Ordinal</code>.</p>
+<h2 id="guides-and-examples">Guides and examples<a class="headerlink" href="#guides-and-examples" title="Permanent link">&para;</a></h2>
+<p>The tutorial, admin guide, customization guide, production guide and
+1.x→2.0 migration guide live in <code>docs/</code>. <code>examples/blog</code>, <code>examples/saas</code> and
+<code>examples/custom-admin</code> are separate modules built and tested in CI.</p>
+<h2 id="recently-closed-gaps">Recently closed gaps<a class="headerlink" href="#recently-closed-gaps" title="Permanent link">&para;</a></h2>
+<ul>
+<li>SQLite window-function SQL (ROW_NUMBER, RANK, DENSE_RANK, aggregates,
+  partitions, ordering and frames) is validated against the sqlite3 oracle,
+  including NULLS ordering.</li>
+<li>PostgreSQL adds text and binary <code>COPY ... FROM STDIN</code>/<code>TO STDOUT</code>,
+  <code>LISTEN</code>/<code>NOTIFY</code>, query cancellation, with transaction support, a per-connection prepared-statement cache, core type
+  coverage for arrays, networks, UUID, date/time, JSON and bytea, and
+  catalog-resolved support for hstore, citext and ltree.</li>
+<li>SQLite reads and rewrites <code>WITHOUT ROWID</code> primary tables, including
+  crash-safe root updates and secondary-index maintenance.</li>
+<li>External-schema rewrites preserve column/table CHECK and UNIQUE constraints,
+  defaults, foreign keys, references, COLLATE clauses, generated columns and
+  WITHOUT ROWID clauses.</li>
+<li>PostgreSQL supports pg_trgm <code>%</code>/<code>%&gt;</code>/<code>%&gt;&gt;</code> operators, <code>&lt;-&gt;</code> distance,
+  <code>similarity</code>/<code>word_similarity</code>/<code>strict_word_similarity</code> expressions and
+  GIN/GiST index options in migrations.</li>
+<li>PostgreSQL supports pgvector <code>VectorField</code>, <code>&lt;-&gt;</code>/<code>&lt;=&gt;</code>/<code>&lt;#&gt;</code> distances,
+  <code>VectorDistance</code>/<code>NearestNeighbors</code> helpers and HNSW index options.</li>
+<li>ORM supports <code>FILTER (WHERE ...)</code> on window aggregates and the ordered-set
+  <code>MODE</code> aggregate, with SQLite/PostgreSQL tests.</li>
+<li>Phase 5 portable scope is complete: advanced SQL/window/date expressions,
+  CLDR metadata with runtime locale registration, streaming middleware and the
+  production TLS/static server are implemented and tested.</li>
+<li>ORM aggregates support <code>FILTER (WHERE ...)</code> through <code>Agg.Where</code>, with
+  SQLite/PostgreSQL tests.</li>
+<li>ORM adds <code>GROUPING SETS</code>, <code>ROLLUP</code> and <code>CUBE</code> grouping through
+  <code>GroupByGroupingSets</code>, <code>GroupByRollup</code> and <code>GroupByCube</code>, with SQLite and
+  PostgreSQL tests.</li>
+<li>ORM adds ordered-set percentile aggregates (<code>PERCENTILE_CONT</code> and
+  <code>PERCENTILE_DISC</code>) with SQLite and PostgreSQL tests.</li>
+<li>ORM adds numeric <code>RANGE</code> frame offsets such as <code>RANGE BETWEEN 10 PRECEDING
+  AND CURRENT ROW</code>, with SQLite/PostgreSQL tests.</li>
+<li>ORM adds interval date arithmetic (<code>DateAdd</code>/<code>DateSub</code>) and <code>GROUPS</code>/<code>EXCLUDE</code>
+  window frames with SQLite/PostgreSQL tests.</li>
+<li>ORM adds boolean/bit aggregates and decade, century, millennium and timezone
+  date parts/truncation with SQLite and PostgreSQL coverage.</li>
+<li>ORM adds <code>LEFT</code>/<code>RIGHT</code>, <code>REPEAT</code>, <code>STRPOS</code>, <code>ASCII</code>, <code>CHR</code>, <code>CONCAT_WS</code>,
+  <code>SPLIT_PART</code>, <code>TRANSLATE</code>, <code>MD5</code>, <code>DATE_PART</code>, <code>DATE_TRUNC</code> and <code>ROWS</code>/
+  <code>RANGE</code> window frames with SQLite/PostgreSQL tests.</li>
+<li>ORM adds statistical aggregates, <code>LAG</code>/<code>LEAD</code> default values, an <code>Extract</code>
+  expression and epoch/millisecond/microsecond date parts with SQLite and
+  PostgreSQL coverage.</li>
+<li>ORM adds common scalar string/numeric functions, NTILE/FIRST_VALUE/
+  LAST_VALUE/NTH_VALUE/CUME_DIST/PERCENT_RANK windows, and quarter/week date
+  truncation with SQLite and PostgreSQL coverage.</li>
+<li><code>serve</code> provides a production HTTP/HTTPS server with certificate/key flags,
+  TLS 1.2 minimum, read/header/idle timeouts, graceful shutdown and static-file
+  serving independent of debug mode.</li>
+<li>PostGIS union handles self-tangent rings, multiple shared vertices,
+  partially covered holes, overlapping MultiPolygons and polygon-only
+  GeometryCollections, with a <code>ST_Union</code> oracle test in CI.</li>
+<li>i18n exposes CLDR plural categories (including decimal operands) and
+  per-locale gettext ordering for Arabic, Slavic, Baltic, Celtic, Semitic and
+  Asian families. Formats covers 664 locale identifiers with native digits,
+  percent/scientific/compact/ordinal output: hand-curated Django-parity
+  entries plus every CLDR 49 locale with Gregorian date data, generated by
+  <code>tools/genlocales</code>.</li>
+<li>Auth can use a project-defined user model through <code>RegisterUserModel</code>:
+  authentication, managers, password reset, session loading, commands and
+  permission assignment route through the adapter while permissions and
+  groups keep using the returned user id.</li>
+<li>Middleware detects SSE, upgrade and explicitly streaming requests, bypasses
+  response buffering, preserves <code>Flusher</code>/<code>Hijacker</code>/<code>Pusher</code>/<code>ReaderFrom</code>,
+  saves session cookies before the first streamed write and skips caching.</li>
+<li>Password reset pages and emails use overridable templates and i18n
+  catalogs, including localized titles, labels, validation messages, email
+  subjects and bodies.</li>
+<li>Auth adds <code>AllowAllUsersModelBackend</code>, <code>RemoteUserBackend</code> and
+  <code>AllowAllUsersRemoteUserBackend</code>, with header-based remote users, optional
+  unknown-user creation and unusable-password support.</li>
+<li>Middleware supports <code>process_view</code> hooks with route/handler metadata and
+  short-circuit responses, plus reverse-order <code>process_template_response</code>
+  hooks that can change template name, context, status and headers.</li>
+<li>Email templates localize subjects/bodies with <code>{% trans %}</code> tags and
+  <code>trans</code> filters using the request/i18n locale.</li>
+<li>Form and formset validation messages are localized through i18n catalogs,
+  including formatted length/limit messages.</li>
+<li>Model post-save signals carry context, alias and connection metadata; auth
+  connects them to idempotent content-type/permission synchronization.</li>
+<li>Form fields support <code>disabled</code> semantics: submitted values are ignored,
+  initial values are cleaned and rendered, required validation is bypassed
+  and widgets include the disabled attribute.</li>
+<li><code>FileField</code>/<code>ImageField</code> enforce per-field <code>upload_to</code>, extension lists,
+  maximum size and image dimension bounds in model forms; files expose image
+  dimensions.</li>
+<li>Email supports queue-backed asynchronous delivery through <code>AsyncBackend</code>,
+  with configurable workers/queue size, <code>Flush</code>, draining <code>Close</code> and error
+  collection.</li>
+<li>Email messages support attachments, <code>fail_silently</code>, <code>Reply-To</code>,
+  generated/custom <code>Message-ID</code> headers and strict custom-header validation;
+  SMTP batches reuse one connection through <code>SendMessages</code>/<code>SendMany</code>.</li>
+<li>SQLite external <code>UNIQUE</code> repair: explicit unique indexes are created for
+  tables created by other tools, with autoindex cleanup for rowid tables.</li>
+<li>Safe <code>INTEGER</code> primary-key changes: old rowid values are materialized and
+  new integer keys rekey rows instead of silently aliasing rowids.</li>
+<li><code>RunPython</code> migrations execute inside the migration transaction through
+  <code>orm.WithTx</code>.</li>
+<li><code>AddConstraint</code>/<code>RemoveConstraint</code> support PostgreSQL and SQLite
+  <code>UniqueConstraint</code>, and PostgreSQL/SQLite <code>CheckConstraint</code> (SQLite stores
+  and preserves the CHECK clause across rewrites).</li>
+<li><code>AddIndex</code>/<code>RemoveIndex</code>/<code>RenameIndex</code>, <code>AlterModelTable</code>,
+  <code>AlterModelOptions</code>, <code>AlterOrderWithRespectTo</code> and
+  <code>SeparateDatabaseAndState</code> are implemented with state replay and
+  PostgreSQL/SQLite execution.</li>
+<li>Migration dependencies are topologically ordered with missing-dependency and
+  cycle detection, and migrations support per-migration atomic controls.</li>
+<li>SQLite <code>AlterField</code> updates type, nullability and defaults while preserving
+  existing CHECK/COLLATE/generated constraints; PostgreSQL reflects the same
+  column metadata.</li>
+<li>Migration conflict detection rejects multiple unreconciled leaf migrations
+  and accepts explicit merge migrations; unapply reverses
+  <code>AlterOrderWithRespectTo</code>.</li>
+<li><code>makemigrations --run-python</code> generates editable RunPython stubs and
+  partially applied squashed migrations are rejected instead of rerun.</li>
+<li>GIS adds a SpatiaLite BLOB geometry codec and SQL-function subset on
+  SQLite (<code>GeomFromText</code>, <code>AsText</code>, predicates, distance/measures, ORM spatial
+  lookups).</li>
+<li>GIS adds PostGIS raster values (<code>gis.Raster</code>, <code>RasterField</code>) with HEXWKB
+  codec, pixel statistics, geotransform/bounds, forms/admin integration and
+  SQLite/MySQL TEXT fallback.</li>
+<li>SQLite adds a native FTS5 virtual-table subset with a shadow inverted index,
+  <code>MATCH</code> query evaluation, write/delete reindexing, persistence and
+  <code>search.SQLiteRanked</code>. BM25/snippet/highlight functions remain out of scope.</li>
+<li>PostgreSQL unknown/custom types (for example enums and optional extensions)
+  fall back to their text representation; hstore, citext and ltree have
+  structured support, and <code>Config.TypeDecoders</code> registers application decoders.</li>
+<li>Migrations add <code>--check</code>, <code>--plan</code>, <code>--unapply</code>, <code>--no-optimize</code>, RunPython
+  <code>Backward</code>/<code>Elidable</code>/<code>Hints</code>, <code>Noop</code>, <code>RunSQL.ReverseSQL</code> and state-aware
+  inverse operations.</li>
+<li>Cache adds namespaced keys, tag invalidation, key warnings and native atomic
+  network counters.</li>
+<li>The CLI adds deploy checks, <code>sqlsequencereset</code>, <code>remove_stale_contenttypes</code>
+  and <code>testserver</code>.</li>
+<li>ORM adds <code>InBulkBy</code> for any comparable single-column primary key.</li>
+<li>SQLite enforces <code>unique</code> and <code>unique_together</code> through real indexes for
+  migration-created tables, covered by raw-insert tests.</li>
+<li>SQLite accepts raw <code>CREATE TABLE ... WITHOUT ROWID</code>, supports
+  <code>ON DELETE SET DEFAULT</code> and <code>ON UPDATE</code> foreign-key actions (including
+  self-referential cascades), plus <code>VACUUM</code> and <code>ANALYZE</code>, replays/checkpoints valid WAL files on open and
+  reads/writes UTF-16LE/UTF-16BE databases, and serializes writers with
+  POSIX advisory file locks.</li>
+<li>Admin supports <code>ViewOnSite</code>, response hooks, custom change messages and
+  success notifications with a <code>MessageUser</code> override, responsive CSS with
+  automatic dark mode, and dynamic <code>GetFields</code>/<code>GetFieldsets</code>/<code>GetForm</code>/
+  <code>GetInlineInstances</code>/<code>GetFormsets</code> hooks, <code>LogAddition</code>/<code>LogChange</code>/
+  <code>LogDeletion</code> hooks and <code>FormfieldForDbField</code>/
+<code>FormfieldForForeignKey</code>/<code>FormfieldForManyToMany</code>/<code>FormfieldForChoiceField</code>
+hooks.</li>
+<li>Cache-backed sessions support bulk invalidation through a generation counter.</li>
+<li><code>makemigrations --empty</code>, <code>--merge</code> and <code>--squash</code> are implemented;
+  squashed migrations use <code>RegisterReplacing</code> and hide replaced migrations.</li>
+<li><code>ModelChoiceField</code>/<code>ModelMultipleChoiceField</code> are implemented, including
+  queryset binding, model-label rendering, required/invalid validation and
+  multiple values.</li>
+<li>ModelForm now maps ForeignKey/OneToOne to ModelChoiceField, assigns the
+  selected relation, includes ManyToMany fields, saves them through <code>SaveM2M</code>
+  and loads initial M2M selections for edit forms; the admin uses the same
+  initial loading.</li>
+<li><code>InlineFormSet</code> supports parent FK assignment, nested inline formsets,
+  recursive binding/rendering, initial loading/editing of existing rows and
+  saving children before grandchildren.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="admin_parity.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: Admin parity matrix">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Admin parity matrix
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="security_review.html" class="md-footer__link md-footer__link--next" aria-label="Next: Security review">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Security review
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Foundry · English documentation · MIT License
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": ".", "features": ["navigation.tabs", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.tabs.link", "toc.follow"], "search": "assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

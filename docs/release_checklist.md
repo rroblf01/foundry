@@ -383,8 +383,8 @@ repository root on the release commit.
       updated for v3.13.0.
 - [x] `go test -race -count=1 ./...`, `go vet ./...`, coverage floor, examples,
       docs site and GitHub Actions CI/Pages are green.
-- [x] Tag `v3.13.0` with the release notes and publish the versioned English
-      documentation site.
+- [x] Tag `v3.13.0` with the release notes and publish the English
+      documentation site under `/en/`.
 
 ## Explicit exclusions
 

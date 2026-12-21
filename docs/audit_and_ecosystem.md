@@ -32,8 +32,8 @@ make coverage
 - **Fuzzing/a11y/benchmarks:** Playwright + axe checks in `tools/a11y`, HTTP
   benchmark tooling in `tools/bench_http.py` and repository benchmark data in
   `site/assets/benchmarks.json`.
-- **Documentation:** Spanish site in `site/`, versioned English site in
-  `site/en/<version>/`, and strict MkDocs builds for both.
+- **Documentation:** Spanish site in `site/`, English site in `site/en/`, and
+  strict MkDocs builds for both.
 - **Release gate:** `docs/release_checklist.md`, `docs/parity_audit.md` and
   `docs/scope_and_exclusions.md` are versioned with the code.
 

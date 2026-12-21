@@ -1,7 +1,6 @@
-"""MkDocs hooks for the versioned English documentation site."""
+"""MkDocs hooks for the English documentation site: language switch and Pages .nojekyll."""
 
 import html
-import os
 import re
 from pathlib import Path
 
@@ -47,10 +46,6 @@ ES_FALLBACK = {
 }
 
 
-def docs_version() -> str:
-    return html.escape(os.environ.get("FOUNDRY_DOCS_VERSION", "dev"))
-
-
 def language_link(href: str, label: str, code: str, title: str) -> str:
     return (
         f'<a class="foundry-lang-switch" href="{html.escape(href)}" '
@@ -66,15 +61,7 @@ def inject_header(output: str, link: str) -> str:
     return output.replace("<body", link + "<body", 1)
 
 
-def inject_banner(output: str, banner: str) -> str:
-    match = re.search(r"<body[^>]*>", output)
-    if match:
-        return output[: match.end()] + banner + output[match.end() :]
-    return banner + output
-
-
 def on_post_page(output, page, config, **kwargs):
-    version = docs_version()
     src = page.file.src_path.replace("\\", "/")
     if (ROOT / "docs-es" / src).exists():
         target_src = src
@@ -82,18 +69,10 @@ def on_post_page(output, page, config, **kwargs):
         target_src = ES_FALLBACK.get(src, "index.md")
     target = target_src[:-3] + ".html" if target_src.endswith(".md") else target_src
     dest = page.file.dest_path.replace("\\", "/") if getattr(page.file, "dest_path", "") else page.url
-    depth = dest.count("/") + 2
+    depth = dest.count("/") + 1
     href = ("../" * depth) + target
     link = language_link(href, "Español", "es", "Leer esta página en español")
-    output = inject_header(output, link)
-    banner = (
-        '<div class="foundry-version-banner">'
-        f"Foundry documentation <strong>v{version}</strong> &middot; "
-        '<a href="../index.html">All versions</a> &middot; '
-        f'<a href="{html.escape(href)}">Español</a>'
-        "</div>"
-    )
-    return inject_banner(output, banner)
+    return inject_header(output, link)
 
 
 def on_post_build(config, **kwargs):

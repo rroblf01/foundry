@@ -34,12 +34,11 @@ These are the exact routes that need to be modified or created:
 | `docs-es/favicon.ico` | Favicon copied byte by byte from root `favicon.ico`. |
 | `docs-es/stylesheets/extra.css` | Brand colors and Material visual settings. |
 | `mkdocs_hooks.py` | Post-build hook that creates `site/.nojekyll` for GitHub Pages. |
-| `mkdocs.en.yml` | Configuration of the English site on `docs/`, with navigation, search in English and version hook. |
-| `mkdocs_en_hooks.py` | English site hook: banner with the version on each page and `.nojekyll`. |
+| `mkdocs.en.yml` | Configuration of the English site on `docs/`, with navigation, English search and language hook. |
+| `mkdocs_en_hooks.py` | English site hook: links each page back to its Spanish counterpart and creates `.nojekyll`. |
 | `docs/index.md` | Cover of the English documentation; `docs/audit_and_ecosystem.md` documents reproducible evidence and external actions. |
-| `tools/build_docs_en.py` | Builds `site/en/<versión>/`, preserves previous versions, and generates `site/en/index.html`, `versions.json`, and `latest/`. |
-| `docs_en_test.go` | Go tests that validate the English configuration, versioned pages, banner, `versions.json` and workflow. |
-| `.github/workflows/pages.yml` | GitHub Actions workflow that installs the environment, runs `mkdocs build --strict`, builds the versioned English site, validates with Go, and deploys `site/`. |
+| `docs_en_test.go` | Go tests that validate the English configuration, pages, language switch and workflow. |
+| `.github/workflows/pages.yml` | GitHub Actions workflow that installs the environment, runs `mkdocs build --strict` for the Spanish and English sites, validates with Go, and deploys `site/`. |
 | `site_test.go` | Go tests that validate sources, generated `site/` pages, search, internal links, and workflow. |
 
 Every time you add or rename a page, also update `documentationPages` to `site_test.go`; Thus, the CI verifies that the generated HTML exists, has `lang="es"`, description, favicon and valid internal links.
@@ -75,7 +74,7 @@ pip install -r requirements-docs.txt
 ```bash title="Makefile"
 make docs-install   # crea .venv-docs e instala requirements-docs.txt
 make docs-serve     # servidor local en http://127.0.0.1:8000 con recarga
-make docs-build     # genera site/ y site/en/<versión>/ con --strict
+make docs-build     # builds site/ and site/en/ with --strict
 ```
 
 ## Preview and build
@@ -86,7 +85,7 @@ mkdocs serve --strict        # http://127.0.0.1:8000
 mkdocs build --strict        # salida en site/
 ```
 
-`mkdocs.yml` uses `use_directory_urls: false`, so pages are generated as `site/index.html`, `site/documentacion.html`, `site/guias/api.html`, etc. and preserve historical GitHub Pages URLs. The English documentation is published version by release in `site/en/<versión>/` (for example `/en/3.13.0/`), with `site/en/index.html`, `site/en/versions.json` and `site/en/latest/`; the `tools/build_docs_en.py` script preserves directories from previous versions. To build English site only: `make docs-build-en`.
+`mkdocs.yml` uses `use_directory_urls: false`, so pages are generated as `site/index.html`, `site/documentacion.html`, `site/guias/api.html`, etc. and preserve historical GitHub Pages URLs. The English documentation is published directly under `/en/` (`site/en/`) with no per-version history using `mkdocs build --strict -f mkdocs.en.yml -d site/en`. To build the English site only: `make docs-build-en`.
 
 ## Search
 

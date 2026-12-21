@@ -358,13 +358,11 @@ func TestDocumentationSite(t *testing.T) {
 		}
 	}
 	if !strings.Contains(index, `class="foundry-lang-switch"`) || !strings.Contains(index, `hreflang="en"`) ||
-		!strings.Contains(index, "en/3.13.0/index.html") {
+		!strings.Contains(index, `href="en/index.html"`) {
 		t.Error("Spanish index is missing the English language switch")
 	}
-	if !strings.Contains(index, "foundry-version-banner") ||
-		!strings.Contains(index, "Foundry documentation <strong>v") ||
-		!strings.Contains(index, "All versions") {
-		t.Error("Spanish index is missing the version banner")
+	if strings.Contains(index, "foundry-version-banner") {
+		t.Error("Spanish index still contains the version banner")
 	}
 	benchmark := pageHTML["site/benchmark.html"]
 	for _, want := range []string{
@@ -435,6 +433,7 @@ func TestDocumentationSiteServesOverHTTP(t *testing.T) {
 		"/documentacion.html", "/guias.html", "/benchmark.html", "/contribuir.html",
 		"/guias/admin.html", "/guias/primer-proyecto.html", "/assets/benchmarks.json",
 		"/search/search_index.json", "/stylesheets/extra.css",
+		"/en/index.html", "/en/guias/api.html",
 		"/" + filepath.ToSlash(strings.TrimPrefix(cssFiles[0], "site/")),
 		"/" + filepath.ToSlash(strings.TrimPrefix(jsFiles[0], "site/")),
 	} {
@@ -464,6 +463,7 @@ func TestDocumentationPagesWorkflow(t *testing.T) {
 		"actions/setup-python@",
 		"requirements-docs.txt",
 		"mkdocs build --strict",
+		"mkdocs build --strict -f mkdocs.en.yml -d site/en",
 		"actions/setup-go@",
 		"go test -count=1 .",
 		"actions/configure-pages@",

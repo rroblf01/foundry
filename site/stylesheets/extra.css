@@ -72,16 +72,3 @@
 .md-header .foundry-lang-switch:hover {
   background: rgba(255, 255, 255, 0.14);
 }
-
-.foundry-version-banner {
-  padding: 0.5rem 1rem;
-  background: var(--md-primary-fg-color, #0d6b5c);
-  color: var(--md-primary-bg-color, #fff);
-  font: 14px/1.4 system-ui, sans-serif;
-  text-align: center;
-}
-
-.foundry-version-banner a {
-  color: inherit;
-  text-decoration: underline;
-}

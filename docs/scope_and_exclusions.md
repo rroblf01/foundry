@@ -126,5 +126,6 @@ alternative where practical.
   [Security review](security_review.md) and [SECURITY.md](https://github.com/rroblf01/foundry/blob/main/SECURITY.md).
 - Third-party integrations live in separate Go modules that import Foundry;
   see [Ecosystem and package map](ecosystem.md).
-- English documentation is versioned by release under `docs/` and
-  `docs/versioning.md`; the Spanish MkDocs site is checked into `site/`.
+- English documentation lives in `docs/`, is built directly into `site/en/`
+  with strict MkDocs, and is covered by `docs/versioning.md`; the Spanish
+  MkDocs site is checked into `site/`.

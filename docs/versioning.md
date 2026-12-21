@@ -42,15 +42,17 @@ receive security and critical bug fixes for at least six months after the
 first `v4` minor release. Projects that need longer support should pin exact
 versions and track the changelog.
 
-## Documentation versions
+## Documentation
 
-English documentation is published per release under `/en/<version>/` (built
-by `tools/build_docs_en.py` into `site/en/`), with `site/en/index.html` and
-`site/en/versions.json` listing the available releases and `site/en/latest/`
-redirecting to the newest one. The Spanish documentation site is built at the
-site root from `docs-es/` with `mkdocs build --strict`. Both sites are rebuilt
-in CI and validated by the repository tests; historical English version
-directories are kept when a new release is built.
+The Spanish documentation site is built at the site root from `docs-es/` into
+`site/` with `mkdocs build --strict`. The English documentation is built
+directly from `docs/` into `site/en/` with
+`mkdocs build --strict -f mkdocs.en.yml -d site/en`. Both sites are rebuilt in
+CI and validated by the repository tests; there are no per-version
+documentation directories.
+
+The language switch in the header links every page to its counterpart in the
+other language. English-only reference pages link to the closest Spanish page.
 
 ## Upgrading
 
