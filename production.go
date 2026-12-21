@@ -227,6 +227,7 @@ func productionHandler(settings *conf.Settings, options ProductionOptions) http.
 		mux.Handle("/", handler)
 		handler = mux
 	}
+	handler = allowedHostsHandler(settings, handler)
 	for i := len(settings.Middleware) - 1; i >= 0; i-- {
 		handler = settings.Middleware[i].Process(handler)
 	}

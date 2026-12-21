@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Security/host validation: enforce `Settings.AllowedHosts` in the production `serve` handler and the development server, returning HTTP 400 for disallowed `Host` headers; debug mode falls back to local hosts and entries support exact names, `.example.com` suffixes and `*`.
 - Forms and server-rendered front end: add `Form.AsP`, `AsUl` and `AsTable`, single-field row helpers (`FieldP`/`FieldUl`/`FieldTable`), exported `BoundField`/`BoundFields`, `NonFieldErrors` and `forms.DefaultCSS` with accessible light/dark form and CRUD styles; template expressions now resolve pointer-receiver methods such as `form.BoundFields`.
 - CRUD: add `views.CRUD[T]`/`CRUDOptions[T]` composing list/detail/create/update/delete with pagination, `?q=` search, configurable lookup keys and redirects, plus `views.DefaultCRUDTemplates` accessible starter templates.
 - Scaffold/production: `foundry startapp <app> --crud` generates a working Item model, migration, admin registration, CRUD router, templates and stylesheet, wiring generated projects automatically; generated `settings.go` reads `FOUNDRY_*` environment variables, `main.go` loads the hashed static manifest, `urls.go` mounts `/healthz` and `/readyz`, and the README documents production builds.

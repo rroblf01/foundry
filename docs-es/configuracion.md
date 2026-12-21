@@ -14,7 +14,7 @@ Toda la configuración del proyecto vive en `foundry.Settings`, normalmente en `
 | --- | --- | --- |
 | `SecretKey` | `string` | Firma sesiones, CSRF y tokens de reset. Obligatorio; mínimo 32 caracteres si `Debug=false`. |
 | `Debug` | `bool` | Páginas de error detalladas y comportamiento de desarrollo. Debe ser `false` en producción. |
-| `AllowedHosts` | `[]string` | Hosts aceptados. Con `Debug=true` y lista vacía se permite `localhost`. |
+| `AllowedHosts` | `[]string` | Hosts aceptados por el servidor; un `Host` inválido recibe HTTP 400. Con `Debug=true` y lista vacía se permiten `localhost`, `127.0.0.1` y `[::1]`. Admite hostnames exactos, sufijo con punto inicial (`.example.com`) o `*`. |
 | `InstalledApps` | `[]string` | Rutas de importación de las apps; deben estar importadas en `main` para registrarse. |
 | `Databases` | `map[string]Database` | Conexiones por alias; `"default"` es obligatoria. |
 | `Middleware` | `[]Middleware` | Middleware aplicado de fuera hacia dentro. |

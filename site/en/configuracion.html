@@ -2977,7 +2977,7 @@
 <tr>
 <td><code>AllowedHosts</code></td>
 <td><code>[]string</code></td>
-<td>Hosts accepted. With <code>Debug=true</code> and empty list <code>localhost</code> is allowed.</td>
+<td>Hosts accepted by the server; invalid <code>Host</code> headers receive HTTP 400. With <code>Debug=true</code> and an empty list, <code>localhost</code>, <code>127.0.0.1</code> and <code>[::1]</code> are allowed. Entries may be exact hostnames, a leading-dot suffix (<code>.example.com</code>) or <code>*</code>.</td>
 </tr>
 <tr>
 <td><code>InstalledApps</code></td>

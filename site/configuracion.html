@@ -1844,7 +1844,7 @@
 <tr>
 <td><code>AllowedHosts</code></td>
 <td><code>[]string</code></td>
-<td>Hosts aceptados. Con <code>Debug=true</code> y lista vacía se permite <code>localhost</code>.</td>
+<td>Hosts aceptados por el servidor; un <code>Host</code> inválido recibe HTTP 400. Con <code>Debug=true</code> y lista vacía se permiten <code>localhost</code>, <code>127.0.0.1</code> y <code>[::1]</code>. Admite hostnames exactos, sufijo con punto inicial (<code>.example.com</code>) o <code>*</code>.</td>
 </tr>
 <tr>
 <td><code>InstalledApps</code></td>

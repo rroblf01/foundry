@@ -97,6 +97,7 @@ func buildHandler(settings *conf.Settings) http.Handler {
 		mux.Handle("/", handler)
 		handler = mux
 	}
+	handler = allowedHostsHandler(settings, handler)
 	for i := len(settings.Middleware) - 1; i >= 0; i-- {
 		handler = settings.Middleware[i].Process(handler)
 	}

@@ -14,7 +14,7 @@ All project configuration lives in `foundry.Settings`, typically `settings.go`. 
 | --- | --- | --- |
 | `SecretKey` | `string` | Sign sessions, CSRF and reset tokens. Mandatory; minimum 32 characters if `Debug=false`. |
 | `Debug` | `bool` | Detailed error pages and development behavior. Should be `false` in production. |
-| `AllowedHosts` | `[]string` | Hosts accepted. With `Debug=true` and empty list `localhost` is allowed. |
+| `AllowedHosts` | `[]string` | Hosts accepted by the server; invalid `Host` headers receive HTTP 400. With `Debug=true` and an empty list, `localhost`, `127.0.0.1` and `[::1]` are allowed. Entries may be exact hostnames, a leading-dot suffix (`.example.com`) or `*`. |
 | `InstalledApps` | `[]string` | App import routes; must be imported into `main` to register. |
 | `Databases` | `map[string]Database` | Connections by alias; `"default"` is mandatory. |
 | `Middleware` | `[]Middleware` | Middleware applied from the outside in. |

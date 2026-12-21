@@ -29,8 +29,9 @@ func TestProductionHandlerServesStaticFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	settings := &conf.Settings{
-		StaticRoot: root,
-		StaticURL:  "/static/",
+		AllowedHosts: []string{"example.com"},
+		StaticRoot:   root,
+		StaticURL:    "/static/",
 		RootHandler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Write([]byte("root"))
 		}),
@@ -96,6 +97,7 @@ func TestProductionServerTLSAndShutdown(t *testing.T) {
 	done := make(chan error, 1)
 	go func() {
 		done <- serveProduction(ctx, &conf.Settings{
+			AllowedHosts: []string{"127.0.0.1"},
 			RootHandler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.Write([]byte("secure"))
 			}),
@@ -189,6 +191,7 @@ func TestProductionServerPlainHTTP(t *testing.T) {
 	done := make(chan error, 1)
 	go func() {
 		done <- serveProduction(ctx, &conf.Settings{
+			AllowedHosts: []string{"127.0.0.1"},
 			RootHandler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.Write([]byte("plain"))
 			}),
@@ -247,6 +250,7 @@ func TestProductionBodyLimit(t *testing.T) {
 
 func TestProductionServerRateLimit(t *testing.T) {
 	settings := &conf.Settings{
+		AllowedHosts: []string{"example.com"},
 		RootHandler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(http.StatusOK)
 		}),

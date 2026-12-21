@@ -374,6 +374,10 @@ repository root on the release commit.
   validation errors, search and accessibility; CI builds the production binary
   with `-tags production`, checks development commands are excluded and runs
   the full external-service matrix on GitHub Actions.
+- [x] Pre-production smoke projects cover WebSocket/SSE with hashed static
+  CSS/JS, CRUD multipart uploads, XML/YAML/HTML API negotiation, GraphQL,
+  Swagger UI, session login/logout, form validation and `AllowedHosts`
+  rejection.
 
 ## v3.13.0 production release
 
