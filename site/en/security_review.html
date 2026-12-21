@@ -3003,8 +3003,9 @@ rate-limit tests pass.</p>
   Recipient/InResponseTo/expiry and rejects multiple assertions or unsigned
   responses. Consumed request ids are tracked in memory or a shared cache to
   reject replay; the handler stores a signed HttpOnly SameSite=Lax state
-  cookie. Out of scope and documented: Single Logout, encrypted assertions,
-  artifact binding and IdP metadata ingestion.</li>
+  cookie. Single Logout, encrypted assertions/NameIDs, SOAP artifact resolution
+  and IdP metadata parsing are implemented with explicit configuration;
+  remaining out-of-scope items are documented in <code>docs/scope_and_exclusions.md</code>.</li>
 <li>API multipart bodies are capped by <code>MaxBodyBytes</code> (32 MiB default); nested
   relation writes run inside the serializer transaction and roll back on
   validation failures. Cursor tokens are unsigned and only affect pagination.</li>

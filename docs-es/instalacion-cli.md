@@ -32,7 +32,17 @@ foundry startapp articulos
 go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.13.0 startapp articulos
 ```
 
-Esto crea `articulos/apps.go`, `articulos/models.go`, `articulos/views.go`, `articulos/urls.go`, `articulos/admin.go`, `articulos/migrations/doc.go` y `articulos/templates/articulos/index.html`. El generador no edita `main.go`, `urls.go` ni `settings.go`: añade el import a `main.go`, incluye `"example.com/mysite/articulos"` en `InstalledApps` y monta `articulos.URLs` en `urls.go`.
+Esto crea `articulos/apps.go`, `articulos/models.go`, `articulos/views.go`, `articulos/urls.go`, `articulos/admin.go`, `articulos/migrations/doc.go` y `articulos/templates/articulos/index.html`. El generador no edita `main.go`, `urls.go` ni `settings.go` para una app normal: añade el import a `main.go`, incluye `"example.com/mysite/articulos"` en `InstalledApps` y monta `articulos.URLs` en `urls.go`.
+
+Para un CRUD server-rendered listo para usar con `--crud`:
+
+```sh
+foundry startapp items --crud
+go run . migrate
+go run . runserver   # /items/
+```
+
+`--crud` genera el modelo `Item`, migración, registro en el admin, plantillas accesibles de listado/detalle/formulario/borrado, hoja de estilos CRUD y un router `views.CRUD`. En proyectos creados con `startproject` conecta la app automáticamente en `settings.go` y `urls.go`; la CLI imprime las dos líneas manuales si esos archivos ya estaban personalizados.
 
 ## Archivos y responsabilidades
 
@@ -53,7 +63,10 @@ Esto crea `articulos/apps.go`, `articulos/models.go`, `articulos/views.go`, `art
 package main
 
 import (
+    "path/filepath"
+
     "github.com/rroblf01/foundry/v3"
+    "github.com/rroblf01/foundry/v3/contrib/staticfiles"
     "github.com/rroblf01/foundry/v3/templates"
     "github.com/rroblf01/foundry/v3/views"
 
@@ -63,12 +76,33 @@ import (
 func main() {
     engine := templates.New("templates")
     engine.AppDirs = true
+    engine.StaticURL = Settings.StaticURL
+    if manifest, err := staticfiles.LoadManifest(filepath.Join(Settings.StaticRoot, "staticfiles.json")); err == nil {
+        engine.StaticManifest = manifest
+    }
     views.Engine = engine
     URLs.SetURLResolver(engine)
 
     foundry.Execute(Settings)
 }
 ```
+
+`settings.go` generado lee `FOUNDRY_SECRET_KEY`, `FOUNDRY_DEBUG`,
+`FOUNDRY_ALLOWED_HOSTS` (separados por comas), `FOUNDRY_DATABASE_PATH`,
+`FOUNDRY_TIME_ZONE`, `FOUNDRY_LANGUAGE_CODE`, `FOUNDRY_STATIC_URL` y
+`FOUNDRY_STATIC_ROOT`; `urls.go` monta `/healthz` y `/readyz`. Construye un
+binario de producción con:
+
+```sh
+FOUNDRY_DEBUG=false FOUNDRY_SECRET_KEY="$(openssl rand -base64 48)" \
+  FOUNDRY_ALLOWED_HOSTS=example.com \
+  go build -trimpath -tags production -ldflags="-s -w" -o mysite .
+go run . collectstatic
+./mysite serve --addr :8000
+```
+
+La etiqueta `production` elimina los comandos de desarrollo (`runserver`,
+`testserver`, `test`, `dbshell`, `shell`) del binario.
 
 ## Comandos principales
 

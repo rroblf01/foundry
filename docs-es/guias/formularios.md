@@ -39,7 +39,19 @@ func contacto(w http.ResponseWriter, r *foundry.Request) {
 }
 ```
 
-En la plantilla, `{{ form.AsDiv|safe }}` renderiza las filas con etiquetas, ayudas y errores; puedes recorrer campos individuales si necesitas control total.
+En la plantilla, `{{ form.AsDiv|safe }}` renderiza las filas con etiquetas, ayudas y errores. `AsP`, `AsUl` y `AsTable` generan los otros layouts estilo Django, `FieldDiv`/`FieldP`/`FieldUl`/`FieldTable` renderizan un solo campo y `NonFieldErrors` pinta los errores no asociados a campos. Para control total itera `form.BoundFields`, cuyos `BoundField` exponen `Name`, `HTMLName`, `ID`, `LabelTag`, `Widget`, `Help`, `Required`, `Disabled`, `Value`, `Values`, `Errors` y `HasErrors`. `forms.DefaultCSS` incluye estilos accesibles claro/oscuro para estas clases, y los formularios imprimen `Field.Label` o derivan etiquetas legibles del nombre del campo.
+
+```html
+{% csrf_token %}
+{% for field in form.BoundFields %}
+  <div class="form-row{% if field.HasErrors %} has-error{% endif %}">
+    {{ field.LabelTag|safe }}
+    {{ field.Widget|safe }}
+    {% if field.Help %}<p class="help">{{ field.Help }}</p>{% endif %}
+    {% if field.HasErrors %}<ul class="errorlist">{% for error in field.Errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+{% endfor %}
+```
 
 ## 2. ModelForm tipado
 

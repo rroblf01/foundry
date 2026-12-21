@@ -116,8 +116,8 @@ release and deprecation policy.
 - [x] Security and SaaS: Argon2id/scrypt/bcrypt, TOTP, OAuth2/OIDC, object permissions, audit log and tenant scoping
 - [x] Application services: persistent jobs/workers with retries and schedules, S3 storage, SendGrid/Mailgun/Postmark email and portable/PostgreSQL search
 - [x] JSON API layer: serializers, ViewSet CRUD, router, pagination/filters/search/ordering, JWT/static bearer auth, OpenAPI and optional embedded Swagger UI
-- [x] Generic CRUD views (`CreateView`/`UpdateView`/`DeleteView`/`FormView`), pagination, `{% static %}`, context processors and custom template tags/filters
-- [x] `startproject` / `startapp`, generated blog project, tutorial and benchmarks
+- [x] Generic CRUD views (`CreateView`/`UpdateView`/`DeleteView`/`FormView`), combined `views.CRUD[T]` router with search/pagination, form render variants and `BoundFields`, accessible form/CRUD CSS, `{% static %}`, context processors and custom template tags/filters
+- [x] `startproject` / `startapp` (including `--crud` starters), generated blog project with production environment configuration and health endpoints, tutorial, benchmarks and Playwright/axe CRUD E2E smoke tests
 - [x] Release `v0.1.0`
 - [x] Release `v2.0.0` with the `/v2` module path and frozen API
 - [x] Release `v2.1.0` with generic views, pagination and template extensions

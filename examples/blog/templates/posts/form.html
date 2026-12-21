@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{% if object %}Edit post{% else %}Add post{% endif %}{% endblock %}
+{% block content %}
+<div class="crud-container">
+  <header class="crud-header">
+    <h1>{% if object %}Edit post {{ object.ID }}{% else %}Add post{% endif %}</h1>
+    <a class="button secondary" href="{% url "posts:list" %}">Back to posts</a>
+  </header>
+  {{ form.NonFieldErrors|safe }}
+  <form method="post" enctype="{{ form.Enctype }}">
+    {% csrf_token %}
+    {% for field in form.BoundFields %}
+    <div class="form-row{% if field.HasErrors %} has-error{% endif %}">
+      {{ field.LabelTag|safe }}
+      {{ field.Widget|safe }}
+      {% if field.Help %}<p class="help">{{ field.Help }}</p>{% endif %}
+      {% if field.HasErrors %}<ul class="errorlist">{% for error in field.Errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+    {% endfor %}
+    <div class="crud-actions"><button class="button" type="submit">Save</button></div>
+  </form>
+</div>
+{% endblock %}

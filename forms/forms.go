@@ -1156,16 +1156,204 @@ func (f *Form) field(name string) *Field {
 	return nil
 }
 
+// BoundField is a read-only view of one form field for custom templates. The
+// HTML-valued fields (Widget and LabelTag) are escaped strings; mark them safe
+// in templates with |safe after trusting the generated markup.
+type BoundField struct {
+	Name       string
+	HTMLName   string
+	ID         string
+	IDForLabel string
+	Label      string
+	LabelTag   string
+	Help       string
+	Required   bool
+	Disabled   bool
+	Type       string
+	Value      string
+	Values     []string
+	Errors     []string
+	HasErrors  bool
+	Widget     string
+}
+
+// BoundFields returns every field as a BoundField for template rendering.
+func (f *Form) BoundFields() []BoundField {
+	out := make([]BoundField, 0, len(f.fields))
+	for _, field := range f.fields {
+		out = append(out, f.boundField(field))
+	}
+	return out
+}
+
+func (f *Form) boundField(field *Field) BoundField {
+	name := f.htmlName(field.Name)
+	id := f.htmlID(field.Name)
+	labelID := id
+	widget := ""
+	if field.SplitDateTime && field.Widget == nil {
+		labelID = f.htmlID(field.Name + "_date")
+		widget = f.splitDateTimeInputs(field)
+	} else {
+		widget = renderWidget(field, f.Values(field.Name), name, id, f.ctx)
+	}
+	errors := append([]string(nil), f.errors[field.Name]...)
+	values := f.Values(field.Name)
+	value := ""
+	if len(values) > 0 {
+		value = values[0]
+	}
+	return BoundField{
+		Name:       field.Name,
+		HTMLName:   name,
+		ID:         id,
+		IDForLabel: labelID,
+		Label:      field.Label,
+		LabelTag:   fmt.Sprintf(`<label for="%s">%s</label>`, html.EscapeString(labelID), html.EscapeString(field.Label)),
+		Help:       field.Help,
+		Required:   field.Required,
+		Disabled:   field.Disabled,
+		Type:       field.Type,
+		Value:      value,
+		Values:     values,
+		Errors:     errors,
+		HasErrors:  len(errors) > 0,
+		Widget:     widget,
+	}
+}
+
+// NonFieldErrors renders non-field validation messages.
+func (f *Form) NonFieldErrors() string {
+	var builder strings.Builder
+	for _, message := range f.errors[""] {
+		fmt.Fprintf(&builder, `<ul class="errorlist nonfield"><li>%s</li></ul>`, html.EscapeString(message))
+	}
+	return builder.String()
+}
+
 // AsDiv renders the form as a sequence of divs.
 func (f *Form) AsDiv() string {
 	var builder strings.Builder
 	for _, field := range f.fields {
 		builder.WriteString(f.fieldDiv(field, ""))
 	}
-	for _, message := range f.errors[""] {
-		fmt.Fprintf(&builder, `<ul class="errorlist nonfield"><li>%s</li></ul>`, html.EscapeString(message))
+	builder.WriteString(f.NonFieldErrors())
+	return builder.String()
+}
+
+// AsP renders the form as a sequence of paragraphs, like Django's as_p.
+func (f *Form) AsP() string {
+	var builder strings.Builder
+	builder.WriteString(f.NonFieldErrors())
+	for _, field := range f.fields {
+		bound := f.boundField(field)
+		builder.WriteString(`<p class="form-row`)
+		if bound.Disabled {
+			builder.WriteString(` disabled`)
+		}
+		builder.WriteString(`">`)
+		builder.WriteString(bound.LabelTag)
+		builder.WriteString(bound.Widget)
+		builder.WriteString(f.boundHelpAndErrors(bound))
+		builder.WriteString(`</p>`)
 	}
 	return builder.String()
+}
+
+// AsUl renders the form as list items, like Django's as_ul.
+func (f *Form) AsUl() string {
+	var builder strings.Builder
+	for _, message := range f.errors[""] {
+		fmt.Fprintf(&builder, `<li class="errorlist nonfield">%s</li>`, html.EscapeString(message))
+	}
+	for _, field := range f.fields {
+		bound := f.boundField(field)
+		builder.WriteString(`<li class="form-row`)
+		if bound.Disabled {
+			builder.WriteString(` disabled`)
+		}
+		builder.WriteString(`">`)
+		builder.WriteString(bound.LabelTag)
+		builder.WriteString(bound.Widget)
+		builder.WriteString(f.boundHelpAndErrors(bound))
+		builder.WriteString(`</li>`)
+	}
+	return builder.String()
+}
+
+// AsTable renders the form as table rows, like Django's as_table.
+func (f *Form) AsTable() string {
+	var builder strings.Builder
+	if nonField := f.NonFieldErrors(); nonField != "" {
+		builder.WriteString(`<tr><td colspan="2">`)
+		builder.WriteString(nonField)
+		builder.WriteString(`</td></tr>`)
+	}
+	for _, field := range f.fields {
+		bound := f.boundField(field)
+		builder.WriteString(`<tr class="form-row`)
+		if bound.Disabled {
+			builder.WriteString(` disabled`)
+		}
+		builder.WriteString(`"><th>`)
+		builder.WriteString(bound.LabelTag)
+		builder.WriteString(`</th><td>`)
+		builder.WriteString(bound.Widget)
+		builder.WriteString(f.boundHelpAndErrors(bound))
+		builder.WriteString(`</td></tr>`)
+	}
+	return builder.String()
+}
+
+func (f *Form) boundHelpAndErrors(bound BoundField) string {
+	var builder strings.Builder
+	if bound.Help != "" {
+		fmt.Fprintf(&builder, `<p class="help">%s</p>`, html.EscapeString(bound.Help))
+	}
+	if len(bound.Errors) > 0 {
+		builder.WriteString(`<ul class="errorlist">`)
+		for _, message := range bound.Errors {
+			fmt.Fprintf(&builder, `<li>%s</li>`, html.EscapeString(message))
+		}
+		builder.WriteString(`</ul>`)
+	}
+	return builder.String()
+}
+
+// FieldP renders one field as a paragraph row.
+func (f *Form) FieldP(name string) (string, bool) {
+	for _, field := range f.fields {
+		if field.Name != name {
+			continue
+		}
+		bound := f.boundField(field)
+		return `<p class="form-row">` + bound.LabelTag + bound.Widget + f.boundHelpAndErrors(bound) + `</p>`, true
+	}
+	return "", false
+}
+
+// FieldUl renders one field as a list item.
+func (f *Form) FieldUl(name string) (string, bool) {
+	for _, field := range f.fields {
+		if field.Name != name {
+			continue
+		}
+		bound := f.boundField(field)
+		return `<li class="form-row">` + bound.LabelTag + bound.Widget + f.boundHelpAndErrors(bound) + `</li>`, true
+	}
+	return "", false
+}
+
+// FieldTable renders one field as table cells.
+func (f *Form) FieldTable(name string) (string, bool) {
+	for _, field := range f.fields {
+		if field.Name != name {
+			continue
+		}
+		bound := f.boundField(field)
+		return `<tr class="form-row"><th>` + bound.LabelTag + `</th><td>` + bound.Widget + f.boundHelpAndErrors(bound) + `</td></tr>`, true
+	}
+	return "", false
 }
 
 // FieldDiv renders one field as a div, like the matching row in AsDiv. The

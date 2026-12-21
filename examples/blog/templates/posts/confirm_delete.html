@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ object.Title }}{% endblock %}
+{% block content %}
+<div class="crud-container">
+  <header class="crud-header"><h1>Delete {{ object.Title }}?</h1></header>
+  <p>This action cannot be undone.</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="crud-actions">
+      <button class="button danger" type="submit">Delete</button>
+      <a class="button secondary" href="{% url "posts:detail" object.ID %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

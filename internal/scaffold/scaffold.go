@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/rroblf01/foundry/v3/forms"
 )
 
 // ProjectOptions configures StartProject.
@@ -27,6 +29,9 @@ type AppOptions struct {
 	ProjectDir string
 	Name       string
 	Module     string
+	// CRUD generates a ready-to-run Item model, migration, CRUD routes,
+	// templates, admin registration and accessible stylesheet.
+	CRUD bool
 }
 
 var identifierPattern = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
@@ -57,10 +62,11 @@ func StartProject(options ProjectOptions) error {
 		return err
 	}
 	vars := map[string]string{
-		"module":  module,
-		"project": name,
-		"secret":  secret,
-		"version": version,
+		"module":    module,
+		"project":   name,
+		"secret":    secret,
+		"version":   version,
+		"forms_css": forms.DefaultCSS,
 	}
 
 	goMod := fmt.Sprintf("module %s\n\ngo 1.27\n\nrequire github.com/rroblf01/foundry/v3 %s\n", module, version)
@@ -93,7 +99,9 @@ func StartProject(options ProjectOptions) error {
 }
 
 // StartApp adds a skeleton application to an existing project. It does not
-// edit settings or urls; the caller wires it explicitly.
+// edit settings or urls for a plain app; the caller wires it explicitly. With
+// CRUD enabled it wires the new app into generated settings.go/urls.go when
+// those files match the startproject layout.
 func StartApp(options AppOptions) error {
 	name := strings.TrimSpace(options.Name)
 	if !identifierPattern.MatchString(name) {
@@ -113,15 +121,86 @@ func StartApp(options AppOptions) error {
 	}
 	vars := map[string]string{"module": module, "app": name}
 	files := map[string]string{
-		path.Join(name, "apps.go"):                       render(appApps, vars),
-		path.Join(name, "models.go"):                     render(appModels, vars),
-		path.Join(name, "views.go"):                      render(appViews, vars),
-		path.Join(name, "urls.go"):                       render(appURLs, vars),
-		path.Join(name, "admin.go"):                      render(appAdmin, vars),
-		path.Join(name, "migrations", "doc.go"):          appMigrations,
-		path.Join(name, "templates", name, "index.html"): render(appTemplate, vars),
+		path.Join(name, "apps.go"):              render(appApps, vars),
+		path.Join(name, "models.go"):            render(appModels, vars),
+		path.Join(name, "views.go"):             render(appViews, vars),
+		path.Join(name, "urls.go"):              render(appURLs, vars),
+		path.Join(name, "admin.go"):             render(appAdmin, vars),
+		path.Join(name, "migrations", "doc.go"): appMigrations,
 	}
-	return writeProject(dir, files)
+	if options.CRUD {
+		files[path.Join(name, "models.go")] = render(appCRUDModels, vars)
+		files[path.Join(name, "views.go")] = render(appCRUDViews, vars)
+		files[path.Join(name, "urls.go")] = render(appCRUDURLs, vars)
+		files[path.Join(name, "admin.go")] = render(appCRUDAdmin, vars)
+		files[path.Join(name, "migrations", "0001_initial.go")] = render(appCRUDMigration, vars)
+		for relative, template := range appCRUDTemplates {
+			files[path.Join(name, "templates", name, relative)] = render(template, vars)
+		}
+		files[path.Join(name, "static", name, "crud.css")] = forms.DefaultCSS
+	} else {
+		files[path.Join(name, "templates", name, "index.html")] = render(appTemplate, vars)
+	}
+	if err := writeProject(dir, files); err != nil {
+		return err
+	}
+	if options.CRUD {
+		if err := wireCRUDApp(dir, module, name); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// wireCRUDApp adds the generated CRUD app to settings.go and urls.go when they
+// follow the startproject layout. Existing custom projects are left untouched
+// and still receive the manual wiring instructions from the CLI.
+func wireCRUDApp(dir, module, name string) error {
+	entry := `"` + module + "/" + name + `"`
+	settingsPath := filepath.Join(dir, "settings.go")
+	if data, err := os.ReadFile(settingsPath); err == nil {
+		text := string(data)
+		if !strings.Contains(text, entry) {
+			installed := regexp.MustCompile(`(?s)(InstalledApps:\s*\[\]string\{)(.*?)(\})`)
+			if match := installed.FindStringSubmatchIndex(text); match != nil {
+				inside := strings.TrimSpace(text[match[4]:match[5]])
+				replacement := entry
+				if inside != "" {
+					if strings.HasSuffix(inside, ",") {
+						replacement = inside + " " + entry
+					} else {
+						replacement = inside + ", " + entry
+					}
+				}
+				text = text[:match[4]] + replacement + text[match[5]:]
+				if err := os.WriteFile(settingsPath, []byte(text), 0o644); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	urlsPath := filepath.Join(dir, "urls.go")
+	if data, err := os.ReadFile(urlsPath); err == nil {
+		text := string(data)
+		if !strings.Contains(text, entry) {
+			importBlock := regexp.MustCompile(`(?s)(import \(\n.*?)(\n\))`)
+			if match := importBlock.FindStringSubmatchIndex(text); match != nil {
+				insertAt := match[4]
+				text = text[:insertAt] + "\n\t" + entry + text[insertAt:]
+			}
+		}
+		includePattern := regexp.MustCompile(`(?m)^(\s*)foundry\.Include\("blog/", blog\.URLs\),`)
+		include := `foundry.Include("` + name + `/", ` + name + `.URLs),`
+		if loc := includePattern.FindStringSubmatchIndex(text); loc != nil && !strings.Contains(text, include) {
+			indent := text[loc[2]:loc[3]]
+			insertAt := loc[1]
+			text = text[:insertAt] + "\n" + indent + include + text[insertAt:]
+		}
+		if err := os.WriteFile(urlsPath, []byte(text), 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // ModulePath reads the module path from go.mod in dir.
@@ -187,7 +266,10 @@ staticfiles/
 const projectMain = `package main
 
 import (
+	"path/filepath"
+
 	"github.com/rroblf01/foundry/v3"
+	"github.com/rroblf01/foundry/v3/contrib/staticfiles"
 	"github.com/rroblf01/foundry/v3/templates"
 	"github.com/rroblf01/foundry/v3/views"
 
@@ -197,6 +279,10 @@ import (
 func main() {
 	engine := templates.New("templates")
 	engine.AppDirs = true
+	engine.StaticURL = Settings.StaticURL
+	if manifest, err := staticfiles.LoadManifest(filepath.Join(Settings.StaticRoot, "staticfiles.json")); err == nil {
+		engine.StaticManifest = manifest
+	}
 	views.Engine = engine
 	URLs.SetURLResolver(engine)
 
@@ -207,23 +293,44 @@ func main() {
 const projectSettings = `package main
 
 import (
+	"os"
+	"strings"
+
 	"github.com/rroblf01/foundry/v3"
 	"github.com/rroblf01/foundry/v3/middleware"
 	"github.com/rroblf01/foundry/v3/sessions"
 )
 
-var sessionManager = sessions.NewCookieManager("{{secret}}")
+func envOr(key, fallback string) string {
+	if value := strings.TrimSpace(os.Getenv(key)); value != "" {
+		return value
+	}
+	return fallback
+}
+
+func envList(key string) []string {
+	var out []string
+	for _, item := range strings.Split(os.Getenv(key), ",") {
+		if item = strings.TrimSpace(item); item != "" {
+			out = append(out, item)
+		}
+	}
+	return out
+}
+
+var sessionManager = sessions.NewCookieManager(envOr("FOUNDRY_SECRET_KEY", "{{secret}}"))
 
 var Settings = foundry.Settings{
-	SecretKey: "{{secret}}",
-	Debug:     true,
+	SecretKey:    envOr("FOUNDRY_SECRET_KEY", "{{secret}}"),
+	Debug:        envOr("FOUNDRY_DEBUG", "true") == "true",
+	AllowedHosts: envList("FOUNDRY_ALLOWED_HOSTS"),
 
 	InstalledApps: []string{"{{module}}/blog"},
 
 	Databases: map[string]foundry.Database{
 		"default": {
 			Engine: foundry.EngineSQLite,
-			Path:   "db.sqlite3",
+			Path:   envOr("FOUNDRY_DATABASE_PATH", "db.sqlite3"),
 		},
 	},
 
@@ -239,29 +346,42 @@ var Settings = foundry.Settings{
 		{Dir: "templates", AppDirs: true},
 	},
 
-	TimeZone:     "UTC",
+	TimeZone:     envOr("FOUNDRY_TIME_ZONE", "UTC"),
 	UseTZ:        true,
-	LanguageCode: "en-us",
+	LanguageCode: envOr("FOUNDRY_LANGUAGE_CODE", "en-us"),
 
-	StaticURL:  "/static/",
-	StaticRoot: "staticfiles",
+	StaticURL:  envOr("FOUNDRY_STATIC_URL", "/static/"),
+	StaticRoot: envOr("FOUNDRY_STATIC_ROOT", "staticfiles"),
 
 	RootHandler: URLs,
 }
 `
-
 const projectURLs = `package main
 
 import (
-	"github.com/rroblf01/foundry/v3"
+	"context"
 
+	"github.com/rroblf01/foundry/v3"
 	"github.com/rroblf01/foundry/v3/contrib/admin"
 	"github.com/rroblf01/foundry/v3/contrib/auth"
+	"github.com/rroblf01/foundry/v3/orm"
+	"github.com/rroblf01/foundry/v3/web"
 
 	"{{module}}/blog"
 )
 
 var URLs = foundry.Patterns(
+	foundry.Path("healthz", web.Adapt(foundry.LivenessHandler()), "healthz"),
+	foundry.Path("readyz", web.Adapt(foundry.ReadinessHandler(map[string]func(context.Context) error{
+		"database": func(ctx context.Context) error {
+			connection, err := orm.Connection(ctx, "default")
+			if err != nil {
+				return err
+			}
+			return connection.Ping(ctx)
+		},
+	})), "readyz"),
+
 	foundry.Include("blog/", blog.URLs),
 
 	foundry.Path("accounts/login/", auth.LoginView, "login"),
@@ -270,7 +390,6 @@ var URLs = foundry.Patterns(
 	foundry.Include("admin/", admin.URLs()),
 )
 `
-
 const projectBaseTemplate = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -288,7 +407,9 @@ const projectBaseTemplate = `<!DOCTYPE html>
     article { margin-bottom: 2rem; }
     .muted { color: #646970; }
     footer { margin-top: 4rem; color: #646970; font-size: .9rem; }
+{{forms_css}}
   </style>
+  {% block extra_head %}{% endblock %}
 </head>
 <body>
 <nav>
@@ -306,7 +427,244 @@ const projectBaseTemplate = `<!DOCTYPE html>
 </html>
 `
 
-const projectREADME = "# {{project}}\n\nA Foundry project generated with `foundry startproject`.\n\n## Quick start\n\n```sh\ngo run . check\ngo run . migrate\ngo run . installadmin\ngo run . createsuperuser --username admin --email admin@example.com --password admin\ngo run . runserver\n```\n\nFor production, use `go run . serve --addr :8000` (optionally with `--tls-cert` and `--tls-key`).\n\nOpen http://127.0.0.1:8000/blog/ for the sample application and http://127.0.0.1:8000/admin/ for the admin.\n\n## Layout\n\n```\nmain.go       management entry point (like manage.py)\nsettings.go   configuration\nurls.go       root URL patterns\nblog/         sample application (models, views, admin, migrations)\ntemplates/    project templates\n```\n\n## Development\n\n```sh\ngo run . makemigrations\ngo run . migrate\ngo run . shell\ngo run . showmigrations\n```\n"
+const projectREADME = `# {{project}}
+
+A Foundry project generated with ` + "`foundry startproject`" + `.
+
+## Quick start
+
+` + "```sh" + `
+go run . check
+go run . migrate
+go run . installadmin
+go run . createsuperuser --username admin --email admin@example.com --password admin
+go run . runserver
+` + "```" + `
+
+For production, set FOUNDRY_SECRET_KEY and FOUNDRY_DEBUG=false (and FOUNDRY_ALLOWED_HOSTS), build with ` + "`go build -trimpath -tags production -ldflags=\"-s -w\" -o {{project}} .`" + `, run ` + "`collectstatic`" + `, then use ` + "`./{{project}} serve --addr :8000`" + ` (optionally with ` + "`--tls-cert`" + ` and ` + "`--tls-key`" + `). Health endpoints are ` + "`/healthz`" + ` and ` + "`/readyz`" + `.
+
+Open http://127.0.0.1:8000/blog/ for the sample application and http://127.0.0.1:8000/admin/ for the admin.
+
+## Add an app with CRUD
+
+` + "```sh" + `
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.13.0 startapp items --crud
+go run . migrate
+` + "```" + `
+
+` + "`--crud`" + ` generates an Item model, migration, admin registration, accessible
+form/list/detail/delete templates and a views.CRUD router. On projects created
+by startproject it also wires the app into settings.go and urls.go; the CLI
+prints the two lines to add when those files were customised. Visit
+http://127.0.0.1:8000/items/ after starting the server.
+
+## Environment
+
+settings.go reads FOUNDRY_SECRET_KEY, FOUNDRY_DEBUG, FOUNDRY_ALLOWED_HOSTS
+(comma separated), FOUNDRY_DATABASE_PATH, FOUNDRY_TIME_ZONE,
+FOUNDRY_LANGUAGE_CODE, FOUNDRY_STATIC_URL and FOUNDRY_STATIC_ROOT.
+
+## Layout
+
+` + "```" + `
+main.go       management entry point (like manage.py)
+settings.go   configuration
+urls.go       root URL patterns
+blog/         sample application (models, views, admin, migrations)
+templates/    project templates
+` + "```" + `
+
+## Development
+
+` + "```sh" + `
+go run . makemigrations
+go run . migrate
+go run . shell
+go run . showmigrations
+go run . test
+` + "```" + `
+`
+
+const appCRUDModels = `package {{app}}
+
+import "github.com/rroblf01/foundry/v3"
+
+// Item is a starter model generated by startapp --crud. Rename or extend it
+// as needed and regenerate migrations with makemigrations.
+type Item struct {
+	foundry.Model
+	Title       string ` + "`foundry:\"CharField,max_length=120\"`" + `
+	Description string ` + "`foundry:\"TextField,blank\"`" + `
+	Done        bool   ` + "`foundry:\"BooleanField,default=false\"`" + `
+}
+
+func (Item) Meta() foundry.Meta {
+	return foundry.Meta{TableName: "{{app}}_items", Ordering: []string{"-ID"}, VerboseName: "item"}
+}
+
+func init() { foundry.Register[Item]() }
+`
+
+const appCRUDViews = `package {{app}}
+
+// The list, detail, create, update and delete views are composed in urls.go
+// with views.CRUD. Add custom handlers or override the templates as needed.
+`
+
+const appCRUDURLs = `package {{app}}
+
+import (
+	"github.com/rroblf01/foundry/v3"
+	"github.com/rroblf01/foundry/v3/orm"
+	"github.com/rroblf01/foundry/v3/views"
+	"github.com/rroblf01/foundry/v3/web"
+)
+
+// URLs is a complete model CRUD generated by startapp --crud.
+var URLs = views.CRUD[Item](views.CRUDOptions[Item]{
+	Namespace:    "{{app}}",
+	Queryset:     func(*web.Request) *orm.QuerySet[Item] { return foundry.Objects[Item]() },
+	PerPage:      20,
+	SearchFields: []string{"Title", "Description"},
+})
+`
+
+const appCRUDAdmin = `package {{app}}
+
+import "github.com/rroblf01/foundry/v3/contrib/admin"
+
+func init() {
+	_ = admin.Register[Item](admin.Options{
+		VerboseName:  "Items",
+		ListDisplay:  []string{"ID", "Title", "Done"},
+		ListFilter:   []string{"Done"},
+		SearchFields: []string{"Title", "Description"},
+		Ordering:     []string{"-ID"},
+	})
+}
+`
+
+const appCRUDMigration = `package migrations
+
+import "github.com/rroblf01/foundry/v3/migrations"
+
+func init() {
+	migrations.Register("{{app}}", "0001_initial", []migrations.Operation{
+		migrations.CreateModel{
+			Name:  "Item",
+			Table: "{{app}}_items",
+			Fields: []migrations.FieldDef{
+				{Name: "ID", Column: "id", Type: "BigAutoField", SQLType: "bigserial", PrimaryKey: true, Auto: true},
+				{Name: "Title", Column: "title", Type: "CharField", SQLType: "varchar(120)", MaxLength: 120},
+				{Name: "Description", Column: "description", Type: "TextField", SQLType: "text"},
+				{Name: "Done", Column: "done", Type: "BooleanField", SQLType: "boolean", HasDefault: true, Default: false},
+			},
+		},
+	})
+}
+`
+
+var appCRUDTemplates = map[string]string{
+	"list.html": `{% extends "base.html" %}
+{% block title %}{{app}} items{% endblock %}
+{% block content %}
+<div class="crud-container">
+  <header class="crud-header">
+    <h1>{{app}} items</h1>
+    <div class="crud-actions"><a class="button" href="{% url "{{app}}:create" %}">Add item</a></div>
+  </header>
+  <form class="crud-search" method="get" role="search">
+    <div class="search-field">
+      <label for="crud-search-q">Search</label>
+      <input id="crud-search-q" type="search" name="q" value="{{ q }}">
+    </div>
+    <button class="button secondary" type="submit">Search</button>
+  </form>
+  <table class="crud-table">
+    <thead><tr><th scope="col">ID</th><th scope="col">Title</th><th scope="col">Done</th><th scope="col">Actions</th></tr></thead>
+    <tbody>
+    {% for item in object_list %}
+      <tr>
+        <td><a href="{% url "{{app}}:detail" item.ID %}">{{ item.ID }}</a></td>
+        <td>{{ item.Title }}</td>
+        <td>{% if item.Done %}Yes{% else %}No{% endif %}</td>
+        <td class="crud-actions">
+          <a class="button secondary" href="{% url "{{app}}:update" item.ID %}">Edit</a>
+          <a class="button danger" href="{% url "{{app}}:delete" item.ID %}">Delete</a>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="4" class="muted">No items yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if is_paginated %}
+  <nav class="pager" aria-label="Pagination">
+    {% if page_obj.HasPrev %}<a class="button secondary" href="?page={{ page_obj.PreviousPageNumber }}">Previous</a>{% endif %}
+    <span>Page {{ page_obj.Number }} of {{ paginator.NumPages }}</span>
+    {% if page_obj.HasNext %}<a class="button secondary" href="?page={{ page_obj.NextPageNumber }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}
+`,
+	"detail.html": `{% extends "base.html" %}
+{% block title %}{{ object.Title }}{% endblock %}
+{% block content %}
+<div class="crud-container">
+  <header class="crud-header">
+    <h1>{{ object.Title }}</h1>
+    <div class="crud-actions">
+      <a class="button" href="{% url "{{app}}:update" object.ID %}">Edit</a>
+      <a class="button danger" href="{% url "{{app}}:delete" object.ID %}">Delete</a>
+      <a class="button secondary" href="{% url "{{app}}:list" %}">Back</a>
+    </div>
+  </header>
+  <dl><dt>ID</dt><dd>{{ object.ID }}</dd><dt>Description</dt><dd>{{ object.Description }}</dd><dt>Done</dt><dd>{% if object.Done %}Yes{% else %}No{% endif %}</dd></dl>
+</div>
+{% endblock %}
+`,
+	"form.html": `{% extends "base.html" %}
+{% block title %}{% if object %}Edit item{% else %}Add item{% endif %}{% endblock %}
+{% block content %}
+<div class="crud-container">
+  <header class="crud-header">
+    <h1>{% if object %}Edit item {{ object.ID }}{% else %}Add item{% endif %}</h1>
+    <a class="button secondary" href="{% url "{{app}}:list" %}">Back</a>
+  </header>
+  {{ form.NonFieldErrors|safe }}
+  <form method="post" enctype="{{ form.Enctype }}">
+    {% csrf_token %}
+    {% for field in form.BoundFields %}
+    <div class="form-row{% if field.HasErrors %} has-error{% endif %}">
+      {{ field.LabelTag|safe }}
+      {{ field.Widget|safe }}
+      {% if field.Help %}<p class="help">{{ field.Help }}</p>{% endif %}
+      {% if field.HasErrors %}<ul class="errorlist">{% for error in field.Errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+    {% endfor %}
+    <div class="crud-actions"><button class="button" type="submit">Save</button></div>
+  </form>
+</div>
+{% endblock %}
+`,
+	"confirm_delete.html": `{% extends "base.html" %}
+{% block title %}Delete {{ object.Title }}{% endblock %}
+{% block content %}
+<div class="crud-container">
+  <header class="crud-header"><h1>Delete {{ object.Title }}?</h1></header>
+  <p>This action cannot be undone.</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="crud-actions">
+      <button class="button danger" type="submit">Delete</button>
+      <a class="button secondary" href="{% url "{{app}}:detail" object.ID %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+`,
+}
 
 const blogApps = `package blog
 

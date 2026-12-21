@@ -110,5 +110,7 @@ test('changelist controls and delete confirmation are accessible', async ({ page
   await assertAccessible(page, 'delete confirmation');
 
   await page.getByRole('link', { name: 'Cancel' }).click();
-  await expect(page).toHaveURL(/\/admin\/blog\/post\/?$/);
+  // Cancel preserves the active changelist filters.
+  await expect(page).toHaveURL(/\/admin\/blog\/post\/\?/);
+  await expect(page.getByLabel('Search')).toHaveValue(title);
 });

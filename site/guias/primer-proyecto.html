@@ -748,6 +748,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="2. Preparar la base de datos y el admin">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#anadir-un-crud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Añadir un CRUD
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#configuracion-de-produccion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuración de producción
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1661,6 +1689,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="2. Preparar la base de datos y el admin">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#anadir-un-crud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Añadir un CRUD
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#configuracion-de-produccion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuración de producción
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1826,135 +1882,156 @@
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>createsuperuser<span class="w"> </span>--username<span class="w"> </span>admin<span class="w"> </span>--email<span class="w"> </span>admin@example.com<span class="w"> </span>--password<span class="w"> </span>admin
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>runserver<span class="w">       </span><span class="c1"># http://127.0.0.1:8000/</span>
 </code></pre></div>
-<p>Abre <code>http://127.0.0.1:8000/</code>, entra en <code>/admin/</code> e inicia sesión con el usuario creado. Ya tienes un blog público, autenticación y panel de administración operativos.</p>
+<p>Abre <code>http://127.0.0.1:8000/</code>, entra en <code>/admin/</code> e inicia sesión con el usuario creado. Ya tienes un blog público, autenticación y panel de administración operativos. <code>/healthz</code> y <code>/readyz</code> son los endpoints de salud.</p>
+<h3 id="anadir-un-crud">Añadir un CRUD<a class="headerlink" href="#anadir-un-crud" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>go<span class="w"> </span>run<span class="w"> </span>github.com/rroblf01/foundry/v3/cmd/foundry@v3.13.0<span class="w"> </span>startapp<span class="w"> </span>items<span class="w"> </span>--crud
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>runserver
+</code></pre></div>
+<p><code>startapp --crud</code> genera el modelo <code>Item</code>, migración, registro en el admin,
+plantillas accesibles de listado/detalle/formulario/borrado, hoja de estilos y
+un router <code>views.CRUD</code> en <code>/items/</code>. En proyectos creados con <code>startproject</code>
+la app se conecta automáticamente en <code>settings.go</code> y <code>urls.go</code>; si esos
+archivos están personalizados, la CLI imprime las dos líneas manuales.</p>
+<h3 id="configuracion-de-produccion">Configuración de producción<a class="headerlink" href="#configuracion-de-produccion" title="Permanent link">&para;</a></h3>
+<p>El <code>settings.go</code> generado lee secretos, modo debug, hosts permitidos, ruta de
+SQLite, zona horaria, idioma y rutas estáticas desde variables de entorno
+<code>FOUNDRY_*</code>. Compila y sirve sin comandos de desarrollo:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>go<span class="w"> </span>build<span class="w"> </span>-trimpath<span class="w"> </span>-tags<span class="w"> </span>production<span class="w"> </span>-ldflags<span class="o">=</span><span class="s2">"-s -w"</span><span class="w"> </span>-o<span class="w"> </span>mysite<span class="w"> </span>.
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nv">FOUNDRY_DEBUG</span><span class="o">=</span><span class="nb">false</span><span class="w"> </span><span class="nv">FOUNDRY_SECRET_KEY</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>openssl<span class="w"> </span>rand<span class="w"> </span>-base64<span class="w"> </span><span class="m">48</span><span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="nv">FOUNDRY_ALLOWED_HOSTS</span><span class="o">=</span>example.com<span class="w"> </span>./mysite<span class="w"> </span>serve<span class="w"> </span>--addr<span class="w"> </span>:8000
+</code></pre></div>
+<p>La etiqueta <code>production</code> excluye <code>runserver</code>, <code>testserver</code>, <code>test</code>, <code>dbshell</code>
+y <code>shell</code>.</p>
 <h2 id="3-tu-primer-modelo">3. Tu primer modelo<a class="headerlink" href="#3-tu-primer-modelo" title="Permanent link">&para;</a></h2>
 <p>Los modelos son structs Go que embeben <code>foundry.Model</code> y describen los campos con el tag <code>foundry</code>. <code>Meta</code> define tabla, orden y opciones.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Nota</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Model</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nx">Titulo</span><span class="w">    </span><span class="kt">string</span><span class="w">    </span><span class="s">`foundry:"CharField,max_length=180"`</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="nx">Contenido</span><span class="w"> </span><span class="kt">string</span><span class="w">    </span><span class="s">`foundry:"TextField,blank"`</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="nx">Publicada</span><span class="w"> </span><span class="kt">bool</span><span class="w">      </span><span class="s">`foundry:"BooleanField,default=false"`</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span><span class="nx">Creada</span><span class="w">    </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span><span class="w"> </span><span class="s">`foundry:"DateTimeField,auto_now_add"`</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="p">}</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">Nota</span><span class="p">)</span><span class="w"> </span><span class="nx">Meta</span><span class="p">()</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Meta</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Meta</span><span class="p">{</span><span class="nx">TableName</span><span class="p">:</span><span class="w"> </span><span class="s">"blog_notas"</span><span class="p">,</span><span class="w"> </span><span class="nx">Ordering</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"-Creada"</span><span class="p">}}</span>
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="p">}</span>
-<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>
-<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="kd">func</span><span class="w"> </span><span class="nx">init</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Register</span><span class="p">[</span><span class="nx">Nota</span><span class="p">]()</span>
-<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Nota</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Model</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="nx">Titulo</span><span class="w">    </span><span class="kt">string</span><span class="w">    </span><span class="s">`foundry:"CharField,max_length=180"`</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="nx">Contenido</span><span class="w"> </span><span class="kt">string</span><span class="w">    </span><span class="s">`foundry:"TextField,blank"`</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="nx">Publicada</span><span class="w"> </span><span class="kt">bool</span><span class="w">      </span><span class="s">`foundry:"BooleanField,default=false"`</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">    </span><span class="nx">Creada</span><span class="w">    </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span><span class="w"> </span><span class="s">`foundry:"DateTimeField,auto_now_add"`</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="p">}</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">Nota</span><span class="p">)</span><span class="w"> </span><span class="nx">Meta</span><span class="p">()</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Meta</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Meta</span><span class="p">{</span><span class="nx">TableName</span><span class="p">:</span><span class="w"> </span><span class="s">"blog_notas"</span><span class="p">,</span><span class="w"> </span><span class="nx">Ordering</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"-Creada"</span><span class="p">}}</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="p">}</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="kd">func</span><span class="w"> </span><span class="nx">init</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Register</span><span class="p">[</span><span class="nx">Nota</span><span class="p">]()</span>
+<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="p">}</span>
 </code></pre></div>
 <p>Genera y aplica la migración:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>makemigrations
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>showmigrations
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>shell<span class="w"> </span>-c<span class="w"> </span><span class="s1">'Nota.Objects.Count()'</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>makemigrations
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>showmigrations
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>shell<span class="w"> </span>-c<span class="w"> </span><span class="s1">'Nota.Objects.Count()'</span>
 </code></pre></div>
 <h2 id="4-vistas-y-plantillas">4. Vistas y plantillas<a class="headerlink" href="#4-vistas-y-plantillas" title="Permanent link">&para;</a></h2>
 <p>Una vista es una función <code>func(http.ResponseWriter, *foundry.Request)</code>. El motor de plantillas usa la sintaxis de Django y escapa HTML por defecto.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">listaNotas</span><span class="p">(</span><span class="nx">w</span><span class="w"> </span><span class="nx">http</span><span class="p">.</span><span class="nx">ResponseWriter</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="nx">notas</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Nota</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Publicada"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">).</span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-Creada"</span><span class="p">).</span><span class="nx">All</span><span class="p">(</span><span class="nx">r</span><span class="p">.</span><span class="nx">Context</span><span class="p">())</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">        </span><span class="nx">web</span><span class="p">.</span><span class="nx">ServerError</span><span class="p">(</span><span class="nx">w</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="p">)</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">        </span><span class="k">return</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">    </span><span class="nx">views</span><span class="p">.</span><span class="nx">Render</span><span class="p">(</span><span class="nx">w</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="s">"notas/lista.html"</span><span class="p">,</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">D</span><span class="p">{</span>
-<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">        </span><span class="s">"notas"</span><span class="p">:</span><span class="w"> </span><span class="nx">notas</span><span class="p">,</span>
-<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">        </span><span class="s">"titulo"</span><span class="p">:</span><span class="w"> </span><span class="s">"Notas publicadas"</span><span class="p">,</span>
-<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">    </span><span class="p">})</span>
-<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="p">}</span>
-<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>
-<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="kd">func</span><span class="w"> </span><span class="nx">detalleNota</span><span class="p">(</span><span class="nx">w</span><span class="w"> </span><span class="nx">http</span><span class="p">.</span><span class="nx">ResponseWriter</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="w">    </span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">ParamInt</span><span class="p">(</span><span class="s">"id"</span><span class="p">)</span>
-<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="w">    </span><span class="nx">nota</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Nota</span><span class="p">]().</span><span class="nx">Get</span><span class="p">(</span><span class="nx">r</span><span class="p">.</span><span class="nx">Context</span><span class="p">(),</span><span class="w"> </span><span class="s">"ID"</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="p">)</span>
-<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">errors</span><span class="p">.</span><span class="nx">Is</span><span class="p">(</span><span class="nx">err</span><span class="p">,</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">ErrDoesNotExist</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="w">        </span><span class="nx">web</span><span class="p">.</span><span class="nx">NotFound</span><span class="p">(</span><span class="nx">w</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="p">)</span>
-<a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a><span class="w">        </span><span class="k">return</span>
-<a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a><span class="w">        </span><span class="nx">web</span><span class="p">.</span><span class="nx">ServerError</span><span class="p">(</span><span class="nx">w</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="p">)</span>
-<a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a><span class="w">        </span><span class="k">return</span>
-<a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a><span class="w">    </span><span class="nx">views</span><span class="p">.</span><span class="nx">Render</span><span class="p">(</span><span class="nx">w</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="s">"notas/detalle.html"</span><span class="p">,</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">D</span><span class="p">{</span><span class="s">"nota"</span><span class="p">:</span><span class="w"> </span><span class="nx">nota</span><span class="p">})</span>
-<a id="__codelineno-5-25" name="__codelineno-5-25" href="#__codelineno-5-25"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">listaNotas</span><span class="p">(</span><span class="nx">w</span><span class="w"> </span><span class="nx">http</span><span class="p">.</span><span class="nx">ResponseWriter</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">    </span><span class="nx">notas</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Nota</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Publicada"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">).</span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-Creada"</span><span class="p">).</span><span class="nx">All</span><span class="p">(</span><span class="nx">r</span><span class="p">.</span><span class="nx">Context</span><span class="p">())</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">        </span><span class="nx">web</span><span class="p">.</span><span class="nx">ServerError</span><span class="p">(</span><span class="nx">w</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="p">)</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">        </span><span class="k">return</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">    </span><span class="nx">views</span><span class="p">.</span><span class="nx">Render</span><span class="p">(</span><span class="nx">w</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="s">"notas/lista.html"</span><span class="p">,</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">D</span><span class="p">{</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">        </span><span class="s">"notas"</span><span class="p">:</span><span class="w"> </span><span class="nx">notas</span><span class="p">,</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">        </span><span class="s">"titulo"</span><span class="p">:</span><span class="w"> </span><span class="s">"Notas publicadas"</span><span class="p">,</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="w">    </span><span class="p">})</span>
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="p">}</span>
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="kd">func</span><span class="w"> </span><span class="nx">detalleNota</span><span class="p">(</span><span class="nx">w</span><span class="w"> </span><span class="nx">http</span><span class="p">.</span><span class="nx">ResponseWriter</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="w">    </span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">ParamInt</span><span class="p">(</span><span class="s">"id"</span><span class="p">)</span>
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="w">    </span><span class="nx">nota</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Nota</span><span class="p">]().</span><span class="nx">Get</span><span class="p">(</span><span class="nx">r</span><span class="p">.</span><span class="nx">Context</span><span class="p">(),</span><span class="w"> </span><span class="s">"ID"</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="p">)</span>
+<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">errors</span><span class="p">.</span><span class="nx">Is</span><span class="p">(</span><span class="nx">err</span><span class="p">,</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">ErrDoesNotExist</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a><span class="w">        </span><span class="nx">web</span><span class="p">.</span><span class="nx">NotFound</span><span class="p">(</span><span class="nx">w</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="p">)</span>
+<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a><span class="w">        </span><span class="k">return</span>
+<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a><span class="w">        </span><span class="nx">web</span><span class="p">.</span><span class="nx">ServerError</span><span class="p">(</span><span class="nx">w</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="p">)</span>
+<a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a><span class="w">        </span><span class="k">return</span>
+<a id="__codelineno-7-23" name="__codelineno-7-23" href="#__codelineno-7-23"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-7-24" name="__codelineno-7-24" href="#__codelineno-7-24"></a><span class="w">    </span><span class="nx">views</span><span class="p">.</span><span class="nx">Render</span><span class="p">(</span><span class="nx">w</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="s">"notas/detalle.html"</span><span class="p">,</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">D</span><span class="p">{</span><span class="s">"nota"</span><span class="p">:</span><span class="w"> </span><span class="nx">nota</span><span class="p">})</span>
+<a id="__codelineno-7-25" name="__codelineno-7-25" href="#__codelineno-7-25"></a><span class="p">}</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span>{{ titulo }}<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>{% for nota in notas %}
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>  <span class="p">&lt;</span><span class="nt">article</span><span class="p">&gt;</span>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    <span class="p">&lt;</span><span class="nt">h2</span><span class="p">&gt;&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"{% url 'nota_detalle' nota.ID %}"</span><span class="p">&gt;</span>{{ nota.Titulo }}<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>{{ nota.Contenido|truncatechars:140 }}<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>  <span class="p">&lt;/</span><span class="nt">article</span><span class="p">&gt;</span>
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>{% empty %}
-<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>  <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>Todavía no hay notas publicadas.<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
-<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>{% endfor %}
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span>{{ titulo }}<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>{% for nota in notas %}
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>  <span class="p">&lt;</span><span class="nt">article</span><span class="p">&gt;</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    <span class="p">&lt;</span><span class="nt">h2</span><span class="p">&gt;&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"{% url 'nota_detalle' nota.ID %}"</span><span class="p">&gt;</span>{{ nota.Titulo }}<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>    <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>{{ nota.Contenido|truncatechars:140 }}<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>  <span class="p">&lt;/</span><span class="nt">article</span><span class="p">&gt;</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>{% empty %}
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>  <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>Todavía no hay notas publicadas.<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>{% endfor %}
 </code></pre></div>
 <p>Registra las rutas en <code>urls.go</code> con <code>foundry.Path</code> y <code>foundry.Patterns</code>. Los convertidores validan el tipo de parámetro (<code>&lt;int:id&gt;</code>) antes de llamar a la vista.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">root</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"notas/"</span><span class="p">,</span><span class="w"> </span><span class="nx">listaNotas</span><span class="p">,</span><span class="w"> </span><span class="s">"nota_lista"</span><span class="p">),</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"notas/&lt;int:id&gt;/"</span><span class="p">,</span><span class="w"> </span><span class="nx">detalleNota</span><span class="p">,</span><span class="w"> </span><span class="s">"nota_detalle"</span><span class="p">),</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nx">root</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"notas/"</span><span class="p">,</span><span class="w"> </span><span class="nx">listaNotas</span><span class="p">,</span><span class="w"> </span><span class="s">"nota_lista"</span><span class="p">),</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"notas/&lt;int:id&gt;/"</span><span class="p">,</span><span class="w"> </span><span class="nx">detalleNota</span><span class="p">,</span><span class="w"> </span><span class="s">"nota_detalle"</span><span class="p">),</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="p">)</span>
 </code></pre></div>
 <h2 id="5-admin-en-un-archivo">5. Admin en un archivo<a class="headerlink" href="#5-admin-en-un-archivo" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">init</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">    </span><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">admin</span><span class="p">.</span><span class="nx">Register</span><span class="p">[</span><span class="nx">Nota</span><span class="p">](</span><span class="nx">admin</span><span class="p">.</span><span class="nx">Options</span><span class="p">{</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">        </span><span class="nx">VerboseName</span><span class="p">:</span><span class="w">  </span><span class="s">"Notas"</span><span class="p">,</span>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">        </span><span class="nx">ListDisplay</span><span class="p">:</span><span class="w">  </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"Titulo"</span><span class="p">,</span><span class="w"> </span><span class="s">"Publicada"</span><span class="p">,</span><span class="w"> </span><span class="s">"Creada"</span><span class="p">},</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">        </span><span class="nx">ListFilter</span><span class="p">:</span><span class="w">   </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"Publicada"</span><span class="p">},</span>
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">        </span><span class="nx">SearchFields</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"Titulo"</span><span class="p">,</span><span class="w"> </span><span class="s">"Contenido"</span><span class="p">},</span>
-<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">        </span><span class="nx">Ordering</span><span class="p">:</span><span class="w">     </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"-Creada"</span><span class="p">},</span>
-<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">    </span><span class="p">})</span>
-<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">init</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">    </span><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">admin</span><span class="p">.</span><span class="nx">Register</span><span class="p">[</span><span class="nx">Nota</span><span class="p">](</span><span class="nx">admin</span><span class="p">.</span><span class="nx">Options</span><span class="p">{</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">        </span><span class="nx">VerboseName</span><span class="p">:</span><span class="w">  </span><span class="s">"Notas"</span><span class="p">,</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">        </span><span class="nx">ListDisplay</span><span class="p">:</span><span class="w">  </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"Titulo"</span><span class="p">,</span><span class="w"> </span><span class="s">"Publicada"</span><span class="p">,</span><span class="w"> </span><span class="s">"Creada"</span><span class="p">},</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">        </span><span class="nx">ListFilter</span><span class="p">:</span><span class="w">   </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"Publicada"</span><span class="p">},</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">        </span><span class="nx">SearchFields</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"Titulo"</span><span class="p">,</span><span class="w"> </span><span class="s">"Contenido"</span><span class="p">},</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">        </span><span class="nx">Ordering</span><span class="p">:</span><span class="w">     </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"-Creada"</span><span class="p">},</span>
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="w">    </span><span class="p">})</span>
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="p">}</span>
 </code></pre></div>
 <p>Recarga el admin: ya puedes buscar, filtrar, crear, editar, borrar y auditar notas. El historial guarda diffs y permite revertir cambios.</p>
 <h2 id="6-shell-interactivo-y-validacion">6. Shell interactivo y validación<a class="headerlink" href="#6-shell-interactivo-y-validacion" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>shell
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="c1"># &gt;&gt;&gt; Nota.Objects.Create(map[string]any{"Titulo": "Hola", "Publicada": true})</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="c1"># &gt;&gt;&gt; Nota.Objects.Filter("Publicada", true).Count()</span>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="c1"># &gt;&gt;&gt; exit</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>shell
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="c1"># &gt;&gt;&gt; Nota.Objects.Create(map[string]any{"Titulo": "Hola", "Publicada": true})</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="c1"># &gt;&gt;&gt; Nota.Objects.Filter("Publicada", true).Count()</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="c1"># &gt;&gt;&gt; exit</span>
 </code></pre></div>
 <p>Ejecuta las pruebas del proyecto y los checks:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./...
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>check
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./...
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>check
 </code></pre></div>
 <div class="admonition note">
 <p><strong>Consejo:</strong> para añadir una app nueva usa <code>foundry startapp tareas</code> (o <code>go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.13.0 startapp tareas</code>); creará el directorio con <code>apps.go</code>, <code>models.go</code>, <code>views.go</code>, <code>urls.go</code>, <code>admin.go</code>, plantillas y migraciones.</p>
 </div>
 <h2 id="7-mas-ejemplos-configuracion-y-una-pagina-nueva">7. Más ejemplos: configuración y una página nueva<a class="headerlink" href="#7-mas-ejemplos-configuracion-y-una-pagina-nueva" title="Permanent link">&para;</a></h2>
 <h3 id="settingsgo-explicado"><code>settings.go</code> explicado<a class="headerlink" href="#settingsgo-explicado" title="Permanent link">&para;</a></h3>
-<div class="highlight"><span class="filename">settings.go</span><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">sessionManager</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">sessions</span><span class="p">.</span><span class="nx">NewCookieManager</span><span class="p">(</span><span class="s">"cambia-este-secreto-en-produccion"</span><span class="p">)</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="kd">var</span><span class="w"> </span><span class="nx">Settings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Settings</span><span class="p">{</span>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">    </span><span class="nx">SecretKey</span><span class="p">:</span><span class="w"> </span><span class="s">"cambia-este-secreto"</span><span class="p">,</span><span class="w"> </span><span class="c1">// usa una variable de entorno en producción</span>
-<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">    </span><span class="nx">Debug</span><span class="p">:</span><span class="w">     </span><span class="kc">true</span><span class="p">,</span><span class="w">                  </span><span class="c1">// false en producción (check --deploy)</span>
-<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w">    </span><span class="nx">InstalledApps</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"example.com/mysite/blog"</span><span class="p">},</span>
-<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="w">    </span><span class="nx">Databases</span><span class="p">:</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Database</span><span class="p">{</span>
-<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="w">        </span><span class="s">"default"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nx">Engine</span><span class="p">:</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">EngineSQLite</span><span class="p">,</span><span class="w"> </span><span class="nx">Path</span><span class="p">:</span><span class="w"> </span><span class="s">"db.sqlite3"</span><span class="p">},</span>
-<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="w">    </span><span class="p">},</span>
-<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="w">    </span><span class="nx">Middleware</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Middleware</span><span class="p">{</span>
-<a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="w">        </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Security</span><span class="p">{},</span>
-<a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a><span class="w">        </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Session</span><span class="p">{</span><span class="nx">Manager</span><span class="p">:</span><span class="w"> </span><span class="nx">sessionManager</span><span class="p">},</span>
-<a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a><span class="w">        </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">CSRF</span><span class="p">{},</span>
-<a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a><span class="w">        </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Messages</span><span class="p">{},</span>
-<a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a><span class="w">        </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Authentication</span><span class="p">{},</span>
-<a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a><span class="w">    </span><span class="p">},</span>
-<a id="__codelineno-11-17" name="__codelineno-11-17" href="#__codelineno-11-17"></a><span class="w">    </span><span class="nx">Templates</span><span class="p">:</span><span class="w">  </span><span class="p">[]</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">TemplateDir</span><span class="p">{{</span><span class="nx">Dir</span><span class="p">:</span><span class="w"> </span><span class="s">"templates"</span><span class="p">,</span><span class="w"> </span><span class="nx">AppDirs</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}},</span>
-<a id="__codelineno-11-18" name="__codelineno-11-18" href="#__codelineno-11-18"></a><span class="w">    </span><span class="nx">StaticURL</span><span class="p">:</span><span class="w">  </span><span class="s">"/static/"</span><span class="p">,</span>
-<a id="__codelineno-11-19" name="__codelineno-11-19" href="#__codelineno-11-19"></a><span class="w">    </span><span class="nx">StaticRoot</span><span class="p">:</span><span class="w"> </span><span class="s">"staticfiles"</span><span class="p">,</span>
-<a id="__codelineno-11-20" name="__codelineno-11-20" href="#__codelineno-11-20"></a><span class="w">    </span><span class="nx">RootHandler</span><span class="p">:</span><span class="w"> </span><span class="nx">URLs</span><span class="p">,</span>
-<a id="__codelineno-11-21" name="__codelineno-11-21" href="#__codelineno-11-21"></a><span class="p">}</span>
+<div class="highlight"><span class="filename">settings.go</span><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">sessionManager</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">sessions</span><span class="p">.</span><span class="nx">NewCookieManager</span><span class="p">(</span><span class="s">"cambia-este-secreto-en-produccion"</span><span class="p">)</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="kd">var</span><span class="w"> </span><span class="nx">Settings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Settings</span><span class="p">{</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">    </span><span class="nx">SecretKey</span><span class="p">:</span><span class="w"> </span><span class="s">"cambia-este-secreto"</span><span class="p">,</span><span class="w"> </span><span class="c1">// usa una variable de entorno en producción</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="w">    </span><span class="nx">Debug</span><span class="p">:</span><span class="w">     </span><span class="kc">true</span><span class="p">,</span><span class="w">                  </span><span class="c1">// false en producción (check --deploy)</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="w">    </span><span class="nx">InstalledApps</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"example.com/mysite/blog"</span><span class="p">},</span>
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="w">    </span><span class="nx">Databases</span><span class="p">:</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Database</span><span class="p">{</span>
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="w">        </span><span class="s">"default"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nx">Engine</span><span class="p">:</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">EngineSQLite</span><span class="p">,</span><span class="w"> </span><span class="nx">Path</span><span class="p">:</span><span class="w"> </span><span class="s">"db.sqlite3"</span><span class="p">},</span>
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="w">    </span><span class="p">},</span>
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="w">    </span><span class="nx">Middleware</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Middleware</span><span class="p">{</span>
+<a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a><span class="w">        </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Security</span><span class="p">{},</span>
+<a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a><span class="w">        </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Session</span><span class="p">{</span><span class="nx">Manager</span><span class="p">:</span><span class="w"> </span><span class="nx">sessionManager</span><span class="p">},</span>
+<a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a><span class="w">        </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">CSRF</span><span class="p">{},</span>
+<a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a><span class="w">        </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Messages</span><span class="p">{},</span>
+<a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a><span class="w">        </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Authentication</span><span class="p">{},</span>
+<a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a><span class="w">    </span><span class="p">},</span>
+<a id="__codelineno-13-17" name="__codelineno-13-17" href="#__codelineno-13-17"></a><span class="w">    </span><span class="nx">Templates</span><span class="p">:</span><span class="w">  </span><span class="p">[]</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">TemplateDir</span><span class="p">{{</span><span class="nx">Dir</span><span class="p">:</span><span class="w"> </span><span class="s">"templates"</span><span class="p">,</span><span class="w"> </span><span class="nx">AppDirs</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}},</span>
+<a id="__codelineno-13-18" name="__codelineno-13-18" href="#__codelineno-13-18"></a><span class="w">    </span><span class="nx">StaticURL</span><span class="p">:</span><span class="w">  </span><span class="s">"/static/"</span><span class="p">,</span>
+<a id="__codelineno-13-19" name="__codelineno-13-19" href="#__codelineno-13-19"></a><span class="w">    </span><span class="nx">StaticRoot</span><span class="p">:</span><span class="w"> </span><span class="s">"staticfiles"</span><span class="p">,</span>
+<a id="__codelineno-13-20" name="__codelineno-13-20" href="#__codelineno-13-20"></a><span class="w">    </span><span class="nx">RootHandler</span><span class="p">:</span><span class="w"> </span><span class="nx">URLs</span><span class="p">,</span>
+<a id="__codelineno-13-21" name="__codelineno-13-21" href="#__codelineno-13-21"></a><span class="p">}</span>
 </code></pre></div>
 <h3 id="anadir-una-app-nueva">Añadir una app nueva<a class="headerlink" href="#anadir-una-app-nueva" title="Permanent link">&para;</a></h3>
-<div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>foundry<span class="w"> </span>startapp<span class="w"> </span>articulos
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="c1"># o sin instalar el binario:</span>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>go<span class="w"> </span>run<span class="w"> </span>github.com/rroblf01/foundry/v3/cmd/foundry@v3.13.0<span class="w"> </span>startapp<span class="w"> </span>articulos
+<div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>foundry<span class="w"> </span>startapp<span class="w"> </span>articulos
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="c1"># o sin instalar el binario:</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>go<span class="w"> </span>run<span class="w"> </span>github.com/rroblf01/foundry/v3/cmd/foundry@v3.13.0<span class="w"> </span>startapp<span class="w"> </span>articulos
 </code></pre></div>
 <p>Esto crea <code>articulos/apps.go</code>, <code>articulos/models.go</code>, <code>articulos/views.go</code>, <code>articulos/urls.go</code>, <code>articulos/admin.go</code>, <code>articulos/templates/articulos/index.html</code> y <code>articulos/migrations/doc.go</code>. Después añade su import a <code>main.go</code> y <code>"example.com/mysite/articulos"</code> a <code>InstalledApps</code> en <code>settings.go</code>.</p>
 <h3 id="probar-la-ruta-publica">Probar la ruta pública<a class="headerlink" href="#probar-la-ruta-publica" title="Permanent link">&para;</a></h3>
-<div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>runserver
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="c1"># en otra terminal</span>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>curl<span class="w"> </span>-i<span class="w"> </span>http://127.0.0.1:8000/
-<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>curl<span class="w"> </span>-i<span class="w"> </span>http://127.0.0.1:8000/blog/
+<div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>runserver
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="c1"># en otra terminal</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>curl<span class="w"> </span>-i<span class="w"> </span>http://127.0.0.1:8000/
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>curl<span class="w"> </span>-i<span class="w"> </span>http://127.0.0.1:8000/blog/
 </code></pre></div>
 
 

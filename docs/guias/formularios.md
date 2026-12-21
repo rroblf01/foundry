@@ -39,7 +39,19 @@ func contacto(w http.ResponseWriter, r *foundry.Request) {
 }
 ```
 
-In the template, `{{ form.AsDiv|safe }}` renders the rows with labels, help, and errors; you can iterate through individual fields if you need full control.
+In the template, `{{ form.AsDiv|safe }}` renders the rows with labels, help, and errors. `AsP`, `AsUl` and `AsTable` produce the other Django-style layouts, `FieldDiv`/`FieldP`/`FieldUl`/`FieldTable` render one field, and `NonFieldErrors` renders non-field messages. For full control iterate `form.BoundFields`, whose `BoundField` exposes `Name`, `HTMLName`, `ID`, `LabelTag`, `Widget`, `Help`, `Required`, `Disabled`, `Value`, `Values`, `Errors` and `HasErrors`. `forms.DefaultCSS` provides accessible light/dark styles for these classes, and forms print assigned `Field.Label` values or derive readable labels from field names.
+
+```html
+{% csrf_token %}
+{% for field in form.BoundFields %}
+  <div class="form-row{% if field.HasErrors %} has-error{% endif %}">
+    {{ field.LabelTag|safe }}
+    {{ field.Widget|safe }}
+    {% if field.Help %}<p class="help">{{ field.Help }}</p>{% endif %}
+    {% if field.HasErrors %}<ul class="errorlist">{% for error in field.Errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+{% endfor %}
+```
 
 ## 2. Typed ModelForm
 

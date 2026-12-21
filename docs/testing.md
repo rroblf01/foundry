@@ -282,6 +282,13 @@ confirmation, asserting:
 - `<label for>` associations for form fields.
 
 The Playwright + axe browser smoke suite in `tools/a11y` runs in CI against the
-blog example. It is a separate Node tool, so the Go module stays
-dependency-free. Visual, screen-reader and zoom checks that still need a human
+blog example and covers both the admin and the public server-rendered CRUD
+(`/posts/`): list/search, add form, validation errors, detail/edit, delete
+confirmation, CSRF rejection and axe WCAG checks. The CI `test` job also runs
+`go vet -tags production ./...` and `go build -tags production ./...`; the
+a11y and production jobs build with `-tags production` and assert development
+commands (`runserver`, `shell`) are unavailable. The real external-service
+matrix (PostgreSQL, MySQL/MariaDB, PostGIS, S3Mock/MinIO, SMTP/OIDC/SAML/LDAP,
+Redis/Memcached) runs in GitHub Actions jobs. It is a separate Node tool, so
+the Go module stays dependency-free. Visual, screen-reader and zoom checks that still need a human
 remain a manual pre-release step; see `docs/browser_accessibility.md`.

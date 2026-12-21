@@ -815,6 +815,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="3. Vistas genéricas y paginación">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#crud-completo-con-viewscrud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CRUD completo con views.CRUD
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1639,6 +1656,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="3. Vistas genéricas y paginación">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#crud-completo-con-viewscrud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CRUD completo con views.CRUD
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1790,50 +1824,73 @@
 <a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="p">})</span>
 </code></pre></div>
 <p>La plantilla paginada recibe <code>object_list</code>, <code>page_obj</code>, <code>paginator</code> e <code>is_paginated</code>; <code>?page=N</code> selecciona la página y una página fuera de rango devuelve 404. También existen vistas de archivo por año/mes/día, <code>TodayArchiveView</code>, <code>DateDetailView</code> y <code>FormView</code>.</p>
-<h2 id="4-archivos-estaticos-y-html-generado">4. Archivos estáticos y HTML generado<a class="headerlink" href="#4-archivos-estaticos-y-html-generado" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"stylesheet"</span> <span class="na">href</span><span class="o">=</span><span class="s">"{% static "</span><span class="na">css</span><span class="err">/</span><span class="na">site</span><span class="err">.</span><span class="na">css</span><span class="err">"</span> <span class="err">%}"</span><span class="p">&gt;</span>
+<h3 id="crud-completo-con-viewscrud">CRUD completo con <code>views.CRUD</code><a class="headerlink" href="#crud-completo-con-viewscrud" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">PostCRUD</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">views</span><span class="p">.</span><span class="nx">CRUD</span><span class="p">[</span><span class="nx">Post</span><span class="p">](</span><span class="nx">views</span><span class="p">.</span><span class="nx">CRUDOptions</span><span class="p">[</span><span class="nx">Post</span><span class="p">]{</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="nx">Namespace</span><span class="p">:</span><span class="w">    </span><span class="s">"posts"</span><span class="p">,</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="nx">Queryset</span><span class="p">:</span><span class="w">     </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="nx">orm</span><span class="p">.</span><span class="nx">QuerySet</span><span class="p">[</span><span class="nx">Post</span><span class="p">]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-Created"</span><span class="p">)</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="nx">PerPage</span><span class="p">:</span><span class="w">      </span><span class="mi">20</span><span class="p">,</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="nx">SearchFields</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"Title"</span><span class="p">,</span><span class="w"> </span><span class="s">"Body"</span><span class="p">},</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="p">})</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="nx">root</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Include</span><span class="p">(</span><span class="s">"posts/"</span><span class="p">,</span><span class="w"> </span><span class="nx">PostCRUD</span><span class="p">),</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">    </span><span class="c1">// ...</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="c1"># Opcional: copias con hash + staticfiles.json</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic<span class="w"> </span>--hashed
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic<span class="w"> </span>--manifest<span class="o">=</span>staticfiles.json
+<p>Registra las rutas <code>posts:list</code>, <code>posts:detail</code>, <code>posts:create</code>,
+<code>posts:update</code> y <code>posts:delete</code> (<code>""</code>, <code>add/</code>, <code>&lt;int:id&gt;/</code>, <code>&lt;int:id&gt;/edit/</code> y
+<code>&lt;int:id&gt;/delete/</code>). <code>LookupField</code>, <code>LookupParam</code> y <code>LookupConverter</code> admiten
+claves <code>int</code>, <code>slug</code>, <code>uuid</code> o <code>str</code>; <code>SearchFields</code> activa <code>?q=</code> con
+<code>icontains</code> OR y <code>PerPage</code> controla la paginación (negativo la desactiva).
+Usa las plantillas <code>posts/list.html</code>, <code>posts/detail.html</code>, <code>posts/form.html</code> y
+<code>posts/confirm_delete.html</code>, o <code>views.DefaultCRUDTemplates("posts")</code> para unas
+plantillas accesibles que extienden <code>base.html</code>. <code>Context</code>, <code>Fetch</code> y
+<code>SuccessURL</code> personalizan las vistas, y <code>foundry startapp &lt;app&gt; --crud</code> genera
+el CRUD completo y lo conecta en proyectos creados con <code>startproject</code>.</p>
+<h2 id="4-archivos-estaticos-y-html-generado">4. Archivos estáticos y HTML generado<a class="headerlink" href="#4-archivos-estaticos-y-html-generado" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"stylesheet"</span> <span class="na">href</span><span class="o">=</span><span class="s">"{% static "</span><span class="na">css</span><span class="err">/</span><span class="na">site</span><span class="err">.</span><span class="na">css</span><span class="err">"</span> <span class="err">%}"</span><span class="p">&gt;</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="c1"># Opcional: copias con hash + staticfiles.json</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic<span class="w"> </span>--hashed
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic<span class="w"> </span>--manifest<span class="o">=</span>staticfiles.json
 </code></pre></div>
 <p>Configura <code>StaticURL</code> y <code>StaticRoot</code> en <code>Settings</code>. El manifiesto se integra en <code>templates.Engine</code> para que <code>{% static %}</code> resuelva el nombre con hash. Si un formulario se renderiza desde Go, insértalo con <code>{{ form.AsDiv|safe }}</code>.</p>
 <h2 id="5-mas-ejemplos-procesador-de-contexto-y-vista-con-paginacion">5. Más ejemplos: procesador de contexto y vista con paginación<a class="headerlink" href="#5-mas-ejemplos-procesador-de-contexto-y-vista-con-paginacion" title="Permanent link">&para;</a></h2>
 <h3 id="registrar-un-procesador-de-contexto">Registrar un procesador de contexto<a class="headerlink" href="#registrar-un-procesador-de-contexto" title="Permanent link">&para;</a></h3>
-<div class="highlight"><span class="filename">main.go</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">engine</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="s">"templates"</span><span class="p">)</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">AppDirs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">ContextProcessors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">append</span><span class="p">(</span><span class="nx">engine</span><span class="p">.</span><span class="nx">ContextProcessors</span><span class="p">,</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">http</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">D</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">D</span><span class="p">{</span><span class="s">"site_name"</span><span class="p">:</span><span class="w"> </span><span class="s">"Mi sitio"</span><span class="p">,</span><span class="w"> </span><span class="s">"year"</span><span class="p">:</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Now</span><span class="p">().</span><span class="nx">Year</span><span class="p">()}</span>
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">    </span><span class="p">},</span>
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="p">)</span>
-<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="nx">views</span><span class="p">.</span><span class="nx">Engine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">engine</span>
-<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="nx">URLs</span><span class="p">.</span><span class="nx">SetURLResolver</span><span class="p">(</span><span class="nx">engine</span><span class="p">)</span>
+<div class="highlight"><span class="filename">main.go</span><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nx">engine</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="s">"templates"</span><span class="p">)</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">AppDirs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">ContextProcessors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">append</span><span class="p">(</span><span class="nx">engine</span><span class="p">.</span><span class="nx">ContextProcessors</span><span class="p">,</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">    </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">http</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">D</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">D</span><span class="p">{</span><span class="s">"site_name"</span><span class="p">:</span><span class="w"> </span><span class="s">"Mi sitio"</span><span class="p">,</span><span class="w"> </span><span class="s">"year"</span><span class="p">:</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Now</span><span class="p">().</span><span class="nx">Year</span><span class="p">()}</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">    </span><span class="p">},</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="p">)</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="nx">views</span><span class="p">.</span><span class="nx">Engine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">engine</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="nx">URLs</span><span class="p">.</span><span class="nx">SetURLResolver</span><span class="p">(</span><span class="nx">engine</span><span class="p">)</span>
 </code></pre></div>
 <p>Usa los valores en cualquier plantilla sin pasarlos desde cada vista:</p>
-<div class="highlight"><span class="filename">templates/base.html</span><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">&lt;</span><span class="nt">footer</span><span class="p">&gt;</span>© {{ year }} {{ site_name }}<span class="p">&lt;/</span><span class="nt">footer</span><span class="p">&gt;</span>
+<div class="highlight"><span class="filename">templates/base.html</span><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">&lt;</span><span class="nt">footer</span><span class="p">&gt;</span>© {{ year }} {{ site_name }}<span class="p">&lt;/</span><span class="nt">footer</span><span class="p">&gt;</span>
 </code></pre></div>
 <h3 id="ruta-y-plantilla-de-una-lista-paginada">Ruta y plantilla de una lista paginada<a class="headerlink" href="#ruta-y-plantilla-de-una-lista-paginada" title="Permanent link">&para;</a></h3>
-<div class="highlight"><span class="filename">blog/urls.go</span><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nx">root</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"posts/"</span><span class="p">,</span><span class="w"> </span><span class="nx">blog</span><span class="p">.</span><span class="nx">PostList</span><span class="p">,</span><span class="w"> </span><span class="s">"post_list"</span><span class="p">),</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"posts/&lt;int:id&gt;/"</span><span class="p">,</span><span class="w"> </span><span class="nx">blog</span><span class="p">.</span><span class="nx">PostDetail</span><span class="p">,</span><span class="w"> </span><span class="s">"post_detail"</span><span class="p">),</span>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="p">)</span>
+<div class="highlight"><span class="filename">blog/urls.go</span><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nx">root</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"posts/"</span><span class="p">,</span><span class="w"> </span><span class="nx">blog</span><span class="p">.</span><span class="nx">PostList</span><span class="p">,</span><span class="w"> </span><span class="s">"post_list"</span><span class="p">),</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"posts/&lt;int:id&gt;/"</span><span class="p">,</span><span class="w"> </span><span class="nx">blog</span><span class="p">.</span><span class="nx">PostDetail</span><span class="p">,</span><span class="w"> </span><span class="s">"post_detail"</span><span class="p">),</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><span class="filename">blog/templates/blog/lista.html</span><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>{% extends "base.html" %}
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>{% block title %}Posts · {{ site_name }}{% endblock %}
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>{% block content %}
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span>Posts<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>{% for post in page_obj.ObjectList %}
-<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>  <span class="p">&lt;</span><span class="nt">article</span><span class="p">&gt;</span>
-<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>    <span class="p">&lt;</span><span class="nt">h2</span><span class="p">&gt;&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"{% url "</span><span class="na">post_detail</span><span class="err">"</span> <span class="na">post</span><span class="err">.</span><span class="na">ID</span> <span class="err">%}"</span><span class="p">&gt;</span>{{ post.Title }}<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
-<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>    <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>{{ post.Created }}<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
-<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>  <span class="p">&lt;/</span><span class="nt">article</span><span class="p">&gt;</span>
-<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>{% empty %}
-<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>  <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>Todavía no hay posts.<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
-<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>{% endfor %}
-<a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>{% if page_obj.HasNext %}<span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"?page={{ page_obj.NextPageNumber }}"</span><span class="p">&gt;</span>Siguiente<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>{% endif %}
-<a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a>{% endblock %}
+<div class="highlight"><span class="filename">blog/templates/blog/lista.html</span><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>{% extends "base.html" %}
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>{% block title %}Posts · {{ site_name }}{% endblock %}
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>{% block content %}
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span>Posts<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>{% for post in page_obj.ObjectList %}
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>  <span class="p">&lt;</span><span class="nt">article</span><span class="p">&gt;</span>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>    <span class="p">&lt;</span><span class="nt">h2</span><span class="p">&gt;&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"{% url "</span><span class="na">post_detail</span><span class="err">"</span> <span class="na">post</span><span class="err">.</span><span class="na">ID</span> <span class="err">%}"</span><span class="p">&gt;</span>{{ post.Title }}<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>    <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>{{ post.Created }}<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>  <span class="p">&lt;/</span><span class="nt">article</span><span class="p">&gt;</span>
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>{% empty %}
+<a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>  <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>Todavía no hay posts.<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>{% endfor %}
+<a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a>{% if page_obj.HasNext %}<span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"?page={{ page_obj.NextPageNumber }}"</span><span class="p">&gt;</span>Siguiente<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>{% endif %}
+<a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a>{% endblock %}
 </code></pre></div>
 
 

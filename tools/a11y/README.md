@@ -1,7 +1,8 @@
 # Browser accessibility smoke tests
 
-This directory contains the Playwright + axe smoke suite for the admin. It is a
-separate Node tool, not a Go module dependency.
+This directory contains the Playwright + axe smoke suite for the admin and the
+public server-rendered CRUD. It is a separate Node tool, not a Go module
+dependency.
 
 ## What it covers
 
@@ -9,6 +10,8 @@ separate Node tool, not a Go module dependency.
 - Add, change, changelist, object history and delete-confirmation pages.
 - Search, typed filters, row selection and bulk-action confirmation.
 - axe rules tagged `wcag2a`, `wcag2aa`, `wcag21a` and `wcag21aa`.
+- Public CRUD list, search, add/validation, detail, edit and delete confirmation
+  under `/posts/` (templates, CSRF token and generated forms widgets).
 - Critical and serious axe findings fail the run; moderate and minor findings
   are reported by axe but do not fail.
 

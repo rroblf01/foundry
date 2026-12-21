@@ -97,6 +97,33 @@ var OldURL = views.RedirectView(views.RedirectViewOptions{
 
 La plantilla paginada recibe `object_list`, `page_obj`, `paginator` e `is_paginated`; `?page=N` selecciona la página y una página fuera de rango devuelve 404. También existen vistas de archivo por año/mes/día, `TodayArchiveView`, `DateDetailView` y `FormView`.
 
+### CRUD completo con `views.CRUD`
+
+```go
+var PostCRUD = views.CRUD[Post](views.CRUDOptions[Post]{
+    Namespace:    "posts",
+    Queryset:     func(r *web.Request) *orm.QuerySet[Post] { return orm.Objects[Post]().OrderBy("-Created") },
+    PerPage:      20,
+    SearchFields: []string{"Title", "Body"},
+})
+
+root := foundry.Patterns(
+    foundry.Include("posts/", PostCRUD),
+    // ...
+)
+```
+
+Registra las rutas `posts:list`, `posts:detail`, `posts:create`,
+`posts:update` y `posts:delete` (`""`, `add/`, `<int:id>/`, `<int:id>/edit/` y
+`<int:id>/delete/`). `LookupField`, `LookupParam` y `LookupConverter` admiten
+claves `int`, `slug`, `uuid` o `str`; `SearchFields` activa `?q=` con
+`icontains` OR y `PerPage` controla la paginación (negativo la desactiva).
+Usa las plantillas `posts/list.html`, `posts/detail.html`, `posts/form.html` y
+`posts/confirm_delete.html`, o `views.DefaultCRUDTemplates("posts")` para unas
+plantillas accesibles que extienden `base.html`. `Context`, `Fetch` y
+`SuccessURL` personalizan las vistas, y `foundry startapp <app> --crud` genera
+el CRUD completo y lo conecta en proyectos creados con `startproject`.
+
 ## 4. Archivos estáticos y HTML generado
 
 ```html

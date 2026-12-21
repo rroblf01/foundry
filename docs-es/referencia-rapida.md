@@ -37,7 +37,7 @@ go run . compilemessages [--locale=es]
 
 # Generador (binario foundry, no está en go run . help)
 foundry startproject mysite
-foundry startapp articulos
+foundry startapp articulos [--crud]
 ```
 
 Referencia completa: [Instalación y comandos](instalacion-cli.md) y [Migraciones](migraciones.md).
@@ -125,7 +125,7 @@ form := forms.New(
 )
 ```
 
-Opciones de campo: `Label`, `Help`, `Required`, `Disabled`, `MaxLength`, `MinLength`, `Initial`, `WithMedia`, `Validators`, `Attrs`, `Options`, `ChoiceLabel`. Métodos de `Form`: `Bind(url.Values)`, `BindFiles`, `BindRequest(*http.Request)`, `BindStreamingRequest(*http.Request)`, `Close()`, `Enctype()`, `IsValid()`, `CleanedData()`, `Errors()`, `AddError()`, `AddFieldError()`, `SetInitial()`, `SetPrefix()`, `SetFieldWidget()`, `Value()`, `AsDiv()`, `FieldDiv()`, `Media()`. `NewModelForm[T]()` crea un `ModelForm[T]` con `Save(ctx, *T)`, `SaveM2M`, `SetInitialModel(ctx, object)` y `Schema()`. `NewFormSet`/`NewModelFormSet`/`NewInlineFormSet` usan `TOTAL_FORMS`, `INITIAL_FORMS`, `MIN_NUM_FORMS`, `MAX_NUM_FORMS` y `DELETE`.
+Opciones de campo: `Label`, `Help`, `Required`, `Disabled`, `MaxLength`, `MinLength`, `Initial`, `WithMedia`, `Validators`, `Attrs`, `Options`, `ChoiceLabel`. Métodos de `Form`: `Bind(url.Values)`, `BindFiles`, `BindRequest(*http.Request)`, `BindStreamingRequest(*http.Request)`, `Close()`, `Enctype()`, `IsValid()`, `CleanedData()`, `Errors()`, `AddError()`, `AddFieldError()`, `SetInitial()`, `SetPrefix()`, `SetFieldWidget()`, `Value()`, `AsDiv()`, `AsP()`, `AsUl()`, `AsTable()`, `FieldDiv()`, `FieldP()`, `FieldUl()`, `FieldTable()`, `BoundFields()`, `NonFieldErrors()`, `Media()`; `forms.DefaultCSS` estiliza los formularios. `NewModelForm[T]()` crea un `ModelForm[T]` con `Save(ctx, *T)`, `SaveM2M`, `SetInitialModel(ctx, object)` y `Schema()`. `NewFormSet`/`NewModelFormSet`/`NewInlineFormSet` usan `TOTAL_FORMS`, `INITIAL_FORMS`, `MIN_NUM_FORMS`, `MAX_NUM_FORMS` y `DELETE`.
 
 ## Plantillas
 

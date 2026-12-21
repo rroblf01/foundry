@@ -87,6 +87,8 @@ go run . showmigrations --graph
 
 La integración real usa una matriz de PostgreSQL 14/15/16/17 con `pgvector` y extensiones `hstore`/`citext`/`ltree`/`pg_trgm`, PostGIS 14/15/16/17 (oráculo de uniones geométricas), MariaDB 10.11/11 y MySQL 8.0/8.4. El umbral de cobertura del repositorio es 68% y la CI ejecuta matrices de bases de datos, almacenamiento, protocolos de autenticación, caché, accesibilidad, producción con TLS, fuzzing, cobertura y benchmarks.
 
+La suite Playwright + axe de `tools/a11y` cubre el admin y el CRUD público server-rendered (`/posts/`): listado/búsqueda, alta, errores de validación, detalle/edición, confirmación de borrado, rechazo CSRF y reglas axe WCAG. La CI compila con `-tags production`, verifica que `runserver` y `shell` no estén disponibles en el binario de producción y ejecuta la matriz completa de servicios externos en GitHub Actions.
+
 ### Pila local de integración
 
 `docker-compose.yml` levanta todos los servicios: PostgreSQL 17 con `pgvector`, PostGIS 16, MariaDB 11, MySQL 8.4, Redis, Memcached, Mailpit, MinIO, S3Mock, mock-oauth2-server, SimpleSAMLphp y OpenLDAP. El script espera cada servicio y siembra el fixture LDAP:

@@ -118,8 +118,10 @@ database first:
 CREATE EXTENSION IF NOT EXISTS postgis;
 ```
 
-SQLite and MySQL fall back to `TEXT` for these columns; spatial lookups are a
-PostGIS feature.
+SQLite stores geometry columns as SpatiaLite BLOBs with the built-in spatial
+function subset, and MySQL/MariaDB use native `POINT`/`GEOMETRY` columns,
+`ST_GeomFromText` parameters and compatible spatial functions. PostGIS remains
+the full spatial backend with the widest function catalogue.
 
 ## 3. Spatial lookups
 
@@ -221,8 +223,8 @@ functions. Supported geometry classes are Point, LineString, Polygon,
 MultiPoint, MultiLineString, MultiPolygon and GeometryCollection in 2D, Z, M
 and ZM forms. TinyPoint blobs (0x80/0x81), compressed line/polygon classes,
 R*Tree spatial indexes, VirtualOGR/VirtualShape and the wider SpatiaLite
-function catalogue are not implemented. MySQL geometry columns remain text
-fallbacks without these functions.
+function catalogue are not implemented. MySQL/MariaDB geometry columns use
+native spatial types and functions; MySQL raster values remain HEXWKB text.
 
 ## 4. Forms and admin
 
@@ -244,7 +246,9 @@ the database as the source of truth for geometry parsing.
 High-level geo-django features such as spatial reference tables, topology,
 R*Tree indexes, compressed/tiny SpatiaLite blobs and custom map widgets are not
 included. SpatiaLite covers the BLOB codec and SQL-function subset above; raster
-fields cover the
-in-database HEXWKB value subset above; advanced raster operations (map algebra,
-overviews, out-db bands) use raw PostGIS SQL. Geometry operations include area,
-length, union, intersection, containment and SRID transforms.
+fields cover the in-database HEXWKB value subset above (including
+`Resample`/`MapBand`/`OverlayBands` helpers); advanced raster operations (map
+algebra, overviews, out-db bands) use raw PostGIS SQL. Geometry operations
+include area, length, union, intersection, containment and SRID transforms.
+SQLite FTS5 supports `bm25()`, `snippet()`, `highlight()` and
+`unicode61`/`ascii`/`porter` tokenizers on top of its virtual-table subset.

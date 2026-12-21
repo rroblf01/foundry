@@ -45,7 +45,7 @@ func usage() {
 
 Usage:
   foundry startproject <name> [--module path] [--replace dir] [--dir dir]
-  foundry startapp <name> [--dir project] [--module path]
+  foundry startapp <name> [--dir project] [--module path] [--crud]
   foundry version
 `)
 }
@@ -94,6 +94,7 @@ func startApp(args []string) error {
 	flags := flag.NewFlagSet("startapp", flag.ContinueOnError)
 	dir := flags.String("dir", ".", "project directory")
 	module := flags.String("module", "", "Go module path (read from go.mod by default)")
+	crud := flags.Bool("crud", false, "generate a complete CRUD starter (model, migration, views, templates, admin)")
 	name := ""
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		name = args[0]
@@ -120,8 +121,18 @@ func startApp(args []string) error {
 		ProjectDir: *dir,
 		Name:       name,
 		Module:     modulePath,
+		CRUD:       *crud,
 	}); err != nil {
 		return err
+	}
+	if *crud {
+		fmt.Printf("CRUD starter %s created in %s/%s\n\n", name, *dir, name)
+		fmt.Printf("If your project uses the startproject settings.go/urls.go it is already wired:\n")
+		fmt.Printf("  go run . migrate\n  go run . runserver\n")
+		fmt.Printf("Then open http://127.0.0.1:8000/%s/.\n\n", name)
+		fmt.Printf("For a customised project, add %q to Settings.InstalledApps,\n", modulePath+"/"+name)
+		fmt.Printf("import \"%s/%s\" and include %s.URLs under \"%s/\".\n", modulePath, name, name, name)
+		return nil
 	}
 	fmt.Printf("Application %s created in %s/%s\n\nNext steps:\n", name, *dir, name)
 	fmt.Printf("  1. Add %q to Settings.InstalledApps.\n", modulePath+"/"+name)

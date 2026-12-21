@@ -3602,11 +3602,12 @@ binding and optional user creation); and a SAML 2.0 service-provider subset
 (HTTP-Redirect AuthnRequest, HTTP-POST signed Response/Assertion with
 XMLDSig/C14N verification, audience/issuer/condition/InResponseTo checks,
 replay protection, SP metadata and login handlers).</p>
-<p>Missing/divergent: LDAP covers simple bind and user search rather than SASL,
-paged search or password-modify extended operations. SAML covers SP-initiated
-SSO with RSA-signed XML responses/assertions; Single Logout, artifact binding,
-encrypted assertions/NameIDs and IdP metadata import are out of scope. See
-<code>docs/scope_and_exclusions.md</code>.</p>
+<p>Missing/divergent: none for the documented directory/SAML scope. LDAP includes
+simple and SASL (<code>PLAIN</code>/<code>EXTERNAL</code>) binds, RFC 2696 paged search, referral
+chasing, RFC 3062 password modify and schema introspection. SAML includes
+SP-initiated SSO, Single Logout, encrypted assertions/NameIDs, SOAP artifact
+resolution and IdP metadata import; see <code>docs/scope_and_exclusions.md</code> for the
+explicit protocol limits.</p>
 <h2 id="forms">Forms<a class="headerlink" href="#forms" title="Permanent link">&para;</a></h2>
 <p>Implemented: declarative fields, validation, rendering, <code>ModelForm</code>,
 formsets/model formsets, management form, add/delete, multipart uploads,
@@ -3671,12 +3672,14 @@ map algebra use raw PostGIS SQL.</p>
 <p>Scope notes: the SQLite engine implements a native FTS5 virtual-table subset
 (<code>CREATE VIRTUAL TABLE ... USING fts5</code>, <code>MATCH</code> terms/phrases/prefixes/boolean
 operators, incremental-shadow-index rebuilds and <code>DROP TABLE</code> cleanup), with
-portable ranking in <code>search.SQLiteRanked</code>/<code>PortableRanked</code>; BM25 rank/snippet/
-highlight functions and FTS3/4 are not implemented. GIS covers
+<code>bm25()</code>, <code>snippet()</code>, <code>highlight()</code>, configurable <code>unicode61</code>/<code>ascii</code>/<code>porter</code>
+tokenizers and portable ranking in <code>search.SQLiteRanked</code>/<code>PortableRanked</code>;
+FTS3/4 and other virtual-table modules are not implemented. GIS covers
 PostGIS geometry/point fields, spatial lookups and the in-database raster
-subset and a SpatiaLite BLOB/SQL-function subset on SQLite; topology,
-R*Tree indexes and compressed/tiny SpatiaLite classes are out of scope. Oracle, SQL Server and
-CockroachDB are not shipped backends. SQLite window SQL is validated against
+subset (including <code>Resample</code>/<code>MapBand</code>/<code>OverlayBands</code>), SpatiaLite BLOB and
+SQL-function subsets on SQLite and native MySQL spatial columns/functions;
+topology, R*Tree indexes and compressed/tiny SpatiaLite classes are out of
+scope. Oracle, SQL Server and CockroachDB are not shipped backends. SQLite window SQL is validated against
 the sqlite3 oracle and
 external-schema constraints are preserved. PostgreSQL prepared statements,
 core arrays/UUID/network/JSON/date-time types, hstore/citext/ltree and
@@ -3853,8 +3856,9 @@ digits, percent patterns, compact suffixes and exponent markers, backing
   codec, pixel statistics, geotransform/bounds, forms/admin integration and
   SQLite/MySQL TEXT fallback.</li>
 <li>SQLite adds a native FTS5 virtual-table subset with a shadow inverted index,
-  <code>MATCH</code> query evaluation, write/delete reindexing, persistence and
-  <code>search.SQLiteRanked</code>. BM25/snippet/highlight functions remain out of scope.</li>
+  <code>MATCH</code> query evaluation, write/delete reindexing, persistence,
+  <code>bm25()</code>/<code>snippet()</code>/<code>highlight()</code>, <code>unicode61</code>/<code>ascii</code>/<code>porter</code> tokenizers
+  and <code>search.SQLiteRanked</code>; FTS3/4 remain out of scope.</li>
 <li>PostgreSQL unknown/custom types (for example enums and optional extensions)
   fall back to their text representation; hstore, citext and ltree have
   structured support, and <code>Config.TypeDecoders</code> registers application decoders.</li>

@@ -359,6 +359,22 @@ repository root on the release commit.
 - [x] Admin guide, parity audit, changelog, roadmap and HTML goldens updated.
 - [x] Tag `v3.12.0` after the full gate passes on CI.
 
+## Unreleased
+
+- [x] Production scaffolding: generated `settings.go` reads secrets, debug,
+  allowed hosts, database path, static directories, timezone and language from
+  environment variables; generated `main.go` loads `staticfiles.json`; generated
+  `urls.go` mounts `/healthz` and `/readyz`; README documents the production
+  build with `-tags production` and environment variables.
+- [x] Server-rendered forms and CRUD: `Form.AsP`/`AsUl`/`AsTable`, single-field
+  render helpers, exported `BoundField`/`BoundFields`, `NonFieldErrors`,
+  `forms.DefaultCSS`, `views.CRUD[T]` with pagination/search/redirects and
+  `views.DefaultCRUDTemplates`, plus `foundry startapp <app> --crud`.
+- [x] Browser E2E: Playwright covers the public CRUD lifecycle, CSRF rejection,
+  validation errors, search and accessibility; CI builds the production binary
+  with `-tags production`, checks development commands are excluded and runs
+  the full external-service matrix on GitHub Actions.
+
 ## v3.13.0 production release
 
 - [x] CI matrices pass for PostgreSQL 14-17 (`pgvector`, `pg_trgm`, `hstore`,
@@ -390,23 +406,27 @@ repository root on the release commit.
 
 - ASGI is not implemented: Go's goroutines and `net/http` replace it.
 - SQLite implements an FTS5 virtual-table subset (`fts5(...)`, `MATCH` with
-  terms/phrases/prefixes/boolean operators and shadow indexing); BM25 rank,
-  `snippet()`/`highlight()`, custom tokenizers, FTS3/4 and `sqlite3` virtual
-  table metadata interoperability are out of scope. See
+  terms/phrases/prefixes/boolean operators, shadow indexing, `bm25()`,
+  `snippet()`, `highlight()` and configurable `unicode61`/`ascii`/`porter`
+  tokenizers); FTS3/4, the `trigram` tokenizer and `sqlite3` virtual table
+  metadata interoperability are out of scope. See
   `docs/scope_and_exclusions.md`.
 - Multi-table inheritance supports embedded concrete parents with a child
   `<parent>_ptr_id` link/PK, automatic join queries, parent+child save/delete
   and parent-before-child migration autodetection; inherited M2M relations are
   accessed through the parent model and parent primary keys must be
   single-column.
-- SAML 2.0 is supported for SP-initiated SSO with signed Responses/Assertions
-  and XMLDSig/C14N verification; Single Logout, artifact binding, encrypted
-  assertions/NameIDs and IdP metadata import are out of scope. LDAP does not
-  cover SASL, paged search or password-modify operations.
+- SAML 2.0 covers SP-initiated SSO and Single Logout with signed
+  Responses/Assertions, XMLDSig/C14N verification, encrypted assertions/NameIDs,
+  SOAP artifact resolution and IdP metadata parsing. LDAP covers simple/SASL
+  binds, paged search, referrals, password modify and schema introspection.
+  Protocol-specific limits are documented in `docs/scope_and_exclusions.md`.
 - GIS raster support covers in-database PostGIS raster HEXWKB values
-  (`RasterField`, pixel access/statistics/geotransform); topology, spatial
-  reference tables, out-db raster bands, map algebra, R*Tree indexes and
-  compressed/tiny SpatiaLite blobs are out of scope; the SpatiaLite BLOB codec
-  and SQL-function subset (GeomFromText/AsText/predicates/measures and ORM
-  spatial lookups on SQLite) are implemented.
+  (`RasterField`, pixel access/statistics/geotransform and
+  `Resample`/`MapBand`/`OverlayBands`); topology, spatial reference tables,
+  out-db raster bands, map algebra, R*Tree indexes and compressed/tiny
+  SpatiaLite blobs are out of scope; the SpatiaLite BLOB codec and SQL-function
+  subset (including `ST_Transform`/`ST_Union`/`ST_Intersection`/shape helpers),
+  ORM spatial lookups on SQLite and native MySQL spatial storage are
+  implemented.
 - Provider-specific SQL beyond the documented opt-in helpers is out of scope.

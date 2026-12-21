@@ -2905,7 +2905,16 @@ form errors. The templates receive <code>form</code> and, for update/delete, <co
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">    </span><span class="nx">SuccessURL</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"/thanks/"</span><span class="w"> </span><span class="p">},</span>
 <a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="p">})</span>
 </code></pre></div>
-<p>Render generated HTML with <code>|safe</code>: <code>{{ form.AsDiv|safe }}</code>.</p>
+<p>Render generated HTML with <code>|safe</code>: <code>{{ form.AsDiv|safe }}</code>. <code>AsP</code>, <code>AsUl</code>,
+<code>AsTable</code>, single-field helpers, <code>NonFieldErrors</code> and <code>form.BoundFields</code> support
+custom templates.</p>
+<p><code>views.CRUD[T]</code> composes list/detail/create/update/delete routes from
+<code>CRUDOptions[T]</code> (<code>Namespace</code>, <code>Queryset</code>, <code>Fetch</code>, <code>LookupField</code>,
+<code>LookupParam</code>, <code>LookupConverter</code>, <code>PerPage</code>, <code>SearchFields</code>, <code>Templates</code>,
+<code>Form</code>, <code>SuccessURL</code>, <code>Context</code>) and exposes named routes
+<code>&lt;namespace&gt;:list|detail|create|update|delete</code>. Use
+<code>views.DefaultCRUDTemplates(namespace)</code> for accessible starter templates or
+generate them with <code>foundry startapp &lt;app&gt; --crud</code>.</p>
 <h3 id="redirect-and-date-based-views">Redirect and date-based views<a class="headerlink" href="#redirect-and-date-based-views" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">OldPost</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">views</span><span class="p">.</span><span class="nx">RedirectView</span><span class="p">(</span><span class="nx">views</span><span class="p">.</span><span class="nx">RedirectViewOptions</span><span class="p">{</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="nx">Target</span><span class="p">:</span><span class="w">    </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"/posts/"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">Param</span><span class="p">(</span><span class="s">"slug"</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"/"</span><span class="w"> </span><span class="p">},</span>

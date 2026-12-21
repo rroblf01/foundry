@@ -3067,8 +3067,10 @@ SRID, points, lines, polygons, collections and geometry operations).</p>
 database first:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">CREATE</span><span class="w"> </span><span class="n">EXTENSION</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">postgis</span><span class="p">;</span>
 </code></pre></div>
-<p>SQLite and MySQL fall back to <code>TEXT</code> for these columns; spatial lookups are a
-PostGIS feature.</p>
+<p>SQLite stores geometry columns as SpatiaLite BLOBs with the built-in spatial
+function subset, and MySQL/MariaDB use native <code>POINT</code>/<code>GEOMETRY</code> columns,
+<code>ST_GeomFromText</code> parameters and compatible spatial functions. PostGIS remains
+the full spatial backend with the widest function catalogue.</p>
 <h2 id="3-spatial-lookups">3. Spatial lookups<a class="headerlink" href="#3-spatial-lookups" title="Permanent link">&para;</a></h2>
 <p>All lookups use <code>QuerySet.Filter</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nx">inside</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Place</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Location__within"</span><span class="p">,</span><span class="w"> </span><span class="nx">polygon</span><span class="p">).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
@@ -3152,8 +3154,8 @@ functions. Supported geometry classes are Point, LineString, Polygon,
 MultiPoint, MultiLineString, MultiPolygon and GeometryCollection in 2D, Z, M
 and ZM forms. TinyPoint blobs (0x80/0x81), compressed line/polygon classes,
 R*Tree spatial indexes, VirtualOGR/VirtualShape and the wider SpatiaLite
-function catalogue are not implemented. MySQL geometry columns remain text
-fallbacks without these functions.</p>
+function catalogue are not implemented. MySQL/MariaDB geometry columns use
+native spatial types and functions; MySQL raster values remain HEXWKB text.</p>
 <h2 id="4-forms-and-admin">4. Forms and admin<a class="headerlink" href="#4-forms-and-admin" title="Permanent link">&para;</a></h2>
 <p><code>forms.NewModelForm</code> exposes geometry fields as text inputs and accepts EWKT,
 WKT or EWKB hex input on save. Admin registration works with the normal
@@ -3168,10 +3170,12 @@ the database as the source of truth for geometry parsing.</p>
 <p>High-level geo-django features such as spatial reference tables, topology,
 R*Tree indexes, compressed/tiny SpatiaLite blobs and custom map widgets are not
 included. SpatiaLite covers the BLOB codec and SQL-function subset above; raster
-fields cover the
-in-database HEXWKB value subset above; advanced raster operations (map algebra,
-overviews, out-db bands) use raw PostGIS SQL. Geometry operations include area,
-length, union, intersection, containment and SRID transforms.</p>
+fields cover the in-database HEXWKB value subset above (including
+<code>Resample</code>/<code>MapBand</code>/<code>OverlayBands</code> helpers); advanced raster operations (map
+algebra, overviews, out-db bands) use raw PostGIS SQL. Geometry operations
+include area, length, union, intersection, containment and SRID transforms.
+SQLite FTS5 supports <code>bm25()</code>, <code>snippet()</code>, <code>highlight()</code> and
+<code>unicode61</code>/<code>ascii</code>/<code>porter</code> tokenizers on top of its virtual-table subset.</p>
 
 
 

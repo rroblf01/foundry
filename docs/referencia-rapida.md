@@ -37,7 +37,7 @@ go run . compilemessages [--locale=es]
 
 # Generator (foundry binary, not listed in go run . help)
 foundry startproject mysite
-foundry startapp articulos
+foundry startapp articulos [--crud]
 ```
 
 Full reference: [Installation and commands](instalacion-cli.md) and [Migrations](migraciones.md).
@@ -125,7 +125,7 @@ form := forms.New(
 )
 ```
 
-Field options: `Label`, `Help`, `Required`, `Disabled`, `MaxLength`, `MinLength`, `Initial`, `WithMedia`, `Validators`, `Attrs`, `Options`, `ChoiceLabel`. `Form` methods: `Bind(url.Values)`, `BindFiles`, `BindRequest(*http.Request)`, `BindStreamingRequest(*http.Request)`, `Close()`, `Enctype()`, `IsValid()`, `CleanedData()`, `Errors()`, `AddError()`, `AddFieldError()`, `SetInitial()`, `SetPrefix()`, `SetFieldWidget()`, `Value()`, `AsDiv()`, `FieldDiv()`, `Media()`. `NewModelForm[T]()` creates a `ModelForm[T]` with `Save(ctx, *T)`, `SaveM2M`, `SetInitialModel(ctx, object)` and `Schema()`. `NewFormSet`/`NewModelFormSet`/`NewInlineFormSet` use `TOTAL_FORMS`, `INITIAL_FORMS`, `MIN_NUM_FORMS`, `MAX_NUM_FORMS` and `DELETE`.
+Field options: `Label`, `Help`, `Required`, `Disabled`, `MaxLength`, `MinLength`, `Initial`, `WithMedia`, `Validators`, `Attrs`, `Options`, `ChoiceLabel`. `Form` methods: `Bind(url.Values)`, `BindFiles`, `BindRequest(*http.Request)`, `BindStreamingRequest(*http.Request)`, `Close()`, `Enctype()`, `IsValid()`, `CleanedData()`, `Errors()`, `AddError()`, `AddFieldError()`, `SetInitial()`, `SetPrefix()`, `SetFieldWidget()`, `Value()`, `AsDiv()`, `AsP()`, `AsUl()`, `AsTable()`, `FieldDiv()`, `FieldP()`, `FieldUl()`, `FieldTable()`, `BoundFields()`, `NonFieldErrors()`, `Media()`; `forms.DefaultCSS` styles rendered forms. `NewModelForm[T]()` creates a `ModelForm[T]` with `Save(ctx, *T)`, `SaveM2M`, `SetInitialModel(ctx, object)` and `Schema()`. `NewFormSet`/`NewModelFormSet`/`NewInlineFormSet` use `TOTAL_FORMS`, `INITIAL_FORMS`, `MIN_NUM_FORMS`, `MAX_NUM_FORMS` and `DELETE`.
 
 ## Templates
 

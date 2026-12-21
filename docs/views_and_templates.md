@@ -50,7 +50,17 @@ var Contact = views.FormView(views.FormViewOptions{
 })
 ```
 
-Render generated HTML with `|safe`: `{{ form.AsDiv|safe }}`.
+Render generated HTML with `|safe`: `{{ form.AsDiv|safe }}`. `AsP`, `AsUl`,
+`AsTable`, single-field helpers, `NonFieldErrors` and `form.BoundFields` support
+custom templates.
+
+`views.CRUD[T]` composes list/detail/create/update/delete routes from
+`CRUDOptions[T]` (`Namespace`, `Queryset`, `Fetch`, `LookupField`,
+`LookupParam`, `LookupConverter`, `PerPage`, `SearchFields`, `Templates`,
+`Form`, `SuccessURL`, `Context`) and exposes named routes
+`<namespace>:list|detail|create|update|delete`. Use
+`views.DefaultCRUDTemplates(namespace)` for accessible starter templates or
+generate them with `foundry startapp <app> --crud`.
 
 ### Redirect and date-based views
 

@@ -194,3 +194,78 @@ func TestStartAppRequiresGoMod(t *testing.T) {
 		t.Fatal("StartApp accepted a directory without go.mod")
 	}
 }
+
+func TestStartAppCRUDGeneratesWorkingProject(t *testing.T) {
+	dir := t.TempDir()
+	if err := StartProject(ProjectOptions{Dir: dir, Name: "site", Module: "example.com/site", ReplaceFoundry: repoRoot(t)}); err != nil {
+		t.Fatal(err)
+	}
+	if err := StartApp(AppOptions{ProjectDir: dir, Name: "items", Module: "example.com/site", CRUD: true}); err != nil {
+		t.Fatalf("StartApp CRUD: %v", err)
+	}
+	for _, relative := range []string{
+		"items/models.go", "items/urls.go", "items/admin.go", "items/migrations/0001_initial.go",
+		"items/templates/items/list.html", "items/templates/items/detail.html",
+		"items/templates/items/form.html", "items/templates/items/confirm_delete.html",
+		"items/static/items/crud.css",
+	} {
+		if _, err := os.Stat(filepath.Join(dir, relative)); err != nil {
+			t.Errorf("missing %s", relative)
+		}
+	}
+	settings, err := os.ReadFile(filepath.Join(dir, "settings.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	urls, err := os.ReadFile(filepath.Join(dir, "urls.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(settings), `"example.com/site/items"`) {
+		t.Errorf("settings.go was not wired:\n%s", settings)
+	}
+	if !strings.Contains(string(urls), `"example.com/site/items"`) ||
+		!strings.Contains(string(urls), `foundry.Include("items/", items.URLs)`) {
+		t.Errorf("urls.go was not wired:\n%s", urls)
+	}
+	runCommand(t, dir, 120*time.Second, "go", "vet", "-tags", "production", "./...")
+	runCommand(t, dir, 120*time.Second, "go", "build", "./...")
+	check := runCommand(t, dir, 120*time.Second, "go", "run", ".", "check")
+	if !strings.Contains(check, "no issues") {
+		t.Errorf("check output = %q", check)
+	}
+	migrate := runCommand(t, dir, 120*time.Second, "go", "run", ".", "migrate")
+	if !strings.Contains(migrate, "items.0001_initial") {
+		t.Errorf("migrate output = %q", migrate)
+	}
+	binary := filepath.Join(dir, "site-prod")
+	runCommand(t, dir, 120*time.Second, "go", "build", "-trimpath", "-tags", "production", "-o", binary, ".")
+	port := freePort(t)
+	process := exec.Command(binary, "serve", "--addr", "127.0.0.1:"+port)
+	process.Dir = dir
+	process.Env = append(os.Environ(),
+		"FOUNDRY_DEBUG=false",
+		"FOUNDRY_SECRET_KEY=0123456789abcdef0123456789abcdef0123456789abcdef",
+		"FOUNDRY_ALLOWED_HOSTS=127.0.0.1,localhost",
+	)
+	process.Stdout = io.Discard
+	process.Stderr = io.Discard
+	if err := process.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = process.Process.Kill()
+		_, _ = process.Process.Wait()
+	})
+	base := "http://127.0.0.1:" + port
+	waitFor(t, base+"/readyz", 10*time.Second)
+	for _, target := range []string{"/healthz", "/items/", "/items/add/"} {
+		body := waitFor(t, base+target, 10*time.Second)
+		if target == "/items/add/" && !strings.Contains(body, `name="Title"`) {
+			t.Errorf("add form body = %q", body)
+		}
+		if target == "/items/" && !strings.Contains(body, "items items") {
+			t.Errorf("list body = %q", body)
+		}
+	}
+}

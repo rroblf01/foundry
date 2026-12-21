@@ -224,4 +224,5 @@ Swagger UI's style injection, allow its stylesheet origin/self as needed.
   pagination and invalid values return `400`.
 - File uploads accept multipart forms; the API does not support multipart
   nested-relation payloads inside one file field.
-- Responses are JSON; XML/YAML renderers are not included.
+- XML and YAML share the JSON serializer validation and limits; browsable HTML
+  is a response viewer and submit form, not a full admin replacement.

@@ -458,6 +458,13 @@ func access(value any, segment string) any {
 		if rv.IsNil() {
 			return nil
 		}
+		// Check pointer-receiver methods before dereferencing so templates can
+		// call methods such as form.AsDiv or form.BoundFields.
+		if rv.Kind() == reflect.Pointer {
+			if method := rv.MethodByName(segment); method.IsValid() {
+				return callMethod(method)
+			}
+		}
 		rv = rv.Elem()
 	}
 	switch rv.Kind() {

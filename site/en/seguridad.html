@@ -2967,7 +2967,12 @@ RFC 6238 vectors.</p>
 Responses or assertions must carry a valid RSA XMLDSig verified with the
 configured IdP certificate; conditions, audience, issuer, recipient and
 InResponseTo are checked, and consumed request IDs are rejected on replay.
-Single Logout, encrypted assertions and artifact binding are out of scope.</p>
+Single Logout helpers/handlers (<code>BuildSAMLLogoutRequest</code>,
+<code>ParseSAMLLogoutRequest</code>, <code>ParseSAMLLogoutResponse</code>, <code>SAMLLogoutHandlers</code>),
+encrypted assertions and NameIDs (RSA key transport with AES-CBC/GCM and
+<code>SPPrivateKey</code>), SOAP artifact resolution (<code>BuildSAMLArtifactResolve</code>,
+<code>ParseSAMLArtifactResponse</code>) and IdP metadata parsing
+(<code>ParseSAMLIdPMetadata</code>, <code>SAMLConfigFromIdPMetadata</code>) are included.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nx">fixture</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">SAMLConfig</span><span class="p">{</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="nx">EntityID</span><span class="p">:</span><span class="w"> </span><span class="s">"https://app.example.com"</span><span class="p">,</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nx">IdPEntityID</span><span class="p">:</span><span class="w"> </span><span class="s">"https://idp.example.com"</span><span class="p">,</span>
@@ -2979,7 +2984,10 @@ Single Logout, encrypted assertions and artifact binding are out of scope.</p>
 </code></pre></div>
 <p><code>auth.NewLDAPBackend</code> / <code>auth.RegisterLDAPBackend</code> provide standard-library
 LDAP simple bind and subtree search with <code>ldap://</code>, <code>ldaps://</code>, StartTLS and
-direct-DN (<code>UserDNFormat</code>) modes. Social OAuth/OIDC login is provided by
+direct-DN (<code>UserDNFormat</code>) modes, plus SASL <code>PLAIN</code>/<code>EXTERNAL</code>, RFC 2696 paged
+search (<code>PageSize</code>), referral chasing (<code>FollowReferrals</code>), RFC 3062 password
+modify (<code>LDAPPasswordModify</code>/<code>ChangePassword</code>) and schema introspection
+(<code>FetchLDAPSchema</code>). Social OAuth/OIDC login is provided by
 <code>auth.GoogleProvider</code>, <code>auth.GitHubProvider</code>, <code>auth.NewOIDCSocialProvider</code> and
 <code>auth.SocialLoginHandlers</code>.</p>
 <h2 id="4-object-permissions">4. Object permissions<a class="headerlink" href="#4-object-permissions" title="Permanent link">&para;</a></h2>

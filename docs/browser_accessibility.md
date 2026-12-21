@@ -3,8 +3,11 @@
 Structural accessibility is covered by `contrib/admin/accessibility_test.go`.
 The automated browser smoke suite lives in `tools/a11y` and runs in CI with
 Playwright + axe; it is a separate Node tool and does not add Go dependencies.
-This document is the manual release gate for the checks that automation cannot
-cover, such as real screen readers, 200% zoom and multiple browsers.
+The automated suite covers the admin and the public server-rendered CRUD in
+the blog example (`/posts/`), including validation errors, search, edit/delete
+flows and CSRF token rendering. This document is the manual release gate for
+the checks that automation cannot cover, such as real screen readers, 200%
+zoom and multiple browsers.
 
 ## Setup
 
@@ -15,6 +18,8 @@ cover, such as real screen readers, 200% zoom and multiple browsers.
 
 ## Pages to check
 
+- `/posts/` public CRUD list, add form (including validation errors), detail,
+  edit, delete confirmation and search
 - `/admin/` dashboard
 - changelist with filters, search, pagination and actions
 - add form

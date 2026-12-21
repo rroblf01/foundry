@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ object.Title }}{% endblock %}
+{% block content %}
+<div class="crud-container">
+  <header class="crud-header">
+    <h1>{{ object.Title }}</h1>
+    <div class="crud-actions">
+      <a class="button" href="{% url "posts:update" object.ID %}">Edit</a>
+      <a class="button danger" href="{% url "posts:delete" object.ID %}">Delete</a>
+      <a class="button secondary" href="{% url "posts:list" %}">Back to posts</a>
+    </div>
+  </header>
+  <dl>
+    <dt>ID</dt><dd>{{ object.ID }}</dd>
+    <dt>Slug</dt><dd>{{ object.Slug }}</dd>
+    <dt>Body</dt><dd>{{ object.Body }}</dd>
+    <dt>Published</dt><dd>{% if object.Published %}Yes{% else %}No{% endif %}</dd>
+    <dt>Created</dt><dd>{{ object.Created }}</dd>
+  </dl>
+</div>
+{% endblock %}

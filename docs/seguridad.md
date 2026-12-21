@@ -71,7 +71,12 @@ SAML 2.0 SP-initiated SSO is available through `auth.BuildSAMLAuthnRequest`,
 Responses or assertions must carry a valid RSA XMLDSig verified with the
 configured IdP certificate; conditions, audience, issuer, recipient and
 InResponseTo are checked, and consumed request IDs are rejected on replay.
-Single Logout, encrypted assertions and artifact binding are out of scope.
+Single Logout helpers/handlers (`BuildSAMLLogoutRequest`,
+`ParseSAMLLogoutRequest`, `ParseSAMLLogoutResponse`, `SAMLLogoutHandlers`),
+encrypted assertions and NameIDs (RSA key transport with AES-CBC/GCM and
+`SPPrivateKey`), SOAP artifact resolution (`BuildSAMLArtifactResolve`,
+`ParseSAMLArtifactResponse`) and IdP metadata parsing
+(`ParseSAMLIdPMetadata`, `SAMLConfigFromIdPMetadata`) are included.
 
 ```go
 fixture := auth.SAMLConfig{
@@ -86,7 +91,10 @@ start, callback := auth.SAMLLoginHandlers(auth.SAMLOptions{Config: fixture})
 
 `auth.NewLDAPBackend` / `auth.RegisterLDAPBackend` provide standard-library
 LDAP simple bind and subtree search with `ldap://`, `ldaps://`, StartTLS and
-direct-DN (`UserDNFormat`) modes. Social OAuth/OIDC login is provided by
+direct-DN (`UserDNFormat`) modes, plus SASL `PLAIN`/`EXTERNAL`, RFC 2696 paged
+search (`PageSize`), referral chasing (`FollowReferrals`), RFC 3062 password
+modify (`LDAPPasswordModify`/`ChangePassword`) and schema introspection
+(`FetchLDAPSchema`). Social OAuth/OIDC login is provided by
 `auth.GoogleProvider`, `auth.GitHubProvider`, `auth.NewOIDCSocialProvider` and
 `auth.SocialLoginHandlers`.
 

@@ -50,7 +50,40 @@ var Contact = views.FormView(views.FormViewOptions{
 })
 ```
 
-Render generated HTML with `|safe`: `{{ form.AsDiv|safe }}`.
+Render generated HTML with `|safe`: `{{ form.AsDiv|safe }}`. `AsP`, `AsUl`,
+`AsTable`, `FieldDiv`/`FieldP`/`FieldUl`/`FieldTable`, `NonFieldErrors` and the
+`form.BoundFields` list are also available for custom templates; see the forms
+guide for details.
+
+## 1.1 Complete CRUD router
+
+`views.CRUD[T]` composes list, detail, create, update and delete routes with a
+`ModelForm[T]`, pagination, optional `?q=` search and redirects:
+
+```go
+var PostCRUD = views.CRUD[Post](views.CRUDOptions[Post]{
+    Namespace:    "posts",
+    Queryset:     func(r *web.Request) *orm.QuerySet[Post] { return orm.Objects[Post]().OrderBy("-Created") },
+    PerPage:      20,
+    SearchFields: []string{"Title", "Body"},
+})
+
+root := foundry.Patterns(
+    foundry.Include("posts/", PostCRUD),
+    // ...
+)
+```
+
+The generated route names are `posts:list`, `posts:detail`, `posts:create`,
+`posts:update` and `posts:delete`, with lookups `<int:id>/`, `add/`,
+`<id>/edit/` and `<id>/delete/`. `LookupField`, `LookupParam` and
+`LookupConverter` support non-integer keys (`slug`, `uuid`, `str`). Templates
+default to `posts/list.html`, `posts/detail.html`, `posts/form.html` and
+`posts/confirm_delete.html`; `views.DefaultCRUDTemplates("posts")` returns
+accessible starter templates extending `base.html`. `CRUDOptions.Context`
+adds template values to all four views, `Fetch` overrides object loading and
+`SuccessURL` overrides redirects. `foundry startapp <app> --crud` generates a
+complete starter wired into generated projects.
 
 ### Redirect and date-based views
 

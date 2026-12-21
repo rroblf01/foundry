@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Posts{% endblock %}
+{% block content %}
+<div class="crud-container">
+  <header class="crud-header">
+    <h1>Posts</h1>
+    <div class="crud-actions"><a class="button" href="{% url "posts:create" %}">Add post</a></div>
+  </header>
+  <form class="crud-search" method="get" role="search">
+    <div class="search-field">
+      <label for="crud-search-q">Search posts</label>
+      <input id="crud-search-q" type="search" name="q" value="{{ q }}">
+    </div>
+    <button class="button secondary" type="submit">Search</button>
+  </form>
+  <table class="crud-table">
+    <caption>Posts accessible from this demo CRUD</caption>
+    <thead><tr><th scope="col">ID</th><th scope="col">Title</th><th scope="col">Slug</th><th scope="col">Published</th><th scope="col">Actions</th></tr></thead>
+    <tbody>
+    {% for post in object_list %}
+      <tr>
+        <td><a href="{% url "posts:detail" post.ID %}">{{ post.ID }}</a></td>
+        <td><a href="{% url "posts:detail" post.ID %}">{{ post.Title }}</a></td>
+        <td>{{ post.Slug }}</td>
+        <td>{% if post.Published %}Yes{% else %}No{% endif %}</td>
+        <td class="crud-actions">
+          <a class="button secondary" href="{% url "posts:update" post.ID %}">Edit</a>
+          <a class="button danger" href="{% url "posts:delete" post.ID %}">Delete</a>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5" class="muted">No posts match the current search.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if is_paginated %}
+  <nav class="pager" aria-label="Pagination">
+    {% if page_obj.HasPrev %}<a class="button secondary" href="?page={{ page_obj.PreviousPageNumber }}">Previous</a>{% endif %}
+    <span>Page {{ page_obj.Number }} of {{ paginator.NumPages }}</span>
+    {% if page_obj.HasNext %}<a class="button secondary" href="?page={{ page_obj.NextPageNumber }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

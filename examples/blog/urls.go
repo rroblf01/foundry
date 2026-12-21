@@ -26,6 +26,7 @@ var URLs = foundry.Patterns(
 	})), "readyz"),
 
 	foundry.Include("blog/", blog.URLs),
+	foundry.Include("posts/", blog.CRUDURLs),
 
 	foundry.Path("accounts/login/", auth.LoginView, "login"),
 	foundry.Path("accounts/logout/", auth.LogoutView, "logout"),

@@ -12,6 +12,7 @@ import (
 	"github.com/rroblf01/foundry/v3/db/sqlite"
 	"github.com/rroblf01/foundry/v3/errs"
 	"github.com/rroblf01/foundry/v3/orm"
+	"github.com/rroblf01/foundry/v3/templates"
 )
 
 func TestFieldValidation(t *testing.T) {
@@ -489,5 +490,79 @@ func TestSplitDateTimeField(t *testing.T) {
 	}
 	if got := partial.Errors()["At"]; len(got) == 0 || !strings.Contains(got[0], "date and time") {
 		t.Fatalf("errors = %v", partial.Errors())
+	}
+}
+
+func TestFormRenderVariantsAndBoundFields(t *testing.T) {
+	form := New(
+		Char("name", Required(), Label("Name"), Help("Your full name")),
+		Boolean("active", Initial(true)),
+	)
+	form.Bind(url.Values{"name": {"<Alice>"}, "active": {"on"}})
+	form.IsValid()
+	form.AddFieldError("name", "This field is required.")
+	form.AddError("General <problem>")
+	bound := form.BoundFields()
+	if len(bound) != 2 {
+		t.Fatalf("bound fields = %d", len(bound))
+	}
+	name := bound[0]
+	if name.Name != "name" || name.HTMLName != "name" || name.ID != "id_name" ||
+		name.IDForLabel != "id_name" || name.Label != "Name" || name.Help != "Your full name" ||
+		!name.Required || !name.HasErrors || len(name.Errors) != 1 || name.Value != "<Alice>" {
+		t.Fatalf("bound field = %+v", name)
+	}
+	if !strings.Contains(name.Widget, `value="&lt;Alice&gt;"`) || !strings.Contains(name.LabelTag, `<label for="id_name">Name</label>`) {
+		t.Fatalf("bound markup = %+v", name)
+	}
+	for variant, html := range map[string]string{
+		"p": form.AsP(), "ul": form.AsUl(), "table": form.AsTable(),
+	} {
+		for _, want := range []string{"&lt;Alice&gt;", "Name", "Your full name", "This field is required.", "General &lt;problem&gt;"} {
+			if !strings.Contains(html, want) {
+				t.Errorf("As%s missing %q:\n%s", strings.ToUpper(variant), want, html)
+			}
+		}
+		if strings.Contains(html, "General <problem>") {
+			t.Errorf("As%s did not escape non-field error: %s", variant, html)
+		}
+	}
+	if strings.Contains(form.AsP(), `<script>`) || !strings.HasPrefix(form.AsP(), `<ul class="errorlist nonfield">`) {
+		t.Fatalf("AsP markup = %s", form.AsP())
+	}
+	if strings.HasPrefix(form.AsUl(), `<ul`) || !strings.Contains(form.AsUl(), `<li class="errorlist nonfield">`) {
+		t.Fatalf("AsUl markup = %s", form.AsUl())
+	}
+	if row, ok := form.FieldP("name"); !ok || !strings.Contains(row, "Your full name") {
+		t.Fatalf("FieldP = %q, %v", row, ok)
+	}
+	if row, ok := form.FieldUl("name"); !ok || !strings.HasPrefix(row, `<li class="form-row">`) {
+		t.Fatalf("FieldUl = %q, %v", row, ok)
+	}
+	if row, ok := form.FieldTable("name"); !ok || !strings.HasPrefix(row, `<tr class="form-row"><th>`) {
+		t.Fatalf("FieldTable = %q, %v", row, ok)
+	}
+	if _, ok := form.FieldP("missing"); ok {
+		t.Fatal("missing field rendered")
+	}
+	if !strings.Contains(DefaultCSS, ".form-row") || !strings.Contains(DefaultCSS, ".errorlist") {
+		t.Fatal("DefaultCSS is incomplete")
+	}
+}
+
+func TestFormBoundFieldsInTemplate(t *testing.T) {
+	engine := templates.New()
+	if _, err := engine.Parse("form.html", `{% for field in form.BoundFields %}[{{ field.Name }}:{{ field.Label }}:{{ field.Widget|safe }}]{% endfor %}`); err != nil {
+		t.Fatal(err)
+	}
+	form := New(Char("name", Label("Your name")))
+	form.Bind(url.Values{"name": {"Alice"}})
+	form.IsValid()
+	var out strings.Builder
+	if err := engine.Render(&out, "form.html", templates.D{"form": form}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), `[name:Your name:<input type="text" id="id_name" name="name" value="Alice">]`) {
+		t.Fatalf("template output = %q", out.String())
 	}
 }

@@ -93,7 +93,7 @@ The `oauth` package implements discovery, code exchange, PKCE, and RS256 verific
 
 ### SAML 2.0 and LDAP
 
-SAML 2.0 SP-initiated login is available with `auth.BuildSAMLAuthnRequest`, `auth.ParseSAMLResponse`, `auth.SAMLMetadata`, and `auth.SAMLLoginHandlers`. Responses or assertions must include a valid RSA XMLDSig signature with the IdP certificate; conditions, audience, issuer, recipient, and `InResponseTo` are validated, and consumed request identifiers are rejected to prevent replay attacks. Single Logout, encrypted assertions, and artifact binding are out of scope.
+SAML 2.0 SP-initiated login is available with `auth.BuildSAMLAuthnRequest`, `auth.ParseSAMLResponse`, `auth.SAMLMetadata`, and `auth.SAMLLoginHandlers`. Responses or assertions must include a valid RSA XMLDSig signature with the IdP certificate; conditions, audience, issuer, recipient, and `InResponseTo` are validated, and consumed request identifiers are rejected to prevent replay attacks. Single Logout (`BuildSAMLLogoutRequest`, `ParseSAMLLogoutRequest`, `ParseSAMLLogoutResponse`, `SAMLLogoutHandlers`), encrypted assertions and NameIDs (AES-CBC/GCM with RSA key transport and `SPPrivateKey`), SOAP artifact binding (`BuildSAMLArtifactResolve`, `ParseSAMLArtifactResponse`) and IdP metadata (`ParseSAMLIdPMetadata`, `SAMLConfigFromIdPMetadata`) are included.
 
 ```go
 config := auth.SAMLConfig{
@@ -106,7 +106,7 @@ config := auth.SAMLConfig{
 start, callback := auth.SAMLLoginHandlers(auth.SAMLOptions{Config: config})
 ```
 
-The LDAP backend with standard library (`auth.NewLDAPBackend`, `auth.RegisterLDAPBackend`, `ldap://`, `ldaps://`, StartTLS and direct bind with `UserDNFormat`) and the OAuth/OIDC social providers (`auth.GoogleProvider`, `auth.GitHubProvider`, `auth.NewOIDCSocialProvider`) are also available.
+The LDAP backend with standard library (`auth.NewLDAPBackend`, `auth.RegisterLDAPBackend`, `ldap://`, `ldaps://`, StartTLS and direct bind with `UserDNFormat`), SASL `PLAIN`/`EXTERNAL`, RFC 2696 paged search (`PageSize`), referral chasing (`FollowReferrals`), RFC 3062 password modify (`LDAPPasswordModify`/`ChangePassword`) and schema introspection (`FetchLDAPSchema`), plus the OAuth/OIDC social providers (`auth.GoogleProvider`, `auth.GitHubProvider`, `auth.NewOIDCSocialProvider`) are also available.
 
 ## 5. Web and multi-tenant defenses
 

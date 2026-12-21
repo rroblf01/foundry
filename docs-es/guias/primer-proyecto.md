@@ -62,7 +62,37 @@ go run . createsuperuser --username admin --email admin@example.com --password a
 go run . runserver       # http://127.0.0.1:8000/
 ```
 
-Abre `http://127.0.0.1:8000/`, entra en `/admin/` e inicia sesión con el usuario creado. Ya tienes un blog público, autenticación y panel de administración operativos.
+Abre `http://127.0.0.1:8000/`, entra en `/admin/` e inicia sesión con el usuario creado. Ya tienes un blog público, autenticación y panel de administración operativos. `/healthz` y `/readyz` son los endpoints de salud.
+
+### Añadir un CRUD
+
+```sh
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.13.0 startapp items --crud
+go run . migrate
+go run . runserver
+```
+
+`startapp --crud` genera el modelo `Item`, migración, registro en el admin,
+plantillas accesibles de listado/detalle/formulario/borrado, hoja de estilos y
+un router `views.CRUD` en `/items/`. En proyectos creados con `startproject`
+la app se conecta automáticamente en `settings.go` y `urls.go`; si esos
+archivos están personalizados, la CLI imprime las dos líneas manuales.
+
+### Configuración de producción
+
+El `settings.go` generado lee secretos, modo debug, hosts permitidos, ruta de
+SQLite, zona horaria, idioma y rutas estáticas desde variables de entorno
+`FOUNDRY_*`. Compila y sirve sin comandos de desarrollo:
+
+```sh
+go run . collectstatic
+go build -trimpath -tags production -ldflags="-s -w" -o mysite .
+FOUNDRY_DEBUG=false FOUNDRY_SECRET_KEY="$(openssl rand -base64 48)" \
+  FOUNDRY_ALLOWED_HOSTS=example.com ./mysite serve --addr :8000
+```
+
+La etiqueta `production` excluye `runserver`, `testserver`, `test`, `dbshell`
+y `shell`.
 
 ## 3. Tu primer modelo
 

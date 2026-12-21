@@ -2830,6 +2830,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unreleased" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unreleased
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#v3130-production-release" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3275,6 +3286,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unreleased" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unreleased
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#v3130-production-release" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3667,6 +3689,22 @@ repository root on the release commit.</p>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Admin guide, parity audit, changelog, roadmap and HTML goldens updated.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Tag <code>v3.12.0</code> after the full gate passes on CI.</li>
 </ul>
+<h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Production scaffolding: generated <code>settings.go</code> reads secrets, debug,
+  allowed hosts, database path, static directories, timezone and language from
+  environment variables; generated <code>main.go</code> loads <code>staticfiles.json</code>; generated
+  <code>urls.go</code> mounts <code>/healthz</code> and <code>/readyz</code>; README documents the production
+  build with <code>-tags production</code> and environment variables.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Server-rendered forms and CRUD: <code>Form.AsP</code>/<code>AsUl</code>/<code>AsTable</code>, single-field
+  render helpers, exported <code>BoundField</code>/<code>BoundFields</code>, <code>NonFieldErrors</code>,
+  <code>forms.DefaultCSS</code>, <code>views.CRUD[T]</code> with pagination/search/redirects and
+  <code>views.DefaultCRUDTemplates</code>, plus <code>foundry startapp &lt;app&gt; --crud</code>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Browser E2E: Playwright covers the public CRUD lifecycle, CSRF rejection,
+  validation errors, search and accessibility; CI builds the production binary
+  with <code>-tags production</code>, checks development commands are excluded and runs
+  the full external-service matrix on GitHub Actions.</li>
+</ul>
 <h2 id="v3130-production-release">v3.13.0 production release<a class="headerlink" href="#v3130-production-release" title="Permanent link">&para;</a></h2>
 <ul class="task-list">
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> CI matrices pass for PostgreSQL 14-17 (<code>pgvector</code>, <code>pg_trgm</code>, <code>hstore</code>,
@@ -3698,25 +3736,29 @@ repository root on the release commit.</p>
 <ul>
 <li>ASGI is not implemented: Go's goroutines and <code>net/http</code> replace it.</li>
 <li>SQLite implements an FTS5 virtual-table subset (<code>fts5(...)</code>, <code>MATCH</code> with
-  terms/phrases/prefixes/boolean operators and shadow indexing); BM25 rank,
-  <code>snippet()</code>/<code>highlight()</code>, custom tokenizers, FTS3/4 and <code>sqlite3</code> virtual
-  table metadata interoperability are out of scope. See
+  terms/phrases/prefixes/boolean operators, shadow indexing, <code>bm25()</code>,
+  <code>snippet()</code>, <code>highlight()</code> and configurable <code>unicode61</code>/<code>ascii</code>/<code>porter</code>
+  tokenizers); FTS3/4, the <code>trigram</code> tokenizer and <code>sqlite3</code> virtual table
+  metadata interoperability are out of scope. See
   <code>docs/scope_and_exclusions.md</code>.</li>
 <li>Multi-table inheritance supports embedded concrete parents with a child
   <code>&lt;parent&gt;_ptr_id</code> link/PK, automatic join queries, parent+child save/delete
   and parent-before-child migration autodetection; inherited M2M relations are
   accessed through the parent model and parent primary keys must be
   single-column.</li>
-<li>SAML 2.0 is supported for SP-initiated SSO with signed Responses/Assertions
-  and XMLDSig/C14N verification; Single Logout, artifact binding, encrypted
-  assertions/NameIDs and IdP metadata import are out of scope. LDAP does not
-  cover SASL, paged search or password-modify operations.</li>
+<li>SAML 2.0 covers SP-initiated SSO and Single Logout with signed
+  Responses/Assertions, XMLDSig/C14N verification, encrypted assertions/NameIDs,
+  SOAP artifact resolution and IdP metadata parsing. LDAP covers simple/SASL
+  binds, paged search, referrals, password modify and schema introspection.
+  Protocol-specific limits are documented in <code>docs/scope_and_exclusions.md</code>.</li>
 <li>GIS raster support covers in-database PostGIS raster HEXWKB values
-  (<code>RasterField</code>, pixel access/statistics/geotransform); topology, spatial
-  reference tables, out-db raster bands, map algebra, R*Tree indexes and
-  compressed/tiny SpatiaLite blobs are out of scope; the SpatiaLite BLOB codec
-  and SQL-function subset (GeomFromText/AsText/predicates/measures and ORM
-  spatial lookups on SQLite) are implemented.</li>
+  (<code>RasterField</code>, pixel access/statistics/geotransform and
+  <code>Resample</code>/<code>MapBand</code>/<code>OverlayBands</code>); topology, spatial reference tables,
+  out-db raster bands, map algebra, R*Tree indexes and compressed/tiny
+  SpatiaLite blobs are out of scope; the SpatiaLite BLOB codec and SQL-function
+  subset (including <code>ST_Transform</code>/<code>ST_Union</code>/<code>ST_Intersection</code>/shape helpers),
+  ORM spatial lookups on SQLite and native MySQL spatial storage are
+  implemented.</li>
 <li>Provider-specific SQL beyond the documented opt-in helpers is out of scope.</li>
 </ul>
 
