@@ -238,15 +238,47 @@ func (s *Serializer[T]) saveWithFiles(ctx context.Context, input map[string]any,
 		}
 		jsonName := s.jsonOf[field.Name]
 		raw, ok := lookupInput(input, field.Name, jsonName)
+		compositeRelation := (field.Type == "ForeignKey" || field.Type == "OneToOne") && len(field.TargetColumns) > 1
 		if !ok {
 			// PUT and PATCH both treat absent fields as unchanged.
 			if existing != nil {
 				if field.Type == "FileField" || field.Type == "ImageField" {
 					continue
 				}
-				values[field.Name] = []string{scalarString(serializeValue(reflect.ValueOf(existing).Elem(), field))}
+				if compositeRelation {
+					values[field.Name] = []string{formRelationKey(reflect.ValueOf(existing).Elem(), field)}
+				} else {
+					values[field.Name] = []string{scalarString(serializeValue(reflect.ValueOf(existing).Elem(), field))}
+				}
 				continue
 			}
+			continue
+		}
+		if compositeRelation {
+			if raw == nil || raw == "" {
+				values[field.Name] = []string{""}
+				continue
+			}
+			var keys []any
+			switch typed := raw.(type) {
+			case []any:
+				keys = typed
+			case []string:
+				keys = make([]any, len(typed))
+				for i := range typed {
+					keys[i] = typed[i]
+				}
+			case string:
+				values[field.Name] = []string{typed}
+				continue
+			default:
+				keys = []any{typed}
+			}
+			encoded, err := orm.EncodeRelationKey(keys)
+			if err != nil {
+				return nil, &ValidationError{Errors: map[string][]string{jsonName: {"invalid relation key"}}}
+			}
+			values[field.Name] = []string{encoded}
 			continue
 		}
 		for _, item := range flattenValue(raw) {
@@ -351,12 +383,52 @@ func scalarString(value any) string {
 	}
 }
 
+func formRelationKey(value reflect.Value, field orm.SchemaField) string {
+	fieldValue := value.FieldByName(field.Name)
+	if !fieldValue.IsValid() {
+		return ""
+	}
+	if keys := fieldValue.FieldByName("Keys"); keys.IsValid() && keys.Kind() == reflect.Slice && keys.Len() > 0 {
+		out := make([]any, keys.Len())
+		for i := range out {
+			out[i] = keys.Index(i).Interface()
+		}
+		if encoded, err := orm.EncodeRelationKey(out); err == nil {
+			return encoded
+		}
+	}
+	if key := fieldValue.FieldByName("Key"); key.IsValid() && key.Kind() == reflect.Interface && !key.IsNil() {
+		if text, ok := key.Interface().(string); ok {
+			return text
+		}
+	}
+	return ""
+}
+
 func serializeValue(value reflect.Value, field orm.SchemaField) any {
 	fieldValue := value.FieldByName(field.Name)
 	if !fieldValue.IsValid() {
 		return nil
 	}
 	if field.Type == "ForeignKey" || field.Type == "OneToOne" {
+		if len(field.TargetColumns) > 1 {
+			if keys := fieldValue.FieldByName("Keys"); keys.IsValid() && keys.Kind() == reflect.Slice && keys.Len() > 0 {
+				out := make([]any, keys.Len())
+				for i := range out {
+					out[i] = keys.Index(i).Interface()
+				}
+				return out
+			}
+			if key := fieldValue.FieldByName("Key"); key.IsValid() && key.Kind() == reflect.Interface && !key.IsNil() {
+				if text, ok := key.Interface().(string); ok {
+					if keys, err := orm.DecodeRelationKey(text); err == nil {
+						return keys
+					}
+				}
+				return key.Interface()
+			}
+			return nil
+		}
 		if key := fieldValue.FieldByName("Key"); key.IsValid() && key.Kind() == reflect.Interface && !key.IsNil() {
 			return key.Interface()
 		}

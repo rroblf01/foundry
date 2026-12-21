@@ -559,18 +559,18 @@ func (f *Field) initialValues() []string {
 		return nil
 	}
 	if f.Model != nil {
-		if pk, ok := singlePrimaryKey(f.Model); ok {
+		if pkFields := modelPrimaryKeyFields(f.Model); len(pkFields) > 0 {
 			if f.Type == TypeModelMultiple {
 				value := reflect.ValueOf(initial)
 				if value.Kind() == reflect.Slice || value.Kind() == reflect.Array {
 					values := make([]string, 0, value.Len())
 					for i := 0; i < value.Len(); i++ {
-						values = append(values, modelChoiceValue(value.Index(i).Interface(), pk))
+						values = append(values, modelChoiceValueForFields(value.Index(i).Interface(), pkFields))
 					}
 					return values
 				}
 			}
-			return []string{modelChoiceValue(initial, pk)}
+			return []string{modelChoiceValueForFields(initial, pkFields)}
 		}
 	}
 	switch f.Type {
@@ -626,9 +626,20 @@ func (f *Field) cleanModelChoice(ctx context.Context, raw []string) (any, string
 	if f.Model == nil {
 		return nil, translate(ctx, "This field is not configured.")
 	}
-	pk, ok := singlePrimaryKey(f.Model)
-	if !ok {
+	pkFields := modelPrimaryKeyFields(f.Model)
+	if len(pkFields) == 0 {
 		return nil, translate(ctx, "This field cannot use a composite primary key.")
+	}
+	composite := len(pkFields) > 1
+	lookup := func(value string) (any, error) {
+		if !composite {
+			return lookupModelChoice(ctx, f.Model, pkFields[0], value)
+		}
+		keys, err := orm.DecodeRelationKey(value)
+		if err != nil {
+			return nil, err
+		}
+		return orm.FetchByPK(ctx, f.Model, keys...)
 	}
 	if f.Type == TypeModelMultiple {
 		var out []any
@@ -637,7 +648,7 @@ func (f *Field) cleanModelChoice(ctx context.Context, raw []string) (any, string
 			if value == "" {
 				continue
 			}
-			object, err := lookupModelChoice(ctx, f.Model, pk, value)
+			object, err := lookup(value)
 			if err != nil {
 				return nil, translate(ctx, "Select a valid choice. That choice is not one of the available choices.")
 			}
@@ -654,23 +665,45 @@ func (f *Field) cleanModelChoice(ctx context.Context, raw []string) (any, string
 		}
 		return nil, ""
 	}
-	object, err := lookupModelChoice(ctx, f.Model, pk, strings.TrimSpace(raw[0]))
+	object, err := lookup(strings.TrimSpace(raw[0]))
 	if err != nil {
 		return nil, translate(ctx, "Select a valid choice. That choice is not one of the available choices.")
 	}
 	return object, ""
 }
 
-func singlePrimaryKey(ops *orm.Ops) (orm.SchemaField, bool) {
-	if len(ops.Schema.PrimaryKey) > 0 {
-		return orm.SchemaField{}, false
+func modelPrimaryKeyFields(ops *orm.Ops) []orm.SchemaField {
+	if ops == nil {
+		return nil
 	}
+	if len(ops.Schema.PrimaryKey) > 0 {
+		out := make([]orm.SchemaField, 0, len(ops.Schema.PrimaryKey))
+		for _, column := range ops.Schema.PrimaryKey {
+			for _, field := range ops.Schema.Fields {
+				if field.Column == column {
+					out = append(out, field)
+					break
+				}
+			}
+		}
+		return out
+	}
+	var out []orm.SchemaField
 	for _, field := range ops.Schema.Fields {
 		if field.PrimaryKey {
-			return field, true
+			out = append(out, field)
+			break
 		}
 	}
-	return orm.SchemaField{}, false
+	return out
+}
+
+func singlePrimaryKey(ops *orm.Ops) (orm.SchemaField, bool) {
+	fields := modelPrimaryKeyFields(ops)
+	if len(fields) != 1 {
+		return orm.SchemaField{}, false
+	}
+	return fields[0], true
 }
 
 func lookupModelChoice(ctx context.Context, ops *orm.Ops, pk orm.SchemaField, raw string) (any, error) {
@@ -700,13 +733,13 @@ func (f *Field) modelOptions(ctx context.Context) []Choice {
 	if err != nil {
 		return nil
 	}
-	pk, ok := singlePrimaryKey(f.Model)
-	if !ok {
+	pkFields := modelPrimaryKeyFields(f.Model)
+	if len(pkFields) == 0 {
 		return nil
 	}
 	options := make([]Choice, 0, len(items))
 	for _, item := range items {
-		value := modelChoiceValue(item, pk)
+		value := modelChoiceValueForFields(item, pkFields)
 		label := modelChoiceLabel(f.Model, item)
 		if f.LabelFunc != nil {
 			label = f.LabelFunc(item)
@@ -754,22 +787,43 @@ func modelChoiceLabel(ops *orm.Ops, item any) string {
 			}
 		}
 	}
-	if pk, ok := singlePrimaryKey(ops); ok {
-		return modelChoiceValue(item, pk)
+	if pkFields := modelPrimaryKeyFields(ops); len(pkFields) > 0 {
+		return modelChoiceValueForFields(item, pkFields)
 	}
 	return ""
 }
 
 func modelChoiceValue(item any, pk orm.SchemaField) string {
+	return modelChoiceValueForFields(item, []orm.SchemaField{pk})
+}
+
+func modelChoiceValueForFields(item any, pkFields []orm.SchemaField) string {
 	if item == nil {
 		return ""
 	}
-	value := reflectValueField(item, pk.Name)
-	if !value.IsValid() {
-		// Initial values may already be primary keys rather than models.
-		return fmt.Sprint(item)
+	if text, ok := item.(string); ok {
+		return text
 	}
-	return fmt.Sprint(value.Interface())
+	if len(pkFields) == 1 {
+		value := reflectValueField(item, pkFields[0].Name)
+		if !value.IsValid() {
+			return fmt.Sprint(item)
+		}
+		return fmt.Sprint(value.Interface())
+	}
+	keys := make([]any, 0, len(pkFields))
+	for _, field := range pkFields {
+		value := reflectValueField(item, field.Name)
+		if !value.IsValid() {
+			return fmt.Sprint(item)
+		}
+		keys = append(keys, value.Interface())
+	}
+	encoded, err := orm.EncodeRelationKey(keys)
+	if err != nil {
+		return ""
+	}
+	return encoded
 }
 
 func reflectValueField(item any, name string) reflect.Value {

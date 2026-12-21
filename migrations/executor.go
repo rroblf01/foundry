@@ -397,7 +397,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 				Unique:        field.Unique,
 				Default:       defaultExpr(field),
 			}
-			if field.TargetTable != "" {
+			if field.TargetTable != "" && field.TargetColumn != "" && len(field.TargetColumns) == 0 {
 				def.References = &query.Reference{
 					Table:    field.TargetTable,
 					Column:   field.TargetColumn,
@@ -603,7 +603,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 				columnType(dialectName, op.Field.SQLType), fieldDefault(op.Field)); err != nil {
 				return err
 			}
-			if op.Field.TargetTable != "" {
+			if op.Field.TargetTable != "" && op.Field.TargetColumn != "" && len(op.Field.TargetColumns) == 0 {
 				if err := alterer.AlterColumnReference(ctx, model.Table, op.Field.Column,
 					op.Field.TargetTable, op.Field.TargetColumn, op.Field.OnDelete); err != nil {
 					return err
@@ -625,7 +625,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 			Unique:  op.Field.Unique,
 			Default: defaultExpr(op.Field),
 		}
-		if op.Field.TargetTable != "" {
+		if op.Field.TargetTable != "" && op.Field.TargetColumn != "" && len(op.Field.TargetColumns) == 0 {
 			def.References = &query.Reference{
 				Table:    op.Field.TargetTable,
 				Column:   op.Field.TargetColumn,
@@ -668,9 +668,13 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 				defaultSQLForField(op.Field)); err != nil {
 				return err
 			}
-			if referenceChanged(old, op.Field) {
+			if referenceChanged(old, op.Field) && op.Field.TargetTable != "" && op.Field.TargetColumn != "" && len(op.Field.TargetColumns) == 0 {
 				if err := alterer.AlterColumnReference(ctx, model.Table, op.Field.Column,
 					op.Field.TargetTable, op.Field.TargetColumn, op.Field.OnDelete); err != nil {
+					return err
+				}
+			} else if referenceChanged(old, op.Field) && old.TargetTable != "" && old.TargetColumn != "" && len(old.TargetColumns) == 0 {
+				if err := alterer.AlterColumnReference(ctx, model.Table, op.Field.Column, "", "", ""); err != nil {
 					return err
 				}
 			}
@@ -749,7 +753,7 @@ func alterPostgresField(ctx context.Context, tx db.Tx, table string, old, curren
 	quote := tx.Dialect().QuoteIdent
 	oldFK := foreignKeyConstraintName(table, old.Column)
 	oldUnique := uniqueConstraintName(table, []string{old.Column})
-	if referenceChanged(old, current) && old.TargetTable != "" {
+	if referenceChanged(old, current) && old.TargetTable != "" && old.TargetColumn != "" && len(old.TargetColumns) == 0 {
 		if err := execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT IF EXISTS %s",
 			quote(table), quote(oldFK))); err != nil {
 			return err
@@ -793,7 +797,7 @@ func alterPostgresField(ctx context.Context, tx db.Tx, table string, old, curren
 			return err
 		}
 	}
-	if referenceChanged(old, current) && current.TargetTable != "" {
+	if referenceChanged(old, current) && current.TargetTable != "" && current.TargetColumn != "" && len(current.TargetColumns) == 0 {
 		if err := addPostgresForeignKey(ctx, tx, table, current); err != nil {
 			return err
 		}
@@ -811,6 +815,7 @@ func alterPostgresField(ctx context.Context, tx db.Tx, table string, old, curren
 func referenceChanged(old, current FieldDef) bool {
 	return !strings.EqualFold(old.TargetTable, current.TargetTable) ||
 		!strings.EqualFold(old.TargetColumn, current.TargetColumn) ||
+		strings.Join(old.TargetColumns, "\x00") != strings.Join(current.TargetColumns, "\x00") ||
 		!strings.EqualFold(old.OnDelete, current.OnDelete)
 }
 
@@ -999,8 +1004,12 @@ func columnType(dialectName, sqlType string) string {
 		}
 	} else if strings.EqualFold(dialectName, "mysql") {
 		switch {
-		case strings.Contains(lower, "geometry"), strings.Contains(lower, "raster"):
-			return "TEXT"
+		case strings.Contains(lower, "geometry(point"):
+			return "POINT"
+		case strings.Contains(lower, "geometry"):
+			return "GEOMETRY"
+		case strings.Contains(lower, "raster"):
+			return "LONGTEXT"
 		case strings.Contains(lower, "[]"), strings.Contains(lower, "hstore"):
 			return "JSON"
 		case strings.Contains(lower, "range"):
@@ -1115,7 +1124,7 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 					Unique:        field.Unique,
 					Default:       defaultExpr(field),
 				}
-				if field.TargetTable != "" {
+				if field.TargetTable != "" && field.TargetColumn != "" && len(field.TargetColumns) == 0 {
 					def.References = &query.Reference{
 						Table:    field.TargetTable,
 						Column:   field.TargetColumn,

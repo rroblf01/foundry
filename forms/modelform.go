@@ -415,6 +415,16 @@ func (f *ModelForm[T]) SaveM2M(ctx context.Context, model *T) error {
 }
 
 func assignRelationObject(target reflect.Value, object any, ops *orm.Ops) error {
+	if target.CanAddr() {
+		method := target.Addr().MethodByName("Set")
+		if method.IsValid() && object != nil && reflect.TypeOf(object).AssignableTo(method.Type().In(0)) {
+			result := method.Call([]reflect.Value{reflect.ValueOf(object)})
+			if len(result) == 1 && !result[0].IsNil() {
+				return result[0].Interface().(error)
+			}
+			return nil
+		}
+	}
 	pkFields := make([]orm.SchemaField, 0, 1)
 	for _, field := range ops.Schema.Fields {
 		if field.PrimaryKey {
@@ -432,8 +442,39 @@ func assignRelationObject(target reflect.Value, object any, ops *orm.Ops) error 
 			}
 		}
 	}
-	if len(pkFields) != 1 {
-		return errs.ImproperlyConfigured("forms: relations require a single primary key")
+	if len(pkFields) == 0 {
+		return errs.ImproperlyConfigured("forms: relation target has no primary key")
+	}
+	if len(pkFields) > 1 {
+		keys := make([]any, 0, len(pkFields))
+		value := reflect.ValueOf(object)
+		if value.Kind() == reflect.Pointer {
+			if value.IsNil() {
+				return nil
+			}
+			value = value.Elem()
+		}
+		for _, field := range pkFields {
+			pk := value.FieldByName(field.Name)
+			if !pk.IsValid() {
+				return errs.ImproperlyConfigured("forms: relation object has no primary key")
+			}
+			keys = append(keys, pk.Interface())
+		}
+		encoded, err := orm.EncodeRelationKey(keys)
+		if err != nil {
+			return err
+		}
+		if stored := target.FieldByName("Keys"); stored.IsValid() && stored.CanSet() {
+			stored.Set(reflect.ValueOf(keys))
+		}
+		if stored := target.FieldByName("Key"); stored.IsValid() && stored.CanSet() {
+			stored.Set(reflect.ValueOf(encoded))
+		}
+		if stored := target.FieldByName("Value"); stored.IsValid() && stored.CanSet() {
+			stored.Set(reflect.ValueOf(object))
+		}
+		return nil
 	}
 	value := reflect.ValueOf(object)
 	if value.Kind() == reflect.Pointer {

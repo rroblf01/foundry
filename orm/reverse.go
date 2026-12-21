@@ -30,10 +30,13 @@ func Related[T any](ctx context.Context, parent any, relatedName string) (*Query
 			continue
 		}
 		keys := parentMeta.pkValues(parentValue)
-		if len(keys) != 1 {
-			return nil, errs.ImproperlyConfigured("foundry: reverse relations require a single primary key")
+		if len(keys) == 0 {
+			return nil, errs.ImproperlyConfigured("foundry: reverse relations require a primary key")
 		}
-		return Objects[T]().Filter(field.GoName, keys[0]), nil
+		if len(keys) == 1 {
+			return Objects[T]().Filter(field.GoName, keys[0]), nil
+		}
+		return Objects[T]().Filter(field.GoName, keys), nil
 	}
 	return nil, errs.ImproperlyConfigured(
 		"foundry: %s has no reverse relation %q to %s",

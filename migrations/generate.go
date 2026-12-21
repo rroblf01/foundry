@@ -290,8 +290,15 @@ func fieldLiteral(field FieldDef) string {
 	if field.TargetTable != "" {
 		parts = append(parts,
 			fmt.Sprintf("TargetTable: %q", field.TargetTable),
-			fmt.Sprintf("TargetColumn: %q", field.TargetColumn),
-			fmt.Sprintf("OnDelete: %q", field.OnDelete))
+			fmt.Sprintf("TargetColumn: %q", field.TargetColumn))
+		if len(field.TargetColumns) > 0 {
+			quoted := make([]string, len(field.TargetColumns))
+			for i, column := range field.TargetColumns {
+				quoted[i] = fmt.Sprintf("%q", column)
+			}
+			parts = append(parts, "TargetColumns: []string{"+strings.Join(quoted, ", ")+"}")
+		}
+		parts = append(parts, fmt.Sprintf("OnDelete: %q", field.OnDelete))
 	}
 	return "migrations.FieldDef{" + strings.Join(parts, ", ") + "}"
 }

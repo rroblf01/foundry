@@ -371,6 +371,11 @@ func (qs *QuerySet[T]) All(ctx context.Context) ([]T, error) {
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
+	if len(qs.selectRelated) > 0 {
+		if err := qs.loadSelectRelated(ctx, items); err != nil {
+			return nil, err
+		}
+	}
 	if len(qs.prefetchNames) > 0 {
 		if err := qs.prefetch(ctx, items); err != nil {
 			return nil, err
@@ -844,6 +849,25 @@ func (m *ModelMeta) assignment(name string, value any) (query.Assignment, error)
 			return query.Assignment{}, err
 		}
 		return query.Assignment{Column: field.Column, Value: column}, nil
+	}
+	if field.Relation == ForeignKey || field.Relation == OneToOne {
+		if targetMeta, err := metaForType(field.Target); err == nil && len(targetMeta.PK) > 1 {
+			keys, err := ParseRelationKeyValue(targetMeta, value)
+			if err != nil {
+				return query.Assignment{}, err
+			}
+			if len(keys) == 0 || pkIsZeroTuple(keys) {
+				return query.Assignment{Column: field.Column, Value: query.Value{V: nil}}, nil
+			}
+			if err := coerceCompositeKeys(targetMeta, keys); err != nil {
+				return query.Assignment{}, err
+			}
+			encoded, err := EncodeRelationKey(keys)
+			if err != nil {
+				return query.Assignment{}, err
+			}
+			return query.Assignment{Column: field.Column, Value: query.Value{V: encoded}}, nil
+		}
 	}
 	normalized, err := normalizeValue(field, value)
 	if err != nil {

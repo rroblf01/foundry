@@ -87,6 +87,16 @@ func zeroKey(key any) bool {
 		return rv.Float() == 0
 	case reflect.Pointer, reflect.Interface:
 		return rv.IsNil() || zeroKey(rv.Elem().Interface())
+	case reflect.Slice, reflect.Array:
+		if rv.Len() == 0 {
+			return true
+		}
+		for i := 0; i < rv.Len(); i++ {
+			if !zeroKey(rv.Index(i).Interface()) {
+				return false
+			}
+		}
+		return true
 	}
 	return false
 }

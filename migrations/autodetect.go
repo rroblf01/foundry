@@ -10,22 +10,23 @@ import (
 // FieldFromSchema converts an ORM schema field into a migration field.
 func FieldFromSchema(field orm.SchemaField) FieldDef {
 	return FieldDef{
-		Name:         field.Name,
-		Column:       field.Column,
-		Type:         field.Type,
-		SQLType:      field.SQLType,
-		PrimaryKey:   field.PrimaryKey,
-		Auto:         field.Auto,
-		Null:         field.Null,
-		Unique:       field.Unique,
-		HasDefault:   field.HasDefault,
-		Default:      field.Default,
-		AutoNowAdd:   field.AutoNowAdd,
-		AutoNow:      field.AutoNow,
-		MaxLength:    field.MaxLength,
-		TargetTable:  field.TargetTable,
-		TargetColumn: field.TargetColumn,
-		OnDelete:     field.OnDelete,
+		Name:          field.Name,
+		Column:        field.Column,
+		Type:          field.Type,
+		SQLType:       field.SQLType,
+		PrimaryKey:    field.PrimaryKey,
+		Auto:          field.Auto,
+		Null:          field.Null,
+		Unique:        field.Unique,
+		HasDefault:    field.HasDefault,
+		Default:       field.Default,
+		AutoNowAdd:    field.AutoNowAdd,
+		AutoNow:       field.AutoNow,
+		MaxLength:     field.MaxLength,
+		TargetTable:   field.TargetTable,
+		TargetColumn:  field.TargetColumn,
+		TargetColumns: append([]string(nil), field.TargetColumns...),
+		OnDelete:      field.OnDelete,
 	}
 }
 
@@ -399,6 +400,7 @@ func sameField(a, b FieldDef) bool {
 		reflect.DeepEqual(a.Default, b.Default) &&
 		a.TargetTable == b.TargetTable &&
 		a.TargetColumn == b.TargetColumn &&
+		reflect.DeepEqual(a.TargetColumns, b.TargetColumns) &&
 		a.OnDelete == b.OnDelete
 }
 

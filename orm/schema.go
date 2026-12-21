@@ -39,10 +39,12 @@ type SchemaField struct {
 	MaxWidth       int
 	MaxHeight      int
 
-	// TargetTable and TargetColumn describe a foreign key's target.
-	TargetTable  string
-	TargetColumn string
-	OnDelete     string
+	// TargetTable and TargetColumn(s) describe a foreign key's target. Single
+	// column relations use TargetColumn; composite targets fill TargetColumns.
+	TargetTable   string
+	TargetColumn  string
+	TargetColumns []string
+	OnDelete      string
 	// Inherited marks a field copied from a multi-table parent; it is not a
 	// column of the child table.
 	Inherited bool
@@ -223,6 +225,9 @@ func schemaFieldFromWithPK(field *Field, composite bool) SchemaField {
 			if len(target.PK) == 1 {
 				out.TargetColumn = target.PK[0].Column
 				out.SQLType = target.PK[0].SQLType
+			} else if len(target.PK) > 1 {
+				out.TargetColumns = append([]string(nil), target.pkColumns()...)
+				out.SQLType = "text"
 			}
 		} else {
 			out.TargetTable = apps.DefaultLabel(field.Target.PkgPath()) + "_" + snakeCase(field.Target.Name())

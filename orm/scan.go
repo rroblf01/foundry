@@ -110,7 +110,34 @@ func (m *ModelMeta) scanFields(rows db.Rows, value reflect.Value, fields []*Fiel
 			return err
 		}
 	}
+	if err := m.hydrateCompositeRelations(value, fields); err != nil {
+		return err
+	}
 	m.attach(value)
+	return nil
+}
+
+func (m *ModelMeta) hydrateCompositeRelations(value reflect.Value, fields []*Field) error {
+	for _, field := range fields {
+		if field.Relation != ForeignKey && field.Relation != OneToOne {
+			continue
+		}
+		targetMeta, err := metaForType(field.Target)
+		if err != nil || len(targetMeta.PK) <= 1 {
+			continue
+		}
+		fk := fieldAt(value, field.Index)
+		keys, err := FKKeys(fk)
+		if err != nil || len(keys) == 0 {
+			continue
+		}
+		if err := coerceCompositeKeys(targetMeta, keys); err != nil {
+			return err
+		}
+		if keysField := fk.FieldByName("Keys"); keysField.IsValid() && keysField.CanSet() {
+			keysField.Set(reflect.ValueOf(keys))
+		}
+	}
 	return nil
 }
 

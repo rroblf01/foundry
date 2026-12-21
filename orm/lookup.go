@@ -634,6 +634,9 @@ func (m *ModelMeta) foreignKeyCondition(field *Field, rest []string, value any) 
 	if err != nil {
 		return nil, err
 	}
+	if len(targetMeta.PK) > 1 {
+		return m.compositeForeignKeyCondition(field, column, rest, value, targetMeta)
+	}
 	if len(rest) == 0 {
 		if expression, ok := value.(Expr); ok {
 			right, err := expression.buildExpr(m)
@@ -699,6 +702,44 @@ func (m *ModelMeta) foreignKeyCondition(field *Field, rest []string, value any) 
 			Where:   qualify(inner, target.Table),
 		},
 	}, nil
+}
+
+func (m *ModelMeta) compositeForeignKeyCondition(field *Field, column query.Column, rest []string, value any, targetMeta *ModelMeta) (query.Expr, error) {
+	if len(rest) > 0 {
+		switch rest[0] {
+		case "exact", "id", "pk":
+			if len(rest) > 1 {
+				return nil, errs.ImproperlyConfigured("foundry: unsupported lookup on composite relation %s", field.GoName)
+			}
+		case "isnull":
+			flag, ok := value.(bool)
+			if !ok {
+				return nil, errs.ImproperlyConfigured("foundry: isnull expects a bool, got %T", value)
+			}
+			return query.IsNull{Expr: column, Not: !flag}, nil
+		default:
+			return nil, errs.ImproperlyConfigured(
+				"foundry: nested lookup %q on composite relation %s is not supported", rest[0], field.GoName)
+		}
+	}
+	if value == nil {
+		return query.IsNull{Expr: column}, nil
+	}
+	keys, err := ParseRelationKeyValue(targetMeta, value)
+	if err != nil {
+		return nil, err
+	}
+	if len(keys) == 0 || pkIsZeroTuple(keys) {
+		return query.IsNull{Expr: column}, nil
+	}
+	if err := coerceCompositeKeys(targetMeta, keys); err != nil {
+		return nil, err
+	}
+	encoded, err := EncodeRelationKey(keys)
+	if err != nil {
+		return nil, err
+	}
+	return query.Cmp{Op: "=", Left: column, Right: query.Value{V: encoded}}, nil
 }
 
 // manyToManyCondition filters the owner by the related rows.

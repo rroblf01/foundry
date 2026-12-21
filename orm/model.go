@@ -556,6 +556,22 @@ func (m *ModelMeta) columnValues(value reflect.Value, forUpdate bool) ([]string,
 func (m *ModelMeta) fieldValue(value reflect.Value, field *Field) (any, error) {
 	target := fieldAt(value, field.Index)
 	if field.Relation == ForeignKey || field.Relation == OneToOne {
+		if targetMeta, err := metaForType(field.Target); err == nil && len(targetMeta.PK) > 1 {
+			keys, err := FKKeys(target)
+			if err != nil {
+				return nil, err
+			}
+			if len(keys) == 0 {
+				return nil, nil
+			}
+			if err := coerceCompositeKeys(targetMeta, keys); err != nil {
+				return nil, err
+			}
+			if pkIsZeroTuple(keys) {
+				return nil, nil
+			}
+			return EncodeRelationKey(keys)
+		}
 		key := fkFieldKey(target)
 		if keyIsZero(key) {
 			return nil, nil

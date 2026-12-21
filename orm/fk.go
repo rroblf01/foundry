@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"reflect"
+	"strings"
 
 	"github.com/rroblf01/foundry/v3/errs"
 )
@@ -28,6 +29,10 @@ type FK[T any] struct {
 
 	// Value holds the referenced object once it has been loaded.
 	Value *T
+
+	// Keys holds the composite primary key tuple when the target model uses a
+	// composite primary key. For single-column keys ID/Key are used.
+	Keys []any
 }
 
 // Get returns the referenced object, loading it from the database if needed.
@@ -35,20 +40,35 @@ func (f *FK[T]) Get(ctx context.Context) (*T, error) {
 	if f.Value != nil {
 		return f.Value, nil
 	}
-	key := f.key()
-	if key == nil {
-		return nil, fmt.Errorf("%w: foreign key is not set", errs.ErrDoesNotExist)
-	}
 	meta, err := metaFor[T]()
 	if err != nil {
 		return nil, err
 	}
-	if len(meta.PK) != 1 {
-		return nil, errs.ImproperlyConfigured(
-			"foundry: foreign keys cannot target the composite primary key of %s", meta.GoType.Name())
+	var keys []any
+	if len(meta.PK) > 1 {
+		keys = append([]any(nil), f.Keys...)
+		if len(keys) == 0 && f.Key != nil {
+			if raw, ok := f.Key.(string); ok {
+				if decoded, decodeErr := DecodeRelationKey(raw); decodeErr == nil {
+					keys = decoded
+				}
+			}
+		}
+		if len(keys) != len(meta.PK) {
+			return nil, fmt.Errorf("%w: foreign key is not set", errs.ErrDoesNotExist)
+		}
+		if err := coerceCompositeKeys(meta, keys); err != nil {
+			return nil, err
+		}
+	} else {
+		key := f.key()
+		if key == nil {
+			return nil, fmt.Errorf("%w: foreign key is not set", errs.ErrDoesNotExist)
+		}
+		keys = []any{key}
 	}
 	value := new(T)
-	if err := meta.fetchByPKValues(ctx, []any{key}, reflect.ValueOf(value).Elem(), ""); err != nil {
+	if err := meta.fetchByPKValues(ctx, keys, reflect.ValueOf(value).Elem(), ""); err != nil {
 		return nil, err
 	}
 	f.Value = value
@@ -60,6 +80,7 @@ func (f *FK[T]) Set(item *T) error {
 	if item == nil {
 		f.ID = 0
 		f.Key = nil
+		f.Keys = nil
 		f.Value = nil
 		return nil
 	}
@@ -67,13 +88,23 @@ func (f *FK[T]) Set(item *T) error {
 	if err != nil {
 		return err
 	}
-	if len(meta.PK) != 1 {
-		return errs.ImproperlyConfigured(
-			"foundry: foreign keys cannot target the composite primary key of %s", meta.GoType.Name())
-	}
 	keys := meta.pkValues(reflect.ValueOf(item).Elem())
-	if len(keys) != 1 || zeroKey(keys[0]) {
+	if len(keys) != len(meta.PK) || pkIsZeroTuple(keys) {
 		return errs.ImproperlyConfigured("foundry: save the related object before setting the foreign key")
+	}
+	if len(meta.PK) > 1 {
+		if err := coerceCompositeKeys(meta, keys); err != nil {
+			return err
+		}
+		encoded, err := EncodeRelationKey(keys)
+		if err != nil {
+			return err
+		}
+		f.ID = 0
+		f.Keys = append([]any(nil), keys...)
+		f.Key = encoded
+		f.Value = item
+		return nil
 	}
 	f.setKey(keys[0])
 	f.Value = item
@@ -82,17 +113,33 @@ func (f *FK[T]) Set(item *T) error {
 
 // IsSet reports whether the foreign key has a value, either loaded or by ID.
 func (f *FK[T]) IsSet() bool {
+	if len(f.Keys) > 0 {
+		return !pkIsZeroTuple(f.Keys)
+	}
+	if text, ok := f.Key.(string); ok && strings.HasPrefix(strings.TrimSpace(text), "[") {
+		if keys, err := DecodeRelationKey(text); err == nil && len(keys) > 0 {
+			return !pkIsZeroTuple(keys)
+		}
+	}
 	return f.key() != nil
 }
 
 // fkFieldKey reads the key stored in a reflect.Value of an FK field.
 func fkFieldKey(fk reflect.Value) any {
-	if key := fk.FieldByName("Key"); key.IsValid() && !key.IsNil() {
+	if keys := fk.FieldByName("Keys"); keys.IsValid() && keys.Kind() == reflect.Slice && !keys.IsNil() && keys.Len() > 0 {
+		out := make([]any, keys.Len())
+		for i := range out {
+			out[i] = keys.Index(i).Interface()
+		}
+		return out
+	}
+	if key := fk.FieldByName("Key"); key.IsValid() && key.Kind() == reflect.Interface && !key.IsNil() {
 		return key.Interface()
 	}
-	id := fk.FieldByName("ID").Int()
-	if id != 0 {
-		return id
+	if id := fk.FieldByName("ID"); id.IsValid() && id.Kind() == reflect.Int64 {
+		if value := id.Int(); value != 0 {
+			return value
+		}
 	}
 	return nil
 }

@@ -230,3 +230,19 @@ func OpsFor[T any]() (*Ops, error) {
 	}
 	return ops, nil
 }
+
+func lookupTableMeta(ops *Ops) (*ModelMeta, bool) {
+	if ops == nil || ops.NewModel == nil {
+		return nil, false
+	}
+	model := ops.NewModel()
+	if model == nil {
+		return nil, false
+	}
+	typ := reflect.TypeOf(model)
+	if typ.Kind() == reflect.Pointer {
+		typ = typ.Elem()
+	}
+	meta, ok := lookupMeta(typ)
+	return meta, ok
+}

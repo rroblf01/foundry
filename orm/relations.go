@@ -2,6 +2,7 @@ package orm
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"reflect"
 	"strings"
@@ -46,6 +47,11 @@ func (qs *QuerySet[T]) relationPlans() ([]relationPlan, []query.Join, []query.Se
 			target, err := metaForType(field.Target)
 			if err != nil {
 				return err
+			}
+			if len(target.PK) > 1 {
+				// Composite relations are loaded with follow-up queries in
+				// loadSelectRelated rather than SQL joins on an encoded key.
+				return nil
 			}
 			alias := fmt.Sprintf("r%d", len(plans))
 			parentTable := current.Table
@@ -105,6 +111,9 @@ func (m *ModelMeta) scanJoined(rows db.Rows, value reflect.Value, fields []*Fiel
 			return err
 		}
 	}
+	if err := m.hydrateCompositeRelations(value, fields); err != nil {
+		return err
+	}
 	m.attach(value)
 	for index, plan := range plans {
 		plan.meta.attach(plan.value)
@@ -148,6 +157,16 @@ func (qs *QuerySet[T]) prefetchForeignKey(ctx context.Context, items []T, field 
 	target, err := metaForType(field.Target)
 	if err != nil {
 		return err
+	}
+	if len(target.PK) > 1 {
+		for i := range items {
+			item := reflect.ValueOf(&items[i]).Elem()
+			fk := fieldAt(item, field.Index)
+			if err := loadFKValue(ctx, fk); err != nil {
+				return err
+			}
+		}
+		return nil
 	}
 	seen := make(map[any]struct{})
 	var ids []any
@@ -242,4 +261,71 @@ func exprsFrom(values []any) []query.Expr {
 		out[i] = query.Value{V: value}
 	}
 	return out
+}
+
+// loadSelectRelated resolves relations that are not loaded by SQL joins,
+// notably composite-key foreign keys.
+func (qs *QuerySet[T]) loadSelectRelated(ctx context.Context, items []T) error {
+	for i := range items {
+		value := reflect.ValueOf(&items[i]).Elem()
+		for _, path := range qs.selectRelated {
+			if err := loadRelationPath(ctx, qs.meta, value, strings.Split(path, ".")); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func loadRelationPath(ctx context.Context, meta *ModelMeta, value reflect.Value, parts []string) error {
+	if len(parts) == 0 {
+		return nil
+	}
+	field := meta.FieldFor(parts[0])
+	if field == nil || (field.Relation != ForeignKey && field.Relation != OneToOne) {
+		return nil
+	}
+	fk := fieldAt(value, field.Index)
+	targetMeta, err := metaForType(field.Target)
+	if err != nil {
+		return err
+	}
+	if fk.FieldByName("Value").IsNil() {
+		if err := loadFKValue(ctx, fk); err != nil {
+			return err
+		}
+	}
+	loaded := fk.FieldByName("Value")
+	if loaded.IsNil() || len(parts) == 1 {
+		return nil
+	}
+	return loadRelationPath(ctx, targetMeta, loaded.Elem(), parts[1:])
+}
+
+func loadFKValue(ctx context.Context, fk reflect.Value) error {
+	if !fk.IsValid() {
+		return nil
+	}
+	if keysField := fk.FieldByName("Keys"); keysField.IsValid() && keysField.Kind() == reflect.Slice && !keysField.IsNil() && keysField.Len() > 0 {
+		// continue
+	} else if keyField := fk.FieldByName("Key"); keyField.IsValid() && keyField.Kind() == reflect.Interface && keyField.IsNil() {
+		if idField := fk.FieldByName("ID"); !idField.IsValid() || idField.Int() == 0 {
+			return nil
+		}
+	}
+	if fk.CanAddr() {
+		method := fk.Addr().MethodByName("Get")
+		if method.IsValid() {
+			result := method.Call([]reflect.Value{reflect.ValueOf(ctx)})
+			if len(result) == 2 && !result[1].IsNil() {
+				err, _ := result[1].Interface().(error)
+				if errors.Is(err, errs.ErrDoesNotExist) {
+					return nil
+				}
+				return err
+			}
+			return nil
+		}
+	}
+	return nil
 }
