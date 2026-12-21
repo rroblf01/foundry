@@ -34,7 +34,7 @@ func TestDeploymentAssetsExist(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"CGO_ENABLED=0", "USER foundry", "serve", "EXPOSE 8080"} {
+	for _, want := range []string{"CGO_ENABLED=0", "USER foundry", "serve", "EXPOSE 8080", "templates", "/out/runtime"} {
 		if !strings.Contains(string(dockerfile), want) {
 			t.Errorf("Dockerfile missing %q", want)
 		}

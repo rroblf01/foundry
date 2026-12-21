@@ -16,8 +16,9 @@ docker build --build-arg APP=. -t ghcr.io/example/app:latest .
 
 - `APP` defaults to `examples/blog`; set it to your module directory.
 - The build uses `CGO_ENABLED=0`, `-trimpath` and stripped symbols.
-- The runtime image includes CA certificates and tzdata, runs as UID/GID
-  65532, and exposes port 8080.
+- The runtime image includes CA certificates and tzdata, copies the
+  application's `templates`/`static` directories, runs as UID/GID 65532, and
+  exposes port 8080.
 - Override the command for migrations: `docker run --rm IMAGE migrate`.
 - `-e`/`--env-file` provide secrets; never bake them into the image.
 

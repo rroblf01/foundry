@@ -15,7 +15,9 @@
   make `auth`/`admin` install DDL valid on MySQL/MariaDB, honor `Database.DSN`
   and driver-specific `Options` without leaking PostgreSQL startup parameters,
   and cover the production deployment configuration with a local scaffold
-  project.- SQLite/performance: add direct rowid lookup fast paths for primary-key
+  project. The runtime container image now copies application templates and
+  static assets and is smoke-tested with migrations, `/healthz`, `/readyz`,
+  `/blog/` and login routes in CI.- SQLite/performance: add direct rowid lookup fast paths for primary-key
   UPDATE/DELETE statements and point SELECT streaming plus streaming
   ungrouped COUNT/SUM/AVG/MIN/MAX aggregates and bounded multi-row INSERT
   batches, avoiding full-table scans. On the 5,000-row incremental benchmark

@@ -316,13 +316,34 @@ jobs:
           wait "$pid"
           trap - EXIT
           grep -q 'Serving at https://' /tmp/foundry-serve.log
-      - name: Upload production server log
+      - name: Build and smoke-test container image
+        run: |
+          set -euo pipefail
+          docker build -t foundry-ci-smoke .
+          docker rm -f foundry-ci-smoke >/dev/null 2>&1 || true
+          docker run -d --name foundry-ci-smoke -p 18080:8080 \
+            --entrypoint /bin/sh foundry-ci-smoke \
+            -c '/usr/local/bin/foundry migrate && exec /usr/local/bin/foundry serve --addr :8080'
+          ready=0
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:18080/healthz >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != 1 ]; then
+            docker logs foundry-ci-smoke
+            exit 1
+          fi
+          curl -fsS http://127.0.0.1:18080/healthz | grep -q '"status":"ok"'
+          curl -fsS http://127.0.0.1:18080/readyz | grep -q '"status":"ready"'
+          curl -fsS http://127.0.0.1:18080/blog/ | grep -q '<html'
+          curl -fsS http://127.0.0.1:18080/accounts/login/ | grep -q '<html'
+          docker rm -f foundry-ci-smoke
+      - name: Container logs on failure
         if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: production-server-log
-          path: /tmp/foundry-serve.log
-          if-no-files-found: ignore
+        run: docker logs foundry-ci-smoke || true
 
   storage:
     runs-on: ubuntu-latest

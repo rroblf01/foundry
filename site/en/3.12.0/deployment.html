@@ -1826,8 +1826,9 @@ it as an unprivileged user:</p>
 <ul>
 <li><code>APP</code> defaults to <code>examples/blog</code>; set it to your module directory.</li>
 <li>The build uses <code>CGO_ENABLED=0</code>, <code>-trimpath</code> and stripped symbols.</li>
-<li>The runtime image includes CA certificates and tzdata, runs as UID/GID
-  65532, and exposes port 8080.</li>
+<li>The runtime image includes CA certificates and tzdata, copies the
+  application's <code>templates</code>/<code>static</code> directories, runs as UID/GID 65532, and
+  exposes port 8080.</li>
 <li>Override the command for migrations: <code>docker run --rm IMAGE migrate</code>.</li>
 <li><code>-e</code>/<code>--env-file</code> provide secrets; never bake them into the image.</li>
 </ul>

@@ -8,3 +8,10 @@ tools/a11y/playwright-report
 tools/a11y/test-results
 deploy
 docs
+.venv-docs
+site
+docs-es
+__pycache__
+*.test
+*.db
+*.sqlite3-journal
