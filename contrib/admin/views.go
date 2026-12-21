@@ -852,11 +852,19 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 
 func (admin *ModelAdmin) renderActions(r *web.Request, includeAdd bool, actions []Action, total int) string {
 	var builder strings.Builder
-	builder.WriteString(`<div class="actions"><select name="action" aria-label="Action">`)
+	builder.WriteString(`<div class="actions"><select name="action" aria-label="`)
+	builder.WriteString(html.EscapeString(siteText(r.Context(), "Action")))
+	builder.WriteString(`">`)
 	for _, action := range actions {
-		fmt.Fprintf(&builder, `<option value="%s">%s</option>`, html.EscapeString(action.Name), html.EscapeString(action.Label))
+		label := action.Label
+		if action.Name == "delete_selected" && label == "Delete selected" {
+			label = siteText(r.Context(), "Delete selected")
+		}
+		fmt.Fprintf(&builder, `<option value="%s">%s</option>`, html.EscapeString(action.Name), html.EscapeString(label))
 	}
-	builder.WriteString(`</select><button class="button" type="submit">Go</button>`)
+	builder.WriteString(`</select><button class="button" type="submit">`)
+	builder.WriteString(html.EscapeString(siteText(r.Context(), "Go")))
+	builder.WriteString(`</button>`)
 	if len(actions) > 0 {
 		fmt.Fprintf(&builder, `<span class="action-counter" role="status" aria-live="polite" data-total="%d">0 of %d selected</span>`, total, total)
 	}
