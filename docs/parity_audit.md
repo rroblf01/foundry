@@ -231,7 +231,7 @@ API with the same capability, **partial** (a documented subset), or
 | A5 | Per-object and global history views | implemented | `historyView` and `adminHistory`; golden `history.html`. |
 | A5 | History filters | implemented | Global history filters by app, model, actor, action and object text. |
 | A5 | Revert from history | implemented | `LogEntry.Snapshot` stores pre-change values; per-object history exposes a POST revert for add/change/delete with permission checks. |
-| A5 | Audit entries for bulk actions | implemented | Bulk actions log the action and selected IDs in `history.go`. |
+| A5 | Audit entries for bulk actions | implemented | Bulk actions log one concise history entry per selected object in `history.go`. |
 
 Summary: **64** options audited, **59** implemented,
 **5** alternative API, **0** partial and

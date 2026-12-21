@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Admin history: keep bulk-action messages concise per object instead of
+  repeating the full selected-ID list in every history entry.
 - Admin/auth UI: redesign the built-in admin chrome and login page with a
   responsive Django-inspired layout, sidebar model navigation, breadcrumbs,
   visible filter labels, cards, forms, inline formsets, alerts and a light/dark

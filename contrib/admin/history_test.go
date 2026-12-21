@@ -121,8 +121,7 @@ func TestBulkActionHistory(t *testing.T) {
 		if entry.Action != "delete" || entry.Actor != "root" {
 			t.Errorf("entry = %+v", entry)
 		}
-		if !strings.Contains(entry.ChangeMessage, "Delete selected") ||
-			!strings.Contains(entry.ChangeMessage, "selected IDs") {
+		if entry.ChangeMessage != "Delete selected" {
 			t.Errorf("message = %q", entry.ChangeMessage)
 		}
 	}
