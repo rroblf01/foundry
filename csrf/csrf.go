@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/base64"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -101,10 +102,20 @@ func ProtectWithExempt(next http.Handler, exempt func(*http.Request) bool) http.
 		}
 		submitted := request.Header.Get(HeaderName)
 		if submitted == "" {
+			var parseErr error
 			if strings.HasPrefix(strings.ToLower(request.Header.Get("Content-Type")), "multipart/form-data") {
-				_ = request.ParseMultipartForm(32 << 20)
+				parseErr = request.ParseMultipartForm(1 << 20)
 			} else {
-				_ = request.ParseForm()
+				parseErr = request.ParseForm()
+			}
+			if parseErr != nil {
+				var maxBytes *http.MaxBytesError
+				if errors.As(parseErr, &maxBytes) {
+					http.Error(w, "Request body is too large.", http.StatusRequestEntityTooLarge)
+					return
+				}
+				http.Error(w, "Malformed form body.", http.StatusBadRequest)
+				return
 			}
 			submitted = request.PostFormValue(FormField)
 		}

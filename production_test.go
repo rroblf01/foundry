@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/rroblf01/foundry/v3/conf"
+	"github.com/rroblf01/foundry/v3/middleware"
 )
 
 func TestProductionHandlerServesStaticFiles(t *testing.T) {
@@ -265,5 +266,40 @@ func TestProductionServerRateLimit(t *testing.T) {
 		if recorder.Code != want {
 			t.Fatalf("request %d = %d, want %d", i+1, recorder.Code, want)
 		}
+	}
+}
+
+func TestProductionStaticBypassesApplicationMiddleware(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "app.css"), []byte("body{}"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	settings := &conf.Settings{
+		AllowedHosts: []string{"example.com"},
+		StaticRoot:   root,
+		StaticURL:    "/static/",
+		Middleware:   []conf.Middleware{middleware.CSRF{}},
+		RootHandler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Write([]byte("root"))
+		}),
+	}
+	handler := productionHandler(settings, ProductionOptions{StaticMaxAge: time.Hour})
+
+	static := httptest.NewRecorder()
+	handler.ServeHTTP(static, httptest.NewRequest(http.MethodGet, "/static/app.css", nil))
+	if static.Code != http.StatusOK || static.Body.String() != "body{}" {
+		t.Fatalf("static = %d %q", static.Code, static.Body.String())
+	}
+	if static.Header().Get("Set-Cookie") != "" {
+		t.Fatalf("static response set cookies through middleware: %q", static.Header().Get("Set-Cookie"))
+	}
+	if static.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Errorf("static missing security header: %v", static.Header())
+	}
+
+	app := httptest.NewRecorder()
+	handler.ServeHTTP(app, httptest.NewRequest(http.MethodGet, "/", nil))
+	if app.Code != http.StatusOK || app.Header().Get("Set-Cookie") == "" {
+		t.Fatalf("application response = %d cookies=%q", app.Code, app.Header().Get("Set-Cookie"))
 	}
 }

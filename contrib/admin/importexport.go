@@ -365,8 +365,12 @@ func ImportCSVHandler[T any](options ImportOptions) web.Handler {
 		}
 		var reader io.Reader = r.Body
 		if strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "multipart/form-data") {
-			if err := r.ParseMultipartForm(32 << 20); err != nil {
-				writeImportJSON(w, http.StatusBadRequest, map[string]any{"detail": "invalid multipart body"})
+			if err := r.ParseMultipartForm(1 << 20); err != nil {
+				status, detail := http.StatusBadRequest, "invalid multipart body"
+				if web.IsBodyTooLarge(err) {
+					status, detail = http.StatusRequestEntityTooLarge, "request body is too large"
+				}
+				writeImportJSON(w, status, map[string]any{"detail": detail})
 				return
 			}
 			file, _, err := r.FormFile("file")

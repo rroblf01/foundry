@@ -351,3 +351,46 @@ func TestViewSetMultipartUpload(t *testing.T) {
 		t.Fatalf("replaced = %+v", replaced)
 	}
 }
+
+func TestViewSetOversizedMultipartReturns413(t *testing.T) {
+	connection := apiDB(t)
+	ctx := context.Background()
+	if _, err := connection.Exec(ctx, `CREATE TABLE api_notes (id INTEGER PRIMARY KEY, title TEXT NOT NULL, attachment TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	serializer, err := NewSerializer[apiNote]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	viewset := &ViewSet[apiNote]{
+		Serializer:   serializer,
+		Queryset:     func(*web.Request) *orm.QuerySet[apiNote] { return orm.Objects[apiNote]() },
+		MaxBodyBytes: 128,
+	}
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	if err := writer.WriteField("title", "too big"); err != nil {
+		t.Fatal(err)
+	}
+	part, err := writer.CreateFormFile("attachment", "large.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := part.Write(bytes.Repeat([]byte("x"), 512)); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	router := NewRouter("api")
+	if err := router.Register("notes", viewset); err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest(http.MethodPost, "/api/notes/", &body)
+	request.Header.Set("Content-Type", writer.FormDataContentType())
+	recorder := httptest.NewRecorder()
+	router.URLs().ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("status = %d, want 413; body=%q", recorder.Code, recorder.Body.String())
+	}
+}

@@ -227,3 +227,60 @@ func TestProtectDoesNotAcceptQueryToken(t *testing.T) {
 		t.Fatalf("query-string CSRF token status = %d, want 403", recorder.Code)
 	}
 }
+
+func TestProtectOversizedAndMalformedBodies(t *testing.T) {
+	handler := Protect(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("ok"))
+	}))
+	get := httptest.NewRequest(http.MethodGet, "/", nil)
+	getRecorder := httptest.NewRecorder()
+	handler.ServeHTTP(getRecorder, get)
+	cookie := getRecorder.Result().Cookies()[0]
+
+	// A multipart form larger than the body limit must be reported as 413,
+	// not as a CSRF verification failure.
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	if err := writer.WriteField(FormField, cookie.Value); err != nil {
+		t.Fatal(err)
+	}
+	part, err := writer.CreateFormFile("attachment", "large.bin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := part.Write(bytes.Repeat([]byte("x"), 4096)); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest(http.MethodPost, "/", &body)
+	request.Header.Set("Content-Type", writer.FormDataContentType())
+	request.AddCookie(cookie)
+	recorder := httptest.NewRecorder()
+	request.Body = http.MaxBytesReader(recorder, request.Body, 512)
+	handler.ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("oversized multipart status = %d, want 413", recorder.Code)
+	}
+
+	malformed := httptest.NewRequest(http.MethodPost, "/", strings.NewReader("not-a-multipart-body"))
+	malformed.Header.Set("Content-Type", "multipart/form-data; boundary=missing")
+	malformed.AddCookie(cookie)
+	malformedRecorder := httptest.NewRecorder()
+	handler.ServeHTTP(malformedRecorder, malformed)
+	if malformedRecorder.Code != http.StatusBadRequest {
+		t.Fatalf("malformed multipart status = %d, want 400", malformedRecorder.Code)
+	}
+
+	formBody := strings.NewReader(FormField + "=" + strings.Repeat("x", 2048))
+	largeForm := httptest.NewRequest(http.MethodPost, "/", formBody)
+	largeForm.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	largeForm.AddCookie(cookie)
+	largeRecorder := httptest.NewRecorder()
+	largeForm.Body = http.MaxBytesReader(largeRecorder, largeForm.Body, 128)
+	handler.ServeHTTP(largeRecorder, largeForm)
+	if largeRecorder.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("oversized urlencoded status = %d, want 413", largeRecorder.Code)
+	}
+}

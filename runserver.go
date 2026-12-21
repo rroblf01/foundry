@@ -14,7 +14,6 @@ import (
 	"github.com/rroblf01/foundry/v3/conf"
 	"github.com/rroblf01/foundry/v3/fixtures"
 	"github.com/rroblf01/foundry/v3/internal/cli"
-	"github.com/rroblf01/foundry/v3/web"
 )
 
 func init() {
@@ -87,19 +86,12 @@ func runServer(ctx context.Context, env *cli.Env, args []string) error {
 // buildHandler mounts static files and wraps the root handler with middleware.
 func buildHandler(settings *conf.Settings) http.Handler {
 	handler := settings.RootHandler
-	if settings.Debug && settings.StaticRoot != "" {
-		prefix := settings.StaticURL
-		if prefix == "" {
-			prefix = "/static/"
-		}
-		mux := http.NewServeMux()
-		mux.Handle(prefix, &web.StaticServer{Prefix: prefix, Root: settings.StaticRoot})
-		mux.Handle("/", handler)
-		handler = mux
-	}
 	handler = allowedHostsHandler(settings, handler)
 	for i := len(settings.Middleware) - 1; i >= 0; i-- {
 		handler = settings.Middleware[i].Process(handler)
+	}
+	if settings.Debug {
+		return mountStatic(settings, handler, 0)
 	}
 	return handler
 }

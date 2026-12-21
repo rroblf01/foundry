@@ -1507,6 +1507,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#comparison-django-daphne-vs-foundry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparison: Django + Daphne vs Foundry
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Comparison: Django + Daphne vs Foundry">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#http-results-median-of-3-rounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HTTP results (median of 3 rounds)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#comparison-summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparison summary
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#websocket-echo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WebSocket echo
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#play-the-benchmark" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2843,6 +2893,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#comparison-django-daphne-vs-foundry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparison: Django + Daphne vs Foundry
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Comparison: Django + Daphne vs Foundry">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#http-results-median-of-3-rounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HTTP results (median of 3 rounds)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#comparison-summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparison summary
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#websocket-echo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WebSocket echo
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#play-the-benchmark" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2950,6 +3050,236 @@
 <p class="admonition-title">These are reference figures for this environment</p>
 </div>
 <p>Actual performance depends on CPU, network, database, templates, middleware, concurrency, and data size. Repeat the benchmark on your hardware with the included script.</p>
+<h2 id="comparison-django-daphne-vs-foundry">Comparison: Django + Daphne vs Foundry<a class="headerlink" href="#comparison-django-daphne-vs-foundry" title="Permanent link">&para;</a></h2>
+<p>This comparison runs two equivalent applications serving identical data and
+responses: one with <strong>Django 6.1.4 + Daphne 4.2.3 + Channels 4.3.2</strong>
+(Python 3.14.10) and one with a <strong>Foundry production binary</strong> built using
+<code>go build -trimpath -tags production -ldflags="-s -w"</code> (Go 1.27.5).</p>
+<p>Both applications expose the same endpoints over loopback and SQLite with 100
+products (80 active):</p>
+<table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Work performed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /healthz</code></td>
+<td>JSON liveness response, no database</td>
+</tr>
+<tr>
+<td><code>GET /</code></td>
+<td>Query 20 active products, render an HTML template</td>
+</tr>
+<tr>
+<td><code>GET /api/productos/</code></td>
+<td>Query count and 20 active products, return JSON</td>
+</tr>
+<tr>
+<td><code>WS /ws/echo/</code></td>
+<td>Echo WebSocket text messages</td>
+</tr>
+</tbody>
+</table>
+<p>The JSON responses of <code>/healthz</code> and <code>/api/productos/</code> were verified to be
+identical, and <code>/</code> HTML is identical after whitespace normalization. Both use
+SQLite with the same 100 seeded rows. Django uses its generated default
+middleware and apps (Security, Session, Common, CSRF, Authentication, Messages,
+Clickjacking, admin/auth) with <code>DEBUG=False</code>; Foundry uses the generated
+project middleware (Security, Session, CSRF, Messages, Authentication) and
+<code>FOUNDRY_DEBUG=false</code>. A second Django variant (<code>Django-min</code>) uses async views
+without middleware as an optimized upper bound, although it does not provide
+the same middleware features.</p>
+<p><strong>Method:</strong> <code>wrk -t4 -c100 -d8s --latency</code>; median of 3 rounds with a fresh
+process per round and endpoint. RSS is sampled every 20 ms from
+<code>/proc/&lt;pid&gt;/status</code>; startup is measured from process launch until the first
+<code>200</code> on <code>/healthz</code>. Full values are in
+<a href="assets/benchmark-django.json">assets/benchmark-django.json</a>.</p>
+<h3 id="http-results-median-of-3-rounds">HTTP results (median of 3 rounds)<a class="headerlink" href="#http-results-median-of-3-rounds" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Framework</th>
+<th>Endpoint</th>
+<th style="text-align: right;">Requests/s</th>
+<th style="text-align: right;">Avg latency</th>
+<th style="text-align: right;">p99</th>
+<th style="text-align: right;">RSS idle</th>
+<th style="text-align: right;">Avg RSS under load</th>
+<th style="text-align: right;">Peak RSS</th>
+<th style="text-align: right;">Startup</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Django + Daphne</td>
+<td><code>/healthz</code></td>
+<td style="text-align: right;">374.57</td>
+<td style="text-align: right;">261.17 ms</td>
+<td style="text-align: right;">335.61 ms</td>
+<td style="text-align: right;">79.8 MiB</td>
+<td style="text-align: right;">95.0 MiB</td>
+<td style="text-align: right;">97.5 MiB</td>
+<td style="text-align: right;">0.38 s</td>
+</tr>
+<tr>
+<td>Django + Daphne</td>
+<td><code>/</code></td>
+<td style="text-align: right;">204.13</td>
+<td style="text-align: right;">472.21 ms</td>
+<td style="text-align: right;">607.58 ms</td>
+<td style="text-align: right;">82.0 MiB</td>
+<td style="text-align: right;">115.3 MiB</td>
+<td style="text-align: right;">120.4 MiB</td>
+<td style="text-align: right;">0.38 s</td>
+</tr>
+<tr>
+<td>Django + Daphne</td>
+<td><code>/api/productos/</code></td>
+<td style="text-align: right;">213.51</td>
+<td style="text-align: right;">453.18 ms</td>
+<td style="text-align: right;">586.93 ms</td>
+<td style="text-align: right;">81.3 MiB</td>
+<td style="text-align: right;">114.7 MiB</td>
+<td style="text-align: right;">120.2 MiB</td>
+<td style="text-align: right;">0.40 s</td>
+</tr>
+<tr>
+<td>Django-min async</td>
+<td><code>/healthz</code></td>
+<td style="text-align: right;">1,144.25</td>
+<td style="text-align: right;">86.83 ms</td>
+<td style="text-align: right;">148.42 ms</td>
+<td style="text-align: right;">73.9 MiB</td>
+<td style="text-align: right;">99.7 MiB</td>
+<td style="text-align: right;">102.8 MiB</td>
+<td style="text-align: right;">0.33 s</td>
+</tr>
+<tr>
+<td>Django-min async</td>
+<td><code>/</code></td>
+<td style="text-align: right;">298.17</td>
+<td style="text-align: right;">326.92 ms</td>
+<td style="text-align: right;">432.60 ms</td>
+<td style="text-align: right;">78.4 MiB</td>
+<td style="text-align: right;">116.6 MiB</td>
+<td style="text-align: right;">121.6 MiB</td>
+<td style="text-align: right;">0.34 s</td>
+</tr>
+<tr>
+<td>Django-min async</td>
+<td><code>/api/productos/</code></td>
+<td style="text-align: right;">316.11</td>
+<td style="text-align: right;">308.75 ms</td>
+<td style="text-align: right;">434.86 ms</td>
+<td style="text-align: right;">77.8 MiB</td>
+<td style="text-align: right;">116.1 MiB</td>
+<td style="text-align: right;">120.5 MiB</td>
+<td style="text-align: right;">0.33 s</td>
+</tr>
+<tr>
+<td><strong>Foundry</strong></td>
+<td><code>/healthz</code></td>
+<td style="text-align: right;"><strong>122,148.19</strong></td>
+<td style="text-align: right;"><strong>1.09 ms</strong></td>
+<td style="text-align: right;"><strong>5.19 ms</strong></td>
+<td style="text-align: right;"><strong>21.7 MiB</strong></td>
+<td style="text-align: right;"><strong>35.5 MiB</strong></td>
+<td style="text-align: right;"><strong>40.5 MiB</strong></td>
+<td style="text-align: right;"><strong>0.01 s</strong></td>
+</tr>
+<tr>
+<td><strong>Foundry</strong></td>
+<td><code>/</code></td>
+<td style="text-align: right;"><strong>20,398.77</strong></td>
+<td style="text-align: right;"><strong>4.89 ms</strong></td>
+<td style="text-align: right;"><strong>9.39 ms</strong></td>
+<td style="text-align: right;"><strong>24.9 MiB</strong></td>
+<td style="text-align: right;"><strong>38.7 MiB</strong></td>
+<td style="text-align: right;"><strong>40.7 MiB</strong></td>
+<td style="text-align: right;"><strong>0.01 s</strong></td>
+</tr>
+<tr>
+<td><strong>Foundry</strong></td>
+<td><code>/api/productos/</code></td>
+<td style="text-align: right;"><strong>15,870.07</strong></td>
+<td style="text-align: right;"><strong>6.29 ms</strong></td>
+<td style="text-align: right;"><strong>12.04 ms</strong></td>
+<td style="text-align: right;"><strong>24.7 MiB</strong></td>
+<td style="text-align: right;"><strong>37.8 MiB</strong></td>
+<td style="text-align: right;"><strong>39.6 MiB</strong></td>
+<td style="text-align: right;"><strong>0.01 s</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="comparison-summary">Comparison summary<a class="headerlink" href="#comparison-summary" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th style="text-align: right;">Foundry vs Django+Daphne req/s</th>
+<th style="text-align: right;">Foundry vs Django-min req/s</th>
+<th style="text-align: right;">RSS idle reduction vs Django</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/healthz</code></td>
+<td style="text-align: right;"><strong>326.1×</strong></td>
+<td style="text-align: right;"><strong>106.7×</strong></td>
+<td style="text-align: right;"><strong>3.7× less</strong></td>
+</tr>
+<tr>
+<td><code>/</code></td>
+<td style="text-align: right;"><strong>99.9×</strong></td>
+<td style="text-align: right;"><strong>68.4×</strong></td>
+<td style="text-align: right;"><strong>3.3× less</strong></td>
+</tr>
+<tr>
+<td><code>/api/productos/</code></td>
+<td style="text-align: right;"><strong>74.3×</strong></td>
+<td style="text-align: right;"><strong>50.2×</strong></td>
+<td style="text-align: right;"><strong>3.3× less</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Startup to first response was about 32–36× faster with Foundry. Under load,
+Foundry used roughly 2.5–3.2× less RSS on average and 2.5–3× less peak RSS.</p>
+<h3 id="websocket-echo">WebSocket echo<a class="headerlink" href="#websocket-echo" title="Permanent link">&para;</a></h3>
+<p>Node WebSocket client, ~170-byte payload, waiting for each echo response:</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th style="text-align: right;">Django + Daphne</th>
+<th style="text-align: right;">Foundry</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 connection, 1,000 messages</td>
+<td style="text-align: right;">2,446 msg/s · 0.356 ms avg · 0.752 ms p99</td>
+<td style="text-align: right;"><strong>17,409 msg/s</strong> · <strong>0.055 ms avg</strong> · <strong>0.147 ms p99</strong></td>
+</tr>
+<tr>
+<td>20 connections, 1,000 messages</td>
+<td style="text-align: right;">3,991 msg/s · 4.361 ms avg · 5.597 ms p99</td>
+<td style="text-align: right;"><strong>23,737 msg/s</strong> · <strong>0.620 ms avg</strong> · <strong>2.192 ms p99</strong></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">Interpretation</p>
+<p>These are application-level results on one Linux machine (AMD Ryzen 5 3600,
+12 logical CPUs, loopback, no TLS or reverse proxy). Daphne runs a single
+Python/ASGI process with an event loop, while Foundry uses a native Go
+binary with <code>net/http</code> and multi-core goroutines; the difference therefore
+reflects both framework and runtime/server architecture. Repeat the
+comparison on the target deployment hardware and with the target database
+before sizing production capacity.</p>
+</div>
 <h2 id="play-the-benchmark">Play the benchmark<a class="headerlink" href="#play-the-benchmark" title="Permanent link">&para;</a></h2>
 <p>The <code>tools/bench_http.py</code> script orchestrates <code>wrk</code> and samples the memory of the server process. It is included in the repository and has no external Python dependencies.</p>
 <div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># 1. Preparar el ejemplo del blog</span>

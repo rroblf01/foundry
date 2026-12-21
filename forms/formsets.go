@@ -2,6 +2,7 @@ package forms
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -203,13 +204,17 @@ func (fs *FormSet) BindStreamingRequest(r *http.Request) error {
 	}
 	values := make(url.Values)
 	uploaded := make(map[int]map[string][]*files.UploadedFile)
+	fail := func(err error) error {
+		closeIntUploaded(uploaded)
+		return err
+	}
 	for {
 		part, err := reader.NextPart()
 		if err == io.EOF {
 			break
 		}
 		if err != nil {
-			return err
+			return fail(err)
 		}
 		name := part.FormName()
 		if name == "" {
@@ -217,10 +222,13 @@ func (fs *FormSet) BindStreamingRequest(r *http.Request) error {
 			continue
 		}
 		if part.FileName() == "" {
-			data, err := io.ReadAll(io.LimitReader(part, 1<<20))
+			data, err := io.ReadAll(io.LimitReader(part, (1<<20)+1))
 			part.Close()
 			if err != nil {
-				return err
+				return fail(err)
+			}
+			if len(data) > 1<<20 {
+				return fail(errors.New("forms: form field exceeds the 1 MiB limit"))
 			}
 			values.Add(name, string(data))
 			continue
@@ -233,7 +241,7 @@ func (fs *FormSet) BindStreamingRequest(r *http.Request) error {
 		file, err := files.FromPartStream(part, 64<<20)
 		part.Close()
 		if err != nil {
-			return err
+			return fail(err)
 		}
 		if uploaded[index] == nil {
 			uploaded[index] = make(map[string][]*files.UploadedFile)
@@ -243,6 +251,16 @@ func (fs *FormSet) BindStreamingRequest(r *http.Request) error {
 	fs.Bind(values)
 	fs.BindFiles(uploaded)
 	return nil
+}
+
+func closeIntUploaded(uploaded map[int]map[string][]*files.UploadedFile) {
+	for _, fields := range uploaded {
+		for _, list := range fields {
+			for _, file := range list {
+				_ = file.Close()
+			}
+		}
+	}
 }
 
 // Close releases temporary files backing uploaded files.
@@ -266,10 +284,9 @@ func (fs *FormSet) BindRequest(r *http.Request) error {
 	fs.ctx = r.Context()
 	contentType := strings.ToLower(r.Header.Get("Content-Type"))
 	if strings.HasPrefix(contentType, "multipart/form-data") {
-		if err := r.ParseMultipartForm(32 << 20); err != nil {
+		if err := r.ParseMultipartForm(1 << 20); err != nil {
 			return err
 		}
-		fs.Bind(r.MultipartForm.Value)
 		uploaded := make(map[int]map[string][]*files.UploadedFile)
 		for key, headers := range r.MultipartForm.File {
 			index, field, ok := fs.parseFileKey(key)
@@ -282,11 +299,13 @@ func (fs *FormSet) BindRequest(r *http.Request) error {
 			for _, header := range headers {
 				file, err := files.FromMultipart(header)
 				if err != nil {
+					closeIntUploaded(uploaded)
 					return err
 				}
 				uploaded[index][field] = append(uploaded[index][field], file)
 			}
 		}
+		fs.Bind(r.MultipartForm.Value)
 		fs.BindFiles(uploaded)
 		return nil
 	}

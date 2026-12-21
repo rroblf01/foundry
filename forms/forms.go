@@ -4,6 +4,7 @@ package forms
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"html"
 	"io"
@@ -935,20 +936,21 @@ func (f *Form) BindRequest(r *http.Request) error {
 	f.ctx = r.Context()
 	contentType := strings.ToLower(r.Header.Get("Content-Type"))
 	if strings.HasPrefix(contentType, "multipart/form-data") {
-		if err := r.ParseMultipartForm(32 << 20); err != nil {
+		if err := r.ParseMultipartForm(1 << 20); err != nil {
 			return err
 		}
-		f.Bind(r.MultipartForm.Value)
 		uploaded := make(map[string][]*files.UploadedFile)
 		for name, headers := range r.MultipartForm.File {
 			for _, header := range headers {
 				file, err := files.FromMultipart(header)
 				if err != nil {
+					closeStringUploaded(uploaded)
 					return err
 				}
 				uploaded[name] = append(uploaded[name], file)
 			}
 		}
+		f.Bind(r.MultipartForm.Value)
 		f.BindFiles(uploaded)
 		return nil
 	}
@@ -977,13 +979,17 @@ func (f *Form) BindStreamingRequest(r *http.Request) error {
 	}
 	values := make(url.Values)
 	uploaded := make(map[string][]*files.UploadedFile)
+	fail := func(err error) error {
+		closeStringUploaded(uploaded)
+		return err
+	}
 	for {
 		part, err := reader.NextPart()
 		if err == io.EOF {
 			break
 		}
 		if err != nil {
-			return err
+			return fail(err)
 		}
 		name := part.FormName()
 		if name == "" {
@@ -991,10 +997,13 @@ func (f *Form) BindStreamingRequest(r *http.Request) error {
 			continue
 		}
 		if part.FileName() == "" {
-			data, err := io.ReadAll(io.LimitReader(part, 1<<20))
+			data, err := io.ReadAll(io.LimitReader(part, (1<<20)+1))
 			part.Close()
 			if err != nil {
-				return err
+				return fail(err)
+			}
+			if len(data) > 1<<20 {
+				return fail(errors.New("forms: form field exceeds the 1 MiB limit"))
 			}
 			values.Add(name, string(data))
 			continue
@@ -1002,13 +1011,21 @@ func (f *Form) BindStreamingRequest(r *http.Request) error {
 		file, err := files.FromPartStream(part, 64<<20)
 		part.Close()
 		if err != nil {
-			return err
+			return fail(err)
 		}
 		uploaded[name] = append(uploaded[name], file)
 	}
 	f.Bind(values)
 	f.BindFiles(uploaded)
 	return nil
+}
+
+func closeStringUploaded(uploaded map[string][]*files.UploadedFile) {
+	for _, list := range uploaded {
+		for _, file := range list {
+			_ = file.Close()
+		}
+	}
 }
 
 // Close releases temporary files backing uploaded files.

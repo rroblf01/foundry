@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/rroblf01/foundry/v3/forms"
 	"github.com/rroblf01/foundry/v3/orm"
@@ -39,6 +40,7 @@ func CreateView[T any](options CreateViewOptions[T]) web.Handler {
 			web.ServerError(w, r, err)
 			return
 		}
+		defer form.Close()
 		form.SetContext(r.Context())
 		ctx := templates.D{"form": form}
 		if options.Context != nil {
@@ -47,8 +49,8 @@ func CreateView[T any](options CreateViewOptions[T]) web.Handler {
 			}
 		}
 		if r.Method == http.MethodPost {
-			if err := form.BindRequest(r.Request); err != nil {
-				web.BadRequest(w, r, err.Error())
+			if err := bindForm(form, r.Request); err != nil {
+				web.BindError(w, r, err, err.Error())
 				return
 			}
 			if form.IsValid() {
@@ -92,6 +94,7 @@ func UpdateView[T any](options UpdateViewOptions[T]) web.Handler {
 			web.ServerError(w, r, err)
 			return
 		}
+		defer form.Close()
 		form.SetContext(r.Context())
 		if err := form.SetInitialModel(r.Context(), object); err != nil {
 			web.ServerError(w, r, err)
@@ -104,8 +107,8 @@ func UpdateView[T any](options UpdateViewOptions[T]) web.Handler {
 			}
 		}
 		if r.Method == http.MethodPost {
-			if err := form.BindRequest(r.Request); err != nil {
-				web.BadRequest(w, r, err.Error())
+			if err := bindForm(form, r.Request); err != nil {
+				web.BindError(w, r, err, err.Error())
 				return
 			}
 			if form.IsValid() {
@@ -176,6 +179,7 @@ func FormView(options FormViewOptions) web.Handler {
 			return
 		}
 		form := options.Form()
+		defer form.Close()
 		form.SetContext(r.Context())
 		ctx := templates.D{"form": form}
 		if options.Context != nil {
@@ -184,8 +188,8 @@ func FormView(options FormViewOptions) web.Handler {
 			}
 		}
 		if r.Method == http.MethodPost {
-			if err := form.BindRequest(r.Request); err != nil {
-				web.BadRequest(w, r, err.Error())
+			if err := bindForm(form, r.Request); err != nil {
+				web.BindError(w, r, err, err.Error())
 				return
 			}
 			if form.IsValid() {
@@ -208,4 +212,14 @@ func FormView(options FormViewOptions) web.Handler {
 
 func errsImproperlyConfigured(message string) error {
 	return errors.New(message)
+}
+
+func bindForm(form interface {
+	BindRequest(*http.Request) error
+	BindStreamingRequest(*http.Request) error
+}, r *http.Request) error {
+	if strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "multipart/form-data") {
+		return form.BindStreamingRequest(r)
+	}
+	return form.BindRequest(r)
 }

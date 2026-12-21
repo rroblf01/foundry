@@ -967,7 +967,7 @@ func addView(w http.ResponseWriter, r *web.Request) {
 	}
 	if r.Method == http.MethodPost {
 		if err := bindFormRequest(form, r); err != nil {
-			web.BadRequest(w, r, "Could not read the form.")
+			web.BindError(w, r, err, "Could not read the form.")
 			return
 		}
 		if form.IsValid() {
@@ -1080,7 +1080,7 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 	}
 	if r.Method == http.MethodPost {
 		if err := bindFormRequest(form, r); err != nil {
-			web.BadRequest(w, r, "Could not read the form.")
+			web.BindError(w, r, err, "Could not read the form.")
 			return
 		}
 		if form.IsValid() {

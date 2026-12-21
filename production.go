@@ -211,25 +211,34 @@ func limitRequestBody(next http.Handler, max int64) http.Handler {
 }
 
 // productionHandler always mounts static files when StaticRoot is configured,
-// unlike the debug-only static mounting used by runserver.
+// unlike the debug-only static mounting used by runserver. Static requests
+// bypass application middleware (sessions, CSRF, auth) and keep only host
+// validation and security headers.
 func productionHandler(settings *conf.Settings, options ProductionOptions) http.Handler {
 	handler := settings.RootHandler
 	if handler == nil {
 		handler = http.NotFoundHandler()
 	}
-	if settings.StaticRoot != "" {
-		prefix := settings.StaticURL
-		if prefix == "" {
-			prefix = "/static/"
-		}
-		mux := http.NewServeMux()
-		mux.Handle(prefix, &web.StaticServer{Prefix: prefix, Root: settings.StaticRoot, MaxAge: options.StaticMaxAge})
-		mux.Handle("/", handler)
-		handler = mux
-	}
 	handler = allowedHostsHandler(settings, handler)
 	for i := len(settings.Middleware) - 1; i >= 0; i-- {
 		handler = settings.Middleware[i].Process(handler)
 	}
-	return handler
+	return mountStatic(settings, handler, options.StaticMaxAge)
+}
+
+func mountStatic(settings *conf.Settings, app http.Handler, maxAge time.Duration) http.Handler {
+	if settings.StaticRoot == "" {
+		return app
+	}
+	prefix := settings.StaticURL
+	if prefix == "" {
+		prefix = "/static/"
+	}
+	static := &web.StaticServer{Prefix: prefix, Root: settings.StaticRoot, MaxAge: maxAge}
+	staticHandler := allowedHostsHandler(settings, static)
+	staticHandler = middleware.SecurityFromSettings().Process(staticHandler)
+	mux := http.NewServeMux()
+	mux.Handle(prefix, staticHandler)
+	mux.Handle("/", app)
+	return mux
 }

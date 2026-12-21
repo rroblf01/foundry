@@ -62,4 +62,7 @@ from a CDN or reverse proxy; keep the manifest available to every app instance.
 - Run `collectstatic` during the build/release step, not at request time.
 - Store `StaticRoot` outside the release directory when using a rolling deploy.
 - Upload the collected directory and manifest to object storage/CDN.
+- `serve` mounts `StaticRoot` outside session/CSRF/auth middleware, so static
+  responses do not create CSRF cookies or load users; they still receive
+  security headers, host validation and `Cache-Control`.
 - `--clear` removes stale files; use it in clean builds or immutable releases.

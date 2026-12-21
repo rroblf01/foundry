@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Uploads/HTTP robustness: report oversized request bodies as HTTP 413 in CSRF verification, CRUD/form views, admin forms and API endpoints instead of a misleading CSRF 400/403; preserve `*http.MaxBytesError` chains; clean up temporary upload files when streaming multipart parsing fails part-way; lower multipart in-memory buffering and spool uploaded files larger than 1 MiB to temporary disk files; remove the API JSON decoder's undocumented 10 MiB cap; serve production static files outside session/CSRF/auth middleware while retaining security headers and host validation. Documentation now includes the Django 6.1 + Daphne comparison benchmark in both languages.
 - Security/host validation: enforce `Settings.AllowedHosts` in the production `serve` handler and the development server, returning HTTP 400 for disallowed `Host` headers; debug mode falls back to local hosts and entries support exact names, `.example.com` suffixes and `*`.
 - Forms and server-rendered front end: add `Form.AsP`, `AsUl` and `AsTable`, single-field row helpers (`FieldP`/`FieldUl`/`FieldTable`), exported `BoundField`/`BoundFields`, `NonFieldErrors` and `forms.DefaultCSS` with accessible light/dark form and CRUD styles; template expressions now resolve pointer-receiver methods such as `form.BoundFields`.
 - CRUD: add `views.CRUD[T]`/`CRUDOptions[T]` composing list/detail/create/update/delete with pagination, `?q=` search, configurable lookup keys and redirects, plus `views.DefaultCRUDTemplates` accessible starter templates.

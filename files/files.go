@@ -44,7 +44,10 @@ func NewUploadedFile(filename, contentType string, content []byte) *UploadedFile
 	}
 }
 
-// FromMultipart reads a multipart file header into memory.
+const multipartMemoryThreshold = 1 << 20
+
+// FromMultipart reads a multipart file header. Small uploads stay in memory;
+// larger ones are streamed to a temporary file that Close removes.
 func FromMultipart(header *multipart.FileHeader) (*UploadedFile, error) {
 	if header == nil {
 		return nil, errors.New("files: nil multipart header")
@@ -54,6 +57,9 @@ func FromMultipart(header *multipart.FileHeader) (*UploadedFile, error) {
 		return nil, fmt.Errorf("files: open upload %q: %w", header.Filename, err)
 	}
 	defer source.Close()
+	if header.Size > multipartMemoryThreshold {
+		return FromReaderStream(header.Filename, header.Header.Get("Content-Type"), source, 64<<20)
+	}
 	content, err := io.ReadAll(io.LimitReader(source, (64<<20)+1))
 	if err != nil {
 		return nil, fmt.Errorf("files: read upload %q: %w", header.Filename, err)

@@ -465,3 +465,21 @@ func TestRouterErrors(t *testing.T) {
 		t.Fatal("nil viewset accepted")
 	}
 }
+
+func TestViewSetOversizedJSONReturns413(t *testing.T) {
+	_ = apiDB(t)
+	viewset := testViewSet(t)
+	viewset.MaxBodyBytes = 64
+	router := NewRouter("api")
+	if err := router.Register("posts", viewset); err != nil {
+		t.Fatal(err)
+	}
+	body := `{"title":"` + strings.Repeat("x", 256) + `"}`
+	recorder := apiRequest(t, router.URLs(), http.MethodPost, "/api/posts/", body)
+	if recorder.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("status = %d, want 413; body=%q", recorder.Code, recorder.Body.String())
+	}
+	if !strings.Contains(recorder.Body.String(), "too large") {
+		t.Fatalf("body = %q", recorder.Body.String())
+	}
+}

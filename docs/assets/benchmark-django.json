@@ -1,0 +1,150 @@
+{
+  "metadata": {
+    "date_utc": "2026-12-21T16:14:57Z",
+    "platform": "Linux-6.18.68-2-lts-x86_64",
+    "cpu": "AMD Ryzen 5 3600 6-Core Processor (12 logical CPUs)",
+    "python": "3.14.10",
+    "django": "Django 6.1.4, Daphne 4.2.3, Channels 4.3.2",
+    "go": "go1.27.5 linux/amd64",
+    "foundry_build": "go build -trimpath -tags production -ldflags='-s -w'",
+    "load_tool": "wrk -t4 -c100 -d8s --latency",
+    "method": "median of 3 fresh-process rounds; RSS sampled every 20ms; endpoints serve identical data; django = default middleware + sync views; django-min = async views without middleware (upper bound)",
+    "database": "SQLite, 100 productos (80 activos)",
+    "endpoints": [
+      "/healthz",
+      "/",
+      "/api/productos/"
+    ]
+  },
+  "summary": [
+    {
+      "framework": "django",
+      "endpoint": "/healthz",
+      "requests_per_sec": 374.57,
+      "latency_avg_ms": 261.17,
+      "latency_p99_ms": 335.61,
+      "rss_idle_kb": 81715,
+      "rss_load_avg_kb": 97280,
+      "rss_load_peak_kb": 99840,
+      "startup_seconds": 0.38
+    },
+    {
+      "framework": "django",
+      "endpoint": "/",
+      "requests_per_sec": 204.13,
+      "latency_avg_ms": 472.21,
+      "latency_p99_ms": 607.58,
+      "rss_idle_kb": 83968,
+      "rss_load_avg_kb": 118067,
+      "rss_load_peak_kb": 123290,
+      "startup_seconds": 0.38
+    },
+    {
+      "framework": "django",
+      "endpoint": "/api/productos/",
+      "requests_per_sec": 213.51,
+      "latency_avg_ms": 453.18,
+      "latency_p99_ms": 586.93,
+      "rss_idle_kb": 83251,
+      "rss_load_avg_kb": 117453,
+      "rss_load_peak_kb": 123085,
+      "startup_seconds": 0.4
+    },
+    {
+      "framework": "django-min",
+      "endpoint": "/healthz",
+      "requests_per_sec": 1144.25,
+      "latency_avg_ms": 86.83,
+      "latency_p99_ms": 148.42,
+      "rss_idle_kb": 75674,
+      "rss_load_avg_kb": 102093,
+      "rss_load_peak_kb": 105267,
+      "startup_seconds": 0.33
+    },
+    {
+      "framework": "django-min",
+      "endpoint": "/",
+      "requests_per_sec": 298.17,
+      "latency_avg_ms": 326.92,
+      "latency_p99_ms": 432.6,
+      "rss_idle_kb": 80282,
+      "rss_load_avg_kb": 119398,
+      "rss_load_peak_kb": 124518,
+      "startup_seconds": 0.34
+    },
+    {
+      "framework": "django-min",
+      "endpoint": "/api/productos/",
+      "requests_per_sec": 316.11,
+      "latency_avg_ms": 308.75,
+      "latency_p99_ms": 434.86,
+      "rss_idle_kb": 79667,
+      "rss_load_avg_kb": 118886,
+      "rss_load_peak_kb": 123392,
+      "startup_seconds": 0.33
+    },
+    {
+      "framework": "foundry",
+      "endpoint": "/healthz",
+      "requests_per_sec": 122148.19,
+      "latency_avg_ms": 1.09,
+      "latency_p99_ms": 5.19,
+      "rss_idle_kb": 22221,
+      "rss_load_avg_kb": 36352,
+      "rss_load_peak_kb": 41472,
+      "startup_seconds": 0.01
+    },
+    {
+      "framework": "foundry",
+      "endpoint": "/",
+      "requests_per_sec": 20398.77,
+      "latency_avg_ms": 4.89,
+      "latency_p99_ms": 9.39,
+      "rss_idle_kb": 25498,
+      "rss_load_avg_kb": 39629,
+      "rss_load_peak_kb": 41677,
+      "startup_seconds": 0.01
+    },
+    {
+      "framework": "foundry",
+      "endpoint": "/api/productos/",
+      "requests_per_sec": 15870.07,
+      "latency_avg_ms": 6.29,
+      "latency_p99_ms": 12.04,
+      "rss_idle_kb": 25293,
+      "rss_load_avg_kb": 38707,
+      "rss_load_peak_kb": 40550,
+      "startup_seconds": 0.01
+    }
+  ],
+  "websocket_echo": [
+    {
+      "framework": "django",
+      "scenario": "sequential 1 connection, 1000 messages",
+      "messages_per_s": 2446,
+      "latency_avg_ms": 0.356,
+      "latency_p99_ms": 0.752
+    },
+    {
+      "framework": "django",
+      "scenario": "concurrent 20 connections, 1000 messages",
+      "messages_per_s": 3991,
+      "latency_avg_ms": 4.361,
+      "latency_p99_ms": 5.597
+    },
+    {
+      "framework": "foundry",
+      "scenario": "sequential 1 connection, 1000 messages",
+      "messages_per_s": 17409,
+      "latency_avg_ms": 0.055,
+      "latency_p99_ms": 0.147
+    },
+    {
+      "framework": "foundry",
+      "scenario": "concurrent 20 connections, 1000 messages",
+      "messages_per_s": 23737,
+      "latency_avg_ms": 0.62,
+      "latency_p99_ms": 2.192
+    }
+  ]
+}

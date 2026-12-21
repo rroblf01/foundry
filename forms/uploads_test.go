@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -528,5 +529,31 @@ func TestFormSetCanDeleteExtra(t *testing.T) {
 	html = formset.AsDiv()
 	if count := strings.Count(html, `value="on"> Delete`); count != 2 {
 		t.Fatalf("delete checkboxes with extra = %d, want 2", count)
+	}
+}
+
+func TestFormBindStreamingRequestCleansUpOnError(t *testing.T) {
+	tempDir := t.TempDir()
+	t.Setenv("TMPDIR", tempDir)
+	boundary := "BOUNDARY"
+	var body bytes.Buffer
+	body.WriteString("--" + boundary + "\r\n")
+	body.WriteString("Content-Disposition: form-data; name=\"attachment\"; filename=\"one.txt\"\r\n")
+	body.WriteString("Content-Type: text/plain\r\n\r\n")
+	body.WriteString("first file\r\n")
+	body.WriteString("--" + boundary + "\r\n")
+	body.WriteString("MalformedHeaderWithoutColon\r\n\r\n")
+	request := httptest.NewRequest(http.MethodPost, "/upload", &body)
+	request.Header.Set("Content-Type", "multipart/form-data; boundary="+boundary)
+	form := New(Char("title"), File("attachment"))
+	if err := form.BindStreamingRequest(request); err == nil {
+		t.Fatal("malformed multipart accepted")
+	}
+	entries, err := os.ReadDir(tempDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("streaming bind leaked %d temporary file(s)", len(entries))
 	}
 }

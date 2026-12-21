@@ -254,3 +254,42 @@ func TestFromPartStream(t *testing.T) {
 		t.Fatalf("temp file still exists: %v", err)
 	}
 }
+
+func TestFromMultipartLargeSpoolsToDisk(t *testing.T) {
+	content := bytes.Repeat([]byte("z"), (1<<20)+1)
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	part, err := writer.CreateFormFile("attachment", "large.bin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := part.Write(content); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest("POST", "/", &body)
+	request.Header.Set("Content-Type", writer.FormDataContentType())
+	if err := request.ParseMultipartForm(1 << 20); err != nil {
+		t.Fatal(err)
+	}
+	header := request.MultipartForm.File["attachment"][0]
+	file, err := FromMultipart(header)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if file.file == nil || file.tempPath == "" {
+		t.Fatal("large multipart upload was not spooled to a temporary file")
+	}
+	if file.Size != int64(len(content)) || !bytes.Equal(file.Bytes(), content) {
+		t.Fatalf("large upload content mismatch: size=%d", file.Size)
+	}
+	tempPath := file.tempPath
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(tempPath); !os.IsNotExist(err) {
+		t.Fatalf("temporary upload file still exists: %v", err)
+	}
+}

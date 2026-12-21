@@ -4,7 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"io"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -350,7 +350,7 @@ func (v *ViewSet[T]) create(w http.ResponseWriter, r *web.Request) {
 	v.limitBody(w, r)
 	input, uploaded, err := decodeRequest(r)
 	if err != nil {
-		v.write(w, r, http.StatusBadRequest, map[string]any{"detail": err.Error()})
+		v.writeDecodeError(w, r, err)
 		return
 	}
 	object, err := v.Serializer.SaveWithFiles(r.Context(), input, uploaded, nil)
@@ -370,7 +370,7 @@ func (v *ViewSet[T]) update(w http.ResponseWriter, r *web.Request) {
 	v.limitBody(w, r)
 	input, uploaded, err := decodeRequest(r)
 	if err != nil {
-		v.write(w, r, http.StatusBadRequest, map[string]any{"detail": err.Error()})
+		v.writeDecodeError(w, r, err)
 		return
 	}
 	updated, err := v.Serializer.SaveWithFiles(r.Context(), input, uploaded, object)
@@ -531,10 +531,10 @@ func isIntegerType(kind string) bool {
 }
 
 func decodeJSON(r *web.Request) (map[string]any, error) {
-	decoder := json.NewDecoder(io.LimitReader(r.Body, 10<<20))
+	decoder := json.NewDecoder(r.Body)
 	var input map[string]any
 	if err := decoder.Decode(&input); err != nil {
-		return nil, errors.New("invalid JSON body: " + err.Error())
+		return nil, fmt.Errorf("invalid JSON body: %w", err)
 	}
 	if input == nil {
 		return nil, errors.New("JSON body must be an object")
@@ -542,14 +542,29 @@ func decodeJSON(r *web.Request) (map[string]any, error) {
 	return input, nil
 }
 
+func (v *ViewSet[T]) writeDecodeError(w http.ResponseWriter, r *web.Request, err error) {
+	if web.IsBodyTooLarge(err) {
+		v.write(w, r, http.StatusRequestEntityTooLarge, map[string]any{"detail": "Request body is too large."})
+		return
+	}
+	v.write(w, r, http.StatusBadRequest, map[string]any{"detail": err.Error()})
+}
+
 func decodeRequest(r *web.Request) (map[string]any, map[string][]*files.UploadedFile, error) {
 	contentType := strings.ToLower(r.Header.Get("Content-Type"))
 	if strings.HasPrefix(contentType, "multipart/form-data") {
-		if err := r.ParseMultipartForm(32 << 20); err != nil {
-			return nil, nil, errors.New("invalid multipart body: " + err.Error())
+		if err := r.ParseMultipartForm(1 << 20); err != nil {
+			return nil, nil, fmt.Errorf("invalid multipart body: %w", err)
 		}
 		input := make(map[string]any)
 		uploaded := make(map[string][]*files.UploadedFile)
+		closeUploaded := func() {
+			for _, list := range uploaded {
+				for _, file := range list {
+					_ = file.Close()
+				}
+			}
+		}
 		if r.MultipartForm != nil {
 			for name, values := range r.MultipartForm.Value {
 				if len(values) == 1 {
@@ -562,6 +577,7 @@ func decodeRequest(r *web.Request) (map[string]any, map[string][]*files.Uploaded
 				for _, header := range headers {
 					file, err := files.FromMultipart(header)
 					if err != nil {
+						closeUploaded()
 						return nil, nil, err
 					}
 					uploaded[name] = append(uploaded[name], file)
@@ -572,7 +588,7 @@ func decodeRequest(r *web.Request) (map[string]any, map[string][]*files.Uploaded
 	}
 	if strings.HasPrefix(contentType, "application/x-www-form-urlencoded") {
 		if err := r.ParseForm(); err != nil {
-			return nil, nil, errors.New("invalid form body: " + err.Error())
+			return nil, nil, fmt.Errorf("invalid form body: %w", err)
 		}
 		input := make(map[string]any, len(r.PostForm))
 		for name, values := range r.PostForm {

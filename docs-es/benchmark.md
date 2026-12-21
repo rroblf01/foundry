@@ -58,6 +58,83 @@ La media durante los 10 segundos de `wrk` es 35,9–39,2 MiB y el pico muestread
 !!! warning "Son cifras de referencia de este entorno"
     El rendimiento real depende de CPU, red, base de datos, plantillas, middleware, concurrencia y tamaño de los datos. Repite el benchmark en tu hardware con el script incluido.
 
+## Comparativa: Django + Daphne frente a Foundry
+
+Esta comparativa ejecuta dos aplicaciones equivalentes que sirven los mismos
+datos y respuestas: una con **Django 6.1.4 + Daphne 4.2.3 + Channels 4.3.2**
+(Python 3.14.10) y otra con un **binario de producción de Foundry** construido
+con `go build -trimpath -tags production -ldflags="-s -w"` (Go 1.27.5).
+
+Ambas exponen los mismos endpoints por loopback y SQLite con 100 productos
+(80 activos):
+
+| Endpoint | Trabajo realizado |
+| --- | --- |
+| `GET /healthz` | Respuesta JSON de liveness, sin base de datos |
+| `GET /` | Consulta 20 productos activos y renderiza una plantilla HTML |
+| `GET /api/productos/` | Consulta count y 20 productos activos y devuelve JSON |
+| `WS /ws/echo/` | Echo de mensajes WebSocket de texto |
+
+Se verificó que las respuestas JSON de `/healthz` y `/api/productos/` son
+idénticas y que el HTML de `/` es idéntico tras normalizar espacios. Ambas usan
+SQLite con las mismas 100 filas. Django usa su middleware y apps por defecto
+generados por `startproject` (Security, Session, Common, CSRF, Authentication,
+Messages, Clickjacking, admin/auth) con `DEBUG=False`; Foundry usa el middleware
+del proyecto generado (Security, Session, CSRF, Messages, Authentication) y
+`FOUNDRY_DEBUG=false`. La variante `Django-min` usa vistas async sin middleware
+como cota superior optimizada, aunque no ofrece las mismas capas de middleware.
+
+**Metodología:** `wrk -t4 -c100 -d8s --latency`; mediana de 3 rondas con un
+proceso nuevo por ronda y endpoint. El RSS se muestrea cada 20 ms desde
+`/proc/<pid>/status`; el arranque se mide desde el lanzamiento del proceso
+hasta el primer `200` en `/healthz`. Los datos completos están en
+[assets/benchmark-django.json](assets/benchmark-django.json).
+
+### Resultados HTTP (mediana de 3 rondas)
+
+| Framework | Endpoint | Peticiones/s | Latencia media | p99 | RSS idle | RSS medio en carga | RSS pico | Arranque |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Django + Daphne | `/healthz` | 374,57 | 261,17 ms | 335,61 ms | 79,8 MiB | 95,0 MiB | 97,5 MiB | 0,38 s |
+| Django + Daphne | `/` | 204,13 | 472,21 ms | 607,58 ms | 82,0 MiB | 115,3 MiB | 120,4 MiB | 0,38 s |
+| Django + Daphne | `/api/productos/` | 213,51 | 453,18 ms | 586,93 ms | 81,3 MiB | 114,7 MiB | 120,2 MiB | 0,40 s |
+| Django-min async | `/healthz` | 1.144,25 | 86,83 ms | 148,42 ms | 73,9 MiB | 99,7 MiB | 102,8 MiB | 0,33 s |
+| Django-min async | `/` | 298,17 | 326,92 ms | 432,60 ms | 78,4 MiB | 116,6 MiB | 121,6 MiB | 0,34 s |
+| Django-min async | `/api/productos/` | 316,11 | 308,75 ms | 434,86 ms | 77,8 MiB | 116,1 MiB | 120,5 MiB | 0,33 s |
+| **Foundry** | `/healthz` | **122.148,19** | **1,09 ms** | **5,19 ms** | **21,7 MiB** | **35,5 MiB** | **40,5 MiB** | **0,01 s** |
+| **Foundry** | `/` | **20.398,77** | **4,89 ms** | **9,39 ms** | **24,9 MiB** | **38,7 MiB** | **40,7 MiB** | **0,01 s** |
+| **Foundry** | `/api/productos/` | **15.870,07** | **6,29 ms** | **12,04 ms** | **24,7 MiB** | **37,8 MiB** | **39,6 MiB** | **0,01 s** |
+
+### Resumen comparativo
+
+| Endpoint | Foundry vs Django+Daphne peticiones/s | Foundry vs Django-min peticiones/s | Reducción RSS idle vs Django |
+| --- | ---: | ---: | ---: |
+| `/healthz` | **326,1×** | **106,7×** | **3,7× menos** |
+| `/` | **99,9×** | **68,4×** | **3,3× menos** |
+| `/api/productos/` | **74,3×** | **50,2×** | **3,3× menos** |
+
+El arranque hasta la primera respuesta fue unas 32–36× más rápido con
+Foundry. Bajo carga, Foundry usó aproximadamente 2,5–3,2× menos RSS medio y
+2,5–3× menos RSS pico.
+
+### Echo WebSocket
+
+Cliente WebSocket en Node, payload de ~170 bytes, esperando respuesta por cada
+echo:
+
+| Escenario | Django + Daphne | Foundry |
+| --- | ---: | ---: |
+| 1 conexión, 1.000 mensajes | 2.446 msg/s · 0,356 ms media · 0,752 ms p99 | **17.409 msg/s** · **0,055 ms media** · **0,147 ms p99** |
+| 20 conexiones, 1.000 mensajes | 3.991 msg/s · 4,361 ms media · 5,597 ms p99 | **23.737 msg/s** · **0,620 ms media** · **2,192 ms p99** |
+
+!!! warning "Interpretación"
+    Son resultados de aplicación en una sola máquina Linux (AMD Ryzen 5 3600,
+    12 CPUs lógicas, loopback, sin TLS ni proxy inverso). Daphne ejecuta un
+    único proceso Python/ASGI con event loop, mientras Foundry usa un binario
+    nativo Go con `net/http` y goroutines multinúcleo; la diferencia refleja
+    tanto el framework como la arquitectura de runtime/servidor. Repite la
+    comparativa en el hardware objetivo y con la base de datos objetivo antes
+    de dimensionar producción.
+
 ## Reproducir el benchmark
 
 El script `tools/bench_http.py` orquesta `wrk` y muestrea la memoria del proceso servidor. Está incluido en el repositorio y no tiene dependencias Python externas.

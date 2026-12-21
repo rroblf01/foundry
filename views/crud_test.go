@@ -271,3 +271,22 @@ func TestFormView(t *testing.T) {
 		t.Fatalf("cleaned = %q", cleaned)
 	}
 }
+
+func TestCreateViewOversizedBodyReturns413(t *testing.T) {
+	_ = crudDB(t)
+	engine := testEngine(t)
+	engine.Parse("create.html", `{{ form.AsDiv|safe }}`)
+	handler := CreateView(CreateViewOptions[viewPost]{
+		Template:   "create.html",
+		Form:       func() (*forms.ModelForm[viewPost], error) { return forms.NewModelForm[viewPost]() },
+		SuccessURL: func(*web.Request, *viewPost) string { return "/posts/" },
+	})
+	request := httptest.NewRequest(http.MethodPost, "/posts/new/", strings.NewReader(strings.Repeat("x", 2048)))
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	recorder := httptest.NewRecorder()
+	request.Body = http.MaxBytesReader(recorder, request.Body, 128)
+	handler(recorder, &web.Request{Request: request, Params: map[string]string{}})
+	if recorder.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("status = %d, want 413; body=%q", recorder.Code, recorder.Body.String())
+	}
+}

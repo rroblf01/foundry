@@ -1,10 +1,12 @@
 package web
 
 import (
+	"errors"
 	"fmt"
 	"html"
 	"net/http"
 	"runtime/debug"
+	"strings"
 )
 
 // NotFound writes a 404 response.
@@ -16,6 +18,36 @@ func NotFound(w http.ResponseWriter, r *Request) {
 // BadRequest writes a 400 response.
 func BadRequest(w http.ResponseWriter, r *Request, message string) {
 	writeErrorPage(w, r, http.StatusBadRequest, "Bad Request", message, "", false)
+}
+
+// RequestEntityTooLarge writes a 413 response.
+func RequestEntityTooLarge(w http.ResponseWriter, r *Request, message string) {
+	writeErrorPage(w, r, http.StatusRequestEntityTooLarge, "Request Entity Too Large", message, "", false)
+}
+
+// IsBodyTooLarge reports whether err was caused by the request body exceeding
+// the configured server or handler limit.
+func IsBodyTooLarge(err error) bool {
+	if err == nil {
+		return false
+	}
+	var maxBytes *http.MaxBytesError
+	if errors.As(err, &maxBytes) {
+		return true
+	}
+	return strings.Contains(strings.ToLower(err.Error()), "request body too large")
+}
+
+// BindError writes 413 for oversized request bodies and 400 otherwise.
+func BindError(w http.ResponseWriter, r *Request, err error, message string) {
+	if IsBodyTooLarge(err) {
+		RequestEntityTooLarge(w, r, "Request body is too large.")
+		return
+	}
+	if message == "" && err != nil {
+		message = err.Error()
+	}
+	BadRequest(w, r, message)
 }
 
 // PermissionDenied writes a 403 response.
