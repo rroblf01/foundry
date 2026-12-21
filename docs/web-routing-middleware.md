@@ -106,7 +106,16 @@ Middleware: []foundry.Middleware{
 
 For Django-style logic that needs to inspect or modify responses, use `web.Hooks`:
 
-```go title="main.go"
+```
+
+`middleware.GZip` compresses eligible responses with gzip (content-type and
+minimum-size negotiation, skips SSE/upgrades/pre-encoded/HEAD, preserves
+`Flush`/`Unwrap`). `middleware.Conditional` adds ETags and handles
+`If-None-Match`/`If-Modified-Since` with `304 Not Modified`.
+`middleware.Common` implements `APPEND_SLASH` 301 redirects preserving the
+query string and optional `PrependWWW`. `GZipMiddleware`,
+`ConditionalGetMiddleware` and `CommonMiddleware` are aliases.
+go title="main.go"
 hooks := web.Hooks{
     Request: func(r *http.Request) *web.HookResponse {
         if r.URL.Path == "/.env" {

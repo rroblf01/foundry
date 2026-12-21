@@ -3024,6 +3024,16 @@ command inventory, migration-operation inventory and the test suite
 <p>Status: <strong>complete for the documented core scope</strong>. The matrix below records
 implemented behavior; optional modules and provider-specific features are
 listed explicitly as scope notes rather than unfinished core work.</p>
+<p>Unreleased parity additions: generic relations (<code>contrib/contenttypes</code>
+<code>GenericForeignKey</code>/<code>GenericRelation</code> and generic admin inlines), admin page
+template overrides/custom <code>AdminSite.AddRoute</code> routes, gzip/conditional/common
+HTTP middleware, XML/YAML fixtures and API formats with browsable API and
+GraphQL, SQLite FTS5 BM25/snippet/highlight and configurable tokenizers,
+composite-key foreign-key/one-to-one relations, MySQL spatial support,
+advanced SpatiaLite/PostGIS helpers, SAML Single Logout/encryption/artifact
+resolution/IdP metadata and LDAP SASL/paging/referrals/password modify/schema
+introspection. Optional backend compatibility (Oracle, SQL Server, CockroachDB)
+remains intentionally excluded by request.</p>
 <h2 id="release-criteria">Release criteria<a class="headerlink" href="#release-criteria" title="Permanent link">&para;</a></h2>
 <ol>
 <li><code>gofmt -l .</code> is empty, <code>go vet ./...</code> passes and <code>go test -race ./...</code>

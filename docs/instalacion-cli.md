@@ -77,7 +77,7 @@ All project commands run with `go run . <command>` (or the compiled binary). The
 | Command | Purpose | Notes |
 | --- | --- | --- |
 | `check [--deploy]` | Validate settings, models, app checks and production security. | `--deploy` warns about `Debug`, `SecretKey`, HSTS, secure cookies and headers. |
-| `runserver [addr:port]` | Development server. | Do not use in production. |
+| `runserver [addr:port]` | Development server (excluded from `-tags production` builds). | Do not use in production. |
 | `serve [flags]` | Production server with TLS, timeouts, static files, body limit and rate limiting. | See the flag table below. |
 | `migrate [app]` | Apply migrations. Accepts `--plan`, `--lint`, `--fake`, `--fake-initial`, `--unapply`, `--rollback N`. | Cross-process locking uses `foundry_migration_lock`. |
 | `makemigrations [app]` | Generate Go migrations from models. Accepts `--empty`, `--merge`, `--run-python`, `--squash`, `--no-optimize`, `--check`, `--name`. | Review the generated file before committing. |
@@ -90,7 +90,7 @@ All project commands run with `go run . <command>` (or the compiled binary). The
 | `installadmin` | Create the admin history table. | Run once per database. |
 | `collectstatic` | Copy app and `StaticFilesDirs` assets into `StaticRoot`. | `--clear`, `--dry-run`, `--hashed`, `--manifest=staticfiles.json`. |
 | `test` | Run `go test` from the project. | Passes arguments through to `go test`. |
-| `testserver` | Load fixtures and start a manual test server. | `--fixture=posts.json`. |
+| `testserver` | Load fixtures and start a manual test server (excluded from `-tags production` builds). | `--fixture=posts.json`. |
 | `dumpdata` / `loaddata` | Export and import JSON fixtures. | Natural keys, M2M and transactions. |
 | `inspectdb` | Generate Go models from an existing SQLite database. | Useful when adopting an existing schema. |
 | `dbshell` | Open `sqlite3`, `psql` or `mysql` against the configured database. | Uses credentials from `settings.go`. |

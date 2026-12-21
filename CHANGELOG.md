@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Middleware: add `GZip`/`GZipMiddleware`, `Conditional`/`ConditionalGetMiddleware` and `Common`/`CommonMiddleware` for gzip negotiation, automatic ETags/304 conditional GETs and trailing-slash/WWW redirects.
+- Admin: support page layout overrides via `AdminSite.PageTemplate`/`Templates`, custom routes via `AdminSite.AddRoute`/`RequireStaff`, and editable generic inlines via `GenericInlineFor`/`GenericTabularInlineFor`/`GenericStackedInlineFor`.
+- Contenttypes: add embedded `GenericForeignKey` (`Set`/`Get`/`Clear`/`IsSet`) and typed `GenericRelation[T]` (`All`/`Count`/`Add`) for generic relations across registered models.
+- Fixtures: add XML and YAML `dumpdata`/`loaddata` formats (`--format=json|xml|yaml`, auto-detection on load) with a dependency-free YAML codec.
+- API: add JSON/XML/YAML content negotiation (`?format=`/Accept), XML/YAML request bodies, a browsable HTML API, and a dependency-free `graphql` package with queries, mutations, variables, fragments, directives, HTTP serving and `ModelObject[T]` helpers.
+- SQLite: extend FTS5 with `bm25()`, `snippet()`, `highlight()`, column weights and `unicode61`/`ascii`/`porter` tokenizers (`remove_diacritics`, `tokenchars`, `separators`), persisted with the virtual table.
+- ORM/forms/API/migrations: support `ForeignKey`/`OneToOne` relations targeting composite primary keys with canonical tuple keys, relation filters, `SelectRelated`/`PrefetchRelated`/`Related`, form/admin choices, API key arrays and migration metadata.
+- GIS: add native MySQL spatial columns/functions/value binding, extra SpatiaLite functions (`ST_Transform`, `ST_Union`, `ST_Intersection`, `ST_Envelope`, `ST_Centroid`, `ST_MakeEnvelope`, `ST_Translate`, `ST_Scale`, `ST_NumPoints`, `ST_Dimension`) and PostGIS raster `Resample`/`MapBand`/`OverlayBands` helpers.
+- Auth: add SAML Single Logout helpers/handlers, encrypted assertions/NameIDs, SOAP artifact resolution and IdP metadata parsing; add LDAP SASL (`PLAIN`/`EXTERNAL`), paged search, referral chasing, RFC 3062 password modify and schema introspection.
+- Production: add the `production` build tag to exclude development-only management commands (`runserver`, `testserver`, `test`, `dbshell`, `shell`) from production binaries; the Docker build now uses it.
 - Admin/forms/API bug fixes: return validation errors instead of HTTP 500 for
   unique constraint conflicts, ignore empty extra inline rows on save and
   render usable inline `MAX_NUM_FORMS` defaults, show related labels in

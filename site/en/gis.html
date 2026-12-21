@@ -2855,8 +2855,11 @@ SRID, points, lines, polygons, collections and geometry operations).</p>
 database first:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">CREATE</span><span class="w"> </span><span class="n">EXTENSION</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">postgis</span><span class="p">;</span>
 </code></pre></div>
-<p>SQLite and MySQL fall back to <code>TEXT</code> for these columns; spatial lookups are a
-PostGIS feature.</p>
+<p>SQLite stores geometry as SpatiaLite BLOB geometry. MySQL/MariaDB create native
+<code>POINT</code>/<code>GEOMETRY</code> columns (<code>raster</code> remains HEXWKB text); parameters are bound
+with <code>ST_GeomFromText(...)</code> and spatial lookups compile to MySQL-compatible
+<code>ST_*</code> functions (<code>ST_DWithin</code> expands to <code>ST_Distance(...) &lt;= ...</code>, and
+<code>ST_Covers</code>/<code>ST_CoveredBy</code> map to <code>ST_Contains</code>/<code>ST_Within</code>).</p>
 <h2 id="3-spatial-lookups">3. Spatial lookups<a class="headerlink" href="#3-spatial-lookups" title="Permanent link">&para;</a></h2>
 <p>All lookups use <code>QuerySet.Filter</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nx">inside</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Place</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Location__within"</span><span class="p">,</span><span class="w"> </span><span class="nx">polygon</span><span class="p">).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
@@ -2932,6 +2935,9 @@ specific body, and is decoded/encoded through
   <code>ST_CoveredBy</code>.</li>
 <li>Measures: <code>ST_Distance</code>, <code>ST_DWithin</code>, <code>ST_Area</code>, <code>ST_Length</code>,
   <code>ST_Perimeter</code>.</li>
+<li>Additional helpers: <code>ST_NumPoints</code>, <code>ST_Dimension</code>, <code>ST_Transform</code>,
+  <code>ST_Union</code>, <code>ST_Intersection</code>, <code>ST_Envelope</code>, <code>ST_Centroid</code>,
+  <code>ST_MakeEnvelope</code>, <code>ST_Translate</code> and <code>ST_Scale</code>.</li>
 </ul>
 <p>ORM <code>GeometryField</code>/<code>PointField</code> values are stored as SpatiaLite blobs on
 SQLite, round-trip through scanning, and spatial lookups such as
@@ -2940,8 +2946,9 @@ functions. Supported geometry classes are Point, LineString, Polygon,
 MultiPoint, MultiLineString, MultiPolygon and GeometryCollection in 2D, Z, M
 and ZM forms. TinyPoint blobs (0x80/0x81), compressed line/polygon classes,
 R*Tree spatial indexes, VirtualOGR/VirtualShape and the wider SpatiaLite
-function catalogue are not implemented. MySQL geometry columns remain text
-fallbacks without these functions.</p>
+function catalogue are not implemented. MySQL geometry columns use native
+spatial types and MySQL functions as described above; MySQL raster columns are
+HEXWKB text columns.</p>
 <h2 id="4-forms-and-admin">4. Forms and admin<a class="headerlink" href="#4-forms-and-admin" title="Permanent link">&para;</a></h2>
 <p><code>forms.NewModelForm</code> exposes geometry fields as text inputs and accepts EWKT,
 WKT or EWKB hex input on save. Admin registration works with the normal
@@ -2957,8 +2964,9 @@ the database as the source of truth for geometry parsing.</p>
 R*Tree indexes, compressed/tiny SpatiaLite blobs and custom map widgets are not
 included. SpatiaLite covers the BLOB codec and SQL-function subset above; raster
 fields cover the
-in-database HEXWKB value subset above; advanced raster operations (map algebra,
-overviews, out-db bands) use raw PostGIS SQL. Geometry operations include area,
+in-database HEXWKB value subset above plus Go helpers <code>Raster.Resample</code>,
+<code>Raster.MapBand</code> and <code>Raster.OverlayBands</code>; overviews, out-db bands and the full
+PostGIS SQL map-algebra catalogue use raw PostGIS SQL. Geometry operations include area,
 length, union, intersection, containment and SRID transforms.</p>
 
 

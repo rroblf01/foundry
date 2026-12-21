@@ -61,6 +61,12 @@ foundry serve --addr :8443 \
   --tls-key /etc/tls/key.pem
 ```
 
+Compila el binario de producción con `-tags production` para excluir los comandos y utilidades de desarrollo (`runserver`, `testserver`, `test`, `dbshell` y `shell`) del artefacto:
+
+```sh
+go build -trimpath -tags production -ldflags="-s -w" -o foundry .
+```
+
 `serve` ofrece TLS 1.2+, timeouts de lectura/cabeceras/idle, graceful shutdown, archivos estáticos y middleware configurable. Delante de un proxy inverso reenvía `Host`, `X-Forwarded-Proto` y `X-Forwarded-For`; no hagas buffering en endpoints SSE/WebSocket. En desarrollo usa `runserver`; nunca en producción.
 
 ## 3. Health checks, métricas y trazas

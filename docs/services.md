@@ -143,7 +143,9 @@ embedded in SQL. MySQL/MariaDB FULLTEXT indexes are supported by
 `MySQLRanked`/`MySQLCount` using `MATCH ... AGAINST (... IN NATURAL LANGUAGE
 MODE)`.
 
-SQLite supports native FTS5 virtual tables:
+SQLite supports native FTS5 virtual tables, including BM25 ranking,
+`snippet()`, `highlight()` and configurable `unicode61`/`ascii`/`porter`
+tokenizers:
 
 ```sql
 CREATE VIRTUAL TABLE posts_fts USING fts5(title, body);
@@ -160,6 +162,7 @@ portable relevance ranking (earlier fields weigh more). The built-in engine
 supports terms, quoted phrases, prefixes (`term*`), `AND`/`OR`/`NOT`, table or
 column matching, updates/deletes with shadow-index rebuild and `DROP TABLE`
 cleanup. BM25 rank/snippet/highlight functions and custom tokenizers are not
-implemented. For tables without an FTS5 table, `search.PortableRanked[T]`
+implemented (plus direct `bm25()`, `snippet()` and `highlight()` SQL
+functions). For tables without an FTS5 table, `search.PortableRanked[T]`
 filters with `icontains` and orders matches with `search.Rank`; `search.Rank`
 can also reorder an already-loaded slice without another query.

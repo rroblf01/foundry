@@ -296,7 +296,7 @@ El paquete `api` implementa un layer estilo DRF: `NewSerializer[T]` con nombres 
 
 - **Autenticación:** `JWTAuth` HS256 con `sub`/`iat`/`exp`/`iss`, `StaticTokenAuth`, `RequireAuth` y `PrincipalFromContext`.
 - **OpenAPI 3.0:** `Router.OpenAPI` y `OpenAPIHandler` generan paths, schemas, parámetros, respuestas de error y seguridad bearer; `Router.SwaggerUIHandler` añade una Swagger UI embebida y configurable con `Enabled`.
-- **Límites:** JSON-only, sin escrituras anidadas, `PUT` y `PATCH` conservan campos ausentes.
+- **Formatos y límites:** negociación JSON/XML/YAML y API HTML navegable; `PUT` y `PATCH` conservan campos ausentes y las escrituras anidadas se ejecutan en transacción. Las relaciones de clave compuesta se serializan como arrays y las escrituras anidadas de clave compuesta usan endpoints propios.
 
 [Guía de la API JSON →](guias/api.md)
 
@@ -344,7 +344,7 @@ root := foundry.Patterns(
 - **Archivos:** `files.Storage` en disco o memoria, `StreamToStorage`/`StreamMultipart`, y `S3Storage` con SigV4 (MinIO compatible, tokens de sesión, `BaseURL`/`Prefix`).
 - **Email:** backends console, SMTP (TLS, reutilización de conexión), locmem, SendGrid, Mailgun y Postmark; adjuntos, CC/BCC, Reply-To, envío asíncrono y plantillas localizadas.
 - **Caché:** memoria, archivo, base de datos, memcached y redis con expiración, namespaces, tags, invalidación generacional, contadores atómicos y API bulk; `PageCache` y middleware de caché de respuestas.
-- **Búsqueda:** `search.Filter` portable con `icontains`, `search.SQLiteRanked` sobre FTS5 nativo de SQLite y `PostgresRanked`/`PostgresCount` con `to_tsvector`/`plainto_tsquery`/`ts_rank`.
+- **Búsqueda:** `search.Filter` portable con `icontains`, `search.SQLiteRanked` sobre FTS5 nativo de SQLite (con `bm25`, `snippet`, `highlight` y tokenizers configurables) y `PostgresRanked`/`PostgresCount` con `to_tsvector`/`plainto_tsquery`/`ts_rank`.
 - **Sesiones y mensajes:** sesiones en base de datos con middleware, mensajes con niveles y helpers de plantilla, fixtures JSON con claves naturales/M2M/sequence reset.
 
 [Guía de servicios →](guias/servicios.md)
@@ -464,9 +464,9 @@ Estas páginas profundizan en cada bloque con ejemplos adicionales, tablas y rec
 ## 17. Decisiones, límites y compatibilidad
 
 - **ASGI no aplica:** Go usa goroutines y `net/http`; middleware y canales preservan streaming y upgrade.
-- **SQLite FTS5 parcial:** el motor SQLite implementa tablas virtuales FTS5 con índice invertido en tablas shadow, `MATCH` (términos, frases, prefijos y `AND`/`OR`/`NOT`) y `search.SQLiteRanked`; BM25/snippet/highlight, FTS3/4 y tokenizers personalizados quedan fuera de alcance.
+- **SQLite FTS5:** el motor SQLite implementa tablas virtuales FTS5 con índice invertido en tablas shadow, `MATCH` (términos, frases, prefijos y `AND`/`OR`/`NOT`), `bm25()`, `snippet()`, `highlight()` y tokenizers `unicode61`/`ascii`/`porter` (con `remove_diacritics`, `tokenchars` y `separators`); `search.SQLiteRanked` también ordena resultados portables. FTS3/4, el tokenizer `trigram` y otros módulos de tabla virtual quedan fuera de alcance.
 - **SQL específico de proveedor:** existe como helpers opt-in (`contrib/postgres`, `db/postgres`, expresiones); el ORM base es portable.
-- **API JSON acotada:** JSON-only, sin escrituras anidadas; para uploads usa formularios o handlers dedicados.
+- **Formatos de API:** negociación JSON/XML/YAML, cuerpos XML/YAML, API HTML navegable y paquete GraphQL integrado; se admiten uploads multipart y escrituras anidadas. Las escrituras anidadas con relaciones de clave compuesta usan endpoints propios.
 - **Admin:** la matriz de paridad Django 5.2 está auditada en el repositorio; las diferencias intencionales están documentadas.
 - **Migraciones entre versiones:** consulta el changelog y las guías de migración 1.x→2.0 y 2.x→3.0.
 

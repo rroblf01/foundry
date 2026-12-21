@@ -93,7 +93,11 @@ root := foundry.Patterns(
 )
 ```
 
-El documento OpenAPI 3.0 incluye rutas de colección y detalle, parámetros de consulta, respuesta paginada, schemas del modelo, errores y seguridad `bearerAuth` cuando algún ViewSet requiere autenticación. `SwaggerUIOptions.Enabled` decide si `/docs/` se muestra o devuelve `404`. La Swagger UI usa assets embebidos y autoalojados (sin CDN), con scripts externos compatibles con `script-src 'self'`; puedes proteger la ruta con autenticación o un flag de configuración. Límites conocidos de la API: JSON-only y sin escrituras anidadas (envía las claves foráneas).
+Las respuestas de `ViewSet` negocian JSON (por defecto), XML, YAML y HTML (`?format=xml` o `Accept: application/xml`/`application/yaml`/`text/html`). Los cuerpos XML y YAML se aceptan en altas y ediciones con su `Content-Type`; una petición de navegador recibe la API HTML navegable con visor de respuesta, enlaces de formato y formulario interactivo. `ViewSet.Renderers` restringe formatos y `DisableBrowsableAPI` rechaza HTML. Las relaciones de clave compuesta se serializan como arrays de claves.
+
+El paquete sin dependencias `graphql` ofrece esquemas, resolvers, variables, alias, fragmentos, directivas, mutaciones y handler HTTP (`graphql.NewSchema()`, `graphql.ModelObject[T]`, `schema.Handler()`). Las peticiones `GET` usan `?query=...&variables=...&operationName=...` y los `POST` aceptan JSON (`query`, `variables`, `operationName`) o `application/graphql`.
+
+El documento OpenAPI 3.0 incluye rutas de colección y detalle, parámetros de consulta, respuesta paginada, schemas del modelo, errores y seguridad `bearerAuth` cuando algún ViewSet requiere autenticación. `SwaggerUIOptions.Enabled` decide si `/docs/` se muestra o devuelve `404`. La Swagger UI usa assets embebidos y autoalojados (sin CDN), con scripts externos compatibles con `script-src 'self'`; puedes proteger la ruta con autenticación o un flag de configuración. Las escrituras anidadas aceptan objetos para relaciones FK/O2O/M2M de clave simple en una transacción; las relaciones de clave compuesta usan arrays y las escrituras anidadas de clave compuesta usan endpoints propios.
 
 ## 5. Más ejemplos: montaje completo y peticiones con curl
 

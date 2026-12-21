@@ -1,4 +1,4 @@
-.PHONY: all fmt vet test test-race test-postgres test-sqlite coverage fuzz-smoke verify docs-install docs-serve docs-build docs-build-en docs-serve-en integration-up integration-down integration-test
+.PHONY: all fmt vet test test-race test-postgres test-sqlite coverage fuzz-smoke verify build-production docs-install docs-serve docs-build docs-build-en docs-serve-en integration-up integration-down integration-test
 
 DOCS_VENV ?= .venv-docs
 
@@ -43,6 +43,9 @@ fuzz-smoke:
 	go test ./db/sqlite -run '^$$' -fuzz FuzzDecodeRecord -fuzztime=30s
 	go test ./forms -run '^$$' -fuzz FuzzFormBinding -fuzztime=30s
 	go test ./i18n -run '^$$' -fuzz FuzzPluralDecimal -fuzztime=30s
+
+build-production:
+	go build -trimpath -tags production ./...
 
 verify: vet test-race
 

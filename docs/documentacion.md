@@ -464,9 +464,9 @@ These pages delve into each block with additional examples, tables, and recipes:
 ## 17. Decisions, limits, and compatibility
 
 - **ASGI does not apply:** Go uses goroutines and `net/http`; middleware and channels preserve streaming and upgrade.
-- **Partial SQLite FTS5:** The SQLite engine implements FTS5 virtual tables with inverted index in shadow tables, `MATCH` (terms, phrases, prefixes and `AND`/`OR`/`NOT`) and `search.SQLiteRanked`; BM25/snippet/highlight, FTS3/4 and custom tokenizers are out of scope.
+- **SQLite FTS5:** the SQLite engine implements FTS5 virtual tables with inverted index in shadow tables, `MATCH` (terms, phrases, prefixes and `AND`/`OR`/`NOT`), `bm25()`, `snippet()`, `highlight()`, and `unicode61`/`ascii`/`porter` tokenizers (with `remove_diacritics`, `tokenchars` and `separators` options); `search.SQLiteRanked` also ranks portable results. FTS3/4, the `trigram` tokenizer and other virtual-table modules are out of scope.
 - **Provider-specific SQL:** Exists as opt-in helpers (`contrib/postgres`, `db/postgres`, expressions); the base ORM is portable.
-- **Limited JSON API:** JSON-only, no nested writes; for uploads, use forms or dedicated handlers.
+- **API formats:** JSON, XML and YAML content negotiation, XML/YAML request bodies, browsable HTML API and a built-in GraphQL package; multipart uploads and nested writes are supported. Nested composite-key relation writes use their own endpoints.
 - **Admin:** The Django 5.2 parity matrix is audited in the repository; intentional differences are documented.
 - **Migrations between versions:** See the changelog and the 1.x→2.0 and 2.x→3.0 migration guides.
 

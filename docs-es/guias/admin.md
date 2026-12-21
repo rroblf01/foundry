@@ -110,6 +110,8 @@ root.Handle("/acme-admin/", site.URLs())
 
 Cada ruta comprueba los permisos `view`, `add`, `change` y `delete`; los hooks `Has*Permission` permiten permisos por objeto y `SensitiveFields` enmascara secretos en listas, valores de solo lectura, historial y snapshots. El admin incluye skip link, landmarks, etiquetas ARIA, foco visible y contraste.
 
+Puedes sustituir el layout con `site.PageTemplate` (fuente Go/Django) o `site.Templates` cargando `admin/page.html`; el contexto incluye `Title`, `SiteTitle`, `Content`, `Sidebar`, `Breadcrumbs`, `Messages`, `CSS`, `JS`, `User`, `Prefix`, `Site` y `Request`. Añade rutas propias con `site.AddRoute("reports/", handler, "reports")` y protégelas con `site.RequireStaff(handler)`. Para modelos con `contenttypes.GenericForeignKey` hay inlines editables `admin.GenericInlineFor[T]`, `GenericTabularInlineFor` y `GenericStackedInlineFor`.
+
 ## 6. Más ejemplos: permisos por objeto y acción personalizada
 
 ```go title="blog/admin.go"

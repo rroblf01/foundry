@@ -76,7 +76,6 @@ ready for them.
 Technical exclusions are recorded in [Scope and exclusions](scope_and_exclusions.md):
 ASGI (replaced by Go's `net/http`), provider-specific SQL outside documented
 helpers, GIS topology/SR-reference tables/R*Tree/compressed SpatiaLite blobs,
-out-of-db raster bands/map algebra, SAML Single Logout/encrypted assertions/
-artifact binding, LDAP SASL/paged search/password-modify, and Oracle/SQL
+out-of-db raster bands, FTS3/4/trigram tokenizer extensions, and Oracle/SQL
 Server/CockroachDB backends. These are deliberate scope boundaries or future
 work, not hidden fallbacks.

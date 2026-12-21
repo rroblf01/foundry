@@ -120,6 +120,17 @@ child fields, `Create` inserts parent then child, `Save` updates both,
 primary key; inherited M2M relations are accessed through the parent model. See
 [Scope and exclusions](scope_and_exclusions.md).
 
+### Composite-key relations
+
+`ForeignKey` and `OneToOne` fields can target models with
+`Meta.PrimaryKey: []string{...}` composite keys. `FK.Set(&target)` stores the
+key tuple (also exposed as `FK.Keys`); `FK.Get`, `Filter("Relation", target)`,
+`Filter("Relation", []any{"a", 1})`, `SelectRelated`, `PrefetchRelated`,
+`Related`, `ModelForm`/admin choices, API serializer arrays and migration
+metadata all understand the encoded tuple. The physical column remains a
+single canonical text key; nested joins through a composite relation and
+SQL-level composite FK constraints are not generated.
+
 ## 7.1 SQLite FTS5 tables
 
 The SQLite engine supports a native FTS5 virtual-table subset for full-text
@@ -136,7 +147,8 @@ posts, err := search.SQLiteRanked[Post](ctx, term, "Title", "Body")
 
 The shadow index is maintained automatically on insert, update and delete and
 removed by `DROP TABLE`. See [Scope and exclusions](scope_and_exclusions.md)
-for the supported FTS5 subset (no BM25/snippet/highlight/custom tokenizers).
+for `bm25()`, `snippet()`, `highlight()` and the `unicode61`/`ascii`/`porter`
+tokenizers; FTS3/4 and the `trigram` tokenizer are not implemented.
 
 ## 8. Context cancellation
 

@@ -15,8 +15,6 @@ import (
 	"github.com/rroblf01/foundry/v3/orm"
 	"github.com/rroblf01/foundry/v3/templates"
 	"github.com/rroblf01/foundry/v3/web"
-
-	_ "github.com/rroblf01/foundry/v3/shell"
 )
 
 // Public aliases. They let application code use a single import path while the

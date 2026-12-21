@@ -69,6 +69,8 @@ libros, err := foundry.Objects[Libro]().
     All(ctx)
 ```
 
+Las relaciones `ForeignKey`/`OneToOne` también pueden apuntar a modelos con clave primaria compuesta (`Meta.PrimaryKey`): `FK.Set` guarda la tupla (también en `FK.Keys`), y `Get`, filtros con el modelo o una tupla, `SelectRelated`, `PrefetchRelated`, `Related`, formularios/admin, arrays de la API y migraciones funcionan con la clave canónica codificada en una columna de texto; no se generan restricciones FK compuestas a nivel SQL ni joins anidados a través de la relación compuesta.
+
 Las relaciones inversas tipadas permiten recorrer hijos desde el padre. `SelectRelated` resuelve etiquetas de relaciones en una consulta por relación y `PrefetchRelated` precarga colecciones. Las relaciones `M2M` implícitas generan automáticamente su tabla join en `makemigrations`/`migrate` (con claves foráneas `ON DELETE CASCADE`, unicidad por pareja e índice de la columna destino); si indicas `through=ModeloIntermedio`, la tabla la define ese modelo y no se crea una tabla implícita adicional.
 
 ## 3. QuerySet y lookups

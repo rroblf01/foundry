@@ -1767,6 +1767,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="7. Model inheritance">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#composite-key-relations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Composite-key relations
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2832,6 +2849,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="7. Model inheritance">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#composite-key-relations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Composite-key relations
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2966,6 +3000,15 @@ child fields, <code>Create</code> inserts parent then child, <code>Save</code> u
 <code>CreateModel</code> before the child link table. The parent must use a single-column
 primary key; inherited M2M relations are accessed through the parent model. See
 <a href="scope_and_exclusions.html">Scope and exclusions</a>.</p>
+<h3 id="composite-key-relations">Composite-key relations<a class="headerlink" href="#composite-key-relations" title="Permanent link">&para;</a></h3>
+<p><code>ForeignKey</code> and <code>OneToOne</code> fields can target models with
+<code>Meta.PrimaryKey: []string{...}</code> composite keys. <code>FK.Set(&amp;target)</code> stores the
+key tuple (also exposed as <code>FK.Keys</code>); <code>FK.Get</code>, <code>Filter("Relation", target)</code>,
+<code>Filter("Relation", []any{"a", 1})</code>, <code>SelectRelated</code>, <code>PrefetchRelated</code>,
+<code>Related</code>, <code>ModelForm</code>/admin choices, API serializer arrays and migration
+metadata all understand the encoded tuple. The physical column remains a
+single canonical text key; nested joins through a composite relation and
+SQL-level composite FK constraints are not generated.</p>
 <h2 id="71-sqlite-fts5-tables">7.1 SQLite FTS5 tables<a class="headerlink" href="#71-sqlite-fts5-tables" title="Permanent link">&para;</a></h2>
 <p>The SQLite engine supports a native FTS5 virtual-table subset for full-text
 search. Create the table with raw SQL or a migration <code>RunSQL</code> operation, then
@@ -2976,7 +3019,8 @@ query it with <code>MATCH</code> through <code>orm.Raw</code> or <code>search.SQ
 </code></pre></div>
 <p>The shadow index is maintained automatically on insert, update and delete and
 removed by <code>DROP TABLE</code>. See <a href="scope_and_exclusions.html">Scope and exclusions</a>
-for the supported FTS5 subset (no BM25/snippet/highlight/custom tokenizers).</p>
+for <code>bm25()</code>, <code>snippet()</code>, <code>highlight()</code> and the <code>unicode61</code>/<code>ascii</code>/<code>porter</code>
+tokenizers; FTS3/4 and the <code>trigram</code> tokenizer are not implemented.</p>
 <h2 id="8-context-cancellation">8. Context cancellation<a class="headerlink" href="#8-context-cancellation" title="Permanent link">&para;</a></h2>
 <p>Pass the request or operation context to every queryset, save and transaction
 call. Cancelled or expired contexts return <code>context.Canceled</code> /

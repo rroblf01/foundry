@@ -107,6 +107,40 @@ storage and validation reuses the model form rules. Patches that omit a file
 field keep the stored path, and `MaxBodyBytes` caps JSON/multipart bodies
 (default 32 MiB).
 
+## 2.2 XML, YAML and browsable API
+
+ViewSet responses negotiate JSON (default), XML, YAML and HTML (`?format=xml`
+or `Accept: application/xml`; `application/yaml`, `text/html`). XML and YAML
+request bodies are accepted on create/update with the corresponding
+`Content-Type`. A browser-style `Accept: text/html` receives a browsable HTML
+API with a response viewer, format links and an interactive JSON submit form.
+Set `ViewSet.Renderers` to restrict formats or `DisableBrowsableAPI` to reject
+HTML responses. Errors use the same negotiated format when produced by the
+ViewSet.
+
+Composite-key foreign keys serialize as key arrays and accept arrays in JSON,
+XML or YAML (`"ref": ["acme", "a1"]`); single-key relations remain scalar.
+
+## 2.3 GraphQL
+
+The zero-dependency `graphql` package provides schemas, resolvers, variables,
+aliases, fragments, directives, mutations and an HTTP handler:
+
+```go
+schema := graphql.NewSchema()
+postType := graphql.ModelObject[Post]("Post")
+schema.RegisterType(postType)
+schema.QueryField("post", postType, func(ctx context.Context, _ any, args map[string]any, _ graphql.ResolveInfo) (any, error) {
+    return orm.Objects[Post]().Get(ctx, "ID", args["id"])
+}, graphql.Argument{Name: "id", Type: graphql.NonNull(graphql.ID)})
+root.Handle("/graphql/", schema.Handler())
+```
+
+GET requests use `?query=...&variables=...&operationName=...`; POST accepts
+`application/json` (`query`, `variables`, `operationName`) or
+`application/graphql`. `ModelObject[T]` builds object fields from a registered
+model with scalar, ID, JSON and M2M/list mappings.
+
 ## 3. Authentication
 
 ```go

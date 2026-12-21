@@ -81,6 +81,8 @@ Un handler tiene la firma `func(http.ResponseWriter, *web.Request)`. `*web.Reque
 
 ## Middleware y hooks
 
+Además de seguridad, sesión, CSRF, mensajes y autenticación, `middleware.GZip` comprime respuestas elegibles (negocia `Content-Type` y tamaño mínimo, omite SSE/upgrades/precomprimidos/HEAD y conserva `Flush`/`Unwrap`), `middleware.Conditional` añade ETags y responde `304` ante `If-None-Match`/`If-Modified-Since`, y `middleware.Common` aplica redirecciones 301 `APPEND_SLASH` preservando la query y `PrependWWW` opcional. Los alias `GZipMiddleware`, `ConditionalGetMiddleware` y `CommonMiddleware` están disponibles.
+
 Un middleware Foundry implementa `Process(next http.Handler) http.Handler`, o envuelve una función con `foundry.MiddlewareFunc` / `web.Middleware`:
 
 ```go title="middleware/medir.go"
@@ -100,6 +102,9 @@ Middleware: []foundry.Middleware{
     middleware.CSRF{},
     middleware.Messages{},
     middleware.Authentication{},
+    middleware.GZip{},
+    middleware.Conditional{},
+    middleware.Common{},
     foundry.MiddlewareFunc(Medir),
 },
 ```

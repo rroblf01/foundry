@@ -6,7 +6,7 @@ WORKDIR /src
 ARG APP=examples/blog
 COPY . .
 RUN cd "/src/${APP}" && \
-    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/foundry . && \
+    CGO_ENABLED=0 go build -trimpath -tags production -ldflags="-s -w" -o /out/foundry . && \
     mkdir -p /out/runtime && \
     find . -type d \( -name templates -o -name static \) -print0 | \
       while IFS= read -r -d "" dir; do \

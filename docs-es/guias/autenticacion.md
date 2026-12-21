@@ -93,7 +93,7 @@ El paquete `oauth` implementa descubrimiento, intercambio de código, PKCE y ver
 
 ### SAML 2.0 y LDAP
 
-El inicio de sesión SAML 2.0 SP-initiated está disponible con `auth.BuildSAMLAuthnRequest`, `auth.ParseSAMLResponse`, `auth.SAMLMetadata` y `auth.SAMLLoginHandlers`. Las respuestas o aserciones deben incluir una firma RSA XMLDSig válida con el certificado del IdP; se validan condiciones, audiencia, emisor, destinatario e `InResponseTo`, y los identificadores de petición consumidos se rechazan para evitar repeticiones. Single Logout, aserciones cifradas y artifact binding quedan fuera de alcance.
+El inicio de sesión SAML 2.0 SP-initiated está disponible con `auth.BuildSAMLAuthnRequest`, `auth.ParseSAMLResponse`, `auth.SAMLMetadata` y `auth.SAMLLoginHandlers`. Las respuestas o aserciones deben incluir una firma RSA XMLDSig válida con el certificado del IdP; se validan condiciones, audiencia, emisor, destinatario e `InResponseTo`, y los identificadores de petición consumidos se rechazan para evitar repeticiones. También se incluyen Single Logout (`BuildSAMLLogoutRequest`, `ParseSAMLLogoutRequest`, `ParseSAMLLogoutResponse`, `SAMLLogoutHandlers`), aserciones y NameID cifrados (AES-CBC/GCM con clave RSA y `SPPrivateKey`), artifact binding SOAP (`BuildSAMLArtifactResolve`, `ParseSAMLArtifactResponse`) y metadatos del IdP (`ParseSAMLIdPMetadata`, `SAMLConfigFromIdPMetadata`).
 
 ```go
 config := auth.SAMLConfig{
@@ -106,7 +106,7 @@ config := auth.SAMLConfig{
 start, callback := auth.SAMLLoginHandlers(auth.SAMLOptions{Config: config})
 ```
 
-También están disponibles el backend LDAP con librería estándar (`auth.NewLDAPBackend`, `auth.RegisterLDAPBackend`, `ldap://`, `ldaps://`, StartTLS y bind directo con `UserDNFormat`) y los proveedores sociales OAuth/OIDC (`auth.GoogleProvider`, `auth.GitHubProvider`, `auth.NewOIDCSocialProvider`).
+También están disponibles el backend LDAP con librería estándar (`auth.NewLDAPBackend`, `auth.RegisterLDAPBackend`, `ldap://`, `ldaps://`, StartTLS y bind directo con `UserDNFormat`), SASL `PLAIN`/`EXTERNAL`, búsqueda paginada (`PageSize`), referidos (`FollowReferrals`), cambio de contraseña RFC 3062 (`LDAPPasswordModify`/`ChangePassword`) e introspección de esquema (`FetchLDAPSchema`), además de los proveedores sociales OAuth/OIDC (`auth.GoogleProvider`, `auth.GitHubProvider`, `auth.NewOIDCSocialProvider`).
 
 ## 5. Defensas web y multi-tenant
 

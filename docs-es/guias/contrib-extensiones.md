@@ -67,7 +67,7 @@ go run . collectstatic --hashed
 go run . collectstatic --manifest=staticfiles.json
 ```
 
-Los `contenttypes` son identificadores estables `(app_label, model)` para relaciones genéricas. `collectstatic --hashed --manifest` crea copias direccionadas por contenido y `staticfiles.json`, que `templates.Engine.StaticManifest` integra con `{% static %}`.
+Los `contenttypes` son identificadores estables `(app_label, model)` para relaciones genéricas. Embebe `contenttypes.GenericForeignKey` (`ContentType` + `ObjectID`, con `Set`/`Get`/`Clear`/`IsSet`) y usa `contenttypes.GenericRelation[T]` (`All`/`Count`/`Add`) para el acceso inverso desde cualquier modelo registrado con PK entero; el admin ofrece `admin.GenericInlineFor[T]`. `collectstatic --hashed --manifest` crea copias direccionadas por contenido y `staticfiles.json`, que `templates.Engine.StaticManifest` integra con `{% static %}`.
 
 ## 4. Shell interactivo y CLI
 

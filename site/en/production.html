@@ -2948,14 +2948,19 @@ from a project using the repository's standard library-only module.</p>
 <a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="nx">StaticRoot</span><span class="p">:</span><span class="w">   </span><span class="s">"staticfiles"</span><span class="p">,</span>
 <a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="p">}</span>
 </code></pre></div>
+<p>Build the production binary with the <code>production</code> tag so development-only
+management commands (<code>runserver</code>, <code>testserver</code>, <code>test</code>, <code>dbshell</code> and <code>shell</code>)
+are excluded from the compiled artifact:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>go<span class="w"> </span>build<span class="w"> </span>-trimpath<span class="w"> </span>-tags<span class="w"> </span>production<span class="w"> </span>-ldflags<span class="o">=</span><span class="s2">"-s -w"</span><span class="w"> </span>-o<span class="w"> </span>foundry<span class="w"> </span>.
+</code></pre></div>
 <p>Validate the configuration and security checks before starting:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>check<span class="w"> </span>--deploy
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>check<span class="w"> </span>--deploy
 </code></pre></div>
 <p>The deploy checks cover secret keys, debug mode, HSTS, secure cookies, SSL
 redirects and related headers.</p>
 <h2 id="2-serving">2. Serving<a class="headerlink" href="#2-serving" title="Permanent link">&para;</a></h2>
 <p>Use the production server instead of <code>runserver</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>foundry<span class="w"> </span>serve<span class="w"> </span>--addr<span class="w"> </span>:8443<span class="w"> </span>--tls-cert<span class="w"> </span>/etc/tls/fullchain.pem<span class="w"> </span>--tls-key<span class="w"> </span>/etc/tls/key.pem
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>foundry<span class="w"> </span>serve<span class="w"> </span>--addr<span class="w"> </span>:8443<span class="w"> </span>--tls-cert<span class="w"> </span>/etc/tls/fullchain.pem<span class="w"> </span>--tls-key<span class="w"> </span>/etc/tls/key.pem
 </code></pre></div>
 <p><code>serve</code> provides TLS 1.2+, read/header/idle timeouts, graceful shutdown,
 static-file serving and configurable middleware. Put a reverse proxy in front
@@ -2976,9 +2981,9 @@ when you need HTTP/2 termination, compression, WAF or multiple backends.</p>
 <li>Use PostgreSQL or MySQL/MariaDB for production; run migrations as a separate
   deploy step:</li>
 </ul>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate<span class="w"> </span>--plan
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate<span class="w"> </span>--lint
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate<span class="w"> </span>--plan
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate<span class="w"> </span>--lint
 </code></pre></div>
 <ul>
 <li>Take a backup before destructive migrations (<code>DeleteModel</code>, <code>RemoveField</code>).
@@ -3000,11 +3005,11 @@ when you need HTTP/2 termination, compression, WAF or multiple backends.</p>
 </ul>
 <h2 id="4-observability">4. Observability<a class="headerlink" href="#4-observability" title="Permanent link">&para;</a></h2>
 <p>Wire the middleware in this order:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nx">middleware</span><span class="p">.</span><span class="nx">RequestID</span><span class="p">{}</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nx">middleware</span><span class="p">.</span><span class="nx">AccessLog</span><span class="p">{}</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nx">middleware</span><span class="p">.</span><span class="nx">Metrics</span><span class="p">{</span><span class="nx">Metrics</span><span class="p">:</span><span class="w"> </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">NewMetricsRegistry</span><span class="p">()}</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="nx">middleware</span><span class="p">.</span><span class="nx">Tracing</span><span class="p">{</span><span class="nx">Tracer</span><span class="p">:</span><span class="w"> </span><span class="nx">tracer</span><span class="p">}</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="nx">middleware</span><span class="p">.</span><span class="nx">Recover</span><span class="p">{}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nx">middleware</span><span class="p">.</span><span class="nx">RequestID</span><span class="p">{}</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nx">middleware</span><span class="p">.</span><span class="nx">AccessLog</span><span class="p">{}</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nx">middleware</span><span class="p">.</span><span class="nx">Metrics</span><span class="p">{</span><span class="nx">Metrics</span><span class="p">:</span><span class="w"> </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">NewMetricsRegistry</span><span class="p">()}</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="nx">middleware</span><span class="p">.</span><span class="nx">Tracing</span><span class="p">{</span><span class="nx">Tracer</span><span class="p">:</span><span class="w"> </span><span class="nx">tracer</span><span class="p">}</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="nx">middleware</span><span class="p">.</span><span class="nx">Recover</span><span class="p">{}</span>
 </code></pre></div>
 <ul>
 <li><code>RequestID</code> propagates/generates <code>X-Request-ID</code>.</li>
@@ -3030,7 +3035,7 @@ when you need HTTP/2 termination, compression, WAF or multiple backends.</p>
 <li>Keep admin <code>check</code> clean; treat <code>admin.E*</code> errors as deployment blockers.</li>
 </ul>
 <h2 id="6-static-files-and-email">6. Static files and email<a class="headerlink" href="#6-static-files-and-email" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic
 </code></pre></div>
 <p>Collect into <code>StaticRoot</code>, then serve it from the proxy/CDN. For email, use the
 SMTP backend with TLS and credentials from the environment; console and
@@ -3047,17 +3052,17 @@ configured site URL; verify it is the public HTTPS hostname.</p>
 <li>Keep old binaries for rollback; migrations may not be backward compatible.</li>
 </ul>
 <h2 id="8-deployment-checklist">8. Deployment checklist<a class="headerlink" href="#8-deployment-checklist" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>[ ] gofmt / go vet / go test -race clean
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>[ ] go run . check --deploy clean
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>[ ] migrations reviewed with --lint and --plan
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>[ ] database and file backups verified
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>[ ] TLS certificate and proxy headers configured
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>[ ] AllowedHosts and SecretKey set from environment
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>[ ] health endpoint and metrics scraped
-<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>[ ] rate limiting and CSP enabled
-<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>[ ] static files collected and served
-<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>[ ] admin sensitive fields and history snapshots reviewed
-<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>[ ] rollback binary and restore procedure tested
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>[ ] gofmt / go vet / go test -race clean
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>[ ] go run . check --deploy clean
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>[ ] migrations reviewed with --lint and --plan
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>[ ] database and file backups verified
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>[ ] TLS certificate and proxy headers configured
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>[ ] AllowedHosts and SecretKey set from environment
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>[ ] health endpoint and metrics scraped
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>[ ] rate limiting and CSP enabled
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>[ ] static files collected and served
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>[ ] admin sensitive fields and history snapshots reviewed
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>[ ] rollback binary and restore procedure tested
 </code></pre></div>
 <h2 id="9-capacity-and-limits">9. Capacity and limits<a class="headerlink" href="#9-capacity-and-limits" title="Permanent link">&para;</a></h2>
 <ul>

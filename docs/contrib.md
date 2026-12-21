@@ -100,6 +100,24 @@ ct, err = contenttypes.ForModel[Post](ctx)
 `Sync` is idempotent. Content types are stable `(app_label, model)` identifiers
 for generic relations and cross-app links.
 
+Embed `GenericForeignKey` to link a model to any registered model with a
+single integer primary key, and use `GenericRelation[T]` for reverse access:
+
+```go
+type TaggedItem struct {
+    orm.Model
+    contenttypes.GenericForeignKey
+    Tag string `foundry:"CharField,max_length=80"`
+}
+item.Set(ctx, &post)                 // stores content type + object id
+target, err := item.Get(ctx)         // loads the concrete model
+comments, err := post.Comments.All(ctx, post) // GenericRelation[Comment]
+```
+
+`GenericForeignKey` exposes `ContentType`/`ObjectID` fields, `Set`, `Get`,
+`Clear` and `IsSet`; `GenericRelation[T]` provides `All`, `Count` and `Add`.
+The admin can edit related rows with `admin.GenericInlineFor`.
+
 ## 8. PostgreSQL fields
 
 `contrib/postgres` adds `ArrayField`, `HStoreField` and `RangeField` values,

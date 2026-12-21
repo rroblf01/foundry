@@ -23,6 +23,14 @@ settings := foundry.Settings{
 }
 ```
 
+Build the production binary with the `production` tag so development-only
+management commands (`runserver`, `testserver`, `test`, `dbshell` and `shell`)
+are excluded from the compiled artifact:
+
+```sh
+go build -trimpath -tags production -ldflags="-s -w" -o foundry .
+```
+
 Validate the configuration and security checks before starting:
 
 ```sh

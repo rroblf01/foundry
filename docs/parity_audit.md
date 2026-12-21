@@ -8,6 +8,17 @@ Status: **complete for the documented core scope**. The matrix below records
 implemented behavior; optional modules and provider-specific features are
 listed explicitly as scope notes rather than unfinished core work.
 
+Unreleased parity additions: generic relations (`contrib/contenttypes`
+`GenericForeignKey`/`GenericRelation` and generic admin inlines), admin page
+template overrides/custom `AdminSite.AddRoute` routes, gzip/conditional/common
+HTTP middleware, XML/YAML fixtures and API formats with browsable API and
+GraphQL, SQLite FTS5 BM25/snippet/highlight and configurable tokenizers,
+composite-key foreign-key/one-to-one relations, MySQL spatial support,
+advanced SpatiaLite/PostGIS helpers, SAML Single Logout/encryption/artifact
+resolution/IdP metadata and LDAP SASL/paging/referrals/password modify/schema
+introspection. Optional backend compatibility (Oracle, SQL Server, CockroachDB)
+remains intentionally excluded by request.
+
 ## Release criteria
 
 1. `gofmt -l .` is empty, `go vet ./...` passes and `go test -race ./...`

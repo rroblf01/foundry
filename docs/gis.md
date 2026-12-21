@@ -32,8 +32,11 @@ database first:
 CREATE EXTENSION IF NOT EXISTS postgis;
 ```
 
-SQLite and MySQL fall back to `TEXT` for these columns; spatial lookups are a
-PostGIS feature.
+SQLite stores geometry as SpatiaLite BLOB geometry. MySQL/MariaDB create native
+`POINT`/`GEOMETRY` columns (`raster` remains HEXWKB text); parameters are bound
+with `ST_GeomFromText(...)` and spatial lookups compile to MySQL-compatible
+`ST_*` functions (`ST_DWithin` expands to `ST_Distance(...) <= ...`, and
+`ST_Covers`/`ST_CoveredBy` map to `ST_Contains`/`ST_Within`).
 
 ## 3. Spatial lookups
 
@@ -127,6 +130,9 @@ Supported functions in the SQLite engine:
   `ST_CoveredBy`.
 - Measures: `ST_Distance`, `ST_DWithin`, `ST_Area`, `ST_Length`,
   `ST_Perimeter`.
+- Additional helpers: `ST_NumPoints`, `ST_Dimension`, `ST_Transform`,
+  `ST_Union`, `ST_Intersection`, `ST_Envelope`, `ST_Centroid`,
+  `ST_MakeEnvelope`, `ST_Translate` and `ST_Scale`.
 
 ORM `GeometryField`/`PointField` values are stored as SpatiaLite blobs on
 SQLite, round-trip through scanning, and spatial lookups such as
@@ -135,8 +141,9 @@ functions. Supported geometry classes are Point, LineString, Polygon,
 MultiPoint, MultiLineString, MultiPolygon and GeometryCollection in 2D, Z, M
 and ZM forms. TinyPoint blobs (0x80/0x81), compressed line/polygon classes,
 R*Tree spatial indexes, VirtualOGR/VirtualShape and the wider SpatiaLite
-function catalogue are not implemented. MySQL geometry columns remain text
-fallbacks without these functions.
+function catalogue are not implemented. MySQL geometry columns use native
+spatial types and MySQL functions as described above; MySQL raster columns are
+HEXWKB text columns.
 
 ## 4. Forms and admin
 
@@ -159,6 +166,7 @@ High-level geo-django features such as spatial reference tables, topology,
 R*Tree indexes, compressed/tiny SpatiaLite blobs and custom map widgets are not
 included. SpatiaLite covers the BLOB codec and SQL-function subset above; raster
 fields cover the
-in-database HEXWKB value subset above; advanced raster operations (map algebra,
-overviews, out-db bands) use raw PostGIS SQL. Geometry operations include area,
+in-database HEXWKB value subset above plus Go helpers `Raster.Resample`,
+`Raster.MapBand` and `Raster.OverlayBands`; overviews, out-db bands and the full
+PostGIS SQL map-algebra catalogue use raw PostGIS SQL. Geometry operations include area,
 length, union, intersection, containment and SRID transforms.

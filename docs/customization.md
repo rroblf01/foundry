@@ -29,6 +29,27 @@ site.Labels = map[string]string{"History": "Historial"}
 Register into a site with `admin.RegisterOn[T](site, options)`. Mount
 `site.URLs()` at `site.Prefix()`.
 
+### Page templates, routes and generic inlines
+
+Replace the built-in chrome with a Go template source:
+
+```go
+site.PageTemplate = `<html><body><nav>{{ Header }}</nav><main>{{ Content }}</main></body></html>`
+// Or load admin/page.html from a template engine; a missing file falls back to
+// the built-in layout.
+site.Templates = templates.New("templates")
+```
+
+The template context includes `Title`, `SiteTitle`, `Content`, `Sidebar`,
+`Breadcrumbs`, `Messages`, `CSS`, `JS`, `User`, `Prefix`, `Site` and `Request`;
+HTML fragments are safe values. Add custom admin pages relative to the site
+root with `site.AddRoute("reports/", handler, "reports")`; handlers run with the
+site bound in the request context and can be wrapped with
+`site.RequireStaff(handler)`. Editable generic inlines are available with
+`admin.GenericInlineFor[Comment]("ContentType", "ObjectID", "Body")` (plus
+`GenericTabularInlineFor`/`GenericStackedInlineFor`) for models embedding
+`contenttypes.GenericForeignKey`.
+
 ## 2. Field overrides
 
 `FieldOverrides` keys can be a schema field type (`"TextField"`) or a Go field

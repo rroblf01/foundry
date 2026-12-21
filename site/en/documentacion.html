@@ -3575,9 +3575,9 @@
 <h2 id="17-decisions-limits-and-compatibility">17. Decisions, limits, and compatibility<a class="headerlink" href="#17-decisions-limits-and-compatibility" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>ASGI does not apply:</strong> Go uses goroutines and <code>net/http</code>; middleware and channels preserve streaming and upgrade.</li>
-<li><strong>Partial SQLite FTS5:</strong> The SQLite engine implements FTS5 virtual tables with inverted index in shadow tables, <code>MATCH</code> (terms, phrases, prefixes and <code>AND</code>/<code>OR</code>/<code>NOT</code>) and <code>search.SQLiteRanked</code>; BM25/snippet/highlight, FTS3/4 and custom tokenizers are out of scope.</li>
+<li><strong>SQLite FTS5:</strong> the SQLite engine implements FTS5 virtual tables with inverted index in shadow tables, <code>MATCH</code> (terms, phrases, prefixes and <code>AND</code>/<code>OR</code>/<code>NOT</code>), <code>bm25()</code>, <code>snippet()</code>, <code>highlight()</code>, and <code>unicode61</code>/<code>ascii</code>/<code>porter</code> tokenizers (with <code>remove_diacritics</code>, <code>tokenchars</code> and <code>separators</code> options); <code>search.SQLiteRanked</code> also ranks portable results. FTS3/4, the <code>trigram</code> tokenizer and other virtual-table modules are out of scope.</li>
 <li><strong>Provider-specific SQL:</strong> Exists as opt-in helpers (<code>contrib/postgres</code>, <code>db/postgres</code>, expressions); the base ORM is portable.</li>
-<li><strong>Limited JSON API:</strong> JSON-only, no nested writes; for uploads, use forms or dedicated handlers.</li>
+<li><strong>API formats:</strong> JSON, XML and YAML content negotiation, XML/YAML request bodies, browsable HTML API and a built-in GraphQL package; multipart uploads and nested writes are supported. Nested composite-key relation writes use their own endpoints.</li>
 <li><strong>Admin:</strong> The Django 5.2 parity matrix is audited in the repository; intentional differences are documented.</li>
 <li><strong>Migrations between versions:</strong> See the changelog and the 1.x→2.0 and 2.x→3.0 migration guides.</li>
 </ul>
