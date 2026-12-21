@@ -76,7 +76,7 @@ key, written, err := files.StreamToStorage(storage, "uploads", r.Body)
 _, _ = key, written
 ```
 
-El almacenamiento local en disco o memoria también implementa `files.Storage`. S3 usa SigV4 sin SDK externo (admite tokens de sesión), guarda con hash y devuelve la clave con prefijo; no implementa URLs prefirmadas ni subidas multiparte.
+El almacenamiento local en disco o memoria también implementa `files.Storage`. S3 usa SigV4 sin SDK externo (admite tokens de sesión), guarda con hash y devuelve la clave con prefijo, y soporta `PresignedURL` (GET/PUT/HEAD hasta 7 días) y subidas multiparte (`UploadMultipart`; `Save` cambia automáticamente por encima de `MultipartThreshold`, 64 MiB por defecto, con `PartSize` de 8 MiB).
 
 ## 3. Email
 

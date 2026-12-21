@@ -159,7 +159,9 @@ posts, err := search.SQLiteRanked[Post](../ctx, term, "Title", "Body")
 portable relevance ranking (earlier fields weigh more). The built-in engine
 supports terms, quoted phrases, prefixes (`term*`), `AND`/`OR`/`NOT`, table or
 column matching, updates/deletes with shadow-index rebuild and `DROP TABLE`
-cleanup. BM25 rank/snippet/highlight functions and custom tokenizers are not
-implemented. For tables without an FTS5 table, `search.PortableRanked[T]`
+cleanup. `bm25()`, `snippet()` and `highlight()` SQL functions, column weights
+and `unicode61`/`ascii`/`porter` tokenizers (with `remove_diacritics`,
+`tokenchars` and `separators`) are implemented; FTS3/4 and the trigram tokenizer
+are not. For tables without an FTS5 table, `search.PortableRanked[T]`
 filters with `icontains` and orders matches with `search.Rank`; `search.Rank`
 can also reorder an already-loaded slice without another query.
