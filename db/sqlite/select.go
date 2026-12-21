@@ -165,6 +165,7 @@ type selectEngine struct {
 	ctes       map[string]cteSource
 	ftsIndexes map[string]*ftsIndex
 	ftsQueries map[string]ftsQuery
+	ftsLast    map[string]ftsQuery
 }
 
 type cteSource struct {
@@ -2266,6 +2267,9 @@ func (e *selectEngine) scalarFunc(fn query.Func, row evalRow) (any, error) {
 	name := strings.ToUpper(fn.Name)
 	if _, isAggregate := aggregateFunc(fn); isAggregate {
 		return nil, fmt.Errorf("%w: aggregate %s outside a projection", ErrNotSupported, name)
+	}
+	if name == "BM25" || name == "SNIPPET" || name == "HIGHLIGHT" {
+		return e.evalFTSAux(name, fn.Args, row)
 	}
 	args := make([]any, len(fn.Args))
 	for i, arg := range fn.Args {

@@ -288,6 +288,7 @@ type createTableStmt struct {
 	withoutRowID bool
 	virtual      bool
 	module       string
+	ftsOptions   map[string]string
 }
 
 type dropTableStmt struct {
@@ -671,7 +672,7 @@ func (p *sqlParser) createTable() (any, error) {
 
 // createVirtualTable parses CREATE VIRTUAL TABLE name USING fts5(cols...).
 func (p *sqlParser) createVirtualTable() (any, error) {
-	statement := &createTableStmt{virtual: true}
+	statement := &createTableStmt{virtual: true, ftsOptions: make(map[string]string)}
 	if p.acceptKeyword("IF") {
 		if err := p.expectKeyword("NOT"); err != nil {
 			return nil, err
@@ -701,10 +702,8 @@ func (p *sqlParser) createVirtualTable() (any, error) {
 	if err := p.expectPunct("("); err != nil {
 		return nil, err
 	}
-	option := false
-	depth := 0
 	for {
-		if p.isPunct(")") && depth == 0 {
+		if p.isPunct(")") {
 			p.advance()
 			break
 		}
@@ -712,24 +711,37 @@ func (p *sqlParser) createVirtualTable() (any, error) {
 			return nil, fmt.Errorf("%w: unterminated virtual table definition", ErrInvalidFormat)
 		}
 		if p.acceptPunct(",") {
-			option = false
 			continue
 		}
 		tok := p.current()
-		if !option && tok.kind == tokIdent && p.peekPunct("=") {
-			option = true
-		}
-		if option {
-			// Skip fts5 options such as tokenize = 'porter unicode61'.
-			if tok.kind == tokPunct && tok.text == "(" {
-				depth++
-			} else if tok.kind == tokPunct && tok.text == ")" {
-				if depth == 0 {
-					continue
-				}
-				depth--
-			}
+		if tok.kind == tokIdent && p.peekPunct("=") {
+			key := strings.ToLower(tok.text)
 			p.advance()
+			p.advance() // '='
+			var value strings.Builder
+			depth := 0
+			for {
+				if p.current().kind == tokEOF {
+					return nil, fmt.Errorf("%w: unterminated virtual table option", ErrInvalidFormat)
+				}
+				if depth == 0 && (p.isPunct(",") || p.isPunct(")")) {
+					break
+				}
+				part := p.advance()
+				if part.kind == tokPunct && part.text == "(" {
+					depth++
+				} else if part.kind == tokPunct && part.text == ")" {
+					if depth == 0 {
+						break
+					}
+					depth--
+				}
+				if value.Len() > 0 {
+					value.WriteByte(' ')
+				}
+				value.WriteString(part.text)
+			}
+			statement.ftsOptions[key] = strings.TrimSpace(value.String())
 			continue
 		}
 		if tok.kind != tokIdent && tok.kind != tokString {
@@ -737,13 +749,16 @@ func (p *sqlParser) createVirtualTable() (any, error) {
 		}
 		p.advance()
 		statement.columns = append(statement.columns, Column{Name: tok.text})
+		// UNINDEXED is a per-column modifier in fts5 definitions.
+		if p.isKeyword("UNINDEXED") {
+			p.advance()
+		}
 	}
 	if len(statement.columns) == 0 {
 		return nil, fmt.Errorf("%w: fts5 table without columns", ErrInvalidFormat)
 	}
 	return statement, nil
 }
-
 func (p *sqlParser) peekPunct(text string) bool {
 	if p.pos+1 >= len(p.tokens) {
 		return false

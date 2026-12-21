@@ -35,7 +35,7 @@ func (db *DB) isFTS5Table(table string) bool {
 
 // createVirtualTable creates an FTS5 table backed by an ordinary content
 // B-tree plus a shadow inverted-index table.
-func (db *DB) createVirtualTable(name string, columns []Column, ifNotExists bool) error {
+func (db *DB) createVirtualTable(name string, columns []Column, ifNotExists bool, options map[string]string) error {
 	if _, exists := db.Table(name); exists {
 		if ifNotExists {
 			return nil
@@ -44,6 +44,13 @@ func (db *DB) createVirtualTable(name string, columns []Column, ifNotExists bool
 	}
 	if len(columns) == 0 {
 		return fmt.Errorf("%w: table %s has no columns", ErrInvalidFormat, name)
+	}
+	tokenizeSpec := ""
+	if options != nil {
+		tokenizeSpec = options["tokenize"]
+	}
+	if _, err := parseFTSTokenizer(tokenizeSpec); err != nil {
+		return err
 	}
 	root, err := db.allocatePage()
 	if err != nil {
@@ -68,6 +75,9 @@ func (db *DB) createVirtualTable(name string, columns []Column, ifNotExists bool
 		quoted[i] = quoteIdent(column.Name)
 	}
 	sql := fmt.Sprintf(`CREATE VIRTUAL TABLE %s USING fts5(%s)`, quoteIdent(name), strings.Join(quoted, ", "))
+	if encoded := encodeFTSOptions(options); encoded != "" {
+		sql += " " + encoded
+	}
 	schema = append(schema, tableRow{
 		rowid:  maxRowid + 1,
 		values: []any{"table", name, name, int64(root), sql},
@@ -97,6 +107,7 @@ func (db *DB) ftsRebuild(table string) error {
 		return err
 	}
 	shadow := ftsShadowName(table)
+	tokenizer := db.ftsTokenizerFor(table)
 	indexRows := make([]tableRow, 0)
 	var rowid int64
 	for _, row := range content {
@@ -105,7 +116,7 @@ func (db *DB) ftsRebuild(table string) error {
 			if !ok || text == "" {
 				continue
 			}
-			for pos, term := range ftsTokenize(text) {
+			for pos, term := range tokenizer.tokenize(text) {
 				rowid++
 				indexRows = append(indexRows, tableRow{
 					rowid:  rowid,
@@ -117,26 +128,9 @@ func (db *DB) ftsRebuild(table string) error {
 	return db.writeRows(shadow, indexRows)
 }
 
-// ftsTokenize applies the simple unicode61-style folding used by the built-in
-// fts5 matcher: letters and digits form tokens, lowercased.
+// ftsTokenize applies the default unicode61-style tokenizer.
 func ftsTokenize(text string) []string {
-	var tokens []string
-	var builder strings.Builder
-	flush := func() {
-		if builder.Len() > 0 {
-			tokens = append(tokens, builder.String())
-			builder.Reset()
-		}
-	}
-	for _, r := range text {
-		if unicode.IsLetter(r) || unicode.IsDigit(r) {
-			builder.WriteRune(unicode.ToLower(r))
-			continue
-		}
-		flush()
-	}
-	flush()
-	return tokens
+	return defaultFTSTokenizer().tokenize(text)
 }
 
 type ftsDocument struct {
@@ -144,19 +138,28 @@ type ftsDocument struct {
 }
 
 type ftsIndex struct {
-	docs map[int64]*ftsDocument
+	docs      map[int64]*ftsDocument
+	tokenizer ftsTokenizer
+	columns   []string
 }
 
 func (db *DB) loadFTSIndex(table string) (*ftsIndex, error) {
 	shadow := ftsShadowName(table)
+	tokenizer := db.ftsTokenizerFor(table)
+	var columnNames []string
+	if columns, err := db.Columns(table); err == nil {
+		for _, column := range columns {
+			columnNames = append(columnNames, column.Name)
+		}
+	}
 	if _, ok := db.Table(shadow); !ok {
-		return &ftsIndex{docs: make(map[int64]*ftsDocument)}, nil
+		return &ftsIndex{docs: make(map[int64]*ftsDocument), tokenizer: tokenizer, columns: columnNames}, nil
 	}
 	rows, err := db.loadRawRows(shadow)
 	if err != nil {
 		return nil, err
 	}
-	index := &ftsIndex{docs: make(map[int64]*ftsDocument)}
+	index := &ftsIndex{docs: make(map[int64]*ftsDocument), tokenizer: tokenizer, columns: columnNames}
 	type position struct {
 		pos  int
 		term string
@@ -313,6 +316,10 @@ func (n ftsNot) match(doc *ftsDocument, column int) bool {
 }
 
 func parseFTSQuery(text string) ftsQuery {
+	return parseFTSQueryWith(text, defaultFTSTokenizer())
+}
+
+func parseFTSQueryWith(text string, tokenizer ftsTokenizer) ftsQuery {
 	parts := splitFTSQuery(text)
 	if len(parts) == 0 {
 		return ftsAnd{}
@@ -347,7 +354,7 @@ func parseFTSQuery(text string) ftsQuery {
 		default:
 			var term ftsQuery
 			if strings.HasPrefix(part, `"`) && strings.HasSuffix(part, `"`) && len(part) >= 2 {
-				tokens := ftsTokenize(strings.Trim(part, `"`))
+				tokens := tokenizer.tokenize(strings.Trim(part, `"`))
 				if len(tokens) > 1 {
 					term = ftsPhrase{terms: tokens}
 				} else if len(tokens) == 1 {
@@ -356,11 +363,19 @@ func parseFTSQuery(text string) ftsQuery {
 			} else {
 				prefix := strings.HasSuffix(part, "*")
 				cleaned := strings.TrimSuffix(part, "*")
-				tokens := ftsTokenize(cleaned)
+				tokens := tokenizer.tokenize(cleaned)
 				if len(tokens) == 0 {
 					continue
 				}
-				term = ftsTerm{term: tokens[0], prefix: prefix}
+				if len(tokens) > 1 {
+					terms := make([]ftsQuery, len(tokens))
+					for i, token := range tokens {
+						terms[i] = ftsTerm{term: token, prefix: prefix && i == len(tokens)-1}
+					}
+					term = ftsAnd{terms: terms}
+				} else {
+					term = ftsTerm{term: tokens[0], prefix: prefix}
+				}
 			}
 			if term == nil {
 				continue
@@ -433,7 +448,7 @@ func evalFTSExpr(expr sqlExpr, row map[string]any, args []any, table string, row
 		if !ok {
 			return false, nil
 		}
-		matched := parseFTSQuery(text).match(index.docs[rowid], column)
+		matched := parseFTSQueryWith(text, index.tokenizer).match(index.docs[rowid], column)
 		if typed.not {
 			matched = !matched
 		}
@@ -526,11 +541,16 @@ func (e *selectEngine) evalMatch(expr query.Match, row evalRow) (bool, error) {
 	if e.ftsQueries == nil {
 		e.ftsQueries = make(map[string]ftsQuery)
 	}
-	parsed, ok := e.ftsQueries[queryText]
+	cacheKey := tableName + "\x1f" + queryText
+	parsed, ok := e.ftsQueries[cacheKey]
 	if !ok {
-		parsed = parseFTSQuery(queryText)
-		e.ftsQueries[queryText] = parsed
+		parsed = parseFTSQueryWith(queryText, index.tokenizer)
+		e.ftsQueries[cacheKey] = parsed
 	}
+	if e.ftsLast == nil {
+		e.ftsLast = make(map[string]ftsQuery)
+	}
+	e.ftsLast[tableName] = parsed
 	docID := row.rowids[lowerKey(tableName)]
 	if docID == 0 {
 		docID = row.rowids["rowid"]
