@@ -1,0 +1,113 @@
+package graphql
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"strings"
+
+	"github.com/rroblf01/foundry/v3/web"
+)
+
+// HTTPOptions configures Handler.
+type HTTPOptions struct {
+	// AllowGET enables query/variables parameters on GET requests.
+	AllowGET bool
+	// MaxBodyBytes limits POST bodies. Zero defaults to 1 MiB.
+	MaxBodyBytes int64
+}
+
+// Handler returns a Foundry web handler serving this schema over HTTP.
+func (s *Schema) Handler() web.Handler {
+	return func(w http.ResponseWriter, r *web.Request) {
+		s.serveHTTP(w, r.Request)
+	}
+}
+
+// ServeHTTP implements net/http.Handler.
+func (s *Schema) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	s.serveHTTP(w, r)
+}
+
+func (s *Schema) serveHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	query := ""
+	var variables map[string]any
+	operationName := ""
+	switch r.Method {
+	case http.MethodGet:
+		query = r.URL.Query().Get("query")
+		operationName = r.URL.Query().Get("operationName")
+		if raw := r.URL.Query().Get("variables"); raw != "" {
+			if err := json.Unmarshal([]byte(raw), &variables); err != nil {
+				writeGraphQLError(w, http.StatusBadRequest, "Invalid variables JSON: "+err.Error())
+				return
+			}
+		}
+	case http.MethodPost:
+		contentType := strings.ToLower(strings.TrimSpace(r.Header.Get("Content-Type")))
+		if semi := strings.IndexByte(contentType, ';'); semi >= 0 {
+			contentType = strings.TrimSpace(contentType[:semi])
+		}
+		body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+		if err != nil {
+			writeGraphQLError(w, http.StatusBadRequest, "Unable to read request body.")
+			return
+		}
+		switch contentType {
+		case "application/graphql", "text/plain":
+			query = string(body)
+		default:
+			var payload struct {
+				Query         string          `json:"query"`
+				Variables     json.RawMessage `json:"variables"`
+				OperationName string          `json:"operationName"`
+			}
+			if err := json.Unmarshal(body, &payload); err != nil {
+				writeGraphQLError(w, http.StatusBadRequest, "Invalid JSON body: "+err.Error())
+				return
+			}
+			query = payload.Query
+			operationName = payload.OperationName
+			if len(payload.Variables) > 0 && string(payload.Variables) != "null" {
+				if err := json.Unmarshal(payload.Variables, &variables); err != nil {
+					// Some clients send variables as a JSON-encoded string.
+					var encoded string
+					if stringErr := json.Unmarshal(payload.Variables, &encoded); stringErr == nil {
+						if err := json.Unmarshal([]byte(encoded), &variables); err != nil {
+							writeGraphQLError(w, http.StatusBadRequest, "Invalid variables JSON: "+err.Error())
+							return
+						}
+					} else {
+						writeGraphQLError(w, http.StatusBadRequest, "Invalid variables JSON: "+err.Error())
+						return
+					}
+				}
+			}
+		}
+	default:
+		w.Header().Set("Allow", "GET, POST")
+		writeGraphQLError(w, http.StatusMethodNotAllowed, "Method not allowed.")
+		return
+	}
+	if strings.TrimSpace(query) == "" {
+		writeGraphQLError(w, http.StatusBadRequest, ErrNoQuery.Error())
+		return
+	}
+	result := s.Execute(r.Context(), query, variables, operationName)
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	_ = json.NewEncoder(w).Encode(result)
+}
+
+func writeGraphQLError(w http.ResponseWriter, status int, message string) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(&Result{Errors: []FieldError{{Message: message}}})
+}
+
+// AsWebHandler is a convenience alias returning web.Handler.
+func (s *Schema) AsWebHandler() web.Handler { return s.Handler() }
+
+var _ = errors.New

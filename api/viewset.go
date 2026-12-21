@@ -62,13 +62,36 @@ type ViewSet[T any] struct {
 
 	// Permission runs after authentication. A false result returns 403.
 	Permission func(*web.Request, *Principal) bool
+
+	// Renderers limits response formats (json, xml, yaml, html). Empty allows
+	// all of them. Clients select a format with ?format= or the Accept header.
+	Renderers []string
+	// DisableBrowsableAPI rejects text/html responses instead of rendering the
+	// browsable HTML API.
+	DisableBrowsableAPI bool
+}
+
+func (v *ViewSet[T]) renderOptions() viewRenderOptions {
+	options := viewRenderOptions{
+		renderers:   v.Renderers,
+		disableHTML: v.DisableBrowsableAPI,
+	}
+	if v.Serializer != nil {
+		options.model = v.Serializer.ModelName()
+	}
+	return options
+}
+
+func (v *ViewSet[T]) write(w http.ResponseWriter, r *web.Request, status int, value any) {
+	options := v.renderOptions()
+	writeViewAPI(w, r, &options, status, value)
 }
 
 // Collection returns the handler for the collection route.
 func (v *ViewSet[T]) Collection() web.Handler {
 	return func(w http.ResponseWriter, r *web.Request) {
 		if v == nil || v.Serializer == nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]any{"detail": "ViewSet is not configured."})
+			v.write(w, r, http.StatusInternalServerError, map[string]any{"detail": "ViewSet is not configured."})
 			return
 		}
 		principal, ok := v.authenticate(w, r)
@@ -76,7 +99,7 @@ func (v *ViewSet[T]) Collection() web.Handler {
 			return
 		}
 		if !v.allowed(r, principal) {
-			writeForbidden(w)
+			v.writeForbidden(w, r)
 			return
 		}
 		if !v.checkThrottle(w, r, principal) {
@@ -89,7 +112,7 @@ func (v *ViewSet[T]) Collection() web.Handler {
 			v.create(w, r)
 		default:
 			w.Header().Set("Allow", "GET, HEAD, POST")
-			writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"detail": "Method not allowed."})
+			v.write(w, r, http.StatusMethodNotAllowed, map[string]any{"detail": "Method not allowed."})
 		}
 	}
 }
@@ -98,7 +121,7 @@ func (v *ViewSet[T]) Collection() web.Handler {
 func (v *ViewSet[T]) Detail() web.Handler {
 	return func(w http.ResponseWriter, r *web.Request) {
 		if v == nil || v.Serializer == nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]any{"detail": "ViewSet is not configured."})
+			v.write(w, r, http.StatusInternalServerError, map[string]any{"detail": "ViewSet is not configured."})
 			return
 		}
 		principal, ok := v.authenticate(w, r)
@@ -106,7 +129,7 @@ func (v *ViewSet[T]) Detail() web.Handler {
 			return
 		}
 		if !v.allowed(r, principal) {
-			writeForbidden(w)
+			v.writeForbidden(w, r)
 			return
 		}
 		if !v.checkThrottle(w, r, principal) {
@@ -121,7 +144,7 @@ func (v *ViewSet[T]) Detail() web.Handler {
 			v.destroy(w, r)
 		default:
 			w.Header().Set("Allow", "GET, HEAD, PUT, PATCH, DELETE")
-			writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"detail": "Method not allowed."})
+			v.write(w, r, http.StatusMethodNotAllowed, map[string]any{"detail": "Method not allowed."})
 		}
 	}
 }
@@ -132,7 +155,7 @@ func (v *ViewSet[T]) authenticate(w http.ResponseWriter, r *web.Request) (*Princ
 	}
 	principal, err := v.Authenticator.Authenticate(r.Request)
 	if err != nil {
-		writeUnauthorized(w)
+		v.writeUnauthorized(w, r)
 		return nil, false
 	}
 	r.Request = r.Request.WithContext(ContextWithPrincipal(r.Context(), principal))
@@ -153,22 +176,22 @@ func (v *ViewSet[T]) queryset(r *web.Request) *orm.QuerySet[T] {
 func (v *ViewSet[T]) list(w http.ResponseWriter, r *web.Request) {
 	qs := v.queryset(r)
 	if qs == nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]any{"detail": "The queryset is not configured."})
+		v.write(w, r, http.StatusInternalServerError, map[string]any{"detail": "The queryset is not configured."})
 		return
 	}
 	qs, err := v.applyFilters(qs, r)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"detail": err.Error()})
+		v.write(w, r, http.StatusBadRequest, map[string]any{"detail": err.Error()})
 		return
 	}
 	mode := strings.ToLower(strings.TrimSpace(v.Pagination))
 	if mode == "none" {
 		items, err := qs.All(r.Context())
 		if err != nil {
-			writeServerError(w, err)
+			v.writeServerError(w, r, err)
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]any{
+		v.write(w, r, http.StatusOK, map[string]any{
 			"results": v.Serializer.SerializeManyWithContext(r.Context(), items),
 		})
 		return
@@ -183,19 +206,19 @@ func (v *ViewSet[T]) list(w http.ResponseWriter, r *web.Request) {
 	}
 	count, err := qs.Count(r.Context())
 	if err != nil {
-		writeServerError(w, err)
+		v.writeServerError(w, r, err)
 		return
 	}
 	paginator := views.NewPaginator(int(count), perPage)
 	page, err := views.PageFromRequest(r, paginator)
 	if err != nil {
-		writeJSON(w, http.StatusNotFound, map[string]any{"detail": "Invalid page."})
+		v.write(w, r, http.StatusNotFound, map[string]any{"detail": "Invalid page."})
 		return
 	}
 	offset := int64((page.Number - 1) * paginator.PerPage)
 	items, err := qs.Limit(int64(paginator.PerPage)).Offset(offset).All(r.Context())
 	if err != nil {
-		writeServerError(w, err)
+		v.writeServerError(w, r, err)
 		return
 	}
 	results := v.Serializer.SerializeManyWithContext(r.Context(), items)
@@ -205,7 +228,7 @@ func (v *ViewSet[T]) list(w http.ResponseWriter, r *web.Request) {
 		"previous": pageURL(r, page.Number-1, page.HasPrev),
 		"results":  results,
 	}
-	writeJSON(w, http.StatusOK, response)
+	v.write(w, r, http.StatusOK, response)
 }
 
 func (v *ViewSet[T]) pageSize(w http.ResponseWriter, r *web.Request) (int, bool) {
@@ -216,7 +239,7 @@ func (v *ViewSet[T]) pageSize(w http.ResponseWriter, r *web.Request) (int, bool)
 	if raw := r.URL.Query().Get("page_size"); raw != "" {
 		parsed, err := strconv.Atoi(raw)
 		if err != nil || parsed < 1 {
-			writeJSON(w, http.StatusBadRequest, map[string]any{"detail": "page_size must be a positive integer."})
+			v.write(w, r, http.StatusBadRequest, map[string]any{"detail": "page_size must be a positive integer."})
 			return 0, false
 		}
 		perPage = parsed
@@ -263,7 +286,7 @@ func (v *ViewSet[T]) listCursor(w http.ResponseWriter, r *web.Request, qs *orm.Q
 	}
 	canonical := v.fieldName(field)
 	if canonical == "" {
-		writeJSON(w, http.StatusInternalServerError, map[string]any{"detail": "CursorField is not a model field."})
+		v.write(w, r, http.StatusInternalServerError, map[string]any{"detail": "CursorField is not a model field."})
 		return
 	}
 	fieldInfo, _ := v.Serializer.byName[normalize(canonical)]
@@ -272,19 +295,19 @@ func (v *ViewSet[T]) listCursor(w http.ResponseWriter, r *web.Request, qs *orm.Q
 	if raw := strings.TrimSpace(r.URL.Query().Get("cursor")); raw != "" {
 		token, err := decodeCursor(raw)
 		if err != nil || token.Field != canonical {
-			writeJSON(w, http.StatusBadRequest, map[string]any{"detail": "Invalid cursor."})
+			v.write(w, r, http.StatusBadRequest, map[string]any{"detail": "Invalid cursor."})
 			return
 		}
 		value, err := v.filterValue(canonical, token.Value)
 		if err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]any{"detail": "Invalid cursor."})
+			v.write(w, r, http.StatusBadRequest, map[string]any{"detail": "Invalid cursor."})
 			return
 		}
 		qs = qs.Filter(canonical+"__gt", value)
 	}
 	items, err := qs.Limit(int64(perPage + 1)).All(r.Context())
 	if err != nil {
-		writeServerError(w, err)
+		v.writeServerError(w, r, err)
 		return
 	}
 	var next any
@@ -297,7 +320,7 @@ func (v *ViewSet[T]) listCursor(w http.ResponseWriter, r *web.Request, qs *orm.Q
 		query.Set("cursor", token)
 		next = r.URL.Path + "?" + query.Encode()
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
+	v.write(w, r, http.StatusOK, map[string]any{
 		"next":     next,
 		"previous": nil,
 		"results":  v.Serializer.SerializeManyWithContext(r.Context(), items),
@@ -307,10 +330,10 @@ func (v *ViewSet[T]) listCursor(w http.ResponseWriter, r *web.Request, qs *orm.Q
 func (v *ViewSet[T]) retrieve(w http.ResponseWriter, r *web.Request) {
 	object, err := v.fetch(r)
 	if err != nil {
-		writeObjectError(w, err)
+		v.writeObjectError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, v.Serializer.Serialize(object))
+	v.write(w, r, http.StatusOK, v.Serializer.Serialize(object))
 }
 
 func (v *ViewSet[T]) limitBody(w http.ResponseWriter, r *web.Request) {
@@ -327,45 +350,45 @@ func (v *ViewSet[T]) create(w http.ResponseWriter, r *web.Request) {
 	v.limitBody(w, r)
 	input, uploaded, err := decodeRequest(r)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"detail": err.Error()})
+		v.write(w, r, http.StatusBadRequest, map[string]any{"detail": err.Error()})
 		return
 	}
 	object, err := v.Serializer.SaveWithFiles(r.Context(), input, uploaded, nil)
 	if err != nil {
-		writeSaveError(w, err)
+		v.writeSaveError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, v.Serializer.Serialize(object))
+	v.write(w, r, http.StatusCreated, v.Serializer.Serialize(object))
 }
 
 func (v *ViewSet[T]) update(w http.ResponseWriter, r *web.Request) {
 	object, err := v.fetch(r)
 	if err != nil {
-		writeObjectError(w, err)
+		v.writeObjectError(w, r, err)
 		return
 	}
 	v.limitBody(w, r)
 	input, uploaded, err := decodeRequest(r)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"detail": err.Error()})
+		v.write(w, r, http.StatusBadRequest, map[string]any{"detail": err.Error()})
 		return
 	}
 	updated, err := v.Serializer.SaveWithFiles(r.Context(), input, uploaded, object)
 	if err != nil {
-		writeSaveError(w, err)
+		v.writeSaveError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, v.Serializer.Serialize(updated))
+	v.write(w, r, http.StatusOK, v.Serializer.Serialize(updated))
 }
 
 func (v *ViewSet[T]) destroy(w http.ResponseWriter, r *web.Request) {
 	object, err := v.fetch(r)
 	if err != nil {
-		writeObjectError(w, err)
+		v.writeObjectError(w, r, err)
 		return
 	}
 	if err := orm.Delete(r.Context(), object); err != nil {
-		writeServerError(w, err)
+		v.writeServerError(w, r, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -561,6 +584,9 @@ func decodeRequest(r *web.Request) (map[string]any, map[string][]*files.Uploaded
 		}
 		return input, nil, nil
 	}
+	if input, handled, err := decodeFormatRequest(r); handled {
+		return input, nil, err
+	}
 	input, err := decodeJSON(r)
 	return input, nil, err
 }
@@ -574,28 +600,33 @@ func pageURL(r *web.Request, page int, ok bool) any {
 	return r.URL.Path + "?" + query.Encode()
 }
 
-func writeObjectError(w http.ResponseWriter, err error) {
+func (v *ViewSet[T]) writeObjectError(w http.ResponseWriter, r *web.Request, err error) {
 	if errors.Is(err, errs.ErrDoesNotExist) {
-		writeJSON(w, http.StatusNotFound, map[string]any{"detail": "Not found."})
+		v.write(w, r, http.StatusNotFound, map[string]any{"detail": "Not found."})
 		return
 	}
-	writeServerError(w, err)
+	v.writeServerError(w, r, err)
 }
 
-func writeSaveError(w http.ResponseWriter, err error) {
+func (v *ViewSet[T]) writeSaveError(w http.ResponseWriter, r *web.Request, err error) {
 	var validation *ValidationError
 	if errors.As(err, &validation) {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"errors": validation.Errors})
+		v.write(w, r, http.StatusBadRequest, map[string]any{"errors": validation.Errors})
 		return
 	}
-	writeServerError(w, err)
+	v.writeServerError(w, r, err)
 }
 
-func writeForbidden(w http.ResponseWriter) {
-	writeJSON(w, http.StatusForbidden, map[string]any{"detail": "You do not have permission to perform this action."})
+func (v *ViewSet[T]) writeForbidden(w http.ResponseWriter, r *web.Request) {
+	v.write(w, r, http.StatusForbidden, map[string]any{"detail": "You do not have permission to perform this action."})
 }
 
-func writeServerError(w http.ResponseWriter, err error) {
-	writeJSON(w, http.StatusInternalServerError, map[string]any{"detail": "Internal server error."})
+func (v *ViewSet[T]) writeUnauthorized(w http.ResponseWriter, r *web.Request) {
+	w.Header().Set("WWW-Authenticate", `Bearer realm="api"`)
+	v.write(w, r, http.StatusUnauthorized, map[string]any{"detail": "Authentication credentials were not provided or are invalid."})
+}
+
+func (v *ViewSet[T]) writeServerError(w http.ResponseWriter, r *web.Request, err error) {
+	v.write(w, r, http.StatusInternalServerError, map[string]any{"detail": "Internal server error."})
 	_ = err
 }

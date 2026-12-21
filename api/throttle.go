@@ -154,7 +154,8 @@ func (v *ViewSet[T]) checkThrottle(w http.ResponseWriter, r *web.Request, princi
 		seconds = 1
 	}
 	w.Header().Set("Retry-After", strconv.Itoa(seconds))
-	writeJSON(w, http.StatusTooManyRequests, map[string]any{
+	options := v.renderOptions()
+	writeViewAPI(w, r, &options, http.StatusTooManyRequests, map[string]any{
 		"detail": "Request was throttled.",
 	})
 	return false
