@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -17,6 +18,7 @@ import (
 	"github.com/rroblf01/foundry/v3/errs"
 	"github.com/rroblf01/foundry/v3/messages"
 	"github.com/rroblf01/foundry/v3/orm"
+	"github.com/rroblf01/foundry/v3/templates"
 	"github.com/rroblf01/foundry/v3/web"
 )
 
@@ -31,7 +33,7 @@ func URLs() *web.Router {
 func (s *AdminSite) URLs() *web.Router {
 	auth.LoginURL = s.Prefix() + "login/"
 	ns := s.NamespaceName()
-	return web.Patterns(
+	patterns := []web.Pattern{
 		web.Path("", s.bind(dashboard), ns+":index"),
 		web.Path("login/", s.bind(s.loginView), ns+":login"),
 		web.Path("autocomplete/", s.bind(autocompleteView), ns+":autocomplete"),
@@ -45,7 +47,9 @@ func (s *AdminSite) URLs() *web.Router {
 		web.Path("<app>/<model>/<int:id>/delete/", s.bind(deleteView), ns+":delete"),
 		web.Path("<app>/<model>/<int:id>/history/<int:log>/revert/", s.bind(historyRevert), ns+":history-revert"),
 		web.Path("<app>/<model>/<int:id>/history/", s.bind(historyView), ns+":history"),
-	)
+	}
+	patterns = append(patterns, s.ExtraRoutes...)
+	return web.Patterns(patterns...)
 }
 
 func (s *AdminSite) loginView(w http.ResponseWriter, r *web.Request) {
@@ -266,6 +270,56 @@ func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body st
 	scripts += site.JS
 	sidebar := renderSidebar(r, site)
 	breadcrumbs := renderBreadcrumbs(r, site)
+	messagesHTML := renderMessages(r)
+	skipLabel := site.Text(r.Context(), "Skip to content")
+	historyLabel := site.Text(r.Context(), "History")
+	logoutLabel := site.Text(r.Context(), "Log out")
+	csrf := csrfField(r)
+	prefix := site.Prefix()
+
+	pageData := templates.D{
+		"Title":        title,
+		"SiteTitle":    siteTitle,
+		"Language":     language,
+		"Direction":    site.Direction,
+		"Favicon":      templates.SafeString(favicon),
+		"CSS":          templates.SafeString(styles),
+		"JS":           templates.SafeString(scripts),
+		"Header":       templates.SafeString(brand),
+		"Brand":        templates.SafeString(brand),
+		"User":         user,
+		"Username":     user.Username,
+		"Prefix":       prefix,
+		"SkipLabel":    skipLabel,
+		"HistoryLabel": historyLabel,
+		"LogoutLabel":  logoutLabel,
+		"CSRF":         templates.SafeString(csrf),
+		"Sidebar":      templates.SafeString(sidebar),
+		"Breadcrumbs":  templates.SafeString(breadcrumbs),
+		"Messages":     templates.SafeString(messagesHTML),
+		"Content":      templates.SafeString(body),
+		"Body":         templates.SafeString(body),
+		"Site":         site,
+		"Request":      r.Request,
+		"HasTabs":      hasTabs,
+	}
+	if site.PageTemplate != "" {
+		var rendered bytes.Buffer
+		engine := templates.New()
+		if err := engine.RenderString(&rendered, "admin/page.html", site.PageTemplate, pageData); err != nil {
+			web.ServerError(w, r, err)
+			return
+		}
+		_, _ = w.Write(rendered.Bytes())
+		return
+	}
+	if site.Templates != nil {
+		var rendered bytes.Buffer
+		if err := site.Templates.RenderRequest(&rendered, "admin/page.html", pageData, r.Request); err == nil {
+			_, _ = w.Write(rendered.Bytes())
+			return
+		}
+	}
 	fmt.Fprintf(w, `<!DOCTYPE html><html lang="%s"%s><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 %s<title>%s | %s</title><style>%s</style></head><body>
@@ -275,13 +329,13 @@ func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body st
 <div class="admin-shell">%s<main id="main" tabindex="-1">%s<div class="page-head"><h1>%s</h1></div>%s%s</main></div>%s</body></html>`,
 		html.EscapeString(language), direction, favicon,
 		html.EscapeString(title), html.EscapeString(siteTitle), styles,
-		html.EscapeString(site.Text(r.Context(), "Skip to content")),
-		html.EscapeString(site.Prefix()), brand,
-		html.EscapeString(site.Prefix()), html.EscapeString(site.Text(r.Context(), "History")),
-		html.EscapeString(user.Username), html.EscapeString(site.Prefix()),
-		csrfField(r), html.EscapeString(site.Text(r.Context(), "Log out")),
+		html.EscapeString(skipLabel),
+		html.EscapeString(prefix), brand,
+		html.EscapeString(prefix), html.EscapeString(historyLabel),
+		html.EscapeString(user.Username), html.EscapeString(prefix),
+		csrf, html.EscapeString(logoutLabel),
 		sidebar, breadcrumbs,
-		html.EscapeString(title), renderMessages(r), body, scripts)
+		html.EscapeString(title), messagesHTML, body, scripts)
 }
 
 type adminCrumb struct {

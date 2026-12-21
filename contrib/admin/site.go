@@ -2,11 +2,14 @@ package admin
 
 import (
 	"context"
+	"net/http"
 	"strings"
 	"sync"
 
 	"github.com/rroblf01/foundry/v3/i18n"
 	"github.com/rroblf01/foundry/v3/orm"
+	"github.com/rroblf01/foundry/v3/templates"
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 type siteRegistry struct {
@@ -46,6 +49,18 @@ type AdminSite struct {
 	Theme Theme
 	// Labels overrides admin UI strings. Missing keys fall back to i18n.
 	Labels map[string]string
+	// PageTemplate is an optional Go/Django-style template source used to
+	// render every admin page instead of the built-in layout. It receives the
+	// page context (Title, SiteTitle, Content, Sidebar, Breadcrumbs, Messages,
+	// CSS, JS, User, Prefix, ...). HTML fragments are wrapped as safe values.
+	PageTemplate string
+	// Templates is an optional template engine used to load admin/page.html
+	// when PageTemplate is empty. A missing template falls back to the
+	// built-in layout.
+	Templates *templates.Engine
+	// ExtraRoutes holds additional admin URL patterns added with AddRoute.
+	// They are appended to Site.URLs with the site context bound.
+	ExtraRoutes []web.Pattern
 
 	registry *siteRegistry
 }
@@ -97,6 +112,29 @@ func (s *AdminSite) NamespaceName() string {
 		return "admin"
 	}
 	return s.Namespace
+}
+
+// AddRoute registers an extra route in this admin site's URL configuration.
+// Pattern is relative to the site root (for example "reports/"); the handler
+// runs with the admin site bound in the request context. Use RequireStaff for
+// custom admin views that should require an authenticated staff user.
+func (s *AdminSite) AddRoute(pattern string, handler web.Handler, name string) {
+	routeName := s.NamespaceName()
+	if name != "" {
+		routeName += ":" + name
+	}
+	s.ExtraRoutes = append(s.ExtraRoutes, web.Path(pattern, s.bind(handler), routeName))
+}
+
+// RequireStaff wraps a custom admin handler with the same staff/superuser
+// check used by built-in admin views.
+func (s *AdminSite) RequireStaff(next web.Handler) web.Handler {
+	return func(w http.ResponseWriter, r *web.Request) {
+		if _, ok := staffUser(w, r); !ok {
+			return
+		}
+		next(w, r)
+	}
 }
 
 // DefaultSite is the process-wide admin configuration.

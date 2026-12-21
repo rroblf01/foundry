@@ -2,11 +2,17 @@ package admin
 
 import (
 	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/rroblf01/foundry/v3/contrib/auth"
 	"github.com/rroblf01/foundry/v3/i18n"
 	"github.com/rroblf01/foundry/v3/orm"
+	"github.com/rroblf01/foundry/v3/templates"
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 type siteTempItem struct {
@@ -62,6 +68,67 @@ func TestAdminSiteCustomization(t *testing.T) {
 	}
 	if UnregisterModel[siteTempItem]() {
 		t.Error("UnregisterModel removed an already-unregistered model")
+	}
+}
+
+func TestAdminCustomPageTemplate(t *testing.T) {
+	site := NewSite("Templated")
+	site.PageTemplate = `<html><body>CUSTOM {{ Title }} {{ Content }}</body></html>`
+	request := httptest.NewRequest(http.MethodGet, "/admin/", nil)
+	request = request.WithContext(withSite(request.Context(), site))
+	recorder := httptest.NewRecorder()
+	page(recorder, &web.Request{Request: request}, &auth.User{Username: "root"}, "Dashboard", "<p>body</p>")
+	body := recorder.Body.String()
+	if !strings.Contains(body, "CUSTOM Dashboard <p>body</p>") {
+		t.Fatalf("custom page template = %q", body)
+	}
+
+	dir := t.TempDir()
+	adminDir := filepath.Join(dir, "admin")
+	if err := os.MkdirAll(adminDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(adminDir, "page.html"), []byte(`FILE {{ Title }} {{ Content }}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	engine := templates.New(dir)
+	site.PageTemplate = ""
+	site.Templates = engine
+	recorder = httptest.NewRecorder()
+	page(recorder, &web.Request{Request: request}, &auth.User{Username: "root"}, "Dashboard", "<p>body</p>")
+	if body := recorder.Body.String(); !strings.Contains(body, "FILE Dashboard <p>body</p>") {
+		t.Fatalf("template file page = %q", body)
+	}
+	// A missing admin/page.html falls back to the built-in chrome.
+	site.Templates = templates.New(t.TempDir())
+	recorder = httptest.NewRecorder()
+	page(recorder, &web.Request{Request: request}, &auth.User{Username: "root"}, "Dashboard", "<p>body</p>")
+	if body := recorder.Body.String(); !strings.Contains(body, "admin-header") || !strings.Contains(body, "<p>body</p>") {
+		t.Fatalf("fallback page = %q", body)
+	}
+}
+
+func TestAdminCustomRoute(t *testing.T) {
+	previous := append([]web.Pattern(nil), DefaultSite.ExtraRoutes...)
+	t.Cleanup(func() { DefaultSite.ExtraRoutes = previous })
+	DefaultSite.AddRoute("reports/", func(w http.ResponseWriter, r *web.Request) {
+		_, _ = w.Write([]byte("custom report"))
+	}, "reports")
+	DefaultSite.AddRoute("protected-reports/", DefaultSite.RequireStaff(func(w http.ResponseWriter, r *web.Request) {
+		_, _ = w.Write([]byte("staff report"))
+	}), "protected-reports")
+	handler, cookie, _ := newAdmin(t)
+	custom := do(handler, http.MethodGet, "/admin/reports/", cookie, nil)
+	if custom.Code != http.StatusOK || custom.Body.String() != "custom report" {
+		t.Fatalf("custom route = %d %q", custom.Code, custom.Body.String())
+	}
+	protected := do(handler, http.MethodGet, "/admin/protected-reports/", cookie, nil)
+	if protected.Code != http.StatusOK || protected.Body.String() != "staff report" {
+		t.Fatalf("protected custom route = %d %q", protected.Code, protected.Body.String())
+	}
+	anonymous := do(handler, http.MethodGet, "/admin/protected-reports/", nil, nil)
+	if anonymous.Code != http.StatusFound || !strings.Contains(anonymous.Header().Get("Location"), "/admin/login/") {
+		t.Fatalf("anonymous custom route = %d %q", anonymous.Code, anonymous.Header().Get("Location"))
 	}
 }
 

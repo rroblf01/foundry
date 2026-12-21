@@ -281,6 +281,11 @@ type Inline struct {
 	bind             func(*Inline)
 	enctype          string
 	parentField      string
+	generic          bool
+	contentTypeField string
+	objectIDField    string
+	parentApp        string
+	parentModel      string
 	render           func(r *web.Request, parentID int64) (string, error)
 	save             func(ctx context.Context, r *web.Request, parentID int64) error
 	renderWithPrefix func(r *web.Request, parentID int64, prefix string) (string, error)
@@ -1345,7 +1350,7 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 		}
 	}
 	for i := range admin.Options.Inlines {
-		bindInlineTree(&admin.Options.Inlines[i], site.Prefix())
+		bindInlineWithParent(&admin.Options.Inlines[i], schema, site.Prefix())
 	}
 	site.store(key, admin)
 	return nil

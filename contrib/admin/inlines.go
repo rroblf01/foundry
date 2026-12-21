@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"html"
 	"reflect"
@@ -9,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/rroblf01/foundry/v3/contrib/auth"
+	"github.com/rroblf01/foundry/v3/contrib/contenttypes"
 	"github.com/rroblf01/foundry/v3/errs"
 	"github.com/rroblf01/foundry/v3/forms"
 	"github.com/rroblf01/foundry/v3/orm"
@@ -135,6 +137,17 @@ func bindInlineTree(inline *Inline, basePath string) {
 	}
 }
 
+func bindInlineWithParent(inline *Inline, parent orm.SchemaModel, basePath string) {
+	if inline.generic {
+		inline.parentApp = parent.AppLabel
+		inline.parentModel = parent.Name
+	}
+	bindInlineTree(inline, basePath)
+	for i := range inline.Nested {
+		bindInlineWithParent(&inline.Nested[i], inline.schema, basePath)
+	}
+}
+
 func cloneInline(inline Inline) Inline {
 	out := inline
 	if len(inline.Nested) > 0 {
@@ -144,6 +157,160 @@ func cloneInline(inline Inline) Inline {
 		}
 	}
 	return out
+}
+
+// GenericInlineFor builds an editable inline for a model using a generic
+// foreign key (ContentType + ObjectID fields, normally from embedding
+// contenttypes.GenericForeignKey). The parent content type is filled
+// automatically from the admin registration of the parent model.
+func GenericInlineFor[T any](contentTypeField, objectIDField string, fields ...string) Inline {
+	schema, err := orm.SchemaFor[T]()
+	if err != nil {
+		panic(err)
+	}
+	if contentTypeField == "" {
+		contentTypeField = "ContentType"
+	}
+	if objectIDField == "" {
+		objectIDField = "ObjectID"
+	}
+	if _, ok := fieldByName(schema, contentTypeField); !ok {
+		panic(fmt.Sprintf("admin: inline content type field %q not found on %s", contentTypeField, schema.Name))
+	}
+	if _, ok := fieldByName(schema, objectIDField); !ok {
+		panic(fmt.Sprintf("admin: inline object id field %q not found on %s", objectIDField, schema.Name))
+	}
+	editableNames := make([]string, 0, len(fields))
+	for _, name := range fields {
+		if name == contentTypeField || name == objectIDField {
+			continue
+		}
+		if field, ok := fieldByName(schema, name); ok && !field.PrimaryKey {
+			editableNames = append(editableNames, name)
+		}
+	}
+	if len(fields) == 0 {
+		for _, field := range schema.Fields {
+			if field.PrimaryKey || field.Name == contentTypeField || field.Name == objectIDField {
+				continue
+			}
+			if field.Type == "ForeignKey" || field.Type == "OneToOne" {
+				continue
+			}
+			editableNames = append(editableNames, field.Name)
+		}
+	}
+	allNames := make([]string, 0, len(schema.Fields))
+	for _, field := range schema.Fields {
+		allNames = append(allNames, field.Name)
+	}
+	pkName := primaryKeyName(schema)
+	prefix := "inline-" + strings.ToLower(schema.Name)
+	inline := Inline{
+		Label:            schema.Name,
+		fields:           editableNames,
+		schema:           schema,
+		editable:         true,
+		prefix:           prefix,
+		generic:          true,
+		contentTypeField: contentTypeField,
+		objectIDField:    objectIDField,
+		Extra:            1,
+		CanDelete:        true,
+		CanDeleteExtra:   true,
+		enctype:          "application/x-www-form-urlencoded",
+	}
+	for _, name := range editableNames {
+		field, _ := fieldByName(schema, name)
+		if field.Type == "FileField" || field.Type == "ImageField" {
+			inline.enctype = "multipart/form-data"
+		}
+	}
+	bind := func(target *Inline) {
+		target.list = func(ctx context.Context, parentID int64) ([]map[string]any, error) {
+			return genericInlineRows[T](ctx, *target, parentID, allNames)
+		}
+		target.renderWithPrefix = func(r *web.Request, parentID int64, usePrefix string) (string, error) {
+			rows, err := loadInlineRows(r.Context(), parentID, *target)
+			if err != nil {
+				return "", err
+			}
+			formset, ids, err := bindInlineFormSet[T](r, usePrefix, editableNames, rows, *target)
+			if err != nil {
+				return "", err
+			}
+			basePath := target.BasePath
+			if basePath == "" {
+				basePath = "/admin/"
+			}
+			return renderInlineFormSet(formset.FormSet, r, usePrefix, target.Label, ids, *target, basePath)
+		}
+		target.render = func(r *web.Request, parentID int64) (string, error) {
+			return target.renderWithPrefix(r, parentID, inlinePrefix(*target))
+		}
+		target.saveWithPrefix = func(ctx context.Context, r *web.Request, parentID int64, usePrefix string) error {
+			return saveInlineFormSet[T](ctx, r, parentID, usePrefix, objectIDField, pkName, editableNames, *target)
+		}
+		target.save = func(ctx context.Context, r *web.Request, parentID int64) error {
+			return target.saveWithPrefix(ctx, r, parentID, inlinePrefix(*target))
+		}
+	}
+	inline.bind = bind
+	bind(&inline)
+	return inline
+}
+
+// GenericTabularInlineFor is the tabular presentation of GenericInlineFor.
+func GenericTabularInlineFor[T any](contentTypeField, objectIDField string, fields ...string) Inline {
+	inline := GenericInlineFor[T](contentTypeField, objectIDField, fields...)
+	inline.Style = "tabular"
+	return inline
+}
+
+// GenericStackedInlineFor is the stacked presentation of GenericInlineFor.
+func GenericStackedInlineFor[T any](contentTypeField, objectIDField string, fields ...string) Inline {
+	inline := GenericInlineFor[T](contentTypeField, objectIDField, fields...)
+	inline.Style = "stacked"
+	return inline
+}
+
+func genericInlineRows[T any](ctx context.Context, inline Inline, parentID int64, names []string) ([]map[string]any, error) {
+	if parentID <= 0 {
+		return nil, nil
+	}
+	ct, err := contenttypes.Get(ctx, inline.parentApp, strings.ToLower(inline.parentModel))
+	if err != nil {
+		if errors.Is(err, errs.ErrDoesNotExist) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	records, err := orm.Objects[T]().
+		Filter(inline.contentTypeField, ct.ID).
+		Filter(inline.objectIDField, parentID).
+		Values(ctx, names...)
+	if err != nil {
+		return nil, err
+	}
+	schema, err := orm.SchemaFor[T]()
+	if err != nil {
+		return nil, err
+	}
+	byName := make(map[string]orm.SchemaField, len(schema.Fields))
+	for _, field := range schema.Fields {
+		byName[field.Name] = field
+	}
+	out := make([]map[string]any, 0, len(records))
+	for _, record := range records {
+		row := make(map[string]any, len(names))
+		for _, name := range names {
+			if field, ok := byName[name]; ok {
+				row[name] = record[field.Column]
+			}
+		}
+		out = append(out, row)
+	}
+	return out, nil
 }
 
 // TabularInlineFor builds an editable inline rendered as a table.
@@ -529,7 +696,15 @@ func saveInlineFormSet[T any](ctx context.Context, r *web.Request, parentID int6
 		if err != nil {
 			return err
 		}
-		if inlineParentID(reflect.ValueOf(object).Elem(), parentField) != parentID {
+		if inline.generic {
+			ok, err := genericInlineBelongsTo(ctx, reflect.ValueOf(object).Elem(), inline, parentID)
+			if err != nil {
+				return err
+			}
+			if !ok {
+				return errs.ImproperlyConfigured("admin: inline row %d does not belong to this parent", id)
+			}
+		} else if inlineParentID(reflect.ValueOf(object).Elem(), parentField) != parentID {
 			return errs.ImproperlyConfigured("admin: inline row %d does not belong to this parent", id)
 		}
 		existing[index] = object
@@ -541,6 +716,10 @@ func saveInlineFormSet[T any](ctx context.Context, r *web.Request, parentID int6
 		return formSetValidationError(formset.FormSet)
 	}
 	formset.Prepare = func(model *T) {
+		if inline.generic {
+			setGenericInlineParent(ctx, reflect.ValueOf(model).Elem(), inline, parentID)
+			return
+		}
 		setInlineParent(reflect.ValueOf(model).Elem(), parentField, parentID)
 	}
 	if _, err := formset.SaveWithObjects(ctx, existing); err != nil {
@@ -621,6 +800,43 @@ func inlineParentID(value reflect.Value, parentField string) int64 {
 		return 0
 	}
 	return id.Int()
+}
+
+func genericInlineBelongsTo(ctx context.Context, value reflect.Value, inline Inline, parentID int64) (bool, error) {
+	ct, err := contenttypes.Get(ctx, inline.parentApp, strings.ToLower(inline.parentModel))
+	if err != nil {
+		if errors.Is(err, errs.ErrDoesNotExist) {
+			return false, nil
+		}
+		return false, err
+	}
+	ctField := value.FieldByName(inline.contentTypeField)
+	idField := value.FieldByName(inline.objectIDField)
+	if !ctField.IsValid() || !idField.IsValid() {
+		return false, nil
+	}
+	return ctField.FieldByName("ID").Int() == ct.ID && idField.Int() == parentID, nil
+}
+
+func setGenericInlineParent(ctx context.Context, value reflect.Value, inline Inline, parentID int64) {
+	ct, err := contenttypes.Get(ctx, inline.parentApp, strings.ToLower(inline.parentModel))
+	if err != nil {
+		return
+	}
+	ctField := value.FieldByName(inline.contentTypeField)
+	idField := value.FieldByName(inline.objectIDField)
+	if !ctField.IsValid() || !idField.IsValid() {
+		return
+	}
+	if target := ctField.FieldByName("ID"); target.IsValid() && target.CanSet() {
+		target.SetInt(ct.ID)
+	}
+	if loaded := ctField.FieldByName("Value"); loaded.IsValid() && loaded.CanSet() {
+		loaded.Set(reflect.ValueOf(ct))
+	}
+	if idField.CanSet() {
+		idField.SetInt(parentID)
+	}
 }
 
 func formSetValidationError(formset *forms.FormSet) error {
