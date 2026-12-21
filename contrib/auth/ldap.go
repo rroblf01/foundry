@@ -44,6 +44,18 @@ type LDAPConfig struct {
 	AllowInactive bool
 	// Timeout bounds connection and request time. It defaults to 5 seconds.
 	Timeout time.Duration
+	// SASLMechanism enables SASL authentication instead of simple bind. PLAIN
+	// and EXTERNAL are supported.
+	SASLMechanism string
+	// SASLAuthorizationID is the optional authorization identity sent with
+	// SASL PLAIN.
+	SASLAuthorizationID string
+	// PageSize enables RFC 2696 paged search when greater than zero.
+	PageSize int
+	// FollowReferrals follows search result references using their LDAP URLs.
+	FollowReferrals bool
+	// MaxReferralHops limits referral chasing depth. Zero defaults to 3.
+	MaxReferralHops int
 }
 
 // LDAPBackend authenticates against an LDAP directory using the LDAP v3 wire
@@ -93,7 +105,13 @@ func (b LDAPBackend) Authenticate(ctx context.Context, credentials Credentials) 
 	}
 	if config.UserDNFormat != "" {
 		dn := strings.ReplaceAll(config.UserDNFormat, "%s", escapeLDAPDNValue(username))
-		ok, err := ldapBindUser(ctx, config, dn, credentials.Password)
+		var ok bool
+		var err error
+		if strings.TrimSpace(config.SASLMechanism) != "" {
+			ok, err = ldapBindSASLUser(ctx, config, dn, username, credentials.Password)
+		} else {
+			ok, err = ldapBindUser(ctx, config, dn, credentials.Password)
+		}
 		if err != nil || !ok {
 			return nil, err
 		}
@@ -109,7 +127,12 @@ func (b LDAPBackend) Authenticate(ctx context.Context, credentials Credentials) 
 	if entry == nil {
 		return nil, nil
 	}
-	ok, err := ldapBindUser(ctx, config, entry.dn, credentials.Password)
+	var ok bool
+	if strings.TrimSpace(config.SASLMechanism) != "" {
+		ok, err = ldapBindSASLUser(ctx, config, entry.dn, username, credentials.Password)
+	} else {
+		ok, err = ldapBindUser(ctx, config, entry.dn, credentials.Password)
+	}
 	if err != nil || !ok {
 		return nil, err
 	}
@@ -309,22 +332,33 @@ func (c *ldapConnection) send(messageID int, protocolOp []byte) error {
 }
 
 func (c *ldapConnection) readMessage() (int, byte, []byte, error) {
+	messageID, tag, content, _, err := c.readMessageWithControls()
+	return messageID, tag, content, err
+}
+
+func (c *ldapConnection) readMessageWithControls() (int, byte, []byte, []byte, error) {
 	tag, content, err := readBERTLV(c.conn)
 	if err != nil {
-		return 0, 0, nil, err
+		return 0, 0, nil, nil, err
 	}
 	if tag != 0x30 {
-		return 0, 0, nil, errors.New("auth: malformed LDAP message")
+		return 0, 0, nil, nil, errors.New("auth: malformed LDAP message")
 	}
 	children, err := parseBERTLV(content)
 	if err != nil || len(children) < 2 {
-		return 0, 0, nil, errors.New("auth: malformed LDAP message")
+		return 0, 0, nil, nil, errors.New("auth: malformed LDAP message")
 	}
 	if children[0].tag != 0x02 {
-		return 0, 0, nil, errors.New("auth: malformed LDAP message id")
+		return 0, 0, nil, nil, errors.New("auth: malformed LDAP message id")
 	}
 	messageID := int(berDecodeInt(children[0].value))
-	return messageID, children[1].tag, children[1].value, nil
+	var controls []byte
+	for _, child := range children[2:] {
+		if child.tag == 0xa0 {
+			controls = child.value
+		}
+	}
+	return messageID, children[1].tag, children[1].value, controls, nil
 }
 
 func (c *ldapConnection) bind(name, password string) (bool, error) {
@@ -434,6 +468,17 @@ func ldapSearchUser(ctx context.Context, config LDAPConfig, username string) (*l
 	attributes := []string{
 		config.EmailAttribute, config.FirstNameAttribute, config.LastNameAttribute,
 		config.UserFilterAttribute, "cn", "displayName",
+	}
+	if config.PageSize > 0 || config.FollowReferrals {
+		entries, err := ldapSearchConnection(ctx, config, client, config.BaseDN, 2,
+			equalityFilter(config.UserFilterAttribute, username), attributes, config.PageSize)
+		if err != nil {
+			return nil, err
+		}
+		if len(entries) == 0 {
+			return nil, nil
+		}
+		return entries[0], nil
 	}
 	return client.search(config.BaseDN, config.UserFilterAttribute, username, attributes)
 }

@@ -57,6 +57,22 @@ type SAMLConfig struct {
 	LastNameAttribute  string
 	// ClockSkew overrides the allowed clock skew for NotBefore/NotOnOrAfter.
 	ClockSkew time.Duration
+	// SLOURL is the IdP Single Logout endpoint.
+	SLOURL string
+	// SPSLOURL is the service-provider Single Logout endpoint advertised in
+	// metadata and expected as the Destination of IdP LogoutRequest messages.
+	SPSLOURL string
+	// ArtifactResolutionURL is the IdP artifact resolution endpoint.
+	ArtifactResolutionURL string
+	// SPPrivateKey decrypts encrypted assertions/NameIDs and signs SP
+	// requests when set.
+	SPPrivateKey *rsa.PrivateKey
+	// SPPrivateKeyPEM is an alternative to SPPrivateKey (PKCS#1 or PKCS#8).
+	SPPrivateKeyPEM string
+	// SPCertificate is advertised in SP metadata for assertion encryption.
+	SPCertificate *x509.Certificate
+	// SPCertificatePEM is an alternative to SPCertificate.
+	SPCertificatePEM string
 }
 
 func (config SAMLConfig) normalize() (SAMLConfig, error) {
@@ -100,6 +116,28 @@ func (config SAMLConfig) normalize() (SAMLConfig, error) {
 	}
 	if config.IdPCertificate == nil {
 		return config, errors.New("auth: SAML IdPCertificate is required")
+	}
+	if config.SPPrivateKey == nil && strings.TrimSpace(config.SPPrivateKeyPEM) != "" {
+		block, _ := pem.Decode([]byte(config.SPPrivateKeyPEM))
+		if block == nil {
+			return config, errors.New("auth: invalid SAML SP private key PEM")
+		}
+		key, err := parseRSAPrivateKey(block.Bytes)
+		if err != nil {
+			return config, fmt.Errorf("auth: parse SAML SP private key: %w", err)
+		}
+		config.SPPrivateKey = key
+	}
+	if config.SPCertificate == nil && strings.TrimSpace(config.SPCertificatePEM) != "" {
+		block, _ := pem.Decode([]byte(config.SPCertificatePEM))
+		if block == nil || block.Type != "CERTIFICATE" {
+			return config, errors.New("auth: invalid SAML SP certificate PEM")
+		}
+		certificate, err := x509.ParseCertificate(block.Bytes)
+		if err != nil {
+			return config, fmt.Errorf("auth: parse SAML SP certificate: %w", err)
+		}
+		config.SPCertificate = certificate
 	}
 	return config, nil
 }
@@ -171,9 +209,20 @@ func SAMLMetadata(config SAMLConfig) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	keyDescriptor := ""
+	if config.SPCertificate != nil {
+		keyDescriptor = `<md:KeyDescriptor use="encryption"><ds:KeyInfo xmlns:ds="http://www.w3.org/2000/09/xmldsig#"><ds:X509Data><ds:X509Certificate>` +
+			base64.StdEncoding.EncodeToString(config.SPCertificate.Raw) +
+			`</ds:X509Certificate></ds:X509Data></ds:KeyInfo></md:KeyDescriptor>`
+	}
+	slo := ""
+	if strings.TrimSpace(config.SPSLOURL) != "" {
+		slo = `<md:SingleLogoutService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect" Location="` +
+			escapeXMLAttr(config.SPSLOURL) + `"/>`
+	}
 	return fmt.Sprintf(
-		`<md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata" entityID="%s"><md:SPSSODescriptor AuthnRequestsSigned="false" WantAssertionsSigned="true" protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol"><md:NameIDFormat>%s</md:NameIDFormat><md:AssertionConsumerService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST" Location="%s" index="1" isDefault="true"/></md:SPSSODescriptor></md:EntityDescriptor>`,
-		escapeXMLAttr(config.EntityID), escapeXMLText(config.NameIDFormat), escapeXMLAttr(config.ACSURL),
+		`<md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata" entityID="%s"><md:SPSSODescriptor AuthnRequestsSigned="false" WantAssertionsSigned="true" protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol">%s<md:NameIDFormat>%s</md:NameIDFormat>%s<md:AssertionConsumerService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST" Location="%s" index="1" isDefault="true"/></md:SPSSODescriptor></md:EntityDescriptor>`,
+		escapeXMLAttr(config.EntityID), keyDescriptor, escapeXMLText(config.NameIDFormat), slo, escapeXMLAttr(config.ACSURL),
 	), nil
 }
 
@@ -186,6 +235,17 @@ func (config SAMLConfig) normalizeNoCertificate() (SAMLConfig, error) {
 	}
 	if config.NameIDFormat == "" {
 		config.NameIDFormat = "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress"
+	}
+	if config.SPCertificate == nil && strings.TrimSpace(config.SPCertificatePEM) != "" {
+		block, _ := pem.Decode([]byte(config.SPCertificatePEM))
+		if block == nil || block.Type != "CERTIFICATE" {
+			return config, errors.New("auth: invalid SAML SP certificate PEM")
+		}
+		certificate, err := x509.ParseCertificate(block.Bytes)
+		if err != nil {
+			return config, fmt.Errorf("auth: parse SAML SP certificate: %w", err)
+		}
+		config.SPCertificate = certificate
 	}
 	return config, nil
 }
@@ -203,6 +263,10 @@ func ParseSAMLResponse(config SAMLConfig, content []byte, expectedRequestID stri
 	if err != nil {
 		return nil, err
 	}
+	return parseSAMLResponseRoot(config, root, root, expectedRequestID)
+}
+
+func parseSAMLResponseRoot(config SAMLConfig, root, documentRoot *samlXMLNode, expectedRequestID string) (*SAMLUser, error) {
 	if root.Local != "Response" {
 		return nil, fmt.Errorf("auth: expected SAML Response root, got %s", root.Local)
 	}
@@ -225,19 +289,38 @@ func ParseSAMLResponse(config SAMLConfig, content []byte, expectedRequestID stri
 
 	responseSigned := false
 	if signature := root.first("Signature"); signature != nil {
-		if err := verifySAMLElementSignature(root, root, signature, config.IdPCertificate); err != nil {
+		if err := verifySAMLElementSignature(documentRoot, root, signature, config.IdPCertificate); err != nil {
 			return nil, fmt.Errorf("auth: SAML Response signature: %w", err)
 		}
 		responseSigned = true
 	}
 	assertions := root.all("Assertion")
+	encryptedAssertions := root.all("EncryptedAssertion")
+	if len(encryptedAssertions) > 0 {
+		if len(assertions) > 0 {
+			return nil, errors.New("auth: SAML Response must contain exactly one Assertion")
+		}
+		for _, encrypted := range encryptedAssertions {
+			decrypted, err := decryptSAMLEncryptedElement(encrypted, config.SPPrivateKey)
+			if err != nil {
+				return nil, fmt.Errorf("auth: decrypt SAML EncryptedAssertion: %w", err)
+			}
+			assertions = append(assertions, decrypted)
+		}
+	}
 	if len(assertions) != 1 {
 		return nil, fmt.Errorf("auth: SAML Response must contain exactly one Assertion, got %d", len(assertions))
 	}
 	assertion := assertions[0]
+	assertionRoot := documentRoot
+	if assertion.Parent == nil || assertion != root {
+		if assertion.Parent == nil {
+			assertionRoot = assertion
+		}
+	}
 	assertionSigned := false
 	if signature := assertion.first("Signature"); signature != nil {
-		if err := verifySAMLElementSignature(root, assertion, signature, config.IdPCertificate); err != nil {
+		if err := verifySAMLElementSignature(assertionRoot, assertion, signature, config.IdPCertificate); err != nil {
 			return nil, fmt.Errorf("auth: SAML Assertion signature: %w", err)
 		}
 		assertionSigned = true
@@ -251,7 +334,6 @@ func ParseSAMLResponse(config SAMLConfig, content []byte, expectedRequestID stri
 	}
 	return parseSAMLAssertion(root, assertion, config, expectedRequestID, now)
 }
-
 func parseSAMLAssertion(root, assertion *samlXMLNode, config SAMLConfig, expectedRequestID string, now time.Time) (*SAMLUser, error) {
 	issuer := assertion.first("Issuer")
 	if issuer == nil {
@@ -306,6 +388,18 @@ func parseSAMLAssertion(root, assertion *samlXMLNode, config SAMLConfig, expecte
 		return nil, errors.New("auth: SAML Assertion has no Subject")
 	}
 	nameID := subject.first("NameID")
+	if nameID == nil {
+		if encryptedID := subject.first("EncryptedID"); encryptedID != nil {
+			decrypted, err := decryptSAMLEncryptedElement(encryptedID, config.SPPrivateKey)
+			if err != nil {
+				return nil, fmt.Errorf("auth: decrypt SAML EncryptedID: %w", err)
+			}
+			nameID = findFirstSAMLNode(decrypted, "NameID")
+			if nameID == nil && decrypted.Local == "NameID" {
+				nameID = decrypted
+			}
+		}
+	}
 	if nameID == nil || strings.TrimSpace(nameID.text()) == "" {
 		return nil, errors.New("auth: SAML Subject has no NameID")
 	}
