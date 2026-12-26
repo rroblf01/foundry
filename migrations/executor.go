@@ -401,7 +401,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 				def.References = &query.Reference{
 					Table:    field.TargetTable,
 					Column:   field.TargetColumn,
-					OnDelete: field.OnDelete,
+					OnDelete: query.NormalizeOnDelete(field.OnDelete),
 				}
 			}
 			columns = append(columns, def)
@@ -605,7 +605,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 			}
 			if op.Field.TargetTable != "" && op.Field.TargetColumn != "" && len(op.Field.TargetColumns) == 0 {
 				if err := alterer.AlterColumnReference(ctx, model.Table, op.Field.Column,
-					op.Field.TargetTable, op.Field.TargetColumn, op.Field.OnDelete); err != nil {
+					op.Field.TargetTable, op.Field.TargetColumn, query.NormalizeOnDelete(op.Field.OnDelete)); err != nil {
 					return err
 				}
 			}
@@ -629,7 +629,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 			def.References = &query.Reference{
 				Table:    op.Field.TargetTable,
 				Column:   op.Field.TargetColumn,
-				OnDelete: op.Field.OnDelete,
+				OnDelete: query.NormalizeOnDelete(op.Field.OnDelete),
 			}
 		}
 		return execStatement(ctx, tx, &query.AddColumn{Table: model.Table, Column: def})
@@ -670,7 +670,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 			}
 			if referenceChanged(old, op.Field) && op.Field.TargetTable != "" && op.Field.TargetColumn != "" && len(op.Field.TargetColumns) == 0 {
 				if err := alterer.AlterColumnReference(ctx, model.Table, op.Field.Column,
-					op.Field.TargetTable, op.Field.TargetColumn, op.Field.OnDelete); err != nil {
+					op.Field.TargetTable, op.Field.TargetColumn, query.NormalizeOnDelete(op.Field.OnDelete)); err != nil {
 					return err
 				}
 			} else if referenceChanged(old, op.Field) && old.TargetTable != "" && old.TargetColumn != "" && len(old.TargetColumns) == 0 {
@@ -824,8 +824,9 @@ func addPostgresForeignKey(ctx context.Context, tx db.Tx, table string, field Fi
 	statement := fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s FOREIGN KEY (%s) REFERENCES %s (%s)",
 		quote(table), quote(foreignKeyConstraintName(table, field.Column)),
 		quote(field.Column), quote(field.TargetTable), quote(field.TargetColumn))
-	if field.OnDelete != "" && !strings.EqualFold(field.OnDelete, "NO ACTION") {
-		statement += " ON DELETE " + field.OnDelete
+	action := query.NormalizeOnDelete(field.OnDelete)
+	if action != "" && !strings.EqualFold(action, "NO ACTION") {
+		statement += " ON DELETE " + action
 	}
 	return execSQL(ctx, tx, statement)
 }
@@ -1128,7 +1129,7 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 					def.References = &query.Reference{
 						Table:    field.TargetTable,
 						Column:   field.TargetColumn,
-						OnDelete: field.OnDelete,
+						OnDelete: query.NormalizeOnDelete(field.OnDelete),
 					}
 				}
 				columns = append(columns, def)

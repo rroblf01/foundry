@@ -308,7 +308,7 @@ func checkFields(models []orm.SchemaModel) []Check {
 						Message: fmt.Sprintf("Relation %s.%s has no valid target.", model.Name, field.Name)})
 				}
 				switch strings.ToUpper(field.OnDelete) {
-				case "", "CASCADE", "SET_NULL", "SET NULL", "RESTRICT", "NO ACTION", "PROTECT", "SET_DEFAULT", "SET DEFAULT":
+				case "", "CASCADE", "SET_NULL", "SET NULL", "RESTRICT", "NO ACTION", "PROTECT", "SET_DEFAULT", "SET DEFAULT", "DO_NOTHING":
 				default:
 					out = append(out, Check{ID: "fields.E004", Level: Error,
 						Message: fmt.Sprintf("Relation %s.%s has invalid on_delete %q.",

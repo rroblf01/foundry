@@ -490,9 +490,9 @@ func (c *compiler) createTableStmt(b *strings.Builder, s *CreateTable) error {
 			b.WriteString(" (")
 			b.WriteString(c.quote(column.References.Column))
 			b.WriteString(")")
-			if column.References.OnDelete != "" {
+			if action := NormalizeOnDelete(column.References.OnDelete); action != "" {
 				b.WriteString(" ON DELETE ")
-				b.WriteString(column.References.OnDelete)
+				b.WriteString(action)
 			}
 		}
 	}
@@ -531,9 +531,9 @@ func (c *compiler) columnDef(b *strings.Builder, column ColumnDef) error {
 		b.WriteString(" (")
 		b.WriteString(c.quote(column.References.Column))
 		b.WriteString(")")
-		if column.References.OnDelete != "" {
+		if action := NormalizeOnDelete(column.References.OnDelete); action != "" {
 			b.WriteString(" ON DELETE ")
-			b.WriteString(column.References.OnDelete)
+			b.WriteString(action)
 		}
 	}
 	return nil
