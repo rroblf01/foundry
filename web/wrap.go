@@ -24,15 +24,21 @@ func WrapResponseWriterFor(w, source http.ResponseWriter) http.ResponseWriter {
 	if source == nil {
 		return w
 	}
-	_, hijack := source.(http.Hijacker)
-	_, push := source.(http.Pusher)
+	hijacker, _ := w.(http.Hijacker)
+	if hijacker == nil {
+		hijacker, _ = source.(http.Hijacker)
+	}
+	pusher, _ := w.(http.Pusher)
+	if pusher == nil {
+		pusher, _ = source.(http.Pusher)
+	}
 	switch {
-	case hijack && push:
-		return &hijackPushWriter{ResponseWriter: w, hijacker: source.(http.Hijacker), pusher: source.(http.Pusher)}
-	case hijack:
-		return &hijackWriter{ResponseWriter: w, hijacker: source.(http.Hijacker)}
-	case push:
-		return &pushWriter{ResponseWriter: w, pusher: source.(http.Pusher)}
+	case hijacker != nil && pusher != nil:
+		return &hijackPushWriter{ResponseWriter: w, hijacker: hijacker, pusher: pusher}
+	case hijacker != nil:
+		return &hijackWriter{ResponseWriter: w, hijacker: hijacker}
+	case pusher != nil:
+		return &pushWriter{ResponseWriter: w, pusher: pusher}
 	default:
 		return w
 	}

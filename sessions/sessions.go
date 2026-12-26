@@ -2,6 +2,7 @@
 package sessions
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"crypto/hmac"
@@ -12,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -147,8 +149,12 @@ func (m *Manager) Middleware(next http.Handler) http.Handler {
 				ResponseWriter: w, manager: m, request: r, session: session,
 				header: make(http.Header),
 			}
-			next.ServeHTTP(web.WrapResponseWriterFor(proxy, w), request)
-			if !proxy.wrote {
+			writer := http.ResponseWriter(proxy)
+			if hijacker, ok := w.(http.Hijacker); ok {
+				writer = &streamingHijackProxy{streamingProxy: proxy, hijacker: hijacker}
+			}
+			next.ServeHTTP(web.WrapResponseWriterFor(writer, w), request)
+			if !proxy.wrote && !proxy.hijacked {
 				proxy.WriteHeader(http.StatusOK)
 			}
 			return
@@ -218,11 +224,29 @@ func (p *responseProxy) Write(data []byte) (int, error) {
 // responses keep working. The session cookie is saved before the first write.
 type streamingProxy struct {
 	http.ResponseWriter
-	manager *Manager
-	request *http.Request
-	session *Session
-	header  http.Header
-	wrote   bool
+	manager  *Manager
+	request  *http.Request
+	session  *Session
+	header   http.Header
+	wrote    bool
+	hijacked bool
+}
+
+// streamingHijackProxy exposes Hijack only when the underlying writer
+// supports it, while recording that the connection was taken over by the
+// handler (for example a WebSocket upgrade). Once hijacked, the middleware
+// must not write a response on the connection.
+type streamingHijackProxy struct {
+	*streamingProxy
+	hijacker http.Hijacker
+}
+
+func (p *streamingHijackProxy) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	connection, buffer, err := p.hijacker.Hijack()
+	if err == nil {
+		p.hijacked = true
+	}
+	return connection, buffer, err
 }
 
 func (p *streamingProxy) Header() http.Header { return p.header }

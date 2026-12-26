@@ -83,3 +83,32 @@ func TestWrapResponseWriterDoesNotInventCapabilities(t *testing.T) {
 		t.Error("Pusher invented")
 	}
 }
+
+type hijackCaptureWriter struct {
+	http.ResponseWriter
+	hijacked bool
+}
+
+func (w *hijackCaptureWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	w.hijacked = true
+	return nil, nil, errors.New("wrapped hijack")
+}
+
+func TestWrapResponseWriterForPrefersWrappedCapabilities(t *testing.T) {
+	source := &capabilityWriter{ResponseWriter: httptest.NewRecorder()}
+	wrapped := &hijackCaptureWriter{ResponseWriter: httptest.NewRecorder()}
+
+	hijacker, ok := WrapResponseWriterFor(wrapped, source).(http.Hijacker)
+	if !ok {
+		t.Fatal("Hijacker missing")
+	}
+	if _, _, err := hijacker.Hijack(); err == nil || !strings.Contains(err.Error(), "wrapped hijack") {
+		t.Fatalf("Hijack error = %v, want wrapped hijack", err)
+	}
+	if !wrapped.hijacked {
+		t.Fatal("wrapped writer did not intercept Hijack")
+	}
+	if source.hijacked {
+		t.Fatal("source writer was hijacked directly")
+	}
+}

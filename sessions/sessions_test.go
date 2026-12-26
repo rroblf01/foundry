@@ -373,6 +373,55 @@ func TestStreamingSessionPreservesWriterCapabilities(t *testing.T) {
 	}
 }
 
+type hijackTrackingWriter struct {
+	http.ResponseWriter
+	hijacks int
+	wrote   bool
+}
+
+func (w *hijackTrackingWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	w.hijacks++
+	server, client := net.Pipe()
+	_ = client.Close()
+	return server, bufio.NewReadWriter(bufio.NewReader(server), bufio.NewWriter(server)), nil
+}
+
+func (w *hijackTrackingWriter) WriteHeader(status int) {
+	w.wrote = true
+	w.ResponseWriter.WriteHeader(status)
+}
+
+func (w *hijackTrackingWriter) Write(data []byte) (int, error) {
+	w.wrote = true
+	return w.ResponseWriter.Write(data)
+}
+
+func TestStreamingSessionDoesNotWriteAfterHijack(t *testing.T) {
+	manager := NewCookieManager("super-secret")
+	handler := manager.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hijacker, ok := w.(http.Hijacker)
+		if !ok {
+			t.Fatal("Hijacker missing")
+		}
+		connection, _, err := hijacker.Hijack()
+		if err != nil {
+			t.Fatalf("Hijack: %v", err)
+		}
+		_ = connection.Close()
+	}))
+	request := httptest.NewRequest(http.MethodGet, "/ws", nil)
+	request.Header.Set("Connection", "Upgrade")
+	request.Header.Set("Upgrade", "websocket")
+	writer := &hijackTrackingWriter{ResponseWriter: httptest.NewRecorder()}
+	handler.ServeHTTP(writer, request)
+	if writer.hijacks != 1 {
+		t.Fatalf("hijacks = %d, want 1", writer.hijacks)
+	}
+	if writer.wrote {
+		t.Fatal("session middleware wrote a response after Hijack")
+	}
+}
+
 func TestManagerReadsSecureCookieSetting(t *testing.T) {
 	previous, ok := conf.Lookup()
 	if ok {
