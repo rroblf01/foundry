@@ -359,8 +359,14 @@ repository root on the release commit.
 - [x] Admin guide, parity audit, changelog, roadmap and HTML goldens updated.
 - [x] Tag `v3.12.0` after the full gate passes on CI.
 
-## Unreleased
+## v3.14.0 release
 
+- [x] Migration autodetection normalizes numeric/time defaults so `BigIntegerField` and `FloatField` defaults are idempotent.
+- [x] Streaming session middleware does not write after `Hijack()`, and `channels.Conn` sends at most one Close frame per connection.
+- [x] Django-style `on_delete` values map to valid SQL actions (`PROTECT` → `RESTRICT`, `SET_NULL` → `SET NULL`, `SET_DEFAULT` → `SET DEFAULT`, `DO_NOTHING` → `NO ACTION`).
+- [x] `makemigrations` infers cross-application dependencies from foreign-key and join-table operations.
+- [x] Auth table prerequisites are installed before migrations so foreign keys to `auth.User` work on fresh PostgreSQL databases.
+- [x] Foreign-key and one-to-one columns use base integer types instead of `serial`/`bigserial`, preserving nullable foreign keys on PostgreSQL.
 - [x] Production scaffolding: generated `settings.go` reads secrets, debug,
   allowed hosts, database path, static directories, timezone and language from
   environment variables; generated `main.go` loads `staticfiles.json`; generated
@@ -378,6 +384,8 @@ repository root on the release commit.
   CSS/JS, CRUD multipart uploads, XML/YAML/HTML API negotiation, GraphQL,
   Swagger UI, session login/logout, form validation and `AllowedHosts`
   rejection.
+- [x] `go test -race -count=1 ./...`, `go vet ./...`, docs site and examples
+      pass; tag `v3.14.0` with the release notes.
 
 ## v3.13.0 production release
 

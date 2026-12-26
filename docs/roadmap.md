@@ -4,10 +4,17 @@ This document is the working plan for the next major Foundry releases. It
 covers the administrative interface in depth, the remaining database-engine
 gaps, platform work and the release criteria for `v1.0.0`.
 
-## Status (v3.13.0)
+## Status (v3.14.0)
 
 The documented core scope, the v1.0.0 release checklist and the v1.1.0
 closure criteria below are complete.
+
+- v3.14 closes the PostgreSQL migration and realtime bug-fix batch: numeric
+  default normalization in migration autodetection, session streaming proxy
+  hijack safety, single WebSocket Close frames, Django-style `on_delete`
+  translation, cross-app migration dependencies, auth migration prerequisites,
+  and nullable foreign key DDL without `serial`/`bigserial` implicit
+  `NOT NULL`.
 
 - The admin check family is complete against the Django 5.2 matrix in
   `docs/admin_parity.md` (83 audited checks: 36 covered, 35 compile-time type

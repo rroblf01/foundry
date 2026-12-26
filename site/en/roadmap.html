@@ -2561,15 +2561,15 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#status-v3130" class="md-nav__link">
+  <a href="#status-v3140" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Status (v3.13.0)
+        Status (v3.14.0)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Status (v3.13.0)">
+    <nav class="md-nav" aria-label="Status (v3.14.0)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2687,15 +2687,15 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#status-v3130" class="md-nav__link">
+  <a href="#status-v3140" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Status (v3.13.0)
+        Status (v3.14.0)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Status (v3.13.0)">
+    <nav class="md-nav" aria-label="Status (v3.14.0)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2735,15 +2735,25 @@
 <p>This document is the working plan for the next major Foundry releases. It
 covers the administrative interface in depth, the remaining database-engine
 gaps, platform work and the release criteria for <code>v1.0.0</code>.</p>
-<h2 id="status-v3130">Status (v3.13.0)<a class="headerlink" href="#status-v3130" title="Permanent link">&para;</a></h2>
+<h2 id="status-v3140">Status (v3.14.0)<a class="headerlink" href="#status-v3140" title="Permanent link">&para;</a></h2>
 <p>The documented core scope, the v1.0.0 release checklist and the v1.1.0
 closure criteria below are complete.</p>
 <ul>
-<li>The admin check family is complete against the Django 5.2 matrix in
+<li>
+<p>v3.14 closes the PostgreSQL migration and realtime bug-fix batch: numeric
+  default normalization in migration autodetection, session streaming proxy
+  hijack safety, single WebSocket Close frames, Django-style <code>on_delete</code>
+  translation, cross-app migration dependencies, auth migration prerequisites,
+  and nullable foreign key DDL without <code>serial</code>/<code>bigserial</code> implicit
+  <code>NOT NULL</code>.</p>
+</li>
+<li>
+<p>The admin check family is complete against the Django 5.2 matrix in
   <code>docs/admin_parity.md</code> (83 audited checks: 36 covered, 35 compile-time type
   guarantees, 5 documented divergences, 7 framework-specific n/a). New
   <code>admin.E*</code> identifiers require a matrix change or a reported bug; there is
-  no open-ended numbering target.</li>
+  no open-ended numbering target.</p>
+</li>
 <li>The CLDR catalog covers all 657 CLDR identifiers plus the project's extra
   curated locales (664 total). Every locale carries date/time patterns,
   number grouping (including Indian 3,2 grouping) and currency code, symbol,

@@ -140,6 +140,7 @@ release and deprecation policy.
 - [x] PostGIS raster subset (`RasterField`/`gis.Raster`, HEXWKB codec, pixel access, statistics, forms/admin integration)
 - [x] Release `v3.12.0` with mapped callable ordering, tab fieldsets, nested inlines and form control options
 - [x] Release `v3.13.0` with production CI matrices, MySQL job/FK fixes, DSN/options, ordered-stream performance and integration hardening
+- [x] Release `v3.14.0` with session/WebSocket hijack and single-Close fixes, Django `on_delete` SQL translation, cross-app migration dependencies, auth migration prerequisites, nullable foreign key DDL for PostgreSQL, and default/autodetection fixes
 - [x] Data integrity: ORM-enforced unique fields and `UniqueTogether`
 - [x] Native SQLite indexes and foreign key actions (`CASCADE`, `SET NULL`, `SET DEFAULT`, `RESTRICT`, `ON UPDATE`)
 - [x] Schema evolution: `AlterUniqueTogether` and foreign key/unique changes in `AlterField`
@@ -166,7 +167,7 @@ release and deprecation policy.
 ## Quick start
 
 ```sh
-go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.13.0 startproject mysite
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.14.0 startproject mysite
 cd mysite
 go run . migrate
 go run . installadmin

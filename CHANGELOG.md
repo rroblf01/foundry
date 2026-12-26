@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.14.0 - 2026-12-26
 
 - Migrations: normalize field default values during autodetection so generated untyped literals such as `Default: 0` compare equal to typed schema defaults (for example `int64` for `BigIntegerField`), preventing `makemigrations` from repeatedly emitting identical `AlterField` migrations.
 - Sessions/WebSocket: prevent the streaming session middleware from writing a final HTTP response after the handler hijacks the connection (for example a WebSocket upgrade), and let middleware wrappers intercept `http.Hijacker` instead of bypassing the wrapped writer.

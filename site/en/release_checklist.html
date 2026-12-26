@@ -2830,10 +2830,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#unreleased" class="md-nav__link">
+  <a href="#v3140-release" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Unreleased
+        v3.14.0 release
       
     </span>
   </a>
@@ -3286,10 +3286,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#unreleased" class="md-nav__link">
+  <a href="#v3140-release" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Unreleased
+        v3.14.0 release
       
     </span>
   </a>
@@ -3689,8 +3689,14 @@ repository root on the release commit.</p>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Admin guide, parity audit, changelog, roadmap and HTML goldens updated.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Tag <code>v3.12.0</code> after the full gate passes on CI.</li>
 </ul>
-<h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h2 id="v3140-release">v3.14.0 release<a class="headerlink" href="#v3140-release" title="Permanent link">&para;</a></h2>
 <ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Migration autodetection normalizes numeric/time defaults so <code>BigIntegerField</code> and <code>FloatField</code> defaults are idempotent.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Streaming session middleware does not write after <code>Hijack()</code>, and <code>channels.Conn</code> sends at most one Close frame per connection.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Django-style <code>on_delete</code> values map to valid SQL actions (<code>PROTECT</code> → <code>RESTRICT</code>, <code>SET_NULL</code> → <code>SET NULL</code>, <code>SET_DEFAULT</code> → <code>SET DEFAULT</code>, <code>DO_NOTHING</code> → <code>NO ACTION</code>).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <code>makemigrations</code> infers cross-application dependencies from foreign-key and join-table operations.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Auth table prerequisites are installed before migrations so foreign keys to <code>auth.User</code> work on fresh PostgreSQL databases.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Foreign-key and one-to-one columns use base integer types instead of <code>serial</code>/<code>bigserial</code>, preserving nullable foreign keys on PostgreSQL.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Production scaffolding: generated <code>settings.go</code> reads secrets, debug,
   allowed hosts, database path, static directories, timezone and language from
   environment variables; generated <code>main.go</code> loads <code>staticfiles.json</code>; generated
@@ -3708,6 +3714,8 @@ repository root on the release commit.</p>
   CSS/JS, CRUD multipart uploads, XML/YAML/HTML API negotiation, GraphQL,
   Swagger UI, session login/logout, form validation and <code>AllowedHosts</code>
   rejection.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <code>go test -race -count=1 ./...</code>, <code>go vet ./...</code>, docs site and examples
+      pass; tag <code>v3.14.0</code> with the release notes.</li>
 </ul>
 <h2 id="v3130-production-release">v3.13.0 production release<a class="headerlink" href="#v3130-production-release" title="Permanent link">&para;</a></h2>
 <ul class="task-list">

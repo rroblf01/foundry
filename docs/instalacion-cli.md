@@ -10,10 +10,10 @@ Foundry is a Go module with no external dependencies. You only need **Go 1.27 or
 
 ```bash title="Terminal"
 # Option 1: run the generator without installing it
-go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.13.0 startproject mysite
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.14.0 startproject mysite
 
 # Option 2: install the binary into $GOBIN
-go install github.com/rroblf01/foundry/v3/cmd/foundry@v3.13.0
+go install github.com/rroblf01/foundry/v3/cmd/foundry@v3.14.0
 foundry startproject mysite
 
 cd mysite
@@ -29,7 +29,7 @@ To add an application to an existing project, use the `foundry` generator (it is
 foundry startapp articulos
 
 # or without installing it
-go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.13.0 startapp articulos
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.14.0 startapp articulos
 ```
 
 This creates `articulos/apps.go`, `articulos/models.go`, `articulos/views.go`, `articulos/urls.go`, `articulos/admin.go`, `articulos/migrations/doc.go` and `articulos/templates/articulos/index.html`. The generator does not edit `main.go`, `urls.go` or `settings.go` for a plain app: add the import to `main.go`, include `"example.com/mysite/articulos"` in `InstalledApps` and mount `articulos.URLs` in `urls.go`.

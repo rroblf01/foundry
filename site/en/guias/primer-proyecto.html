@@ -2966,7 +2966,7 @@
 </code></pre></div>
 <p><code>--replace</code> points the generated <code>go.mod</code> at the local checkout. When installing
 from the module proxy, omit it:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>go<span class="w"> </span>run<span class="w"> </span>github.com/rroblf01/foundry/v3/cmd/foundry@v3.13.0<span class="w"> </span>startproject<span class="w"> </span>mysite
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>go<span class="w"> </span>run<span class="w"> </span>github.com/rroblf01/foundry/v3/cmd/foundry@v3.14.0<span class="w"> </span>startproject<span class="w"> </span>mysite
 </code></pre></div>
 <p>The layout mirrors Django:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>mysite/
@@ -2999,7 +2999,7 @@ from the module proxy, omit it:</p>
 <li><code>/healthz</code> and <code>/readyz</code> are liveness and readiness endpoints.</li>
 </ul>
 <h3 id="add-a-crud-app">Add a CRUD app<a class="headerlink" href="#add-a-crud-app" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>go<span class="w"> </span>run<span class="w"> </span>github.com/rroblf01/foundry/v3/cmd/foundry@v3.13.0<span class="w"> </span>startapp<span class="w"> </span>items<span class="w"> </span>--crud
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>go<span class="w"> </span>run<span class="w"> </span>github.com/rroblf01/foundry/v3/cmd/foundry@v3.14.0<span class="w"> </span>startapp<span class="w"> </span>items<span class="w"> </span>--crud
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>runserver
 </code></pre></div>

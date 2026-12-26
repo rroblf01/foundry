@@ -21,7 +21,7 @@ go run ./cmd/foundry startproject mysite --replace .
 from the module proxy, omit it:
 
 ```sh
-go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.13.0 startproject mysite
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.14.0 startproject mysite
 ```
 
 The layout mirrors Django:
@@ -62,7 +62,7 @@ go run . runserver      # http://127.0.0.1:8000/
 ### Add a CRUD app
 
 ```sh
-go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.13.0 startapp items --crud
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.14.0 startapp items --crud
 go run . migrate
 go run . runserver
 ```
