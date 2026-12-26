@@ -47,6 +47,15 @@ func init() {
 	})
 }
 
+type makeMigrationsPlan struct {
+	app          apps.Config
+	mode         string
+	operations   []Operation
+	dependencies []Dependency
+	name         string
+	replaces     []string
+}
+
 func runMakeMigrations(ctx context.Context, env *cli.Env, args []string) error {
 	options, err := parseMakeMigrations(args)
 	if err != nil {
@@ -60,40 +69,43 @@ func runMakeMigrations(ctx context.Context, env *cli.Env, args []string) error {
 		return fmt.Errorf("no applications installed")
 	}
 	current := orm.Schema()
-	created := 0
-	pending := 0
-	type generated struct {
-		path   string
-		source []byte
+	tableApps := make(map[string]string, len(current))
+	for _, model := range current {
+		if model.Table != "" && model.AppLabel != "" {
+			tableApps[model.Table] = model.AppLabel
+		}
 	}
-	var files []generated
+
+	var plans []makeMigrationsPlan
+	plannedNames := make(map[string]string, len(selected))
 	for _, app := range selected {
 		if app.Path == "" {
 			return fmt.Errorf("app %q has no Path in its AppConfig; set it to generate migrations", app.Name)
 		}
-		var operations []Operation
-		var dependencies []Dependency
-		mode := "changes"
+		plan := makeMigrationsPlan{app: app, mode: "changes"}
 		switch {
 		case options.empty:
-			mode = "empty"
+			plan.mode = "empty"
+			if options.runPython {
+				plan.mode = "runpython"
+			}
 		case options.merge:
+			plan.mode = "merge"
 			leaves := LeafMigrations(app.Label)
 			if len(leaves) <= 1 {
 				fmt.Fprintf(env.Out, "No conflicts detected in %s\n", app.Label)
 				continue
 			}
 			for _, leaf := range leaves {
-				dependencies = append(dependencies, Dependency{App: app.Label, Name: leaf.Name})
+				plan.dependencies = append(plan.dependencies, Dependency{App: app.Label, Name: leaf.Name})
 			}
-			mode = "merge"
 		case options.squash:
-			operations = SquashOperationsWith(app.Label, !options.noOptimize)
-			if len(operations) == 0 {
+			plan.mode = "squash"
+			plan.operations = SquashOperationsWith(app.Label, !options.noOptimize)
+			if len(plan.operations) == 0 {
 				fmt.Fprintf(env.Out, "No migrations to squash in %s\n", app.Label)
 				continue
 			}
-			mode = "squash"
 		default:
 			var models []orm.SchemaModel
 			for _, model := range current {
@@ -105,49 +117,65 @@ func runMakeMigrations(ctx context.Context, env *cli.Env, args []string) error {
 			if err != nil {
 				return err
 			}
-			operations = Detect(models, state)
-			if len(operations) == 0 {
+			plan.operations = Detect(models, state)
+			if len(plan.operations) == 0 {
 				fmt.Fprintf(env.Out, "No changes detected in %s\n", app.Label)
 				continue
 			}
 		}
-		if mode == "changes" || mode == "empty" || options.runPython {
+		if plan.mode == "changes" || plan.mode == "empty" || plan.mode == "runpython" {
 			for _, leaf := range LeafMigrations(app.Label) {
-				dependencies = append(dependencies, Dependency{App: app.Label, Name: leaf.Name})
+				plan.dependencies = append(plan.dependencies, Dependency{App: app.Label, Name: leaf.Name})
 			}
 		}
-		name := NextNameWithSuffix(app.Label, options.name)
-		if mode == "merge" && options.name == "" {
-			name = NextNameWithSuffix(app.Label, "merge")
+		plan.name = NextNameWithSuffix(app.Label, options.name)
+		if plan.mode == "merge" && options.name == "" {
+			plan.name = NextNameWithSuffix(app.Label, "merge")
 		}
-		if mode == "squash" && options.name == "" {
-			name = NextNameWithSuffix(app.Label, "squashed")
+		if plan.mode == "squash" && options.name == "" {
+			plan.name = NextNameWithSuffix(app.Label, "squashed")
 		}
 		if options.runPython && options.name == "" {
-			name = NextNameWithSuffix(app.Label, "runpython")
+			plan.name = NextNameWithSuffix(app.Label, "runpython")
 		}
-		var source []byte
-		if options.runPython {
-			source, err = GenerateRunPythonStub(app.Label, name)
-		} else if mode == "squash" {
-			var replaces []string
+		if plan.mode == "squash" {
 			for _, migration := range ForApp(app.Label) {
-				replaces = append(replaces, migrationKey(migration.App, migration.Name))
+				plan.replaces = append(plan.replaces, migrationKey(migration.App, migration.Name))
 			}
-			source, err = GenerateSquashed(app.Label, name, replaces, operations)
-		} else {
-			source, err = GenerateWithDependencies(app.Label, name, operations, dependencies)
+		}
+		plans = append(plans, plan)
+		plannedNames[app.Label] = plan.name
+	}
+
+	for i := range plans {
+		plans[i].dependencies = appendUniqueDependencies(
+			plans[i].dependencies,
+			inferCrossAppDependencies(plans[i].app.Label, plans[i].operations, tableApps, plannedNames),
+		)
+	}
+
+	created := 0
+	pending := 0
+	for _, plan := range plans {
+		var source []byte
+		var err error
+		switch plan.mode {
+		case "runpython":
+			source, err = GenerateRunPythonStub(plan.app.Label, plan.name)
+		case "squash":
+			source, err = GenerateSquashed(plan.app.Label, plan.name, plan.replaces, plan.operations)
+		default:
+			source, err = GenerateWithDependencies(plan.app.Label, plan.name, plan.operations, plan.dependencies)
 		}
 		if err != nil {
 			return err
 		}
-		path := filepath.Join(app.Path, "migrations", name+".go")
+		path := filepath.Join(plan.app.Path, "migrations", plan.name+".go")
 		if options.check {
 			pending++
-			files = append(files, generated{path: path, source: source})
 			continue
 		}
-		path, err = WriteFile(app.Path, name+".go", source)
+		path, err = WriteFile(plan.app.Path, plan.name+".go", source)
 		if err != nil {
 			return err
 		}
