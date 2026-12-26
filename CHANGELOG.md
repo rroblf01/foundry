@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Testcase/migrations: coordinate table-owning migration prerequisites with automatic schema detection; `testcase.New` skips models whose tables are created by prerequisites (including `auth_user` and the other auth tables), and migration execution skips duplicate `CreateModel`/`CreateJoinTable` operations for prerequisite-owned tables.
+
 ## 3.14.0 - 2026-12-26
 
 - Migrations: normalize field default values during autodetection so generated untyped literals such as `Default: 0` compare equal to typed schema defaults (for example `int64` for `BigIntegerField`), preventing `makemigrations` from repeatedly emitting identical `AlterField` migrations.

@@ -30,6 +30,64 @@ func prerequisiteMigration() *migrations.Migration {
 	}
 }
 
+func TestPrerequisiteOwnsAuthTables(t *testing.T) {
+	tables := make(map[string]bool)
+	for _, table := range migrations.PrerequisiteTables() {
+		tables[table] = true
+	}
+	for _, table := range installTableNames {
+		if !tables[table] {
+			t.Errorf("prerequisite tables missing %q: %v", table, migrations.PrerequisiteTables())
+		}
+	}
+}
+
+func TestMigrationSkipsPrerequisiteOwnedTables(t *testing.T) {
+	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "skip-prereq.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	migration := &migrations.Migration{
+		App:  "prereqskip",
+		Name: "0001_initial",
+		Operations: []migrations.Operation{
+			migrations.CreateModel{
+				Name:  "User",
+				Table: "auth_user",
+				Fields: []migrations.FieldDef{
+					{Name: "ID", Column: "id", Type: "BigAutoField", SQLType: "bigserial", PrimaryKey: true, Auto: true},
+					{Name: "Username", Column: "username", Type: "CharField", SQLType: "text"},
+				},
+			},
+			migrations.CreateJoinTable{
+				Model: "User",
+				JoinTable: migrations.JoinTableDef{
+					Name: "UserGroups", Table: "auth_user_groups", OwnerTable: "auth_user", OwnerColumn: "user_id",
+					OwnerPrimaryKey: "id", OwnerColumnType: "bigint", TargetTable: "auth_group", TargetColumn: "group_id",
+					TargetPrimaryKey: "id", TargetColumnType: "bigint",
+				},
+			},
+			migrations.CreateModel{
+				Name:  "PrereqSkipItem",
+				Table: "prereq_skip_items",
+				Fields: []migrations.FieldDef{
+					{Name: "ID", Column: "id", Type: "BigAutoField", SQLType: "bigserial", PrimaryKey: true, Auto: true},
+				},
+			},
+		},
+	}
+	if _, err := migrations.Apply(context.Background(), connection, []*migrations.Migration{migration}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := connection.Table("auth_user"); !ok {
+		t.Fatal("auth_user missing after migration")
+	}
+	if _, ok := connection.Table("prereq_skip_items"); !ok {
+		t.Fatal("application table missing after migration")
+	}
+}
+
 func TestMigrateInstallsAuthPrerequisitesSQLite(t *testing.T) {
 	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "prereq.db"))
 	if err != nil {

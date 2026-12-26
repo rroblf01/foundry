@@ -386,7 +386,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 
 	switch op := operation.(type) {
 	case CreateModel:
-		if op.Unmanaged {
+		if op.Unmanaged || isPrerequisiteTable(op.Table) {
 			return nil
 		}
 		columns := make([]query.ColumnDef, 0, len(op.Fields))
@@ -430,6 +430,9 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 		return nil
 
 	case CreateJoinTable:
+		if isPrerequisiteTable(op.JoinTable.Table) {
+			return nil
+		}
 		sql, err := execJoinTable(ctx, tx, isSQLite, op.JoinTable)
 		_ = sql
 		return err
@@ -1133,6 +1136,12 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 		case RunSQL:
 			out = append(out, op.SQL)
 		case CreateModel:
+			if isPrerequisiteTable(op.Table) {
+				if err := state.Apply([]Operation{operation}); err != nil {
+					return nil, err
+				}
+				continue
+			}
 			columns := make([]query.ColumnDef, 0, len(op.Fields))
 			for _, field := range op.Fields {
 				def := query.ColumnDef{
@@ -1177,6 +1186,12 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 				out = append(out, indexSQL)
 			}
 		case CreateJoinTable:
+			if isPrerequisiteTable(op.JoinTable.Table) {
+				if err := state.Apply([]Operation{operation}); err != nil {
+					return nil, err
+				}
+				continue
+			}
 			sql, _, err := query.Compile(connection.Dialect(), joinTableCreate(op.JoinTable, dialectName))
 			if err != nil {
 				return nil, err
@@ -1294,11 +1309,11 @@ func initialTablesExist(ctx context.Context, connection db.DB, migration *Migrat
 	for _, operation := range migration.Operations {
 		switch typed := operation.(type) {
 		case CreateModel:
-			if typed.Table != "" && !typed.Unmanaged {
+			if typed.Table != "" && !typed.Unmanaged && !isPrerequisiteTable(typed.Table) {
 				tables = append(tables, typed.Table)
 			}
 		case CreateJoinTable:
-			if typed.JoinTable.Table != "" {
+			if typed.JoinTable.Table != "" && !isPrerequisiteTable(typed.JoinTable.Table) {
 				tables = append(tables, typed.JoinTable.Table)
 			}
 		}

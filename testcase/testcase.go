@@ -346,11 +346,19 @@ func (e *Environment) Transaction(t testing.TB, fn func(ctx context.Context)) {
 }
 
 func filterInternal(models []orm.SchemaModel) []orm.SchemaModel {
+	managed := make(map[string]bool)
+	for _, table := range migrations.PrerequisiteTables() {
+		managed[table] = true
+	}
 	filtered := make([]orm.SchemaModel, 0, len(models))
 	for _, model := range models {
 		switch model.Table {
 		case "foundry_migrations":
 			// The executor creates and owns its recorder table.
+			continue
+		}
+		if managed[model.Table] {
+			// Migration prerequisites create and own these tables.
 			continue
 		}
 		filtered = append(filtered, model)

@@ -10,8 +10,19 @@ import (
 	"github.com/rroblf01/foundry/v3/orm"
 )
 
+var installTableNames = []string{
+	"auth_user",
+	"auth_group",
+	"auth_permission",
+	"auth_content_type",
+	"auth_user_groups",
+	"auth_group_permissions",
+	"auth_user_user_permissions",
+	"auth_email_address",
+}
+
 func init() {
-	migrations.RegisterPrerequisite(func(ctx context.Context, connection db.DB) error {
+	migrations.RegisterTablePrerequisite(installTableNames, func(ctx context.Context, connection db.DB) error {
 		return installTables(ctx, connection)
 	})
 }
