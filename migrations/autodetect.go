@@ -1,8 +1,11 @@
 package migrations
 
 import (
+	"math/big"
 	"reflect"
 	"sort"
+	"strconv"
+	"time"
 
 	"github.com/rroblf01/foundry/v3/orm"
 )
@@ -397,11 +400,54 @@ func sameField(a, b FieldDef) bool {
 		a.Unique == b.Unique &&
 		a.Auto == b.Auto &&
 		a.HasDefault == b.HasDefault &&
-		reflect.DeepEqual(a.Default, b.Default) &&
+		sameDefault(a.Default, b.Default) &&
 		a.TargetTable == b.TargetTable &&
 		a.TargetColumn == b.TargetColumn &&
 		reflect.DeepEqual(a.TargetColumns, b.TargetColumns) &&
 		a.OnDelete == b.OnDelete
+}
+
+// sameDefault compares default values regardless of the concrete Go type used
+// to represent them. Generated migrations emit untyped literals such as
+// `Default: 0` (decoded as int), while model schemas derive defaults from the
+// field's Go type (for example int64 for BigIntegerField). Comparing those
+// with reflect.DeepEqual would report a permanent difference and make
+// makemigrations emit an AlterField on every run.
+func sameDefault(a, b any) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	if aTime, ok := a.(time.Time); ok {
+		bTime, ok := b.(time.Time)
+		return ok && aTime.Equal(bTime)
+	}
+	if aNumber, ok := numericDefault(a); ok {
+		bNumber, ok := numericDefault(b)
+		return ok && aNumber.Cmp(bNumber) == 0
+	}
+	return reflect.DeepEqual(a, b)
+}
+
+// numericDefault returns a canonical rational representation of numeric
+// defaults so int, int64, float32 and float64 values with the same numeric
+// value compare equal.
+func numericDefault(value any) (*big.Rat, bool) {
+	rv := reflect.ValueOf(value)
+	var literal string
+	switch rv.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		literal = strconv.FormatInt(rv.Int(), 10)
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		literal = strconv.FormatUint(rv.Uint(), 10)
+	case reflect.Float32:
+		literal = strconv.FormatFloat(rv.Float(), 'g', -1, 32)
+	case reflect.Float64:
+		literal = strconv.FormatFloat(rv.Float(), 'g', -1, 64)
+	default:
+		return nil, false
+	}
+	number, ok := new(big.Rat).SetString(literal)
+	return number, ok
 }
 
 func indexDefs(indexes []orm.SchemaIndex) []IndexDef {
