@@ -444,17 +444,24 @@ func TestConnReadMessageControlAndData(t *testing.T) {
 		}
 	}
 
-	// Close frame is echoed and closes the connection.
+	// Close frame is echoed exactly once and closes the connection.
 	conn, raw = newMemConn(clientFrame(true, OpClose, []byte{0x03, 0xe8}, true))
 	opcode, payload, err = conn.ReadMessage()
 	if !errors.Is(err, io.EOF) || opcode != OpClose || len(payload) != 2 {
 		t.Fatalf("close = %d %v %v", opcode, payload, err)
 	}
-	if closeOpcode, closePayload := readOutputFrame(t, raw); closeOpcode != OpClose || len(closePayload) != 2 {
-		t.Fatalf("close echo = %d %v", closeOpcode, closePayload)
+	reader := bufio.NewReader(bytes.NewReader(raw.out.Bytes()))
+	if closeOpcode, closePayload, err := readServerFrame(reader); err != nil || closeOpcode != OpClose || len(closePayload) != 2 {
+		t.Fatalf("close echo = %d %v %v", closeOpcode, closePayload, err)
+	}
+	if closeOpcode, closePayload, err := readServerFrame(reader); !errors.Is(err, io.EOF) {
+		t.Fatalf("unexpected extra frame after close: opcode=%d payload=%v err=%v", closeOpcode, closePayload, err)
 	}
 	if !raw.closed {
 		t.Fatal("connection not closed after close frame")
+	}
+	if err := conn.Close(); err != nil || raw.closeCount != 1 {
+		t.Fatalf("Close after client close = %v, count=%d", err, raw.closeCount)
 	}
 
 	// Malformed frames.
@@ -540,6 +547,24 @@ func TestConnWriteJSONCloseAndDeadlines(t *testing.T) {
 	}
 	if err := conn.WriteMessage(OpText, []byte("x")); !errors.Is(err, net.ErrClosed) {
 		t.Fatalf("write after close error = %v", err)
+	}
+
+	// A Close frame written explicitly must not be followed by another one
+	// when Close closes the connection.
+	manualRaw := &memConn{}
+	manual := &Conn{conn: manualRaw, br: bufio.NewReader(manualRaw)}
+	if err := manual.WriteMessage(OpClose, []byte{0x03, 0xe8}); err != nil {
+		t.Fatal(err)
+	}
+	if err := manual.Close(); err != nil || !manualRaw.closed {
+		t.Fatalf("manual Close = %v closed=%v", err, manualRaw.closed)
+	}
+	manualReader := bufio.NewReader(bytes.NewReader(manualRaw.out.Bytes()))
+	if opcode, payload, err := readServerFrame(manualReader); err != nil || opcode != OpClose || len(payload) != 2 {
+		t.Fatalf("manual close frame = %d %v %v", opcode, payload, err)
+	}
+	if opcode, payload, err := readServerFrame(manualReader); !errors.Is(err, io.EOF) {
+		t.Fatalf("unexpected extra frame after manual close: opcode=%d payload=%v err=%v", opcode, payload, err)
 	}
 
 	// Write errors propagate.

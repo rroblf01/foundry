@@ -33,10 +33,11 @@ const (
 
 // Conn is a server-side WebSocket connection.
 type Conn struct {
-	conn net.Conn
-	br   *bufio.Reader
-	mu   sync.Mutex
-	done bool
+	conn      net.Conn
+	br        *bufio.Reader
+	mu        sync.Mutex
+	done      bool
+	closeSent bool
 }
 
 // ErrOriginNotAllowed is returned when a browser WebSocket handshake comes
@@ -152,8 +153,7 @@ func (c *Conn) ReadMessage() (int, []byte, error) {
 		case OpPong:
 			continue
 		case OpClose:
-			_ = c.WriteMessage(OpClose, frame.payload)
-			_ = c.Close()
+			_ = c.closeWithPayload(frame.payload)
 			return OpClose, frame.payload, io.EOF
 		case OpContinuation:
 			if opcode == 0 {
@@ -182,10 +182,16 @@ func (c *Conn) ReadMessage() (int, []byte, error) {
 func (c *Conn) WriteMessage(opcode int, payload []byte) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.done {
+	if c.done || c.closeSent {
 		return net.ErrClosed
 	}
-	return c.writeFrameLocked(opcode, payload)
+	if err := c.writeFrameLocked(opcode, payload); err != nil {
+		return err
+	}
+	if opcode == OpClose {
+		c.closeSent = true
+	}
+	return nil
 }
 
 // WriteJSON marshals value and writes it as text.
@@ -197,16 +203,23 @@ func (c *Conn) WriteJSON(value any) error {
 	return c.WriteMessage(OpText, data)
 }
 
-// Close sends a normal-closure frame and closes the connection.
+// Close sends a normal-closure frame, if one has not been sent already, and
+// closes the connection.
 func (c *Conn) Close() error {
+	return c.closeWithPayload([]byte{0x03, 0xE8})
+}
+
+func (c *Conn) closeWithPayload(payload []byte) error {
 	c.mu.Lock()
 	if c.done {
 		c.mu.Unlock()
 		return nil
 	}
 	c.done = true
-	payload := []byte{0x03, 0xE8}
-	_ = c.writeFrameLocked(OpClose, payload)
+	if !c.closeSent {
+		c.closeSent = true
+		_ = c.writeFrameLocked(OpClose, payload)
+	}
 	conn := c.conn
 	c.mu.Unlock()
 	return conn.Close()
