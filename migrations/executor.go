@@ -56,6 +56,9 @@ func ApplyWithOptions(ctx context.Context, connection db.DB, all []*Migration, o
 		}
 		defer release()
 	}
+	if err := runPrerequisites(ctx, connection); err != nil {
+		return nil, err
+	}
 	applied, err := Applied(ctx, connection)
 	if err != nil {
 		return nil, err

@@ -5,8 +5,16 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/rroblf01/foundry/v3/db"
+	"github.com/rroblf01/foundry/v3/migrations"
 	"github.com/rroblf01/foundry/v3/orm"
 )
+
+func init() {
+	migrations.RegisterPrerequisite(func(ctx context.Context, connection db.DB) error {
+		return installTables(ctx, connection)
+	})
+}
 
 // Install creates the auth tables when they do not exist. Projects normally do
 // this through migrations; the function keeps auth usable in tests and small
