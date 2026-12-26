@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Migrations: skip cross-application dependency inference for tables owned by migration prerequisites, so foreign keys to `auth.User` no longer emit a nonexistent `auth.0001_initial` dependency.
 - Testcase/migrations: coordinate table-owning migration prerequisites with automatic schema detection; `testcase.New` skips models whose tables are created by prerequisites (including `auth_user` and the other auth tables), and migration execution skips duplicate `CreateModel`/`CreateJoinTable` operations for prerequisite-owned tables.
 
 ## 3.14.0 - 2026-12-26

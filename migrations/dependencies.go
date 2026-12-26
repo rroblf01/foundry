@@ -1,6 +1,10 @@
 package migrations
 
-import "sort"
+import (
+	"sort"
+
+	"github.com/rroblf01/foundry/v3/apps"
+)
 
 // inferCrossAppDependencies returns dependencies on the migrations of other
 // applications whose tables are referenced by the operations. This ensures
@@ -8,7 +12,7 @@ import "sort"
 func inferCrossAppDependencies(app string, operations []Operation, tableApps map[string]string, planned map[string]string) []Dependency {
 	dependencyByKey := make(map[string]Dependency)
 	addTable := func(table string) {
-		if table == "" {
+		if table == "" || isPrerequisiteTable(table) {
 			return
 		}
 		targetApp := tableApps[table]
@@ -25,6 +29,12 @@ func inferCrossAppDependencies(app string, operations []Operation, tableApps map
 				dep := Dependency{App: targetApp, Name: leaf.Name}
 				dependencyByKey[migrationKey(dep.App, dep.Name)] = dep
 			}
+			return
+		}
+		if _, installed := apps.Get(targetApp); !installed {
+			// Integrated packages such as auth own their tables through
+			// migration prerequisites and do not register an app config or
+			// migration file to depend on.
 			return
 		}
 		dep := Dependency{App: targetApp, Name: NextName(targetApp)}

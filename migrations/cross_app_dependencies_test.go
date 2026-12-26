@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/rroblf01/foundry/v3/apps"
+	"github.com/rroblf01/foundry/v3/db"
 	"github.com/rroblf01/foundry/v3/internal/cli"
 	"github.com/rroblf01/foundry/v3/orm"
 )
@@ -64,6 +65,46 @@ func TestMakeMigrationsInfersCrossAppDependencies(t *testing.T) {
 	}
 	if strings.Contains(string(marketSource), `Dependency{App: "crosslive"`) {
 		t.Fatalf("market migration has unexpected dependency on live:\n%s", marketSource)
+	}
+}
+
+func TestInferCrossAppDependenciesSkipsPrerequisiteOwnedTables(t *testing.T) {
+	table := "cross_dep_prerequisite_table"
+	RegisterTablePrerequisite([]string{table}, func(context.Context, db.DB) error { return nil })
+	operations := []Operation{
+		CreateModel{
+			Name:  "PrerequisiteItem",
+			Table: "cross_dep_prerequisite_items",
+			Fields: []FieldDef{
+				{Name: "Owner", Column: "owner_id", Type: "ForeignKey", SQLType: "bigint",
+					TargetTable: table, TargetColumn: "id", OnDelete: "CASCADE"},
+			},
+		},
+	}
+	dependencies := inferCrossAppDependencies("cross_dep_prerequisite_app", operations, map[string]string{
+		table: "auth",
+	}, nil)
+	if len(dependencies) != 0 {
+		t.Fatalf("prerequisite table produced migration dependencies: %v", dependencies)
+	}
+}
+
+func TestInferCrossAppDependenciesSkipsUnregisteredApps(t *testing.T) {
+	operations := []Operation{
+		CreateModel{
+			Name:  "ExternalItem",
+			Table: "cross_dep_external_items",
+			Fields: []FieldDef{
+				{Name: "Owner", Column: "owner_id", Type: "ForeignKey", SQLType: "bigint",
+					TargetTable: "cross_dep_external_table", TargetColumn: "id", OnDelete: "CASCADE"},
+			},
+		},
+	}
+	dependencies := inferCrossAppDependencies("cross_dep_external_app", operations, map[string]string{
+		"cross_dep_external_table": "cross_dep_unregistered_integration",
+	}, nil)
+	if len(dependencies) != 0 {
+		t.Fatalf("unregistered target app produced migration dependencies: %v", dependencies)
 	}
 }
 
