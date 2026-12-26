@@ -506,7 +506,7 @@ func (c *compiler) columnDef(b *strings.Builder, column ColumnDef) error {
 	}
 	b.WriteString(c.quote(column.Name))
 	b.WriteString(" ")
-	b.WriteString(column.Type)
+	b.WriteString(NormalizeColumnType(column.Type, column.References))
 	if column.AutoIncrement && strings.EqualFold(c.dialect.Name(), "mysql") {
 		b.WriteString(" AUTO_INCREMENT")
 	}

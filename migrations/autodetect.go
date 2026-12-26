@@ -5,8 +5,10 @@ import (
 	"reflect"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
+	"github.com/rroblf01/foundry/v3/internal/query"
 	"github.com/rroblf01/foundry/v3/orm"
 )
 
@@ -395,7 +397,7 @@ func sameUniqueTogether(a, b [][]string) bool {
 
 func sameField(a, b FieldDef) bool {
 	return a.Column == b.Column &&
-		a.SQLType == b.SQLType &&
+		sameFieldSQLType(a, b) &&
 		a.Null == b.Null &&
 		a.Unique == b.Unique &&
 		a.Auto == b.Auto &&
@@ -413,6 +415,13 @@ func sameField(a, b FieldDef) bool {
 // field's Go type (for example int64 for BigIntegerField). Comparing those
 // with reflect.DeepEqual would report a permanent difference and make
 // makemigrations emit an AlterField on every run.
+func sameFieldSQLType(a, b FieldDef) bool {
+	if fieldIsRelation(a) && fieldIsRelation(b) {
+		return strings.EqualFold(query.NormalizeRelationType(a.SQLType), query.NormalizeRelationType(b.SQLType))
+	}
+	return a.SQLType == b.SQLType
+}
+
 func sameDefault(a, b any) bool {
 	if a == nil || b == nil {
 		return a == nil && b == nil

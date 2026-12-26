@@ -6,6 +6,7 @@ import (
 	"github.com/rroblf01/foundry/v3/apps"
 	"github.com/rroblf01/foundry/v3/db"
 	"github.com/rroblf01/foundry/v3/errs"
+	"github.com/rroblf01/foundry/v3/internal/query"
 )
 
 // SchemaField is a serialisable description of one model column.
@@ -137,7 +138,7 @@ func schemaFromMeta(meta *ModelMeta) SchemaModel {
 			Name:         meta.ParentLink.GoName,
 			Column:       meta.ParentLink.Column,
 			Type:         "OneToOne",
-			SQLType:      parentPK.SQLType,
+			SQLType:      query.NormalizeRelationType(parentPK.SQLType),
 			PrimaryKey:   true,
 			Auto:         false,
 			Editable:     false,
@@ -224,7 +225,7 @@ func schemaFieldFromWithPK(field *Field, composite bool) SchemaField {
 			out.TargetTable = target.Table
 			if len(target.PK) == 1 {
 				out.TargetColumn = target.PK[0].Column
-				out.SQLType = target.PK[0].SQLType
+				out.SQLType = query.NormalizeRelationType(target.PK[0].SQLType)
 			} else if len(target.PK) > 1 {
 				out.TargetColumns = append([]string(nil), target.pkColumns()...)
 				out.SQLType = "text"

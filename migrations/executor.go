@@ -393,7 +393,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 		for _, field := range op.Fields {
 			def := query.ColumnDef{
 				Name:          field.Column,
-				Type:          columnType(dialectName, field.SQLType),
+				Type:          fieldColumnType(dialectName, field),
 				NotNull:       !field.Null && !field.PrimaryKey,
 				PrimaryKey:    field.PrimaryKey,
 				AutoIncrement: field.Auto,
@@ -603,7 +603,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 		}
 		if alterer != nil {
 			if err := alterer.AddColumn(ctx, model.Table, op.Field.Column,
-				columnType(dialectName, op.Field.SQLType), fieldDefault(op.Field)); err != nil {
+				fieldColumnType(dialectName, op.Field), fieldDefault(op.Field)); err != nil {
 				return err
 			}
 			if op.Field.TargetTable != "" && op.Field.TargetColumn != "" && len(op.Field.TargetColumns) == 0 {
@@ -623,7 +623,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 		}
 		def := query.ColumnDef{
 			Name:    op.Field.Column,
-			Type:    op.Field.SQLType,
+			Type:    fieldColumnType(dialectName, op.Field),
 			NotNull: !op.Field.Null && !op.Field.HasDefault,
 			Unique:  op.Field.Unique,
 			Default: defaultExpr(op.Field),
@@ -667,7 +667,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 				}
 			}
 			if err := alterer.AlterColumnOptions(ctx, model.Table, op.Field.Column,
-				columnType(dialectName, op.Field.SQLType), !op.Field.Null && !op.Field.PrimaryKey,
+				fieldColumnType(dialectName, op.Field), !op.Field.Null && !op.Field.PrimaryKey,
 				defaultSQLForField(op.Field)); err != nil {
 				return err
 			}
@@ -768,9 +768,9 @@ func alterPostgresField(ctx context.Context, tx db.Tx, table string, old, curren
 			return err
 		}
 	}
-	if old.SQLType != current.SQLType && current.SQLType != "" {
+	if oldType, currentType := fieldSQLType(old), fieldSQLType(current); oldType != currentType && currentType != "" {
 		if err := execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s TYPE %s",
-			quote(table), quote(current.Column), current.SQLType)); err != nil {
+			quote(table), quote(current.Column), columnType(tx.Dialect().Name(), currentType))); err != nil {
 			return err
 		}
 	}
@@ -998,6 +998,22 @@ func fieldByName(model *ModelState, name string) (FieldDef, error) {
 	return FieldDef{}, fmt.Errorf("migrations: field %s.%s does not exist", model.Name, name)
 }
 
+func fieldIsRelation(field FieldDef) bool {
+	return field.TargetTable != "" || len(field.TargetColumns) > 0 ||
+		field.Type == "ForeignKey" || field.Type == "OneToOne"
+}
+
+func fieldSQLType(field FieldDef) string {
+	if fieldIsRelation(field) {
+		return query.NormalizeRelationType(field.SQLType)
+	}
+	return field.SQLType
+}
+
+func fieldColumnType(dialectName string, field FieldDef) string {
+	return columnType(dialectName, fieldSQLType(field))
+}
+
 func columnType(dialectName, sqlType string) string {
 	lower := strings.ToLower(sqlType)
 	if strings.EqualFold(dialectName, "sqlite") {
@@ -1121,7 +1137,7 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 			for _, field := range op.Fields {
 				def := query.ColumnDef{
 					Name:          field.Column,
-					Type:          columnType(dialectName, field.SQLType),
+					Type:          fieldColumnType(dialectName, field),
 					NotNull:       !field.Null && !field.PrimaryKey,
 					PrimaryKey:    field.PrimaryKey,
 					AutoIncrement: field.Auto,
