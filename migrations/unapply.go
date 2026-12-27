@@ -149,6 +149,8 @@ func inverseOperations(operation Operation, before, after *State) ([]Operation, 
 			return nil, err
 		}
 		return []Operation{AlterField{Model: op.Model, Field: field}}, nil
+	case RenameIndex:
+		return []Operation{RenameIndex{Model: op.Model, OldName: op.NewName, NewName: op.OldName}}, nil
 	case RenameModel:
 		model, err := modelByName(before, op.From)
 		if err != nil {
@@ -279,6 +281,7 @@ func (s *State) clone() *State {
 			Fields:             append([]FieldDef(nil), model.Fields...),
 			PrimaryKey:         append([]string(nil), model.PrimaryKey...),
 			OrderWithRespectTo: model.OrderWithRespectTo,
+			Unmanaged:          model.Unmanaged,
 		}
 		for _, group := range model.UniqueTogether {
 			clone.UniqueTogether = append(clone.UniqueTogether, append([]string(nil), group...))

@@ -89,7 +89,7 @@ func (db *DB) createVirtualTable(name string, columns []Column, ifNotExists bool
 	if err := db.reloadSchema(); err != nil {
 		return err
 	}
-	return db.createTable(ftsShadowName(name), ftsShadowColumns, nil, nil, true, false)
+	return db.createTable(ftsShadowName(name), ftsShadowColumns, nil, nil, nil, true, false)
 }
 
 // ftsRebuild regenerates the inverted index for table from its current rows.

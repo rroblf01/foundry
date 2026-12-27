@@ -284,6 +284,7 @@ type createTableStmt struct {
 	columns      []Column
 	primaryKey   []string
 	uniques      [][]string
+	checks       []string
 	ifNotExists  bool
 	withoutRowID bool
 	virtual      bool
@@ -392,6 +393,22 @@ func parseSQL(sql string) (any, error) {
 		return nil, fmt.Errorf("%w: unexpected token %q", ErrInvalidFormat, parser.current().text)
 	}
 	return statement, nil
+}
+
+func parseExpressionSQL(text string) (sqlExpr, error) {
+	tokens, err := lexSQL(text)
+	if err != nil {
+		return nil, err
+	}
+	parser := &sqlParser{tokens: tokens}
+	expr, err := parser.expression()
+	if err != nil {
+		return nil, err
+	}
+	if parser.current().kind != tokEOF {
+		return nil, fmt.Errorf("%w: unexpected token %q", ErrInvalidFormat, parser.current().text)
+	}
+	return expr, nil
 }
 
 func (p *sqlParser) current() token {
@@ -580,7 +597,12 @@ func (p *sqlParser) createTable() (any, error) {
 			continue
 		}
 		if tok.kind == tokIdent && constraintKeywords[strings.ToUpper(tok.text)] {
-			p.skipUntilColumnEnd()
+			constraintTokens := p.collectUntilColumnEnd()
+			definition := strings.TrimSpace(tokensText(constraintTokens))
+			upper := strings.ToUpper(definition)
+			if strings.HasPrefix(upper, "CHECK") || (strings.HasPrefix(upper, "CONSTRAINT") && strings.Contains(upper, " CHECK")) {
+				statement.checks = append(statement.checks, definition)
+			}
 			continue
 		}
 		columnName, err := p.identifier()
@@ -652,7 +674,9 @@ func (p *sqlParser) createTable() (any, error) {
 			column.PrimaryKey = true
 		}
 		column.References = referenceFromTokens(constraintTokens)
-		column.NotNull, column.Unique, column.DefaultSQL = columnOptions(tokensText(constraintTokens))
+		constraintText := tokensText(constraintTokens)
+		column.NotNull, column.Unique, column.DefaultSQL = columnOptions(constraintText)
+		column.Checks = columnChecks(constraintText)
 		statement.columns = append(statement.columns, column)
 	}
 	if err := p.expectPunct(")"); err != nil {
@@ -819,12 +843,13 @@ func containsSequence(values []string, sequence ...string) bool {
 	return false
 }
 
-func (p *sqlParser) skipUntilColumnEnd() {
+func (p *sqlParser) collectUntilColumnEnd() []token {
+	var tokens []token
 	depth := 0
 	for {
 		tok := p.current()
 		if tok.kind == tokEOF {
-			return
+			return tokens
 		}
 		if tok.kind == tokPunct {
 			switch tok.text {
@@ -832,15 +857,16 @@ func (p *sqlParser) skipUntilColumnEnd() {
 				depth++
 			case ")":
 				if depth == 0 {
-					return
+					return tokens
 				}
 				depth--
 			case ",":
 				if depth == 0 {
-					return
+					return tokens
 				}
 			}
 		}
+		tokens = append(tokens, tok)
 		p.advance()
 	}
 }

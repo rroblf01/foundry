@@ -23,7 +23,7 @@ func (db *DB) execute(query string, args []any) (foundrydb.Result, error) {
 			}
 			return foundrydb.Result{}, nil
 		}
-		if err := db.createTable(statement.name, statement.columns, statement.primaryKey, statement.uniques, statement.ifNotExists, statement.withoutRowID); err != nil {
+		if err := db.createTable(statement.name, statement.columns, statement.primaryKey, statement.uniques, statement.checks, statement.ifNotExists, statement.withoutRowID); err != nil {
 			return foundrydb.Result{}, err
 		}
 		return foundrydb.Result{}, nil
@@ -235,24 +235,27 @@ func evalSQLExpr(expr sqlExpr, row map[string]any, args []any) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		return !truthy(value), nil
+		return sqlNot(value), nil
 	case binaryExpr:
 		if typed.op == "AND" || typed.op == "OR" {
 			left, err := evalSQLExpr(typed.left, row, args)
 			if err != nil {
 				return nil, err
 			}
-			if typed.op == "AND" && !truthy(left) {
+			if typed.op == "AND" && left != nil && !truthy(left) {
 				return false, nil
 			}
-			if typed.op == "OR" && truthy(left) {
+			if typed.op == "OR" && left != nil && truthy(left) {
 				return true, nil
 			}
 			right, err := evalSQLExpr(typed.right, row, args)
 			if err != nil {
 				return nil, err
 			}
-			return truthy(right), nil
+			if typed.op == "AND" {
+				return sqlAnd(left, right), nil
+			}
+			return sqlOr(left, right), nil
 		}
 		left, err := evalSQLExpr(typed.left, row, args)
 		if err != nil {
@@ -264,9 +267,12 @@ func evalSQLExpr(expr sqlExpr, row map[string]any, args []any) (any, error) {
 		}
 		switch typed.op {
 		case "+", "-", "*", "/", "%":
+			if left == nil || right == nil {
+				return nil, nil
+			}
 			return arithmetic(typed.op, left, right)
 		}
-		return compareValues(typed.op, left, right)
+		return compareSQL(typed.op, left, right)
 	case isNullExpr:
 		value, err := evalSQLExpr(typed.expr, row, args)
 		if err != nil {
@@ -281,21 +287,32 @@ func evalSQLExpr(expr sqlExpr, row map[string]any, args []any) (any, error) {
 		if err != nil {
 			return nil, err
 		}
+		if value == nil {
+			return nil, nil
+		}
 		found := false
+		unknown := false
 		for _, candidate := range typed.list {
 			other, err := evalSQLExpr(candidate, row, args)
 			if err != nil {
 				return nil, err
+			}
+			if other == nil {
+				unknown = true
+				continue
 			}
 			if equalValues(value, other) {
 				found = true
 				break
 			}
 		}
-		if typed.not {
-			return !found, nil
+		if found {
+			return !typed.not, nil
 		}
-		return found, nil
+		if unknown {
+			return nil, nil
+		}
+		return typed.not, nil
 	case betweenExpr:
 		value, err := evalSQLExpr(typed.expr, row, args)
 		if err != nil {
@@ -309,11 +326,11 @@ func evalSQLExpr(expr sqlExpr, row map[string]any, args []any) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		atLeast, _ := compareValues(">=", value, low)
-		atMost, _ := compareValues("<=", value, high)
-		inside := atLeast && atMost
+		atLeast, _ := compareSQL(">=", value, low)
+		atMost, _ := compareSQL("<=", value, high)
+		inside := sqlAnd(atLeast, atMost)
 		if typed.not {
-			return !inside, nil
+			return sqlNot(inside), nil
 		}
 		return inside, nil
 	case likeExpr:
@@ -325,9 +342,15 @@ func evalSQLExpr(expr sqlExpr, row map[string]any, args []any) (any, error) {
 		if err != nil {
 			return nil, err
 		}
+		if value == nil || pattern == nil {
+			return nil, nil
+		}
 		text, ok1 := value.(string)
 		pat, ok2 := pattern.(string)
 		if !ok1 || !ok2 {
+			if typed.not {
+				return true, nil
+			}
 			return false, nil
 		}
 		matched := likeMatch(text, pat)
@@ -337,6 +360,46 @@ func evalSQLExpr(expr sqlExpr, row map[string]any, args []any) (any, error) {
 		return matched, nil
 	}
 	return nil, fmt.Errorf("sqlite: cannot evaluate %T", expr)
+}
+
+func sqlNot(value any) any {
+	if value == nil {
+		return nil
+	}
+	return !truthy(value)
+}
+
+func sqlAnd(left, right any) any {
+	if left != nil && !truthy(left) {
+		return false
+	}
+	if right != nil && !truthy(right) {
+		return false
+	}
+	if left == nil || right == nil {
+		return nil
+	}
+	return true
+}
+
+func sqlOr(left, right any) any {
+	if left != nil && truthy(left) {
+		return true
+	}
+	if right != nil && truthy(right) {
+		return true
+	}
+	if left == nil || right == nil {
+		return nil
+	}
+	return false
+}
+
+func compareSQL(op string, left, right any) (any, error) {
+	if left == nil || right == nil {
+		return nil, nil
+	}
+	return compareValues(op, left, right)
 }
 
 func truthy(value any) bool {

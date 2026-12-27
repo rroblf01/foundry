@@ -414,7 +414,7 @@ func TestCreateTableMySQLForeignKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "CREATE TABLE `memberships` (`post_id` BIGINT NOT NULL, `tag_id` BIGINT NOT NULL, UNIQUE (`post_id`, `tag_id`), FOREIGN KEY (`post_id`) REFERENCES `posts` (`id`) ON DELETE CASCADE, FOREIGN KEY (`tag_id`) REFERENCES `tags` (`id`) ON DELETE SET NULL)"
+	want := "CREATE TABLE `memberships` (`post_id` BIGINT NOT NULL, `tag_id` BIGINT NOT NULL, UNIQUE KEY `memberships_post_id_tag_id_key` (`post_id`, `tag_id`), CONSTRAINT `memberships_post_id_fkey` FOREIGN KEY (`post_id`) REFERENCES `posts` (`id`) ON DELETE CASCADE, CONSTRAINT `memberships_tag_id_fkey` FOREIGN KEY (`tag_id`) REFERENCES `tags` (`id`) ON DELETE SET NULL)"
 	if sql != want {
 		t.Fatalf("sql =\n%s\nwant\n%s", sql, want)
 	}

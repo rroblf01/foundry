@@ -112,3 +112,46 @@ func TestWrapResponseWriterForPrefersWrappedCapabilities(t *testing.T) {
 		t.Fatal("source writer was hijacked directly")
 	}
 }
+
+type plainWriter struct{ http.ResponseWriter }
+
+type flushReadWriter struct {
+	http.ResponseWriter
+	flushed  bool
+	readFrom bool
+}
+
+func (w *flushReadWriter) Flush() { w.flushed = true }
+func (w *flushReadWriter) ReadFrom(reader io.Reader) (int64, error) {
+	w.readFrom = true
+	return io.Copy(w.ResponseWriter, reader)
+}
+
+func TestWrapResponseWriterForPreservesFlusherAndReaderFrom(t *testing.T) {
+	source := &flushReadWriter{ResponseWriter: httptest.NewRecorder()}
+	wrapped := WrapResponseWriterFor(&plainWriter{ResponseWriter: httptest.NewRecorder()}, source)
+	if _, ok := wrapped.(http.Hijacker); ok {
+		t.Fatal("Hijacker was invented")
+	}
+	if _, ok := wrapped.(http.Pusher); ok {
+		t.Fatal("Pusher was invented")
+	}
+	flusher, ok := wrapped.(http.Flusher)
+	if !ok {
+		t.Fatal("Flusher was not preserved")
+	}
+	flusher.Flush()
+	if !source.flushed {
+		t.Fatal("Flush did not reach source")
+	}
+	readerFrom, ok := wrapped.(io.ReaderFrom)
+	if !ok {
+		t.Fatal("ReaderFrom was not preserved")
+	}
+	if _, err := readerFrom.ReadFrom(strings.NewReader("streamed")); err != nil {
+		t.Fatal(err)
+	}
+	if !source.readFrom {
+		t.Fatal("ReadFrom did not reach source")
+	}
+}

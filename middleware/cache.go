@@ -41,6 +41,11 @@ func (m CacheMiddleware) Process(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
+		if r.Header.Get("Authorization") != "" || r.Header.Get("Cookie") != "" {
+			// Authenticated or personalized requests must not share cache entries.
+			next.ServeHTTP(w, r)
+			return
+		}
 		backend := m.Backend
 		if backend == nil {
 			backend = cache.Default

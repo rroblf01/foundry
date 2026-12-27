@@ -78,8 +78,13 @@ func (s *CacheStore) InvalidateAll(ctx context.Context) error {
 	if s.Cache == nil {
 		return fmt.Errorf("sessions: cache backend is required")
 	}
-	_, err := s.Cache.Incr(ctx, s.generationKey(), 1)
-	return err
+	if _, err := s.Cache.Incr(ctx, s.generationKey(), 1); err != nil {
+		return err
+	}
+	if !s.Cache.Touch(ctx, s.generationKey(), -1) {
+		return fmt.Errorf("sessions: could not persist cache generation key")
+	}
+	return nil
 }
 
 func (s *CacheStore) timeout() time.Duration {

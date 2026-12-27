@@ -371,7 +371,10 @@ func WebSocket(options WebSocketOptions) web.Handler {
 		var once sync.Once
 		stop := func() { once.Do(func() { close(done) }) }
 		go func() {
-			defer stop()
+			defer func() {
+				stop()
+				_ = connection.SetReadDeadline(time.Now())
+			}()
 			for {
 				select {
 				case <-done:

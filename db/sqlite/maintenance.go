@@ -17,7 +17,7 @@ func (db *DB) Analyze(ctx context.Context) error {
 	return db.writeTransaction(func() error {
 		if _, ok := db.Table("sqlite_stat1"); !ok {
 			columns := []Column{{Name: "tbl"}, {Name: "idx"}, {Name: "stat"}}
-			if err := db.createTable("sqlite_stat1", columns, nil, nil, false, false); err != nil {
+			if err := db.createTable("sqlite_stat1", columns, nil, nil, nil, false, false); err != nil {
 				return err
 			}
 		}

@@ -48,7 +48,7 @@ func TestCompileCreateTableNormalizesOnDelete(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantMySQL := "CREATE TABLE `items` (`category_id` bigint, `owner_id` bigint, FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE RESTRICT, FOREIGN KEY (`owner_id`) REFERENCES `users` (`id`) ON DELETE SET NULL)"
+	wantMySQL := "CREATE TABLE `items` (`category_id` bigint, `owner_id` bigint, CONSTRAINT `items_category_id_fkey` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE RESTRICT, CONSTRAINT `items_owner_id_fkey` FOREIGN KEY (`owner_id`) REFERENCES `users` (`id`) ON DELETE SET NULL)"
 	if mysqlSQL != wantMySQL {
 		t.Fatalf("mysql sql =\n%s\nwant\n%s", mysqlSQL, wantMySQL)
 	}

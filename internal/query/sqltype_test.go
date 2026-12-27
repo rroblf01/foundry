@@ -44,7 +44,7 @@ func TestCompileCreateTableNormalizesRelationTypes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantMySQL := "CREATE TABLE `children` (`id` bigserial PRIMARY KEY, `parent_id` bigint, `nullable_parent_id` integer, FOREIGN KEY (`parent_id`) REFERENCES `parents` (`id`) ON DELETE CASCADE, FOREIGN KEY (`nullable_parent_id`) REFERENCES `parents` (`id`))"
+	wantMySQL := "CREATE TABLE `children` (`id` bigserial PRIMARY KEY, `parent_id` bigint, `nullable_parent_id` integer, CONSTRAINT `children_parent_id_fkey` FOREIGN KEY (`parent_id`) REFERENCES `parents` (`id`) ON DELETE CASCADE, CONSTRAINT `children_nullable_parent_id_fkey` FOREIGN KEY (`nullable_parent_id`) REFERENCES `parents` (`id`))"
 	if mysqlSQL != wantMySQL {
 		t.Fatalf("mysql sql =\n%s\nwant\n%s", mysqlSQL, wantMySQL)
 	}

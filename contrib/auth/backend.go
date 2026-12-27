@@ -38,6 +38,9 @@ func LoginWithBackend(w http.ResponseWriter, r *web.Request, user *User, backend
 	if strings.TrimSpace(backend) == "" {
 		backend = ModelBackendName
 	}
+	if err := session.CycleKey(); err != nil {
+		return err
+	}
 	session.Set(SessionKey, UserIDString(user.ID))
 	session.Set(SessionHashKey, SessionAuthHash(user))
 	session.Set(SessionBackendKey, backend)

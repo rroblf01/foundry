@@ -72,7 +72,10 @@ func qualifyResolve(expr query.Expr, resolve func(string) string) query.Expr {
 		result := query.Window{Expr: qualifyResolve(e.Expr, resolve), Frame: e.Frame}
 		result.PartitionBy = qualifyAllResolve(e.PartitionBy, resolve)
 		for _, order := range e.OrderBy {
-			result.OrderBy = append(result.OrderBy, query.Order{Expr: qualifyResolve(order.Expr, resolve), Desc: order.Desc})
+			result.OrderBy = append(result.OrderBy, query.Order{
+				Expr: qualifyResolve(order.Expr, resolve), Desc: order.Desc,
+				NullsFirst: order.NullsFirst, NullsLast: order.NullsLast,
+			})
 		}
 		return result
 	case query.Case:

@@ -22,7 +22,7 @@ func quoteIdent(name string) string {
 }
 
 // createTable adds a table to the schema and allocates its empty root page.
-func (db *DB) createTable(name string, columns []Column, primaryKey []string, uniques [][]string, ifNotExists, withoutRowID bool) error {
+func (db *DB) createTable(name string, columns []Column, primaryKey []string, uniques [][]string, checks []string, ifNotExists, withoutRowID bool) error {
 	if _, exists := db.Table(name); exists {
 		if ifNotExists {
 			return nil
@@ -74,7 +74,7 @@ func (db *DB) createTable(name string, columns []Column, primaryKey []string, un
 		// SQLite expect a sqlite_autoindex that this engine does not create.
 		schemaColumns[i].Unique = false
 	}
-	sql := sanitizedCreateTableMode(name, schemaColumns, primaryKey, withoutRowID)
+	sql := buildTableSQLMode(name, schemaColumns, primaryKey, checks, withoutRowID)
 	if withoutRowID {
 		sql += " WITHOUT ROWID"
 	}

@@ -50,6 +50,7 @@ type ModelState struct {
 	ManyToMany         []JoinTableDef
 	Options            map[string]any
 	OrderWithRespectTo string
+	Unmanaged          bool
 }
 
 // JoinTableDef describes an implicit many-to-many join table.
@@ -130,6 +131,7 @@ func (op CreateModel) apply(state *State) error {
 		PrimaryKey:     append([]string(nil), op.PrimaryKey...),
 		UniqueTogether: groups,
 		Indexes:        append([]IndexDef(nil), op.Indexes...),
+		Unmanaged:      op.Unmanaged,
 	}
 	return nil
 }
@@ -301,6 +303,20 @@ func (op RemoveField) apply(state *State) error {
 			}
 		}
 		model.PrimaryKey = kept
+		indexes := model.Indexes[:0]
+		for _, index := range model.Indexes {
+			referencesRemoved := false
+			for _, column := range index.Fields {
+				if column == removedColumn {
+					referencesRemoved = true
+					break
+				}
+			}
+			if !referencesRemoved {
+				indexes = append(indexes, index)
+			}
+		}
+		model.Indexes = indexes
 	}
 	groups := model.UniqueTogether[:0]
 	for _, group := range model.UniqueTogether {
@@ -863,6 +879,20 @@ func registerMigration(app, name string, operations []Operation, replaces []stri
 		Operations:   operations,
 		Replaces:     replaces,
 	}
+}
+
+// SetAtomic overrides the transaction mode of a registered migration.
+func SetAtomic(app, name string, atomic bool) error {
+	key := migrationKey(app, name)
+	registryMu.Lock()
+	defer registryMu.Unlock()
+	migration, ok := registry[key]
+	if !ok {
+		return fmt.Errorf("migrations: migration %s does not exist", key)
+	}
+	value := atomic
+	migration.Atomic = &value
+	return nil
 }
 
 // All returns every registered migration sorted by app and name.

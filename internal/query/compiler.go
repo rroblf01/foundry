@@ -56,6 +56,13 @@ func (c *compiler) statement(b *strings.Builder, statement Statement) error {
 	case *CreateIndex:
 		return c.createIndexStmt(b, s)
 	case *DropIndex:
+		if strings.EqualFold(c.dialect.Name(), "mysql") && s.Table != "" {
+			b.WriteString("DROP INDEX ")
+			b.WriteString(c.quote(s.Name))
+			b.WriteString(" ON ")
+			b.WriteString(c.quote(s.Table))
+			return nil
+		}
 		b.WriteString("DROP INDEX ")
 		if s.IfExists {
 			b.WriteString("IF EXISTS ")
@@ -66,7 +73,25 @@ func (c *compiler) statement(b *strings.Builder, statement Statement) error {
 		b.WriteString("ALTER TABLE ")
 		b.WriteString(c.quote(s.Table))
 		b.WriteString(" ADD COLUMN ")
-		return c.columnDef(b, s.Column)
+		if err := c.columnDef(b, s.Column); err != nil {
+			return err
+		}
+		if strings.EqualFold(c.dialect.Name(), "mysql") && s.Column.References != nil {
+			b.WriteString(", ADD CONSTRAINT ")
+			b.WriteString(c.quote(relationConstraintName(s.Table + "_" + s.Column.Name + "_fkey")))
+			b.WriteString(" FOREIGN KEY (")
+			b.WriteString(c.quote(s.Column.Name))
+			b.WriteString(") REFERENCES ")
+			b.WriteString(c.quote(s.Column.References.Table))
+			b.WriteString(" (")
+			b.WriteString(c.quote(s.Column.References.Column))
+			b.WriteString(")")
+			if action := NormalizeOnDelete(s.Column.References.OnDelete); action != "" {
+				b.WriteString(" ON DELETE ")
+				b.WriteString(action)
+			}
+		}
+		return nil
 	case *RenameColumn:
 		b.WriteString("ALTER TABLE ")
 		b.WriteString(c.quote(s.Table))
@@ -116,6 +141,44 @@ func (c *compiler) fromTable(b *strings.Builder, t Table) error {
 	if t.Alias != "" {
 		b.WriteString(" AS ")
 		b.WriteString(c.quote(t.Alias))
+	}
+	return nil
+}
+
+func (c *compiler) orderBy(b *strings.Builder, orders []Order) error {
+	isMySQL := strings.EqualFold(c.dialect.Name(), "mysql")
+	for i, order := range orders {
+		if i > 0 {
+			b.WriteString(", ")
+		}
+		if isMySQL && (order.NullsFirst || order.NullsLast) {
+			b.WriteString("(")
+			if err := c.expr(b, order.Expr); err != nil {
+				return err
+			}
+			b.WriteString(" IS NULL) ")
+			if order.NullsFirst {
+				b.WriteString("DESC")
+			} else {
+				b.WriteString("ASC")
+			}
+			b.WriteString(", ")
+		}
+		if err := c.expr(b, order.Expr); err != nil {
+			return err
+		}
+		if order.Desc {
+			b.WriteString(" DESC")
+		} else {
+			b.WriteString(" ASC")
+		}
+		if !isMySQL {
+			if order.NullsFirst {
+				b.WriteString(" NULLS FIRST")
+			} else if order.NullsLast {
+				b.WriteString(" NULLS LAST")
+			}
+		}
 	}
 	return nil
 }
@@ -240,18 +303,8 @@ func (c *compiler) selectStmt(b *strings.Builder, s *Select) error {
 	}
 	if len(s.OrderBy) > 0 {
 		b.WriteString(" ORDER BY ")
-		for i, order := range s.OrderBy {
-			if i > 0 {
-				b.WriteString(", ")
-			}
-			if err := c.expr(b, order.Expr); err != nil {
-				return err
-			}
-			if order.Desc {
-				b.WriteString(" DESC")
-			} else {
-				b.WriteString(" ASC")
-			}
+		if err := c.orderBy(b, s.OrderBy); err != nil {
+			return err
 		}
 	}
 	if s.Limit != nil {
@@ -323,22 +376,17 @@ func (c *compiler) setOpsStmt(b *strings.Builder, s *Select) error {
 	}
 	if len(order) > 0 {
 		b.WriteString(" ORDER BY ")
+		unqualified := make([]Order, len(order))
 		for i, term := range order {
-			if i > 0 {
-				b.WriteString(", ")
-			}
 			expr := term.Expr
 			if column, ok := expr.(Column); ok && column.Table != "" {
 				expr = Column{Name: column.Name}
 			}
-			if err := c.expr(b, expr); err != nil {
-				return err
-			}
-			if term.Desc {
-				b.WriteString(" DESC")
-			} else {
-				b.WriteString(" ASC")
-			}
+			term.Expr = expr
+			unqualified[i] = term
+		}
+		if err := c.orderBy(b, unqualified); err != nil {
+			return err
 		}
 	}
 	if limit != nil {
@@ -471,19 +519,30 @@ func (c *compiler) createTableStmt(b *strings.Builder, s *CreateTable) error {
 		c.identList(b, s.PrimaryKey)
 		b.WriteString(")")
 	}
+	isMySQL := strings.EqualFold(c.dialect.Name(), "mysql")
 	for _, unique := range s.Uniques {
-		b.WriteString(", UNIQUE (")
-		c.identList(b, unique)
-		b.WriteString(")")
+		if isMySQL {
+			b.WriteString(", UNIQUE KEY ")
+			b.WriteString(c.quote(uniqueConstraintName(s.Name, unique)))
+			b.WriteString(" (")
+			c.identList(b, unique)
+			b.WriteString(")")
+		} else {
+			b.WriteString(", UNIQUE (")
+			c.identList(b, unique)
+			b.WriteString(")")
+		}
 	}
-	if strings.EqualFold(c.dialect.Name(), "mysql") {
+	if isMySQL {
 		// MySQL ignores inline column REFERENCES clauses; foreign keys must be
 		// declared as table constraints to enforce ON DELETE behavior.
 		for _, column := range s.Columns {
 			if column.References == nil {
 				continue
 			}
-			b.WriteString(", FOREIGN KEY (")
+			b.WriteString(", CONSTRAINT ")
+			b.WriteString(c.quote(relationConstraintName(s.Name + "_" + column.Name + "_fkey")))
+			b.WriteString(" FOREIGN KEY (")
 			b.WriteString(c.quote(column.Name))
 			b.WriteString(") REFERENCES ")
 			b.WriteString(c.quote(column.References.Table))
@@ -825,8 +884,12 @@ func (c *compiler) expr(b *strings.Builder, expr Expr) error {
 			return err
 		}
 		if e.Escape != "" {
+			escape := strings.ReplaceAll(e.Escape, "'", "''")
+			if strings.EqualFold(c.dialect.Name(), "mysql") {
+				escape = strings.ReplaceAll(escape, "\\", "\\\\")
+			}
 			b.WriteString(" ESCAPE '")
-			b.WriteString(strings.ReplaceAll(e.Escape, "'", "''"))
+			b.WriteString(escape)
 			b.WriteString("'")
 		}
 		b.WriteString(")")
@@ -865,18 +928,28 @@ func (c *compiler) expr(b *strings.Builder, expr Expr) error {
 		b.WriteString(")")
 		return nil
 	case JSONExtract:
+		path := "$"
+		for _, part := range e.Path {
+			path += "." + part
+		}
 		if strings.EqualFold(c.dialect.Name(), "sqlite") {
 			b.WriteString("json_extract(")
 			if err := c.expr(b, e.Expr); err != nil {
 				return err
 			}
 			b.WriteString(", ")
-			path := "$"
-			for _, part := range e.Path {
-				path += "." + part
-			}
 			b.WriteString(c.placeholder(path))
 			b.WriteString(")")
+			return nil
+		}
+		if strings.EqualFold(c.dialect.Name(), "mysql") {
+			b.WriteString("JSON_UNQUOTE(JSON_EXTRACT(")
+			if err := c.expr(b, e.Expr); err != nil {
+				return err
+			}
+			b.WriteString(", ")
+			b.WriteString(c.placeholder(path))
+			b.WriteString("))")
 			return nil
 		}
 		b.WriteString("(")
@@ -968,6 +1041,14 @@ func (c *compiler) expr(b *strings.Builder, expr Expr) error {
 			fmt.Fprintf(b, ", '%d %s')", signed, unit)
 			return nil
 		}
+		if strings.EqualFold(c.dialect.Name(), "mysql") {
+			b.WriteString("DATE_ADD(")
+			if err := c.expr(b, e.Expr); err != nil {
+				return err
+			}
+			fmt.Fprintf(b, ", INTERVAL %d %s)", signed, strings.ToUpper(unit))
+			return nil
+		}
 		b.WriteString("(")
 		if err := c.expr(b, e.Expr); err != nil {
 			return err
@@ -997,6 +1078,33 @@ func (c *compiler) expr(b *strings.Builder, expr Expr) error {
 				return err
 			}
 			b.WriteString(")")
+			return nil
+		}
+		if strings.EqualFold(c.dialect.Name(), "mysql") {
+			format := ""
+			switch strings.ToLower(e.Part) {
+			case "year":
+				format = "%Y-01-01 00:00:00"
+			case "month":
+				format = "%Y-%m-01 00:00:00"
+			case "day":
+				format = "%Y-%m-%d 00:00:00"
+			case "hour":
+				format = "%Y-%m-%d %H:00:00"
+			case "minute":
+				format = "%Y-%m-%d %H:%i:00"
+			case "second":
+				format = "%Y-%m-%d %H:%i:%s"
+			default:
+				return fmt.Errorf("query: unsupported Trunc part %q", e.Part)
+			}
+			b.WriteString("CAST(DATE_FORMAT(")
+			if err := c.expr(b, e.Expr); err != nil {
+				return err
+			}
+			b.WriteString(", ")
+			b.WriteString(c.placeholder(format))
+			b.WriteString(") AS DATETIME)")
 			return nil
 		}
 		b.WriteString("DATE_TRUNC('")
@@ -1062,4 +1170,15 @@ func (c *compiler) logical(b *strings.Builder, exprs []Expr, operator string) er
 	}
 	b.WriteString(")")
 	return nil
+}
+
+func relationConstraintName(name string) string {
+	if len(name) <= 63 {
+		return name
+	}
+	return name[:63]
+}
+
+func uniqueConstraintName(table string, columns []string) string {
+	return relationConstraintName(table + "_" + strings.Join(columns, "_") + "_key")
 }

@@ -377,6 +377,9 @@ func fieldDiff(old *ModelState, current orm.SchemaModel) []Operation {
 	}
 	for _, field := range old.Fields {
 		if _, ok := currentByName[field.Name]; !ok {
+			if field.Column == "_order" && current.OrderWithRespectTo != "" {
+				continue
+			}
 			operations = append(operations, RemoveField{Model: current.Name, Field: field.Name})
 		}
 	}

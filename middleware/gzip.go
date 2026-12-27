@@ -89,6 +89,9 @@ func (w *gzipResponseWriter) Write(p []byte) (int, error) {
 		}
 		return w.ResponseWriter.Write(p)
 	}
+	if !w.wroteHeader {
+		w.writeUnderlyingHeader()
+	}
 	return w.gz.Write(p)
 }
 

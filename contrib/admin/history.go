@@ -552,7 +552,20 @@ func adminHistory(w http.ResponseWriter, r *web.Request) {
 	} else {
 		builder.WriteString(`<table><thead><tr><th scope="col">When</th><th scope="col">User</th><th scope="col">Action</th><th scope="col">Object</th><th scope="col">Message</th></tr></thead><tbody>`)
 		for _, entry := range entries {
-			admin, _ := site.Lookup(entry.AppLabel, strings.ToLower(entry.ModelName))
+			admin, ok := site.Lookup(entry.AppLabel, strings.ToLower(entry.ModelName))
+			if !user.IsSuperuser {
+				if !ok || admin == nil {
+					continue
+				}
+				allowed, err := user.HasPerm(query, "view_"+strings.ToLower(admin.Name))
+				if err != nil {
+					web.ServerError(w, r, err)
+					return
+				}
+				if !allowed {
+					continue
+				}
+			}
 			object := historyObjectLink(admin, &entry)
 			fmt.Fprintf(&builder, `<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>`,
 				html.EscapeString(entry.ActionTime.Format("2006-01-02 15:04:05")),

@@ -736,10 +736,28 @@ func (qs *QuerySet[T]) writeCondition(ctx context.Context, connection conn) (que
 	statement.Limit = nil
 	statement.Offset = 0
 	statement.Distinct = false
-	if connection.Dialect().Name() != "sqlite" {
+	switch strings.ToLower(connection.Dialect().Name()) {
+	case "postgres":
 		return query.InSubquery{
 			Expr:  query.Column{Table: qs.meta.Table, Name: pk.Column},
 			Query: statement,
+		}, nil
+	case "mysql":
+		// MySQL rejects selecting from the target table directly in an
+		// UPDATE/DELETE subquery (error 1093); wrap it in a derived table.
+		inner := qs.selectStatement(nil)
+		inner.Columns = []query.SelectColumn{{Expr: query.Column{Table: qs.meta.Table, Name: pk.Column}, Alias: pk.Column}}
+		inner.OrderBy = nil
+		inner.Limit = nil
+		inner.Offset = 0
+		inner.Distinct = false
+		wrapped := &query.Select{
+			Columns: []query.SelectColumn{{Expr: query.Column{Name: pk.Column}}},
+			From:    query.Table{Alias: "foundry_write_keys", Query: inner},
+		}
+		return query.InSubquery{
+			Expr:  query.Column{Table: qs.meta.Table, Name: pk.Column},
+			Query: wrapped,
 		}, nil
 	}
 	// The native SQLite executor runs UPDATE/DELETE with the row evaluator,

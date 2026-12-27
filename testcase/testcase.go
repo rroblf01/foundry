@@ -288,6 +288,9 @@ func (e *Environment) sync(t testing.TB, config settings) {
 	}
 	models = filterInternal(models)
 	if len(models) == 0 {
+		if err := migrations.RunPrerequisites(e.Ctx, e.DB); err != nil {
+			t.Fatalf("testcase: prerequisites: %v", err)
+		}
 		return
 	}
 	operations := migrations.Detect(models, migrations.NewState())

@@ -57,10 +57,28 @@ func installTables(ctx context.Context, connection orm.DatabaseHandle) error {
 		id = "BIGINT AUTO_INCREMENT PRIMARY KEY"
 		timestamp = "DATETIME(6)"
 	}
+	joinJoin := func(table, ownerColumn, ownerTable, targetColumn, targetTable string) string {
+		if dialect == "mysql" {
+			return fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
+			%s %s NOT NULL,
+			%s %s NOT NULL,
+			PRIMARY KEY (%s, %s),
+			FOREIGN KEY (%s) REFERENCES %s (id) ON DELETE CASCADE,
+			FOREIGN KEY (%s) REFERENCES %s (id) ON DELETE CASCADE
+		)`, table, ownerColumn, intType, targetColumn, intType, ownerColumn, targetColumn,
+				ownerColumn, ownerTable, targetColumn, targetTable)
+		}
+		return fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
+			%s %s NOT NULL REFERENCES %s (id) ON DELETE CASCADE,
+			%s %s NOT NULL REFERENCES %s (id) ON DELETE CASCADE,
+			PRIMARY KEY (%s, %s)
+		)`, table, ownerColumn, intType, ownerTable, targetColumn, intType, targetTable,
+			ownerColumn, targetColumn)
+	}
 	statements := []string{
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS auth_user (
 			id %s,
-			username TEXT NOT NULL,
+			username VARCHAR(150) NOT NULL UNIQUE,
 			password TEXT NOT NULL,
 			email TEXT NOT NULL,
 			first_name TEXT NOT NULL,
@@ -73,7 +91,7 @@ func installTables(ctx context.Context, connection orm.DatabaseHandle) error {
 		)`, id, boolType, boolType, boolType, timestamp, timestamp),
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS auth_group (
 			id %s,
-			name TEXT NOT NULL
+			name VARCHAR(150) NOT NULL UNIQUE
 		)`, id),
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS auth_permission (
 			id %s,
@@ -87,24 +105,26 @@ func installTables(ctx context.Context, connection orm.DatabaseHandle) error {
 			model VARCHAR(255) NOT NULL,
 			UNIQUE (app_label, model)
 		)`, id),
-		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS auth_user_groups (
-			user_id %s NOT NULL,
-			group_id %s NOT NULL
-		)`, intType, intType),
-		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS auth_group_permissions (
-			group_id %s NOT NULL,
-			permission_id %s NOT NULL
-		)`, intType, intType),
-		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS auth_user_user_permissions (
-			user_id %s NOT NULL,
-			permission_id %s NOT NULL
-		)`, intType, intType),
-		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS auth_email_address (
+		joinJoin("auth_user_groups", "user_id", "auth_user", "group_id", "auth_group"),
+		joinJoin("auth_group_permissions", "group_id", "auth_group", "permission_id", "auth_permission"),
+		joinJoin("auth_user_user_permissions", "user_id", "auth_user", "permission_id", "auth_permission"),
+		func() string {
+			if dialect == "mysql" {
+				return fmt.Sprintf(`CREATE TABLE IF NOT EXISTS auth_email_address (
 			user_id %s NOT NULL,
 			email VARCHAR(320) NOT NULL,
 			verified INTEGER NOT NULL DEFAULT 0,
+			PRIMARY KEY (user_id, email),
+			FOREIGN KEY (user_id) REFERENCES auth_user (id) ON DELETE CASCADE
+		)`, intType)
+			}
+			return fmt.Sprintf(`CREATE TABLE IF NOT EXISTS auth_email_address (
+			user_id %s NOT NULL REFERENCES auth_user (id) ON DELETE CASCADE,
+			email VARCHAR(320) NOT NULL,
+			verified INTEGER NOT NULL DEFAULT 0,
 			PRIMARY KEY (user_id, email)
-		)`, intType),
+		)`, intType)
+		}(),
 	}
 	for _, statement := range statements {
 		if _, err := connection.Exec(ctx, statement); err != nil {

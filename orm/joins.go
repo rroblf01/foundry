@@ -19,6 +19,23 @@ func (qs *QuerySet[T]) joinLookup(lookup string, value any) (query.Expr, []query
 	current := qs.meta
 	alias := ""
 	index := 0
+	// Validate the whole chain before mutating join state: nested lookups
+	// through composite relations are not representable as simple joins.
+	probe := qs.meta
+	for i := 0; i < len(parts)-1; i++ {
+		field := probe.FieldFor(parts[i])
+		if field == nil || (field.Relation != ForeignKey && field.Relation != OneToOne) || isLookupOperator(parts[i+1]) {
+			break
+		}
+		target, err := metaForType(field.Target)
+		if err != nil {
+			return nil, nil, false, err
+		}
+		if len(target.PK) > 1 {
+			return nil, nil, false, nil
+		}
+		probe = target
+	}
 	var joins []query.Join
 	for index < len(parts)-1 {
 		field := current.FieldFor(parts[index])

@@ -2,7 +2,9 @@ package migrations
 
 import (
 	"context"
+	"encoding/hex"
 	"fmt"
+	"reflect"
 	"strconv"
 	"strings"
 	"time"
@@ -56,8 +58,10 @@ func ApplyWithOptions(ctx context.Context, connection db.DB, all []*Migration, o
 		}
 		defer release()
 	}
-	if err := runPrerequisites(ctx, connection); err != nil {
-		return nil, err
+	if !options.Fake {
+		if err := runPrerequisites(ctx, connection); err != nil {
+			return nil, err
+		}
 	}
 	applied, err := Applied(ctx, connection)
 	if err != nil {
@@ -72,6 +76,10 @@ func ApplyWithOptions(ctx context.Context, connection db.DB, all []*Migration, o
 	if err != nil {
 		return nil, err
 	}
+	var selected map[string]bool
+	if options.App != "" {
+		selected = appMigrationClosure(all, options.App)
+	}
 
 	for _, migration := range ordered {
 		key := migrationKey(migration.App, migration.Name)
@@ -81,7 +89,7 @@ func ApplyWithOptions(ctx context.Context, connection db.DB, all []*Migration, o
 			}
 			continue
 		}
-		if options.App != "" && migration.App != options.App {
+		if options.App != "" && !selected[key] {
 			continue
 		}
 		faked := options.Fake
@@ -239,6 +247,51 @@ func checkMigrationConflicts(all []*Migration) error {
 	return nil
 }
 
+func appMigrationClosure(all []*Migration, app string) map[string]bool {
+	byKey := make(map[string]*Migration, len(all))
+	aliases := make(map[string]string)
+	firstByApp := make(map[string]string)
+	for _, migration := range all {
+		key := migrationKey(migration.App, migration.Name)
+		byKey[key] = migration
+		for _, replaced := range migration.Replaces {
+			aliases[replaced] = key
+		}
+		if _, ok := firstByApp[migration.App]; !ok {
+			firstByApp[migration.App] = key
+		}
+	}
+	selected := make(map[string]bool)
+	var include func(*Migration)
+	include = func(migration *Migration) {
+		key := migrationKey(migration.App, migration.Name)
+		if selected[key] {
+			return
+		}
+		selected[key] = true
+		for _, dependency := range migration.Dependencies {
+			depKey := migrationKey(dependency.App, dependency.Name)
+			if dependency.Name == "__first__" {
+				if first, ok := firstByApp[dependency.App]; ok {
+					depKey = first
+				}
+			}
+			if alias, ok := aliases[depKey]; ok {
+				depKey = alias
+			}
+			if target, ok := byKey[depKey]; ok {
+				include(target)
+			}
+		}
+	}
+	for _, migration := range all {
+		if migration.App == app {
+			include(migration)
+		}
+	}
+	return selected
+}
+
 func orderMigrations(all []*Migration, applied map[string]bool) ([]*Migration, error) {
 	byKey := make(map[string]*Migration, len(all))
 	aliases := make(map[string]string)
@@ -382,6 +435,7 @@ func execJoinTable(ctx context.Context, tx db.Tx, isSQLite bool, def JoinTableDe
 func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *State) error {
 	dialectName := tx.Dialect().Name()
 	isSQLite := strings.EqualFold(dialectName, "sqlite")
+	isMySQL := strings.EqualFold(dialectName, "mysql")
 	alterer, _ := tx.(sqliteAlterer)
 
 	switch op := operation.(type) {
@@ -398,7 +452,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 				PrimaryKey:    field.PrimaryKey,
 				AutoIncrement: field.Auto,
 				Unique:        field.Unique,
-				Default:       defaultExpr(field),
+				Default:       defaultExpr(dialectName, field),
 			}
 			if field.TargetTable != "" && field.TargetColumn != "" && len(field.TargetColumns) == 0 {
 				def.References = &query.Reference{
@@ -438,6 +492,9 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 		return err
 
 	case DeleteJoinTable:
+		if isPrerequisiteTable(op.Table) {
+			return nil
+		}
 		return execStatement(ctx, tx, &query.DropTable{Name: op.Table})
 
 	case AlterUniqueTogether:
@@ -447,6 +504,9 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 		}
 		if isSQLite {
 			return alterSQLiteUniqueTogether(ctx, tx, model, op.UniqueTogether)
+		}
+		if isMySQL {
+			return alterMySQLUniqueTogether(ctx, tx, model, op.UniqueTogether)
 		}
 		return alterPostgresUniqueTogether(ctx, tx, model, op.UniqueTogether)
 
@@ -458,11 +518,34 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 		return applyCreateIndex(ctx, tx, isSQLite, model.Table, op.Index)
 
 	case RemoveIndex:
-		return applyDropIndex(ctx, tx, isSQLite, op.Name)
+		model, err := modelByName(state, op.Model)
+		if err != nil {
+			return err
+		}
+		found := false
+		for _, index := range model.Indexes {
+			if index.Name == op.Name {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return nil
+		}
+		return applyDropIndex(ctx, tx, isSQLite, model.Table, op.Name)
 
 	case RenameIndex:
 		if alterer != nil {
 			return alterer.RenameIndex(ctx, op.OldName, op.NewName)
+		}
+		if isMySQL {
+			model, err := modelByName(state, op.Model)
+			if err != nil {
+				return err
+			}
+			return execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s RENAME INDEX %s TO %s",
+				tx.Dialect().QuoteIdent(model.Table), tx.Dialect().QuoteIdent(op.OldName),
+				tx.Dialect().QuoteIdent(op.NewName)))
 		}
 		return execSQL(ctx, tx, fmt.Sprintf("ALTER INDEX %s RENAME TO %s",
 			tx.Dialect().QuoteIdent(op.OldName), tx.Dialect().QuoteIdent(op.NewName)))
@@ -474,6 +557,10 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 		}
 		if alterer != nil {
 			return alterer.RenameTable(ctx, model.Table, op.Table)
+		}
+		if isMySQL {
+			return execSQL(ctx, tx, fmt.Sprintf("RENAME TABLE %s TO %s",
+				tx.Dialect().QuoteIdent(model.Table), tx.Dialect().QuoteIdent(op.Table)))
 		}
 		return execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s RENAME TO %s",
 			tx.Dialect().QuoteIdent(model.Table), tx.Dialect().QuoteIdent(op.Table)))
@@ -562,6 +649,21 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 		if alterer != nil {
 			return alterer.RemoveConstraint(ctx, model.Table, op.Name)
 		}
+		if isMySQL {
+			kind := "check"
+			for _, constraint := range model.Constraints {
+				if constraint.Name == op.Name && constraint.Type == "unique" {
+					kind = "unique"
+					break
+				}
+			}
+			if kind == "unique" {
+				return execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s DROP INDEX %s",
+					tx.Dialect().QuoteIdent(model.Table), tx.Dialect().QuoteIdent(op.Name)))
+			}
+			return execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s DROP CHECK %s",
+				tx.Dialect().QuoteIdent(model.Table), tx.Dialect().QuoteIdent(op.Name)))
+		}
 		return execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT IF EXISTS %s",
 			tx.Dialect().QuoteIdent(model.Table), tx.Dialect().QuoteIdent(op.Name)))
 
@@ -577,6 +679,10 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 			return alterer.AlterPrimaryKey(ctx, model.Table, op.PrimaryKey)
 		}
 		quote := tx.Dialect().QuoteIdent
+		if isMySQL {
+			return execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s DROP PRIMARY KEY, ADD PRIMARY KEY (%s)",
+				quote(model.Table), quotedList(tx, op.PrimaryKey)))
+		}
 		if err := execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT IF EXISTS %s",
 			quote(model.Table), quote(model.Table+"_pkey"))); err != nil {
 			return err
@@ -586,16 +692,32 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 
 	case CreateIndex:
 		return applyCreateIndex(ctx, tx, isSQLite, op.Table, IndexDef{
-			Name: op.Name, Fields: op.Fields, Unique: op.Unique,
+			Name: op.Name, Fields: op.Fields, Unique: op.Unique, Using: op.Using, OpClasses: op.OpClasses,
 		})
 
 	case DeleteIndex:
-		return applyDropIndex(ctx, tx, isSQLite, op.Name)
+		model, err := modelByTable(state, op.Table)
+		if err == nil {
+			found := false
+			for _, index := range model.Indexes {
+				if index.Name == op.Name {
+					found = true
+					break
+				}
+			}
+			if !found {
+				return nil
+			}
+		}
+		return applyDropIndex(ctx, tx, isSQLite, op.Table, op.Name)
 
 	case DeleteModel:
 		model, err := modelByName(state, op.Name)
 		if err != nil {
 			return err
+		}
+		if model.Unmanaged || isPrerequisiteTable(model.Table) {
+			return nil
 		}
 		return execStatement(ctx, tx, &query.DropTable{Name: model.Table})
 
@@ -608,6 +730,13 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 			if err := alterer.AddColumn(ctx, model.Table, op.Field.Column,
 				fieldColumnType(dialectName, op.Field), fieldDefault(op.Field)); err != nil {
 				return err
+			}
+			if !op.Field.Null && !op.Field.PrimaryKey {
+				if err := alterer.AlterColumnOptions(ctx, model.Table, op.Field.Column,
+					fieldColumnType(dialectName, op.Field), true,
+					defaultSQLForField(dialectName, op.Field)); err != nil {
+					return err
+				}
 			}
 			if op.Field.TargetTable != "" && op.Field.TargetColumn != "" && len(op.Field.TargetColumns) == 0 {
 				if err := alterer.AlterColumnReference(ctx, model.Table, op.Field.Column,
@@ -627,9 +756,9 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 		def := query.ColumnDef{
 			Name:    op.Field.Column,
 			Type:    fieldColumnType(dialectName, op.Field),
-			NotNull: !op.Field.Null && !op.Field.HasDefault,
+			NotNull: !op.Field.Null && !op.Field.PrimaryKey,
 			Unique:  op.Field.Unique,
-			Default: defaultExpr(op.Field),
+			Default: defaultExpr(dialectName, op.Field),
 		}
 		if op.Field.TargetTable != "" && op.Field.TargetColumn != "" && len(op.Field.TargetColumns) == 0 {
 			def.References = &query.Reference{
@@ -663,6 +792,9 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 		if err != nil {
 			return err
 		}
+		if isMySQL {
+			return alterMySQLField(ctx, tx, model.Table, old, op.Field)
+		}
 		if alterer != nil {
 			if old.Column != op.Field.Column {
 				if err := alterer.RenameColumn(ctx, model.Table, old.Column, op.Field.Column); err != nil {
@@ -671,7 +803,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 			}
 			if err := alterer.AlterColumnOptions(ctx, model.Table, op.Field.Column,
 				fieldColumnType(dialectName, op.Field), !op.Field.Null && !op.Field.PrimaryKey,
-				defaultSQLForField(op.Field)); err != nil {
+				defaultSQLForField(dialectName, op.Field)); err != nil {
 				return err
 			}
 			if referenceChanged(old, op.Field) && op.Field.TargetTable != "" && op.Field.TargetColumn != "" && len(op.Field.TargetColumns) == 0 {
@@ -755,6 +887,81 @@ func execSQL(ctx context.Context, tx db.Tx, statement string) error {
 	return err
 }
 
+func alterMySQLField(ctx context.Context, tx db.Tx, table string, old, current FieldDef) error {
+	quote := tx.Dialect().QuoteIdent
+	dialectName := tx.Dialect().Name()
+	if referenceChanged(old, current) && old.TargetTable != "" && old.TargetColumn != "" && len(old.TargetColumns) == 0 {
+		if err := execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s DROP FOREIGN KEY %s",
+			quote(table), quote(foreignKeyConstraintName(table, old.Column)))); err != nil {
+			return err
+		}
+	}
+	if old.Unique && (!current.Unique || old.Column != current.Column) {
+		if err := execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s DROP INDEX %s",
+			quote(table), quote(old.Column))); err != nil {
+			return err
+		}
+	}
+	if old.Column != current.Column {
+		if err := execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s RENAME COLUMN %s TO %s",
+			quote(table), quote(old.Column), quote(current.Column))); err != nil {
+			return err
+		}
+	}
+	definition := fmt.Sprintf("%s %s", quote(current.Column), fieldColumnType(dialectName, current))
+	if current.Null {
+		definition += " NULL"
+	} else {
+		definition += " NOT NULL"
+	}
+	if value := fieldDefault(current); value != nil {
+		definition += " DEFAULT " + sqlLiteralFor(dialectName, value)
+	}
+	if err := execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s MODIFY COLUMN %s",
+		quote(table), definition)); err != nil {
+		return err
+	}
+	if referenceChanged(old, current) && current.TargetTable != "" && current.TargetColumn != "" && len(current.TargetColumns) == 0 {
+		if err := addPostgresForeignKey(ctx, tx, table, current); err != nil {
+			return err
+		}
+	}
+	if current.Unique && (!old.Unique || old.Column != current.Column) {
+		if err := execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s ADD UNIQUE KEY %s (%s)",
+			quote(table), quote(uniqueIndexName(table, []string{current.Column})),
+			quote(current.Column))); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func alterMySQLUniqueTogether(ctx context.Context, tx db.Tx, model *ModelState, current [][]string) error {
+	oldGroups := groupSet(uniqueColumns(model.Fields, model.UniqueTogether))
+	newGroups := groupSet(uniqueColumns(model.Fields, current))
+	quote := tx.Dialect().QuoteIdent
+	for key, columns := range oldGroups {
+		if _, kept := newGroups[key]; kept {
+			continue
+		}
+		if err := execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s DROP INDEX %s",
+			quote(model.Table), quote(uniqueConstraintName(model.Table, columns)))); err != nil {
+			return err
+		}
+	}
+	for key, columns := range newGroups {
+		if _, exists := oldGroups[key]; exists {
+			continue
+		}
+		if err := execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s ADD UNIQUE KEY %s (%s)",
+			quote(model.Table), quote(uniqueConstraintName(model.Table, columns)),
+			quotedList(tx, columns))); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func alterPostgresField(ctx context.Context, tx db.Tx, table string, old, current FieldDef) error {
 	quote := tx.Dialect().QuoteIdent
 	oldFK := foreignKeyConstraintName(table, old.Column)
@@ -796,7 +1003,7 @@ func alterPostgresField(ctx context.Context, tx db.Tx, table string, old, curren
 	if current.HasDefault || old.HasDefault {
 		action := "DROP DEFAULT"
 		if current.HasDefault {
-			action = "SET DEFAULT " + sqlLiteral(current.Default)
+			action = "SET DEFAULT " + sqlLiteralFor(tx.Dialect().Name(), current.Default)
 		}
 		if err := execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s %s",
 			quote(table), quote(current.Column), action)); err != nil {
@@ -1084,41 +1291,57 @@ func fieldDefault(field FieldDef) any {
 	return nil
 }
 
-func defaultSQLForField(field FieldDef) string {
+func defaultSQLForField(dialectName string, field FieldDef) string {
 	value := fieldDefault(field)
 	if value == nil {
 		return ""
 	}
-	return sqlLiteral(value)
+	return sqlLiteralFor(dialectName, value)
 }
 
-func defaultExpr(field FieldDef) query.Expr {
+func defaultExpr(dialectName string, field FieldDef) query.Expr {
 	value := fieldDefault(field)
 	if value == nil {
 		return nil
 	}
-	return query.Raw{SQL: sqlLiteral(value)}
+	return query.Raw{SQL: sqlLiteralFor(dialectName, value)}
 }
 
-func sqlLiteral(value any) string {
-	switch typed := value.(type) {
-	case nil:
+func sqlLiteral(value any) string { return sqlLiteralFor("", value) }
+
+func sqlLiteralFor(dialectName string, value any) string {
+	if value == nil {
 		return "NULL"
-	case string:
-		return "'" + strings.ReplaceAll(typed, "'", "''") + "'"
-	case bool:
-		if typed {
+	}
+	switch typed := value.(type) {
+	case time.Time:
+		return "'" + typed.UTC().Format(time.RFC3339Nano) + "'"
+	case []byte:
+		if typed == nil {
+			return "NULL"
+		}
+		if strings.EqualFold(dialectName, "postgres") {
+			return "'\\x" + hex.EncodeToString(typed) + "'::bytea"
+		}
+		return "X'" + hex.EncodeToString(typed) + "'"
+	}
+	rv := reflect.ValueOf(value)
+	switch rv.Kind() {
+	case reflect.String:
+		return "'" + strings.ReplaceAll(rv.String(), "'", "''") + "'"
+	case reflect.Bool:
+		if rv.Bool() {
 			return "TRUE"
 		}
 		return "FALSE"
-	case int:
-		return strconv.Itoa(typed)
-	case int64:
-		return strconv.FormatInt(typed, 10)
-	case float64:
-		return strconv.FormatFloat(typed, 'g', -1, 64)
-	case time.Time:
-		return "'" + typed.UTC().Format(time.RFC3339Nano) + "'"
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return strconv.FormatInt(rv.Int(), 10)
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		return strconv.FormatUint(rv.Uint(), 10)
+	case reflect.Float32:
+		return strconv.FormatFloat(rv.Float(), 'g', -1, 32)
+	case reflect.Float64:
+		return strconv.FormatFloat(rv.Float(), 'g', -1, 64)
 	}
 	return "NULL"
 }
@@ -1126,10 +1349,130 @@ func sqlLiteral(value any) string {
 // Preview returns the SQL that a migration would execute. For SQLite, where
 // structure changes are executed through the engine API, it returns
 // descriptions instead of a full script.
+func previewAlterField(dialect db.Dialect, table string, old, current FieldDef) []string {
+	quote := dialect.QuoteIdent
+	dialectName := dialect.Name()
+	var statements []string
+	add := func(format string, args ...any) {
+		statements = append(statements, fmt.Sprintf(format, args...))
+	}
+	if strings.EqualFold(dialectName, "mysql") {
+		if referenceChanged(old, current) && old.TargetTable != "" && old.TargetColumn != "" && len(old.TargetColumns) == 0 {
+			add("ALTER TABLE %s DROP FOREIGN KEY %s", quote(table), quote(foreignKeyConstraintName(table, old.Column)))
+		}
+		if old.Unique && (!current.Unique || old.Column != current.Column) {
+			add("ALTER TABLE %s DROP INDEX %s", quote(table), quote(old.Column))
+		}
+		if old.Column != current.Column {
+			add("ALTER TABLE %s RENAME COLUMN %s TO %s", quote(table), quote(old.Column), quote(current.Column))
+		}
+		definition := fmt.Sprintf("%s %s", quote(current.Column), fieldColumnType(dialectName, current))
+		if current.Null {
+			definition += " NULL"
+		} else {
+			definition += " NOT NULL"
+		}
+		if value := fieldDefault(current); value != nil {
+			definition += " DEFAULT " + sqlLiteralFor(dialectName, value)
+		}
+		add("ALTER TABLE %s MODIFY COLUMN %s", quote(table), definition)
+		if referenceChanged(old, current) && current.TargetTable != "" && current.TargetColumn != "" && len(current.TargetColumns) == 0 {
+			statement := fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s FOREIGN KEY (%s) REFERENCES %s (%s)",
+				quote(table), quote(foreignKeyConstraintName(table, current.Column)), quote(current.Column),
+				quote(current.TargetTable), quote(current.TargetColumn))
+			if action := query.NormalizeOnDelete(current.OnDelete); action != "" && !strings.EqualFold(action, "NO ACTION") {
+				statement += " ON DELETE " + action
+			}
+			statements = append(statements, statement)
+		}
+		if current.Unique && (!old.Unique || old.Column != current.Column) {
+			add("ALTER TABLE %s ADD UNIQUE KEY %s (%s)", quote(table), quote(uniqueIndexName(table, []string{current.Column})), quote(current.Column))
+		}
+		return statements
+	}
+	oldFK := foreignKeyConstraintName(table, old.Column)
+	oldUnique := uniqueConstraintName(table, []string{old.Column})
+	if referenceChanged(old, current) && old.TargetTable != "" && old.TargetColumn != "" && len(old.TargetColumns) == 0 {
+		add("ALTER TABLE %s DROP CONSTRAINT IF EXISTS %s", quote(table), quote(oldFK))
+	}
+	if old.Column != current.Column {
+		add("ALTER TABLE %s RENAME COLUMN %s TO %s", quote(table), quote(old.Column), quote(current.Column))
+	}
+	if oldType, currentType := fieldSQLType(old), fieldSQLType(current); oldType != currentType && currentType != "" {
+		add("ALTER TABLE %s ALTER COLUMN %s TYPE %s", quote(table), quote(current.Column), columnType(dialectName, currentType))
+	}
+	if old.Null != current.Null {
+		action := "SET NOT NULL"
+		if current.Null {
+			action = "DROP NOT NULL"
+		}
+		add("ALTER TABLE %s ALTER COLUMN %s %s", quote(table), quote(current.Column), action)
+	}
+	if old.Unique && (!current.Unique || old.Column != current.Column) {
+		add("ALTER TABLE %s DROP CONSTRAINT IF EXISTS %s", quote(table), quote(oldUnique))
+	}
+	if current.HasDefault || old.HasDefault {
+		action := "DROP DEFAULT"
+		if current.HasDefault {
+			action = "SET DEFAULT " + sqlLiteralFor(dialectName, current.Default)
+		}
+		add("ALTER TABLE %s ALTER COLUMN %s %s", quote(table), quote(current.Column), action)
+	}
+	if referenceChanged(old, current) && current.TargetTable != "" && current.TargetColumn != "" && len(current.TargetColumns) == 0 {
+		statement := fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s FOREIGN KEY (%s) REFERENCES %s (%s)",
+			quote(table), quote(foreignKeyConstraintName(table, current.Column)), quote(current.Column),
+			quote(current.TargetTable), quote(current.TargetColumn))
+		if action := query.NormalizeOnDelete(current.OnDelete); action != "" && !strings.EqualFold(action, "NO ACTION") {
+			statement += " ON DELETE " + action
+		}
+		statements = append(statements, statement)
+	}
+	if current.Unique && (!old.Unique || old.Column != current.Column) {
+		add("ALTER TABLE %s ADD CONSTRAINT %s UNIQUE (%s)", quote(table), quote(uniqueConstraintName(table, []string{current.Column})), quote(current.Column))
+	}
+	return statements
+}
+
+func previewInitialState(migration *Migration) *State {
+	state := NewState()
+	all := All()
+	if len(all) == 0 {
+		return state
+	}
+	target := migrationKey(migration.App, migration.Name)
+	ordered, err := orderMigrations(all, map[string]bool{})
+	if err != nil {
+		ordered = all
+	}
+	found := false
+	for _, candidate := range ordered {
+		if migrationKey(candidate.App, candidate.Name) == target {
+			found = true
+			break
+		}
+		if err := state.Apply(candidate.Operations); err != nil {
+			state = NewState()
+			break
+		}
+	}
+	if found {
+		return state
+	}
+	state = NewState()
+	for _, candidate := range ForApp(migration.App) {
+		if candidate.Name < migration.Name {
+			if err := state.Apply(candidate.Operations); err != nil {
+				return NewState()
+			}
+		}
+	}
+	return state
+}
+
 func Preview(connection db.DB, migration *Migration) ([]string, error) {
 	dialectName := connection.Dialect().Name()
 	isSQLite := strings.EqualFold(dialectName, "sqlite")
-	state := NewState()
+	state := previewInitialState(migration)
 	var out []string
 	for _, operation := range migration.Operations {
 		switch op := operation.(type) {
@@ -1151,7 +1494,7 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 					PrimaryKey:    field.PrimaryKey,
 					AutoIncrement: field.Auto,
 					Unique:        field.Unique,
-					Default:       defaultExpr(field),
+					Default:       defaultExpr(dialectName, field),
 				}
 				if field.TargetTable != "" && field.TargetColumn != "" && len(field.TargetColumns) == 0 {
 					def.References = &query.Reference{
@@ -1179,6 +1522,7 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 				}
 				indexSQL, _, err := query.Compile(connection.Dialect(), &query.CreateIndex{
 					Name: index.Name, Table: op.Table, Columns: index.Fields, Unique: index.Unique,
+					Using: index.Using, OpClasses: index.OpClasses,
 				})
 				if err != nil {
 					return nil, err
@@ -1205,6 +1549,7 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 			} else {
 				indexSQL, _, err := query.Compile(connection.Dialect(), &query.CreateIndex{
 					Name: op.Name, Table: op.Table, Columns: op.Fields, Unique: op.Unique,
+					Using: op.Using, OpClasses: op.OpClasses,
 				})
 				if err != nil {
 					return nil, err
@@ -1215,9 +1560,153 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 			if isSQLite {
 				out = append(out, "-- DeleteIndex "+op.Name)
 			} else {
-				out = append(out, "DROP INDEX "+connection.Dialect().QuoteIdent(op.Name)+";")
+				sql, _, err := query.Compile(connection.Dialect(), &query.DropIndex{Name: op.Name, Table: op.Table})
+				if err != nil {
+					return nil, err
+				}
+				out = append(out, sql)
 			}
-
+		case AddField:
+			if isSQLite {
+				out = append(out, "-- "+op.Describe())
+				break
+			}
+			model, err := modelByName(state, op.Model)
+			if err != nil {
+				return nil, err
+			}
+			def := query.ColumnDef{
+				Name:    op.Field.Column,
+				Type:    fieldColumnType(dialectName, op.Field),
+				NotNull: !op.Field.Null && !op.Field.PrimaryKey,
+				Unique:  op.Field.Unique,
+				Default: defaultExpr(dialectName, op.Field),
+			}
+			if op.Field.TargetTable != "" && op.Field.TargetColumn != "" && len(op.Field.TargetColumns) == 0 {
+				def.References = &query.Reference{
+					Table: op.Field.TargetTable, Column: op.Field.TargetColumn,
+					OnDelete: query.NormalizeOnDelete(op.Field.OnDelete),
+				}
+			}
+			sql, _, err := query.Compile(connection.Dialect(), &query.AddColumn{Table: model.Table, Column: def})
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, sql)
+		case RemoveField:
+			if isSQLite {
+				out = append(out, "-- "+op.Describe())
+				break
+			}
+			model, err := modelByName(state, op.Model)
+			if err != nil {
+				return nil, err
+			}
+			field, err := fieldByName(model, op.Field)
+			if err != nil {
+				return nil, err
+			}
+			sql, _, err := query.Compile(connection.Dialect(), &query.DropColumn{Table: model.Table, Name: field.Column})
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, sql)
+		case RenameField:
+			if isSQLite {
+				out = append(out, "-- "+op.Describe())
+				break
+			}
+			model, err := modelByName(state, op.Model)
+			if err != nil {
+				return nil, err
+			}
+			field, err := fieldByName(model, op.From)
+			if err != nil {
+				return nil, err
+			}
+			newColumn := op.NewColumn
+			if newColumn == "" {
+				newColumn = op.To
+			}
+			sql, _, err := query.Compile(connection.Dialect(), &query.RenameColumn{Table: model.Table, From: field.Column, To: newColumn})
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, sql)
+		case AddIndex:
+			if isSQLite {
+				out = append(out, "-- "+op.Describe())
+				break
+			}
+			model, err := modelByName(state, op.Model)
+			if err != nil {
+				return nil, err
+			}
+			sql, _, err := query.Compile(connection.Dialect(), &query.CreateIndex{
+				Name: op.Index.Name, Table: model.Table, Columns: op.Index.Fields, Unique: op.Index.Unique,
+				Using: op.Index.Using, OpClasses: op.Index.OpClasses,
+			})
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, sql)
+		case RemoveIndex:
+			if isSQLite {
+				out = append(out, "-- "+op.Describe())
+				break
+			}
+			model, err := modelByName(state, op.Model)
+			if err != nil {
+				return nil, err
+			}
+			sql, _, err := query.Compile(connection.Dialect(), &query.DropIndex{Name: op.Name, Table: model.Table})
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, sql)
+		case RenameIndex:
+			if isSQLite {
+				out = append(out, "-- "+op.Describe())
+				break
+			}
+			model, err := modelByName(state, op.Model)
+			if err != nil {
+				return nil, err
+			}
+			if strings.EqualFold(dialectName, "mysql") {
+				out = append(out, fmt.Sprintf("ALTER TABLE %s RENAME INDEX %s TO %s",
+					connection.Dialect().QuoteIdent(model.Table), connection.Dialect().QuoteIdent(op.OldName),
+					connection.Dialect().QuoteIdent(op.NewName)))
+			} else {
+				out = append(out, fmt.Sprintf("ALTER INDEX %s RENAME TO %s",
+					connection.Dialect().QuoteIdent(op.OldName), connection.Dialect().QuoteIdent(op.NewName)))
+			}
+		case AlterField:
+			if isSQLite {
+				out = append(out, "-- "+op.Describe())
+				break
+			}
+			model, err := modelByName(state, op.Model)
+			if err != nil {
+				return nil, err
+			}
+			previous, err := fieldByName(model, op.Field.Name)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, previewAlterField(connection.Dialect(), model.Table, previous, op.Field)...)
+		case AlterModelTable:
+			model, err := modelByName(state, op.Model)
+			if err != nil {
+				return nil, err
+			}
+			if strings.EqualFold(dialectName, "mysql") {
+				out = append(out, fmt.Sprintf("RENAME TABLE %s TO %s",
+					connection.Dialect().QuoteIdent(model.Table), connection.Dialect().QuoteIdent(op.Table)))
+			} else {
+				out = append(out, fmt.Sprintf("ALTER TABLE %s RENAME TO %s",
+					connection.Dialect().QuoteIdent(model.Table), connection.Dialect().QuoteIdent(op.Table)))
+			}
 		case DeleteModel:
 			model, err := modelByName(state, op.Name)
 			if err != nil {
@@ -1291,7 +1780,7 @@ func orderWithRespectToIndex(table, parentColumn string) string {
 	return name[:63]
 }
 
-func applyDropIndex(ctx context.Context, tx db.Tx, isSQLite bool, name string) error {
+func applyDropIndex(ctx context.Context, tx db.Tx, isSQLite bool, table, name string) error {
 	if isSQLite {
 		if dropper, ok := tx.(sqliteIndexDropper); ok {
 			return dropper.DropIndexIfExists(ctx, name)
@@ -1301,7 +1790,7 @@ func applyDropIndex(ctx context.Context, tx db.Tx, isSQLite bool, name string) e
 		}
 		return fmt.Errorf("migrations: SQLite index support is unavailable")
 	}
-	return execStatement(ctx, tx, &query.DropIndex{Name: name})
+	return execStatement(ctx, tx, &query.DropIndex{Name: name, Table: table, IfExists: true})
 }
 
 func initialTablesExist(ctx context.Context, connection db.DB, migration *Migration) (bool, error) {

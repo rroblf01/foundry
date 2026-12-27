@@ -188,6 +188,7 @@ type CreateIndex struct {
 // DropIndex drops an index.
 type DropIndex struct {
 	Name     string
+	Table    string
 	IfExists bool
 }
 

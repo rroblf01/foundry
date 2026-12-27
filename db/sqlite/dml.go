@@ -1,7 +1,9 @@
 package sqlite
 
 import (
+	"encoding/hex"
 	"fmt"
+	"reflect"
 	"strconv"
 	"strings"
 	"time"
@@ -95,6 +97,10 @@ func (db *DB) insertRows(table string, columnNames []string, tuples [][]any) (in
 			maxRowid = rowid
 		}
 		lastRowid = rowid
+		effective := effectiveValues(values, ipk, rowid)
+		if err := db.validateRowConstraints(table, columns, effective); err != nil {
+			return 0, err
+		}
 		rows = append(rows, tableRow{rowid: rowid, values: values})
 	}
 	pending := map[string][]tableRow{table: rows}
@@ -167,6 +173,9 @@ func (db *DB) updateRows(table string, sets []assignment, where func(rowid int64
 			}
 			rows[i].values[set.column] = value
 			changed[set.column] = true
+		}
+		if err := db.validateRowConstraints(table, columns, effectiveValues(rows[i].values, ipk, rows[i].rowid)); err != nil {
+			return 0, err
 		}
 		if err := db.validateReferences(table, columns, rows[i].values, changed); err != nil {
 			return 0, err
@@ -441,21 +450,35 @@ func defaultValueFromSQL(expression string) (any, bool) {
 }
 
 func formatDefaultSQL(value any) string {
-	switch typed := value.(type) {
-	case nil:
+	if value == nil {
 		return ""
-	case string:
-		return "'" + strings.ReplaceAll(typed, "'", "''") + "'"
-	case bool:
-		if typed {
+	}
+	switch typed := value.(type) {
+	case time.Time:
+		return "'" + typed.UTC().Format("2006-01-02 15:04:05") + "'"
+	case []byte:
+		if typed == nil {
+			return ""
+		}
+		return "X'" + hex.EncodeToString(typed) + "'"
+	}
+	rv := reflect.ValueOf(value)
+	switch rv.Kind() {
+	case reflect.String:
+		return "'" + strings.ReplaceAll(rv.String(), "'", "''") + "'"
+	case reflect.Bool:
+		if rv.Bool() {
 			return "1"
 		}
 		return "0"
-	case time.Time:
-		return "'" + typed.UTC().Format("2006-01-02 15:04:05") + "'"
-	default:
-		return fmt.Sprint(typed)
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return strconv.FormatInt(rv.Int(), 10)
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		return strconv.FormatUint(rv.Uint(), 10)
+	case reflect.Float32, reflect.Float64:
+		return strconv.FormatFloat(rv.Float(), 'g', -1, 64)
 	}
+	return fmt.Sprint(value)
 }
 
 func sameKeyValue(a, b any) bool {
@@ -595,6 +618,96 @@ func (db *DB) validateReferencesWithRows(table string, columns []Column, values 
 		}
 	}
 	return nil
+}
+
+func (db *DB) validateRowConstraints(table string, columns []Column, values []any) error {
+	row := make(map[string]any, len(columns))
+	for i, column := range columns {
+		var value any
+		if i < len(values) {
+			value = values[i]
+		}
+		row[strings.ToLower(column.Name)] = value
+		if column.NotNull && value == nil {
+			return fmt.Errorf("%w: NOT NULL constraint failed: %s.%s", ErrConstraint, table, column.Name)
+		}
+	}
+	checkDefinitions := make([]string, 0, 2)
+	for _, column := range columns {
+		if len(column.Checks) > 0 {
+			checkDefinitions = append(checkDefinitions, column.Checks...)
+		}
+	}
+	checkDefinitions = append(checkDefinitions, db.tableChecks(table)...)
+	for _, definition := range checkDefinitions {
+		expression := checkExpression(definition)
+		if expression == "" {
+			continue
+		}
+		parsed, err := parseExpressionSQL(expression)
+		if err != nil {
+			return fmt.Errorf("%w: invalid CHECK constraint on %s: %v", ErrConstraint, table, err)
+		}
+		result, err := evalSQLExpr(parsed, row, nil)
+		if err != nil {
+			return fmt.Errorf("%w: CHECK constraint failed on %s: %v", ErrConstraint, table, err)
+		}
+		if result != nil && !truthy(result) {
+			return fmt.Errorf("%w: CHECK constraint failed: %s", ErrConstraint, table)
+		}
+	}
+	return nil
+}
+
+func checkExpression(definition string) string {
+	upper := strings.ToUpper(definition)
+	index := 0
+	for {
+		found := strings.Index(upper[index:], "CHECK")
+		if found < 0 {
+			return ""
+		}
+		found += index
+		if found > 0 {
+			prev := upper[found-1]
+			if (prev >= 'A' && prev <= 'Z') || (prev >= '0' && prev <= '9') || prev == '_' {
+				index = found + len("CHECK")
+				continue
+			}
+		}
+		rest := strings.TrimSpace(definition[found+len("CHECK"):])
+		if !strings.HasPrefix(rest, "(") {
+			index = found + len("CHECK")
+			continue
+		}
+		depth := 0
+		single, double := false, false
+		for i := 0; i < len(rest); i++ {
+			c := rest[i]
+			switch {
+			case single:
+				if c == '\'' {
+					single = false
+				}
+			case double:
+				if c == '"' {
+					double = false
+				}
+			case c == '\'':
+				single = true
+			case c == '"':
+				double = true
+			case c == '(':
+				depth++
+			case c == ')':
+				depth--
+				if depth == 0 {
+					return strings.TrimSpace(rest[1:i])
+				}
+			}
+		}
+		return ""
+	}
 }
 
 type parentUpdate struct {

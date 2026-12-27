@@ -73,6 +73,11 @@ func isPrerequisiteTable(table string) bool {
 	return managed
 }
 
+// RunPrerequisites executes the registered prerequisites for connection.
+func RunPrerequisites(ctx context.Context, connection db.DB) error {
+	return runPrerequisites(ctx, connection)
+}
+
 func runPrerequisites(ctx context.Context, connection db.DB) error {
 	prerequisites.RLock()
 	hooks := append([]Prerequisite(nil), prerequisites.funcs...)

@@ -188,6 +188,9 @@ func (e *selectEngine) run(stmt *query.Select) ([][]any, []string, error) {
 	if len(stmt.SetOps) > 0 {
 		base := *stmt
 		base.SetOps = nil
+		base.OrderBy = nil
+		base.Limit = nil
+		base.Offset = 0
 		left, columns, err := e.run(&base)
 		if err != nil {
 			return nil, nil, err
@@ -215,12 +218,19 @@ func (e *selectEngine) run(stmt *query.Select) ([][]any, []string, error) {
 				left = differenceRows(left, right)
 			}
 		}
+		left, err = e.orderLimitResult(columns, left, stmt.OrderBy, stmt.Offset, stmt.Limit)
+		if err != nil {
+			return nil, nil, err
+		}
 		return left, columns, nil
 	}
 
 	if stmt.Union != nil {
 		base := *stmt
 		base.Union = nil
+		base.OrderBy = nil
+		base.Limit = nil
+		base.Offset = 0
 		left, columns, err := e.run(&base)
 		if err != nil {
 			return nil, nil, err
@@ -245,6 +255,10 @@ func (e *selectEngine) run(stmt *query.Select) ([][]any, []string, error) {
 				unique = append(unique, row)
 			}
 			data = unique
+		}
+		data, err = e.orderLimitResult(columns, data, stmt.OrderBy, stmt.Offset, stmt.Limit)
+		if err != nil {
+			return nil, nil, err
 		}
 		return data, columns, nil
 	}
@@ -433,6 +447,82 @@ func (e *selectEngine) run(stmt *query.Select) ([][]any, []string, error) {
 		out = append(out, entry.values)
 	}
 	return out, columns, nil
+}
+
+func (e *selectEngine) orderLimitResult(columns []string, rows [][]any, orderBy []query.Order, offset int64, limit *int64) ([][]any, error) {
+	if len(orderBy) > 0 {
+		entries := make([]selectEntry, 0, len(rows))
+		orderTables := make(map[string]bool)
+		var collectTables func(query.Expr)
+		collectTables = func(expr query.Expr) {
+			switch typed := expr.(type) {
+			case query.Column:
+				if typed.Table != "" {
+					orderTables[lowerKey(typed.Table)] = true
+				}
+			case query.Func:
+				for _, arg := range typed.Args {
+					collectTables(arg)
+				}
+			case query.Bin:
+				collectTables(typed.Left)
+				collectTables(typed.Right)
+			case query.Cmp:
+				collectTables(typed.Left)
+				collectTables(typed.Right)
+			}
+		}
+		for _, order := range orderBy {
+			collectTables(order.Expr)
+		}
+		for _, row := range rows {
+			values := newEvalRow()
+			for i, column := range columns {
+				if i < len(row) {
+					values.values[lowerKey(column)] = row[i]
+					for table := range orderTables {
+						values.values[table+"."+lowerKey(column)] = row[i]
+					}
+				}
+			}
+			order, err := e.orderValues(orderBy, values)
+			if err != nil {
+				return nil, err
+			}
+			entries = append(entries, selectEntry{values: row, order: order})
+		}
+		slices.SortStableFunc(entries, func(a, b selectEntry) int {
+			for k, order := range orderBy {
+				cmp := compareOrderTerm(order, a.order[k], b.order[k])
+				if cmp != 0 {
+					return cmp
+				}
+			}
+			return 0
+		})
+		rows = make([][]any, len(entries))
+		for i, entry := range entries {
+			rows[i] = entry.values
+		}
+	}
+	start := int(offset)
+	if start < 0 {
+		start = 0
+	}
+	if start > len(rows) {
+		start = len(rows)
+	}
+	end := len(rows)
+	if limit != nil {
+		value := int(*limit)
+		if value < 0 {
+			value = 0
+		}
+		if start+value < end {
+			end = start + value
+		}
+	}
+	return rows[start:end], nil
 }
 
 func columnName(column query.SelectColumn, index int) string {
@@ -697,27 +787,37 @@ func (e *selectEngine) evalGroup(expr query.Expr, group rowGroup) (any, error) {
 	}
 	switch typed := expr.(type) {
 	case query.And:
+		var result any = true
 		for _, item := range typed.Exprs {
-			ok, err := e.evalGroupBool(item, group)
-			if err != nil || !ok {
-				return ok, err
+			value, err := e.evalGroup(item, group)
+			if err != nil {
+				return nil, err
+			}
+			result = sqlAnd(result, value)
+			if result != nil && !truthy(result) {
+				return false, nil
 			}
 		}
-		return true, nil
+		return result, nil
 	case query.Or:
+		var result any = false
 		for _, item := range typed.Exprs {
-			ok, err := e.evalGroupBool(item, group)
+			value, err := e.evalGroup(item, group)
 			if err != nil {
-				return false, err
+				return nil, err
 			}
-			if ok {
+			result = sqlOr(result, value)
+			if result != nil && truthy(result) {
 				return true, nil
 			}
 		}
-		return false, nil
+		return result, nil
 	case query.Not:
-		ok, err := e.evalGroupBool(typed.Expr, group)
-		return !ok, err
+		value, err := e.evalGroup(typed.Expr, group)
+		if err != nil {
+			return nil, err
+		}
+		return sqlNot(value), nil
 	case query.Cmp:
 		left, err := e.evalGroup(typed.Left, group)
 		if err != nil {
@@ -727,7 +827,7 @@ func (e *selectEngine) evalGroup(expr query.Expr, group rowGroup) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		return compareValues(typed.Op, left, right)
+		return compareSQL(typed.Op, left, right)
 	case query.IsNull:
 		value, err := e.evalGroup(typed.Expr, group)
 		if err != nil {
@@ -750,11 +850,11 @@ func (e *selectEngine) evalGroup(expr query.Expr, group rowGroup) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		atLeast, _ := compareValues(">=", value, low)
-		atMost, _ := compareValues("<=", value, high)
-		inside := atLeast && atMost
+		atLeast, _ := compareSQL(">=", value, low)
+		atMost, _ := compareSQL("<=", value, high)
+		inside := sqlAnd(atLeast, atMost)
 		if typed.Not {
-			return !inside, nil
+			return sqlNot(inside), nil
 		}
 		return inside, nil
 	case query.Bin:
@@ -1033,7 +1133,20 @@ func (e *selectEngine) aggregate(fn query.Func, rows []evalRow) (any, error) {
 	}
 	if name == "COUNT" && len(fn.Args) == 1 {
 		if _, ok := fn.Args[0].(query.Star); ok {
-			return int64(len(rows)), nil
+			if fn.Filter == nil {
+				return int64(len(rows)), nil
+			}
+			var count int64
+			for _, row := range rows {
+				ok, err := e.filterRow(fn, row)
+				if err != nil {
+					return nil, err
+				}
+				if ok {
+					count++
+				}
+			}
+			return count, nil
 		}
 	}
 	if len(fn.Args) != 1 {
@@ -1336,29 +1449,33 @@ func (e *selectEngine) eval(expr query.Expr, row evalRow) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		return !truthy(value), nil
+		return sqlNot(value), nil
 	case query.And:
+		var result any = true
 		for _, item := range typed.Exprs {
-			ok, err := e.evalBool(item, row)
+			value, err := e.eval(item, row)
 			if err != nil {
 				return nil, err
 			}
-			if !ok {
+			result = sqlAnd(result, value)
+			if result != nil && !truthy(result) {
 				return false, nil
 			}
 		}
-		return true, nil
+		return result, nil
 	case query.Or:
+		var result any = false
 		for _, item := range typed.Exprs {
-			ok, err := e.evalBool(item, row)
+			value, err := e.eval(item, row)
 			if err != nil {
 				return nil, err
 			}
-			if ok {
+			result = sqlOr(result, value)
+			if result != nil && truthy(result) {
 				return true, nil
 			}
 		}
-		return false, nil
+		return result, nil
 	case query.Cmp:
 		left, err := e.eval(typed.Left, row)
 		if err != nil {
@@ -1368,7 +1485,7 @@ func (e *selectEngine) eval(expr query.Expr, row evalRow) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		return compareValues(typed.Op, left, right)
+		return compareSQL(typed.Op, left, right)
 	case query.IsNull:
 		value, err := e.eval(typed.Expr, row)
 		if err != nil {
@@ -1383,21 +1500,32 @@ func (e *selectEngine) eval(expr query.Expr, row evalRow) (any, error) {
 		if err != nil {
 			return nil, err
 		}
+		if value == nil {
+			return nil, nil
+		}
 		matched := false
+		unknown := false
 		for _, item := range typed.Values {
 			other, err := e.eval(item, row)
 			if err != nil {
 				return nil, err
+			}
+			if other == nil {
+				unknown = true
+				continue
 			}
 			if equalValues(value, other) {
 				matched = true
 				break
 			}
 		}
-		if typed.Not {
-			return !matched, nil
+		if matched {
+			return !typed.Not, nil
 		}
-		return matched, nil
+		if unknown {
+			return nil, nil
+		}
+		return typed.Not, nil
 	case query.InSubquery:
 		if typed.Query == nil {
 			return nil, fmt.Errorf("%w: empty subquery", ErrNotSupported)
@@ -1406,21 +1534,35 @@ func (e *selectEngine) eval(expr query.Expr, row evalRow) (any, error) {
 		if err != nil {
 			return nil, err
 		}
+		if value == nil {
+			return nil, nil
+		}
 		data, _, err := e.run(typed.Query)
 		if err != nil {
 			return nil, err
 		}
 		matched := false
+		unknown := false
 		for _, result := range data {
-			if len(result) > 0 && equalValues(value, result[0]) {
+			if len(result) == 0 {
+				continue
+			}
+			if result[0] == nil {
+				unknown = true
+				continue
+			}
+			if equalValues(value, result[0]) {
 				matched = true
 				break
 			}
 		}
-		if typed.Not {
-			return !matched, nil
+		if matched {
+			return !typed.Not, nil
 		}
-		return matched, nil
+		if unknown {
+			return nil, nil
+		}
+		return typed.Not, nil
 	case query.Between:
 		value, err := e.eval(typed.Expr, row)
 		if err != nil {
@@ -1434,11 +1576,11 @@ func (e *selectEngine) eval(expr query.Expr, row evalRow) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		atLeast, _ := compareValues(">=", value, low)
-		atMost, _ := compareValues("<=", value, high)
-		inside := atLeast && atMost
+		atLeast, _ := compareSQL(">=", value, low)
+		atMost, _ := compareSQL("<=", value, high)
+		inside := sqlAnd(atLeast, atMost)
 		if typed.Not {
-			return !inside, nil
+			return sqlNot(inside), nil
 		}
 		return inside, nil
 	case query.Match:
@@ -1452,9 +1594,15 @@ func (e *selectEngine) eval(expr query.Expr, row evalRow) (any, error) {
 		if err != nil {
 			return nil, err
 		}
+		if value == nil || pattern == nil {
+			return nil, nil
+		}
 		text, ok1 := value.(string)
 		pat, ok2 := pattern.(string)
 		if !ok1 || !ok2 {
+			if typed.Not {
+				return true, nil
+			}
 			return false, nil
 		}
 		escape := rune(0)

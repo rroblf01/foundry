@@ -1347,6 +1347,10 @@ func (db *DB) tryIncrementalInsert(table string, columns []Column, ipk int, colu
 			return 0, false, nil
 		}
 		maxRowid = rowid
+		effectiveCheck := effectiveValues(values, ipk, rowid)
+		if err := db.validateRowConstraints(table, columns, effectiveCheck); err != nil {
+			return 0, true, err
+		}
 		payload, err := db.encodeRecord(values)
 		if err != nil {
 			return 0, false, err
@@ -1610,6 +1614,9 @@ func (db *DB) applyIncrementalUpdate(table string, columns []Column, row matched
 		return 0, false, err
 	}
 	newEffective := effectiveValues(newRaw, ipk, row.rowid)
+	if err := db.validateRowConstraints(table, columns, newEffective); err != nil {
+		return 0, false, err
+	}
 	indexes, err := db.indexesFor(table)
 	if err != nil {
 		return 0, false, err

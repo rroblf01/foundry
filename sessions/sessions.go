@@ -37,10 +37,11 @@ type Store interface {
 
 // Session is the per-request session state.
 type Session struct {
-	key      string
-	values   map[string]any
-	modified bool
-	isNew    bool
+	key         string
+	previousKey string
+	values      map[string]any
+	modified    bool
+	isNew       bool
 }
 
 // ID returns the session key.
@@ -50,6 +51,23 @@ func (s *Session) ID() string { return s.key }
 func (s *Session) Get(key string) (any, bool) {
 	value, ok := s.values[key]
 	return value, ok
+}
+
+// CycleKey rotates the session key so a pre-authentication session ID cannot
+// be reused after login. The old server-side entry is removed when the session
+// is saved.
+func (s *Session) CycleKey() error {
+	key, err := newKey()
+	if err != nil {
+		return err
+	}
+	if s.key != "" {
+		s.previousKey = s.key
+	}
+	s.key = key
+	s.isNew = true
+	s.modified = true
+	return nil
 }
 
 // Set writes a value.
@@ -149,6 +167,7 @@ func (m *Manager) Middleware(next http.Handler) http.Handler {
 				ResponseWriter: w, manager: m, request: r, session: session,
 				header: make(http.Header),
 			}
+			addVaryCookie(proxy.header)
 			writer := http.ResponseWriter(proxy)
 			if hijacker, ok := w.(http.Hijacker); ok {
 				writer = &streamingHijackProxy{streamingProxy: proxy, hijacker: hijacker}
@@ -161,6 +180,7 @@ func (m *Manager) Middleware(next http.Handler) http.Handler {
 		}
 		proxy := acquireResponseProxy()
 		next.ServeHTTP(proxy, request)
+		addVaryCookie(proxy.header)
 		if err := m.save(proxy.header, r, session); err != nil {
 			proxy.flush(w)
 			releaseResponseProxy(proxy)
@@ -349,20 +369,42 @@ func (m *Manager) save(headers http.Header, r *http.Request, session *Session) e
 			return err
 		}
 		m.appendCookie(headers, encoded)
+		session.previousKey = ""
 		return nil
 	}
 	if session.Empty() {
 		if err := m.Store.Delete(r.Context(), session.key); err != nil {
 			return err
 		}
+		if session.previousKey != "" && session.previousKey != session.key {
+			_ = m.Store.Delete(r.Context(), session.previousKey)
+		}
 		m.appendClearCookie(headers)
+		session.previousKey = ""
 		return nil
 	}
 	if err := m.Store.Save(r.Context(), session.key, session.values); err != nil {
 		return err
 	}
 	m.appendCookie(headers, session.key)
+	if session.previousKey != "" && session.previousKey != session.key {
+		if err := m.Store.Delete(r.Context(), session.previousKey); err != nil {
+			return err
+		}
+	}
+	session.previousKey = ""
 	return nil
+}
+
+func addVaryCookie(header http.Header) {
+	for _, value := range header.Values("Vary") {
+		for _, token := range strings.Split(value, ",") {
+			if strings.EqualFold(strings.TrimSpace(token), "Cookie") {
+				return
+			}
+		}
+	}
+	header.Add("Vary", "Cookie")
 }
 
 func (m *Manager) appendCookie(headers http.Header, value string) {

@@ -30,3 +30,14 @@ func TestNewWithExplicitAuthModelsAndPrerequisite(t *testing.T) {
 		t.Fatalf("auth table was not ready: %v", err)
 	}
 }
+
+func TestNewWithOnlyPrerequisiteModels(t *testing.T) {
+	schema, err := orm.SchemaFor[auth.User]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	environment := New(t, WithModels(schema))
+	if _, err := orm.Objects[auth.User]().Count(environment.Ctx); err != nil {
+		t.Fatalf("prerequisite tables were not created: %v", err)
+	}
+}

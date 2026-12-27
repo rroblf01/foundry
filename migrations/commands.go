@@ -161,9 +161,9 @@ func runMakeMigrations(ctx context.Context, env *cli.Env, args []string) error {
 		var err error
 		switch plan.mode {
 		case "runpython":
-			source, err = GenerateRunPythonStub(plan.app.Label, plan.name)
+			source, err = GenerateRunPythonStub(plan.app.Label, plan.name, plan.dependencies...)
 		case "squash":
-			source, err = GenerateSquashed(plan.app.Label, plan.name, plan.replaces, plan.operations)
+			source, err = GenerateSquashedWithDependencies(plan.app.Label, plan.name, plan.replaces, plan.operations, plan.dependencies)
 		default:
 			source, err = GenerateWithDependencies(plan.app.Label, plan.name, plan.operations, plan.dependencies)
 		}
@@ -456,14 +456,27 @@ func runOptimizeMigration(ctx context.Context, env *cli.Env, args []string) erro
 		return fmt.Errorf("optimizemigration: migration %s.%s not found", app.Label, name)
 	}
 	optimized := optimizeOperations(migration.Operations)
-	source, err := GenerateWithDependencies(app.Label, migration.Name, optimized, migration.Dependencies)
-	if err != nil {
-		return err
-	}
 	path := filepath.Join(app.Path, "migrations", migration.Name+".go")
 	existing, err := os.ReadFile(path)
 	if err != nil {
 		return fmt.Errorf("optimizemigration: read %s: %w", path, err)
+	}
+	if operationsContainRunPython(optimized) {
+		fmt.Fprintf(env.Out, "No automatic optimization for %s.%s: it contains RunPython operations that must be preserved manually.\n", migration.App, migration.Name)
+		return nil
+	}
+	var source []byte
+	if len(migration.Replaces) > 0 {
+		source, err = GenerateSquashedWithDependencies(app.Label, migration.Name, migration.Replaces, optimized, migration.Dependencies)
+	} else {
+		source, err = GenerateWithDependencies(app.Label, migration.Name, optimized, migration.Dependencies)
+	}
+	if err != nil {
+		return err
+	}
+	if migration.Atomic != nil {
+		source = append(source, fmt.Sprintf("\nfunc init() {\n\t_ = migrations.SetAtomic(%q, %q, %t)\n}\n",
+			migration.App, migration.Name, *migration.Atomic)...)
 	}
 	if string(existing) == string(source) {
 		fmt.Fprintf(env.Out, "No optimization needed for %s.%s.\n", migration.App, migration.Name)
@@ -633,4 +646,18 @@ func resolveApps(args []string) ([]apps.Config, error) {
 		return nil, fmt.Errorf("unknown application %q", arg)
 	}
 	return out, nil
+}
+
+func operationsContainRunPython(operations []Operation) bool {
+	for _, operation := range operations {
+		switch typed := operation.(type) {
+		case RunPython:
+			return true
+		case SeparateDatabaseAndState:
+			if operationsContainRunPython(typed.DatabaseOperations) || operationsContainRunPython(typed.StateOperations) {
+				return true
+			}
+		}
+	}
+	return false
 }

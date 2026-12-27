@@ -133,7 +133,7 @@ func (m *ModelMeta) mtiInsert(ctx context.Context, value reflect.Value, alias st
 	columns = append(columns, m.ParentLink.Column)
 	values = append(values, query.Value{V: keys[0]})
 	for _, field := range own {
-		if field.PrimaryKey || field.Auto || field.AutoNow || field.AutoNowAdd || field.Relation == ManyToMany {
+		if field.PrimaryKey || field.Auto || field.Relation == ManyToMany {
 			continue
 		}
 		raw, err := m.fieldValue(value, field)
