@@ -1,9 +1,13 @@
 # Changelog
 
-## Unreleased
+## 3.15.0 - 2026-12-27
 
 - Migrations: skip cross-application dependency inference for tables owned by migration prerequisites, so foreign keys to `auth.User` no longer emit a nonexistent `auth.0001_initial` dependency.
 - Testcase/migrations: coordinate table-owning migration prerequisites with automatic schema detection; `testcase.New` skips models whose tables are created by prerequisites (including `auth_user` and the other auth tables), and migration execution skips duplicate `CreateModel`/`CreateJoinTable` operations for prerequisite-owned tables.
+
+- Migrations: generate compilable default literals (including conditional `time` imports, typed numbers and byte slices); enforce `NOT NULL` on `AddField` across backends; skip prerequisites for `--fake`; include dependency closures in `migrate <app>`; seed `sqlmigrate` preview state from prior migrations and render field/index/table SQL; avoid dropping unmanaged or prerequisite-owned tables; clean removed-field indexes and support `RenameIndex` on unapply; preserve `ReverseSQL`, index method/operator classes, `Replaces` and `Atomic` during optimization/squash; propagate dependencies to `--run-python` and squashed migrations.
+- ORM/query/SQLite/MySQL: enforce SQLite `NOT NULL` and `CHECK` constraints (including raw SQL `CREATE TABLE` preservation), three-valued NULL comparisons, `FILTER` on `COUNT(*)`, set-operation ordering/limits, MTI `auto_now` columns, composite-relation nested lookup rejection, typed/blob defaults, MySQL DDL for field/index/constraint changes and compiler support for `LIKE`/JSON/date expressions and `ORDER BY NULLS FIRST/LAST`, and MySQL joined `UPDATE`/`DELETE` subqueries.
+- Sessions/middleware/realtime/admin/auth: preserve non-success status codes through gzip, bypass cache for cookie/authorized requests with `Vary: Cookie`, rotate session keys on login, persist cache-session generation across TTL expiry, align auth prerequisite tables with model constraints, skip prerequisites on fake runs, unblock WebSocket handlers when the hub closes, filter global admin history by view permissions, and preserve the full union of response-writer optional capabilities.
 
 ## 3.14.0 - 2026-12-26
 

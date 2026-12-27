@@ -4,11 +4,12 @@ This document is the working plan for the next major Foundry releases. It
 covers the administrative interface in depth, the remaining database-engine
 gaps, platform work and the release criteria for `v1.0.0`.
 
-## Status (v3.14.0)
+## Status (v3.15.0)
 
 The documented core scope, the v1.0.0 release checklist and the v1.1.0
 closure criteria below are complete.
 
+- v3.15 closes the broader migration, ORM/SQLite/MySQL, session/cache, auth, admin, WebSocket and response-writer bug-fix audit batch.
 - v3.14 closes the PostgreSQL migration and realtime bug-fix batch: numeric
   default normalization in migration autodetection, session streaming proxy
   hijack safety, single WebSocket Close frames, Django-style `on_delete`

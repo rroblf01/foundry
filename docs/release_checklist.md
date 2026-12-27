@@ -359,6 +359,13 @@ repository root on the release commit.
 - [x] Admin guide, parity audit, changelog, roadmap and HTML goldens updated.
 - [x] Tag `v3.12.0` after the full gate passes on CI.
 
+## v3.15.0 bug-fix release
+
+- [x] Migrations codegen, preview, prerequisite, dependency, unmanaged deletion, index cleanup and optimization/squash regressions fixed and covered by tests.
+- [x] ORM/query/SQLite/MySQL constraint, NULL semantics, set operation, MTI, composite relation, DDL and dialect compiler regressions fixed and covered by tests.
+- [x] GZip, cache authentication, session rotation, cache-session invalidation, auth constraint DDL, WebSocket shutdown, admin history permissions and response-writer capabilities fixed and covered by tests.
+- [x] `go test -race -count=1 ./...`, `go vet ./...`, docs site and examples pass; tag `v3.15.0` with release notes.
+
 ## v3.14.0 release
 
 - [x] Migration autodetection normalizes numeric/time defaults so `BigIntegerField` and `FloatField` defaults are idempotent.
