@@ -2899,7 +2899,8 @@ providers:</p>
 <p>The handler is <code>GET</code>/<code>HEAD</code> only, responds with <code>Cache-Control: no-store</code>, and
 never exposes secrets; supply an <code>Authorize</code> callback when mounted outside
 localhost. <code>Stats()</code> is available on <code>*db/postgres.Pool</code>, <code>*db/mysql.Pool</code>,
-<code>*cache.LocMemCache</code>, <code>*middleware.MetricsRegistry</code> and project providers.</p>
+<code>*cache.LocMemCache</code>, <code>*cache.RedisCache</code>, <code>*redis.Client</code>,
+<code>*middleware.MetricsRegistry</code> and project providers.</p>
 <h2 id="5-logs-and-audit">5. Logs and audit<a class="headerlink" href="#5-logs-and-audit" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>middleware.AccessLog</code> emits structured <code>slog</code> lines with request ID,

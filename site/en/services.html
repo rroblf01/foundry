@@ -1928,10 +1928,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-search" class="md-nav__link">
+  <a href="#4-redis-client-locks-and-cache" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Search
+        4. Redis client, locks and cache
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-search" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Search
       
     </span>
   </a>
@@ -2804,10 +2815,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-search" class="md-nav__link">
+  <a href="#4-redis-client-locks-and-cache" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Search
+        4. Redis client, locks and cache
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-search" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Search
       
     </span>
   </a>
@@ -2919,16 +2941,36 @@ and format without decoding the full image.</p>
 <p>All providers call <code>Message.Validate</code>, support text/HTML bodies, CC/BCC,
 <code>Reply-To</code> and attachments, and report non-2xx responses as errors. <code>Endpoint</code>
 overrides the default API URL for proxies and tests.</p>
-<h2 id="4-search">4. Search<a class="headerlink" href="#4-search" title="Permanent link">&para;</a></h2>
+<h2 id="4-redis-client-locks-and-cache">4. Redis client, locks and cache<a class="headerlink" href="#4-redis-client-locks-and-cache" title="Permanent link">&para;</a></h2>
+<p>The <code>redis</code> package is a pooled RESP2 client with no external dependencies:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">client</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">redis</span><span class="p">.</span><span class="nx">NewClient</span><span class="p">(</span><span class="nx">redis</span><span class="p">.</span><span class="nx">Options</span><span class="p">{</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">    </span><span class="nx">Addr</span><span class="p">:</span><span class="w">     </span><span class="s">"127.0.0.1:6379"</span><span class="p">,</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nx">Username</span><span class="p">:</span><span class="w"> </span><span class="s">"app"</span><span class="p">,</span><span class="w">       </span><span class="c1">// optional ACL username</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="nx">Password</span><span class="p">:</span><span class="w"> </span><span class="s">"secret"</span><span class="p">,</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="nx">DB</span><span class="p">:</span><span class="w">       </span><span class="mi">1</span><span class="p">,</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">    </span><span class="nx">PoolSize</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="p">})</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="c1">// Or: options, err := redis.ParseURL("rediss://user:pass@host:6380/1")</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">client</span><span class="p">.</span><span class="nx">Ping</span><span class="p">(</span><span class="nx">ctx</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="k">defer</span><span class="w"> </span><span class="nx">client</span><span class="p">.</span><span class="nx">Close</span><span class="p">()</span>
+</code></pre></div>
+<ul>
+<li>Commands: <code>Do</code>, <code>Pipeline</code> (<code>Do</code> then <code>Exec</code>), <code>Scan</code>, <code>Subscribe</code>/<code>Receive</code> Pub/Sub, and <code>Script</code> (<code>EVALSHA</code> with <code>EVAL</code> fallback).</li>
+<li>Credentials/TLS: ACL <code>AUTH</code>, <code>SELECT</code>, <code>CLIENT SETNAME</code>, TLS with system roots or custom <code>TLSConfig</code>, dial/read/write timeouts and context cancellation.</li>
+<li>Locks: <code>client.TryLock(ctx, key, ttl)</code> uses <code>SET NX PX</code>; <code>Lock.Unlock</code> and <code>Lock.Extend</code> compare the owner token in Lua so another process cannot release or renew your lock.</li>
+<li><code>cache.RedisCache</code> is built on this client: <code>Settings.CacheBackend = "redis"</code> supports <code>CacheServers</code> URLs or plain addresses plus <code>CachePassword</code>/<code>CacheDB</code>/<code>CacheTLS</code>/pool options. Bulk operations use pipelines, <code>Clear</code> scans only the configured prefix/version, and <code>IncrementWindow</code> provides atomic fixed-window counters for <code>RateLimit</code>, <code>Throttle</code> and login limits.</li>
+<li><code>client.Stats()</code> and <code>cache.RedisCache.Stats()</code> report pool and command counters; pass them to <code>observability.StatsHandler</code>.</li>
+</ul>
+<h2 id="5-search">5. Search<a class="headerlink" href="#5-search" title="Permanent link">&para;</a></h2>
 <p>Portable search uses <code>icontains</code> OR across fields:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">search</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">](),</span><span class="w"> </span><span class="nx">term</span><span class="p">,</span><span class="w"> </span><span class="s">"Title"</span><span class="p">,</span><span class="w"> </span><span class="s">"Body"</span><span class="p">).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">search</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">](),</span><span class="w"> </span><span class="nx">term</span><span class="p">,</span><span class="w"> </span><span class="s">"Title"</span><span class="p">,</span><span class="w"> </span><span class="s">"Body"</span><span class="p">).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
 </code></pre></div>
 <p>With no fields it searches every text field (<code>CharField</code>, <code>TextField</code>,
 <code>SlugField</code>, <code>EmailField</code>, <code>URLField</code>).</p>
 <p>PostgreSQL full-text search uses <code>to_tsvector('simple', ...)</code>,
 <code>plainto_tsquery</code> and <code>ts_rank</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">search</span><span class="p">.</span><span class="nx">PostgresRanked</span><span class="p">[</span><span class="nx">Post</span><span class="p">](</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">term</span><span class="p">,</span><span class="w"> </span><span class="s">"Title"</span><span class="p">,</span><span class="w"> </span><span class="s">"Body"</span><span class="p">)</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nx">count</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">search</span><span class="p">.</span><span class="nx">PostgresCount</span><span class="p">[</span><span class="nx">Post</span><span class="p">](</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">term</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">search</span><span class="p">.</span><span class="nx">PostgresRanked</span><span class="p">[</span><span class="nx">Post</span><span class="p">](</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">term</span><span class="p">,</span><span class="w"> </span><span class="s">"Title"</span><span class="p">,</span><span class="w"> </span><span class="s">"Body"</span><span class="p">)</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="nx">count</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">search</span><span class="p">.</span><span class="nx">PostgresCount</span><span class="p">[</span><span class="nx">Post</span><span class="p">](</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">term</span><span class="p">)</span>
 </code></pre></div>
 <p>The <code>simple</code> dictionary does not stem; add a PostgreSQL expression index on the
 same vector for large tables. Field names are validated against the model
@@ -2941,11 +2983,11 @@ MODE)</code>.</p>
 <p>SQLite supports native FTS5 virtual tables, including BM25 ranking,
 <code>snippet()</code>, <code>highlight()</code> and configurable <code>unicode61</code>/<code>ascii</code>/<code>porter</code>
 tokenizers:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">CREATE</span><span class="w"> </span><span class="n">VIRTUAL</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">posts_fts</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="n">fts5</span><span class="p">(</span><span class="n">title</span><span class="p">,</span><span class="w"> </span><span class="n">body</span><span class="p">);</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">posts_fts</span><span class="w"> </span><span class="p">(</span><span class="n">title</span><span class="p">,</span><span class="w"> </span><span class="n">body</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="s1">'Hello'</span><span class="p">,</span><span class="w"> </span><span class="s1">'World'</span><span class="p">);</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="k">SELECT</span><span class="w"> </span><span class="n">rowid</span><span class="p">,</span><span class="w"> </span><span class="n">title</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">posts_fts</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">posts_fts</span><span class="w"> </span><span class="k">MATCH</span><span class="w"> </span><span class="s1">'hello OR world'</span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="k">CREATE</span><span class="w"> </span><span class="n">VIRTUAL</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">posts_fts</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="n">fts5</span><span class="p">(</span><span class="n">title</span><span class="p">,</span><span class="w"> </span><span class="n">body</span><span class="p">);</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">posts_fts</span><span class="w"> </span><span class="p">(</span><span class="n">title</span><span class="p">,</span><span class="w"> </span><span class="n">body</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="s1">'Hello'</span><span class="p">,</span><span class="w"> </span><span class="s1">'World'</span><span class="p">);</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="k">SELECT</span><span class="w"> </span><span class="n">rowid</span><span class="p">,</span><span class="w"> </span><span class="n">title</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">posts_fts</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">posts_fts</span><span class="w"> </span><span class="k">MATCH</span><span class="w"> </span><span class="s1">'hello OR world'</span><span class="p">;</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">search</span><span class="p">.</span><span class="nx">SQLiteRanked</span><span class="p">[</span><span class="nx">Post</span><span class="p">](</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">term</span><span class="p">,</span><span class="w"> </span><span class="s">"Title"</span><span class="p">,</span><span class="w"> </span><span class="s">"Body"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">search</span><span class="p">.</span><span class="nx">SQLiteRanked</span><span class="p">[</span><span class="nx">Post</span><span class="p">](</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">term</span><span class="p">,</span><span class="w"> </span><span class="s">"Title"</span><span class="p">,</span><span class="w"> </span><span class="s">"Body"</span><span class="p">)</span>
 </code></pre></div>
 <p><code>SQLiteRanked</code> issues a <code>MATCH</code> query against the FTS5 table and applies
 portable relevance ranking (earlier fields weigh more). The built-in engine

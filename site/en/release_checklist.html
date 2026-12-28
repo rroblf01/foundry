@@ -2830,6 +2830,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#v3170-redis-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v3.17.0 Redis release
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#v3160-performance-release" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3319,6 +3330,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#v3170-redis-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v3.17.0 Redis release
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#v3160-performance-release" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3754,6 +3776,13 @@ repository root on the release commit.</p>
       validation, rendering and atomic save/validation rollback.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Admin guide, parity audit, changelog, roadmap and HTML goldens updated.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Tag <code>v3.12.0</code> after the full gate passes on CI.</li>
+</ul>
+<h2 id="v3170-redis-release">v3.17.0 Redis release<a class="headerlink" href="#v3170-redis-release" title="Permanent link">&para;</a></h2>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Add pooled RESP2 <code>redis</code> client with AUTH/ACL, TLS, DB selection, timeouts, pipelining, Pub/Sub, Lua scripts and stats; unit TLS/fake-server and real Redis integration tests pass.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Refactor <code>cache.RedisCache</code> to pooled client, atomic <code>IncrementWindow</code>, pipelined bulk ops, scoped <code>Clear</code> and <code>redis://</code>/<code>rediss://</code> settings; shared RateLimit/API throttle/auth windows verified against Redis.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Add <code>channels.RedisBroker</code> Pub/Sub broker and token-checked <code>TryLock</code>/<code>Unlock</code>/<code>Extend</code>; sessions <code>CacheStore</code>, broker and locks verified against Redis 7 in Docker.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Update docs/changelog/site, run <code>go test ./... -race</code>, <code>go vet</code>, <code>go mod tidy -diff</code>; tag <code>v3.17.0</code> and publish.</li>
 </ul>
 <h2 id="v3160-performance-release">v3.16.0 performance release<a class="headerlink" href="#v3160-performance-release" title="Permanent link">&para;</a></h2>
 <ul class="task-list">

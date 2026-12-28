@@ -2856,12 +2856,16 @@ handled, fragmented messages are reassembled, and messages are capped at 1 MiB.<
 <h2 id="5-scaling-across-instances">5. Scaling across instances<a class="headerlink" href="#5-scaling-across-instances" title="Permanent link">&para;</a></h2>
 <p>A <code>Hub</code> is local by default, but it can be connected to a <code>channels.Broker</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nx">pool</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">postgres</span><span class="p">.</span><span class="nx">OpenDSN</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">dsn</span><span class="p">)</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nx">broker</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">channels</span><span class="p">.</span><span class="nx">NewPostgresBroker</span><span class="p">(</span><span class="nx">pool</span><span class="p">)</span><span class="w"> </span><span class="c1">// LISTEN/NOTIFY</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nx">broker</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">channels</span><span class="p">.</span><span class="nx">NewPostgresBroker</span><span class="p">(</span><span class="nx">pool</span><span class="p">)</span><span class="w"> </span><span class="c1">// LISTEN/NOTIFY (8 KB payload cap)</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="nx">hub</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">channels</span><span class="p">.</span><span class="nx">NewHub</span><span class="p">()</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="nx">cancel</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">hub</span><span class="p">.</span><span class="nx">Connect</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">broker</span><span class="p">,</span><span class="w"> </span><span class="s">"myapp"</span><span class="p">)</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="k">defer</span><span class="w"> </span><span class="nx">cancel</span><span class="p">()</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1">// Or Redis Pub/Sub with a pooled client:</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="c1">// redisClient, _ := redis.NewClient(redis.Options{Addr: "127.0.0.1:6379"})</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="c1">// broker := channels.NewRedisBroker(redisClient)</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="nx">hub</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">channels</span><span class="p">.</span><span class="nx">NewHub</span><span class="p">()</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="nx">cancel</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">hub</span><span class="p">.</span><span class="nx">Connect</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">broker</span><span class="p">,</span><span class="w"> </span><span class="s">"myapp"</span><span class="p">)</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="k">defer</span><span class="w"> </span><span class="nx">cancel</span><span class="p">()</span>
 </code></pre></div>
 <p>Local subscribers still receive messages immediately. <code>Hub.PublishContext</code>
 forwards an envelope to the broker and returns transport errors; <code>Publish</code>
@@ -2870,10 +2874,13 @@ subscribers and self-echoes are ignored using a per-hub origin id. Connect
 several application instances to the same broker topic to share rooms.</p>
 <p><code>PostgresBroker</code> encodes payloads as base64 inside PostgreSQL notifications,
 so a single message is limited to roughly 5.9 KiB of raw data (the PostgreSQL
-<code>NOTIFY</code> payload limit is 8000 bytes). Any custom broker can implement the
-small <code>Publish(ctx, topic, payload)</code> / <code>Subscribe(ctx, topic, handler)</code> pair
-using Redis, NATS or another transport. Broker transport errors are isolated
-from local delivery, so a broker outage degrades to per-instance rooms.</p>
+<code>NOTIFY</code> payload limit is 8000 bytes). <code>channels.NewRedisBroker(client)</code> uses
+Redis Pub/Sub for larger payloads and decouples realtime fan-out from the
+database; Pub/Sub is fire-and-forget, so use a durable transport when delivery
+must survive subscriber disconnects. Any custom broker can implement the small
+<code>Publish(ctx, topic, payload)</code> / <code>Subscribe(ctx, topic, handler)</code> pair. Broker
+transport errors are isolated from local delivery, so a broker outage degrades
+to per-instance rooms.</p>
 
 
 

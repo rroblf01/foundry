@@ -3158,7 +3158,15 @@
 </tr>
 <tr>
 <td><code>CacheServers</code></td>
-<td>memcached/redis addresses (<code>127.0.0.1:11211</code>).</td>
+<td>memcached/redis addresses (<code>127.0.0.1:11211</code>). Redis entries may be <code>redis://</code> or <code>rediss://</code> URLs (<code>redis://:pass@host:6379/1</code>).</td>
+</tr>
+<tr>
+<td><code>CacheUsername</code>, <code>CachePassword</code>, <code>CacheDB</code>, <code>CacheTLS</code>, <code>CachePoolSize</code></td>
+<td>Redis ACL authentication, database number, TLS and connection pool size.</td>
+</tr>
+<tr>
+<td><code>CacheDialTimeout</code>, <code>CacheReadTimeout</code>, <code>CacheWriteTimeout</code></td>
+<td>Redis connection/command timeouts (0 uses the client defaults).</td>
 </tr>
 </tbody>
 </table>

@@ -4,11 +4,12 @@ This document is the working plan for the next major Foundry releases. It
 covers the administrative interface in depth, the remaining database-engine
 gaps, platform work and the release criteria for `v1.0.0`.
 
-## Status (v3.16.0)
+## Status (v3.17.0)
 
 The documented core scope, the v1.0.0 release checklist and the v1.1.0
 closure criteria below are complete.
 
+- v3.17 adds a pooled Redis RESP2 client (ACL/TLS/DB, pipelining, Pub/Sub, Lua scripts, stats), atomic shared cache rate-limit windows, scoped Redis cache clearing, `channels.RedisBroker` and distributed locks.
 - v3.16 completes the PostgreSQL/ORM/HTTP performance pass: binary results, pipelined batches, shared type catalog, copy-on-write queries, streaming `ForEach`, window pagination, parallel/batched prefetch, bounded gzip pools, cache singleflight, lazy cookie sessions, precompressed static assets, retry helpers and diagnostics dashboards.
 - v3.15.1 fixes the PostgreSQL connection-pool deadline race when a request context is cancelled.
 - v3.15 closes the broader migration, ORM/SQLite/MySQL, session/cache, auth, admin, WebSocket and response-writer bug-fix audit batch.

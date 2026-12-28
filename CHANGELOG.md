@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.17.0 - 2026-12-28
+
+- Redis: add a standard-library RESP2 client (`redis` package) with pooled connections, ACL username/password auth, TLS, database selection, client name, timeouts, pipelining, Pub/Sub, Lua scripts (`Script`) and pool/command `Stats()`.
+- Redis cache: refactor `cache.RedisCache` onto the pooled client, support `redis://`/`rediss://` entries and connection options in `Settings`, pipeline `GetMany`/`SetMany`/`DeleteMany`, use scoped `SCAN`+`DEL` instead of `FLUSHDB` in `Clear`, and add atomic `IncrementWindow` (Lua `INCRBY`+`PEXPIRE`).
+- Limits: `middleware.RateLimit`, `api.Throttle` and auth login limits use the atomic fixed-window helper so shared Redis/Memcached limits no longer store a serialized zero before incrementing.
+- Realtime: add `channels.RedisBroker` implementing Pub/Sub fan-out for SSE/WebSocket hubs across instances.
+- Locks: add `redis.Client.TryLock` with token-checked Lua unlock/extend helpers for short-lived distributed coordination.
+- Observability: expose Redis client pool/command stats through `Stats()`; existing `observability.StatsHandler` providers accept `RedisCache` and `redis.Client` automatically.
+
 ## 3.16.0 - 2026-12-28
 
 - Performance: PostgreSQL driver reuses a bounded 64 KiB read buffer, decodes `DataRow` in one pass, uses binary result format for common scalar OIDs with text fallback, shares the `pg_type` catalog per pool, and exposes `QueryBatch`/`ExecBatch` pipelining. Custom `TypeDecoder` callbacks receive owned copies.

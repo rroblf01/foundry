@@ -2025,7 +2025,15 @@
 </tr>
 <tr>
 <td><code>CacheServers</code></td>
-<td>Direcciones de memcached/redis (<code>127.0.0.1:11211</code>).</td>
+<td>Direcciones de memcached/redis (<code>127.0.0.1:11211</code>). Las entradas Redis pueden ser URLs <code>redis://</code> o <code>rediss://</code> (<code>redis://:pass@host:6379/1</code>).</td>
+</tr>
+<tr>
+<td><code>CacheUsername</code>, <code>CachePassword</code>, <code>CacheDB</code>, <code>CacheTLS</code>, <code>CachePoolSize</code></td>
+<td>Autenticación ACL, base de datos, TLS y tamaño del pool de conexiones Redis.</td>
+</tr>
+<tr>
+<td><code>CacheDialTimeout</code>, <code>CacheReadTimeout</code>, <code>CacheWriteTimeout</code></td>
+<td>Timeouts de conexión/comandos Redis (0 usa los valores por defecto del cliente).</td>
 </tr>
 </tbody>
 </table>

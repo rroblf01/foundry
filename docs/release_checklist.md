@@ -359,6 +359,13 @@ repository root on the release commit.
 - [x] Admin guide, parity audit, changelog, roadmap and HTML goldens updated.
 - [x] Tag `v3.12.0` after the full gate passes on CI.
 
+## v3.17.0 Redis release
+
+- [x] Add pooled RESP2 `redis` client with AUTH/ACL, TLS, DB selection, timeouts, pipelining, Pub/Sub, Lua scripts and stats; unit TLS/fake-server and real Redis integration tests pass.
+- [x] Refactor `cache.RedisCache` to pooled client, atomic `IncrementWindow`, pipelined bulk ops, scoped `Clear` and `redis://`/`rediss://` settings; shared RateLimit/API throttle/auth windows verified against Redis.
+- [x] Add `channels.RedisBroker` Pub/Sub broker and token-checked `TryLock`/`Unlock`/`Extend`; sessions `CacheStore`, broker and locks verified against Redis 7 in Docker.
+- [x] Update docs/changelog/site, run `go test ./... -race`, `go vet`, `go mod tidy -diff`; tag `v3.17.0` and publish.
+
 ## v3.16.0 performance release
 
 - [x] PostgreSQL read buffers capped and custom decoders isolated; shared type catalog, binary scalar results and `QueryBatch`/`ExecBatch` verified against PostgreSQL 17.
