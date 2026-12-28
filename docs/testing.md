@@ -136,11 +136,13 @@ TEST_SAML_IDP_URL=http://127.0.0.1:18082 \
   TEST_SAML_SP_ACS_URL=http://127.0.0.1:18083/sp/acs \
   go test ./contrib/auth -run TestSAMLSimpleSAMLphpIntegration -v
 
-# Real Redis/Memcached shared cache concurrent increments
+# Real Redis/Memcached shared cache concurrent increments and Redis client features
 docker run -d --name foundry-redis -p 16379:6379 redis:7-alpine
 docker run -d --name foundry-memcached -p 11211:11211 memcached:1.6-alpine
-TEST_REDIS_ADDR=127.0.0.1:16379 TEST_MEMCACHED_ADDR=127.0.0.1:11211 \
+TEST_REDIS_ADDR=redis://127.0.0.1:16379/0 TEST_MEMCACHED_ADDR=127.0.0.1:11211 \
   go test -race ./cache -run 'TestRedisCacheIntegrationLoad|TestMemcachedCacheIntegrationLoad' -v
+TEST_REDIS_URL=redis://127.0.0.1:16379/1 \
+  go test -race ./redis ./channels ./sessions ./middleware -run Integration -v
 
 # LDAP search/bind and direct DN bind (OpenLDAP)
 docker run -d --name foundry-ldap -p 1389:389 \

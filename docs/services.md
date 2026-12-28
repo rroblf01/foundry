@@ -114,7 +114,30 @@ All providers call `Message.Validate`, support text/HTML bodies, CC/BCC,
 `Reply-To` and attachments, and report non-2xx responses as errors. `Endpoint`
 overrides the default API URL for proxies and tests.
 
-## 4. Search
+## 4. Redis client, locks and cache
+
+The `redis` package is a pooled RESP2 client with no external dependencies:
+
+```go
+client, err := redis.NewClient(redis.Options{
+    Addr:     "127.0.0.1:6379",
+    Username: "app",       // optional ACL username
+    Password: "secret",
+    DB:       1,
+    PoolSize: 10,
+})
+// Or: options, err := redis.ParseURL("rediss://user:pass@host:6380/1")
+if err := client.Ping(ctx); err != nil { log.Fatal(err) }
+defer client.Close()
+```
+
+- Commands: `Do`, `Pipeline` (`Do` then `Exec`), `Scan`, `Subscribe`/`Receive` Pub/Sub, and `Script` (`EVALSHA` with `EVAL` fallback).
+- Credentials/TLS: ACL `AUTH`, `SELECT`, `CLIENT SETNAME`, TLS with system roots or custom `TLSConfig`, dial/read/write timeouts and context cancellation.
+- Locks: `client.TryLock(ctx, key, ttl)` uses `SET NX PX`; `Lock.Unlock` and `Lock.Extend` compare the owner token in Lua so another process cannot release or renew your lock.
+- `cache.RedisCache` is built on this client: `Settings.CacheBackend = "redis"` supports `CacheServers` URLs or plain addresses plus `CachePassword`/`CacheDB`/`CacheTLS`/pool options. Bulk operations use pipelines, `Clear` scans only the configured prefix/version, and `IncrementWindow` provides atomic fixed-window counters for `RateLimit`, `Throttle` and login limits.
+- `client.Stats()` and `cache.RedisCache.Stats()` report pool and command counters; pass them to `observability.StatsHandler`.
+
+## 5. Search
 
 Portable search uses `icontains` OR across fields:
 

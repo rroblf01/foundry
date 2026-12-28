@@ -112,10 +112,7 @@ func (t *Throttle) allowCache(r *web.Request, key, scope string, window time.Dur
 	if r != nil {
 		ctx = r.Context()
 	}
-	if _, err := t.Cache.Add(ctx, cacheKey, int64(0), window+time.Second); err != nil {
-		return false, 0, err
-	}
-	count, err := t.Cache.Incr(ctx, cacheKey, 1)
+	count, err := cache.IncrementWindow(ctx, t.Cache, cacheKey, 1, window+time.Second)
 	if err != nil {
 		return false, 0, err
 	}

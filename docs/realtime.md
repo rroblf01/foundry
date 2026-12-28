@@ -90,7 +90,11 @@ A `Hub` is local by default, but it can be connected to a `channels.Broker`:
 
 ```go
 pool, _ := postgres.OpenDSN(ctx, dsn)
-broker := channels.NewPostgresBroker(pool) // LISTEN/NOTIFY
+broker := channels.NewPostgresBroker(pool) // LISTEN/NOTIFY (8 KB payload cap)
+
+// Or Redis Pub/Sub with a pooled client:
+// redisClient, _ := redis.NewClient(redis.Options{Addr: "127.0.0.1:6379"})
+// broker := channels.NewRedisBroker(redisClient)
 
 hub := channels.NewHub()
 cancel, err := hub.Connect(ctx, broker, "myapp")
@@ -106,7 +110,10 @@ several application instances to the same broker topic to share rooms.
 
 `PostgresBroker` encodes payloads as base64 inside PostgreSQL notifications,
 so a single message is limited to roughly 5.9 KiB of raw data (the PostgreSQL
-`NOTIFY` payload limit is 8000 bytes). Any custom broker can implement the
-small `Publish(ctx, topic, payload)` / `Subscribe(ctx, topic, handler)` pair
-using Redis, NATS or another transport. Broker transport errors are isolated
-from local delivery, so a broker outage degrades to per-instance rooms.
+`NOTIFY` payload limit is 8000 bytes). `channels.NewRedisBroker(client)` uses
+Redis Pub/Sub for larger payloads and decouples realtime fan-out from the
+database; Pub/Sub is fire-and-forget, so use a durable transport when delivery
+must survive subscriber disconnects. Any custom broker can implement the small
+`Publish(ctx, topic, payload)` / `Subscribe(ctx, topic, handler)` pair. Broker
+transport errors are isolated from local delivery, so a broker outage degrades
+to per-instance rooms.

@@ -118,7 +118,7 @@ total, err := search.PostgresCount[Post](ctx, "go")
 sqlitePosts, err := search.SQLiteRanked[Post](ctx, "go", "Title", "Body")
 ```
 
-La caché soporta memoria, archivo, base de datos, memcached y redis, con expiración, namespaces, tags, contadores atómicos, invalidación generacional y operaciones bulk. `PageCache` y el middleware de caché de respuestas cubren páginas completas. La búsqueda portable usa `icontains` OR; SQLite soporta tablas virtuales FTS5 con `MATCH`, `bm25()`, `snippet()`, `highlight()`, tokenizers configurables y `search.SQLiteRanked`; PostgreSQL usa `to_tsvector`/`plainto_tsquery`/`ts_rank` con validación de campos.
+La caché soporta memoria, archivo, base de datos, memcached y redis, con expiración, namespaces, tags, contadores atómicos, invalidación generacional y operaciones bulk. El cliente Redis tiene pool de conexiones, AUTH/ACL, TLS, selección de base de datos, pipeline, Pub/Sub, scripts Lua y locks con token (`TryLock`/`Unlock`/`Extend`). `RedisCache` admite URLs `redis://`/`rediss://` y usa `SCAN`+`DEL` acotado por prefijo en `Clear` y ventanas atómicas con Lua para `RateLimit`, `Throttle` y límites de login. `PageCache` y el middleware de caché de respuestas cubren páginas completas. La búsqueda portable usa `icontains` OR; SQLite soporta tablas virtuales FTS5 con `MATCH`, `bm25()`, `snippet()`, `highlight()`, tokenizers configurables y `search.SQLiteRanked`; PostgreSQL usa `to_tsvector`/`plainto_tsquery`/`ts_rank` con validación de campos.
 
 ## 5. Más ejemplos: integrar jobs y caché en `main.go`
 

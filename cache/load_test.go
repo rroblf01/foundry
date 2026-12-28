@@ -331,3 +331,93 @@ func TestDatabaseCacheConcurrentIncrementMySQL(t *testing.T) {
 	}
 	runConcurrentCacheIncrements(t, ctx, []Cache{cacheA, cacheB}, "mysql-cross-instance", 16, 50)
 }
+
+func TestRedisCacheIntegrationFeatures(t *testing.T) {
+	address := os.Getenv("TEST_REDIS_URL")
+	if address == "" {
+		address = os.Getenv("TEST_REDIS_ADDR")
+	}
+	if address == "" {
+		testenv.Skip(t, "TEST_REDIS_URL", "set TEST_REDIS_URL or TEST_REDIS_ADDR to run Redis cache tests")
+	}
+	ctx := context.Background()
+	cacheA := NewRedisCache(address)
+	cacheB := NewRedisCache(address)
+	prefix := fmt.Sprintf("foundry_redis_features_%d", time.Now().UnixNano())
+	cacheA.Prefix, cacheB.Prefix = prefix, prefix
+	defer cacheA.Close()
+	defer cacheB.Close()
+	if err := cacheA.Set(ctx, "name", "alice", time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	if value, ok := cacheB.Get(ctx, "name"); !ok || value != "alice" {
+		t.Fatalf("shared get = %v, %v", value, ok)
+	}
+	if err := cacheA.SetMany(ctx, map[string]any{"one": 1, "two": "dos", "three": []byte("tres")}, time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	values, err := cacheB.GetMany(ctx, []string{"one", "two", "three", "missing"})
+	if err != nil || len(values) != 3 || values["one"] != 1 || values["two"] != "dos" || string(values["three"].([]byte)) != "tres" {
+		t.Fatalf("GetMany = %#v, %v", values, err)
+	}
+	if err := cacheA.DeleteMany(ctx, []string{"one", "two"}); err != nil {
+		t.Fatal(err)
+	}
+	if cacheB.Has(ctx, "one") || !cacheB.Has(ctx, "three") {
+		t.Fatal("DeleteMany did not update shared keys")
+	}
+	if !cacheA.Touch(ctx, "three", time.Hour) {
+		t.Fatal("Touch failed")
+	}
+	// Fixed-window counters are atomic across independent pools.
+	const workers = 16
+	const perWorker = 25
+	var wg sync.WaitGroup
+	var failures atomic.Int64
+	for worker := 0; worker < workers; worker++ {
+		wg.Add(1)
+		go func(worker int) {
+			defer wg.Done()
+			backend := cacheA
+			if worker%2 == 1 {
+				backend = cacheB
+			}
+			for i := 0; i < perWorker; i++ {
+				if _, err := IncrementWindow(ctx, backend, "window", 1, time.Minute); err != nil {
+					failures.Add(1)
+					return
+				}
+			}
+		}(worker)
+	}
+	wg.Wait()
+	if failures.Load() != 0 {
+		t.Fatalf("window increment failures = %d", failures.Load())
+	}
+	value, ok := cacheA.Get(ctx, "window")
+	if !ok || fmt.Sprint(value) != fmt.Sprint(workers*perWorker) {
+		t.Fatalf("window = %#v, ok=%v", value, ok)
+	}
+	// Clear only removes this prefix/version and leaves another app prefix alone.
+	if err := cacheA.Set(ctx, "owned", "yes", time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	other := NewRedisCache(address)
+	other.Prefix = prefix + "_other"
+	defer other.Close()
+	if err := other.Set(ctx, "keep", "yes", time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	if err := cacheA.Clear(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if cacheA.Has(ctx, "owned") || cacheA.Has(ctx, "name") {
+		t.Fatal("Clear left cache keys behind")
+	}
+	if !other.Has(ctx, "keep") {
+		t.Fatal("Clear deleted another prefix")
+	}
+	if stats := cacheA.Stats(); len(stats) == 0 {
+		t.Fatal("missing Redis client Stats")
+	}
+}

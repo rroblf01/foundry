@@ -69,7 +69,9 @@ Toda la configuración del proyecto vive en `foundry.Settings`, normalmente en `
 | `CacheBackend` | `locmem` (por defecto), `file`, `database`, `memcached` o `redis`. |
 | `CachePrefix`, `CacheVersion`, `CacheTimeout`, `CacheMaxEntries` | Prefijo, versión, TTL y tamaño máximo. |
 | `CacheLocation`, `CacheTable` | Directorio de la caché de archivo y tabla de la de base de datos. |
-| `CacheServers` | Direcciones de memcached/redis (`127.0.0.1:11211`). |
+| `CacheServers` | Direcciones de memcached/redis (`127.0.0.1:11211`). Las entradas Redis pueden ser URLs `redis://` o `rediss://` (`redis://:pass@host:6379/1`). |
+| `CacheUsername`, `CachePassword`, `CacheDB`, `CacheTLS`, `CachePoolSize` | Autenticación ACL, base de datos, TLS y tamaño del pool de conexiones Redis. |
+| `CacheDialTimeout`, `CacheReadTimeout`, `CacheWriteTimeout` | Timeouts de conexión/comandos Redis (0 usa los valores por defecto del cliente). |
 
 ## Bases de datos
 

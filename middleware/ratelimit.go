@@ -131,10 +131,7 @@ func (rl *RateLimit) allowCached(ctx context.Context, key string, window time.Du
 	}
 	cacheKey := prefix + ":" + key + ":" + slot
 	ttl := window + time.Second
-	if _, err := rl.Cache.Add(ctx, cacheKey, int64(0), ttl); err != nil {
-		return false, 0, err
-	}
-	count, err := rl.Cache.Incr(ctx, cacheKey, 1)
+	count, err := cache.IncrementWindow(ctx, rl.Cache, cacheKey, 1, ttl)
 	if err != nil {
 		return false, 0, err
 	}

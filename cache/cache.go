@@ -4,6 +4,7 @@ package cache
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"reflect"
@@ -88,6 +89,34 @@ var getOrSetFlights = struct {
 	mu      sync.Mutex
 	entries map[getOrSetKey]*getOrSetFlight
 }{entries: make(map[getOrSetKey]*getOrSetFlight)}
+
+// WindowCounter is an optional atomic fixed-window counter implemented by
+// backends such as Redis. Implementations increment key and apply ttl when the
+// key is new in one operation.
+type WindowCounter interface {
+	IncrementWindow(ctx context.Context, key string, delta int64, ttl time.Duration) (int64, error)
+}
+
+// IncrementWindow increments a fixed-window counter. Backends implementing
+// WindowCounter use one atomic operation; others use Incr plus Touch on the
+// first increment. It avoids storing a zero value with a generic serializer
+// before incrementing, which would break native integer counters.
+func IncrementWindow(ctx context.Context, c Cache, key string, delta int64, ttl time.Duration) (int64, error) {
+	if c == nil {
+		return 0, errors.New("cache: nil cache")
+	}
+	if counter, ok := c.(WindowCounter); ok {
+		return counter.IncrementWindow(ctx, key, delta, ttl)
+	}
+	value, err := c.Incr(ctx, key, delta)
+	if err != nil {
+		return 0, err
+	}
+	if value == delta && ttl > 0 {
+		_ = c.Touch(ctx, key, ttl)
+	}
+	return value, nil
+}
 
 // GetOrSet returns the cached value or computes and stores it. Concurrent
 // misses for the same cache and key share one computation.
@@ -217,6 +246,16 @@ func BackendFromSettings(settings *conf.Settings) (Cache, error) {
 		if settings.CacheTimeout > 0 {
 			c.DefaultTimeout = settings.CacheTimeout
 		}
+		c.Username = settings.CacheUsername
+		c.Password = settings.CachePassword
+		c.DB = settings.CacheDB
+		if settings.CacheTLS {
+			c.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
+		}
+		c.PoolSize = settings.CachePoolSize
+		c.DialTimeout = settings.CacheDialTimeout
+		c.ReadTimeout = settings.CacheReadTimeout
+		c.WriteTimeout = settings.CacheWriteTimeout
 		return c, nil
 	case "database":
 		connection, err := orm.Connection(context.Background(), "default")

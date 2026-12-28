@@ -299,7 +299,19 @@ func (f *fakeRedis) serve(conn net.Conn) {
 			}
 			f.items[args[1]] = fakeItem{value: []byte(args[2]), expires: expires}
 			_, _ = io.WriteString(conn, "+OK\r\n")
-		case "DEL":
+		case "EXISTS":
+			count := 0
+			for _, key := range args[1:] {
+				if item, exists := f.items[key]; exists {
+					if item.expires.IsZero() || time.Now().Before(item.expires) {
+						count++
+					} else {
+						delete(f.items, key)
+					}
+				}
+			}
+			fmt.Fprintf(conn, ":%d\r\n", count)
+		case "DEL", "UNLINK":
 			count := 0
 			for _, key := range args[1:] {
 				if _, exists := f.items[key]; exists {
@@ -308,6 +320,31 @@ func (f *fakeRedis) serve(conn net.Conn) {
 				}
 			}
 			fmt.Fprintf(conn, ":%d\r\n", count)
+		case "SCAN":
+			pattern := ""
+			for i := 2; i < len(args); i++ {
+				if strings.EqualFold(args[i], "MATCH") && i+1 < len(args) {
+					pattern = args[i+1]
+					i++
+				}
+			}
+			var keys []any
+			for key := range f.items {
+				matched := pattern == "" || pattern == "*"
+				if !matched && strings.HasSuffix(pattern, "*") {
+					matched = strings.HasPrefix(key, strings.TrimSuffix(pattern, "*"))
+				}
+				if matched {
+					keys = append(keys, []byte(key))
+				}
+			}
+			fmt.Fprintf(conn, "*2\r\n$1\r\n0\r\n*%d\r\n", len(keys))
+			for _, key := range keys {
+				data := key.([]byte)
+				fmt.Fprintf(conn, "$%d\r\n", len(data))
+				_, _ = conn.Write(data)
+				_, _ = io.WriteString(conn, "\r\n")
+			}
 		case "PEXPIRE", "PERSIST":
 			item, exists := f.items[args[1]]
 			if !exists {
@@ -423,4 +460,52 @@ func TestNetworkBackendsFromSettings(t *testing.T) {
 
 func confSettings(backend, address string) conf.Settings {
 	return conf.Settings{CacheBackend: backend, CacheServers: []string{address}}
+}
+
+func readRESP(reader *bufio.Reader) (any, error) {
+	prefix, err := reader.ReadByte()
+	if err != nil {
+		return nil, err
+	}
+	line, err := reader.ReadString('\n')
+	if err != nil {
+		return nil, err
+	}
+	line = strings.TrimSuffix(strings.TrimSuffix(line, "\n"), "\r")
+	switch prefix {
+	case '+':
+		return line, nil
+	case '-':
+		return nil, fmt.Errorf("%s", line)
+	case ':':
+		return strconv.ParseInt(line, 10, 64)
+	case '$':
+		length, err := strconv.Atoi(line)
+		if err != nil {
+			return nil, err
+		}
+		if length < 0 {
+			return nil, nil
+		}
+		data := make([]byte, length+2)
+		if _, err := io.ReadFull(reader, data); err != nil {
+			return nil, err
+		}
+		return data[:length], nil
+	case '*':
+		count, err := strconv.Atoi(line)
+		if err != nil || count < 0 {
+			return nil, fmt.Errorf("invalid array %q", line)
+		}
+		values := make([]any, count)
+		for i := range values {
+			values[i], err = readRESP(reader)
+			if err != nil {
+				return nil, err
+			}
+		}
+		return values, nil
+	default:
+		return nil, fmt.Errorf("unknown prefix %q", prefix)
+	}
 }

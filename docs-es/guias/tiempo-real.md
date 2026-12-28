@@ -93,7 +93,7 @@ _ = registry.Start(ctx)
 defer registry.Stop(ctx)
 ```
 
-El hub es por proceso; para varios nodos publica desde Redis, NATS o tu broker y alimenta el `Hub` local. `plugins` ofrece registro con orden de inicialización, hooks, middleware y rutas de extensión.
+El hub es por proceso; para varios nodos usa `channels.NewRedisBroker(client)` o `channels.NewPostgresBroker(pool)` (u otro broker) y conéctalo con `Hub.Connect`. Redis Pub/Sub no limita a 8 KB; es fire-and-forget, así que para entrega duradera necesitas otro transporte. `plugins` ofrece registro con orden de inicialización, hooks, middleware y rutas de extensión.
 
 ## 5. Más ejemplos: protección y cliente JavaScript
 

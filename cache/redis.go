@@ -1,35 +1,54 @@
 package cache
 
 import (
-	"bufio"
 	"context"
+	"crypto/tls"
 	"fmt"
 	"hash/fnv"
-	"io"
 	"net"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
+
+	foundryredis "github.com/rroblf01/foundry/v3/redis"
 )
 
-// RedisCache stores gob-encoded values in Redis using RESP2. Increment and
-// decrement use a read-modify-write and reset the entry lifetime to the
-// default timeout; Clear flushes the selected database.
+// RedisCache stores gob-encoded values in Redis using RESP2. Commands reuse a
+// pooled client per server; IncrementWindow uses an atomic Lua script.
 type RedisCache struct {
 	Servers        []string
 	Prefix         string
 	Version        int
 	DefaultTimeout time.Duration
 
+	// Username, Password, DB, TLSConfig, ClientName, PoolSize and timeouts
+	// configure connections created for plain host:port servers or URL entries
+	// such as redis://:pass@127.0.0.1:6379/1. Explicit fields override values
+	// parsed from a URL.
+	Username     string
+	Password     string
+	DB           int
+	TLSConfig    *tls.Config
+	ClientName   string
+	PoolSize     int
+	DialTimeout  time.Duration
+	ReadTimeout  time.Duration
+	WriteTimeout time.Duration
+
 	// Dial overrides the network dialer in tests.
 	Dial func(ctx context.Context, network, address string) (net.Conn, error)
+
+	mu      sync.Mutex
+	clients map[string]*foundryredis.Client
 }
 
 // NewRedisCache returns a cache for servers such as "127.0.0.1:6379".
 func NewRedisCache(servers ...string) *RedisCache {
 	return &RedisCache{
-		Servers: append([]string(nil), servers...),
-		Version: 1, DefaultTimeout: 5 * time.Minute,
+		Servers:        append([]string(nil), servers...),
+		Version:        1,
+		DefaultTimeout: 5 * time.Minute,
 	}
 }
 
@@ -40,31 +59,87 @@ func (c *RedisCache) MakeKey(key string) string {
 
 func (c *RedisCache) server(key string) string {
 	if len(c.Servers) == 0 {
-		return "127.0.0.1:6379"
+		return foundryredis.DefaultAddr
 	}
 	hash := fnv.New32a()
 	_, _ = hash.Write([]byte(key))
 	return c.Servers[int(hash.Sum32())%len(c.Servers)]
 }
 
-func (c *RedisCache) dial(ctx context.Context, key string) (net.Conn, error) {
-	return c.dialAddress(ctx, c.server(key))
+func (c *RedisCache) addresses() []string {
+	if len(c.Servers) == 0 {
+		return []string{foundryredis.DefaultAddr}
+	}
+	return append([]string(nil), c.Servers...)
 }
 
-func (c *RedisCache) dialAddress(ctx context.Context, address string) (net.Conn, error) {
-	dial := c.Dial
-	if dial == nil {
-		dialer := &net.Dialer{}
-		dial = dialer.DialContext
+func (c *RedisCache) clientFor(key string) (*foundryredis.Client, error) {
+	return c.clientForAddress(c.server(key))
+}
+
+func (c *RedisCache) clientForAddress(address string) (*foundryredis.Client, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.clients == nil {
+		c.clients = make(map[string]*foundryredis.Client)
 	}
-	conn, err := dial(ctx, "tcp", address)
+	if client, ok := c.clients[address]; ok {
+		return client, nil
+	}
+	var options foundryredis.Options
+	if strings.HasPrefix(address, "redis://") || strings.HasPrefix(address, "rediss://") {
+		parsed, err := foundryredis.ParseURL(address)
+		if err != nil {
+			return nil, err
+		}
+		options = parsed
+	} else {
+		options.Addr = address
+	}
+	if c.Username != "" {
+		options.Username = c.Username
+	}
+	if c.Password != "" {
+		options.Password = c.Password
+	}
+	if c.DB != 0 {
+		options.DB = c.DB
+	}
+	if c.TLSConfig != nil {
+		options.TLSConfig = c.TLSConfig.Clone()
+	}
+	if c.ClientName != "" {
+		options.ClientName = c.ClientName
+	}
+	if c.PoolSize != 0 {
+		options.PoolSize = c.PoolSize
+	}
+	if c.DialTimeout != 0 {
+		options.DialTimeout = c.DialTimeout
+	}
+	if c.ReadTimeout != 0 {
+		options.ReadTimeout = c.ReadTimeout
+	}
+	if c.WriteTimeout != 0 {
+		options.WriteTimeout = c.WriteTimeout
+	}
+	if c.Dial != nil {
+		options.Dial = c.Dial
+	}
+	client, err := foundryredis.NewClient(options)
 	if err != nil {
 		return nil, err
 	}
-	if deadline, ok := ctx.Deadline(); ok {
-		_ = conn.SetDeadline(deadline)
+	c.clients[address] = client
+	return client, nil
+}
+
+func (c *RedisCache) do(ctx context.Context, key string, args ...any) (any, error) {
+	client, err := c.clientFor(key)
+	if err != nil {
+		return nil, err
 	}
-	return conn, nil
+	return client.Do(ctx, args...)
 }
 
 func (c *RedisCache) timeout(value time.Duration) time.Duration {
@@ -74,112 +149,40 @@ func (c *RedisCache) timeout(value time.Duration) time.Duration {
 	return value
 }
 
-func (c *RedisCache) command(ctx context.Context, key string, args ...any) (any, error) {
-	conn, err := c.dial(ctx, key)
-	if err != nil {
-		return nil, err
+func (c *RedisCache) ttlMillis(value time.Duration) int64 {
+	ms := value.Milliseconds()
+	if value > 0 && ms < 1 {
+		ms = 1
 	}
-	defer conn.Close()
-	writer := bufio.NewWriter(conn)
-	if _, err := fmt.Fprintf(writer, "*%d\r\n", len(args)); err != nil {
-		return nil, err
-	}
-	for _, arg := range args {
-		var data []byte
-		switch value := arg.(type) {
-		case string:
-			data = []byte(value)
-		case []byte:
-			data = value
-		case int:
-			data = []byte(strconv.Itoa(value))
-		case int64:
-			data = []byte(strconv.FormatInt(value, 10))
-		default:
-			data = []byte(fmt.Sprint(value))
-		}
-		if _, err := fmt.Fprintf(writer, "$%d\r\n", len(data)); err != nil {
-			return nil, err
-		}
-		if _, err := writer.Write(data); err != nil {
-			return nil, err
-		}
-		if _, err := writer.WriteString("\r\n"); err != nil {
-			return nil, err
-		}
-	}
-	if err := writer.Flush(); err != nil {
-		return nil, err
-	}
-	return readRESP(bufio.NewReader(conn))
+	return ms
 }
 
-func readRESP(reader *bufio.Reader) (any, error) {
-	prefix, err := reader.ReadByte()
-	if err != nil {
-		return nil, err
+func decodeRedisValue(data []byte) (any, bool) {
+	value, err := decodeValue(data)
+	if err == nil {
+		return value, true
 	}
-	line, err := reader.ReadString('\n')
-	if err != nil {
-		return nil, err
+	if number, parseErr := strconv.ParseInt(strings.TrimSpace(string(data)), 10, 64); parseErr == nil {
+		return number, true
 	}
-	line = strings.TrimSuffix(strings.TrimSuffix(line, "\n"), "\r")
-	switch prefix {
-	case '+':
-		return line, nil
-	case '-':
-		return nil, fmt.Errorf("cache: redis error: %s", line)
-	case ':':
-		return strconv.ParseInt(line, 10, 64)
-	case '$':
-		length, err := strconv.Atoi(line)
-		if err != nil {
-			return nil, fmt.Errorf("cache: invalid redis bulk length %q", line)
-		}
-		if length < 0 {
-			return nil, nil
-		}
-		data := make([]byte, length+2)
-		if _, err := io.ReadFull(reader, data); err != nil {
-			return nil, err
-		}
-		return data[:length], nil
-	case '*':
-		count, err := strconv.Atoi(line)
-		if err != nil || count < 0 {
-			return nil, fmt.Errorf("cache: invalid redis array length %q", line)
-		}
-		values := make([]any, count)
-		for i := range values {
-			values[i], err = readRESP(reader)
-			if err != nil {
-				return nil, err
-			}
-		}
-		return values, nil
-	default:
-		return nil, fmt.Errorf("cache: unknown redis response %q", prefix)
-	}
+	return nil, false
 }
 
 // Get implements Cache.
 func (c *RedisCache) Get(ctx context.Context, key string) (any, bool) {
-	response, err := c.command(ctx, key, "GET", c.MakeKey(key))
+	response, err := c.do(ctx, key, "GET", c.MakeKey(key))
 	if err != nil || response == nil {
 		return nil, false
 	}
 	data, ok := response.([]byte)
 	if !ok {
-		return nil, false
-	}
-	value, err := decodeValue(data)
-	if err != nil {
-		if number, parseErr := strconv.ParseInt(strings.TrimSpace(string(data)), 10, 64); parseErr == nil {
-			return number, true
+		if text, ok := response.(string); ok {
+			data = []byte(text)
+		} else {
+			return nil, false
 		}
-		return nil, false
 	}
-	return value, true
+	return decodeRedisValue(data)
 }
 
 // Set implements Cache.
@@ -191,9 +194,9 @@ func (c *RedisCache) Set(ctx context.Context, key string, value any, timeout tim
 	args := []any{"SET", c.MakeKey(key), data}
 	timeout = c.timeout(timeout)
 	if timeout > 0 {
-		args = append(args, "PX", timeout.Milliseconds())
+		args = append(args, "PX", c.ttlMillis(timeout))
 	}
-	_, err = c.command(ctx, key, args...)
+	_, err = c.do(ctx, key, args...)
 	return err
 }
 
@@ -206,48 +209,145 @@ func (c *RedisCache) Add(ctx context.Context, key string, value any, timeout tim
 	args := []any{"SET", c.MakeKey(key), data}
 	timeout = c.timeout(timeout)
 	if timeout > 0 {
-		args = append(args, "PX", timeout.Milliseconds())
+		args = append(args, "PX", c.ttlMillis(timeout))
 	}
 	args = append(args, "NX")
-	response, err := c.command(ctx, key, args...)
+	response, err := c.do(ctx, key, args...)
 	if err != nil {
 		return false, err
 	}
-	if response == nil {
-		return false, nil
-	}
-	return true, nil
+	return response != nil, nil
 }
 
 // Delete implements Cache.
 func (c *RedisCache) Delete(ctx context.Context, key string) error {
-	_, err := c.command(ctx, key, "DEL", c.MakeKey(key))
+	_, err := c.do(ctx, key, "DEL", c.MakeKey(key))
 	return err
 }
 
-// GetMany implements Cache.
+// GetMany implements Cache using one pipeline.
 func (c *RedisCache) GetMany(ctx context.Context, keys []string) (map[string]any, error) {
 	out := make(map[string]any, len(keys))
+	if len(keys) == 0 {
+		return out, nil
+	}
+	if len(c.Servers) > 1 {
+		for _, key := range keys {
+			if value, ok := c.Get(ctx, key); ok {
+				out[key] = value
+			}
+		}
+		return out, nil
+	}
+	client, err := c.clientFor(keys[0])
+	if err != nil {
+		return nil, err
+	}
+	pipeline := client.Pipeline()
 	for _, key := range keys {
-		if value, ok := c.Get(ctx, key); ok {
-			out[key] = value
+		pipeline.Do("GET", c.MakeKey(key))
+	}
+	replies, err := pipeline.Exec(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for i, reply := range replies {
+		if reply.Err != nil || reply.Value == nil {
+			continue
+		}
+		var data []byte
+		switch value := reply.Value.(type) {
+		case []byte:
+			data = value
+		case string:
+			data = []byte(value)
+		default:
+			continue
+		}
+		if value, ok := decodeRedisValue(data); ok {
+			out[keys[i]] = value
 		}
 	}
 	return out, nil
 }
 
-// SetMany implements Cache.
+// SetMany implements Cache using one pipeline.
 func (c *RedisCache) SetMany(ctx context.Context, values map[string]any, timeout time.Duration) error {
+	if len(values) == 0 {
+		return nil
+	}
+	timeout = c.timeout(timeout)
+	prepared := make(map[string][]byte, len(values))
+	var firstKey string
 	for key, value := range values {
-		if err := c.Set(ctx, key, value, timeout); err != nil {
+		data, err := encodeValue(value)
+		if err != nil {
+			return err
+		}
+		prepared[key] = data
+		if firstKey == "" {
+			firstKey = key
+		}
+	}
+	client, err := c.clientFor(firstKey)
+	if err != nil {
+		return err
+	}
+	// Route each key through its own server when multiple servers are
+	// configured. With one server everything shares a single pipeline.
+	if len(c.Servers) <= 1 {
+		pipeline := client.Pipeline()
+		for key, data := range prepared {
+			args := []any{"SET", c.MakeKey(key), data}
+			if timeout > 0 {
+				args = append(args, "PX", c.ttlMillis(timeout))
+			}
+			pipeline.Do(args...)
+		}
+		replies, err := pipeline.Exec(ctx)
+		if err != nil {
+			return err
+		}
+		for _, reply := range replies {
+			if reply.Err != nil {
+				return reply.Err
+			}
+		}
+		return nil
+	}
+	for key := range prepared {
+		if err := c.Set(ctx, key, values[key], timeout); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// DeleteMany implements Cache.
+// DeleteMany implements Cache using one pipeline.
 func (c *RedisCache) DeleteMany(ctx context.Context, keys []string) error {
+	if len(keys) == 0 {
+		return nil
+	}
+	client, err := c.clientFor(keys[0])
+	if err != nil {
+		return err
+	}
+	if len(c.Servers) <= 1 {
+		pipeline := client.Pipeline()
+		for _, key := range keys {
+			pipeline.Do("DEL", c.MakeKey(key))
+		}
+		replies, err := pipeline.Exec(ctx)
+		if err != nil {
+			return err
+		}
+		for _, reply := range replies {
+			if reply.Err != nil {
+				return reply.Err
+			}
+		}
+		return nil
+	}
 	for _, key := range keys {
 		if err := c.Delete(ctx, key); err != nil {
 			return err
@@ -258,8 +358,12 @@ func (c *RedisCache) DeleteMany(ctx context.Context, keys []string) error {
 
 // Has implements Cache.
 func (c *RedisCache) Has(ctx context.Context, key string) bool {
-	_, ok := c.Get(ctx, key)
-	return ok
+	response, err := c.do(ctx, key, "EXISTS", c.MakeKey(key))
+	if err != nil {
+		return false
+	}
+	count, ok := response.(int64)
+	return ok && count > 0
 }
 
 // Touch implements Cache.
@@ -268,15 +372,23 @@ func (c *RedisCache) Touch(ctx context.Context, key string, timeout time.Duratio
 	var response any
 	var err error
 	if timeout > 0 {
-		response, err = c.command(ctx, key, "PEXPIRE", c.MakeKey(key), timeout.Milliseconds())
+		response, err = c.do(ctx, key, "PEXPIRE", c.MakeKey(key), c.ttlMillis(timeout))
 	} else {
-		response, err = c.command(ctx, key, "PERSIST", c.MakeKey(key))
+		response, err = c.do(ctx, key, "PERSIST", c.MakeKey(key))
 	}
 	if err != nil {
 		return false
 	}
 	count, _ := response.(int64)
-	return count > 0
+	if count > 0 {
+		return true
+	}
+	if timeout <= 0 {
+		// PERSIST returns 0 when the key exists without an expiry; Touch still
+		// succeeded in keeping the key alive.
+		return c.Has(ctx, key)
+	}
+	return false
 }
 
 // Incr implements Cache.
@@ -290,9 +402,9 @@ func (c *RedisCache) Decr(ctx context.Context, key string, delta int64) (int64, 
 }
 
 func (c *RedisCache) increment(ctx context.Context, key string, delta int64) (int64, error) {
-	response, err := c.command(ctx, key, "INCRBY", c.MakeKey(key), delta)
+	response, err := c.do(ctx, key, "INCRBY", c.MakeKey(key), delta)
 	if err != nil {
-		if strings.Contains(err.Error(), "not an integer") || strings.Contains(err.Error(), "value is not an integer") {
+		if strings.Contains(strings.ToLower(err.Error()), "not an integer") {
 			return 0, ErrNotInteger
 		}
 		return 0, err
@@ -304,22 +416,108 @@ func (c *RedisCache) increment(ctx context.Context, key string, delta int64) (in
 	return value, nil
 }
 
-// Clear implements Cache.
+// IncrementWindow implements the optional cache.WindowCounter interface using
+// one atomic Lua script (INCRBY plus PEXPIRE when the key has no expiry).
+func (c *RedisCache) IncrementWindow(ctx context.Context, key string, delta int64, ttl time.Duration) (int64, error) {
+	if ttl <= 0 {
+		return c.Incr(ctx, key, delta)
+	}
+	client, err := c.clientFor(key)
+	if err != nil {
+		return 0, err
+	}
+	value, err := client.IncrementWindow(ctx, c.MakeKey(key), delta, ttl)
+	if err != nil {
+		if strings.Contains(strings.ToLower(err.Error()), "not an integer") {
+			return 0, ErrNotInteger
+		}
+		return 0, err
+	}
+	return value, nil
+}
+
+// Clear removes keys under this cache's prefix/version using SCAN and
+// pipelined DEL batches. It never runs FLUSHDB, so other applications sharing
+// the Redis database are unaffected.
 func (c *RedisCache) Clear(ctx context.Context) error {
-	for _, server := range c.Servers {
-		conn, err := c.dialAddress(ctx, server)
+	pattern := redisGlobEscape(c.MakeKey("")) + "*"
+	for _, address := range c.addresses() {
+		client, err := c.clientForAddress(address)
 		if err != nil {
 			return err
 		}
-		if _, err := fmt.Fprint(conn, "*1\r\n$7\r\nFLUSHDB\r\n"); err != nil {
-			_ = conn.Close()
-			return err
+		var cursor uint64
+		for {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			next, keys, err := client.Scan(ctx, cursor, pattern, 500)
+			if err != nil {
+				return err
+			}
+			if len(keys) > 0 {
+				pipeline := client.Pipeline()
+				for _, key := range keys {
+					pipeline.Do("DEL", key)
+				}
+				replies, err := pipeline.Exec(ctx)
+				if err != nil {
+					return err
+				}
+				for _, reply := range replies {
+					if reply.Err != nil {
+						return reply.Err
+					}
+				}
+			}
+			cursor = next
+			if cursor == 0 {
+				break
+			}
 		}
-		if _, err := readRESP(bufio.NewReader(conn)); err != nil {
-			_ = conn.Close()
-			return err
-		}
-		_ = conn.Close()
 	}
 	return nil
+}
+
+// Stats returns per-server Redis pool statistics.
+func (c *RedisCache) Stats() map[string]foundryredis.Stats {
+	out := make(map[string]foundryredis.Stats)
+	for _, address := range c.addresses() {
+		client, err := c.clientForAddress(address)
+		if err != nil || client == nil {
+			continue
+		}
+		out[address] = client.Stats()
+	}
+	return out
+}
+
+// Close closes all pooled Redis connections.
+func (c *RedisCache) Close() error {
+	if c == nil {
+		return nil
+	}
+	c.mu.Lock()
+	clients := c.clients
+	c.clients = nil
+	c.mu.Unlock()
+	var firstErr error
+	for _, client := range clients {
+		if err := client.Close(); err != nil && firstErr == nil {
+			firstErr = err
+		}
+	}
+	return firstErr
+}
+
+func redisGlobEscape(value string) string {
+	var builder strings.Builder
+	for _, r := range value {
+		switch r {
+		case '*', '?', '[', ']', '\\':
+			builder.WriteByte('\\')
+		}
+		builder.WriteRune(r)
+	}
+	return builder.String()
 }

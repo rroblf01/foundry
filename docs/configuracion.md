@@ -69,7 +69,9 @@ All project configuration lives in `foundry.Settings`, typically `settings.go`. 
 | `CacheBackend` | `locmem` (default), `file`, `database`, `memcached` or `redis`. |
 | `CachePrefix`, `CacheVersion`, `CacheTimeout`, `CacheMaxEntries` | Prefix, version, TTL and maximum size. |
 | `CacheLocation`, `CacheTable` | File cache directory and database table. |
-| `CacheServers` | memcached/redis addresses (`127.0.0.1:11211`). |
+| `CacheServers` | memcached/redis addresses (`127.0.0.1:11211`). Redis entries may be `redis://` or `rediss://` URLs (`redis://:pass@host:6379/1`). |
+| `CacheUsername`, `CachePassword`, `CacheDB`, `CacheTLS`, `CachePoolSize` | Redis ACL authentication, database number, TLS and connection pool size. |
+| `CacheDialTimeout`, `CacheReadTimeout`, `CacheWriteTimeout` | Redis connection/command timeouts (0 uses the client defaults). |
 
 ## Databases
 

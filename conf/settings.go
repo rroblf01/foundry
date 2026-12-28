@@ -388,8 +388,20 @@ type Settings struct {
 	CacheTable    string
 
 	// CacheServers lists memcached or redis addresses such as
-	// "127.0.0.1:11211".
+	// "127.0.0.1:11211". Redis entries may also be URLs such as
+	// "redis://:password@127.0.0.1:6379/1" or "rediss://...".
 	CacheServers []string
+
+	// Redis connection options for the redis cache backend. Explicit values
+	// override credentials or TLS parsed from a CacheServers URL.
+	CacheUsername     string
+	CachePassword     string
+	CacheDB           int
+	CacheTLS          bool
+	CachePoolSize     int
+	CacheDialTimeout  time.Duration
+	CacheReadTimeout  time.Duration
+	CacheWriteTimeout time.Duration
 
 	// Security middleware options.
 	SecurityHSTSSeconds           int

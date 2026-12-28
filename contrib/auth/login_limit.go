@@ -154,10 +154,8 @@ func recordLoginFailure(r *http.Request, username string) {
 	}
 	if c := currentRateLimitCache(); c != nil {
 		cacheKey := loginCacheKey(ctx, c, key)
-		if _, err := c.Add(ctx, cacheKey, int64(0), window); err == nil {
-			if _, err := c.Incr(ctx, cacheKey, 1); err == nil {
-				return
-			}
+		if _, err := cache.IncrementWindow(ctx, c, cacheKey, 1, window); err == nil {
+			return
 		}
 	}
 	loginRateMu.Lock()

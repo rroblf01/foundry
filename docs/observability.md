@@ -99,7 +99,8 @@ root.Handle("/debug/foundry-stats/", handler)
 The handler is `GET`/`HEAD` only, responds with `Cache-Control: no-store`, and
 never exposes secrets; supply an `Authorize` callback when mounted outside
 localhost. `Stats()` is available on `*db/postgres.Pool`, `*db/mysql.Pool`,
-`*cache.LocMemCache`, `*middleware.MetricsRegistry` and project providers.
+`*cache.LocMemCache`, `*cache.RedisCache`, `*redis.Client`,
+`*middleware.MetricsRegistry` and project providers.
 
 ## 5. Logs and audit
 
