@@ -28,6 +28,7 @@ This folder tracks the performance work planned from the profiling of Btrady aga
 - [Templates and HTTP middleware](templates-and-http.md)
 - [Benchmarks and verification](benchmarks.md)
 - [Pending backlog](pending.md)
+- [Remaining Foundry work (detailed)](README.md)
 
 ## Principles
 

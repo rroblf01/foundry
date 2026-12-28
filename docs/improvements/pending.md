@@ -1,8 +1,8 @@
 # Performance backlog
 
 Every item identified by the Btrady/PostgreSQL profiling pass is implemented
-and covered by tests. Keep this page as the checklist for future performance
-work.
+and covered by tests. Detailed designs, acceptance criteria and proposed order
+for the remaining work are in [`README.md`](README.md).
 
 | Priority | Improvement | Status | Implementation |
 | --- | --- | --- | --- |
