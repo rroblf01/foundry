@@ -65,6 +65,7 @@ type conn struct {
 	statementSeq   int
 	typeInfo       map[uint32]typeInfo
 	typeDecoders   map[string]TypeDecoder
+	readBuf        []byte
 }
 
 type typeInfo struct {
@@ -360,11 +361,16 @@ func (c *conn) readMessage() (byte, []byte, error) {
 	if length < 4 || length > maxMessageSize {
 		return 0, nil, fmt.Errorf("postgres: invalid message length %d", length)
 	}
-	body := make([]byte, length-4)
-	if _, err := io.ReadFull(c.br, body); err != nil {
+	size := length - 4
+	if cap(c.readBuf) < size {
+		c.readBuf = make([]byte, size)
+	} else {
+		c.readBuf = c.readBuf[:size]
+	}
+	if _, err := io.ReadFull(c.br, c.readBuf); err != nil {
 		return 0, nil, err
 	}
-	return header[0], body, nil
+	return header[0], c.readBuf, nil
 }
 
 func (c *conn) queueMessage(messageType byte, body []byte) error {
@@ -563,11 +569,7 @@ func (c *conn) readResults() (*rows, error) {
 			if result.fields == nil {
 				return nil, fmt.Errorf("postgres: DataRow before RowDescription")
 			}
-			raw, err := parseDataRow(body)
-			if err != nil {
-				return nil, err
-			}
-			values, err := decodeRowWithTypes(result.fields, raw, c.typeInfo, c.typeDecoders)
+			values, err := decodeDataRow(result.fields, body, c.typeInfo, c.typeDecoders)
 			if err != nil {
 				return nil, err
 			}
@@ -659,6 +661,22 @@ func (r *rows) Scan(dest ...any) error {
 }
 
 func (r *rows) Err() error { return nil }
+
+// RemainingRows lets the ORM preallocate its model slice to the exact size.
+func (r *rows) RemainingRows() int {
+	if r.pos >= len(r.data) {
+		return 0
+	}
+	return len(r.data) - r.pos
+}
+
+// ScanValues exposes the current decoded row to the ORM's fast scalar scanner.
+func (r *rows) ScanValues() ([]any, bool) {
+	if r.pos == 0 || r.pos-1 >= len(r.data) {
+		return nil, false
+	}
+	return r.data[r.pos-1], true
+}
 
 func (r *rows) Close() error {
 	r.data = nil

@@ -18,20 +18,27 @@ import (
 )
 
 func applyFilter(value any, call filterCall, state *renderState, ctx *context) (any, error) {
-	args := make([]any, len(call.args))
-	for i, arg := range call.args {
-		evaluated, err := eval(arg, state, ctx)
-		if err != nil {
-			return nil, err
+	var args []any
+	if len(call.args) > 0 {
+		args = make([]any, len(call.args))
+		for i, arg := range call.args {
+			evaluated, err := eval(arg, state, ctx)
+			if err != nil {
+				return nil, err
+			}
+			args[i] = evaluated
 		}
-		args[i] = evaluated
+	}
+	lowerName := call.lower
+	if lowerName == "" {
+		lowerName = strings.ToLower(call.name)
 	}
 	if state.filters != nil {
-		if custom, ok := state.filters[strings.ToLower(call.name)]; ok {
+		if custom, ok := state.filters[lowerName]; ok {
 			return custom(value, args)
 		}
 	}
-	if custom, ok := state.engine.customFilter(call.name); ok {
+	if custom, ok := state.engine.customFilterLower(lowerName); ok {
 		return custom(value, args)
 	}
 	text := func() string {

@@ -152,6 +152,42 @@ func parseDataRow(body []byte) ([][]byte, error) {
 	return values, nil
 }
 
+// decodeDataRow parses a DataRow body and decodes each column in one pass,
+// avoiding the temporary [][]byte slice used by parseDataRow/decodeRow.
+func decodeDataRow(fields []field, body []byte, types map[uint32]typeInfo, decoders map[string]TypeDecoder) ([]any, error) {
+	if len(body) < 2 {
+		return nil, fmt.Errorf("postgres: short DataRow")
+	}
+	count := int(parseInt16(body))
+	if count != len(fields) {
+		return nil, fmt.Errorf("postgres: row has %d columns, description has %d", count, len(fields))
+	}
+	values := make([]any, count)
+	off := 2
+	for i := 0; i < count; i++ {
+		if off+4 > len(body) {
+			return nil, fmt.Errorf("postgres: truncated DataRow")
+		}
+		length := parseInt32(body[off:])
+		off += 4
+		if length == -1 {
+			values[i] = nil
+			continue
+		}
+		if length < 0 || off+int(length) > len(body) {
+			return nil, fmt.Errorf("postgres: invalid DataRow column length %d", length)
+		}
+		info := types[fields[i].typeOID]
+		value, err := decodeTextAs(fields[i].typeOID, info, body[off:off+int(length)], types, decoders)
+		if err != nil {
+			return nil, fmt.Errorf("postgres: column %q: %w", fields[i].name, err)
+		}
+		values[i] = value
+		off += int(length)
+	}
+	return values, nil
+}
+
 func decodeRow(fields []field, raw [][]byte) ([]any, error) {
 	return decodeRowWithTypes(fields, raw, nil, nil)
 }

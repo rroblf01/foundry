@@ -91,6 +91,15 @@ func (qs *QuerySet[T]) relationPlans() ([]relationPlan, []query.Join, []query.Se
 }
 
 func (m *ModelMeta) scanJoined(rows db.Rows, value reflect.Value, fields []*Field, plans []relationPlan) error {
+	if rawRows, ok := rows.(rawValueRows); ok {
+		if values, ok := rawRows.ScanValues(); ok {
+			if scanned, err := m.scanJoinedFast(value, fields, plans, values); err != nil {
+				return err
+			} else if scanned {
+				return nil
+			}
+		}
+	}
 	destinations, jsonTargets, err := m.scanDestinations(value, fields)
 	if err != nil {
 		return err
@@ -127,6 +136,51 @@ func (m *ModelMeta) scanJoined(rows db.Rows, value reflect.Value, fields []*Fiel
 		fieldAt(target, plan.field.Index).FieldByName("Value").Set(plan.value.Addr())
 	}
 	return nil
+}
+
+// scanJoinedFast scans a joined row directly from raw database values when
+// every column uses a supported scalar type. Unsupported columns fall back to
+// the generic reflective scanner.
+func (m *ModelMeta) scanJoinedFast(value reflect.Value, fields []*Field, plans []relationPlan, values []any) (bool, error) {
+	total := len(fields)
+	for _, plan := range plans {
+		total += len(plan.meta.Fields)
+	}
+	if len(values) != total {
+		return false, nil
+	}
+	offset := 0
+	if ok, err := scanFastFields(value, fields, values[:len(fields)]); err != nil {
+		return false, err
+	} else if !ok {
+		return false, nil
+	}
+	offset += len(fields)
+	for i := range plans {
+		end := offset + len(plans[i].meta.Fields)
+		if end > len(values) {
+			return false, nil
+		}
+		if ok, err := scanFastFields(plans[i].value, plans[i].meta.Fields, values[offset:end]); err != nil {
+			return false, err
+		} else if !ok {
+			return false, nil
+		}
+		offset = end
+	}
+	m.attach(value)
+	for index, plan := range plans {
+		plan.meta.attach(plan.value)
+		if plan.meta.pkIsZeroValue(plan.value) {
+			continue
+		}
+		target := value
+		if plan.parent >= 0 && plan.parent < index {
+			target = plans[plan.parent].value
+		}
+		fieldAt(target, plan.field.Index).FieldByName("Value").Set(plan.value.Addr())
+	}
+	return true, nil
 }
 
 // prefetch loads the requested relations for an already fetched batch.

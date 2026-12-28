@@ -11,8 +11,9 @@ type node interface{}
 type textNode struct{ text string }
 
 type filterCall struct {
-	name string
-	args []expr
+	name  string
+	lower string
+	args  []expr
 }
 
 type varNode struct {
@@ -925,7 +926,8 @@ func parseFilteredValue(input string) (expr, error) {
 	for _, part := range parts[1:] {
 		part = strings.TrimSpace(part)
 		name, argsText, _ := strings.Cut(part, ":")
-		call := filterCall{name: strings.TrimSpace(name)}
+		name = strings.TrimSpace(name)
+		call := filterCall{name: name, lower: strings.ToLower(name)}
 		if strings.TrimSpace(argsText) != "" {
 			for _, raw := range splitTopLevel(argsText, ',') {
 				arg, err := parseValue(strings.TrimSpace(raw))
@@ -953,7 +955,8 @@ func parseVariable(content string) (expr, []filterCall, error) {
 	for _, part := range parts[1:] {
 		part = strings.TrimSpace(part)
 		name, argsText, _ := strings.Cut(part, ":")
-		call := filterCall{name: strings.TrimSpace(name)}
+		name = strings.TrimSpace(name)
+		call := filterCall{name: name, lower: strings.ToLower(name)}
 		if strings.TrimSpace(argsText) != "" {
 			for _, raw := range splitTopLevel(argsText, ',') {
 				arg, err := parseValue(strings.TrimSpace(raw))

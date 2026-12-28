@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -173,5 +174,42 @@ func TestCommonLargeSlashlessResponseIsNotTruncated(t *testing.T) {
 	}
 	if recorder.Body.Len() != len(payload) {
 		t.Fatalf("large slashless body length = %d, want %d", recorder.Body.Len(), len(payload))
+	}
+}
+
+func TestGZipPoolIsConcurrentSafe(t *testing.T) {
+	handler := GZip{Level: gzip.BestSpeed}.Process(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain")
+		_, _ = io.WriteString(w, strings.Repeat("pooled gzip body ", 200))
+	}))
+	var wg sync.WaitGroup
+	errs := make(chan string, 32)
+	for worker := 0; worker < 16; worker++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := 0; i < 20; i++ {
+				rec := httptest.NewRecorder()
+				req := httptest.NewRequest(http.MethodGet, "/", nil)
+				req.Header.Set("Accept-Encoding", "gzip")
+				handler.ServeHTTP(rec, req)
+				reader, err := gzip.NewReader(rec.Body)
+				if err != nil {
+					errs <- err.Error()
+					return
+				}
+				body, err := io.ReadAll(reader)
+				_ = reader.Close()
+				if err != nil || len(body) != len(strings.Repeat("pooled gzip body ", 200)) {
+					errs <- "invalid compressed response"
+					return
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for msg := range errs {
+		t.Fatal(msg)
 	}
 }

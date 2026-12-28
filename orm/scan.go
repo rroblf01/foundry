@@ -142,17 +142,35 @@ func (m *ModelMeta) hydrateCompositeRelations(value reflect.Value, fields []*Fie
 }
 
 // scanFastValues scans common scalar fields directly from raw database values.
-// It returns (false, nil) when a field needs the generic reflection path.
+// Foreign keys with a single integer primary key are scanned directly into
+// their ID field. It returns (false, nil) when a field needs the generic
+// reflection path.
 func (m *ModelMeta) scanFastValues(value reflect.Value, fields []*Field, values []any) (bool, error) {
+	return scanFastFields(value, fields, values)
+}
+
+func scanFastFields(value reflect.Value, fields []*Field, values []any) (bool, error) {
 	if len(fields) != len(values) {
 		return false, nil
 	}
 	for i, field := range fields {
-		if field.Relation != "" || field.Type == JSONField {
-			return false, nil
-		}
 		target := fieldAt(value, field.Index)
 		if !target.IsValid() || !target.CanSet() {
+			return false, nil
+		}
+		if field.Relation == ForeignKey || field.Relation == OneToOne {
+			targetMeta, err := metaForType(field.Target)
+			if err != nil {
+				return false, err
+			}
+			if len(targetMeta.PK) != 1 || !isIntegerKind(targetMeta.PK[0].GoType.Kind()) {
+				return false, nil
+			}
+			target = target.FieldByName("ID")
+			if !target.IsValid() || !target.CanSet() {
+				return false, nil
+			}
+		} else if field.Relation != "" || field.Type == JSONField {
 			return false, nil
 		}
 		ok, err := fastAssignValue(target, values[i])
@@ -170,6 +188,12 @@ func fastAssignValue(target reflect.Value, src any) (bool, error) {
 	if src == nil {
 		target.SetZero()
 		return true, nil
+	}
+	if target.Kind() == reflect.Pointer {
+		if target.IsNil() {
+			target.Set(reflect.New(target.Type().Elem()))
+		}
+		return fastAssignValue(target.Elem(), src)
 	}
 	if target.Type() == scanTimeType {
 		switch typed := src.(type) {

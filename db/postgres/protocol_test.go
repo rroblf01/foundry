@@ -178,3 +178,56 @@ func TestEncodeText(t *testing.T) {
 		t.Error("encodeText accepted a struct")
 	}
 }
+
+func TestDecodeDataRowMatchesDecodeRow(t *testing.T) {
+	var body bytes.Buffer
+	binary.Write(&body, binary.BigEndian, int16(3))
+	binary.Write(&body, binary.BigEndian, int32(2))
+	body.WriteString("42")
+	binary.Write(&body, binary.BigEndian, int32(-1))
+	binary.Write(&body, binary.BigEndian, int32(4))
+	body.WriteString("hola")
+	fields := []field{{name: "n", typeOID: oidInt4}, {name: "empty", typeOID: oidText}, {name: "text", typeOID: oidText}}
+	raw, err := parseDataRow(body.Bytes())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := decodeRow(fields, raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := decodeDataRow(fields, body.Bytes(), nil, nil)
+	if err != nil {
+		t.Fatalf("decodeDataRow: %v", err)
+	}
+	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] || got[2] != want[2] {
+		t.Fatalf("decodeDataRow = %#v, want %#v", got, want)
+	}
+	if _, err := decodeDataRow(fields[:1], body.Bytes(), nil, nil); err == nil {
+		t.Fatal("decodeDataRow accepted a row with the wrong column count")
+	}
+}
+
+func TestRowsRemainingRowsAndScanValues(t *testing.T) {
+	r := &rows{data: [][]any{{int64(1), "uno"}, {int64(2), "dos"}}}
+	if got := r.RemainingRows(); got != 2 {
+		t.Fatalf("RemainingRows = %d, want 2", got)
+	}
+	if _, ok := r.ScanValues(); ok {
+		t.Fatal("ScanValues succeeded before Next")
+	}
+	if !r.Next() {
+		t.Fatal("Next returned false on first row")
+	}
+	values, ok := r.ScanValues()
+	if !ok || len(values) != 2 || values[0] != int64(1) || values[1] != "uno" {
+		t.Fatalf("ScanValues = %#v, ok=%v", values, ok)
+	}
+	if got := r.RemainingRows(); got != 1 {
+		t.Fatalf("RemainingRows after first Next = %d, want 1", got)
+	}
+	_ = r.Close()
+	if _, ok := r.ScanValues(); ok {
+		t.Fatal("ScanValues succeeded after Close")
+	}
+}

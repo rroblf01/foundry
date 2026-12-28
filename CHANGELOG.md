@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Performance: PostgreSQL driver reuses a per-connection read buffer and decodes `DataRow` messages in one pass; result rows expose `RemainingRows`/`ScanValues` for exact ORM slice preallocation and fast scalar scanning.
+- Performance: ORM fast scanner supports integer foreign keys and nullable pointer fields (including `SelectRelated` joins), falling back to the generic scanner for JSON, custom types and composite relations.
+- Performance: `middleware.GZip` pools `gzip.Writer` instances per compression level; template filter calls precompute lowercase lookup keys and skip empty argument allocations.
+
 ## 3.15.1 - 2026-12-28
 
 - PostgreSQL: wait for the context cancellation watcher to exit before clearing the socket deadline and returning a connection to the pool, preventing cancelled requests from poisoning reused connections with a stale timeout.

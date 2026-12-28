@@ -2,9 +2,11 @@ package middleware
 
 import (
 	"compress/gzip"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 // GZip compresses eligible HTTP responses with gzip. Responses are compressed
@@ -35,6 +37,13 @@ func (g GZip) Process(next http.Handler) http.Handler {
 	if level == 0 {
 		level = gzip.DefaultCompression
 	}
+	pool := &sync.Pool{New: func() any {
+		writer, err := gzip.NewWriterLevel(io.Discard, level)
+		if err != nil {
+			return (*gzip.Writer)(nil)
+		}
+		return writer
+	}}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodHead || !acceptsGZip(r.Header.Get("Accept-Encoding")) ||
 			isUpgradeOrStream(r) || (g.Exclude != nil && g.Exclude(r)) {
@@ -46,6 +55,7 @@ func (g GZip) Process(next http.Handler) http.Handler {
 			status:         http.StatusOK,
 			level:          level,
 			minLength:      minLength,
+			pool:           pool,
 		}
 		next.ServeHTTP(gw, r)
 		gw.close()
@@ -62,6 +72,7 @@ type gzipResponseWriter struct {
 	compress    bool
 	wroteHeader bool
 	finished    bool
+	pool        *sync.Pool
 }
 
 func (w *gzipResponseWriter) WriteHeader(status int) {
@@ -119,10 +130,19 @@ func (w *gzipResponseWriter) decide(sample []byte) {
 			return
 		}
 	}
-	gz, err := gzip.NewWriterLevel(w.ResponseWriter, w.level)
-	if err != nil {
-		w.compress = false
-		return
+	var gz *gzip.Writer
+	if w.pool != nil {
+		gz, _ = w.pool.Get().(*gzip.Writer)
+	}
+	if gz == nil {
+		var err error
+		gz, err = gzip.NewWriterLevel(w.ResponseWriter, w.level)
+		if err != nil {
+			w.compress = false
+			return
+		}
+	} else {
+		gz.Reset(w.ResponseWriter)
 	}
 	w.gz = gz
 	w.compress = true
@@ -168,8 +188,13 @@ func (w *gzipResponseWriter) close() {
 		return
 	}
 	w.finished = true
-	if w.decided && w.compress {
+	if w.decided && w.compress && w.gz != nil {
 		_ = w.gz.Close()
+		if w.pool != nil {
+			w.gz.Reset(io.Discard)
+			w.pool.Put(w.gz)
+		}
+		w.gz = nil
 	}
 	if !w.wroteHeader {
 		w.writeUnderlyingHeader()

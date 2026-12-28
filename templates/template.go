@@ -109,8 +109,12 @@ func (e *Engine) customTag(name string) (TagFunc, bool) {
 }
 
 func (e *Engine) customFilter(name string) (FilterFunc, bool) {
+	return e.customFilterLower(strings.ToLower(name))
+}
+
+func (e *Engine) customFilterLower(name string) (FilterFunc, bool) {
 	e.mu.RLock()
-	fn, ok := e.filters[strings.ToLower(name)]
+	fn, ok := e.filters[name]
 	e.mu.RUnlock()
 	return fn, ok
 }
