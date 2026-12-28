@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"bytes"
 	"encoding"
 	"encoding/binary"
 	"encoding/hex"
@@ -222,7 +223,10 @@ func decodeTextAs(oid uint32, info typeInfo, raw []byte, types map[uint32]typeIn
 	s := string(raw)
 	if info.name != "" {
 		if decoder, ok := decoders[info.name]; ok && decoder != nil {
-			return decoder(raw)
+			// The connection reuses its read buffer for subsequent messages.
+			// Give custom decoders an owned copy so returning raw or a slice of
+			// it remains valid after the next row is read.
+			return decoder(bytes.Clone(raw))
 		}
 		switch info.name {
 		case "hstore":

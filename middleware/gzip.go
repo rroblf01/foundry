@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"sync"
 )
 
 // GZip compresses eligible HTTP responses with gzip. Responses are compressed
@@ -22,6 +21,9 @@ type GZip struct {
 	Level int
 	// Exclude optionally opts individual requests out of compression.
 	Exclude func(*http.Request) bool
+	// PoolSize bounds how many gzip writers are retained for reuse. Zero uses
+	// a small default; a negative value disables pooling.
+	PoolSize int
 }
 
 // GZipMiddleware is an alias using Django's middleware name.
@@ -37,13 +39,11 @@ func (g GZip) Process(next http.Handler) http.Handler {
 	if level == 0 {
 		level = gzip.DefaultCompression
 	}
-	pool := &sync.Pool{New: func() any {
-		writer, err := gzip.NewWriterLevel(io.Discard, level)
-		if err != nil {
-			return (*gzip.Writer)(nil)
-		}
-		return writer
-	}}
+	poolSize := g.writerPoolSize()
+	var pool chan *gzip.Writer
+	if poolSize > 0 {
+		pool = make(chan *gzip.Writer, poolSize)
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodHead || !acceptsGZip(r.Header.Get("Accept-Encoding")) ||
 			isUpgradeOrStream(r) || (g.Exclude != nil && g.Exclude(r)) {
@@ -62,6 +62,15 @@ func (g GZip) Process(next http.Handler) http.Handler {
 	})
 }
 
+const defaultGZipPoolSize = 8
+
+func (g GZip) writerPoolSize() int {
+	if g.PoolSize == 0 {
+		return defaultGZipPoolSize
+	}
+	return g.PoolSize
+}
+
 type gzipResponseWriter struct {
 	http.ResponseWriter
 	gz          *gzip.Writer
@@ -72,7 +81,7 @@ type gzipResponseWriter struct {
 	compress    bool
 	wroteHeader bool
 	finished    bool
-	pool        *sync.Pool
+	pool        chan *gzip.Writer
 }
 
 func (w *gzipResponseWriter) WriteHeader(status int) {
@@ -132,7 +141,11 @@ func (w *gzipResponseWriter) decide(sample []byte) {
 	}
 	var gz *gzip.Writer
 	if w.pool != nil {
-		gz, _ = w.pool.Get().(*gzip.Writer)
+		select {
+		case gz = <-w.pool:
+			gz.Reset(w.ResponseWriter)
+		default:
+		}
 	}
 	if gz == nil {
 		var err error
@@ -141,8 +154,6 @@ func (w *gzipResponseWriter) decide(sample []byte) {
 			w.compress = false
 			return
 		}
-	} else {
-		gz.Reset(w.ResponseWriter)
 	}
 	w.gz = gz
 	w.compress = true
@@ -192,7 +203,10 @@ func (w *gzipResponseWriter) close() {
 		_ = w.gz.Close()
 		if w.pool != nil {
 			w.gz.Reset(io.Discard)
-			w.pool.Put(w.gz)
+			select {
+			case w.pool <- w.gz:
+			default:
+			}
 		}
 		w.gz = nil
 	}

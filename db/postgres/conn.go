@@ -44,9 +44,10 @@ const (
 
 // Protocol version 3.0 and the SSLRequest magic number.
 const (
-	protocolVersion = 196608
-	sslRequestCode  = 80877103
-	maxMessageSize  = 1 << 30
+	protocolVersion       = 196608
+	sslRequestCode        = 80877103
+	maxMessageSize        = 1 << 30
+	maxRetainedReadBuffer = 64 << 10
 )
 
 type conn struct {
@@ -362,15 +363,23 @@ func (c *conn) readMessage() (byte, []byte, error) {
 		return 0, nil, fmt.Errorf("postgres: invalid message length %d", length)
 	}
 	size := length - 4
-	if cap(c.readBuf) < size {
-		c.readBuf = make([]byte, size)
+	var body []byte
+	if size <= maxRetainedReadBuffer {
+		if cap(c.readBuf) < size {
+			c.readBuf = make([]byte, size)
+		} else {
+			c.readBuf = c.readBuf[:size]
+		}
+		body = c.readBuf
 	} else {
-		c.readBuf = c.readBuf[:size]
+		// Very large rows are rare (exports, large documents, bytea). Do not
+		// pin their frame size in a pooled connection forever.
+		body = make([]byte, size)
 	}
-	if _, err := io.ReadFull(c.br, c.readBuf); err != nil {
+	if _, err := io.ReadFull(c.br, body); err != nil {
 		return 0, nil, err
 	}
-	return header[0], c.readBuf, nil
+	return header[0], body, nil
 }
 
 func (c *conn) queueMessage(messageType byte, body []byte) error {

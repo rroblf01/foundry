@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/binary"
 	"errors"
@@ -229,5 +230,61 @@ func TestRowsRemainingRowsAndScanValues(t *testing.T) {
 	_ = r.Close()
 	if _, ok := r.ScanValues(); ok {
 		t.Fatal("ScanValues succeeded after Close")
+	}
+}
+
+func postgresFrame(messageType byte, body []byte) []byte {
+	frame := make([]byte, 5+len(body))
+	frame[0] = messageType
+	binary.BigEndian.PutUint32(frame[1:5], uint32(4+len(body)))
+	copy(frame[5:], body)
+	return frame
+}
+
+func TestReadMessageReusesBoundedBuffer(t *testing.T) {
+	first := bytes.Repeat([]byte("a"), 128)
+	second := bytes.Repeat([]byte("b"), 256)
+	stream := append(postgresFrame(msgDataRow, first), postgresFrame(msgDataRow, second)...)
+	c := &conn{br: bufio.NewReader(bytes.NewReader(stream))}
+	type1, body1, err := c.readMessage()
+	if err != nil || type1 != msgDataRow || !bytes.Equal(body1, first) {
+		t.Fatalf("first readMessage = %q %d %v", type1, len(body1), err)
+	}
+	type2, body2, err := c.readMessage()
+	if err != nil || type2 != msgDataRow || !bytes.Equal(body2, second) {
+		t.Fatalf("second readMessage = %q %d %v", type2, len(body2), err)
+	}
+	if cap(c.readBuf) > maxRetainedReadBuffer {
+		t.Fatalf("read buffer capacity = %d, want <= %d", cap(c.readBuf), maxRetainedReadBuffer)
+	}
+}
+
+func TestReadMessageDoesNotRetainHugeBody(t *testing.T) {
+	large := bytes.Repeat([]byte("x"), maxRetainedReadBuffer+1)
+	stream := postgresFrame(msgDataRow, large)
+	c := &conn{br: bufio.NewReader(bytes.NewReader(stream))}
+	_, body, err := c.readMessage()
+	if err != nil || !bytes.Equal(body, large) {
+		t.Fatalf("readMessage large body: len=%d err=%v", len(body), err)
+	}
+	if cap(c.readBuf) != 0 {
+		t.Fatalf("huge frame retained read buffer with capacity %d", cap(c.readBuf))
+	}
+}
+
+func TestCustomTypeDecoderDoesNotAliasReadBuffer(t *testing.T) {
+	decoders := map[string]TypeDecoder{
+		"custom_alias": func(raw []byte) (any, error) {
+			return raw, nil
+		},
+	}
+	buffer := []byte("first")
+	value, err := decodeTextAs(0, typeInfo{name: "custom_alias"}, buffer, nil, decoders)
+	if err != nil {
+		t.Fatal(err)
+	}
+	copy(buffer, "other")
+	if got := string(value.([]byte)); got != "first" {
+		t.Fatalf("decoded value aliased reused input buffer: %q", got)
 	}
 }

@@ -17,8 +17,10 @@ import (
 	"github.com/rroblf01/foundry/v3/timezone"
 )
 
+var emptyFilterArgs = []any{}
+
 func applyFilter(value any, call filterCall, state *renderState, ctx *context) (any, error) {
-	var args []any
+	args := emptyFilterArgs
 	if len(call.args) > 0 {
 		args = make([]any, len(call.args))
 		for i, arg := range call.args {

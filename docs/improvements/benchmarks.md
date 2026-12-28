@@ -32,3 +32,9 @@ Notes:
 - PostgreSQL integration: `TEST_DATABASE_URL=... go test ./db/postgres ./orm ./testcase -count=1` passes against PostgreSQL 17.
 - Btrady with local Foundry replacement: full app tests pass (SQLite and PostgreSQL suites checked separately).
 - New unit tests: `TestDecodeDataRowMatchesDecodeRow`, `TestRowsRemainingRowsAndScanValues`, `TestGZipPoolIsConcurrentSafe`, `TestScanFastValuesSupportsForeignKeysAndPointers`.
+
+## Correctness and memory follow-up
+
+- `TestReadMessageReusesBoundedBuffer` and `TestReadMessageDoesNotRetainHugeBody` verify that normal frames reuse the per-connection buffer while oversized frames are not pinned in pooled connections.
+- `TestCustomTypeDecoderDoesNotAliasReadBuffer` verifies custom decoders receive an owned copy, preventing the next message from overwriting returned values.
+- `TestGZipPoolSizeIsBounded` verifies the configurable writer pool bound and concurrent compressed responses. A bounded default of 8 writers retains at most a small fraction of the ~45.7 MiB heap needed by 64 concurrent writers.

@@ -4,7 +4,8 @@
 
 - Performance: PostgreSQL driver reuses a per-connection read buffer and decodes `DataRow` messages in one pass; result rows expose `RemainingRows`/`ScanValues` for exact ORM slice preallocation and fast scalar scanning.
 - Performance: ORM fast scanner supports integer foreign keys and nullable pointer fields (including `SelectRelated` joins), falling back to the generic scanner for JSON, custom types and composite relations.
-- Performance: `middleware.GZip` pools `gzip.Writer` instances per compression level; template filter calls precompute lowercase lookup keys and skip empty argument allocations.
+- Performance: `middleware.GZip` pools a bounded number of `gzip.Writer` instances per compression level (`GZip.PoolSize`, default 8); template filter calls precompute lowercase lookup keys and skip empty argument allocations.
+- PostgreSQL: cap the per-connection reusable read buffer at 64 KiB so large rows are not pinned in pooled connections, and give custom `TypeDecoder` callbacks an owned copy of the raw value.
 
 ## 3.15.1 - 2026-12-28
 

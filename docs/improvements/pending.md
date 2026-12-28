@@ -11,7 +11,6 @@ Ordered by expected impact for PostgreSQL-backed applications. Items marked "fut
 | P1 | PostgreSQL pipelining/batching | Fewer round trips for multi-query pages | Keep transaction semantics explicit. |
 | P1 | Binary result decoding and shared type catalog | Less parsing/startup cost per connection | Keep text decoding as fallback for extension types. |
 | P1 | Compiled template closures / pooled render state | Higher template throughput, lower GC | Preserve custom tags/filters and error line reporting. |
-| P1 | Bounded gzip pool | Lower retained memory under high concurrency | Prefer a sized channel pool if RSS matters more than peak compressed throughput. |
 | P2 | Lazy session cookie decoding | Faster anonymous requests | Keep permission/session semantics unchanged. |
 | P2 | Opt-in response/fragment cache with singleflight | Higher catalog throughput | Must honor cookies, `Vary`, CSRF and invalidation rules. |
 | P2 | Precompressed static assets + sendfile preservation | Faster static delivery, lower CPU | Hashed static files already exist. |

@@ -4,13 +4,14 @@
 
 ### Gzip writer pool
 
-`middleware.GZip` created a new `gzip.Writer` with `gzip.NewWriterLevel` on every compressed response. The middleware now keeps a `sync.Pool` of writers for its configured level:
+`middleware.GZip` created a new `gzip.Writer` with `gzip.NewWriterLevel` on every compressed response. The middleware now keeps a bounded channel pool of writers for its configured level:
 
 - `decide` acquires a writer and calls `Reset(responseWriter)`;
-- `close` calls `Close`, resets the writer to `io.Discard` and returns it to the pool;
-- if the pool yields no usable writer or the level is invalid, the fallback is an uncompressed response as before.
+- `close` calls `Close`, resets the writer to `io.Discard` and returns it to the pool if there is a free slot;
+- if the pool is empty or full, writers are allocated and left to the garbage collector instead of being retained;
+- `GZip.PoolSize` overrides the pool bound (default 8; a negative value disables pooling), so different compression levels never share writers and high-concurrency RSS stays bounded.
 
-The pool is per `GZip.Process` handler, so different compression levels never share writers.
+A non-pooled fallback is still used if the level is invalid, preserving the uncompressed response behavior.
 
 ### Template filter lookups
 

@@ -213,3 +213,44 @@ func TestGZipPoolIsConcurrentSafe(t *testing.T) {
 		t.Fatal(msg)
 	}
 }
+
+func TestGZipPoolSizeIsBounded(t *testing.T) {
+	if got := (GZip{}).writerPoolSize(); got != defaultGZipPoolSize {
+		t.Fatalf("default pool size = %d, want %d", got, defaultGZipPoolSize)
+	}
+	if got := (GZip{PoolSize: 3}).writerPoolSize(); got != 3 {
+		t.Fatalf("configured pool size = %d, want 3", got)
+	}
+	if got := (GZip{PoolSize: -1}).writerPoolSize(); got != -1 {
+		t.Fatalf("disabled pool size = %d, want -1", got)
+	}
+	handler := GZip{Level: gzip.BestSpeed, PoolSize: 2}.Process(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain")
+		_, _ = io.WriteString(w, strings.Repeat("bounded pool ", 100))
+	}))
+	var wg sync.WaitGroup
+	for worker := 0; worker < 16; worker++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := 0; i < 10; i++ {
+				rec := httptest.NewRecorder()
+				req := httptest.NewRequest(http.MethodGet, "/", nil)
+				req.Header.Set("Accept-Encoding", "gzip")
+				handler.ServeHTTP(rec, req)
+				reader, err := gzip.NewReader(rec.Body)
+				if err != nil {
+					t.Errorf("gzip reader: %v", err)
+					return
+				}
+				body, err := io.ReadAll(reader)
+				_ = reader.Close()
+				if err != nil || len(body) != len(strings.Repeat("bounded pool ", 100)) {
+					t.Errorf("invalid compressed response len=%d err=%v", len(body), err)
+					return
+				}
+			}
+		}()
+	}
+	wg.Wait()
+}

@@ -8,7 +8,7 @@ The built-in PostgreSQL driver is a pure-Go wire-protocol implementation. Profil
 
 `(*conn).readMessage` previously allocated a fresh `[]byte` for every backend message. A `SELECT` returning 24 rows made the driver allocate one body slice for the `RowDescription`, one for each `DataRow` and one for `CommandComplete`/`ReadyForQuery`.
 
-The connection now keeps a `readBuf` that grows to the largest frame seen and is sliced to the next message length. Callers consume or copy the decoded values before reading the next message, so no body slice escapes the read loop.
+The connection now keeps a `readBuf` that grows up to 64 KiB and is sliced to the next message length. Larger frames (for example huge JSON documents or `bytea` values) are allocated per message instead of being pinned in every pooled connection. Callers consume or copy the decoded values before reading the next message, so no body slice escapes the read loop. Custom `TypeDecoder` callbacks receive an owned copy because they could return the raw slice directly.
 
 ### One-pass `DataRow` decoding
 
