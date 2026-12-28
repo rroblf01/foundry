@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.16.0 - 2026-12-28
 
 - Performance: PostgreSQL driver reuses a bounded 64 KiB read buffer, decodes `DataRow` in one pass, uses binary result format for common scalar OIDs with text fallback, shares the `pg_type` catalog per pool, and exposes `QueryBatch`/`ExecBatch` pipelining. Custom `TypeDecoder` callbacks receive owned copies.
 - Performance: ORM fast scanner supports integer foreign keys and nullable pointers (including `SelectRelated`); `QuerySet` chains are copy-on-write; `ForEach` streams callbacks, `Paginate` uses `COUNT(*) OVER ()`, `PrefetchRelated` runs bounded-concurrently with batched M2M loads, and `PrefetchReverse` batches reverse-FK children.

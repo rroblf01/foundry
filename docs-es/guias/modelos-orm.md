@@ -197,3 +197,19 @@ go run . shell
 !!! note "Rendimiento del motor SQLite nativo"
     El motor SQLite integrado actualiza in-place los árboles B-tree de tabla e índices en inserciones, actualizaciones y borrados comunes de una fila en tablas rowid sin claves foráneas ni celdas overflow (incluidos splits, separadores y lotes pequeños de `INSERT` multi-fila con valores constantes); los lotes multi-fila grandes, tablas con FK, payloads grandes, `WITHOUT ROWID` y coincidencias múltiples usan la reconstrucción completa verificada. Las consultas `SELECT` simples de una tabla filtran/proyectan/cuentan y calculan agregados sin `GROUP BY` (`COUNT`/`SUM`/`AVG`/`MIN`/`MAX`) en streaming sin materializar toda la tabla, y las búsquedas, actualizaciones y borrados por igualdad de clave primaria entera usan rutas directas al rowid; joins, CTE, ventanas y agrupaciones/ordenaciones complejas usan el evaluador general. Para cargas con muchas escrituras o millones de filas sigue usando PostgreSQL/MySQL y dimensiona los datos de SQLite en consecuencia.
 
+
+
+## 6. Paginación, streaming y reintentos
+
+```go
+items, total, err := foundry.Objects[Libro]().OrderBy("-ID").Paginate(ctx, 2, 24)
+err = foundry.Objects[Libro]().ForEach(ctx, func(libro *Libro) error {
+    return exportar(libro)
+}, 500)
+err = orm.AtomicRetry(ctx, func(ctx context.Context) error { /* ... */ })
+```
+
+`Paginate` usa `COUNT(*) OVER ()` en una sola consulta (con fallback portable),
+`ForEach` recorre por bloques y `AtomicRetry` reintenta transacciones ante
+fallos de serialización o bloqueos mutuos. `PrefetchReverse[Comentario](ctx, libros, "comentarios")`
+carga relaciones inversas en lote.

@@ -48,7 +48,7 @@ go run . check --deploy
 go run . migrate --plan
 go run . migrate --lint
 go run . migrate
-go run . collectstatic
+go run . collectstatic --hashed --precompress
 ```
 
 `check --deploy` comprueba SecretKey, Debug, HSTS, cookies seguras, redirección SSL y cabeceras. Mantén los secretos en variables de entorno o un gestor de secretos.

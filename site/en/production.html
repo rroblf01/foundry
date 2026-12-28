@@ -2999,7 +2999,12 @@ when you need HTTP/2 termination, compression, WAF or multiple backends.</p>
   differs from the dial host. MySQL 8 full authentication is covered by a
   dedicated CI job.</li>
 <li>Use the connection pool defaults or tune <code>MaxOpenConns</code>/<code>MaxIdleConns</code> for
-  your workload. <code>Pool.Stats()</code> exposes open/idle/in-use and wait metrics.</li>
+  your workload. <code>Pool.Stats()</code> exposes open/idle/in-use and wait metrics, and
+  <code>observability.StatsHandler</code> reports them alongside heap/GC and cache stats.</li>
+<li>PostgreSQL prepared statements reuse binary decoding for common scalar types;
+  <code>Pool.QueryBatch</code>/<code>ExecBatch</code> pipeline independent statements when a page
+  issues several queries. Use <code>orm.AtomicRetry</code> for serialization/deadlock
+  retries instead of process-wide mutexes.</li>
 <li>Enable <code>pg_trgm</code> or <code>pgvector</code> only when the features are used; create the
   extensions during provisioning, not on every request.</li>
 </ul>
@@ -3035,9 +3040,10 @@ when you need HTTP/2 termination, compression, WAF or multiple backends.</p>
 <li>Keep admin <code>check</code> clean; treat <code>admin.E*</code> errors as deployment blockers.</li>
 </ul>
 <h2 id="6-static-files-and-email">6. Static files and email<a class="headerlink" href="#6-static-files-and-email" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic<span class="w"> </span>--hashed<span class="w"> </span>--precompress
 </code></pre></div>
-<p>Collect into <code>StaticRoot</code>, then serve it from the proxy/CDN. For email, use the
+<p>Collect into <code>StaticRoot</code> (<code>.gz</code> siblings let <code>serve</code> send compressed CSS/JS/JSON
+with <code>Vary: Accept-Encoding</code>), then serve it from the proxy/CDN. For email, use the
 SMTP backend with TLS and credentials from the environment; console and
 locmem backends are for development and tests. Password-reset links use the
 configured site URL; verify it is the public HTTPS hostname.</p>

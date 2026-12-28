@@ -2830,6 +2830,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#v3160-performance-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v3.16.0 performance release
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#v3151-postgresql-connection-pool-fix" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3308,6 +3319,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#v3160-performance-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v3.16.0 performance release
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#v3151-postgresql-connection-pool-fix" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3732,6 +3754,13 @@ repository root on the release commit.</p>
       validation, rendering and atomic save/validation rollback.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Admin guide, parity audit, changelog, roadmap and HTML goldens updated.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Tag <code>v3.12.0</code> after the full gate passes on CI.</li>
+</ul>
+<h2 id="v3160-performance-release">v3.16.0 performance release<a class="headerlink" href="#v3160-performance-release" title="Permanent link">&para;</a></h2>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> PostgreSQL read buffers capped and custom decoders isolated; shared type catalog, binary scalar results and <code>QueryBatch</code>/<code>ExecBatch</code> verified against PostgreSQL 17.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> ORM copy-on-write chains, <code>ForEach</code>, <code>Paginate</code>, parallel/batched prefetch, <code>PrefetchReverse</code>, <code>Filter("Relation__in")</code> and <code>AtomicRetry</code> covered by unit/race tests.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Bounded gzip pool, cache singleflight/Vary handling, lazy cookie sessions, bounded throttle windows, template render-state pool, precompressed static assets and <code>StatsHandler</code> covered by tests.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Full <code>go test ./...</code>, targeted <code>-race</code> suites, <code>go vet ./...</code>, <code>go mod tidy -diff</code>, example builds and docs sites pass; tag <code>v3.16.0</code> with release notes.</li>
 </ul>
 <h2 id="v3151-postgresql-connection-pool-fix">v3.15.1 PostgreSQL connection-pool fix<a class="headerlink" href="#v3151-postgresql-connection-pool-fix" title="Permanent link">&para;</a></h2>
 <ul class="task-list">

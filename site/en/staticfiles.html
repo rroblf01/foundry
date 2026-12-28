@@ -1967,6 +1967,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#21-precompressed-assets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Precompressed assets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#3-template-integration" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2725,6 +2736,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#21-precompressed-assets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Precompressed assets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#3-template-integration" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2794,10 +2816,24 @@ first finder wins. Duplicate destination paths are reported and skipped.</p>
 <li><code>staticfiles.json</code> contains <code>{"paths":{"css/app.css":"css/app.&lt;hash&gt;.css"}}</code>.</li>
 <li>Dry runs do not write hashed files or a manifest.</li>
 </ul>
-<h2 id="3-template-integration">3. Template integration<a class="headerlink" href="#3-template-integration" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">StaticManifest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">manifest</span>
+<h2 id="21-precompressed-assets">2.1 Precompressed assets<a class="headerlink" href="#21-precompressed-assets" title="Permanent link">&para;</a></h2>
+<p>Add <code>--precompress</code> (or <code>Options{Precompress: true}</code>) to write gzip <code>.gz</code>
+siblings for compressible assets (CSS, JS, JSON, SVG, HTML, XML, maps, text,
+WASM and similar types). With <code>--hashed</code> both the original and hashed copies get
+a <code>.gz</code> sibling. Dry runs do not write compressed files.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic<span class="w"> </span>--hashed<span class="w"> </span>--precompress
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"stylesheet"</span> <span class="na">href</span><span class="o">=</span><span class="s">"{% static "</span><span class="na">css</span><span class="err">/</span><span class="na">app</span><span class="err">.</span><span class="na">css</span><span class="err">"</span> <span class="err">%}"</span><span class="p">&gt;</span>
+<p><code>web.StaticServer</code> checks for an existing <code>.br</code> variant first, then <code>.gz</code>, based
+on <code>Accept-Encoding</code> quality values, sets <code>Content-Encoding</code> and
+<code>Vary: Accept-Encoding</code>, and falls back to the identity file. Existing <code>.br</code>
+files copied into <code>StaticRoot</code> are served without requiring an encoder. Served
+files still go through <code>http.ServeContent</code> with <code>*os.File</code>, preserving
+<code>io.ReaderFrom</code>/sendfile for large assets. Symlinked variants cannot escape
+<code>StaticRoot</code>.</p>
+<h2 id="3-template-integration">3. Template integration<a class="headerlink" href="#3-template-integration" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">StaticManifest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">manifest</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"stylesheet"</span> <span class="na">href</span><span class="o">=</span><span class="s">"{% static "</span><span class="na">css</span><span class="err">/</span><span class="na">app</span><span class="err">.</span><span class="na">css</span><span class="err">"</span> <span class="err">%}"</span><span class="p">&gt;</span>
 </code></pre></div>
 <p><code>{% static %}</code> returns the hashed path when the manifest contains the name and
 the plain path otherwise. Serve the collected directory with long cache headers

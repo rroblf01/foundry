@@ -359,6 +359,13 @@ repository root on the release commit.
 - [x] Admin guide, parity audit, changelog, roadmap and HTML goldens updated.
 - [x] Tag `v3.12.0` after the full gate passes on CI.
 
+## v3.16.0 performance release
+
+- [x] PostgreSQL read buffers capped and custom decoders isolated; shared type catalog, binary scalar results and `QueryBatch`/`ExecBatch` verified against PostgreSQL 17.
+- [x] ORM copy-on-write chains, `ForEach`, `Paginate`, parallel/batched prefetch, `PrefetchReverse`, `Filter("Relation__in")` and `AtomicRetry` covered by unit/race tests.
+- [x] Bounded gzip pool, cache singleflight/Vary handling, lazy cookie sessions, bounded throttle windows, template render-state pool, precompressed static assets and `StatsHandler` covered by tests.
+- [x] Full `go test ./...`, targeted `-race` suites, `go vet ./...`, `go mod tidy -diff`, example builds and docs sites pass; tag `v3.16.0` with release notes.
+
 ## v3.15.1 PostgreSQL connection-pool fix
 
 - [x] Wait for the PostgreSQL context cancellation watcher before clearing deadlines and returning connections to the pool; regression test covers the race.

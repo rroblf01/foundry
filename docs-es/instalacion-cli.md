@@ -10,10 +10,10 @@ Foundry es un módulo Go sin dependencias externas. Solo necesitas **Go 1.27 o s
 
 ```bash title="Terminal"
 # Opción 1: ejecutar el generador sin instalarlo
-go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.15.1 startproject mysite
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.16.0 startproject mysite
 
 # Opción 2: instalar el binario en $GOBIN
-go install github.com/rroblf01/foundry/v3/cmd/foundry@v3.15.1
+go install github.com/rroblf01/foundry/v3/cmd/foundry@v3.16.0
 foundry startproject mysite
 
 cd mysite
@@ -29,7 +29,7 @@ Para añadir una aplicación a un proyecto existente usa el generador `foundry` 
 foundry startapp articulos
 
 # o sin instalarlo
-go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.15.1 startapp articulos
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.16.0 startapp articulos
 ```
 
 Esto crea `articulos/apps.go`, `articulos/models.go`, `articulos/views.go`, `articulos/urls.go`, `articulos/admin.go`, `articulos/migrations/doc.go` y `articulos/templates/articulos/index.html`. El generador no edita `main.go`, `urls.go` ni `settings.go` para una app normal: añade el import a `main.go`, incluye `"example.com/mysite/articulos"` en `InstalledApps` y monta `articulos.URLs` en `urls.go`.
@@ -122,7 +122,7 @@ Todos los comandos de proyecto se ejecutan con `go run . <comando>` (o con el bi
 | `createsuperuser` | Crea un usuario administrador: `--username`, `--email`, `--password`. | Añade `LoginRateLimit` y contraseña robusta en producción. |
 | `changepassword [username]` | Cambia la contraseña de un usuario. | Invalida sus sesiones por hash de autenticación. |
 | `installadmin` | Crea la tabla de historial del admin. | Ejecutar una vez por base de datos. |
-| `collectstatic` | Copia estáticos de apps y `StaticFilesDirs` a `StaticRoot`. | `--clear`, `--dry-run`, `--hashed`, `--manifest=staticfiles.json`. |
+| `collectstatic` | Copia estáticos de apps y `StaticFilesDirs` a `StaticRoot`. | `--clear`, `--dry-run`, `--hashed`, `--precompress`, `--manifest=staticfiles.json`. |
 | `test` | Ejecuta `go test` desde el proyecto. | Acepta argumentos de `go test`. |
 | `testserver` | Carga fixtures y levanta un servidor para pruebas manuales. | `--fixture=posts.json`. |
 | `dumpdata` / `loaddata` | Exporta e importa fixtures JSON. | Claves naturales, M2M y transacciones. |
