@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.15.1 - 2026-12-28
 
 - PostgreSQL: wait for the context cancellation watcher to exit before clearing the socket deadline and returning a connection to the pool, preventing cancelled requests from poisoning reused connections with a stale timeout.
 

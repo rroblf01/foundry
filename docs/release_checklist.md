@@ -359,6 +359,11 @@ repository root on the release commit.
 - [x] Admin guide, parity audit, changelog, roadmap and HTML goldens updated.
 - [x] Tag `v3.12.0` after the full gate passes on CI.
 
+## v3.15.1 PostgreSQL connection-pool fix
+
+- [x] Wait for the PostgreSQL context cancellation watcher before clearing deadlines and returning connections to the pool; regression test covers the race.
+- [x] `go test -race -count=1 ./db/postgres`, `go test ./... -count=1`, `go vet ./...` and docs site pass; tag `v3.15.1` with release notes.
+
 ## v3.15.0 bug-fix release
 
 - [x] Migrations codegen, preview, prerequisite, dependency, unmanaged deletion, index cleanup and optimization/squash regressions fixed and covered by tests.

@@ -2830,6 +2830,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#v3151-postgresql-connection-pool-fix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v3.15.1 PostgreSQL connection-pool fix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#v3150-bug-fix-release" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3297,6 +3308,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#v3151-postgresql-connection-pool-fix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v3.15.1 PostgreSQL connection-pool fix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#v3150-bug-fix-release" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3710,6 +3732,11 @@ repository root on the release commit.</p>
       validation, rendering and atomic save/validation rollback.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Admin guide, parity audit, changelog, roadmap and HTML goldens updated.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Tag <code>v3.12.0</code> after the full gate passes on CI.</li>
+</ul>
+<h2 id="v3151-postgresql-connection-pool-fix">v3.15.1 PostgreSQL connection-pool fix<a class="headerlink" href="#v3151-postgresql-connection-pool-fix" title="Permanent link">&para;</a></h2>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Wait for the PostgreSQL context cancellation watcher before clearing deadlines and returning connections to the pool; regression test covers the race.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <code>go test -race -count=1 ./db/postgres</code>, <code>go test ./... -count=1</code>, <code>go vet ./...</code> and docs site pass; tag <code>v3.15.1</code> with release notes.</li>
 </ul>
 <h2 id="v3150-bug-fix-release">v3.15.0 bug-fix release<a class="headerlink" href="#v3150-bug-fix-release" title="Permanent link">&para;</a></h2>
 <ul class="task-list">
