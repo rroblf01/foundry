@@ -396,14 +396,18 @@ func (c *conn) run(ctx context.Context, fn func() error) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	deadlineSet := false
 	if deadline, ok := ctx.Deadline(); ok {
 		_ = c.nc.SetDeadline(deadline)
-		defer c.nc.SetDeadline(time.Time{})
+		deadlineSet = true
 	}
 
 	done := make(chan struct{})
+	var watcherDone chan struct{}
 	if ctx.Done() != nil {
+		watcherDone = make(chan struct{})
 		go func() {
+			defer close(watcherDone)
 			select {
 			case <-ctx.Done():
 				_ = c.nc.SetDeadline(time.Now())
@@ -411,9 +415,21 @@ func (c *conn) run(ctx context.Context, fn func() error) error {
 			}
 		}()
 	}
+	defer func() {
+		if deadlineSet || watcherDone != nil {
+			_ = c.nc.SetDeadline(time.Time{})
+		}
+	}()
 
-	err := fn()
-	close(done)
+	err := func() error {
+		defer func() {
+			close(done)
+			if watcherDone != nil {
+				<-watcherDone
+			}
+		}()
+		return fn()
+	}()
 
 	if ctx.Err() != nil {
 		c.broken = true

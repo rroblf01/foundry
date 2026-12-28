@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- PostgreSQL: wait for the context cancellation watcher to exit before clearing the socket deadline and returning a connection to the pool, preventing cancelled requests from poisoning reused connections with a stale timeout.
+
 ## 3.15.0 - 2026-12-27
 
 - Migrations: skip cross-application dependency inference for tables owned by migration prerequisites, so foreign keys to `auth.User` no longer emit a nonexistent `auth.0001_initial` dependency.
