@@ -3,6 +3,7 @@ package orm
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -377,4 +378,49 @@ func CreateUser(ctx context.Context, name, email string) (*itUser, error) {
 		return nil, err
 	}
 	return user, nil
+}
+
+func TestIntegrationPaginatePostgres(t *testing.T) {
+	pool := integrationPool(t)
+	resetUsers(t, pool)
+	ctx := context.Background()
+	for i := 0; i < 15; i++ {
+		user := &itUser{
+			Name:   fmt.Sprintf("user-%02d", i),
+			Email:  fmt.Sprintf("user-%02d@example.com", i),
+			Active: i%2 == 0,
+		}
+		if err := Create(ctx, user); err != nil {
+			t.Fatal(err)
+		}
+	}
+	qs := Objects[itUser]().OrderBy("Name")
+	items, total, err := qs.Paginate(ctx, 2, 6)
+	if err != nil || len(items) != 6 || total != 15 || items[0].Name != "user-06" || items[5].Name != "user-11" {
+		t.Fatalf("page 2 len=%d total=%d first=%q err=%v", len(items), total, firstUserName(items), err)
+	}
+	items, total, err = qs.Paginate(ctx, 3, 6)
+	if err != nil || len(items) != 3 || total != 15 || items[0].Name != "user-12" {
+		t.Fatalf("page 3 len=%d total=%d err=%v", len(items), total, err)
+	}
+	items, total, err = qs.Paginate(ctx, 4, 6)
+	if err != nil || len(items) != 0 || total != 15 {
+		t.Fatalf("past end len=%d total=%d err=%v", len(items), total, err)
+	}
+	items, total, err = qs.Filter("Name__startswith", "user-0").Paginate(ctx, 1, 4)
+	if err != nil || len(items) != 4 || total != 10 {
+		t.Fatalf("filtered len=%d total=%d err=%v", len(items), total, err)
+	}
+	// Distinct uses the two-query fallback.
+	items, total, err = qs.Distinct().Paginate(ctx, 1, 5)
+	if err != nil || len(items) != 5 || total != 15 {
+		t.Fatalf("distinct len=%d total=%d err=%v", len(items), total, err)
+	}
+}
+
+func firstUserName(items []itUser) string {
+	if len(items) == 0 {
+		return ""
+	}
+	return items[0].Name
 }

@@ -5,6 +5,10 @@ import (
 	"errors"
 )
 
+// ErrStopIteration can be returned by a ForEach callback to stop early
+// without treating the stop as an error.
+var ErrStopIteration = errors.New("foundry: stop iteration")
+
 // Iterator streams a queryset in chunks instead of materialising every row.
 type Iterator[T any] struct {
 	ctx    context.Context
@@ -124,4 +128,34 @@ func (it *Iterator[T]) load() error {
 		it.done = true
 	}
 	return nil
+}
+
+// ForEach calls fn for every remaining row in the current chunked iterator.
+// Returning ErrStopIteration stops iteration and returns nil; any other error
+// is returned immediately.
+func (it *Iterator[T]) ForEach(fn func(*T) error) error {
+	if fn == nil {
+		return errors.New("foundry: ForEach callback is nil")
+	}
+	for it.Next() {
+		if err := fn(it.Value()); err != nil {
+			if errors.Is(err, ErrStopIteration) {
+				return nil
+			}
+			return err
+		}
+	}
+	return it.Err()
+}
+
+// ForEach streams matching rows in bounded chunks and calls fn for each one.
+// It avoids materialising the whole result set, which keeps peak memory low
+// for reports and exports.
+func (qs *QuerySet[T]) ForEach(ctx context.Context, fn func(*T) error, chunkSize ...int) error {
+	it, err := qs.Iterator(ctx, chunkSize...)
+	if err != nil {
+		return err
+	}
+	defer it.Close()
+	return it.ForEach(fn)
 }

@@ -28,10 +28,19 @@ This path is used by PostgreSQL because its rows implement `ScanValues`, and con
 - New `TestScanFastValuesSupportsForeignKeysAndPointers` covers integer FKs, nullable time/string pointers, NULLs and unsupported-field fallback.
 - `go test -race ./orm` passes.
 
+### Copy-on-write QuerySet chains
+
+`QuerySet.Clone` now copies only the small struct header and shares immutable slices. Chain methods copy just the slice they extend, so a page that only adds filters or ordering no longer copies every relation, grouping and set-operation slice. Join alias maps are cloned before any join-chain filter mutates them.
+
+### Streaming callbacks
+
+`QuerySet.ForEach(ctx, fn, chunkSize...)` and `Iterator.ForEach(fn)` stream rows through the existing chunked `Iterator` without materialising the whole result. Returning `ErrStopIteration` stops early without an error.
+
+### Single-query pagination
+
+`QuerySet.Paginate(ctx, page, perPage)` projects `COUNT(*) OVER ()` with the page columns and hides the extra column from the model scanner. PostgreSQL, SQLite and MySQL return page and total in one round trip; page requests past the end fall back to a count. `DISTINCT`, grouping and set operations fall back to the portable two-query path to preserve semantics.
+
 ## Future work
 
-- **Copy-on-write QuerySet builder**: chain methods currently call `Clone` and copy condition/order slices on every call. A builder that only copies when sharing a queryset would cut allocations on every page query.
-- **Single-query pagination**: add `Paginate`/`Page` using `COUNT(*) OVER()` on PostgreSQL and a portable fallback, avoiding one round trip for count + page.
 - **Parallel prefetch**: execute `PrefetchRelated` targets concurrently and support reverse foreign-key prefetching in batch.
-- **Streaming row callbacks**: scan each row directly into a model and call a callback, avoiding retention of all rows for exports and reports.
 - **Reusable scan plans**: cache field offsets, destination kinds and column indexes per model/field set to reduce reflection work even on the generic fallback.

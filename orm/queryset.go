@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/rroblf01/foundry/v3/db"
 	"github.com/rroblf01/foundry/v3/errs"
 	"github.com/rroblf01/foundry/v3/internal/query"
 )
@@ -47,30 +48,32 @@ func Objects[T any]() *QuerySet[T] {
 	return &QuerySet[T]{meta: meta, err: err}
 }
 
-// Clone returns a copy of the queryset. It is safe to keep and extend a base
-// queryset because every chain method also clones.
+// Clone returns a copy of the queryset. Slices are shared lazily and copied
+// on write by the chain methods, so cloning is cheap while derived querysets
+// remain independent.
 func (qs *QuerySet[T]) Clone() *QuerySet[T] {
 	next := *qs
-	next.conditions = append([]query.Expr(nil), qs.conditions...)
-	next.joins = append([]query.Join(nil), qs.joins...)
-	if qs.joinAliases != nil {
-		next.joinAliases = make(map[string]string, len(qs.joinAliases))
-		for key, alias := range qs.joinAliases {
-			next.joinAliases[key] = alias
-		}
-	}
-	next.ordering = append([]query.Order(nil), qs.ordering...)
-	next.only = append([]*Field(nil), qs.only...)
-	next.selectRelated = append([]string(nil), qs.selectRelated...)
-	next.prefetchNames = append([]string(nil), qs.prefetchNames...)
-	next.groupBy = append([]*Field(nil), qs.groupBy...)
-	next.forUpdateOf = append([]string(nil), qs.forUpdateOf...)
-	next.setOps = append([]query.SetOp(nil), qs.setOps...)
-	next.groupingSets = make([][]*Field, len(qs.groupingSets))
-	for i, set := range qs.groupingSets {
-		next.groupingSets[i] = append([]*Field(nil), set...)
-	}
 	return &next
+}
+
+// appendCopy appends values to a fresh slice, preserving copy-on-write
+// semantics even when the original slice has spare capacity.
+func appendCopy[T any](base []T, values ...T) []T {
+	out := make([]T, len(base), len(base)+len(values))
+	copy(out, base)
+	return append(out, values...)
+}
+
+// ownJoinAliases clones the shared join alias map before mutating it.
+func (qs *QuerySet[T]) ownJoinAliases() {
+	if len(qs.joinAliases) == 0 {
+		return
+	}
+	cloned := make(map[string]string, len(qs.joinAliases))
+	for key, alias := range qs.joinAliases {
+		cloned[key] = alias
+	}
+	qs.joinAliases = cloned
 }
 
 // Filter adds AND-ed conditions. Arguments alternate lookup and value:
@@ -86,6 +89,9 @@ func (qs *QuerySet[T]) Filter(pairs ...any) *QuerySet[T] {
 			"foundry: filter arguments must be lookup/value pairs, got %d values", len(pairs))
 		return next
 	}
+	var addedConditions []query.Expr
+	var addedJoins []query.Join
+	joinStateOwned := false
 	for i := 0; i < len(pairs); i += 2 {
 		lookup, ok := pairs[i].(string)
 		if !ok {
@@ -93,14 +99,18 @@ func (qs *QuerySet[T]) Filter(pairs ...any) *QuerySet[T] {
 				"foundry: filter lookup %d must be a string, got %T", i/2, pairs[i])
 			return next
 		}
+		if strings.Contains(lookup, "__") && !joinStateOwned {
+			next.ownJoinAliases()
+			joinStateOwned = true
+		}
 		expr, joins, joined, err := next.joinLookup(lookup, pairs[i+1])
 		if err != nil {
 			next.err = err
 			return next
 		}
 		if joined {
-			next.joins = append(next.joins, joins...)
-			next.conditions = append(next.conditions, expr)
+			addedJoins = append(addedJoins, joins...)
+			addedConditions = append(addedConditions, expr)
 			continue
 		}
 		exprs, err := next.meta.pairsToExpr(pairs[i : i+2])
@@ -109,8 +119,14 @@ func (qs *QuerySet[T]) Filter(pairs ...any) *QuerySet[T] {
 			return next
 		}
 		for _, expr := range exprs {
-			next.conditions = append(next.conditions, next.meta.qualify(expr))
+			addedConditions = append(addedConditions, next.meta.qualify(expr))
 		}
+	}
+	if len(addedJoins) > 0 {
+		next.joins = appendCopy(next.joins, addedJoins...)
+	}
+	if len(addedConditions) > 0 {
+		next.conditions = appendCopy(next.conditions, addedConditions...)
 	}
 	return next
 }
@@ -126,7 +142,7 @@ func (qs *QuerySet[T]) Exclude(pairs ...any) *QuerySet[T] {
 		next.err = err
 		return next
 	}
-	next.conditions = append(next.conditions, next.meta.qualify(query.Not{Expr: andAll(exprs)}))
+	next.conditions = appendCopy(next.conditions, next.meta.qualify(query.Not{Expr: andAll(exprs)}))
 	return next
 }
 
@@ -142,7 +158,7 @@ func (qs *QuerySet[T]) FilterQ(q *QExpr) *QuerySet[T] {
 		return next
 	}
 	if expr != nil {
-		next.conditions = append(next.conditions, next.meta.qualify(expr))
+		next.conditions = appendCopy(next.conditions, next.meta.qualify(expr))
 	}
 	return next
 }
@@ -181,7 +197,7 @@ func (qs *QuerySet[T]) OrderByExpr(expr Expr, desc bool) *QuerySet[T] {
 		next.err = err
 		return next
 	}
-	next.ordering = append(next.ordering, query.Order{Expr: built, Desc: desc})
+	next.ordering = appendCopy(next.ordering, query.Order{Expr: built, Desc: desc})
 	next.orderingSet = true
 	return next
 }
@@ -255,7 +271,7 @@ func (qs *QuerySet[T]) Only(names ...string) *QuerySet[T] {
 // SelectRelated eager-loads foreign keys with a LEFT JOIN.
 func (qs *QuerySet[T]) SelectRelated(names ...string) *QuerySet[T] {
 	next := qs.Clone()
-	next.selectRelated = append(next.selectRelated, names...)
+	next.selectRelated = appendCopy(next.selectRelated, names...)
 	return next
 }
 
@@ -317,7 +333,7 @@ func (qs *QuerySet[T]) Defer(names ...string) *QuerySet[T] {
 // PrefetchRelated loads the given relations in additional queries.
 func (qs *QuerySet[T]) PrefetchRelated(names ...string) *QuerySet[T] {
 	next := qs.Clone()
-	next.prefetchNames = append(next.prefetchNames, names...)
+	next.prefetchNames = appendCopy(next.prefetchNames, names...)
 	return next
 }
 
@@ -347,6 +363,24 @@ func (qs *QuerySet[T]) All(ctx context.Context) ([]T, error) {
 	}
 	defer rows.Close()
 
+	items, err := qs.scanResultRows(rows, fields, plans)
+	if err != nil {
+		return nil, err
+	}
+	if len(qs.selectRelated) > 0 {
+		if err := qs.loadSelectRelated(ctx, items); err != nil {
+			return nil, err
+		}
+	}
+	if len(qs.prefetchNames) > 0 {
+		if err := qs.prefetch(ctx, items); err != nil {
+			return nil, err
+		}
+	}
+	return items, nil
+}
+
+func (qs *QuerySet[T]) scanResultRows(rows db.Rows, fields []*Field, plans []relationPlan) ([]T, error) {
 	capacity := 0
 	if counter, ok := rows.(interface{ RemainingRows() int }); ok {
 		if remaining := counter.RemainingRows(); remaining > 0 {
@@ -359,6 +393,7 @@ func (qs *QuerySet[T]) All(ctx context.Context) ([]T, error) {
 		items = append(items, zero)
 		item := &items[len(items)-1]
 		value := reflect.ValueOf(item).Elem()
+		var err error
 		if len(plans) == 0 {
 			err = qs.meta.scanFields(rows, value, fields)
 		} else {
@@ -370,16 +405,6 @@ func (qs *QuerySet[T]) All(ctx context.Context) ([]T, error) {
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
-	}
-	if len(qs.selectRelated) > 0 {
-		if err := qs.loadSelectRelated(ctx, items); err != nil {
-			return nil, err
-		}
-	}
-	if len(qs.prefetchNames) > 0 {
-		if err := qs.prefetch(ctx, items); err != nil {
-			return nil, err
-		}
 	}
 	return items, nil
 }
@@ -411,12 +436,14 @@ func (qs *QuerySet[T]) Last(ctx context.Context) (*T, error) {
 func (qs *QuerySet[T]) reversed() *QuerySet[T] {
 	next := qs.Clone()
 	if next.orderingSet {
-		for i := range next.ordering {
-			next.ordering[i].Desc = !next.ordering[i].Desc
+		ordering := appendCopy([]query.Order(nil), next.ordering...)
+		for i := range ordering {
+			ordering[i].Desc = !ordering[i].Desc
 		}
+		next.ordering = ordering
 		return next
 	}
-	terms := next.effectiveOrder()
+	terms := appendCopy([]query.Order(nil), next.effectiveOrder()...)
 	if len(terms) > 0 {
 		for i := range terms {
 			terms[i].Desc = !terms[i].Desc
@@ -1058,7 +1085,7 @@ func (qs *QuerySet[T]) setOperation(kind query.SetOpKind, other *QuerySet[T], al
 		return next
 	}
 	operand := other.selectStatement(other.meta.Fields)
-	next.setOps = append(next.setOps, query.SetOp{Kind: kind, All: all, Query: operand})
+	next.setOps = appendCopy(next.setOps, query.SetOp{Kind: kind, All: all, Query: operand})
 	return next
 }
 
@@ -1092,10 +1119,10 @@ func (qs *QuerySet[T]) containerLookup(field, operator string, value any) *Query
 		next.err = errs.ImproperlyConfigured("foundry: %s has no field %q", next.meta.GoType.Name(), field)
 		return next
 	}
-	next.conditions = append(next.conditions, query.Cmp{
+	next.conditions = appendCopy(next.conditions, query.Expr(query.Cmp{
 		Op:    operator,
 		Left:  query.Column{Name: modelField.Column},
 		Right: query.Value{V: value},
-	})
+	}))
 	return next
 }

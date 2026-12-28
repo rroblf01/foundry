@@ -32,7 +32,7 @@ The connection now keeps a `readBuf` that grows up to 64 KiB and is sliced to th
 
 ## Future work
 
-- **Streaming rows**: return a cursor and expose `ForEach`/`QueryEach` so callers that only iterate do not need to retain every decoded row in `[][]any`.
+- **Streaming rows**: return a cursor and expose `ForEach`/`QueryEach` so callers that only iterate do not need to retain every decoded row in `[][]any` (the ORM's `ForEach` streams in bounded chunks).
 - **Binary result format**: request binary format for common scalar OIDs and decode integers/floats/dates without text parsing.
 - **Pipelining/batching**: send independent simple queries in one round trip when a caller submits a batch, reducing latency on pages that issue several small queries.
 - **Shared type-catalog cache**: cache `pg_type` metadata across connections in the same process instead of loading it for every new connection.

@@ -4,9 +4,6 @@ Ordered by expected impact for PostgreSQL-backed applications. Items marked "fut
 
 | Priority | Improvement | Expected effect | Notes |
 | --- | --- | --- | --- |
-| P0 | QuerySet copy-on-write builder | Fewer allocations per query chain | `Filter`, `SelectRelated`, `OrderBy` clone slices repeatedly today. |
-| P0 | Streaming row API / `ForEach` | Lower peak memory on reports and large exports | Keep small LIMIT pages buffered. |
-| P0 | `Paginate` with `COUNT(*) OVER()` | One round trip less on catalog pages | PostgreSQL first, portable fallback. |
 | P1 | Parallel `PrefetchRelated` and reverse-FK prefetch | Less page latency on nested lists | Batch queries with bounded concurrency. |
 | P1 | PostgreSQL pipelining/batching | Fewer round trips for multi-query pages | Keep transaction semantics explicit. |
 | P1 | Binary result decoding and shared type catalog | Less parsing/startup cost per connection | Keep text decoding as fallback for extension types. |
