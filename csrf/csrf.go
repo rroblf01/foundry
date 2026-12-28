@@ -3,14 +3,19 @@
 package csrf
 
 import (
-	"context"
+	"bufio"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/base64"
 	"errors"
+	"io"
+	"net"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
+
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 // Cookie and header names used by the middleware.
@@ -18,11 +23,17 @@ const (
 	CookieName = "csrftoken"
 	HeaderName = "X-CSRFToken"
 	FormField  = "csrfmiddlewaretoken"
+
+	// TokenRequestHeader asks the middleware to materialize and set the CSRF
+	// cookie on an otherwise safe request. It is used by test clients and
+	// token bootstrap endpoints.
+	TokenRequestHeader = "X-Foundry-CSRF-Request"
 )
 
 type contextKey struct{}
 
 var tokenKey contextKey
+var providerKey contextKey
 
 var secureCookies bool
 
@@ -52,14 +63,165 @@ func TokenFromCookie(r *http.Request) string {
 	return cookie.Value
 }
 
+// tokenProvider lazily materialises a CSRF token on first use. Existing
+// cookies are reused without reissuing Set-Cookie.
+type tokenProvider struct {
+	mu           sync.Mutex
+	token        string
+	generated    bool
+	materialized bool
+}
+
+func newTokenProvider(r *http.Request) *tokenProvider {
+	return &tokenProvider{token: TokenFromCookie(r)}
+}
+
+func (p *tokenProvider) Token() string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.materialized {
+		return p.token
+	}
+	p.materialized = true
+	if p.token != "" {
+		return p.token
+	}
+	if generated, err := Generate(); err == nil {
+		p.token = generated
+		p.generated = true
+	}
+	return p.token
+}
+
+func (p *tokenProvider) CookieToken() (string, bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if !p.materialized || !p.generated || p.token == "" {
+		return "", false
+	}
+	return p.token, true
+}
+
 // Token returns the token attached to the request by the middleware, or the
-// cookie value when the middleware is not active.
+// cookie value when the middleware is not active. On safe requests without a
+// cookie, calling Token materialises a new token and cookie lazily.
 func Token(r *http.Request) string {
+	if state := web.State(r); state != nil {
+		if raw, ok := state.Get(providerKey); ok {
+			if provider, ok := raw.(*tokenProvider); ok && provider != nil {
+				return provider.Token()
+			}
+		}
+	}
+	if provider, ok := r.Context().Value(providerKey).(*tokenProvider); ok && provider != nil {
+		return provider.Token()
+	}
 	if value, ok := r.Context().Value(tokenKey).(string); ok && value != "" {
 		return value
 	}
 	return TokenFromCookie(r)
 }
+
+// TemplateTokenValue returns a lazy value for the template context's
+// csrf_token entry. It materialises a token only if a template actually
+// renders it, falling back to fallback when the CSRF middleware is inactive.
+type TemplateTokenValue struct {
+	request  *http.Request
+	fallback func() string
+}
+
+// NewTemplateTokenValue wraps r and an optional fallback token source.
+func NewTemplateTokenValue(r *http.Request, fallback func() string) TemplateTokenValue {
+	return TemplateTokenValue{request: r, fallback: fallback}
+}
+
+// String materialises the token on demand.
+func (t TemplateTokenValue) String() string {
+	if t.request != nil {
+		if token := Token(t.request); token != "" {
+			return token
+		}
+	}
+	if t.fallback != nil {
+		return t.fallback()
+	}
+	return ""
+}
+
+// TokenString is the explicit accessor used by template csrf tags.
+func (t TemplateTokenValue) TokenString() string { return t.String() }
+
+type lazyCSRFWriter struct {
+	http.ResponseWriter
+	provider    *tokenProvider
+	secure      bool
+	cookieSet   bool
+	wroteHeader bool
+}
+
+func (w *lazyCSRFWriter) commitCookie() {
+	if w.cookieSet {
+		return
+	}
+	if token, ok := w.provider.CookieToken(); ok {
+		SetCookie(w.ResponseWriter, token, w.secure)
+		w.cookieSet = true
+	}
+}
+
+func (w *lazyCSRFWriter) WriteHeader(status int) {
+	if w.wroteHeader {
+		return
+	}
+	w.commitCookie()
+	w.wroteHeader = true
+	w.ResponseWriter.WriteHeader(status)
+}
+
+func (w *lazyCSRFWriter) Write(data []byte) (int, error) {
+	if !w.wroteHeader {
+		w.commitCookie()
+		w.wroteHeader = true
+	}
+	return w.ResponseWriter.Write(data)
+}
+
+func (w *lazyCSRFWriter) Flush() {
+	if !w.wroteHeader {
+		w.commitCookie()
+		w.wroteHeader = true
+	}
+	if flusher, ok := w.ResponseWriter.(http.Flusher); ok {
+		flusher.Flush()
+	}
+}
+
+func (w *lazyCSRFWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	if hijacker, ok := w.ResponseWriter.(http.Hijacker); ok {
+		return hijacker.Hijack()
+	}
+	return nil, nil, http.ErrNotSupported
+}
+
+func (w *lazyCSRFWriter) Push(target string, options *http.PushOptions) error {
+	if pusher, ok := w.ResponseWriter.(http.Pusher); ok {
+		return pusher.Push(target, options)
+	}
+	return http.ErrNotSupported
+}
+
+func (w *lazyCSRFWriter) ReadFrom(reader io.Reader) (int64, error) {
+	if !w.wroteHeader {
+		w.commitCookie()
+		w.wroteHeader = true
+	}
+	if source, ok := w.ResponseWriter.(io.ReaderFrom); ok {
+		return source.ReadFrom(reader)
+	}
+	return io.Copy(w.ResponseWriter, reader)
+}
+
+func (w *lazyCSRFWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
 // SetCookie writes the CSRF cookie.
 func SetCookie(w http.ResponseWriter, token string, secure bool) {
@@ -84,20 +246,22 @@ func Protect(next http.Handler) http.Handler {
 // stateless authentication such as bearer tokens rather than cookies.
 func ProtectWithExempt(next http.Handler, exempt func(*http.Request) bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		provider := newTokenProvider(r)
+		state, request := web.EnsureState(r)
+		state.Set(providerKey, provider)
+		safe := isSafeMethod(request.Method) || (exempt != nil && exempt(request))
+		writer := &lazyCSRFWriter{ResponseWriter: w, provider: provider, secure: secureRequest(r)}
+		defer writer.commitCookie()
+		if safe {
+			if request.Header.Get(TokenRequestHeader) != "" {
+				provider.Token()
+			}
+			next.ServeHTTP(writer, request)
+			return
+		}
 		token := TokenFromCookie(r)
 		if token == "" {
-			generated, err := Generate()
-			if err != nil {
-				http.Error(w, "csrf: cannot generate a token", http.StatusInternalServerError)
-				return
-			}
-			token = generated
-			SetCookie(w, token, secureRequest(r))
-		}
-		request := r.WithContext(context.WithValue(r.Context(), tokenKey, token))
-
-		if isSafeMethod(request.Method) || (exempt != nil && exempt(request)) {
-			next.ServeHTTP(w, request)
+			http.Error(writer, "CSRF verification failed. Request aborted.", http.StatusForbidden)
 			return
 		}
 		submitted := request.Header.Get(HeaderName)
@@ -111,19 +275,19 @@ func ProtectWithExempt(next http.Handler, exempt func(*http.Request) bool) http.
 			if parseErr != nil {
 				var maxBytes *http.MaxBytesError
 				if errors.As(parseErr, &maxBytes) {
-					http.Error(w, "Request body is too large.", http.StatusRequestEntityTooLarge)
+					http.Error(writer, "Request body is too large.", http.StatusRequestEntityTooLarge)
 					return
 				}
-				http.Error(w, "Malformed form body.", http.StatusBadRequest)
+				http.Error(writer, "Malformed form body.", http.StatusBadRequest)
 				return
 			}
 			submitted = request.PostFormValue(FormField)
 		}
 		if submitted == "" || subtle.ConstantTimeCompare([]byte(submitted), []byte(token)) != 1 {
-			http.Error(w, "CSRF verification failed. Request aborted.", http.StatusForbidden)
+			http.Error(writer, "CSRF verification failed. Request aborted.", http.StatusForbidden)
 			return
 		}
-		next.ServeHTTP(w, request)
+		next.ServeHTTP(writer, request)
 	})
 }
 

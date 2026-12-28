@@ -59,6 +59,8 @@ go func() {
 
 PostgreSQL reserva trabajo con `FOR UPDATE SKIP LOCKED` y SQLite usa una transacción de escritura, por lo que varios workers son seguros. Los fallos reintentan con backoff exponencial (1s, 2s,... hasta 1h) hasta `MaxAttempts`; `OnError`, `RunOnce` y `Backoff` permiten controlar errores y pruebas.
 
+Para tareas que deben ejecutarse en un solo nodo usa `jobs.Singleton` con un `LeaseStore` (`NewInMemoryLeaseStore`, `NewDBLeaseStore(conn)` o `NewRedisLeaseStore(client)`). Renueva el lease mientras corre, cancela el contexto y devuelve `jobs.ErrLeaseLost` si lo pierde, y expone `FencingToken` monotónico para proteger escrituras; `TTL` por defecto es `jobs.DefaultLease` (5 minutos).
+
 ## 2. Almacenamiento y S3
 
 ```go
@@ -118,7 +120,7 @@ total, err := search.PostgresCount[Post](ctx, "go")
 sqlitePosts, err := search.SQLiteRanked[Post](ctx, "go", "Title", "Body")
 ```
 
-La caché soporta memoria, archivo, base de datos, memcached y redis, con expiración, namespaces, tags, contadores atómicos, invalidación generacional y operaciones bulk. El cliente Redis tiene pool de conexiones, AUTH/ACL, TLS, selección de base de datos, pipeline, Pub/Sub, scripts Lua y locks con token (`TryLock`/`Unlock`/`Extend`). `RedisCache` admite URLs `redis://`/`rediss://` y usa `SCAN`+`DEL` acotado por prefijo en `Clear` y ventanas atómicas con Lua para `RateLimit`, `Throttle` y límites de login. `PageCache` y el middleware de caché de respuestas cubren páginas completas. La búsqueda portable usa `icontains` OR; SQLite soporta tablas virtuales FTS5 con `MATCH`, `bm25()`, `snippet()`, `highlight()`, tokenizers configurables y `search.SQLiteRanked`; PostgreSQL usa `to_tsvector`/`plainto_tsquery`/`ts_rank` con validación de campos.
+La caché soporta memoria, archivo, base de datos, memcached y redis, con expiración, namespaces, tags, contadores atómicos, invalidación generacional y operaciones bulk. `LocMemCache.MaxBytes` acota memoria con evicción LRU; `TieredCache` combina L1 local y L2 remoto con promoción opcional, degradación ante fallos L2 (`StrictL2`), invalidación Pub/Sub (`SubscribeInvalidation`) y `GetOrSetDistributed` con locks Redis y singleflight local. El cliente Redis tiene pool de conexiones, AUTH/ACL, TLS, selección de base de datos, pipeline, Pub/Sub, scripts Lua y locks con token (`TryLock`/`Unlock`/`Extend`). `RedisCache` admite URLs `redis://`/`rediss://` y usa `SCAN`+`DEL` acotado por prefijo en `Clear` y ventanas atómicas con Lua para `RateLimit`, `Throttle` y límites de login. `PageCache` y el middleware de caché de respuestas cubren páginas completas. La búsqueda portable usa `icontains` OR; SQLite soporta tablas virtuales FTS5 con `MATCH`, `bm25()`, `snippet()`, `highlight()`, tokenizers configurables y `search.SQLiteRanked`; PostgreSQL usa `to_tsvector`/`plainto_tsquery`/`ts_rank` con validación de campos.
 
 ## 5. Más ejemplos: integrar jobs y caché en `main.go`
 

@@ -958,6 +958,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#31-presencia-reanudacion-sse-y-drenado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Presencia, reanudación SSE y drenado
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#4-escalado-y-plugins" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1642,6 +1653,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#31-presencia-reanudacion-sse-y-drenado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Presencia, reanudación SSE y drenado
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#4-escalado-y-plugins" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1757,6 +1779,10 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span><span class="nt">"event"</span><span class="p">:</span><span class="s2">"tarea.creada"</span><span class="p">,</span><span class="nt">"data"</span><span class="p">:{</span><span class="nt">"id"</span><span class="p">:</span><span class="mi">8</span><span class="p">}}</span>
 </code></pre></div>
 <p>El servidor publica el sobre en la sala y difunde a todos los clientes conectados los mensajes publicados en esa sala. Se gestionan ping/pong/close, mensajes fragmentados y un límite de 1 MiB. Para protocolos propios usa directamente <code>channels.Upgrade</code>, <code>Conn.ReadMessage</code>, <code>Conn.WriteMessage</code>, <code>Conn.WriteJSON</code> y <code>Conn.Close</code>.</p>
+<h2 id="31-presencia-reanudacion-sse-y-drenado">3.1 Presencia, reanudación SSE y drenado<a class="headerlink" href="#31-presencia-reanudacion-sse-y-drenado" title="Permanent link">&para;</a></h2>
+<p><code>channels.Presence</code> mantiene miembros de sala con TTL/heartbeat (<code>InMemoryPresence</code>, <code>RedisPresence</code> y <code>NewPostgresPresence</code>). <code>Join</code>/<code>Leave</code>/<code>Members</code>/<code>Count</code>/<code>CountPrefix</code> sirven para WebRTC o contadores globales; los clientes caídos expiran solos. Para mensajes dirigidos a un peer usa <code>channels.MemberRoom(id)</code> y <code>hub.PublishMember(id, evento, payload)</code>.</p>
+<p><code>channels.NewReplayBuffer(size)</code> activa IDs monotónicos y reanudación SSE con <code>Last-Event-ID</code>: <code>hub.SetReplayBuffer(buffer)</code> y pasa <code>Replay: buffer</code> en <code>SSEOptions</code>. La memoria está acotada por el número de eventos por sala.</p>
+<p>Para apagado ordenado crea <code>drain := foundry.NewDrain()</code>, monta <code>foundry.ReadinessHandlerWithDrain(checks, drain)</code> y pasa <code>Drain</code> en <code>ProductionOptions</code>. Durante el drenado readiness responde 503, los streams SSE/WebSocket salen al cerrarse el canal (<code>web.DrainDone(r.Context())</code>) y las peticiones en curso terminan antes de <code>ShutdownTimeout</code>. <code>drain.OnStart</code> permite cerrar salas o recursos propios.</p>
 <h2 id="4-escalado-y-plugins">4. Escalado y plugins<a class="headerlink" href="#4-escalado-y-plugins" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1">// Múltiples instancias: conecta un broker externo al hub local.</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="k">go</span><span class="w"> </span><span class="kd">func</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>

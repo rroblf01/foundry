@@ -1,9 +1,10 @@
 # Remaining Foundry performance work
 
 This document is the detailed implementation backlog for performance work that
-is **not yet in Foundry v3.17.0**. The profiling and benchmark pass that led to
-v3.16/v3.17 is complete; see [`pending.md`](pending.md), [`index.md`](index.md)
-and the other pages in this folder for the work already shipped.
+was completed in **Foundry v3.18.0**. Every item F1–F10 below is now implemented,
+tested and covered by benchmarks; see [`pending.md`](pending.md),
+[`index.md`](index.md) and the other pages in this folder for the work already
+shipped.
 
 The items below are ordered by expected impact for applications like Btrady
 (server-rendered HTML, PostgreSQL 17, high read traffic, later horizontal
@@ -21,6 +22,9 @@ Security and correctness constraints for every item:
 ---
 
 ## Summary
+
+All items F1–F10 are implemented in v3.18.0 (see `CHANGELOG.md` and the
+`v3.18.0` release checklist).
 
 | ID | Priority | Area | Item | Main files |
 | --- | --- | --- | --- | --- |

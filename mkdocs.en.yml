@@ -5,6 +5,12 @@ docs_dir: docs
 site_dir: site-en
 use_directory_urls: false
 strict: true
+# The internal improvements README conflicts with the site index and is kept on
+# GitHub; the other implementation notes build outside the public navigation.
+exclude_docs: |
+  improvements/README.*
+not_in_nav: |
+  improvements/
 hooks:
   - mkdocs_en_hooks.py
 

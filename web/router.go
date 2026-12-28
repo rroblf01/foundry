@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/rroblf01/foundry/v3/templates"
 )
@@ -203,7 +204,8 @@ func (r *Router) ServeHTTP(w http.ResponseWriter, request *http.Request) {
 		r.Static.ServeHTTP(w, request)
 		return
 	}
-	recorder := &responseRecorder{ResponseWriter: w}
+	recorder := acquireResponseRecorder(w)
+	defer releaseResponseRecorder(recorder)
 	for _, route := range r.routes {
 		matches := route.regex.FindStringSubmatch(request.URL.Path)
 		if matches == nil {
@@ -385,6 +387,26 @@ type responseRecorder struct {
 	http.ResponseWriter
 	status int
 	wrote  bool
+}
+
+var responseRecorderPool = sync.Pool{New: func() any { return &responseRecorder{} }}
+
+func acquireResponseRecorder(w http.ResponseWriter) *responseRecorder {
+	recorder := responseRecorderPool.Get().(*responseRecorder)
+	recorder.ResponseWriter = w
+	recorder.status = 0
+	recorder.wrote = false
+	return recorder
+}
+
+func releaseResponseRecorder(recorder *responseRecorder) {
+	if recorder == nil {
+		return
+	}
+	recorder.ResponseWriter = nil
+	recorder.status = 0
+	recorder.wrote = false
+	responseRecorderPool.Put(recorder)
 }
 
 func (r *responseRecorder) WriteHeader(status int) {

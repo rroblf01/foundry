@@ -7,6 +7,7 @@ import (
 	"math"
 	"reflect"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -63,12 +64,17 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 		}
 		sequenceValue := reflect.ValueOf(sequence)
 		for sequenceValue.Kind() == reflect.Pointer || sequenceValue.Kind() == reflect.Interface {
+			if sequenceValue.IsNil() {
+				break
+			}
 			sequenceValue = sequenceValue.Elem()
 		}
-		loopData := make(map[string]any, len(typed.names)+1)
+		frame := acquireLoopFrame(len(typed.names), typed.usesForloop)
+		defer releaseLoopFrame(frame)
+		loopData := frame.data
 		var loopVars map[string]any
 		if typed.usesForloop {
-			loopVars = make(map[string]any, 7)
+			loopVars = frame.forloop
 			loopData["forloop"] = loopVars
 		}
 		loopCtx := ctx.child(loopData)
@@ -365,7 +371,11 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 	case csrfNode:
 		token := ""
 		if value, ok := ctx.get("csrf_token"); ok {
-			token = fmt.Sprint(value)
+			if lazy, ok := value.(interface{ TokenString() string }); ok {
+				token = lazy.TokenString()
+			} else {
+				token = fmt.Sprint(value)
+			}
 		}
 		if token == "" && state.engine.CSRFToken != nil {
 			token = state.engine.CSRFToken()
@@ -428,6 +438,35 @@ func writeValue(w io.Writer, value any, autoescape bool) error {
 		} else {
 			text = "False"
 		}
+	case int:
+		text = strconv.Itoa(typed)
+	case int8:
+		text = strconv.FormatInt(int64(typed), 10)
+	case int16:
+		text = strconv.FormatInt(int64(typed), 10)
+	case int32:
+		text = strconv.FormatInt(int64(typed), 10)
+	case int64:
+		text = strconv.FormatInt(typed, 10)
+	case uint:
+		text = strconv.FormatUint(uint64(typed), 10)
+	case uint8:
+		text = strconv.FormatUint(uint64(typed), 10)
+	case uint16:
+		text = strconv.FormatUint(uint64(typed), 10)
+	case uint32:
+		text = strconv.FormatUint(uint64(typed), 10)
+	case uint64:
+		text = strconv.FormatUint(typed, 10)
+	case float32:
+		text = strconv.FormatFloat(float64(typed), 'g', -1, 32)
+	case float64:
+		text = strconv.FormatFloat(typed, 'g', -1, 64)
+	case *time.Time:
+		if typed == nil {
+			return nil
+		}
+		text = typed.String()
 	case time.Time:
 		if cached, ok := timeStringCache.Load(typed); ok {
 			text = cached.(string)
@@ -466,6 +505,42 @@ var htmlEscaper = strings.NewReplacer(
 
 func escapeHTML(text string) string {
 	return htmlEscaper.Replace(text)
+}
+
+type loopFrame struct {
+	data    map[string]any
+	forloop map[string]any
+}
+
+var loopFramePool = sync.Pool{New: func() any { return &loopFrame{} }}
+
+func acquireLoopFrame(nameCount int, usesForloop bool) *loopFrame {
+	frame := loopFramePool.Get().(*loopFrame)
+	if frame.data == nil {
+		frame.data = make(map[string]any, nameCount+1)
+	} else {
+		clear(frame.data)
+	}
+	if usesForloop {
+		if frame.forloop == nil {
+			frame.forloop = make(map[string]any, 7)
+		} else {
+			clear(frame.forloop)
+		}
+		frame.data["forloop"] = frame.forloop
+	}
+	return frame
+}
+
+func releaseLoopFrame(frame *loopFrame) {
+	if frame == nil {
+		return
+	}
+	clear(frame.data)
+	if frame.forloop != nil {
+		clear(frame.forloop)
+	}
+	loopFramePool.Put(frame)
 }
 
 func sequenceLen(value any) int {

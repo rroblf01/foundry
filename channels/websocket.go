@@ -370,6 +370,16 @@ func WebSocket(options WebSocketOptions) web.Handler {
 		done := make(chan struct{})
 		var once sync.Once
 		stop := func() { once.Do(func() { close(done) }) }
+		if drain := web.DrainDone(r.Context()); drain != nil {
+			go func() {
+				select {
+				case <-drain:
+					stop()
+					_ = connection.Close()
+				case <-done:
+				}
+			}()
+		}
 		go func() {
 			defer func() {
 				stop()

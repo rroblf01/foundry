@@ -30,11 +30,7 @@ func Render(w http.ResponseWriter, r *web.Request, name string, data templates.D
 		context[key] = value
 	}
 	context["request"] = r
-	token := csrf.Token(r.Request)
-	if token == "" && Engine.CSRFToken != nil {
-		token = Engine.CSRFToken()
-	}
-	context["csrf_token"] = token
+	context["csrf_token"] = csrf.NewTemplateTokenValue(r.Request, Engine.CSRFToken)
 	context["messages"] = messages.Get(r.Request)
 	response := web.ApplyTemplateResponseHooks(r.Request, &web.TemplateResponse{
 		Name: name, Context: context, Status: http.StatusOK,

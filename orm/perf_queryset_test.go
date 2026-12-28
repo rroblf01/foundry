@@ -274,3 +274,49 @@ func TestPrefetchReverseBatchesChildren(t *testing.T) {
 	}
 	_ = db
 }
+
+func TestBatchAndPluckSQLite(t *testing.T) {
+	ctx, _ := phase13Fixture(t)
+	if err := TryRegister[managedItem](); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 5; i++ {
+		if err := Create(ctx, &managedItem{Name: fmt.Sprintf("batch-%02d", i)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	first := NewBatchQuery(Objects[managedItem]().Filter("Name__startswith", "BATCH-0").OrderBy("Name"))
+	second := NewBatchQuery(Objects[managedItem]().OrderBy("-Name").Limit(2))
+	if err := Batch(ctx, first, second); err != nil {
+		t.Fatal(err)
+	}
+	if len(first.Items) != 5 || len(second.Items) != 2 || second.Items[0].Name != "BATCH-04" {
+		t.Fatalf("batch results first=%d second=%+v", len(first.Items), second.Items)
+	}
+	ids, err := Pluck[int64](ctx, Objects[managedItem]().OrderBy("Name"), "ID")
+	if err != nil || len(ids) != 5 || ids[0] == 0 {
+		t.Fatalf("Pluck = %v, %v", ids, err)
+	}
+	if _, err := Pluck[int64](ctx, "not a queryset", "ID"); err == nil {
+		t.Fatal("Pluck accepted a non-queryset")
+	}
+	// Batch errors propagate without leaving SQLite unusable.
+	bad := NewBatchQuery(Objects[managedItem]().Filter("MissingField", 1))
+	if err := Batch(ctx, bad); err == nil {
+		t.Fatal("Batch with invalid field succeeded")
+	}
+	// Batch inside a transaction falls back to sequential execution.
+	var txItems []managedItem
+	err = Atomic(ctx, func(txCtx context.Context) error {
+		item := NewBatchQuery(Objects[managedItem]().OrderBy("Name"))
+		if err := Batch(txCtx, item); err != nil {
+			return err
+		}
+		txItems = item.Items
+		return nil
+	})
+	if err != nil || len(txItems) != 5 {
+		t.Fatalf("transaction batch items=%d err=%v", len(txItems), err)
+	}
+	_ = ctx
+}

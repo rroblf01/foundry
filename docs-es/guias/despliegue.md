@@ -101,6 +101,16 @@ _ = handler
 
 `/healthz` prueba que el proceso vive; `/readyz` comprueba dependencias y devuelve JSON con 503 si falla alguna. `middleware.Metrics` expone contadores e histogramas en formato Prometheus. `observability.Exporter` envía trazas y métricas OTLP/HTTP JSON, propaga W3C `traceparent` y reintenta con buffer ante fallos. Los logs estructurados y la auditoría completan la observabilidad.
 
+### Consultas lentas, N+1 y métricas internas
+
+`orm.SetQueryObserver` (o `foundry.SetQueryObserver`) registra un hook de consultas y eventos de conexión; está desactivado por defecto y sin coste de asignaciones. `QueryEvent` recibe modelo, tabla, forma SQL redactada con `db.RedactSQL` (literales y placeholders sustituidos por `?`), duración, filas, `PoolWait` y eventos `begin`/`commit`/`rollback`/`connect`/`close`; nunca conserves argumentos ni valores sensibles.
+
+`middleware.SlowQuery` usa el hook para registrar consultas lentas (`Threshold`, por defecto 500ms) y avisar de patrones N+1 (`NPlusOneThreshold`, por defecto 10), con `Explain` opcional limitado por `ExplainInterval`. Se omite en producción cuando `Debug=false` salvo `AllowInProduction: true`.
+
+`observability.StatsHandler` expone bytes/entradas/expulsiones de caché y esperas/uso del pool de base de datos. `observability.Exporter` puede publicar los mismos proveedores como gauges OTLP (`exporter.Caches`, `exporter.Databases`): `foundry.cache.{entries,bytes,evictions,hits,misses}` y `foundry.db.pool.{wait_count,wait_duration,in_use,idle,max_open,...}`. El motor de plantillas puede activar estadísticas opcionales con `engine.EnableTemplateStats(true)` y leer `engine.Stats()`.
+
+El apagado ordenado usa `foundry.NewDrain()`: `ReadinessHandlerWithDrain` devuelve 503 durante el drenado, los handlers SSE/WebSocket observan `web.DrainDone(r.Context())` y las peticiones en curso terminan dentro de `ShutdownTimeout`. Pasa `Drain` en `ProductionOptions` y registra `OnStart` para cerrar salas o recursos propios.
+
 ## 4. Docker, systemd y Kubernetes
 
 ```bash

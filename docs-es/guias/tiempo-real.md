@@ -63,6 +63,14 @@ El cliente envía mensajes de texto con el sobre JSON:
 
 El servidor publica el sobre en la sala y difunde a todos los clientes conectados los mensajes publicados en esa sala. Se gestionan ping/pong/close, mensajes fragmentados y un límite de 1 MiB. Para protocolos propios usa directamente `channels.Upgrade`, `Conn.ReadMessage`, `Conn.WriteMessage`, `Conn.WriteJSON` y `Conn.Close`.
 
+## 3.1 Presencia, reanudación SSE y drenado
+
+`channels.Presence` mantiene miembros de sala con TTL/heartbeat (`InMemoryPresence`, `RedisPresence` y `NewPostgresPresence`). `Join`/`Leave`/`Members`/`Count`/`CountPrefix` sirven para WebRTC o contadores globales; los clientes caídos expiran solos. Para mensajes dirigidos a un peer usa `channels.MemberRoom(id)` y `hub.PublishMember(id, evento, payload)`.
+
+`channels.NewReplayBuffer(size)` activa IDs monotónicos y reanudación SSE con `Last-Event-ID`: `hub.SetReplayBuffer(buffer)` y pasa `Replay: buffer` en `SSEOptions`. La memoria está acotada por el número de eventos por sala.
+
+Para apagado ordenado crea `drain := foundry.NewDrain()`, monta `foundry.ReadinessHandlerWithDrain(checks, drain)` y pasa `Drain` en `ProductionOptions`. Durante el drenado readiness responde 503, los streams SSE/WebSocket salen al cerrarse el canal (`web.DrainDone(r.Context())`) y las peticiones en curso terminan antes de `ShutdownTimeout`. `drain.OnStart` permite cerrar salas o recursos propios.
+
 ## 4. Escalado y plugins
 
 ```go

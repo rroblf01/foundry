@@ -2,11 +2,12 @@
 package messages
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
+	"sync"
 
 	"github.com/rroblf01/foundry/v3/sessions"
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 // Message levels.
@@ -31,13 +32,71 @@ type contextKey struct{}
 var messagesKey contextKey
 
 type holder struct {
+	session *sessions.Session
 	display []Message
 	outbox  []Message
+	loaded  bool
+}
+
+var holderPool = sync.Pool{New: func() any { return &holder{} }}
+
+func acquireHolder(session *sessions.Session) *holder {
+	current := holderPool.Get().(*holder)
+	current.session = session
+	current.display = current.display[:0]
+	current.outbox = current.outbox[:0]
+	current.loaded = false
+	return current
+}
+
+func releaseHolder(current *holder) {
+	if current == nil {
+		return
+	}
+	current.session = nil
+	if cap(current.display) > 64 {
+		current.display = nil
+	} else {
+		current.display = current.display[:0]
+	}
+	if cap(current.outbox) > 64 {
+		current.outbox = nil
+	} else {
+		current.outbox = current.outbox[:0]
+	}
+	current.loaded = false
+	holderPool.Put(current)
+}
+
+func currentHolder(r *http.Request) *holder {
+	if state := web.State(r); state != nil {
+		if raw, ok := state.Get(messagesKey); ok {
+			if current, ok := raw.(*holder); ok {
+				return current
+			}
+		}
+	}
+	current, _ := r.Context().Value(messagesKey).(*holder)
+	return current
+}
+
+func (h *holder) load() {
+	if h.loaded {
+		return
+	}
+	h.loaded = true
+	if h.session == nil {
+		return
+	}
+	if raw, ok := h.session.Get(sessionKey); ok {
+		h.display = decode(raw)
+		h.session.Delete(sessionKey)
+	}
 }
 
 // Add queues a message for the next request.
 func Add(r *http.Request, level, text string) {
-	current, _ := r.Context().Value(messagesKey).(*holder)
+	current := currentHolder(r)
 	if current == nil {
 		return
 	}
@@ -46,29 +105,30 @@ func Add(r *http.Request, level, text string) {
 
 // Get returns the messages queued for this request.
 func Get(r *http.Request) []Message {
-	current, _ := r.Context().Value(messagesKey).(*holder)
+	current := currentHolder(r)
 	if current == nil {
 		return nil
 	}
+	current.load()
 	return append([]Message(nil), current.display...)
 }
 
-// Middleware moves messages between the session and the request.
+// Middleware moves messages between the session and the request. Reading and
+// writing session messages is deferred until Get or Add is used.
 func Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		session := sessions.FromContext(r)
-		current := &holder{}
-		if session != nil {
-			if raw, ok := session.Get(sessionKey); ok {
-				current.display = decode(raw)
-				session.Delete(sessionKey)
+		current := acquireHolder(session)
+		state, request := web.EnsureState(r)
+		state.Set(messagesKey, current)
+		defer func() {
+			if len(current.outbox) > 0 && session != nil {
+				session.Set(sessionKey, append([]Message(nil), current.outbox...))
 			}
-		}
-		request := r.WithContext(context.WithValue(r.Context(), messagesKey, current))
+			state.Delete(messagesKey)
+			releaseHolder(current)
+		}()
 		next.ServeHTTP(w, request)
-		if session != nil && len(current.outbox) > 0 {
-			session.Set(sessionKey, current.outbox)
-		}
 	})
 }
 

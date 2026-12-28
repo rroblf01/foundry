@@ -93,6 +93,18 @@ when you need HTTP/2 termination, compression, WAF or multiple backends.
   `Pool.QueryBatch`/`ExecBatch` pipeline independent statements when a page
   issues several queries. Use `orm.AtomicRetry` for serialization/deadlock
   retries instead of process-wide mutexes.
+- For PgBouncer transaction pooling set `prepared_statements=unnamed` (or
+  `disabled`) in PostgreSQL `Options`/DSN. Configure `acquire_timeout`,
+  `max_waiting`, `idle_timeout`, `pool_max_conns` and `pool_max_idle` to bound
+  the wait queue; timeout/saturation errors map to HTTP 503 with `Retry-After`.
+  Read replicas can use `orm.NewReadReplicaRouter` with health fallback,
+  read-after-write windows, `WithPrimaryRead` and `AtomicWrite`/`AtomicOn`; see
+  [PostgreSQL fields](postgres.md#6-pgbouncer-pool-pressure-and-read-replicas).
+- Graceful drain: pass a `web.Drain` to `ProductionOptions` (or let `serve`
+  create one), mount `ReadinessHandlerWithDrain`, and watch
+  `web.DrainDone(r.Context())` in custom streams. On SIGTERM readiness returns
+  503, SSE/WebSocket streams close, and in-flight HTTP requests finish within
+  `ShutdownTimeout` before force-close.
 - Enable `pg_trgm` or `pgvector` only when the features are used; create the
   extensions during provisioning, not on every request.
 
@@ -113,6 +125,9 @@ middleware.Recover{}
 - `Metrics` exposes Prometheus text at its handler.
 - `Tracing` starts/finishes spans; connect it to your tracing backend.
 - `health.HealthHandler` returns JSON and accepts a dependency check.
+- `middleware.SlowQuery` logs slow queries and N+1 patterns in development;
+  it is skipped in production unless `AllowInProduction` is set. Query arguments
+  are always redacted. See [Observability](observability.md#5-query-observer-slow-queries-and-n1-detection).
 
 Add your own database or queue check to the health endpoint and alert on it.
 

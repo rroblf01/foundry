@@ -22,6 +22,7 @@
 package conf
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -264,6 +265,17 @@ type TemplateDir struct {
 	AppDirs bool
 }
 
+// DrainController is implemented by web.Drain. It is declared here so Settings
+// can share shutdown state without importing the web package.
+type DrainController interface {
+	Start()
+	Draining() bool
+	Done() <-chan struct{}
+	OnStart(func())
+	WithContext(context.Context) context.Context
+	Middleware(http.Handler) http.Handler
+}
+
 // Settings is the complete configuration of a Foundry project. Its zero value
 // is not usable; at minimum SecretKey, InstalledApps and Databases must be set.
 type Settings struct {
@@ -369,6 +381,10 @@ type Settings struct {
 	// PasswordResetRateWindow bounds the reset limiter window. Zero selects one
 	// hour.
 	PasswordResetRateWindow time.Duration
+
+	// Drain optionally shares a graceful shutdown controller with the serve
+	// command and readiness handlers. When nil serve creates an internal one.
+	Drain DrainController
 
 	// CacheBackend selects "locmem", "file" or "database". The empty string
 	// selects locmem.

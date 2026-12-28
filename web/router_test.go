@@ -2,6 +2,8 @@ package web
 
 import (
 	"bytes"
+	"fmt"
+	"github.com/rroblf01/foundry/v3/errs"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -255,5 +257,13 @@ func TestAdaptHTTPHandler(t *testing.T) {
 	handler(recorder, &Request{Request: httptest.NewRequest(http.MethodGet, "/", nil), Params: map[string]string{}})
 	if recorder.Code != http.StatusNoContent {
 		t.Fatalf("status = %d", recorder.Code)
+	}
+}
+
+func TestServerErrorMapsOverloadTo503(t *testing.T) {
+	recorder := httptest.NewRecorder()
+	ServerError(recorder, &Request{Request: httptest.NewRequest(http.MethodGet, "/", nil)}, fmt.Errorf("pool: %w", errs.ErrOverloaded))
+	if recorder.Code != http.StatusServiceUnavailable || recorder.Header().Get("Retry-After") == "" {
+		t.Fatalf("overload response = %d headers=%v", recorder.Code, recorder.Header())
 	}
 }

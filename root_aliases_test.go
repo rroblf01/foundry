@@ -131,6 +131,18 @@ func TestRootWrappersAndAliases(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	if err := foundry.AtomicOn(ctx, "default", func(context.Context) error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	if err := foundry.AtomicWrite(ctx, "root_wrapped_items", func(context.Context) error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	restoreObserver := foundry.SetQueryObserver(func(foundry.QueryEvent) {})
+	restoreObserver()
+	drain := foundry.NewDrain()
+	if foundry.ReadinessHandlerWithDrain(nil, drain) == nil {
+		t.Fatal("ReadinessHandlerWithDrain returned nil")
+	}
 	if err := foundry.Delete(ctx, &item); err != nil {
 		t.Fatal(err)
 	}

@@ -50,3 +50,26 @@ func TestReadinessHandler(t *testing.T) {
 		t.Fatal("LivenessHandler is nil")
 	}
 }
+
+func TestReadinessHandlerWithDrain(t *testing.T) {
+	drain := foundry.NewDrain()
+	handler := foundry.ReadinessHandlerWithDrain(map[string]func(context.Context) error{
+		"database": func(context.Context) error { return nil },
+	}, drain)
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/ready", nil))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("before drain status = %d", recorder.Code)
+	}
+	drain.Start()
+	recorder = httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/ready", nil))
+	if recorder.Code != http.StatusServiceUnavailable || !strings.Contains(recorder.Body.String(), `"draining"`) {
+		t.Fatalf("draining status = %d body=%s", recorder.Code, recorder.Body.String())
+	}
+	recorder = httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/ready", nil))
+	if recorder.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("draining POST status = %d", recorder.Code)
+	}
+}

@@ -3,6 +3,7 @@ package templates
 import (
 	"fmt"
 	"reflect"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -28,6 +29,206 @@ type binaryExpr struct {
 type filteredExpr struct {
 	value   expr
 	filters []filterCall
+}
+
+// compiledExpr wraps an expression with a precompiled evaluator. The original
+// expression is kept for parse-time variable analysis.
+type compiledExpr struct {
+	fn     func(*renderState, *context) (any, error)
+	source expr
+}
+
+func compileExpr(expression expr) expr {
+	if expression == nil {
+		return nil
+	}
+	if compiled, ok := expression.(compiledExpr); ok {
+		return compiled
+	}
+	switch typed := expression.(type) {
+	case literalExpr:
+		value := typed.value
+		return compiledExpr{source: typed, fn: func(*renderState, *context) (any, error) {
+			return value, nil
+		}}
+	case varExpr:
+		return compiledExpr{source: typed, fn: compileVar(typed.path)}
+	case unaryExpr:
+		inner := compileExpr(typed.x)
+		if typed.op == "not" {
+			return compiledExpr{source: typed, fn: func(state *renderState, ctx *context) (any, error) {
+				value, err := eval(inner, state, ctx)
+				if err != nil {
+					return nil, err
+				}
+				return !truthy(value), nil
+			}}
+		}
+		return compiledExpr{source: typed, fn: func(state *renderState, ctx *context) (any, error) {
+			return eval(inner, state, ctx)
+		}}
+	case binaryExpr:
+		return compileBinary(typed)
+	case filteredExpr:
+		return compileFiltered(typed)
+	}
+	return expression
+}
+
+func compileVar(path []string) func(*renderState, *context) (any, error) {
+	if len(path) == 2 && path[0] == "block" && path[1] == "super" {
+		return func(state *renderState, ctx *context) (any, error) {
+			return resolvePath(path, state, ctx)
+		}
+	}
+	if len(path) == 0 {
+		return func(*renderState, *context) (any, error) { return nil, nil }
+	}
+	root := path[0]
+	segments := append([]string(nil), path[1:]...)
+	return func(state *renderState, ctx *context) (any, error) {
+		value, ok := ctx.get(root)
+		if !ok {
+			return nil, nil
+		}
+		for _, segment := range segments {
+			value = access(value, segment)
+		}
+		return value, nil
+	}
+}
+
+func compileBinary(binary binaryExpr) compiledExpr {
+	left := compileExpr(binary.left)
+	right := compileExpr(binary.right)
+	switch binary.op {
+	case "and":
+		return compiledExpr{source: binary, fn: func(state *renderState, ctx *context) (any, error) {
+			value, err := eval(left, state, ctx)
+			if err != nil || !truthy(value) {
+				return false, err
+			}
+			value, err = eval(right, state, ctx)
+			if err != nil {
+				return nil, err
+			}
+			return truthy(value), nil
+		}}
+	case "or":
+		return compiledExpr{source: binary, fn: func(state *renderState, ctx *context) (any, error) {
+			value, err := eval(left, state, ctx)
+			if err != nil || truthy(value) {
+				if err != nil {
+					return nil, err
+				}
+				return true, nil
+			}
+			value, err = eval(right, state, ctx)
+			if err != nil {
+				return nil, err
+			}
+			return truthy(value), nil
+		}}
+	case "==", "!=", "<>", "<", "<=", ">", ">=", "in", "not in", "is", "is not":
+		op := binary.op
+		return compiledExpr{source: binary, fn: func(state *renderState, ctx *context) (any, error) {
+			leftValue, err := eval(left, state, ctx)
+			if err != nil {
+				return nil, err
+			}
+			rightValue, err := eval(right, state, ctx)
+			if err != nil {
+				return nil, err
+			}
+			switch op {
+			case "in":
+				return containsValue(rightValue, leftValue), nil
+			case "not in":
+				return !containsValue(rightValue, leftValue), nil
+			case "is":
+				return valuesEqual(leftValue, rightValue), nil
+			case "is not":
+				return !valuesEqual(leftValue, rightValue), nil
+			case "==":
+				return valuesEqual(leftValue, rightValue), nil
+			case "!=", "<>":
+				return !valuesEqual(leftValue, rightValue), nil
+			default:
+				return compare(leftValue, rightValue, op), nil
+			}
+		}}
+	case "+", "-":
+		op := binary.op
+		return compiledExpr{source: binary, fn: func(state *renderState, ctx *context) (any, error) {
+			leftValue, err := eval(left, state, ctx)
+			if err != nil {
+				return nil, err
+			}
+			rightValue, err := eval(right, state, ctx)
+			if err != nil {
+				return nil, err
+			}
+			return arithmetic(op, leftValue, rightValue), nil
+		}}
+	}
+	return compiledExpr{source: binary, fn: func(state *renderState, ctx *context) (any, error) {
+		leftValue, err := eval(left, state, ctx)
+		if err != nil {
+			return nil, err
+		}
+		rightValue, err := eval(right, state, ctx)
+		if err != nil {
+			return nil, err
+		}
+		return evalBinaryWithValues(binary.op, leftValue, rightValue), nil
+	}}
+}
+
+func evalBinaryWithValues(op string, left, right any) any {
+	switch op {
+	case "in":
+		return containsValue(right, left)
+	case "not in":
+		return !containsValue(right, left)
+	case "is":
+		return valuesEqual(left, right)
+	case "is not":
+		return !valuesEqual(left, right)
+	case "==":
+		return valuesEqual(left, right)
+	case "!=", "<>":
+		return !valuesEqual(left, right)
+	case "<", "<=", ">", ">=":
+		return compare(left, right, op)
+	case "+", "-":
+		return arithmetic(op, left, right)
+	}
+	return nil
+}
+
+func compileFiltered(filtered filteredExpr) compiledExpr {
+	value := compileExpr(filtered.value)
+	filters := append([]filterCall(nil), filtered.filters...)
+	for i := range filters {
+		args := make([]expr, len(filters[i].args))
+		for j, arg := range filters[i].args {
+			args[j] = compileExpr(arg)
+		}
+		filters[i].args = args
+	}
+	return compiledExpr{source: filtered, fn: func(state *renderState, ctx *context) (any, error) {
+		result, err := eval(value, state, ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, call := range filters {
+			result, err = applyFilter(result, call, state, ctx)
+			if err != nil {
+				return nil, err
+			}
+		}
+		return result, nil
+	}}
 }
 
 type argKind int
@@ -333,6 +534,8 @@ func (p *exprParser) primary() (expr, error) {
 // eval evaluates an expression against the rendering context.
 func eval(expression expr, state *renderState, ctx *context) (any, error) {
 	switch typed := expression.(type) {
+	case compiledExpr:
+		return typed.fn(state, ctx)
 	case literalExpr:
 		return typed.value, nil
 	case varExpr:
@@ -461,8 +664,9 @@ func access(value any, segment string) any {
 		// Check pointer-receiver methods before dereferencing so templates can
 		// call methods such as form.AsDiv or form.BoundFields.
 		if rv.Kind() == reflect.Pointer {
-			if method := rv.MethodByName(segment); method.IsValid() {
-				return callMethod(method)
+			plan := accessPlanFor(rv.Type(), segment)
+			if plan.hasMethod {
+				return callCachedMethod(rv, plan.methodIndex)
 			}
 		}
 		rv = rv.Elem()
@@ -492,76 +696,102 @@ func access(value any, segment string) any {
 		}
 		return nil
 	case reflect.Struct:
-		fieldIndex, state := structFieldIndex(rv.Type(), segment)
-		if state == fieldFound {
-			field := rv.Field(fieldIndex)
-			if field.CanInterface() {
+		plan := accessPlanFor(rv.Type(), segment)
+		if plan.hasField {
+			if field, ok := fieldByIndexSafe(rv, plan.fieldIndex); ok && field.CanInterface() {
 				return field.Interface()
 			}
-		} else if state == fieldUnknown {
-			field := rv.FieldByName(segment)
-			if field.IsValid() && field.CanInterface() {
-				return field.Interface()
-			}
+			return nil
 		}
-		method := rv.MethodByName(segment)
-		if method.IsValid() {
-			return callMethod(method)
+		if plan.hasMethod {
+			return callCachedMethod(rv, plan.methodIndex)
 		}
 		return nil
 	}
-	_ = stateUnused
 	return nil
 }
 
-type structFieldCache struct {
-	fields sync.Map // string -> int (negative means no field)
+type accessCacheKey struct {
+	typ  reflect.Type
+	name string
 }
 
-var structFieldCaches sync.Map // reflect.Type -> *structFieldCache
+type accessPlan struct {
+	fieldIndex  []int
+	hasField    bool
+	methodIndex int
+	hasMethod   bool
+}
 
-const (
-	fieldUnknown = iota
-	fieldFound
-	fieldMiss
-)
+var accessPlans sync.Map // accessCacheKey -> *accessPlan
 
-// structFieldIndex resolves a direct exported struct field through a cached
-// sync.Map. Promoted fields are left to reflect so FieldByName's
-// nil-embedded-pointer behavior is preserved.
-func structFieldIndex(t reflect.Type, name string) (int, int) {
-	entry, ok := structFieldCaches.Load(t)
-	if !ok {
-		candidate := &structFieldCache{}
-		entry, _ = structFieldCaches.LoadOrStore(t, candidate)
+func accessPlanFor(t reflect.Type, name string) *accessPlan {
+	key := accessCacheKey{typ: t, name: name}
+	if cached, ok := accessPlans.Load(key); ok {
+		return cached.(*accessPlan)
 	}
-	cache := entry.(*structFieldCache)
-	if value, ok := cache.fields.Load(name); ok {
-		index := value.(int)
-		if index < 0 {
-			return 0, fieldMiss
+	plan := &accessPlan{}
+	if t.Kind() == reflect.Struct {
+		if field, found := t.FieldByName(name); found && field.PkgPath == "" {
+			plan.hasField = true
+			plan.fieldIndex = append([]int(nil), field.Index...)
 		}
-		return index, fieldFound
 	}
-	field, found := t.FieldByName(name)
-	if !found {
-		cache.fields.Store(name, -1)
-		return 0, fieldMiss
+	if !plan.hasField {
+		for i := 0; i < t.NumMethod(); i++ {
+			method := t.Method(i)
+			if method.Name != name {
+				continue
+			}
+			// Type methods include the receiver in NumIn; callMethod requires a
+			// zero-argument method.
+			if method.Type.NumIn() == 1 {
+				plan.hasMethod = true
+				plan.methodIndex = i
+			}
+			break
+		}
 	}
-	if len(field.Index) != 1 || field.PkgPath != "" {
-		return 0, fieldUnknown
-	}
-	index := field.Index[0]
-	cache.fields.Store(name, index)
-	return index, fieldFound
+	actual, _ := accessPlans.LoadOrStore(key, plan)
+	return actual.(*accessPlan)
 }
 
-var stateUnused = 0
+func fieldByIndexSafe(value reflect.Value, index []int) (reflect.Value, bool) {
+	for _, fieldIndex := range index {
+		for value.Kind() == reflect.Pointer || value.Kind() == reflect.Interface {
+			if value.IsNil() {
+				return reflect.Value{}, false
+			}
+			value = value.Elem()
+		}
+		if value.Kind() != reflect.Struct || fieldIndex >= value.NumField() {
+			return reflect.Value{}, false
+		}
+		value = value.Field(fieldIndex)
+	}
+	return value, true
+}
 
-func callMethod(method reflect.Value) any {
+func callCachedMethod(value reflect.Value, index int) any {
+	if index < 0 || index >= value.NumMethod() {
+		return nil
+	}
+	return callMethodValue(value.Method(index))
+}
+
+func callMethodValue(method reflect.Value) (result any) {
 	if method.Type().NumIn() != 0 {
 		return nil
 	}
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			if runtimeErr, ok := recovered.(runtime.Error); ok && strings.Contains(runtimeErr.Error(), "nil pointer") {
+				result = nil
+				return
+			}
+			panic(recovered)
+		}
+	}()
 	results := method.Call(nil)
 	if len(results) == 0 {
 		return nil
@@ -570,6 +800,10 @@ func callMethod(method reflect.Value) any {
 		return nil
 	}
 	return results[0].Interface()
+}
+
+func callMethod(method reflect.Value) any {
+	return callMethodValue(method)
 }
 
 func truthy(value any) bool {
@@ -720,4 +954,14 @@ func arithmetic(op string, left, right any) any {
 		return l - r
 	}
 	return l + r
+}
+
+func sourceExpr(expression expr) expr {
+	for {
+		compiled, ok := expression.(compiledExpr)
+		if !ok {
+			return expression
+		}
+		expression = compiled.source
+	}
 }

@@ -74,22 +74,6 @@ func Decr(key string, delta int64) (int64, error) {
 	return Default.Decr(context.Background(), key, delta)
 }
 
-type getOrSetFlight struct {
-	done  chan struct{}
-	value any
-	err   error
-}
-
-type getOrSetKey struct {
-	cache uintptr
-	key   string
-}
-
-var getOrSetFlights = struct {
-	mu      sync.Mutex
-	entries map[getOrSetKey]*getOrSetFlight
-}{entries: make(map[getOrSetKey]*getOrSetFlight)}
-
 // WindowCounter is an optional atomic fixed-window counter implemented by
 // backends such as Redis. Implementations increment key and apply ttl when the
 // key is new in one operation.
@@ -118,13 +102,58 @@ func IncrementWindow(ctx context.Context, c Cache, key string, delta int64, ttl 
 	return value, nil
 }
 
+type getOrSetFlight struct {
+	done  chan struct{}
+	value any
+	err   error
+}
+
+type getOrSetKey struct {
+	cache uintptr
+	key   string
+}
+
+var getOrSetFlights = struct {
+	mu      sync.Mutex
+	entries map[getOrSetKey]*getOrSetFlight
+}{entries: make(map[getOrSetKey]*getOrSetFlight)}
+
 // GetOrSet returns the cached value or computes and stores it. Concurrent
-// misses for the same cache and key share one computation.
+// misses for the same cache and key share one computation. TieredCache also
+// coordinates across instances with a Redis lock when configured.
 func GetOrSet(ctx context.Context, c Cache, key string, timeout time.Duration, compute func() (any, error)) (any, error) {
 	if c == nil {
 		return nil, errors.New("cache: nil cache")
 	}
 	if compute == nil {
+		return nil, errors.New("cache: nil compute function")
+	}
+	if distributed, ok := c.(interface {
+		distributedGetOrSet(context.Context, string, time.Duration, func() (any, error)) (any, error)
+	}); ok {
+		return distributed.distributedGetOrSet(ctx, key, timeout, compute)
+	}
+	return getOrSetLocal(ctx, c, key, timeout, compute)
+}
+
+func getOrSetLocal(ctx context.Context, c Cache, key string, timeout time.Duration, compute func() (any, error)) (any, error) {
+	return getOrSetLocalWithLoad(ctx, c, key, func() (any, error) {
+		value, err := compute()
+		if err != nil {
+			return nil, err
+		}
+		if err := c.Set(ctx, key, value, timeout); err != nil {
+			return nil, err
+		}
+		return value, nil
+	})
+}
+
+func getOrSetLocalWithLoad(ctx context.Context, c Cache, key string, load func() (any, error)) (any, error) {
+	if c == nil {
+		return nil, errors.New("cache: nil cache")
+	}
+	if load == nil {
 		return nil, errors.New("cache: nil compute function")
 	}
 	if value, ok := c.Get(ctx, key); ok {
@@ -134,15 +163,7 @@ func GetOrSet(ctx context.Context, c Cache, key string, timeout time.Duration, c
 	if rv := reflect.ValueOf(c); rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Map || rv.Kind() == reflect.Slice || rv.Kind() == reflect.Func || rv.Kind() == reflect.Chan {
 		flightKey = getOrSetKey{cache: rv.Pointer(), key: key}
 	} else {
-		// Value caches cannot be identified reliably; preserve serial semantics.
-		value, err := compute()
-		if err != nil {
-			return nil, err
-		}
-		if err := c.Set(ctx, key, value, timeout); err != nil {
-			return nil, err
-		}
-		return value, nil
+		return load()
 	}
 	getOrSetFlights.mu.Lock()
 	if existing, ok := getOrSetFlights.entries[flightKey]; ok {
@@ -165,22 +186,22 @@ func GetOrSet(ctx context.Context, c Cache, key string, timeout time.Duration, c
 		getOrSetFlights.mu.Unlock()
 		close(flight.done)
 	}()
-	// Another caller may have populated the cache while we waited for the
-	// flight slot.
 	if value, ok := c.Get(ctx, key); ok {
 		flight.value = value
 		return value, nil
 	}
-	value, err := compute()
+	value, err := load()
 	flight.value, flight.err = value, err
-	if err != nil {
-		return nil, err
+	return value, err
+}
+
+// GetOrSetDistributed calls GetOrSet and uses TieredCache's distributed lock
+// coordination when available.
+func GetOrSetDistributed(ctx context.Context, c Cache, key string, timeout time.Duration, compute func() (any, error)) (any, error) {
+	if tiered, ok := c.(*TieredCache); ok {
+		return tiered.distributedGetOrSet(ctx, key, timeout, compute)
 	}
-	if err := c.Set(ctx, key, value, timeout); err != nil {
-		flight.err = err
-		return nil, err
-	}
-	return value, nil
+	return GetOrSet(ctx, c, key, timeout, compute)
 }
 
 // FromSettings builds the cache described by the active Settings.

@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"runtime/debug"
 	"strings"
+
+	"github.com/rroblf01/foundry/v3/errs"
 )
 
 // NotFound writes a 404 response.
@@ -56,8 +58,14 @@ func PermissionDenied(w http.ResponseWriter, r *Request) {
 		"You do not have permission to access this resource.", "", false)
 }
 
-// ServerError writes a generic 500 response.
-func ServerError(w http.ResponseWriter, r *Request, _ error) {
+// ServerError writes a generic 500 response, or 503 for capacity errors.
+func ServerError(w http.ResponseWriter, r *Request, err error) {
+	if errors.Is(err, errs.ErrOverloaded) {
+		w.Header().Set("Retry-After", "1")
+		writeErrorPage(w, r, http.StatusServiceUnavailable, "Service Unavailable",
+			"The server is temporarily busy. Please retry shortly.", "", false)
+		return
+	}
 	writeErrorPage(w, r, http.StatusInternalServerError, "Server Error",
 		"An internal error occurred.", "", false)
 }

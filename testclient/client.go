@@ -309,11 +309,15 @@ func (c *Client) EnsureCSRF() (string, error) {
 	if path == "" {
 		path = "/"
 	}
-	response, err := c.Get(path)
+	response, err := c.Request(http.MethodGet, path, nil, nil, nil, []RequestOption{
+		WithHeader(csrf.TokenRequestHeader, "1"),
+	})
 	if err != nil {
 		return "", err
 	}
-	_ = response
+	if response.StatusCode >= 400 {
+		return "", errors.New("testclient: CSRF bootstrap request failed: " + response.Status)
+	}
 	token := c.CSRFToken()
 	if token == "" {
 		return "", errors.New("testclient: server did not set a CSRF cookie")

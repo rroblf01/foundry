@@ -11,6 +11,7 @@ import (
 
 // Message is one event published to a room.
 type Message struct {
+	ID    uint64
 	Room  string
 	Event string
 	Data  []byte
@@ -57,6 +58,7 @@ type Hub struct {
 	broker       Broker
 	brokerTopic  string
 	brokerCancel func()
+	replay       *ReplayBuffer
 }
 
 // NewHub returns an empty hub.
@@ -105,6 +107,12 @@ func (h *Hub) Publish(room, event string, data []byte) int {
 // PublishContext is Publish with error reporting for the broker transport.
 func (h *Hub) PublishContext(ctx context.Context, room, event string, data []byte) (int, error) {
 	message := Message{Room: room, Event: event, Data: append([]byte(nil), data...), Time: time.Now().UTC()}
+	h.mu.RLock()
+	replay := h.replay
+	h.mu.RUnlock()
+	if replay != nil {
+		message.ID = replay.Add(room, event, message.Data, message.Time)
+	}
 	delivered := h.publishLocal(message)
 
 	h.mu.RLock()
@@ -116,7 +124,7 @@ func (h *Hub) PublishContext(ctx context.Context, room, event string, data []byt
 		return delivered, nil
 	}
 	payload, err := json.Marshal(hubEnvelope{
-		Origin: origin, Room: message.Room, Event: message.Event,
+		ID: message.ID, Origin: origin, Room: message.Room, Event: message.Event,
 		Data: message.Data, Time: message.Time,
 	})
 	if err != nil {
@@ -147,6 +155,7 @@ func (h *Hub) publishLocal(message Message) int {
 }
 
 type hubEnvelope struct {
+	ID     uint64    `json:"i,omitempty"`
 	Origin string    `json:"o"`
 	Room   string    `json:"r"`
 	Event  string    `json:"e"`
@@ -189,8 +198,14 @@ func (h *Hub) Connect(ctx context.Context, broker Broker, topic string) (func(),
 			return
 		}
 		h.mu.RUnlock()
+		h.mu.RLock()
+		replay := h.replay
+		h.mu.RUnlock()
+		if replay != nil && envelope.ID != 0 {
+			replay.Record(envelope.ID, envelope.Room, envelope.Event, envelope.Data, envelope.Time)
+		}
 		h.publishLocal(Message{
-			Room: envelope.Room, Event: envelope.Event,
+			ID: envelope.ID, Room: envelope.Room, Event: envelope.Event,
 			Data: append([]byte(nil), envelope.Data...), Time: envelope.Time,
 		})
 	})
@@ -227,6 +242,27 @@ func (h *Hub) Connect(ctx context.Context, broker Broker, topic string) (func(),
 		}
 	}
 	return detach, nil
+}
+
+// SetReplayBuffer enables per-room event replay and ID assignment. Call it
+// before publishing; pass nil to disable replay.
+func (h *Hub) SetReplayBuffer(buffer *ReplayBuffer) {
+	if h == nil {
+		return
+	}
+	h.mu.Lock()
+	h.replay = buffer
+	h.mu.Unlock()
+}
+
+// MemberRoom returns the conventional hub room used for peer-targeted
+// messages. A peer subscribes to MemberRoom(id) and other instances publish
+// with PublishMember.
+func MemberRoom(member string) string { return "member:" + member }
+
+// PublishMember publishes an event to a specific peer room across brokers.
+func (h *Hub) PublishMember(member, event string, data []byte) int {
+	return h.Publish(MemberRoom(member), event, data)
 }
 
 // PublishJSON encodes value and publishes it.

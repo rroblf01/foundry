@@ -424,3 +424,32 @@ func firstUserName(items []itUser) string {
 	}
 	return items[0].Name
 }
+
+func TestIntegrationBatchPostgres(t *testing.T) {
+	pool := integrationPool(t)
+	resetUsers(t, pool)
+	ctx := context.Background()
+	for i := 0; i < 6; i++ {
+		if err := Create(ctx, &itUser{Name: fmt.Sprintf("batch-%02d", i), Email: fmt.Sprintf("batch-%02d@example.com", i)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	all := NewBatchQuery(Objects[itUser]().OrderBy("Name"))
+	recent := NewBatchQuery(Objects[itUser]().OrderBy("-Name").Limit(2))
+	if err := Batch(ctx, all, recent); err != nil {
+		t.Fatal(err)
+	}
+	if len(all.Items) != 6 || len(recent.Items) != 2 || recent.Items[0].Name != "batch-05" {
+		t.Fatalf("batch all=%d recent=%+v", len(all.Items), recent.Items)
+	}
+	ids, err := Pluck[int64](ctx, Objects[itUser]().OrderBy("Name"), "ID")
+	if err != nil || len(ids) != 6 || ids[0] == 0 {
+		t.Fatalf("Pluck = %v, %v", ids, err)
+	}
+	if err := Batch(ctx, NewBatchQuery(Objects[itUser]().Filter("MissingField", 1))); err == nil {
+		t.Fatal("invalid batch query succeeded")
+	}
+	if err := pool.Ping(ctx); err != nil {
+		t.Fatalf("pool unusable after batch error: %v", err)
+	}
+}

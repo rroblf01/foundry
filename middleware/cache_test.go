@@ -4,12 +4,14 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/rroblf01/foundry/v3/cache"
+	"github.com/rroblf01/foundry/v3/csrf"
 )
 
 func cachedHandler(counter *int, status int) http.Handler {
@@ -241,5 +243,43 @@ func TestCacheMiddlewareVaryAndAcceptEncoding(t *testing.T) {
 	}
 	if got := atomic.LoadInt32(&calls); got != 4 {
 		t.Fatalf("Vary Accept-Language cached: calls = %d, want 4", got)
+	}
+}
+
+func TestCacheMiddlewareCachesAnonymousCSRFPage(t *testing.T) {
+	backend := cache.NewLocMemCache("")
+	var counter int
+	handler := CacheMiddleware{Backend: backend, Timeout: -1}.Process(CSRF{}.Process(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		counter++
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = w.Write([]byte("public catalog"))
+	})))
+	for i := 0; i < 2; i++ {
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://example.com/catalog/", nil))
+		if rec.Code != http.StatusOK || rec.Body.String() != "public catalog" {
+			t.Fatalf("response %d = %d %q", i, rec.Code, rec.Body.String())
+		}
+		if rec.Header().Get("Set-Cookie") != "" || strings.Contains(rec.Header().Get("Vary"), "Cookie") {
+			t.Fatalf("anonymous page headers = %v", rec.Header())
+		}
+	}
+	if counter != 1 {
+		t.Fatalf("anonymous CSRF page handler calls = %d, want 1", counter)
+	}
+
+	forms := CacheMiddleware{Backend: backend, Timeout: -1}.Process(CSRF{}.Process(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		counter++
+		_, _ = w.Write([]byte(csrf.Token(r)))
+	})))
+	first := httptest.NewRecorder()
+	forms.ServeHTTP(first, httptest.NewRequest(http.MethodGet, "http://example.com/form/", nil))
+	if first.Header().Get("Set-Cookie") == "" {
+		t.Fatal("form page missed CSRF cookie")
+	}
+	second := httptest.NewRecorder()
+	forms.ServeHTTP(second, httptest.NewRequest(http.MethodGet, "http://example.com/form/", nil))
+	if second.Header().Get("Set-Cookie") == "" || counter != 3 {
+		t.Fatalf("form page was cached or missed token: calls=%d cookies=%q", counter, second.Header().Get("Set-Cookie"))
 	}
 }

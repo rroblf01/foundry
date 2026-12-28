@@ -2830,6 +2830,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#v3180-performance-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v3.18.0 performance release
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#v3170-redis-release" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3330,6 +3341,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#v3180-performance-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v3.18.0 performance release
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#v3170-redis-release" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3776,6 +3798,13 @@ repository root on the release commit.</p>
       validation, rendering and atomic save/validation rollback.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Admin guide, parity audit, changelog, roadmap and HTML goldens updated.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Tag <code>v3.12.0</code> after the full gate passes on CI.</li>
+</ul>
+<h2 id="v3180-performance-release">v3.18.0 performance release<a class="headerlink" href="#v3180-performance-release" title="Permanent link">&para;</a></h2>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> F1–F4: compiled template expressions/field plans/loop pools, lazy CSRF/session <code>Vary</code>, shared <code>RequestState</code> middleware pipeline and cached ORM scan plans verified with tests and benchmarks.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> F5–F6: ORM <code>Batch</code>/<code>Pluck</code> verified on SQLite and PostgreSQL; <code>LocMemCache.MaxBytes</code>/LRU, <code>TieredCache</code> promotion/fallback/Pub/Sub invalidation/distributed <code>GetOrSet</code> verified against Redis 7.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> F7–F8: PgBouncer-safe prepared statements, pool acquire timeout/backpressure/503, idle reaper and replica routing; presence/SSE replay/singleton leases/graceful drain verified with SQLite/PostgreSQL/Redis and HTTP stream tests.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> F9–F10: query observer/slow-query/N+1/redaction, Stats/OTLP cache/pool gauges, template stats, microbenchmarks and <code>TestAllocationBudgets</code>; update docs/changelog/site, run <code>go test -race ./...</code>, <code>go vet</code>, <code>go mod tidy -diff</code>, tag <code>v3.18.0</code> and publish.</li>
 </ul>
 <h2 id="v3170-redis-release">v3.17.0 Redis release<a class="headerlink" href="#v3170-redis-release" title="Permanent link">&para;</a></h2>
 <ul class="task-list">

@@ -39,6 +39,10 @@ var (
 	// ErrNotSupported reports an operation that the active backend cannot
 	// perform.
 	ErrNotSupported = errors.New("foundry: operation not supported")
+
+	// ErrOverloaded reports temporary capacity exhaustion (for example a full
+	// database pool or request queue). HTTP handlers map it to 503.
+	ErrOverloaded = errors.New("foundry: service overloaded")
 )
 
 // ImproperlyConfigured returns an error that wraps ErrImproperlyConfigured

@@ -14,6 +14,8 @@ import (
 type entry struct {
 	value   any
 	expires time.Time
+	size    int64
+	used    uint64
 }
 
 // LocMemCache is a mutex-protected in-memory cache.
@@ -29,23 +31,32 @@ type LocMemCache struct {
 
 	// MaxEntries limits the number of entries. Zero means unlimited.
 	MaxEntries int
+	// MaxBytes limits the estimated memory used by cached values. Zero means
+	// unlimited.
+	MaxBytes int64
 
 	// KeyFunc overrides the default versioned key builder.
 	KeyFunc func(string) string
 
-	mu      sync.Mutex
-	entries map[string]entry
-	now     func() time.Time
-	hits    uint64
-	misses  uint64
+	mu           sync.Mutex
+	entries      map[string]entry
+	now          func() time.Time
+	hits         uint64
+	misses       uint64
+	evictions    uint64
+	currentBytes int64
+	accessSeq    uint64
 }
 
 // CacheStats is a snapshot of in-memory cache usage.
 type CacheStats struct {
-	Entries int     `json:"entries"`
-	Hits    uint64  `json:"hits"`
-	Misses  uint64  `json:"misses"`
-	HitRate float64 `json:"hitRate"`
+	Entries   int     `json:"entries"`
+	Bytes     int64   `json:"bytes"`
+	MaxBytes  int64   `json:"maxBytes,omitempty"`
+	Evictions uint64  `json:"evictions"`
+	Hits      uint64  `json:"hits"`
+	Misses    uint64  `json:"misses"`
+	HitRate   float64 `json:"hitRate"`
 }
 
 // NewLocMemCache returns an in-memory cache with a five minute default
@@ -117,7 +128,7 @@ func (c *LocMemCache) Add(ctx context.Context, key string, value any, timeout ti
 func (c *LocMemCache) Delete(ctx context.Context, key string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	delete(c.entries, c.MakeKey(key))
+	c.deleteLocked(c.MakeKey(key))
 	return nil
 }
 
@@ -152,7 +163,7 @@ func (c *LocMemCache) DeleteMany(ctx context.Context, keys []string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	for _, key := range keys {
-		delete(c.entries, c.MakeKey(key))
+		c.deleteLocked(c.MakeKey(key))
 	}
 	return nil
 }
@@ -209,8 +220,13 @@ func (c *LocMemCache) increment(key string, delta int64) (int64, error) {
 		return 0, err
 	}
 	value := current + delta
+	size := estimateValueSize(value)
+	c.currentBytes += size - stored.size
 	stored.value = value
+	stored.size = size
+	stored.used = c.nextAccess()
 	c.entries[c.MakeKey(key)] = stored
+	c.enforceLimitsLocked(c.MakeKey(key))
 	return value, nil
 }
 
@@ -219,6 +235,7 @@ func (c *LocMemCache) Clear(ctx context.Context) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.entries = make(map[string]entry)
+	c.currentBytes = 0
 	return nil
 }
 
@@ -234,22 +251,40 @@ func (c *LocMemCache) Len() int {
 func (c *LocMemCache) Stats() CacheStats {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	stats := CacheStats{Entries: len(c.entries), Hits: c.hits, Misses: c.misses}
+	stats := CacheStats{Entries: len(c.entries), Bytes: c.currentBytes, MaxBytes: c.MaxBytes, Evictions: c.evictions, Hits: c.hits, Misses: c.misses}
 	if total := c.hits + c.misses; total > 0 {
 		stats.HitRate = float64(c.hits) / float64(total)
 	}
 	return stats
 }
 
+func (c *LocMemCache) nextAccess() uint64 {
+	c.accessSeq++
+	return c.accessSeq
+}
+
+func (c *LocMemCache) deleteLocked(storageKey string) {
+	if stored, ok := c.entries[storageKey]; ok {
+		c.currentBytes -= stored.size
+		if c.currentBytes < 0 {
+			c.currentBytes = 0
+		}
+		delete(c.entries, storageKey)
+	}
+}
+
 func (c *LocMemCache) lookup(key string) (entry, bool) {
-	stored, ok := c.entries[c.MakeKey(key)]
+	storageKey := c.MakeKey(key)
+	stored, ok := c.entries[storageKey]
 	if !ok {
 		return entry{}, false
 	}
 	if !stored.expires.IsZero() && !c.time().Before(stored.expires) {
-		delete(c.entries, c.MakeKey(key))
+		c.deleteLocked(storageKey)
 		return entry{}, false
 	}
+	stored.used = c.nextAccess()
+	c.entries[storageKey] = stored
 	return stored, true
 }
 
@@ -257,28 +292,80 @@ func (c *LocMemCache) setLocked(key string, value any, timeout time.Duration) {
 	if c.entries == nil {
 		c.entries = make(map[string]entry)
 	}
-	if c.MaxEntries > 0 && len(c.entries) >= c.MaxEntries {
-		c.evictLocked()
+	storageKey := c.MakeKey(key)
+	c.deleteLocked(storageKey)
+	cloned := cloneValue(value)
+	size := estimateValueSize(cloned)
+	if c.MaxBytes > 0 && size > c.MaxBytes {
+		c.evictions++
+		return
 	}
-	c.entries[c.MakeKey(key)] = entry{
-		value:   cloneValue(value),
+	c.entries[storageKey] = entry{
+		value:   cloned,
 		expires: c.expiry(timeout),
+		size:    size,
+		used:    c.nextAccess(),
 	}
+	c.currentBytes += size
+	c.enforceLimitsLocked(storageKey)
 }
 
-func (c *LocMemCache) evictLocked() {
+func (c *LocMemCache) enforceLimitsLocked(newKey string) {
+	if c.MaxEntries <= 0 && c.MaxBytes <= 0 {
+		return
+	}
 	now := c.time()
 	for key, stored := range c.entries {
 		if !stored.expires.IsZero() && !now.Before(stored.expires) {
-			delete(c.entries, key)
+			c.deleteLocked(key)
+			c.evictions++
 		}
 	}
-	for key := range c.entries {
-		if len(c.entries) < c.MaxEntries {
+	for (c.MaxEntries > 0 && len(c.entries) > c.MaxEntries) || (c.MaxBytes > 0 && c.currentBytes > c.MaxBytes) {
+		var oldestKey string
+		var oldestUsed uint64
+		for key, stored := range c.entries {
+			if oldestKey == "" || stored.used < oldestUsed {
+				oldestKey = key
+				oldestUsed = stored.used
+			}
+		}
+		if oldestKey == "" {
 			break
 		}
-		delete(c.entries, key)
+		c.deleteLocked(oldestKey)
+		c.evictions++
+		if oldestKey == newKey && len(c.entries) == 0 {
+			break
+		}
 	}
+}
+
+func estimateValueSize(value any) int64 {
+	switch typed := value.(type) {
+	case nil:
+		return 0
+	case string:
+		return int64(len(typed))
+	case []byte:
+		return int64(len(typed))
+	case int:
+		return 8
+	case int64:
+		return 8
+	case uint64:
+		return 8
+	case float64:
+		return 8
+	case bool:
+		return 1
+	case time.Time:
+		return 32
+	}
+	if encoded, err := encodeValue(value); err == nil {
+		return int64(len(encoded))
+	}
+	return 64
 }
 
 func (c *LocMemCache) expiry(timeout time.Duration) time.Time {

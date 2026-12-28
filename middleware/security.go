@@ -1,7 +1,6 @@
 package middleware
 
 import (
-	"context"
 	"crypto/rand"
 	"encoding/base64"
 	"net/http"
@@ -10,6 +9,7 @@ import (
 	"time"
 
 	"github.com/rroblf01/foundry/v3/conf"
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 // SecurityOptions configures Security. Its zero value applies conservative
@@ -133,7 +133,9 @@ func (s Security) Process(next http.Handler) http.Handler {
 				nonce := newCSPNonce()
 				policy = strings.ReplaceAll(policy, "{{nonce}}", nonce)
 				policy = strings.ReplaceAll(policy, "$NONCE", nonce)
-				r = r.WithContext(context.WithValue(r.Context(), cspNonceContextKey{}, nonce))
+				state, request := web.EnsureState(r)
+				state.Set(cspNonceContextKey{}, nonce)
+				r = request
 			}
 			w.Header().Set("Content-Security-Policy", policy)
 		}
@@ -181,6 +183,13 @@ type cspNonceContextKey struct{}
 // CSPNonce returns the per-request Content-Security-Policy nonce, or an empty
 // string when the configured policy has no nonce placeholder.
 func CSPNonce(r *http.Request) string {
+	if state := web.State(r); state != nil {
+		if raw, ok := state.Get(cspNonceContextKey{}); ok {
+			if nonce, ok := raw.(string); ok {
+				return nonce
+			}
+		}
+	}
 	nonce, _ := r.Context().Value(cspNonceContextKey{}).(string)
 	return nonce
 }

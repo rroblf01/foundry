@@ -134,6 +134,9 @@ func TestClientBasics(t *testing.T) {
 		t.Fatalf("stored cookie = %q, %v", value, ok)
 	}
 
+	if _, err := client.EnsureCSRF(); err != nil {
+		t.Fatal(err)
+	}
 	post, err := client.Post("/echo", url.Values{"name": {"alice"}}, WithHeader("X-Test", "yes"))
 	if err != nil {
 		t.Fatal(err)

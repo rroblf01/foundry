@@ -103,3 +103,17 @@ func BenchmarkORMFirst(b *testing.B) {
 		}
 	}
 }
+
+func BenchmarkORMScanPlan(b *testing.B) {
+	connection := benchmarkDatabase(b)
+	seedBenchmarkItems(b, connection, 100)
+	ctx := context.Background()
+	b.ResetTimer()
+	b.ReportAllocs()
+	for i := 0; i < b.N; i++ {
+		items, err := Objects[benchmarkItem]().OrderBy("ID").Limit(100).All(ctx)
+		if err != nil || len(items) != 100 {
+			b.Fatalf("items=%d err=%v", len(items), err)
+		}
+	}
+}

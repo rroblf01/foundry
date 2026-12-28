@@ -2062,10 +2062,38 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-logs-and-audit" class="md-nav__link">
+  <a href="#5-query-observer-slow-queries-and-n1-detection" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Logs and audit
+        5. Query observer, slow queries and N+1 detection
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Query observer, slow queries and N+1 detection">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#internal-metrics-and-template-stats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Internal metrics and template stats
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-logs-and-audit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Logs and audit
       
     </span>
   </a>
@@ -2792,10 +2820,38 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-logs-and-audit" class="md-nav__link">
+  <a href="#5-query-observer-slow-queries-and-n1-detection" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Logs and audit
+        5. Query observer, slow queries and N+1 detection
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Query observer, slow queries and N+1 detection">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#internal-metrics-and-template-stats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Internal metrics and template stats
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-logs-and-audit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Logs and audit
       
     </span>
   </a>
@@ -2861,6 +2917,9 @@ whole request, and recovery should be outermost.</p>
 <li>A failed flush keeps the buffer, so the next tick retries.</li>
 <li>The exporter is safe for concurrent requests. One exporter per process is
   normally enough.</li>
+<li>Set <code>exporter.Databases</code> and <code>exporter.Caches</code> to the same <code>Stats()</code> providers
+  used by <code>StatsHandler</code> to export cache and pool gauges alongside request
+  metrics. See <em>Internal metrics</em> below.</li>
 </ul>
 <h2 id="3-trace-context">3. Trace context<a class="headerlink" href="#3-trace-context" title="Permanent link">&para;</a></h2>
 <p><code>Tracing</code> parses the W3C <code>traceparent</code> header, preserves the incoming trace ID,
@@ -2901,7 +2960,67 @@ never exposes secrets; supply an <code>Authorize</code> callback when mounted ou
 localhost. <code>Stats()</code> is available on <code>*db/postgres.Pool</code>, <code>*db/mysql.Pool</code>,
 <code>*cache.LocMemCache</code>, <code>*cache.RedisCache</code>, <code>*redis.Client</code>,
 <code>*middleware.MetricsRegistry</code> and project providers.</p>
-<h2 id="5-logs-and-audit">5. Logs and audit<a class="headerlink" href="#5-logs-and-audit" title="Permanent link">&para;</a></h2>
+<h2 id="5-query-observer-slow-queries-and-n1-detection">5. Query observer, slow queries and N+1 detection<a class="headerlink" href="#5-query-observer-slow-queries-and-n1-detection" title="Permanent link">&para;</a></h2>
+<p><code>orm.SetQueryObserver</code> (also <code>foundry.SetQueryObserver</code>) installs a
+process-wide hook for queries, transactions and PostgreSQL connection lifecycle
+events. It is <code>nil</code> by default and disabled observation adds no per-query
+allocations:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nx">restore</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">SetQueryObserver</span><span class="p">(</span><span class="kd">func</span><span class="p">(</span><span class="nx">event</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">QueryEvent</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">Duration</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">250</span><span class="o">*</span><span class="nx">time</span><span class="p">.</span><span class="nx">Millisecond</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">        </span><span class="nx">slog</span><span class="p">.</span><span class="nx">Warn</span><span class="p">(</span><span class="s">"query"</span><span class="p">,</span><span class="w"> </span><span class="s">"kind"</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">Kind</span><span class="p">,</span><span class="w"> </span><span class="s">"database"</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">Database</span><span class="p">,</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">            </span><span class="s">"model"</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">Model</span><span class="p">,</span><span class="w"> </span><span class="s">"table"</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">Table</span><span class="p">,</span><span class="w"> </span><span class="s">"sql"</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">SQL</span><span class="p">,</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">            </span><span class="s">"duration"</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">Duration</span><span class="p">,</span><span class="w"> </span><span class="s">"rows"</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">Rows</span><span class="p">,</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">            </span><span class="s">"rows_affected"</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">RowsAffected</span><span class="p">,</span><span class="w"> </span><span class="s">"pool_wait"</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">PoolWait</span><span class="p">)</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="p">})</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="k">defer</span><span class="w"> </span><span class="nx">restore</span><span class="p">()</span>
+</code></pre></div>
+<p><code>event.SQL</code> is a normalized shape produced by <code>db.RedactSQL</code>: string/numeric
+literals and bind placeholders are replaced with <code>?</code>; bound arguments are
+represented only by <code>ArgCount</code> and a non-reversible <code>ArgsFingerprint</code>. The hook
+also receives <code>begin</code>/<code>commit</code>/<code>rollback</code> and <code>connect</code>/<code>close</code> events with
+<code>ConnectionID</code>. Pool acquisition time is recorded in <code>PoolWait</code> (PostgreSQL
+and ORM transactions). Never log raw bind values or retain <code>QueryEvent</code> values
+in long-lived metrics.</p>
+<p>For development/staging, <code>middleware.SlowQuery</code> uses this observer to log slow
+queries and detect repeated shapes (N+1):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">SlowQuery</span><span class="p">{</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">    </span><span class="nx">Threshold</span><span class="p">:</span><span class="w">         </span><span class="mi">250</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Millisecond</span><span class="p">,</span><span class="w"> </span><span class="c1">// zero -&gt; 500ms, negative disables logs</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="nx">NPlusOneThreshold</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w">                       </span><span class="c1">// zero -&gt; 10, negative disables warnings</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="nx">Logger</span><span class="p">:</span><span class="w">            </span><span class="nx">slog</span><span class="p">.</span><span class="nx">Default</span><span class="p">(),</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">    </span><span class="c1">// AllowInProduction: false, // skipped when Settings.Debug is false</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">    </span><span class="nx">ExplainInterval</span><span class="p">:</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Minute</span><span class="p">,</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">    </span><span class="nx">Explain</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">event</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">QueryEvent</span><span class="p">)</span><span class="w"> </span><span class="p">([]</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">        </span><span class="c1">// Optional: run EXPLAIN (ANALYZE, BUFFERS) yourself for the event shape.</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">    </span><span class="p">},</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="p">}.</span><span class="nx">Process</span><span class="p">(</span><span class="nx">handler</span><span class="p">)</span>
+</code></pre></div>
+<p>The middleware logs <code>duration</code>, <code>rows</code>, <code>rows_affected</code>, <code>pool_wait</code>, <code>model</code>,
+<code>table</code> and the redacted SQL shape only. <code>Explain</code> is called at most once per
+<code>ExplainInterval</code> and only when explicitly configured; events are tracked per
+request with a bounded shape map (default 256 entries).</p>
+<h3 id="internal-metrics-and-template-stats">Internal metrics and template stats<a class="headerlink" href="#internal-metrics-and-template-stats" title="Permanent link">&para;</a></h3>
+<p><code>observability.StatsHandler</code> already collects any <code>Stats()</code> provider. PostgreSQL
+pool stats include <code>waitCount</code>, <code>waitDuration</code>, <code>inUse</code>, <code>idle</code>, <code>maxOpen</code>,
+<code>waiting</code>, <code>poolTimeouts</code> and <code>saturatedCount</code>; <code>LocMemCache</code> and <code>TieredCache</code>
+include <code>entries</code>, <code>bytes</code>, <code>evictions</code>, hits/misses and hit rate. Startup and
+empty providers report zero values, and snapshots are concurrency-safe.</p>
+<p><code>observability.Exporter</code> can export the same providers as OTLP gauges:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">exporter</span><span class="p">.</span><span class="nx">Databases</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">any</span><span class="p">{</span><span class="s">"default"</span><span class="p">:</span><span class="w"> </span><span class="nx">pool</span><span class="p">}</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nx">exporter</span><span class="p">.</span><span class="nx">Caches</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">any</span><span class="p">{</span><span class="s">"l1"</span><span class="p">:</span><span class="w"> </span><span class="nx">cache</span><span class="p">}</span>
+</code></pre></div>
+<p>Metric names: <code>foundry.cache.{entries,bytes,evictions,hits,misses}</code> and
+<code>foundry.db.pool.{wait_count,wait_duration,in_use,idle,max_open,open,acquire_count,timeouts,saturated}</code>
+(with <code>cache.name</code> / <code>db.name</code> attributes; wait duration is seconds). Template
+render timing/allocations are opt-in because enabled renders read
+<code>runtime.MemStats</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">EnableTemplateStats</span><span class="p">(</span><span class="kc">true</span><span class="p">)</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">engine</span><span class="p">.</span><span class="nx">Stats</span><span class="p">()</span><span class="w"> </span><span class="c1">// map[templateName]templates.TemplateStats</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">ResetTemplateStats</span><span class="p">()</span>
+</code></pre></div>
+<p>Provide <code>engine.Stats</code> through <code>StatsOptions.Extra["templates"]</code>.</p>
+<h2 id="6-logs-and-audit">6. Logs and audit<a class="headerlink" href="#6-logs-and-audit" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>middleware.AccessLog</code> emits structured <code>slog</code> lines with request ID,
   method, path, status and duration.</li>

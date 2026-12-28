@@ -102,7 +102,7 @@ Databases: map[string]foundry.Database{
 },
 ```
 
-`foundry.Database` fields: `Engine`, `Name`, `User`, `Password`, `Host`, `Port`, `Path`, `Options`, `DSN`, `MaxOpenConns`, `MaxIdleConns`, `ConnMaxLifetime` and `TestName`. `EnginePostgres` accepts aliases `postgresql`/`pg`, `EngineMySQL` accepts `mariadb`, and `EngineSQLite` accepts `sqlite3`. The specific driver options go in `Options` (for example `sslmode` or `tls`). You can also use `DSN` with a `postgres://…` or `mysql://…` URL: normalizing the configuration fills in host, port, user, base, and `Options` without stepping on explicit fields.
+`foundry.Database` fields: `Engine`, `Name`, `User`, `Password`, `Host`, `Port`, `Path`, `Options`, `DSN`, `MaxOpenConns`, `MaxIdleConns`, `ConnMaxLifetime` and `TestName`. PostgreSQL `Options` also accept `prepared_statements` (`named`/`unnamed`/`disabled`), `acquire_timeout`, `max_waiting`, `idle_timeout`, `pool_max_conns`, `pool_max_idle` and `statement_cache_size`. `EnginePostgres` accepts aliases `postgresql`/`pg`, `EngineMySQL` accepts `mariadb`, and `EngineSQLite` accepts `sqlite3`. The specific driver options go in `Options` (for example `sslmode` or `tls`). You can also use `DSN` with a `postgres://…` or `mysql://…` URL: normalizing the configuration fills in host, port, user, base, and `Options` without stepping on explicit fields.
 
 ## Middleware: recommended order
 

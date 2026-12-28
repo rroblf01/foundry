@@ -152,7 +152,11 @@ func (m *ModelMeta) scanJoinedFast(value reflect.Value, fields []*Field, plans [
 		return false, nil
 	}
 	offset := 0
-	if ok, err := scanFastFields(value, fields, values[:len(fields)]); err != nil {
+	basePlan := m.scanPlanFor(fields)
+	if basePlan == nil || !basePlan.fast {
+		return false, nil
+	}
+	if ok, err := scanFastPlan(value, basePlan, values[:len(fields)]); err != nil {
 		return false, err
 	} else if !ok {
 		return false, nil
@@ -163,7 +167,11 @@ func (m *ModelMeta) scanJoinedFast(value reflect.Value, fields []*Field, plans [
 		if end > len(values) {
 			return false, nil
 		}
-		if ok, err := scanFastFields(plans[i].value, plans[i].meta.Fields, values[offset:end]); err != nil {
+		relatedPlan := plans[i].meta.scanPlanFor(plans[i].meta.Fields)
+		if relatedPlan == nil || !relatedPlan.fast {
+			return false, nil
+		}
+		if ok, err := scanFastPlan(plans[i].value, relatedPlan, values[offset:end]); err != nil {
 			return false, err
 		} else if !ok {
 			return false, nil

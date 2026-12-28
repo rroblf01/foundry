@@ -46,6 +46,22 @@ type Config struct {
 	// connection. Zero uses the default; a negative value disables caching.
 	StatementCacheSize int
 
+	// PreparedStatements selects named prepared-statement caching: "named"
+	// (default), "unnamed" or "disabled". Unnamed/disabled modes are suitable
+	// for PgBouncer transaction pooling where named statements collide across
+	// transactions.
+	PreparedStatements string
+
+	// AcquireTimeout bounds waiting for a pool connection. Zero uses the
+	// request context deadline. Exceeding it returns ErrPoolTimeout.
+	AcquireTimeout time.Duration
+	// MaxWaiting bounds concurrent callers waiting for a connection. Zero is
+	// unlimited. Exceeding it fails fast with ErrPoolSaturated.
+	MaxWaiting int
+	// IdleTimeout closes idle pooled connections older than this duration.
+	// Zero disables the idle reaper.
+	IdleTimeout time.Duration
+
 	// TypeDecoders maps PostgreSQL type names to custom decoders. They run
 	// before the built-in decoders, so applications can support extension
 	// types without changing Foundry.
@@ -113,7 +129,29 @@ func (c *Config) Normalize() error {
 	if c.StatementCacheSize < 0 {
 		c.StatementCacheSize = -1
 	}
+	switch strings.ToLower(strings.TrimSpace(c.PreparedStatements)) {
+	case "", "named":
+		c.PreparedStatements = "named"
+	case "unnamed", "disabled", "pgbouncer":
+		c.PreparedStatements = "unnamed"
+	default:
+		return fmt.Errorf("postgres: unsupported prepared_statements %q", c.PreparedStatements)
+	}
+	if c.MaxWaiting < 0 {
+		return fmt.Errorf("postgres: MaxWaiting cannot be negative")
+	}
 	return nil
+}
+
+func parseDSNDuration(value string) (time.Duration, error) {
+	if duration, err := time.ParseDuration(value); err == nil {
+		return duration, nil
+	}
+	seconds, err := strconv.ParseFloat(value, 64)
+	if err != nil {
+		return 0, err
+	}
+	return time.Duration(seconds * float64(time.Second)), nil
 }
 
 // ParseDSN parses a PostgreSQL connection string. Both URL form
@@ -224,6 +262,26 @@ func (c *Config) applyParam(key, value string) error {
 			return fmt.Errorf("postgres: invalid pool_max_idle %q", value)
 		}
 		c.MaxIdleConns = n
+	case "prepared_statements":
+		c.PreparedStatements = value
+	case "acquire_timeout":
+		duration, err := parseDSNDuration(value)
+		if err != nil || duration < 0 {
+			return fmt.Errorf("postgres: invalid acquire_timeout %q", value)
+		}
+		c.AcquireTimeout = duration
+	case "max_waiting":
+		n, err := strconv.Atoi(value)
+		if err != nil || n < 0 {
+			return fmt.Errorf("postgres: invalid max_waiting %q", value)
+		}
+		c.MaxWaiting = n
+	case "idle_timeout":
+		duration, err := parseDSNDuration(value)
+		if err != nil || duration < 0 {
+			return fmt.Errorf("postgres: invalid idle_timeout %q", value)
+		}
+		c.IdleTimeout = duration
 	default:
 		if c.Options == nil {
 			c.Options = make(map[string]string)

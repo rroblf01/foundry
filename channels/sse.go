@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -16,6 +17,11 @@ type SSEOptions struct {
 	Room      func(*web.Request) string
 	KeepAlive time.Duration
 	Retry     time.Duration
+	// Replay optionally enables numeric event IDs and Last-Event-ID replay from
+	// a ReplayBuffer.
+	Replay *ReplayBuffer
+	// ReplayBuffer is an alias for Replay.
+	ReplayBuffer *ReplayBuffer
 }
 
 // SSE streams published room messages as Server-Sent Events. The room defaults
@@ -46,14 +52,38 @@ func SSE(options SSEOptions) web.Handler {
 		if options.Retry > 0 {
 			fmt.Fprintf(w, "retry: %d\n\n", options.Retry.Milliseconds())
 		}
-		subscription := hub.Subscribe(roomOf(r), 32)
+		room := roomOf(r)
+		subscription := hub.Subscribe(room, 32)
 		defer subscription.Close()
+		replay := options.Replay
+		if replay == nil {
+			replay = options.ReplayBuffer
+		}
+		var lastSent uint64
+		if replay != nil {
+			if raw := strings.TrimSpace(r.Header.Get("Last-Event-ID")); raw != "" {
+				if parsed, err := strconv.ParseUint(raw, 10, 64); err == nil {
+					lastSent = parsed
+					for _, event := range replay.Since(room, parsed) {
+						if err := writeSSE(w, Message{ID: event.ID, Room: room, Event: event.Event, Data: event.Data, Time: event.Time}); err != nil {
+							return
+						}
+						if event.ID > lastSent {
+							lastSent = event.ID
+						}
+					}
+				}
+			}
+		}
 		flusher.Flush()
 		ticker := time.NewTicker(keepAlive)
 		defer ticker.Stop()
+		drain := web.DrainDone(r.Context())
 		for {
 			select {
 			case <-r.Context().Done():
+				return
+			case <-drain:
 				return
 			case <-ticker.C:
 				if _, err := fmt.Fprint(w, ": keep-alive\n\n"); err != nil {
@@ -64,8 +94,14 @@ func SSE(options SSEOptions) web.Handler {
 				if !ok {
 					return
 				}
+				if message.ID != 0 && message.ID <= lastSent {
+					continue
+				}
 				if err := writeSSE(w, message); err != nil {
 					return
+				}
+				if message.ID > lastSent {
+					lastSent = message.ID
 				}
 				flusher.Flush()
 			}
@@ -74,6 +110,11 @@ func SSE(options SSEOptions) web.Handler {
 }
 
 func writeSSE(w http.ResponseWriter, message Message) error {
+	if message.ID != 0 {
+		if _, err := fmt.Fprintf(w, "id: %d\n", message.ID); err != nil {
+			return err
+		}
+	}
 	if message.Event != "" {
 		if _, err := fmt.Fprintf(w, "event: %s\n", sanitizeEvent(message.Event)); err != nil {
 			return err

@@ -33,6 +33,12 @@ settings := foundry.Settings{
 
 El driver soporta pool con `Stats()`, prepared statements, COPY texto/binario, LISTEN/NOTIFY, cancelación de consultas, tipos extendidos, `pg_trgm`, `pgvector` e índices GIN/GiST/HNSW.
 
+### PgBouncer, backpressure y réplicas
+
+En `Options` o como parámetros del DSN puedes ajustar `prepared_statements` (`named` por defecto, `unnamed` o `disabled` para PgBouncer en modo transacción), `acquire_timeout`, `max_waiting`, `idle_timeout`, `pool_max_conns` y `pool_max_idle`. Los límites de espera producen `ErrPoolTimeout`/`ErrPoolSaturated` (envueltos en `errs.ErrOverloaded`) que `web.ServerError` convierte en 503 con `Retry-After`; `Stats()` expone cola, timeouts y saturación.
+
+`orm.NewReadReplicaRouter(primary, replicas...)` reparte lecturas entre réplicas sanas, hace fallback al primario si fallan, aplica una ventana `ReadAfterWrite` por modelo y permite forzar el primario con `orm.WithPrimaryRead(ctx)` y `RoutedContext(ctx)`. `Atomic` arranca en el primario del router; usa `AtomicOn(ctx, alias, fn)`/`AtomicWrite(ctx, modelo, fn)` para alias explícitos. Dentro de una transacción todas las lecturas, `SelectRelated`, `PrefetchRelated` y helpers routed usan la conexión de escritura; fuera de ella siguen el alias de lectura elegido.
+
 ## 2. Arrays, HStore y rangos
 
 ```go

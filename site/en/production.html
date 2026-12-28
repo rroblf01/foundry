@@ -3005,6 +3005,18 @@ when you need HTTP/2 termination, compression, WAF or multiple backends.</p>
   <code>Pool.QueryBatch</code>/<code>ExecBatch</code> pipeline independent statements when a page
   issues several queries. Use <code>orm.AtomicRetry</code> for serialization/deadlock
   retries instead of process-wide mutexes.</li>
+<li>For PgBouncer transaction pooling set <code>prepared_statements=unnamed</code> (or
+  <code>disabled</code>) in PostgreSQL <code>Options</code>/DSN. Configure <code>acquire_timeout</code>,
+  <code>max_waiting</code>, <code>idle_timeout</code>, <code>pool_max_conns</code> and <code>pool_max_idle</code> to bound
+  the wait queue; timeout/saturation errors map to HTTP 503 with <code>Retry-After</code>.
+  Read replicas can use <code>orm.NewReadReplicaRouter</code> with health fallback,
+  read-after-write windows, <code>WithPrimaryRead</code> and <code>AtomicWrite</code>/<code>AtomicOn</code>; see
+  <a href="postgres.html#6-pgbouncer-pool-pressure-and-read-replicas">PostgreSQL fields</a>.</li>
+<li>Graceful drain: pass a <code>web.Drain</code> to <code>ProductionOptions</code> (or let <code>serve</code>
+  create one), mount <code>ReadinessHandlerWithDrain</code>, and watch
+  <code>web.DrainDone(r.Context())</code> in custom streams. On SIGTERM readiness returns
+  503, SSE/WebSocket streams close, and in-flight HTTP requests finish within
+  <code>ShutdownTimeout</code> before force-close.</li>
 <li>Enable <code>pg_trgm</code> or <code>pgvector</code> only when the features are used; create the
   extensions during provisioning, not on every request.</li>
 </ul>
@@ -3022,6 +3034,9 @@ when you need HTTP/2 termination, compression, WAF or multiple backends.</p>
 <li><code>Metrics</code> exposes Prometheus text at its handler.</li>
 <li><code>Tracing</code> starts/finishes spans; connect it to your tracing backend.</li>
 <li><code>health.HealthHandler</code> returns JSON and accepts a dependency check.</li>
+<li><code>middleware.SlowQuery</code> logs slow queries and N+1 patterns in development;
+  it is skipped in production unless <code>AllowInProduction</code> is set. Query arguments
+  are always redacted. See <a href="observability.html#5-query-observer-slow-queries-and-n1-detection">Observability</a>.</li>
 </ul>
 <p>Add your own database or queue check to the health endpoint and alert on it.</p>
 <h2 id="5-security">5. Security<a class="headerlink" href="#5-security" title="Permanent link">&para;</a></h2>

@@ -14,6 +14,7 @@ import (
 	"github.com/rroblf01/foundry/v3/conf"
 	"github.com/rroblf01/foundry/v3/fixtures"
 	"github.com/rroblf01/foundry/v3/internal/cli"
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 func init() {
@@ -90,6 +91,7 @@ func buildHandler(settings *conf.Settings) http.Handler {
 	for i := len(settings.Middleware) - 1; i >= 0; i-- {
 		handler = settings.Middleware[i].Process(handler)
 	}
+	handler = web.WithRequestState(handler)
 	if settings.Debug {
 		return mountStatic(settings, handler, 0)
 	}

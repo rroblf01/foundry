@@ -17,11 +17,14 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/rroblf01/foundry/v3/conf"
+	"github.com/rroblf01/foundry/v3/csrf"
 	"github.com/rroblf01/foundry/v3/middleware"
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 func TestProductionHandlerServesStaticFiles(t *testing.T) {
@@ -34,6 +37,7 @@ func TestProductionHandlerServesStaticFiles(t *testing.T) {
 		StaticRoot:   root,
 		StaticURL:    "/static/",
 		RootHandler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_ = csrf.Token(r)
 			w.Write([]byte("root"))
 		}),
 	}
@@ -280,6 +284,7 @@ func TestProductionStaticBypassesApplicationMiddleware(t *testing.T) {
 		StaticURL:    "/static/",
 		Middleware:   []conf.Middleware{middleware.CSRF{}},
 		RootHandler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_ = csrf.Token(r)
 			w.Write([]byte("root"))
 		}),
 	}
@@ -301,5 +306,138 @@ func TestProductionStaticBypassesApplicationMiddleware(t *testing.T) {
 	handler.ServeHTTP(app, httptest.NewRequest(http.MethodGet, "/", nil))
 	if app.Code != http.StatusOK || app.Header().Get("Set-Cookie") == "" {
 		t.Fatalf("application response = %d cookies=%q", app.Code, app.Header().Get("Set-Cookie"))
+	}
+}
+
+func TestProductionDrainClosesStreamsAndFinishesInflight(t *testing.T) {
+	drain := NewDrain()
+	var hookRan atomic.Bool
+	drain.OnStart(func() { hookRan.Store(true) })
+	streamStarted := make(chan struct{})
+	slowStarted := make(chan struct{})
+	settings := &conf.Settings{
+		AllowedHosts: []string{"127.0.0.1"},
+		RootHandler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/ping":
+				w.Write([]byte("pong"))
+			case "/stream":
+				w.Header().Set("Content-Type", "text/event-stream")
+				flusher := w.(http.Flusher)
+				flusher.Flush()
+				close(streamStarted)
+				<-web.DrainDone(r.Context())
+				w.Write([]byte("drained"))
+			case "/slow":
+				close(slowStarted)
+				time.Sleep(80 * time.Millisecond)
+				w.Write([]byte("slow-done"))
+			}
+		}),
+	}
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() {
+		done <- serveProduction(ctx, settings, ProductionOptions{
+			Listener: listener, Drain: drain, ShutdownTimeout: 2 * time.Second,
+		}, io.Discard)
+	}()
+	baseURL := "http://" + listener.Addr().String()
+	client := &http.Client{Timeout: 5 * time.Second}
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		response, err := client.Get(baseURL + "/ping")
+		if err == nil {
+			io.Copy(io.Discard, response.Body)
+			response.Body.Close()
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("server did not start: %v", err)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	streamRespCh := make(chan *http.Response, 1)
+	streamErrCh := make(chan error, 1)
+	go func() {
+		response, err := client.Get(baseURL + "/stream")
+		if err != nil {
+			streamErrCh <- err
+			return
+		}
+		streamRespCh <- response
+	}()
+	select {
+	case <-streamStarted:
+	case <-time.After(2 * time.Second):
+		t.Fatal("stream did not start")
+	}
+	slowDone := make(chan string, 1)
+	slowErr := make(chan error, 1)
+	go func() {
+		response, err := client.Get(baseURL + "/slow")
+		if err != nil {
+			slowErr <- err
+			return
+		}
+		defer response.Body.Close()
+		data, err := io.ReadAll(response.Body)
+		if err != nil {
+			slowErr <- err
+			return
+		}
+		slowDone <- string(data)
+	}()
+	select {
+	case <-slowStarted:
+	case <-time.After(2 * time.Second):
+		t.Fatal("slow request did not start")
+	}
+	cancel()
+	drainDeadline := time.Now().Add(time.Second)
+	for (!drain.Draining() || !hookRan.Load()) && time.Now().Before(drainDeadline) {
+		time.Sleep(time.Millisecond)
+	}
+	if !drain.Draining() || !hookRan.Load() {
+		t.Fatalf("drain not started or hook did not run: draining=%v hook=%v", drain.Draining(), hookRan.Load())
+	}
+	var response *http.Response
+	select {
+	case response = <-streamRespCh:
+	case err := <-streamErrCh:
+		t.Fatalf("stream request: %v", err)
+	case <-time.After(2 * time.Second):
+		t.Fatal("stream did not return headers")
+	}
+	body, err := io.ReadAll(response.Body)
+	response.Body.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(body) != "drained" {
+		t.Fatalf("stream body = %q", body)
+	}
+	select {
+	case data := <-slowDone:
+		if data != "slow-done" {
+			t.Fatalf("slow body = %q", data)
+		}
+	case err := <-slowErr:
+		t.Fatalf("slow request: %v", err)
+	case <-time.After(2 * time.Second):
+		t.Fatal("slow in-flight request did not finish")
+	}
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("serve shutdown = %v", err)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("server did not shut down")
 	}
 }

@@ -3,6 +3,7 @@ package observability
 import (
 	"context"
 	"encoding/json"
+	"github.com/rroblf01/foundry/v3/cache"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -178,5 +179,69 @@ func TestFlushRetainsOnError(t *testing.T) {
 	server.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) })
 	if err := exporter.Flush(context.Background()); err != nil {
 		t.Fatalf("retry = %v", err)
+	}
+}
+
+func TestExporterInternalCacheAndPoolMetrics(t *testing.T) {
+	server, captured := captureServer(t, http.StatusOK)
+	exporter := NewExporter()
+	exporter.Endpoint = server.URL
+	backend := cache.NewLocMemCache("")
+	backend.MaxBytes = 128
+	ctx := context.Background()
+	_ = backend.Set(ctx, "key", strings.Repeat("x", 40), time.Minute)
+	pool := postgresPoolStatsProvider{}
+	pool.stats.MaxOpenConns = 10
+	pool.stats.Open = 3
+	pool.stats.Idle = 1
+	pool.stats.InUse = 2
+	pool.stats.WaitCount = 5
+	pool.stats.WaitDuration = 250 * time.Millisecond
+	exporter.Caches = map[string]any{"l1": backend}
+	exporter.Databases = map[string]any{"default": pool}
+	if err := exporter.Flush(ctx); err != nil {
+		t.Fatal(err)
+	}
+	requests := captured()
+	if len(requests) != 1 || requests[0].path != "/v1/metrics" {
+		t.Fatalf("requests = %+v", requests)
+	}
+	resourceMetrics := requests[0].payload["resourceMetrics"].([]any)
+	scopeMetrics := resourceMetrics[0].(map[string]any)["scopeMetrics"].([]any)
+	metricList := scopeMetrics[0].(map[string]any)["metrics"].([]any)
+	gauges := map[string]map[string]any{}
+	for _, item := range metricList {
+		metric := item.(map[string]any)
+		name, _ := metric["name"].(string)
+		if gauge, ok := metric["gauge"].(map[string]any); ok {
+			gauges[name] = gauge
+		}
+	}
+	for _, name := range []string{
+		"foundry.cache.entries", "foundry.cache.bytes", "foundry.cache.evictions",
+		"foundry.db.pool.wait_count", "foundry.db.pool.wait_duration",
+		"foundry.db.pool.in_use", "foundry.db.pool.idle", "foundry.db.pool.max_open",
+	} {
+		if gauges[name] == nil {
+			t.Fatalf("missing gauge %s in %+v", name, gauges)
+		}
+	}
+	points := gauges["foundry.cache.bytes"]["dataPoints"].([]any)
+	point := points[0].(map[string]any)
+	if point["asInt"] == nil {
+		t.Fatalf("cache bytes point = %+v", point)
+	}
+	attrs := point["attributes"].([]any)
+	attr := attrs[0].(map[string]any)
+	if attr["key"] != "cache.name" {
+		t.Fatalf("cache attributes = %+v", attrs)
+	}
+	dbPoints := gauges["foundry.db.pool.wait_count"]["dataPoints"].([]any)
+	if dbPoints[0].(map[string]any)["asInt"] != "5" {
+		t.Fatalf("wait count points = %+v", dbPoints)
+	}
+	waitDuration := gauges["foundry.db.pool.wait_duration"]["dataPoints"].([]any)
+	if waitDuration[0].(map[string]any)["asDouble"] != 0.25 {
+		t.Fatalf("wait duration points = %+v", waitDuration)
 	}
 }

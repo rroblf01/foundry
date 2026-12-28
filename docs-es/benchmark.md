@@ -182,11 +182,13 @@ Salida del script durante la medición registrada:
 /blog/: 33396.74 req/s, latencia media 3.04 ms, p99 8.22 ms, RSS idle 24.8 MiB, RSS carga media 39.2 MiB, pico 40.9 MiB
 ```
 
-El script también puede ejecutarse con `--json` para guardar todos los campos, y el repositorio incluye además los benchmarks internos de Go para ORM, formularios, migraciones y admin:
+El script también puede ejecutarse con `--json` para guardar todos los campos, y el repositorio incluye además los benchmarks internos de Go para plantillas, middleware, ORM, caché, formularios, migraciones y admin:
 
 ```bash title="Terminal"
-go test ./benchmarks ./contrib/admin ./orm ./forms ./migrations \
+go test ./benchmarks ./contrib/admin ./orm ./forms ./migrations ./templates \
   -run '^$' -bench . -benchtime=1x -count=1
 ```
+
+Para comparar revisiones usa `-benchmem -count=5` con la máquina ociosa y conserva la salida; `TestAllocationBudgets` impone techos de asignaciones en `go test`. Consulta `docs/testing.md#benchmarks` para perfiles y la validación con Btrady + PostgreSQL 17.
 
 Consulta el script en [tools/bench_http.py](https://github.com/rroblf01/foundry/blob/main/tools/bench_http.py) y los datos en [assets/benchmarks.json](assets/benchmarks.json).

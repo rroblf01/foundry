@@ -2747,6 +2747,66 @@
 <td><code>observability/stats.go</code></td>
 <td>Done</td>
 </tr>
+<tr>
+<td>F1 Templates</td>
+<td>Compiled expressions, promoted field plans, pooled loop frames and scalar writes</td>
+<td><code>templates/expr.go</code>, <code>templates/render.go</code></td>
+<td>Done</td>
+</tr>
+<tr>
+<td>F2 HTTP/CSRF</td>
+<td>Lazy CSRF tokens/cookies, session <code>Vary</code> only when needed</td>
+<td><code>csrf/csrf.go</code>, <code>sessions/sessions.go</code></td>
+<td>Done</td>
+</tr>
+<tr>
+<td>F3 Middleware</td>
+<td>Shared <code>web.RequestState</code>, pooled router recorder</td>
+<td><code>web/requeststate.go</code>, <code>web/router.go</code></td>
+<td>Done</td>
+</tr>
+<tr>
+<td>F4 ORM scan</td>
+<td>Cached scan plans, fast joined-row attach</td>
+<td><code>orm/scan.go</code>, <code>orm/relations.go</code></td>
+<td>Done</td>
+</tr>
+<tr>
+<td>F5 ORM batch</td>
+<td><code>Batch</code>, <code>NewBatchQuery</code>, <code>Pluck</code>, PostgreSQL pipelining fallback</td>
+<td><code>orm/batch.go</code></td>
+<td>Done</td>
+</tr>
+<tr>
+<td>F6 Cache</td>
+<td>Byte-bounded L1, tiered L1/L2, Pub/Sub invalidation, distributed singleflight</td>
+<td><code>cache/locmem.go</code>, <code>cache/tiered.go</code></td>
+<td>Done</td>
+</tr>
+<tr>
+<td>F7 PostgreSQL</td>
+<td>PgBouncer modes, pool backpressure/idle reaper, read replicas</td>
+<td><code>db/postgres/</code>, <code>orm/router.go</code></td>
+<td>Done</td>
+</tr>
+<tr>
+<td>F8 Real-time/jobs</td>
+<td>Presence, SSE replay, singleton leases, graceful drain</td>
+<td><code>channels/</code>, <code>jobs/</code>, <code>web/drain.go</code></td>
+<td>Done</td>
+</tr>
+<tr>
+<td>F9 Observability</td>
+<td>Query observer, slow/N+1 middleware, cache/pool metrics, template stats</td>
+<td><code>db/observer.go</code>, <code>middleware/query.go</code>, <code>observability/</code></td>
+<td>Done</td>
+</tr>
+<tr>
+<td>F10 Benchmarks</td>
+<td>Stable microbenchmarks and allocation budgets</td>
+<td><code>benchmarks/</code></td>
+<td>Done</td>
+</tr>
 </tbody>
 </table>
 <h2 id="documents">Documents<a class="headerlink" href="#documents" title="Permanent link">&para;</a></h2>
@@ -2756,6 +2816,7 @@
 <li><a href="templates-and-http.html">Templates and HTTP middleware</a></li>
 <li><a href="benchmarks.html">Benchmarks and verification</a></li>
 <li><a href="pending.html">Pending backlog</a></li>
+<li><a href="https://github.com/rroblf01/foundry/blob/main/docs/improvements/README.md">Remaining Foundry work (detailed)</a></li>
 </ul>
 <h2 id="principles">Principles<a class="headerlink" href="#principles" title="Permanent link">&para;</a></h2>
 <ol>

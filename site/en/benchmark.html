@@ -3317,10 +3317,14 @@ before sizing production capacity.</p>
 <div class="highlight"><span class="filename">Salida de tools/bench_http.py</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>/healthz: 138788.55 req/s, latencia media 0.92 ms, p99 4.31 ms, RSS idle 23.5 MiB, RSS carga media 35.9 MiB, pico 40.0 MiB
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>/blog/: 33396.74 req/s, latencia media 3.04 ms, p99 8.22 ms, RSS idle 24.8 MiB, RSS carga media 39.2 MiB, pico 40.9 MiB
 </code></pre></div>
-<p>The script can also be run with <code>--json</code> to save all fields, and the repository also includes Go's internal benchmarks for ORM, forms, migrations, and admin:</p>
-<div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./benchmarks<span class="w"> </span>./contrib/admin<span class="w"> </span>./orm<span class="w"> </span>./forms<span class="w"> </span>./migrations<span class="w"> </span><span class="se">\</span>
+<p>The script can also be run with <code>--json</code> to save all fields, and the repository also includes Go's internal benchmarks for templates, middleware, ORM, cache, forms, migrations, and admin:</p>
+<div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./benchmarks<span class="w"> </span>./contrib/admin<span class="w"> </span>./orm<span class="w"> </span>./forms<span class="w"> </span>./migrations<span class="w"> </span>./templates<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span>-run<span class="w"> </span><span class="s1">'^$'</span><span class="w"> </span>-bench<span class="w"> </span>.<span class="w"> </span>-benchtime<span class="o">=</span>1x<span class="w"> </span>-count<span class="o">=</span><span class="m">1</span>
 </code></pre></div>
+<p>For comparison runs use <code>-benchmem -count=5</code> on an idle machine and keep the
+output of each revision; <code>TestAllocationBudgets</code> enforces allocation ceilings
+in regular <code>go test</code> runs. See <a href="testing.html#benchmarks">Testing</a> for profiles
+and the Btrady + PostgreSQL 17 validation commands.</p>
 <p>See the script in <a href="https://github.com/rroblf01/foundry/blob/main/tools/bench_http.py">tools/bench_http.py</a> and the data in <a href="assets/benchmarks.json">assets/benchmarks.json</a>.</p>
 
 

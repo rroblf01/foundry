@@ -2,7 +2,7 @@
 
 Every item identified by the Btrady/PostgreSQL profiling pass is implemented
 and covered by tests. Detailed designs, acceptance criteria and proposed order
-for the remaining work are in [`README.md`](README.md).
+for the remaining work are in [`README.md`](https://github.com/rroblf01/foundry/blob/main/docs/improvements/README.md).
 
 | Priority | Improvement | Status | Implementation |
 | --- | --- | --- | --- |

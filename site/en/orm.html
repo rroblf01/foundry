@@ -3037,6 +3037,16 @@ expose a query planner; use PostgreSQL or MySQL for plan inspection.</p>
 <li><code>orm.SetDatabaseAlias(alias, connection)</code> injects test/custom aliases.</li>
 <li>Explicit aliases remain available with <code>Using</code>, <code>CreateOn</code>, <code>SaveOn</code> and
   <code>DeleteOn</code>.</li>
+<li><code>orm.NewReadReplicaRouter(primary, replicas...)</code> provides round-robin healthy
+  replica reads, <code>HealthCheck</code> fallback, a <code>ReadAfterWrite</code> window, context
+  routing via <code>RoutedContext(ctx)</code> and <code>orm.WithPrimaryRead(ctx)</code>.</li>
+<li><code>Atomic</code> starts on the primary when a <code>ReadReplicaRouter</code> is registered;
+  <code>AtomicOn(ctx, alias, fn)</code> and <code>AtomicWrite(ctx, model, fn)</code> target explicit
+  aliases. Inside a transaction every ORM call, relationship load and routed
+  helper uses the transaction connection (write alias); outside transactions
+  <code>SelectRelated</code>/<code>PrefetchRelated</code> follow the routed read alias.</li>
+<li>Use <code>orm.SetQueryObserver</code> / <code>orm.SetQueryObserver(nil)</code> for redacted query
+  timing and connection lifecycle events; see <a href="observability.html">Observability</a>.</li>
 </ul>
 <h2 id="6-row-locking">6. Row locking<a class="headerlink" href="#6-row-locking" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span>

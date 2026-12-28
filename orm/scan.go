@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"strings"
 	"time"
 
 	"github.com/rroblf01/foundry/v3/db"
@@ -86,11 +87,245 @@ func jsonNeedsDecode(t reflect.Type) bool {
 	return true
 }
 
+type scanAssignFunc func(reflect.Value, any) (bool, error)
+
+type scanFieldPlan struct {
+	fieldIndex []int
+	assign     scanAssignFunc // nil when the generic reflective path is required
+}
+
+type scanPlan struct {
+	fields []*Field
+	steps  []scanFieldPlan
+	fast   bool
+}
+
+func scanPlanKey(fields []*Field) string {
+	var builder strings.Builder
+	for i, field := range fields {
+		if i > 0 {
+			builder.WriteByte(0)
+		}
+		builder.WriteString(field.Column)
+	}
+	return builder.String()
+}
+
+func (m *ModelMeta) scanPlanFor(fields []*Field) *scanPlan {
+	if m == nil {
+		return nil
+	}
+	if len(fields) == 0 {
+		return &scanPlan{fast: true}
+	}
+	key := scanPlanKey(fields)
+	if cached, ok := m.scanPlans.Load(key); ok {
+		return cached.(*scanPlan)
+	}
+	plan := &scanPlan{fields: fields, steps: make([]scanFieldPlan, len(fields)), fast: true}
+	for i, field := range fields {
+		step := scanFieldPlan{fieldIndex: append([]int(nil), field.Index...)}
+		var targetType reflect.Type
+		if field.Relation == ForeignKey || field.Relation == OneToOne {
+			targetMeta, err := metaForType(field.Target)
+			if err != nil || len(targetMeta.PK) != 1 || !isIntegerKind(targetMeta.PK[0].GoType.Kind()) {
+				plan.fast = false
+				plan.steps[i] = step
+				continue
+			}
+			idField, ok := field.GoType.FieldByName("ID")
+			if !ok || len(idField.Index) != 1 {
+				plan.fast = false
+				plan.steps[i] = step
+				continue
+			}
+			step.fieldIndex = append(step.fieldIndex, idField.Index...)
+			targetType = idField.Type
+		} else if field.Relation != "" || field.Type == JSONField {
+			plan.fast = false
+			plan.steps[i] = step
+			continue
+		} else {
+			targetType = field.GoType
+		}
+		step.assign = buildScanAssign(targetType)
+		if step.assign == nil {
+			plan.fast = false
+		}
+		plan.steps[i] = step
+	}
+	actual, _ := m.scanPlans.LoadOrStore(key, plan)
+	return actual.(*scanPlan)
+}
+
+func buildScanAssign(t reflect.Type) scanAssignFunc {
+	if t == nil {
+		return nil
+	}
+	if t.Kind() == reflect.Pointer {
+		elem := t.Elem()
+		inner := buildScanAssign(elem)
+		if inner == nil {
+			return nil
+		}
+		return func(target reflect.Value, src any) (bool, error) {
+			if src == nil {
+				target.SetZero()
+				return true, nil
+			}
+			if target.IsNil() {
+				target.Set(reflect.New(elem))
+			}
+			return inner(target.Elem(), src)
+		}
+	}
+	if t == scanTimeType {
+		return func(target reflect.Value, src any) (bool, error) {
+			if src == nil {
+				target.SetZero()
+				return true, nil
+			}
+			switch typed := src.(type) {
+			case time.Time:
+				target.Set(reflect.ValueOf(typed))
+				return true, nil
+			case string:
+				parsed, err := db.ParseTime(typed)
+				if err != nil {
+					return false, err
+				}
+				target.Set(reflect.ValueOf(parsed))
+				return true, nil
+			case []byte:
+				parsed, err := db.ParseTime(string(typed))
+				if err != nil {
+					return false, err
+				}
+				target.Set(reflect.ValueOf(parsed))
+				return true, nil
+			}
+			return false, nil
+		}
+	}
+	if t.PkgPath() != "" {
+		return nil
+	}
+	switch t.Kind() {
+	case reflect.String:
+		return func(target reflect.Value, src any) (bool, error) {
+			if src == nil {
+				target.SetZero()
+				return true, nil
+			}
+			switch typed := src.(type) {
+			case string:
+				target.SetString(typed)
+				return true, nil
+			case []byte:
+				target.SetString(string(typed))
+				return true, nil
+			}
+			return false, nil
+		}
+	case reflect.Bool:
+		return func(target reflect.Value, src any) (bool, error) {
+			if src == nil {
+				target.SetZero()
+				return true, nil
+			}
+			switch typed := src.(type) {
+			case bool:
+				target.SetBool(typed)
+				return true, nil
+			case int64:
+				target.SetBool(typed != 0)
+				return true, nil
+			}
+			return false, nil
+		}
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return func(target reflect.Value, src any) (bool, error) {
+			if src == nil {
+				target.SetZero()
+				return true, nil
+			}
+			if typed, ok := src.(int64); ok {
+				if target.OverflowInt(typed) {
+					return false, nil
+				}
+				target.SetInt(typed)
+				return true, nil
+			}
+			return false, nil
+		}
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return func(target reflect.Value, src any) (bool, error) {
+			if src == nil {
+				target.SetZero()
+				return true, nil
+			}
+			if typed, ok := src.(int64); ok && typed >= 0 {
+				if target.OverflowUint(uint64(typed)) {
+					return false, nil
+				}
+				target.SetUint(uint64(typed))
+				return true, nil
+			}
+			return false, nil
+		}
+	case reflect.Float32, reflect.Float64:
+		return func(target reflect.Value, src any) (bool, error) {
+			if src == nil {
+				target.SetZero()
+				return true, nil
+			}
+			switch typed := src.(type) {
+			case float64:
+				if target.OverflowFloat(typed) {
+					return false, nil
+				}
+				target.SetFloat(typed)
+				return true, nil
+			case int64:
+				if !target.OverflowFloat(float64(typed)) {
+					target.SetFloat(float64(typed))
+					return true, nil
+				}
+			}
+			return false, nil
+		}
+	}
+	return nil
+}
+
+func scanFastPlan(value reflect.Value, plan *scanPlan, values []any) (bool, error) {
+	if plan == nil || !plan.fast || len(plan.steps) != len(values) {
+		return false, nil
+	}
+	for i, step := range plan.steps {
+		if step.assign == nil {
+			return false, nil
+		}
+		target := fieldAt(value, step.fieldIndex)
+		if !target.IsValid() || !target.CanSet() {
+			return false, nil
+		}
+		ok, err := step.assign(target, values[i])
+		if err != nil {
+			return false, err
+		}
+		if !ok {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
 // scanFields scans the current row into value using exactly the given fields.
 func (m *ModelMeta) scanFields(rows db.Rows, value reflect.Value, fields []*Field) error {
 	if rawRows, ok := rows.(rawValueRows); ok {
 		if values, ok := rawRows.ScanValues(); ok {
-			if scanned, err := m.scanFastValues(value, fields, values); err != nil {
+			if scanned, err := scanFastPlan(value, m.scanPlanFor(fields), values); err != nil {
 				return err
 			} else if scanned {
 				m.attach(value)
@@ -146,6 +381,9 @@ func (m *ModelMeta) hydrateCompositeRelations(value reflect.Value, fields []*Fie
 // their ID field. It returns (false, nil) when a field needs the generic
 // reflection path.
 func (m *ModelMeta) scanFastValues(value reflect.Value, fields []*Field, values []any) (bool, error) {
+	if plan := m.scanPlanFor(fields); plan != nil && plan.fast {
+		return scanFastPlan(value, plan, values)
+	}
 	return scanFastFields(value, fields, values)
 }
 

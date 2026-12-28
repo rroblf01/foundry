@@ -370,7 +370,7 @@ func (p *templateParser) parseTag(name, rest string, line int) ([]node, error) {
 		if err != nil {
 			return nil, fmt.Errorf("line %d: %w", line, err)
 		}
-		literal, ok := value.(literalExpr)
+		literal, ok := sourceExpr(value).(literalExpr)
 		if !ok {
 			return nil, fmt.Errorf("line %d: extends needs a literal template name", line)
 		}
@@ -655,7 +655,7 @@ func (p *templateParser) parseFor(rest string, line int) ([]node, error) {
 }
 
 func exprUsesVariable(expression expr, name string) bool {
-	switch typed := expression.(type) {
+	switch typed := sourceExpr(expression).(type) {
 	case varExpr:
 		return len(typed.path) > 0 && typed.path[0] == name
 	case unaryExpr:
@@ -939,7 +939,7 @@ func parseFilteredValue(input string) (expr, error) {
 		}
 		filters = append(filters, call)
 	}
-	return filteredExpr{value: value, filters: filters}, nil
+	return compileExpr(filteredExpr{value: value, filters: filters}), nil
 }
 
 func parseVariable(content string) (expr, []filterCall, error) {

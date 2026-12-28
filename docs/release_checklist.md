@@ -359,6 +359,13 @@ repository root on the release commit.
 - [x] Admin guide, parity audit, changelog, roadmap and HTML goldens updated.
 - [x] Tag `v3.12.0` after the full gate passes on CI.
 
+## v3.18.0 performance release
+
+- [x] F1–F4: compiled template expressions/field plans/loop pools, lazy CSRF/session `Vary`, shared `RequestState` middleware pipeline and cached ORM scan plans verified with tests and benchmarks.
+- [x] F5–F6: ORM `Batch`/`Pluck` verified on SQLite and PostgreSQL; `LocMemCache.MaxBytes`/LRU, `TieredCache` promotion/fallback/Pub/Sub invalidation/distributed `GetOrSet` verified against Redis 7.
+- [x] F7–F8: PgBouncer-safe prepared statements, pool acquire timeout/backpressure/503, idle reaper and replica routing; presence/SSE replay/singleton leases/graceful drain verified with SQLite/PostgreSQL/Redis and HTTP stream tests.
+- [x] F9–F10: query observer/slow-query/N+1/redaction, Stats/OTLP cache/pool gauges, template stats, microbenchmarks and `TestAllocationBudgets`; update docs/changelog/site, run `go test -race ./...`, `go vet`, `go mod tidy -diff`, tag `v3.18.0` and publish.
+
 ## v3.17.0 Redis release
 
 - [x] Add pooled RESP2 `redis` client with AUTH/ACL, TLS, DB selection, timeouts, pipelining, Pub/Sub, Lua scripts and stats; unit TLS/fake-server and real Redis integration tests pass.

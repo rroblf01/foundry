@@ -1067,6 +1067,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="3. Health checks, métricas y trazas">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#consultas-lentas-n1-y-metricas-internas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consultas lentas, N+1 y métricas internas
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1661,6 +1678,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="3. Health checks, métricas y trazas">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#consultas-lentas-n1-y-metricas-internas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consultas lentas, N+1 y métricas internas
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1836,6 +1870,11 @@
 <a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">handler</span>
 </code></pre></div>
 <p><code>/healthz</code> prueba que el proceso vive; <code>/readyz</code> comprueba dependencias y devuelve JSON con 503 si falla alguna. <code>middleware.Metrics</code> expone contadores e histogramas en formato Prometheus. <code>observability.Exporter</code> envía trazas y métricas OTLP/HTTP JSON, propaga W3C <code>traceparent</code> y reintenta con buffer ante fallos. Los logs estructurados y la auditoría completan la observabilidad.</p>
+<h3 id="consultas-lentas-n1-y-metricas-internas">Consultas lentas, N+1 y métricas internas<a class="headerlink" href="#consultas-lentas-n1-y-metricas-internas" title="Permanent link">&para;</a></h3>
+<p><code>orm.SetQueryObserver</code> (o <code>foundry.SetQueryObserver</code>) registra un hook de consultas y eventos de conexión; está desactivado por defecto y sin coste de asignaciones. <code>QueryEvent</code> recibe modelo, tabla, forma SQL redactada con <code>db.RedactSQL</code> (literales y placeholders sustituidos por <code>?</code>), duración, filas, <code>PoolWait</code> y eventos <code>begin</code>/<code>commit</code>/<code>rollback</code>/<code>connect</code>/<code>close</code>; nunca conserves argumentos ni valores sensibles.</p>
+<p><code>middleware.SlowQuery</code> usa el hook para registrar consultas lentas (<code>Threshold</code>, por defecto 500ms) y avisar de patrones N+1 (<code>NPlusOneThreshold</code>, por defecto 10), con <code>Explain</code> opcional limitado por <code>ExplainInterval</code>. Se omite en producción cuando <code>Debug=false</code> salvo <code>AllowInProduction: true</code>.</p>
+<p><code>observability.StatsHandler</code> expone bytes/entradas/expulsiones de caché y esperas/uso del pool de base de datos. <code>observability.Exporter</code> puede publicar los mismos proveedores como gauges OTLP (<code>exporter.Caches</code>, <code>exporter.Databases</code>): <code>foundry.cache.{entries,bytes,evictions,hits,misses}</code> y <code>foundry.db.pool.{wait_count,wait_duration,in_use,idle,max_open,...}</code>. El motor de plantillas puede activar estadísticas opcionales con <code>engine.EnableTemplateStats(true)</code> y leer <code>engine.Stats()</code>.</p>
+<p>El apagado ordenado usa <code>foundry.NewDrain()</code>: <code>ReadinessHandlerWithDrain</code> devuelve 503 durante el drenado, los handlers SSE/WebSocket observan <code>web.DrainDone(r.Context())</code> y las peticiones en curso terminan dentro de <code>ShutdownTimeout</code>. Pasa <code>Drain</code> en <code>ProductionOptions</code> y registra <code>OnStart</code> para cerrar salas o recursos propios.</p>
 <h2 id="4-docker-systemd-y-kubernetes">4. Docker, systemd y Kubernetes<a class="headerlink" href="#4-docker-systemd-y-kubernetes" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># Imagen multi-etapa, sin root, CGO_ENABLED=0 (APP por defecto examples/blog)</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>docker<span class="w"> </span>build<span class="w"> </span>--build-arg<span class="w"> </span><span class="nv">APP</span><span class="o">=</span>.<span class="w"> </span>-t<span class="w"> </span>ghcr.io/example/miapp:latest<span class="w"> </span>.

@@ -10,12 +10,21 @@ import (
 	"net"
 	"net/http"
 	"time"
+
+	"github.com/rroblf01/foundry/v3/web"
 )
 
 type requestIDKey struct{}
 
 // RequestIDFromContext returns the request id installed by RequestID.
 func RequestIDFromContext(ctx context.Context) string {
+	if state := web.StateFromContext(ctx); state != nil {
+		if raw, ok := state.Get(requestIDKey{}); ok {
+			if value, ok := raw.(string); ok {
+				return value
+			}
+		}
+	}
 	value, _ := ctx.Value(requestIDKey{}).(string)
 	return value
 }
@@ -40,7 +49,9 @@ func (m RequestID) Process(next http.Handler) http.Handler {
 			}
 		}
 		w.Header().Set(header, id)
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), requestIDKey{}, id)))
+		state, request := web.EnsureState(r)
+		state.Set(requestIDKey{}, id)
+		next.ServeHTTP(w, request)
 	})
 }
 

@@ -111,6 +111,16 @@ err = orm.DeleteRouted(ctx, post)
 - `orm.SetDatabaseAlias(alias, connection)` injects test/custom aliases.
 - Explicit aliases remain available with `Using`, `CreateOn`, `SaveOn` and
   `DeleteOn`.
+- `orm.NewReadReplicaRouter(primary, replicas...)` provides round-robin healthy
+  replica reads, `HealthCheck` fallback, a `ReadAfterWrite` window, context
+  routing via `RoutedContext(ctx)` and `orm.WithPrimaryRead(ctx)`.
+- `Atomic` starts on the primary when a `ReadReplicaRouter` is registered;
+  `AtomicOn(ctx, alias, fn)` and `AtomicWrite(ctx, model, fn)` target explicit
+  aliases. Inside a transaction every ORM call, relationship load and routed
+  helper uses the transaction connection (write alias); outside transactions
+  `SelectRelated`/`PrefetchRelated` follow the routed read alias.
+- Use `orm.SetQueryObserver` / `orm.SetQueryObserver(nil)` for redacted query
+  timing and connection lifecycle events; see [Observability](observability.md).
 
 ## 6. Row locking
 

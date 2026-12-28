@@ -52,6 +52,28 @@ go scheduler.Run(ctx)
 schedule table is `foundry_jobs_schedules`; jobs are `foundry_jobs`. Both are
 created by `Queue.Install`.
 
+### Singleton jobs with leases and fencing
+
+For periodic or one-shot work that must run on only one node at a time, wrap it
+with `jobs.Singleton`. The lease is renewed while the callback runs; losing the
+lease cancels the callback context and returns `jobs.ErrLeaseLost`. Each
+acquisition gets a monotonically increasing `FencingToken` that can be stored or
+checked by writes:
+
+```go
+store := jobs.NewDBLeaseStore(connection) // or NewInMemoryLeaseStore / NewRedisLeaseStore(client)
+leader := &jobs.Singleton{Store: store, Name: "daily-digest", TTL: 30 * time.Second}
+ran, err := leader.Run(ctx, func(ctx context.Context, lease jobs.Lease) error {
+    // Include lease.FencingToken in guarded writes/updates.
+    return runDigest(ctx, lease.FencingToken)
+})
+_ = ran // false when another node holds the lease
+```
+
+`DefaultLease` is five minutes. The DB and Redis stores are safe across
+processes; an expired lease can be taken over immediately, with token
+incremented so stale workers are fenced.
+
 ## 2. S3 storage
 
 `files.S3Storage` implements `files.Storage` with AWS Signature Version 4 and
@@ -134,6 +156,7 @@ defer client.Close()
 - Commands: `Do`, `Pipeline` (`Do` then `Exec`), `Scan`, `Subscribe`/`Receive` Pub/Sub, and `Script` (`EVALSHA` with `EVAL` fallback).
 - Credentials/TLS: ACL `AUTH`, `SELECT`, `CLIENT SETNAME`, TLS with system roots or custom `TLSConfig`, dial/read/write timeouts and context cancellation.
 - Locks: `client.TryLock(ctx, key, ttl)` uses `SET NX PX`; `Lock.Unlock` and `Lock.Extend` compare the owner token in Lua so another process cannot release or renew your lock.
+- `cache.LocMemCache.MaxBytes` bounds local memory with LRU eviction and reports `bytes`/`evictions` stats. `cache.NewTieredCache(local, remote)` adds L1/L2 reads with optional promotion (`Promote`), graceful L2 failure fallback (`StrictL2` to opt out), Pub/Sub invalidation (`SubscribeInvalidation`) and distributed `GetOrSetDistributed` using Redis locks while keeping local singleflight first.
 - `cache.RedisCache` is built on this client: `Settings.CacheBackend = "redis"` supports `CacheServers` URLs or plain addresses plus `CachePassword`/`CacheDB`/`CacheTLS`/pool options. Bulk operations use pipelines, `Clear` scans only the configured prefix/version, and `IncrementWindow` provides atomic fixed-window counters for `RateLimit`, `Throttle` and login limits.
 - `client.Stats()` and `cache.RedisCache.Stats()` report pool and command counters; pass them to `observability.StatsHandler`.
 

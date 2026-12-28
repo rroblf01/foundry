@@ -4,28 +4,45 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/rroblf01/foundry/v3/db"
+	"github.com/rroblf01/foundry/v3/errs"
 )
 
 // ErrClosed is returned when a query is attempted on a closed pool.
 var ErrClosed = errors.New("postgres: pool is closed")
 
+// ErrPoolSaturated is returned when MaxWaiting callers are already queued.
+var ErrPoolSaturated = fmt.Errorf("postgres: connection pool saturated: %w", errs.ErrOverloaded)
+
+// ErrPoolTimeout is returned when AcquireTimeout expires waiting for a
+// connection.
+var ErrPoolTimeout = fmt.Errorf("postgres: connection acquire timed out: %w", errs.ErrOverloaded)
+
 // Pool is a concurrency-safe pool of PostgreSQL connections. Result sets are
 // fully buffered, so a connection is returned to the pool as soon as a query
 // completes.
 type Pool struct {
-	cfg     Config
-	idle    chan *conn
-	slots   chan struct{}
-	closed  atomic.Bool
-	catalog *typeCatalog
+	cfg      Config
+	idle     chan *conn
+	slots    chan struct{}
+	closed   atomic.Bool
+	closedCh chan struct{}
+	catalog  *typeCatalog
 
+	connSeq      atomic.Uint64
 	acquireCount atomic.Int64
 	waitCount    atomic.Int64
 	waitNanos    atomic.Int64
+	waiting      atomic.Int64
+	timeouts     atomic.Int64
+	saturated    atomic.Int64
+
+	reaperStop chan struct{}
+	reapOnce   sync.Once
 }
 
 // Stats is a snapshot of pool usage.
@@ -44,6 +61,14 @@ type Stats struct {
 	WaitCount int64 `json:"waitCount"`
 	// WaitDuration is the total time spent waiting for capacity.
 	WaitDuration time.Duration `json:"waitDuration"`
+	// Waiting is the current number of callers queued for a connection.
+	Waiting int `json:"waiting"`
+	// MaxWaiting is the configured waiting-caller limit (zero unlimited).
+	MaxWaiting int `json:"maxWaiting,omitempty"`
+	// PoolTimeouts counts acquisitions that exceeded AcquireTimeout.
+	PoolTimeouts int64 `json:"poolTimeouts"`
+	// SaturatedCount counts rejects caused by MaxWaiting.
+	SaturatedCount int64 `json:"saturatedCount"`
 }
 
 // Stats returns a snapshot of pool usage.
@@ -55,13 +80,17 @@ func (p *Pool) Stats() Stats {
 		inUse = 0
 	}
 	return Stats{
-		MaxOpenConns: cap(p.slots),
-		Open:         open,
-		Idle:         idle,
-		InUse:        inUse,
-		AcquireCount: p.acquireCount.Load(),
-		WaitCount:    p.waitCount.Load(),
-		WaitDuration: time.Duration(p.waitNanos.Load()),
+		MaxOpenConns:   cap(p.slots),
+		Open:           open,
+		Idle:           idle,
+		InUse:          inUse,
+		AcquireCount:   p.acquireCount.Load(),
+		WaitCount:      p.waitCount.Load(),
+		WaitDuration:   time.Duration(p.waitNanos.Load()),
+		Waiting:        int(p.waiting.Load()),
+		MaxWaiting:     p.cfg.MaxWaiting,
+		PoolTimeouts:   p.timeouts.Load(),
+		SaturatedCount: p.saturated.Load(),
 	}
 }
 
@@ -74,12 +103,18 @@ func newPool(cfg Config) *Pool {
 	if maxOpen < 1 {
 		maxOpen = 1
 	}
-	return &Pool{
-		cfg:     cfg,
-		idle:    make(chan *conn, maxIdle),
-		slots:   make(chan struct{}, maxOpen),
-		catalog: &typeCatalog{},
+	pool := &Pool{
+		cfg:      cfg,
+		idle:     make(chan *conn, maxIdle),
+		slots:    make(chan struct{}, maxOpen),
+		closedCh: make(chan struct{}),
+		catalog:  &typeCatalog{},
 	}
+	if cfg.IdleTimeout > 0 {
+		pool.reaperStop = make(chan struct{})
+		go pool.reapIdle()
+	}
+	return pool
 }
 
 // Open connects to PostgreSQL, validates the connection and returns a pool.
@@ -109,28 +144,63 @@ func (p *Pool) acquire(ctx context.Context) (*conn, error) {
 	if p.closed.Load() {
 		return nil, ErrClosed
 	}
+	acquireCtx := ctx
+	var cancel context.CancelFunc
+	if p.cfg.AcquireTimeout > 0 {
+		if deadline, ok := ctx.Deadline(); !ok || time.Until(deadline) > p.cfg.AcquireTimeout {
+			acquireCtx, cancel = context.WithTimeout(ctx, p.cfg.AcquireTimeout)
+			defer cancel()
+		}
+	}
+	translateErr := func(err error) error {
+		if err == nil {
+			return nil
+		}
+		if acquireCtx.Err() == context.DeadlineExceeded && ctx.Err() == nil {
+			p.timeouts.Add(1)
+			return ErrPoolTimeout
+		}
+		return err
+	}
 	start := time.Now()
 	waited := false
 	wait := func() {
-		if waited {
-			return
+		if !waited {
+			waited = true
+			p.waitCount.Add(1)
 		}
-		waited = true
-		p.waitCount.Add(1)
 	}
 	acquired := func(c *conn) *conn {
 		p.acquireCount.Add(1)
 		if waited {
-			p.waitNanos.Add(time.Since(start).Nanoseconds())
+			waitDuration := time.Since(start)
+			p.waitNanos.Add(waitDuration.Nanoseconds())
+			db.RecordPoolWait(ctx, waitDuration)
 		}
 		return c
+	}
+	announceConnect := func(c *conn, started time.Time) *conn {
+		c.id = p.connSeq.Add(1)
+		if db.ObserverActive(acquireCtx) {
+			db.Observe(acquireCtx, db.QueryEvent{
+				Kind: "connect", Time: started.UTC(), Duration: time.Since(started),
+				ConnectionID: c.id,
+			})
+		}
+		return c
+	}
+	checkClosed := func(c *conn) bool {
+		if p.closed.Load() {
+			c.close()
+			<-p.slots
+			return true
+		}
+		return false
 	}
 	for {
 		select {
 		case c := <-p.idle:
-			if p.closed.Load() {
-				c.close()
-				<-p.slots
+			if checkClosed(c) {
 				return nil, ErrClosed
 			}
 			if c.expired(p.cfg.ConnMaxLifetime) {
@@ -151,16 +221,15 @@ func (p *Pool) acquire(ctx context.Context) (*conn, error) {
 				<-p.slots
 				return nil, ErrClosed
 			}
-			c, err := connect(ctx, p.cfg, p.catalog)
+			connectStart := time.Now()
+			c, err := connect(acquireCtx, p.cfg, p.catalog)
 			if err != nil {
 				<-p.slots
-				return nil, err
+				return nil, translateErr(err)
 			}
-			return acquired(c), nil
+			return acquired(announceConnect(c, connectStart)), nil
 		case c := <-p.idle:
-			if p.closed.Load() {
-				c.close()
-				<-p.slots
+			if checkClosed(c) {
 				return nil, ErrClosed
 			}
 			if c.expired(p.cfg.ConnMaxLifetime) {
@@ -169,11 +238,105 @@ func (p *Pool) acquire(ctx context.Context) (*conn, error) {
 				continue
 			}
 			return acquired(c), nil
-		case <-ctx.Done():
+		default:
+		}
+
+		if p.cfg.MaxWaiting > 0 {
+			current := p.waiting.Add(1)
+			if current > int64(p.cfg.MaxWaiting) {
+				p.waiting.Add(-1)
+				p.saturated.Add(1)
+				return nil, ErrPoolSaturated
+			}
+		}
+		wait()
+		select {
+		case p.slots <- struct{}{}:
+			if p.cfg.MaxWaiting > 0 {
+				p.waiting.Add(-1)
+			}
+			if p.closed.Load() {
+				<-p.slots
+				return nil, ErrClosed
+			}
+			connectStart := time.Now()
+			c, err := connect(acquireCtx, p.cfg, p.catalog)
+			if err != nil {
+				<-p.slots
+				return nil, translateErr(err)
+			}
+			return acquired(announceConnect(c, connectStart)), nil
+		case c := <-p.idle:
+			if p.cfg.MaxWaiting > 0 {
+				p.waiting.Add(-1)
+			}
+			if checkClosed(c) {
+				return nil, ErrClosed
+			}
+			if c.expired(p.cfg.ConnMaxLifetime) {
+				c.close()
+				<-p.slots
+				continue
+			}
+			return acquired(c), nil
+		case <-p.closedCh:
+			if p.cfg.MaxWaiting > 0 {
+				p.waiting.Add(-1)
+			}
+			return nil, ErrClosed
+		case <-acquireCtx.Done():
+			if p.cfg.MaxWaiting > 0 {
+				p.waiting.Add(-1)
+			}
 			if waited {
 				p.waitNanos.Add(time.Since(start).Nanoseconds())
 			}
-			return nil, ctx.Err()
+			return nil, translateErr(acquireCtx.Err())
+		}
+	}
+}
+
+func (p *Pool) reapIdle() {
+	interval := p.cfg.IdleTimeout / 2
+	if interval <= 0 {
+		interval = p.cfg.IdleTimeout
+	}
+	if interval < 10*time.Millisecond {
+		interval = 10 * time.Millisecond
+	}
+	if interval > time.Minute {
+		interval = time.Minute
+	}
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-p.reaperStop:
+			return
+		case now := <-ticker.C:
+			var keep []*conn
+			drained := false
+			for !drained {
+				select {
+				case c := <-p.idle:
+					if !c.idleSince.IsZero() && now.Sub(c.idleSince) >= p.cfg.IdleTimeout {
+						c.close()
+						<-p.slots
+					} else {
+						keep = append(keep, c)
+					}
+				default:
+					drained = true
+				}
+			}
+			for _, c := range keep {
+				select {
+				case p.idle <- c:
+				default:
+					c.close()
+					<-p.slots
+				}
+			}
 		}
 	}
 }
@@ -187,6 +350,7 @@ func (p *Pool) release(c *conn) {
 		<-p.slots
 		return
 	}
+	c.idleSince = time.Now()
 	select {
 	case p.idle <- c:
 	default:
@@ -252,6 +416,10 @@ func (p *Pool) Ping(ctx context.Context) error {
 func (p *Pool) Close() error {
 	if !p.closed.CompareAndSwap(false, true) {
 		return nil
+	}
+	close(p.closedCh)
+	if p.reaperStop != nil {
+		p.reapOnce.Do(func() { close(p.reaperStop) })
 	}
 	for {
 		select {

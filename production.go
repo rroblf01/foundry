@@ -49,6 +49,11 @@ type ProductionOptions struct {
 
 	// Listener overrides Addr. It is used by tests and embedding.
 	Listener net.Listener
+
+	// Drain optionally coordinates graceful shutdown with streaming handlers
+	// and readiness checks. Nil uses Settings.Drain or creates an internal
+	// drain during serve.
+	Drain conf.DrainController
 }
 
 func (o ProductionOptions) withDefaults() ProductionOptions {
@@ -136,6 +141,14 @@ func serveProduction(ctx context.Context, settings *conf.Settings, options Produ
 		}
 		listener = opened
 	}
+	drain := options.Drain
+	if drain == nil && settings != nil {
+		drain = settings.Drain
+	}
+	if drain == nil {
+		drain = web.NewDrain()
+	}
+	options.Drain = drain
 	server := newProductionServer(settings, options)
 	if out != nil {
 		scheme := "http"
@@ -156,9 +169,15 @@ func serveProduction(ctx context.Context, settings *conf.Settings, options Produ
 	}()
 	select {
 	case <-signalCtx.Done():
+		drain.Start()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), options.ShutdownTimeout)
 		defer cancel()
 		if err := server.Shutdown(shutdownCtx); err != nil {
+			_ = server.Close()
+			select {
+			case <-errCh:
+			case <-time.After(time.Second):
+			}
 			return err
 		}
 		err := <-errCh
@@ -186,6 +205,9 @@ func newProductionServer(settings *conf.Settings, options ProductionOptions) *ht
 	}
 	if options.MaxBodyBytes > 0 {
 		handler = limitRequestBody(handler, options.MaxBodyBytes)
+	}
+	if options.Drain != nil {
+		handler = options.Drain.Middleware(handler)
 	}
 	return &http.Server{
 		Addr:              options.Addr,
@@ -223,6 +245,7 @@ func productionHandler(settings *conf.Settings, options ProductionOptions) http.
 	for i := len(settings.Middleware) - 1; i >= 0; i-- {
 		handler = settings.Middleware[i].Process(handler)
 	}
+	handler = web.WithRequestState(handler)
 	return mountStatic(settings, handler, options.StaticMaxAge)
 }
 

@@ -101,17 +101,31 @@ type TemplateResponse struct {
 
 type hooksContextKey struct{}
 
-func withHooks(ctx context.Context, hooks Hooks) context.Context {
-	existing := hooksFrom(ctx)
+func withHooks(state *RequestState, r *http.Request, hooks Hooks) *http.Request {
+	existing := hooksFrom(r.Context())
 	next := make([]Hooks, len(existing), len(existing)+1)
 	copy(next, existing)
 	next = append(next, hooks)
-	return context.WithValue(ctx, hooksContextKey{}, next)
+	var request *http.Request
+	if state == nil {
+		state, request = EnsureState(r)
+	} else {
+		request = r
+	}
+	state.Set(hooksContextKey{}, next)
+	return request
 }
 
 func hooksFrom(ctx context.Context) []Hooks {
 	if ctx == nil {
 		return nil
+	}
+	if state := StateFromContext(ctx); state != nil {
+		if raw, ok := state.Get(hooksContextKey{}); ok {
+			if hooks, ok := raw.([]Hooks); ok {
+				return hooks
+			}
+		}
 	}
 	hooks, _ := ctx.Value(hooksContextKey{}).([]Hooks)
 	return hooks
@@ -138,7 +152,8 @@ func ApplyTemplateResponseHooks(r *http.Request, response *TemplateResponse) *Te
 // Process implements conf.Middleware.
 func (h Hooks) Process(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		r = r.WithContext(withHooks(r.Context(), h))
+		state, request := EnsureState(r)
+		r = withHooks(state, request, h)
 		if h.Streaming || IsStreamingRequest(r) {
 			h.serveStreaming(w, r, next)
 			return

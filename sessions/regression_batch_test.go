@@ -79,12 +79,30 @@ func TestCacheStoreInvalidateAllGenerationPersists(t *testing.T) {
 func TestSessionMiddlewareSetsVaryCookie(t *testing.T) {
 	manager := NewCookieManager("secret")
 	handler := manager.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/write" {
+			FromContext(r).Set("user", 1)
+		}
 		_, _ = w.Write([]byte("ok"))
 	}))
-	request := httptest.NewRequest(http.MethodGet, "/", nil)
-	recorder := httptest.NewRecorder()
-	handler.ServeHTTP(recorder, request)
-	if !strings.Contains(recorder.Header().Get("Vary"), "Cookie") {
-		t.Fatalf("Vary = %q", recorder.Header().Get("Vary"))
+	anonymous := httptest.NewRecorder()
+	handler.ServeHTTP(anonymous, httptest.NewRequest(http.MethodGet, "/", nil))
+	if strings.Contains(anonymous.Header().Get("Vary"), "Cookie") {
+		t.Fatalf("anonymous Vary = %q", anonymous.Header().Get("Vary"))
+	}
+	written := httptest.NewRecorder()
+	handler.ServeHTTP(written, httptest.NewRequest(http.MethodGet, "/write", nil))
+	if !strings.Contains(written.Header().Get("Vary"), "Cookie") {
+		t.Fatalf("modified Vary = %q", written.Header().Get("Vary"))
+	}
+	cookie := sessionCookie(written)
+	if cookie == nil {
+		t.Fatal("modified response did not set session cookie")
+	}
+	withCookie := httptest.NewRequest(http.MethodGet, "/", nil)
+	withCookie.AddCookie(cookie)
+	returning := httptest.NewRecorder()
+	handler.ServeHTTP(returning, withCookie)
+	if !strings.Contains(returning.Header().Get("Vary"), "Cookie") {
+		t.Fatalf("returning Vary = %q", returning.Header().Get("Vary"))
 	}
 }

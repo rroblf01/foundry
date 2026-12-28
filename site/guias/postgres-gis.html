@@ -989,6 +989,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="1. Configurar PostgreSQL">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pgbouncer-backpressure-y-replicas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PgBouncer, backpressure y réplicas
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1617,6 +1634,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="1. Configurar PostgreSQL">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pgbouncer-backpressure-y-replicas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PgBouncer, backpressure y réplicas
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1738,6 +1772,9 @@
 <a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="p">}</span>
 </code></pre></div>
 <p>El driver soporta pool con <code>Stats()</code>, prepared statements, COPY texto/binario, LISTEN/NOTIFY, cancelación de consultas, tipos extendidos, <code>pg_trgm</code>, <code>pgvector</code> e índices GIN/GiST/HNSW.</p>
+<h3 id="pgbouncer-backpressure-y-replicas">PgBouncer, backpressure y réplicas<a class="headerlink" href="#pgbouncer-backpressure-y-replicas" title="Permanent link">&para;</a></h3>
+<p>En <code>Options</code> o como parámetros del DSN puedes ajustar <code>prepared_statements</code> (<code>named</code> por defecto, <code>unnamed</code> o <code>disabled</code> para PgBouncer en modo transacción), <code>acquire_timeout</code>, <code>max_waiting</code>, <code>idle_timeout</code>, <code>pool_max_conns</code> y <code>pool_max_idle</code>. Los límites de espera producen <code>ErrPoolTimeout</code>/<code>ErrPoolSaturated</code> (envueltos en <code>errs.ErrOverloaded</code>) que <code>web.ServerError</code> convierte en 503 con <code>Retry-After</code>; <code>Stats()</code> expone cola, timeouts y saturación.</p>
+<p><code>orm.NewReadReplicaRouter(primary, replicas...)</code> reparte lecturas entre réplicas sanas, hace fallback al primario si fallan, aplica una ventana <code>ReadAfterWrite</code> por modelo y permite forzar el primario con <code>orm.WithPrimaryRead(ctx)</code> y <code>RoutedContext(ctx)</code>. <code>Atomic</code> arranca en el primario del router; usa <code>AtomicOn(ctx, alias, fn)</code>/<code>AtomicWrite(ctx, modelo, fn)</code> para alias explícitos. Dentro de una transacción todas las lecturas, <code>SelectRelated</code>, <code>PrefetchRelated</code> y helpers routed usan la conexión de escritura; fuera de ella siguen el alias de lectura elegido.</p>
 <h2 id="2-arrays-hstore-y-rangos">2. Arrays, HStore y rangos<a class="headerlink" href="#2-arrays-hstore-y-rangos" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/postgres"</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>

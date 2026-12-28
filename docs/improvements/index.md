@@ -20,6 +20,16 @@ This folder tracks the performance work planned from the profiling of Btrady aga
 | HTTP | Bounded gzip writer pool, cache singleflight, lazy cookie sessions, bounded throttle windows | `middleware/gzip.go`, `cache.go`, `sessions/sessions.go`, `api/throttle.go` | Done |
 | Static files | Precompressed `.gz`/`.br` negotiation and `ReaderFrom`/sendfile preservation | `contrib/staticfiles/staticfiles.go`, `web/static.go` | Done |
 | Observability | JSON stats handler with heap/GC, DB pool, cache hit rates and metrics | `observability/stats.go` | Done |
+| F1 Templates | Compiled expressions, promoted field plans, pooled loop frames and scalar writes | `templates/expr.go`, `templates/render.go` | Done |
+| F2 HTTP/CSRF | Lazy CSRF tokens/cookies, session `Vary` only when needed | `csrf/csrf.go`, `sessions/sessions.go` | Done |
+| F3 Middleware | Shared `web.RequestState`, pooled router recorder | `web/requeststate.go`, `web/router.go` | Done |
+| F4 ORM scan | Cached scan plans, fast joined-row attach | `orm/scan.go`, `orm/relations.go` | Done |
+| F5 ORM batch | `Batch`, `NewBatchQuery`, `Pluck`, PostgreSQL pipelining fallback | `orm/batch.go` | Done |
+| F6 Cache | Byte-bounded L1, tiered L1/L2, Pub/Sub invalidation, distributed singleflight | `cache/locmem.go`, `cache/tiered.go` | Done |
+| F7 PostgreSQL | PgBouncer modes, pool backpressure/idle reaper, read replicas | `db/postgres/`, `orm/router.go` | Done |
+| F8 Real-time/jobs | Presence, SSE replay, singleton leases, graceful drain | `channels/`, `jobs/`, `web/drain.go` | Done |
+| F9 Observability | Query observer, slow/N+1 middleware, cache/pool metrics, template stats | `db/observer.go`, `middleware/query.go`, `observability/` | Done |
+| F10 Benchmarks | Stable microbenchmarks and allocation budgets | `benchmarks/` | Done |
 
 ## Documents
 
@@ -28,7 +38,7 @@ This folder tracks the performance work planned from the profiling of Btrady aga
 - [Templates and HTTP middleware](templates-and-http.md)
 - [Benchmarks and verification](benchmarks.md)
 - [Pending backlog](pending.md)
-- [Remaining Foundry work (detailed)](README.md)
+- [Remaining Foundry work (detailed)](https://github.com/rroblf01/foundry/blob/main/docs/improvements/README.md)
 
 ## Principles
 

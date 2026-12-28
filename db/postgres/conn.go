@@ -52,16 +52,19 @@ const (
 )
 
 type conn struct {
-	nc      net.Conn
-	br      *bufio.Reader
-	bw      *bufio.Writer
-	cfg     Config
-	params  map[string]string
-	pid     uint32
-	secret  uint32
-	txState byte
-	broken  bool
-	created time.Time
+	nc        net.Conn
+	br        *bufio.Reader
+	bw        *bufio.Writer
+	cfg       Config
+	params    map[string]string
+	pid       uint32
+	secret    uint32
+	txState   byte
+	broken    bool
+	closed    bool
+	id        uint64
+	created   time.Time
+	idleSince time.Time
 
 	statementCache   map[string]string
 	statementFormats map[string][]int16
@@ -629,6 +632,9 @@ func (c *conn) extendedQuery(sql string, args []any) (string, error) {
 }
 
 func (c *conn) statementName(sql string) (string, bool) {
+	if c.cfg.PreparedStatements != "" && c.cfg.PreparedStatements != "named" {
+		return "", false
+	}
 	if c.cfg.StatementCacheSize <= 0 {
 		return "", false
 	}
@@ -726,8 +732,14 @@ func (c *conn) exec(ctx context.Context, sql string, args ...any) (db.Result, er
 }
 
 func (c *conn) close() error {
-	if c.nc == nil {
+	if c.nc == nil || c.closed {
 		return nil
+	}
+	c.closed = true
+	if c.id != 0 && db.GlobalObserverActive() {
+		db.ObserveGlobal(db.QueryEvent{
+			Kind: "close", Time: time.Now().UTC(), ConnectionID: c.id,
+		})
 	}
 	if !c.broken {
 		_ = c.writeMessage('X', nil)

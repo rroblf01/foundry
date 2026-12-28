@@ -3,8 +3,11 @@ package observability
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -75,4 +78,100 @@ func TestStatsHandler(t *testing.T) {
 	if postRec.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("POST status = %d", postRec.Code)
 	}
+}
+
+type postgresPoolStatsProvider struct {
+	stats struct {
+		MaxOpenConns int           `json:"maxOpen"`
+		Open         int           `json:"open"`
+		Idle         int           `json:"idle"`
+		InUse        int           `json:"inUse"`
+		AcquireCount int64         `json:"acquireCount"`
+		WaitCount    int64         `json:"waitCount"`
+		WaitDuration time.Duration `json:"waitDuration"`
+		PoolTimeouts int64         `json:"poolTimeouts"`
+	}
+}
+
+func (p postgresPoolStatsProvider) Stats() any { return p.stats }
+
+func TestStatsCacheMemoryAndPoolWaitMetrics(t *testing.T) {
+	backend := cache.NewLocMemCache("")
+	backend.MaxBytes = 64
+	ctx := context.Background()
+	if err := backend.Set(ctx, "small", strings.Repeat("a", 30), time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	if err := backend.Set(ctx, "large", strings.Repeat("b", 50), time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	_, _ = backend.Get(ctx, "missing")
+	pool := postgresPoolStatsProvider{}
+	pool.stats.MaxOpenConns = 10
+	pool.stats.Open = 4
+	pool.stats.Idle = 2
+	pool.stats.InUse = 2
+	pool.stats.WaitCount = 7
+	pool.stats.WaitDuration = 250 * time.Millisecond
+	pool.stats.AcquireCount = 21
+
+	handler := StatsHandler(StatsOptions{
+		Databases: map[string]any{"default": pool},
+		Caches:    map[string]any{"default": backend},
+	})
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/stats", nil))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d", recorder.Code)
+	}
+	var snapshot StatsSnapshot
+	if err := json.Unmarshal(recorder.Body.Bytes(), &snapshot); err != nil {
+		t.Fatal(err)
+	}
+	cacheStats := snapshot.Caches["default"]
+	if cacheStats["bytes"] == nil || cacheStats["entries"] == nil || cacheStats["evictions"] == nil {
+		t.Fatalf("cache stats missing byte fields: %+v", cacheStats)
+	}
+	if cacheStats["bytes"].(float64) <= 0 || cacheStats["evictions"].(float64) < 1 {
+		t.Fatalf("cache stats = %+v", cacheStats)
+	}
+	dbStats := snapshot.Databases["default"]
+	if dbStats["waitCount"] != float64(7) || dbStats["waitDuration"] != float64(250*time.Millisecond) ||
+		dbStats["inUse"] != float64(2) || dbStats["idle"] != float64(2) || dbStats["maxOpen"] != float64(10) {
+		t.Fatalf("pool stats = %+v", dbStats)
+	}
+
+	// Empty/zero providers still produce a valid snapshot with zero values.
+	empty := CollectStats(StatsOptions{Databases: map[string]any{"zero": postgresPoolStatsProvider{}}})
+	if empty.Databases["zero"]["waitCount"] != float64(0) || empty.Databases["zero"]["waitDuration"] != float64(0) {
+		t.Fatalf("zero pool stats = %+v", empty.Databases)
+	}
+	noProviders := CollectStats(StatsOptions{})
+	if noProviders.Databases != nil || noProviders.Caches != nil {
+		t.Fatalf("empty snapshot has providers: %+v", noProviders)
+	}
+
+	// Concurrent snapshots and cache updates are race-free.
+	var wg sync.WaitGroup
+	options := StatsOptions{Caches: map[string]any{"default": backend}, Databases: map[string]any{"default": pool}}
+	for i := 0; i < 8; i++ {
+		wg.Add(2)
+		go func(i int) {
+			defer wg.Done()
+			for j := 0; j < 20; j++ {
+				_ = backend.Set(ctx, fmt.Sprintf("k%d", i), strings.Repeat("x", j+1), time.Minute)
+			}
+		}(i)
+		go func() {
+			defer wg.Done()
+			for j := 0; j < 20; j++ {
+				snapshot := CollectStats(options)
+				if snapshot.Caches["default"] == nil {
+					t.Errorf("missing cache snapshot")
+					return
+				}
+			}
+		}()
+	}
+	wg.Wait()
 }

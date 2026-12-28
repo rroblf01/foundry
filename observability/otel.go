@@ -9,7 +9,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -31,6 +33,10 @@ type Exporter struct {
 	Headers     map[string]string
 	Client      HTTPClient
 	Timeout     time.Duration
+	// Databases and Caches are optional Stats() providers exported as gauges
+	// on each Flush (pool wait/use and cache bytes/entries/evictions).
+	Databases map[string]any
+	Caches    map[string]any
 
 	mu        sync.Mutex
 	started   time.Time
@@ -160,7 +166,8 @@ func (e *Exporter) Flush(ctx context.Context) error {
 		durations[key] = &copied
 	}
 	e.mu.Unlock()
-	if len(spans) == 0 && len(requests) == 0 && len(durations) == 0 {
+	gauges := e.internalMetrics()
+	if len(spans) == 0 && len(requests) == 0 && len(durations) == 0 && len(gauges) == 0 {
 		return nil
 	}
 	if len(spans) > 0 {
@@ -168,8 +175,8 @@ func (e *Exporter) Flush(ctx context.Context) error {
 			return err
 		}
 	}
-	if len(requests) > 0 || len(durations) > 0 {
-		if err := e.post(ctx, "/v1/metrics", e.metricsPayload(requests, durations)); err != nil {
+	if len(requests) > 0 || len(durations) > 0 || len(gauges) > 0 {
+		if err := e.post(ctx, "/v1/metrics", e.metricsPayload(requests, durations, gauges)); err != nil {
 			return err
 		}
 	}
@@ -246,7 +253,7 @@ func (e *Exporter) tracesPayload(spans []spanData) map[string]any {
 	}}}
 }
 
-func (e *Exporter) metricsPayload(requests map[metricKey]uint64, durations map[metricKey]*histogram) map[string]any {
+func (e *Exporter) metricsPayload(requests map[metricKey]uint64, durations map[metricKey]*histogram, gauges []map[string]any) map[string]any {
 	now := fmt.Sprint(time.Now().UTC().UnixNano())
 	start := fmt.Sprint(e.started.UnixNano())
 	var requestPoints []map[string]any
@@ -294,10 +301,131 @@ func (e *Exporter) metricsPayload(requests map[metricKey]uint64, durations map[m
 			},
 		},
 	}
+	metrics = append(metrics, gauges...)
 	return map[string]any{"resourceMetrics": []any{map[string]any{
 		"resource":     e.resource(),
 		"scopeMetrics": []any{map[string]any{"scope": e.scope(), "metrics": metrics}},
 	}}}
+}
+
+type gaugeSpec struct {
+	name    string
+	unit    string
+	seconds bool
+	integer bool
+}
+
+var cacheGaugeSpecs = map[string]gaugeSpec{
+	"entries":   {name: "foundry.cache.entries", unit: "1", integer: true},
+	"bytes":     {name: "foundry.cache.bytes", unit: "By", integer: true},
+	"evictions": {name: "foundry.cache.evictions", unit: "1", integer: true},
+	"hits":      {name: "foundry.cache.hits", unit: "1", integer: true},
+	"misses":    {name: "foundry.cache.misses", unit: "1", integer: true},
+}
+
+var databaseGaugeSpecs = map[string]gaugeSpec{
+	"waitCount":      {name: "foundry.db.pool.wait_count", unit: "1", integer: true},
+	"waitDuration":   {name: "foundry.db.pool.wait_duration", unit: "s", seconds: true},
+	"inUse":          {name: "foundry.db.pool.in_use", unit: "1", integer: true},
+	"idle":           {name: "foundry.db.pool.idle", unit: "1", integer: true},
+	"maxOpen":        {name: "foundry.db.pool.max_open", unit: "1", integer: true},
+	"open":           {name: "foundry.db.pool.open", unit: "1", integer: true},
+	"acquireCount":   {name: "foundry.db.pool.acquire_count", unit: "1", integer: true},
+	"poolTimeouts":   {name: "foundry.db.pool.timeouts", unit: "1", integer: true},
+	"saturatedCount": {name: "foundry.db.pool.saturated", unit: "1", integer: true},
+}
+
+func (e *Exporter) internalMetrics() []map[string]any {
+	if len(e.Databases) == 0 && len(e.Caches) == 0 {
+		return nil
+	}
+	now := fmt.Sprint(time.Now().UTC().UnixNano())
+	start := fmt.Sprint(e.started.UnixNano())
+	type pointSet struct {
+		spec   gaugeSpec
+		points []map[string]any
+	}
+	sets := make(map[string]*pointSet)
+	appendPoints := func(attrKey string, providers map[string]any, specs map[string]gaugeSpec) {
+		stats := collectProviders(providers)
+		names := make([]string, 0, len(stats))
+		for name := range stats {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		for _, name := range names {
+			values := stats[name]
+			keys := make([]string, 0, len(values))
+			for key := range values {
+				keys = append(keys, key)
+			}
+			sort.Strings(keys)
+			for _, key := range keys {
+				spec, ok := specs[key]
+				if !ok {
+					continue
+				}
+				number, ok := numericStat(values[key])
+				if !ok {
+					continue
+				}
+				point := map[string]any{
+					"attributes":        []map[string]any{stringAttribute(attrKey, name)},
+					"startTimeUnixNano": start,
+					"timeUnixNano":      now,
+				}
+				if spec.seconds {
+					number /= float64(time.Second)
+					point["asDouble"] = number
+				} else if spec.integer && math.Trunc(number) == number {
+					point["asInt"] = fmt.Sprint(int64(number))
+				} else {
+					point["asDouble"] = number
+				}
+				set := sets[spec.name]
+				if set == nil {
+					set = &pointSet{spec: spec}
+					sets[spec.name] = set
+				}
+				set.points = append(set.points, point)
+			}
+		}
+	}
+	appendPoints("cache.name", e.Caches, cacheGaugeSpecs)
+	appendPoints("db.name", e.Databases, databaseGaugeSpecs)
+	names := make([]string, 0, len(sets))
+	for name := range sets {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	out := make([]map[string]any, 0, len(names))
+	for _, name := range names {
+		set := sets[name]
+		out = append(out, map[string]any{
+			"name": set.spec.name,
+			"unit": set.spec.unit,
+			"gauge": map[string]any{
+				"dataPoints": set.points,
+			},
+		})
+	}
+	return out
+}
+
+func numericStat(value any) (float64, bool) {
+	switch typed := value.(type) {
+	case float64:
+		return typed, true
+	case float32:
+		return float64(typed), true
+	case int:
+		return float64(typed), true
+	case int64:
+		return float64(typed), true
+	case uint64:
+		return float64(typed), true
+	}
+	return 0, false
 }
 
 func (e *Exporter) resource() map[string]any {

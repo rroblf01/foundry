@@ -79,3 +79,59 @@ or `VARCHAR`, so portable schemas should prefer PostgreSQL for these fields.
 The package stores values as PostgreSQL text representation. It does not expose
 array subscripting, GIN index helpers or every range operator; use raw SQL for
 advanced operators. `hstore` requires the extension and the usual privileges.
+
+## 6. PgBouncer, pool pressure and read replicas
+
+The PostgreSQL driver supports PgBouncer transaction pooling and explicit pool
+backpressure through `db/postgres.Config` or PostgreSQL `Options`/DSN query
+parameters:
+
+```go
+Options: map[string]string{
+    "prepared_statements": "unnamed", // named (default), unnamed or disabled
+    "acquire_timeout":     "2s",      // wait bound; ErrPoolTimeout wraps ErrOverloaded
+    "max_waiting":         "64",      // reject-fast bound; ErrPoolSaturated wraps ErrOverloaded
+    "idle_timeout":        "5m",      // closes idle connections beyond this age
+    "pool_max_conns":      "20",
+    "pool_max_idle":       "10",
+}
+```
+
+- `named` caches named prepared statements per connection. With PgBouncer in
+  transaction mode use `prepared_statements=unnamed` (or `disabled`): the
+  extended protocol uses unnamed statements/portals so pooled server
+  connections never collide on statement names. Transactions and `COPY` work in
+  transaction mode.
+- Defaults: `named`, no acquire timeout (request context deadline applies),
+  unlimited waiting callers, idle reaper off, max open 10/max idle 5.
+- Pool `Stats()` reports `waiting`, `maxWaiting`, `poolTimeouts` and
+  `saturatedCount`. When a handler returns an error wrapping
+  `errs.ErrOverloaded` (including pool timeout/saturation), `web.ServerError`
+  writes `503 Service Unavailable` with `Retry-After`.
+- `orm.ReadReplicaRouter` routes reads round-robin across healthy replicas and
+  writes to the primary, with a per-model read-after-write window and cached
+  `HealthCheck` fallback:
+
+```go
+router := orm.NewReadReplicaRouter("primary", "replica1", "replica2")
+router.ReadAfterWrite = 2 * time.Second
+router.HealthCheck = func(alias string) bool { return pingAlias(alias) == nil }
+orm.RegisterRouter(router)
+
+query := orm.Objects[Post]().RoutedContext(r.Context()) // replica unless recently written
+fresh := orm.Objects[Post]().RoutedContext(orm.WithPrimaryRead(r.Context())) // force primary
+err := orm.AtomicWrite(ctx, "posts", func(ctx context.Context) error { // primary tx
+    // CreateRouted/SaveRouted/DeleteRouted and all reads inside use the tx
+    return orm.CreateRouted(ctx, &Post{...})
+})
+```
+
+Transactions always run on a primary/write connection: `Atomic` selects a
+registered `ReadReplicaRouter.Primary`, while `AtomicOn(alias, fn)` targets an
+explicit alias and `AtomicWrite(model, fn)` resolves `WriteDatabaseFor(model)`.
+Inside a transaction every ORM call (including `Routed`, `SelectRelated`,
+`PrefetchRelated` and relation loads) uses that transaction alias; relation
+fields without `SelectRelated` then issue their lazy load on the same database.
+Outside transactions `Routed` / `RoutedContext` route the root query and all
+`SelectRelated`/`PrefetchRelated` batches on the selected read alias; use
+`WithPrimaryRead` for immediate read-your-writes outside the short write window.

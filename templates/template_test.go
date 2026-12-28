@@ -349,3 +349,38 @@ func TestPooledRenderStateConcurrentTemplates(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+type templateEmbedded struct {
+	ID int64
+}
+
+func (e templateEmbedded) Label() string { return "label-" + fmt.Sprint(e.ID) }
+
+type templateOuter struct {
+	*templateEmbedded
+	Title string
+}
+
+func TestCompiledTemplatePromotedFieldsAndNilEmbedded(t *testing.T) {
+	engine := New()
+	tmpl, err := engine.Parse("outer.html", `{{ item.ID }}|{{ item.Label }}|{{ item.Title }}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range []templateOuter{
+		{templateEmbedded: &templateEmbedded{ID: 7}, Title: "hello"},
+		{Title: "nil-embed"},
+	} {
+		var out strings.Builder
+		if err := tmpl.Render(&out, D{"item": item}); err != nil {
+			t.Fatal(err)
+		}
+		want := "||nil-embed"
+		if item.templateEmbedded != nil {
+			want = fmt.Sprintf("%d|label-%d|%s", item.ID, item.ID, item.Title)
+		}
+		if out.String() != want {
+			t.Errorf("render = %q, want %q", out.String(), want)
+		}
+	}
+}

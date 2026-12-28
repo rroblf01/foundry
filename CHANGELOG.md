@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.18.0 - 2026-12-28
+
+- Templates/CSRF/HTTP: compile template expressions to closures, cache promoted field-access plans, pool loop frames and write scalar values without extra boxing; make CSRF tokens/cookies lazy so anonymous pages without forms emit no `Set-Cookie`/`Vary: Cookie`; avoid session `Vary: Cookie` when no session was used; add shared `web.RequestState`, pooled router recorders and lower-allocation middleware pipeline.
+- ORM: add cached scan plans and fast joined-row attachment, `Batch`/`NewBatchQuery`/`Pluck` APIs, `SetDatabaseAlias`-aware `ReadReplicaRouter` with health checks, fallback, read-after-write routing, `WithPrimaryRead`, `RoutedContext`, `AtomicOn` and `AtomicWrite`.
+- PostgreSQL: add PgBouncer-safe `prepared_statements=unnamed|disabled` modes, `acquire_timeout`, `max_waiting`, `idle_timeout`/idle reaper, pool timeout/saturation stats, `ErrPoolTimeout`/`ErrPoolSaturated` mapped to HTTP 503 via `errs.ErrOverloaded`, and connection lifecycle observer events.
+- Cache: add `LocMemCache.MaxBytes` byte budgets with LRU eviction/byte stats, `TieredCache` L1/L2 promotion and failure fallback (`StrictL2`), Redis Pub/Sub invalidation (`SubscribeInvalidation`) and distributed `GetOrSet` with Redis locks while keeping local singleflight first.
+- Observability: add database query observer (`orm.SetQueryObserver`/`foundry.SetQueryObserver`) with redacted SQL shapes, pool wait timing and connection lifecycle; add `middleware.SlowQuery` with slow logs, optional rate-limited EXPLAIN callback and N+1 detection; export cache bytes/entries/evictions and DB pool wait/in-use/idle/max gauges through Stats and OTLP; add opt-in `templates.Engine` render stats.
+- Realtime/jobs: add `channels.Presence` implementations (in-memory, Redis, SQL) with TTL heartbeats and prefix counters, peer-targeted `MemberRoom`/`PublishMember`, SSE replay ring buffer with monotonic IDs and `Last-Event-ID` reconnect, `jobs.Singleton` leases with fencing tokens (in-memory, DB, Redis), and `web.Drain`/`foundry.ReadinessHandlerWithDrain` for graceful shutdown of readiness, SSE and WebSocket streams.
+- Benchmarks/tests: add template include/detail, middleware anonymous GET, ORM `auth.User`/`Listing` `SelectRelated`+`Only`, and cache L1/L2/invalidation microbenchmarks with `TestAllocationBudgets` regression limits and release/improvements documentation.
+
 ## 3.17.0 - 2026-12-28
 
 - Redis: add a standard-library RESP2 client (`redis` package) with pooled connections, ACL username/password auth, TLS, database selection, client name, timeouts, pipelining, Pub/Sub, Lua scripts (`Script`) and pool/command `Stats()`.

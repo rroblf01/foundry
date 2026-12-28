@@ -84,7 +84,60 @@ For custom protocols use `channels.Upgrade`, `Conn.ReadMessage`,
   text/event-stream`, which also lets session middleware stream rather than
   buffer the response.
 
-## 5. Scaling across instances
+## 5. Presence, replay and graceful drain
+
+`channels.Presence` tracks room membership with TTL heartbeats for WebRTC
+peers, broadcasters or capacity counters. In-memory is suitable for dev;
+Redis and SQL implementations work across instances:
+
+```go
+presence := channels.NewRedisPresence(redisClient) // or channels.NewPostgresPresence(connection)
+_ = presence.Join(ctx, "webrtc:room-42", "peer-id", 30*time.Second)
+count, _ := presence.Count(ctx, "webrtc:room-42")
+total, _ := presence.CountPrefix(ctx, "webrtc:room-")
+_ = presence.Leave(ctx, "webrtc:room-42", "peer-id")
+```
+
+Expired members vanish after their TTL (crashed clients do not stay forever).
+For peer-targeted messages, subscribe to `channels.MemberRoom(peerID)` and
+publish with `hub.PublishMember(peerID, "signal", payload)`; the event travels
+over the configured broker to whichever instance owns that peer.
+
+SSE reconnect resume is opt-in with a bounded per-room ring buffer:
+
+```go
+replay := channels.NewReplayBuffer(256) // last 256 events per room; size is per room
+hub.SetReplayBuffer(replay)
+handler := channels.SSE(channels.SSEOptions{
+    Hub: hub, Replay: replay, Room: func(r *web.Request) string { return r.PathValue("room") },
+})
+```
+
+Published messages receive monotonically increasing IDs written as SSE `id:`
+fields. Reconnecting clients send `Last-Event-ID`; the handler replays missed
+events in order before streaming live messages. Memory is bounded by
+`ReplayBuffer.Size` per room (use a fresh buffer or restart to release rooms).
+
+Graceful shutdown uses `web.Drain` / `foundry.NewDrain`:
+
+```go
+drain := foundry.NewDrain()
+drain.OnStart(func() {
+    // close app-level rooms or release resources; SSE/WS handlers also exit on ctx
+})
+root.Handle("/readyz", foundry.ReadinessHandlerWithDrain(checks, drain))
+settings.Drain = drain // shared with `foundry serve` / foundry.Execute
+// `serve` starts the drain on SIGTERM/SIGINT: readiness returns 503, streaming
+// handlers receive web.DrainDone(r.Context()), then in-flight requests finish
+// within ShutdownTimeout before force-close.
+```
+
+SSE and WebSocket handlers exit promptly when the drain starts; custom
+streaming handlers can watch `<-web.DrainDone(r.Context())`. When embedding
+`ProductionOptions` directly, set `ProductionOptions.Drain` to the same drain
+and register `OnStart` hooks before serving.
+
+## 6. Scaling across instances
 
 A `Hub` is local by default, but it can be connected to a `channels.Broker`:
 

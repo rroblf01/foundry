@@ -50,7 +50,7 @@ jobs:
       - name: Benchmarks smoke test
         env:
           TZ: UTC
-        run: go test ./benchmarks ./contrib/admin ./orm ./forms ./migrations -run '^$' -bench . -benchtime=1x -count=1
+        run: go test ./benchmarks ./contrib/admin ./orm ./forms ./migrations ./templates -run '^$' -bench . -benchtime=1x -count=1
 
   fuzz:
     runs-on: ubuntu-latest

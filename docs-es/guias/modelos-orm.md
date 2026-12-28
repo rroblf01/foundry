@@ -153,6 +153,10 @@ err = orm.CreateOn(ctx, "default", nuevo)                // alias explícito
 
 Un alias vacío continúa al siguiente router y termina en `"default"`. Para pruebas o conexiones dinámicas existe `orm.SetDatabaseAlias(alias, connection)`.
 
+`orm.NewReadReplicaRouter("principal", "replica1", "replica2")` añade reparto round-robin de lecturas entre réplicas sanas con `HealthCheck`, fallback al primario, ventana `ReadAfterWrite`, `RoutedContext(ctx)` y `orm.WithPrimaryRead(ctx)`. `Atomic` arranca en el primario; `AtomicOn(ctx, alias, fn)` y `AtomicWrite(ctx, modelo, fn)` permiten elegir alias. Dentro de una transacción todas las operaciones y relaciones usan la conexión transaccional; fuera, `SelectRelated`/`PrefetchRelated` van al alias de lectura elegido.
+
+Para observabilidad de consultas usa `orm.SetQueryObserver` (desactivado por defecto, sin asignaciones) o `middleware.SlowQuery`; `QueryEvent` recibe SQL redactado, duración, filas, espera de pool y eventos de conexión/transacción.
+
 ## 6. Más ejemplos: consultas y migraciones
 
 ### Precarga de relaciones y consultas por lotes

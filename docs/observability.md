@@ -48,6 +48,9 @@ go func() {
 - A failed flush keeps the buffer, so the next tick retries.
 - The exporter is safe for concurrent requests. One exporter per process is
   normally enough.
+- Set `exporter.Databases` and `exporter.Caches` to the same `Stats()` providers
+  used by `StatsHandler` to export cache and pool gauges alongside request
+  metrics. See *Internal metrics* below.
 
 ## 3. Trace context
 
@@ -102,7 +105,85 @@ localhost. `Stats()` is available on `*db/postgres.Pool`, `*db/mysql.Pool`,
 `*cache.LocMemCache`, `*cache.RedisCache`, `*redis.Client`,
 `*middleware.MetricsRegistry` and project providers.
 
-## 5. Logs and audit
+## 5. Query observer, slow queries and N+1 detection
+
+`orm.SetQueryObserver` (also `foundry.SetQueryObserver`) installs a
+process-wide hook for queries, transactions and PostgreSQL connection lifecycle
+events. It is `nil` by default and disabled observation adds no per-query
+allocations:
+
+```go
+restore := foundry.SetQueryObserver(func(event foundry.QueryEvent) {
+    if event.Duration > 250*time.Millisecond {
+        slog.Warn("query", "kind", event.Kind, "database", event.Database,
+            "model", event.Model, "table", event.Table, "sql", event.SQL,
+            "duration", event.Duration, "rows", event.Rows,
+            "rows_affected", event.RowsAffected, "pool_wait", event.PoolWait)
+    }
+})
+defer restore()
+```
+
+`event.SQL` is a normalized shape produced by `db.RedactSQL`: string/numeric
+literals and bind placeholders are replaced with `?`; bound arguments are
+represented only by `ArgCount` and a non-reversible `ArgsFingerprint`. The hook
+also receives `begin`/`commit`/`rollback` and `connect`/`close` events with
+`ConnectionID`. Pool acquisition time is recorded in `PoolWait` (PostgreSQL
+and ORM transactions). Never log raw bind values or retain `QueryEvent` values
+in long-lived metrics.
+
+For development/staging, `middleware.SlowQuery` uses this observer to log slow
+queries and detect repeated shapes (N+1):
+
+```go
+handler = middleware.SlowQuery{
+    Threshold:         250 * time.Millisecond, // zero -> 500ms, negative disables logs
+    NPlusOneThreshold: 10,                       // zero -> 10, negative disables warnings
+    Logger:            slog.Default(),
+    // AllowInProduction: false, // skipped when Settings.Debug is false
+    ExplainInterval: time.Minute,
+    Explain: func(ctx context.Context, event foundry.QueryEvent) ([]string, error) {
+        // Optional: run EXPLAIN (ANALYZE, BUFFERS) yourself for the event shape.
+        return nil, nil
+    },
+}.Process(handler)
+```
+
+The middleware logs `duration`, `rows`, `rows_affected`, `pool_wait`, `model`,
+`table` and the redacted SQL shape only. `Explain` is called at most once per
+`ExplainInterval` and only when explicitly configured; events are tracked per
+request with a bounded shape map (default 256 entries).
+
+### Internal metrics and template stats
+
+`observability.StatsHandler` already collects any `Stats()` provider. PostgreSQL
+pool stats include `waitCount`, `waitDuration`, `inUse`, `idle`, `maxOpen`,
+`waiting`, `poolTimeouts` and `saturatedCount`; `LocMemCache` and `TieredCache`
+include `entries`, `bytes`, `evictions`, hits/misses and hit rate. Startup and
+empty providers report zero values, and snapshots are concurrency-safe.
+
+`observability.Exporter` can export the same providers as OTLP gauges:
+
+```go
+exporter.Databases = map[string]any{"default": pool}
+exporter.Caches = map[string]any{"l1": cache}
+```
+
+Metric names: `foundry.cache.{entries,bytes,evictions,hits,misses}` and
+`foundry.db.pool.{wait_count,wait_duration,in_use,idle,max_open,open,acquire_count,timeouts,saturated}`
+(with `cache.name` / `db.name` attributes; wait duration is seconds). Template
+render timing/allocations are opt-in because enabled renders read
+`runtime.MemStats`:
+
+```go
+engine.EnableTemplateStats(true)
+_ = engine.Stats() // map[templateName]templates.TemplateStats
+engine.ResetTemplateStats()
+```
+
+Provide `engine.Stats` through `StatsOptions.Extra["templates"]`.
+
+## 6. Logs and audit
 
 - `middleware.AccessLog` emits structured `slog` lines with request ID,
   method, path, status and duration.

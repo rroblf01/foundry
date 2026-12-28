@@ -76,14 +76,17 @@ go run . check
 go test ./db/sqlite -run '^$' -fuzz FuzzParseSQL -fuzztime=30s
 go test ./db/sqlite -run '^$' -fuzz FuzzDecodeRecord -fuzztime=30s
 
-# Benchmarks (incluye changelist admin con 1M de filas)
-go test ./benchmarks ./contrib/admin ./orm ./forms ./migrations \
+# Benchmarks (plantillas, middleware, ORM, caché, admin 1M, formularios, migraciones)
+go test ./benchmarks ./contrib/admin ./orm ./forms ./migrations ./templates \
   -run '^$' -bench . -benchtime=1x
+go test ./benchmarks ./orm ./templates -run '^$' -bench . -benchmem -count=5
 
 # Lint y grafo de migraciones
 go run . migrate --lint
 go run . showmigrations --graph
 ```
+
+`TestAllocationBudgets` en `benchmarks/alloc_test.go` falla si las rutas calientes de plantillas/middleware/caché/ORM superan límites holgados de asignaciones; el benchmark del ORM con observador desactivado confirma que no hay asignaciones extra. Para validar contra Btrady y PostgreSQL 17 usa el `replace` local y `go test ./...`/`go test ./market -bench` como se describe en `docs/testing.md#benchmarks`; el método y resultados están en `docs/improvements/benchmarks.md`.
 
 La integración real usa una matriz de PostgreSQL 14/15/16/17 con `pgvector` y extensiones `hstore`/`citext`/`ltree`/`pg_trgm`, PostGIS 14/15/16/17 (oráculo de uniones geométricas), MariaDB 10.11/11 y MySQL 8.0/8.4. El umbral de cobertura del repositorio es 68% y la CI ejecuta matrices de bases de datos, almacenamiento, protocolos de autenticación, caché, accesibilidad, producción con TLS, fuzzing, cobertura y benchmarks.
 

@@ -172,8 +172,8 @@ func (m *ModelMeta) saveValue(ctx context.Context, value reflect.Value, alias st
 func (m *ModelMeta) attach(value reflect.Value) {
 	embedded := fieldAt(value, m.modelIndex)
 	if embedded.IsValid() && embedded.CanAddr() {
-		if model, ok := embedded.Addr().Interface().(*Model); ok {
-			model.meta = m
+		if metaField := embedded.FieldByName("meta"); metaField.IsValid() && metaField.CanAddr() {
+			setUnexported(metaField, m)
 		}
 	}
 	if len(m.M2M) > 0 {

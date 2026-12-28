@@ -69,7 +69,7 @@ release and deprecation policy.
 - [x] Forms and ModelForm, split date/time widgets, formsets, multipart uploads with extension/size/image-dimension validation and per-field upload paths, disabled fields, localized validation, CSRF, sessions and messages
 - [x] FileField/ImageField with filesystem and in-memory storage
 - [x] Email: message encoding, attachments, Reply-To/Message-ID headers, console/SMTP/locmem backends, async queue delivery, SMTP connection reuse, fail-silently and locale-aware templated sending
-- [x] Cache: in-memory, file, database, memcached and redis backends with expiration, namespaces, tags, key warnings, atomic network counters and bulk APIs (pooled Redis client with auth/TLS, pipelining, Pub/Sub, Lua scripts and scoped clear)
+- [x] Cache: in-memory, file, database, memcached and redis backends with expiration, namespaces, tags, key warnings, atomic network counters and bulk APIs (pooled Redis client with auth/TLS, pipelining, Pub/Sub, Lua scripts and scoped clear), byte-bounded L1, tiered L1/L2 with Pub/Sub invalidation and distributed singleflight
 - [x] Response cache middleware/`PageCache` and cache-backed session store
 - [x] ORM expressions: scalar SQL functions, GROUPING SETS/ROLLUP/CUBE, filtered/statistical/boolean/bit/percentile/MODE aggregates, RANGE offsets and GROUPS/EXCLUDE window SQL validated with sqlite3, NULLS ordering, window frames, LAG/LEAD defaults, date arithmetic/part/truncation and extended scalar functions
 - [x] Production `serve` command with TLS, graceful shutdown, timeouts and static files
@@ -144,7 +144,7 @@ release and deprecation policy.
 - [x] Release `v3.15.0` with migration codegen/preview/prerequisite hardening, SQLite constraint and query fixes, MySQL DDL/compiler fixes, session/cache/WebSocket/admin security fixes and response-writer capability preservation
 - [x] Release `v3.15.1` with PostgreSQL cancellation-watcher fix preventing pooled connections from being poisoned by request-context cancellation
 - [x] Release `v3.16.0` with PostgreSQL binary results, pipelining and shared type catalog, copy-on-write ORM/ForEach/Paginate/parallel prefetch, bounded gzip pool, cache singleflight, lazy sessions, precompressed statics, retry helpers and JSON stats dashboard
-- [x] Release `v3.17.0` with pooled Redis RESP2 client (auth/TLS/pipeline/PubSub/Lua), atomic shared rate-limit windows, scoped Redis cache clear, `channels.RedisBroker` and token-checked Redis locks
+- [x] Release `v3.18.0` with pooled Redis RESP2 client (auth/TLS/pipeline/PubSub/Lua), atomic shared rate-limit windows, scoped Redis cache clear, `channels.RedisBroker` and token-checked Redis locks
 - [x] Data integrity: ORM-enforced unique fields and `UniqueTogether`
 - [x] Native SQLite indexes and foreign key actions (`CASCADE`, `SET NULL`, `SET DEFAULT`, `RESTRICT`, `ON UPDATE`)
 - [x] Schema evolution: `AlterUniqueTogether` and foreign key/unique changes in `AlterField`
@@ -171,7 +171,7 @@ release and deprecation policy.
 ## Quick start
 
 ```sh
-go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.17.0 startproject mysite
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.18.0 startproject mysite
 cd mysite
 go run . migrate
 go run . installadmin

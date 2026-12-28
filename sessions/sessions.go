@@ -144,6 +144,13 @@ var sessionKey contextKey
 
 // FromContext returns the session attached to a request, if any.
 func FromContext(r *http.Request) *Session {
+	if state := web.State(r); state != nil {
+		if raw, ok := state.Get(sessionKey); ok {
+			if session, ok := raw.(*Session); ok {
+				return session
+			}
+		}
+	}
 	session, _ := r.Context().Value(sessionKey).(*Session)
 	return session
 }
@@ -199,13 +206,18 @@ func (m *Manager) Middleware(next http.Handler) http.Handler {
 			http.Error(w, "session: "+err.Error(), http.StatusInternalServerError)
 			return
 		}
-		request := r.WithContext(context.WithValue(r.Context(), sessionKey, session))
+		_, cookieErr := r.Cookie(m.CookieName)
+		incomingCookie := cookieErr == nil
+		state, request := web.EnsureState(r)
+		state.Set(sessionKey, session)
 		if web.IsStreamingRequest(r) {
 			proxy := &streamingProxy{
 				ResponseWriter: w, manager: m, request: r, session: session,
 				header: make(http.Header),
 			}
-			addVaryCookie(proxy.header)
+			if incomingCookie {
+				addVaryCookie(proxy.header)
+			}
 			writer := http.ResponseWriter(proxy)
 			if hijacker, ok := w.(http.Hijacker); ok {
 				writer = &streamingHijackProxy{streamingProxy: proxy, hijacker: hijacker}
@@ -218,7 +230,9 @@ func (m *Manager) Middleware(next http.Handler) http.Handler {
 		}
 		proxy := acquireResponseProxy()
 		next.ServeHTTP(proxy, request)
-		addVaryCookie(proxy.header)
+		if incomingCookie {
+			addVaryCookie(proxy.header)
+		}
 		if err := m.save(proxy.header, r, session); err != nil {
 			proxy.flush(w)
 			releaseResponseProxy(proxy)
@@ -446,6 +460,7 @@ func addVaryCookie(header http.Header) {
 }
 
 func (m *Manager) appendCookie(headers http.Header, value string) {
+	addVaryCookie(headers)
 	cookie := &http.Cookie{
 		Name:     m.CookieName,
 		Value:    value,
@@ -459,6 +474,7 @@ func (m *Manager) appendCookie(headers http.Header, value string) {
 }
 
 func (m *Manager) appendClearCookie(headers http.Header) {
+	addVaryCookie(headers)
 	cookie := &http.Cookie{
 		Name:     m.CookieName,
 		Value:    "",

@@ -97,7 +97,9 @@ func TestGenerate(t *testing.T) {
 func TestSetSecureForcesCookieAttribute(t *testing.T) {
 	SetSecure(true)
 	defer SetSecure(false)
-	handler := Protect(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	handler := Protect(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = Token(r)
+	}))
 	recorder := httptest.NewRecorder()
 	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
 	cookies := recorder.Result().Cookies()
@@ -176,6 +178,7 @@ func TestProtectWithExempt(t *testing.T) {
 
 func TestProtectJSONRequiresHeaderToken(t *testing.T) {
 	handler := Protect(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = Token(r)
 		_, _ = w.Write([]byte("ok"))
 	}))
 	get := httptest.NewRequest(http.MethodGet, "/", nil)
@@ -212,6 +215,7 @@ func TestProtectJSONRequiresHeaderToken(t *testing.T) {
 
 func TestProtectDoesNotAcceptQueryToken(t *testing.T) {
 	handler := Protect(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = Token(r)
 		_, _ = w.Write([]byte("ok"))
 	}))
 	get := httptest.NewRequest(http.MethodGet, "/", nil)
@@ -230,6 +234,7 @@ func TestProtectDoesNotAcceptQueryToken(t *testing.T) {
 
 func TestProtectOversizedAndMalformedBodies(t *testing.T) {
 	handler := Protect(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = Token(r)
 		_, _ = w.Write([]byte("ok"))
 	}))
 	get := httptest.NewRequest(http.MethodGet, "/", nil)
@@ -282,5 +287,46 @@ func TestProtectOversizedAndMalformedBodies(t *testing.T) {
 	handler.ServeHTTP(largeRecorder, largeForm)
 	if largeRecorder.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("oversized urlencoded status = %d, want 413", largeRecorder.Code)
+	}
+}
+
+func TestProtectLazyCookieOnlyWhenTokenUsed(t *testing.T) {
+	public := Protect(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("public"))
+	}))
+	recorder := httptest.NewRecorder()
+	public.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
+	if len(recorder.Result().Cookies()) != 0 {
+		t.Fatalf("public GET set cookies: %v", recorder.Result().Cookies())
+	}
+	if recorder.Header().Get("Vary") != "" {
+		t.Fatalf("public GET set Vary: %q", recorder.Header().Get("Vary"))
+	}
+
+	formPage := Protect(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		token := Token(r)
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = w.Write([]byte(`<input type="hidden" name="csrfmiddlewaretoken" value="` + token + `">`))
+	}))
+	recorder = httptest.NewRecorder()
+	formPage.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/form", nil))
+	cookies := recorder.Result().Cookies()
+	if len(cookies) != 1 || cookies[0].Name != CookieName || cookies[0].Value == "" {
+		t.Fatalf("form GET cookies = %+v", cookies)
+	}
+	if !strings.Contains(recorder.Body.String(), cookies[0].Value) {
+		t.Fatal("form token did not match cookie")
+	}
+
+	streaming := Protect(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = Token(r)
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = w.Write([]byte("data: one\n\n"))
+		w.(http.Flusher).Flush()
+	}))
+	recorder = httptest.NewRecorder()
+	streaming.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/events", nil))
+	if len(recorder.Result().Cookies()) != 1 {
+		t.Fatalf("streaming lazy token did not set cookie before flush: %v", recorder.Header())
 	}
 }

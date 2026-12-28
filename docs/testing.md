@@ -210,14 +210,58 @@ make fuzz-smoke
 
 ## Benchmarks
 
-The smoke suite covers templates, admin with one million rows, ORM
-create/filter/aggregate/first, nested JOIN lookups, form binding, the squash
-optimizer and the migration graph:
+The smoke suite covers templates (including a 24-card list with an include and
+filters, and a detail page), middleware anonymous GETs with/without cookie,
+ORM scans (`auth.User` and a `Listing` model with `SelectRelated`+`Only`,
+including observer-disabled), cache L1/L2 hit/miss/invalidation, admin with one
+million rows, form binding, the squash optimizer and the migration graph:
 
 ```sh
-go test ./benchmarks ./contrib/admin ./orm ./forms ./migrations \
+go test ./benchmarks ./contrib/admin ./orm ./forms ./migrations ./templates \
   -run '^$' -bench . -benchtime=1x -count=1
 ```
+
+Run allocation-focused benchmarks with `-benchmem` and compare repeated runs
+on the same machine (keep the machine idle, use `-count=5` and compare
+ns/op, B/op and allocs/op; a third-party benchstat is optional and not a
+project dependency):
+
+```sh
+go test ./benchmarks ./orm ./templates -run '^$' -bench . -benchmem -count=5 \
+  > /tmp/foundry-bench.txt
+# CPU and allocation profiles for one hot benchmark:
+go test ./benchmarks -run '^$' -bench BenchmarkTemplateList24Include \
+  -benchtime=2s -cpuprofile /tmp/cpu.out -memprofile /tmp/mem.out
+go tool pprof -top /tmp/cpu.out
+```
+
+`TestAllocationBudgets` in `benchmarks/alloc_test.go` fails when
+template/middleware/cache/ORM hot paths exceed generous allocation ceilings, so
+accidental per-row or per-request allocations are caught by `go test ./...`
+and `go test -race ./...`. The observer-disabled ORM benchmark confirms that
+leaving `orm.SetQueryObserver` nil adds no wrapper allocations.
+
+### Btrady + PostgreSQL 17 validation
+
+Keep the end-to-end validation against a real application and PostgreSQL 17
+after framework changes:
+
+```sh
+# In a checkout of the Btrady application (module github.com/rroblf01/btrady):
+go mod edit -replace github.com/rroblf01/foundry/v3=/path/to/foundry
+go test ./...                                                 # SQLite suite
+TEST_DATABASE_URL='postgres://user:pass@127.0.0.1:5432/btrady?sslmode=disable' \
+  go test ./...                                               # PostgreSQL suite
+go test ./market -run '^$' -bench 'BenchmarkSearchAndCards|BenchmarkListingDetail' -benchmem
+go build -trimpath -tags production -ldflags='-s -w' -o /tmp/btrady .
+# Run /tmp/btrady serve --addr 127.0.0.1:8090 with the benchmark database, then:
+wrk -t4 -c64 -d6s --latency http://127.0.0.1:8090/mercado/
+wrk -t4 -c32 -d6s --latency http://127.0.0.1:8090/mercado/2/
+```
+
+Record the test environment (Go version, PostgreSQL 17, CPU, `DB_MAX_OPEN_CONNS`,
+`DB_MAX_IDLE_CONNS`, `GOMEMLIMIT`) alongside results; the earlier baseline is
+in `docs/improvements/benchmarks.md`.
 
 ## i18n fixtures
 

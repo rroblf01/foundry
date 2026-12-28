@@ -2,8 +2,10 @@ package orm
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/rroblf01/foundry/v3/conf"
 	"github.com/rroblf01/foundry/v3/db"
@@ -81,28 +83,28 @@ func databaseFromContext(ctx context.Context) (conn, bool) {
 // first use. Queries running inside Atomic are routed to the transaction held
 // in the context. Tests can inject a pool by setting dbOverride.
 func database(ctx context.Context, alias string) (conn, error) {
-	if tx, ok := txFromContext(ctx); ok {
-		return tx, nil
-	}
-	if handle, ok := databaseFromContext(ctx); ok {
-		return handle, nil
-	}
 	if alias == "" {
 		alias = "default"
+	}
+	if tx, ok := txFromContext(ctx); ok {
+		return wrapObservedConn(ctx, tx, alias), nil
+	}
+	if handle, ok := databaseFromContext(ctx); ok {
+		return wrapObservedConn(ctx, handle, alias), nil
 	}
 	dbMu.Lock()
 	if handle, ok := dbAliasOverrides[alias]; ok {
 		dbMu.Unlock()
-		return handle, nil
+		return wrapObservedConn(ctx, handle, alias), nil
 	}
 	dbMu.Unlock()
 	if dbOverride != nil {
-		return dbOverride, nil
+		return wrapObservedConn(ctx, dbOverride, alias), nil
 	}
 	dbMu.Lock()
 	defer dbMu.Unlock()
 	if cached, ok := dbCache[alias]; ok {
-		return cached, nil
+		return wrapObservedConn(ctx, cached, alias), nil
 	}
 	settings, ok := conf.Lookup()
 	if !ok {
@@ -136,7 +138,7 @@ func database(ctx context.Context, alias string) (conn, error) {
 		return nil, errs.ImproperlyConfigured("foundry: unsupported database engine %q", cfg.Engine)
 	}
 	dbCache[alias] = pool
-	return pool, nil
+	return wrapObservedConn(ctx, pool, alias), nil
 }
 
 func postgresConfig(alias string, cfg conf.Database) postgres.Config {
@@ -155,12 +157,43 @@ func postgresConfig(alias string, cfg conf.Database) postgres.Config {
 	if application := cfg.Options["application_name"]; application != "" {
 		pgCfg.ApplicationName = application
 	}
+	if value := cfg.Options["prepared_statements"]; value != "" {
+		pgCfg.PreparedStatements = value
+	}
+	if value := cfg.Options["acquire_timeout"]; value != "" {
+		if parsed, err := time.ParseDuration(value); err == nil {
+			pgCfg.AcquireTimeout = parsed
+		} else if seconds, err := strconv.ParseFloat(value, 64); err == nil {
+			pgCfg.AcquireTimeout = time.Duration(seconds * float64(time.Second))
+		}
+	}
+	if value := cfg.Options["idle_timeout"]; value != "" {
+		if parsed, err := time.ParseDuration(value); err == nil {
+			pgCfg.IdleTimeout = parsed
+		} else if seconds, err := strconv.ParseFloat(value, 64); err == nil {
+			pgCfg.IdleTimeout = time.Duration(seconds * float64(time.Second))
+		}
+	}
+	if value := cfg.Options["max_waiting"]; value != "" {
+		if parsed, err := strconv.Atoi(value); err == nil {
+			pgCfg.MaxWaiting = parsed
+		}
+	}
+	if value := cfg.Options["statement_cache_size"]; value != "" {
+		if parsed, err := strconv.Atoi(value); err == nil {
+			if parsed == 0 {
+				parsed = -1
+			}
+			pgCfg.StatementCacheSize = parsed
+		}
+	}
 	if len(cfg.Options) > 0 {
 		pgCfg.Options = make(map[string]string)
 		for key, value := range cfg.Options {
 			switch strings.ToLower(key) {
 			case "sslmode", "application_name", "connect_timeout",
-				"pool_max_conns", "pool_max_idle", "statement_cache_size":
+				"pool_max_conns", "pool_max_idle", "statement_cache_size",
+				"prepared_statements", "acquire_timeout", "max_waiting", "idle_timeout":
 				// Handled by dedicated Config fields or ignored rather than
 				// sent as unrecognized PostgreSQL startup parameters.
 			default:

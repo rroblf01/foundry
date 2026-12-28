@@ -6,8 +6,11 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
+	"time"
 
 	"github.com/rroblf01/foundry/v3/apps"
 )
@@ -52,6 +55,18 @@ type Engine struct {
 	filters    map[string]FilterFunc
 	libraries  map[string]Library
 	renderPool sync.Pool
+
+	statsEnabled atomic.Bool
+	statsMu      sync.Mutex
+	stats        map[string]TemplateStats
+}
+
+// TemplateStats summarises renders of one template while stats are enabled.
+type TemplateStats struct {
+	Renders       uint64        `json:"renders"`
+	TotalDuration time.Duration `json:"totalDuration"`
+	TotalAllocs   uint64        `json:"totalAllocs"`
+	LastDuration  time.Duration `json:"lastDuration"`
 }
 
 // Library groups custom tags and filters that templates import with
@@ -174,6 +189,55 @@ type Template struct {
 // Name returns the template name.
 func (t *Template) Name() string { return t.name }
 
+// EnableTemplateStats toggles per-template render timing and allocation
+// counters. Stats are disabled by default because enabled renders read
+// runtime.MemStats.
+func (e *Engine) EnableTemplateStats(enabled bool) {
+	if e == nil {
+		return
+	}
+	e.statsEnabled.Store(enabled)
+}
+
+// Stats returns a snapshot of per-template render counters. It can be passed
+// directly to observability.StatsOptions.Extra or a Stats provider.
+func (e *Engine) Stats() map[string]TemplateStats {
+	if e == nil {
+		return nil
+	}
+	e.statsMu.Lock()
+	defer e.statsMu.Unlock()
+	out := make(map[string]TemplateStats, len(e.stats))
+	for name, stats := range e.stats {
+		out[name] = stats
+	}
+	return out
+}
+
+// ResetTemplateStats clears per-template counters.
+func (e *Engine) ResetTemplateStats() {
+	if e == nil {
+		return
+	}
+	e.statsMu.Lock()
+	e.stats = nil
+	e.statsMu.Unlock()
+}
+
+func (e *Engine) recordTemplateStats(name string, duration time.Duration, allocs uint64) {
+	e.statsMu.Lock()
+	if e.stats == nil {
+		e.stats = make(map[string]TemplateStats)
+	}
+	stats := e.stats[name]
+	stats.Renders++
+	stats.TotalDuration += duration
+	stats.TotalAllocs += allocs
+	stats.LastDuration = duration
+	e.stats[name] = stats
+	e.statsMu.Unlock()
+}
+
 // Parse compiles and caches a template from source.
 func (e *Engine) Parse(name, source string) (*Template, error) {
 	template, err := parseSource(e, name, source)
@@ -257,6 +321,25 @@ func (e *Engine) RenderRequest(w io.Writer, name string, data D, req *http.Reque
 
 // Render writes the template with the given context.
 func (t *Template) Render(w io.Writer, data D) error {
+	if t.engine != nil && t.engine.statsEnabled.Load() {
+		var before runtime.MemStats
+		runtime.ReadMemStats(&before)
+		start := time.Now()
+		err := t.renderWithState(w, data)
+		duration := time.Since(start)
+		var after runtime.MemStats
+		runtime.ReadMemStats(&after)
+		allocs := uint64(0)
+		if after.Mallocs > before.Mallocs {
+			allocs = after.Mallocs - before.Mallocs
+		}
+		t.engine.recordTemplateStats(t.name, duration, allocs)
+		return err
+	}
+	return t.renderWithState(w, data)
+}
+
+func (t *Template) renderWithState(w io.Writer, data D) error {
 	state := t.engine.acquireRenderState()
 	defer t.engine.releaseRenderState(state)
 	return t.render(state, &context{data: data}, w)

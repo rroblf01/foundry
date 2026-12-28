@@ -2,8 +2,10 @@ package foundry
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 
 	"github.com/rroblf01/foundry/v3/apps"
@@ -93,7 +95,45 @@ type (
 
 	// M2M is a many-to-many relation managed through a join table.
 	M2M[T any] = orm.M2M[T]
+
+	// Drain coordinates graceful shutdown and streaming handler shutdown.
+	Drain = web.Drain
+
+	// QueryEvent describes one database operation or connection event.
+	QueryEvent = db.QueryEvent
+
+	// QueryObserver receives database query and connection lifecycle events.
+	QueryObserver = db.Observer
 )
+
+// SetQueryObserver installs a process-wide database observer and returns a
+// restore function. It is disabled by default.
+func SetQueryObserver(observer QueryObserver) func() {
+	return orm.SetQueryObserver(observer)
+}
+
+// NewDrain returns a graceful drain controller.
+func NewDrain() *Drain { return web.NewDrain() }
+
+// ReadinessHandlerWithDrain reports 503 while drain is shutting down and
+// otherwise runs the named dependency checks like ReadinessHandler.
+func ReadinessHandlerWithDrain(checks map[string]func(context.Context) error, drain *Drain) http.Handler {
+	base := ReadinessHandler(checks)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if drain != nil && drain.Draining() {
+			if r.Method != http.MethodGet && r.Method != http.MethodHead {
+				w.Header().Set("Allow", "GET, HEAD")
+				w.WriteHeader(http.StatusMethodNotAllowed)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_ = json.NewEncoder(w).Encode(map[string]any{"status": "draining"})
+			return
+		}
+		base.ServeHTTP(w, r)
+	})
+}
 
 // Database engines and connection defaults.
 const (
@@ -137,6 +177,9 @@ var (
 
 	// ErrNotSupported reports an operation the backend cannot perform.
 	ErrNotSupported = errs.ErrNotSupported
+
+	// ErrOverloaded reports temporary capacity exhaustion; mapped to HTTP 503.
+	ErrOverloaded = errs.ErrOverloaded
 )
 
 // NewValidationError returns a *ValidationError with one non-field message.
@@ -207,6 +250,16 @@ func F(name string) *FRef {
 // Atomic runs fn inside a database transaction, using savepoints when nested.
 func Atomic(ctx context.Context, fn func(ctx context.Context) error) error {
 	return orm.Atomic(ctx, fn)
+}
+
+// AtomicOn runs fn inside a transaction on a specific database alias.
+func AtomicOn(ctx context.Context, alias string, fn func(context.Context) error) error {
+	return orm.AtomicOn(ctx, alias, fn)
+}
+
+// AtomicWrite starts a transaction on the write alias routed for model.
+func AtomicWrite(ctx context.Context, model string, fn func(context.Context) error) error {
+	return orm.AtomicWrite(ctx, model, fn)
 }
 
 // InAtomic reports whether the context carries an active transaction.

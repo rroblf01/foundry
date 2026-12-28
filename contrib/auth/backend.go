@@ -113,8 +113,9 @@ func toString(value any) string {
 func Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		user := loadUser(r)
-		ctx := context.WithValue(r.Context(), userContextKey{}, user)
-		next.ServeHTTP(w, r.WithContext(ctx))
+		state, request := web.EnsureState(r)
+		state.Set(userContextKey{}, user)
+		next.ServeHTTP(w, request)
 	})
 }
 
@@ -122,6 +123,13 @@ func Middleware(next http.Handler) http.Handler {
 func CurrentUser(r *web.Request) (*User, bool) {
 	if r == nil || r.Request == nil {
 		return nil, false
+	}
+	if state := web.State(r.Request); state != nil {
+		if raw, ok := state.Get(userContextKey{}); ok {
+			if user, ok := raw.(*User); ok {
+				return user, user != nil
+			}
+		}
 	}
 	if user, ok := r.Context().Value(userContextKey{}).(*User); ok {
 		return user, user != nil

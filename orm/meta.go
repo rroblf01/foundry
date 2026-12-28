@@ -210,6 +210,8 @@ type ModelMeta struct {
 
 	byGoName map[string]*Field
 	byColumn map[string]*Field
+
+	scanPlans sync.Map // string -> *scanPlan
 }
 
 var (

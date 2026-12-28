@@ -24,10 +24,18 @@ var savepointCounter atomic.Int64
 //
 // The following panics are rolled back and re-raised.
 func Atomic(ctx context.Context, fn func(ctx context.Context) error) (err error) {
+	return AtomicOn(ctx, defaultTransactionAlias(), fn)
+}
+
+// AtomicOn runs fn inside a transaction on a specific database alias. Use it
+// with custom routers whose write alias cannot be inferred from a
+// ReadReplicaRouter. Transactions always run on a primary/write alias; inside
+// the callback ORM calls use the transaction regardless of their read alias.
+func AtomicOn(ctx context.Context, alias string, fn func(ctx context.Context) error) (err error) {
 	if tx, ok := txFromContext(ctx); ok {
 		return atomicNested(ctx, tx, fn)
 	}
-	connection, err := database(ctx, "")
+	connection, err := database(ctx, alias)
 	if err != nil {
 		return err
 	}
@@ -101,3 +109,22 @@ func InAtomic(ctx context.Context) bool {
 // ErrNoTransaction is returned by transaction-only helpers when the context is
 // not inside Atomic.
 var ErrNoTransaction = errs.ImproperlyConfigured("foundry: no active transaction in this context")
+
+// AtomicWrite starts a transaction on the write alias routed for model.
+func AtomicWrite(ctx context.Context, model string, fn func(ctx context.Context) error) error {
+	return AtomicOn(ctx, WriteDatabaseFor(model), fn)
+}
+
+func defaultTransactionAlias() string {
+	routerMu.RLock()
+	snapshot := append([]Router(nil), routers...)
+	routerMu.RUnlock()
+	for _, router := range snapshot {
+		if primary, ok := router.(interface{ PrimaryAlias() string }); ok {
+			if alias := primary.PrimaryAlias(); alias != "" {
+				return alias
+			}
+		}
+	}
+	return ""
+}
