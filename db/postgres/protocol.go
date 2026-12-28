@@ -178,8 +178,7 @@ func decodeDataRow(fields []field, body []byte, types map[uint32]typeInfo, decod
 		if length < 0 || off+int(length) > len(body) {
 			return nil, fmt.Errorf("postgres: invalid DataRow column length %d", length)
 		}
-		info := types[fields[i].typeOID]
-		value, err := decodeTextAs(fields[i].typeOID, info, body[off:off+int(length)], types, decoders)
+		value, err := decodeColumn(fields[i], body[off:off+int(length)], types, decoders)
 		if err != nil {
 			return nil, fmt.Errorf("postgres: column %q: %w", fields[i].name, err)
 		}
@@ -199,8 +198,7 @@ func decodeRowWithTypes(fields []field, raw [][]byte, types map[uint32]typeInfo,
 	}
 	values := make([]any, len(raw))
 	for i := range raw {
-		info := types[fields[i].typeOID]
-		v, err := decodeTextAs(fields[i].typeOID, info, raw[i], types, decoders)
+		v, err := decodeColumn(fields[i], raw[i], types, decoders)
 		if err != nil {
 			return nil, fmt.Errorf("postgres: column %q: %w", fields[i].name, err)
 		}
@@ -211,6 +209,124 @@ func decodeRowWithTypes(fields []field, raw [][]byte, types map[uint32]typeInfo,
 
 func decodeText(oid uint32, raw []byte) (any, error) {
 	return decodeTextAs(oid, typeInfo{}, raw, nil, nil)
+}
+
+func decodeColumn(f field, raw []byte, types map[uint32]typeInfo, decoders map[string]TypeDecoder) (any, error) {
+	if f.format == 1 {
+		return decodeBinary(f.typeOID, raw)
+	}
+	return decodeTextAs(f.typeOID, types[f.typeOID], raw, types, decoders)
+}
+
+func binaryResultOID(oid uint32) bool {
+	switch oid {
+	case oidBool, oidBytea, oidChar, oidName, oidInt2, oidInt4, oidInt8, oidOID,
+		oidText, oidFloat4, oidFloat8, oidBPChar, oidVarchar, oidDate,
+		oidTimestamp, oidTimestamptz, oidUUID:
+		return true
+	}
+	return false
+}
+
+// decodeBinary decodes common PostgreSQL binary-format scalar values. Other
+// types are requested in text format by resultFormats.
+func decodeBinary(oid uint32, raw []byte) (any, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	switch oid {
+	case oidBool:
+		if len(raw) != 1 {
+			return nil, fmt.Errorf("postgres: invalid bool length %d", len(raw))
+		}
+		return raw[0] != 0, nil
+	case oidInt2:
+		if len(raw) != 2 {
+			return nil, fmt.Errorf("postgres: invalid int2 length %d", len(raw))
+		}
+		return int64(int16(binary.BigEndian.Uint16(raw))), nil
+	case oidInt4:
+		if len(raw) != 4 {
+			return nil, fmt.Errorf("postgres: invalid int4 length %d", len(raw))
+		}
+		return int64(int32(binary.BigEndian.Uint32(raw))), nil
+	case oidInt8:
+		if len(raw) != 8 {
+			return nil, fmt.Errorf("postgres: invalid int8 length %d", len(raw))
+		}
+		return int64(binary.BigEndian.Uint64(raw)), nil
+	case oidOID:
+		if len(raw) != 4 {
+			return nil, fmt.Errorf("postgres: invalid oid length %d", len(raw))
+		}
+		return int64(binary.BigEndian.Uint32(raw)), nil
+	case oidFloat4:
+		if len(raw) != 4 {
+			return nil, fmt.Errorf("postgres: invalid float4 length %d", len(raw))
+		}
+		return float64(math.Float32frombits(binary.BigEndian.Uint32(raw))), nil
+	case oidFloat8:
+		if len(raw) != 8 {
+			return nil, fmt.Errorf("postgres: invalid float8 length %d", len(raw))
+		}
+		return math.Float64frombits(binary.BigEndian.Uint64(raw)), nil
+	case oidText, oidVarchar, oidBPChar, oidName, oidUnknown, oidChar:
+		return string(raw), nil
+	case oidBytea:
+		return append([]byte(nil), raw...), nil
+	case oidUUID:
+		if len(raw) != 16 {
+			return nil, fmt.Errorf("postgres: invalid uuid length %d", len(raw))
+		}
+		return formatUUID(raw), nil
+	case oidDate:
+		if len(raw) != 4 {
+			return nil, fmt.Errorf("postgres: invalid date length %d", len(raw))
+		}
+		days := int32(binary.BigEndian.Uint32(raw))
+		if days == math.MaxInt32 {
+			return "infinity", nil
+		}
+		if days == math.MinInt32 {
+			return "-infinity", nil
+		}
+		return time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC).AddDate(0, 0, int(days)), nil
+	case oidTimestamp, oidTimestamptz:
+		if len(raw) != 8 {
+			return nil, fmt.Errorf("postgres: invalid timestamp length %d", len(raw))
+		}
+		micros := int64(binary.BigEndian.Uint64(raw))
+		if micros == math.MaxInt64 {
+			return "infinity", nil
+		}
+		if micros == math.MinInt64 {
+			return "-infinity", nil
+		}
+		seconds := micros / 1_000_000
+		remainder := micros % 1_000_000
+		if remainder < 0 {
+			seconds--
+			remainder += 1_000_000
+		}
+		// PostgreSQL's timestamp epoch is 2000-01-01 UTC (946684800 Unix).
+		return time.Unix(946684800+seconds, remainder*1000).UTC(), nil
+	default:
+		return nil, fmt.Errorf("postgres: binary decoding is not supported for OID %d", oid)
+	}
+}
+
+func formatUUID(raw []byte) string {
+	var out [36]byte
+	hex.Encode(out[0:8], raw[0:4])
+	out[8] = '-'
+	hex.Encode(out[9:13], raw[4:6])
+	out[13] = '-'
+	hex.Encode(out[14:18], raw[6:8])
+	out[18] = '-'
+	hex.Encode(out[19:23], raw[8:10])
+	out[23] = '-'
+	hex.Encode(out[24:36], raw[10:16])
+	return string(out[:])
 }
 
 func decodeTextAs(oid uint32, info typeInfo, raw []byte, types map[uint32]typeInfo, decoders map[string]TypeDecoder) (any, error) {

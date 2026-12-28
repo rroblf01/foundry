@@ -42,13 +42,43 @@ type Session struct {
 	values      map[string]any
 	modified    bool
 	isNew       bool
+
+	codec       *cookieCodec
+	cookieValue string
+	loaded      bool
+}
+
+// ensureLoaded decodes a signed-cookie session on first access. Anonymous
+// requests that never read or write session data avoid the base64/HMAC/JSON
+// work entirely.
+func (s *Session) ensureLoaded() {
+	if s.loaded {
+		return
+	}
+	s.loaded = true
+	if s.codec == nil {
+		return
+	}
+	values, err := s.codec.decode(s.cookieValue)
+	if err != nil {
+		s.key = ""
+		s.previousKey = ""
+		s.values = nil
+		s.isNew = true
+		return
+	}
+	s.values = values
 }
 
 // ID returns the session key.
-func (s *Session) ID() string { return s.key }
+func (s *Session) ID() string {
+	s.ensureLoaded()
+	return s.key
+}
 
 // Get reads a value.
 func (s *Session) Get(key string) (any, bool) {
+	s.ensureLoaded()
 	value, ok := s.values[key]
 	return value, ok
 }
@@ -61,7 +91,9 @@ func (s *Session) CycleKey() error {
 	if err != nil {
 		return err
 	}
-	if s.key != "" {
+	if !s.loaded && s.cookieValue != "" {
+		s.previousKey = s.cookieValue
+	} else if s.key != "" {
 		s.previousKey = s.key
 	}
 	s.key = key
@@ -72,6 +104,7 @@ func (s *Session) CycleKey() error {
 
 // Set writes a value.
 func (s *Session) Set(key string, value any) {
+	s.ensureLoaded()
 	if s.values == nil {
 		s.values = make(map[string]any)
 	}
@@ -81,6 +114,7 @@ func (s *Session) Set(key string, value any) {
 
 // Delete removes a value.
 func (s *Session) Delete(key string) {
+	s.ensureLoaded()
 	if s.values == nil {
 		s.values = make(map[string]any)
 	}
@@ -90,6 +124,7 @@ func (s *Session) Delete(key string) {
 
 // Values returns a copy of the session data.
 func (s *Session) Values() map[string]any {
+	s.ensureLoaded()
 	out := make(map[string]any, len(s.values))
 	for key, value := range s.values {
 		out[key] = value
@@ -98,7 +133,10 @@ func (s *Session) Values() map[string]any {
 }
 
 // Empty reports whether the session has no values.
-func (s *Session) Empty() bool { return len(s.values) == 0 }
+func (s *Session) Empty() bool {
+	s.ensureLoaded()
+	return len(s.values) == 0
+}
 
 type contextKey struct{}
 
@@ -328,14 +366,14 @@ func (p *responseProxy) flush(w http.ResponseWriter) {
 func (m *Manager) load(r *http.Request) (*Session, error) {
 	if m.codec != nil {
 		cookie, err := r.Cookie(m.CookieName)
-		if err != nil {
-			return &Session{isNew: true}, nil
+		if err != nil || cookie.Value == "" {
+			return &Session{isNew: true, loaded: true}, nil
 		}
-		values, err := m.codec.decode(cookie.Value)
-		if err != nil {
-			return &Session{isNew: true}, nil
-		}
-		return &Session{key: cookie.Value, values: values}, nil
+		return &Session{
+			key:         cookie.Value,
+			codec:       m.codec,
+			cookieValue: cookie.Value,
+		}, nil
 	}
 	cookie, err := r.Cookie(m.CookieName)
 	if err != nil || cookie.Value == "" {
@@ -343,7 +381,7 @@ func (m *Manager) load(r *http.Request) (*Session, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &Session{key: key, isNew: true}, nil
+		return &Session{key: key, isNew: true, loaded: true}, nil
 	}
 	values, found, err := m.Store.Load(r.Context(), cookie.Value)
 	if err != nil {
@@ -354,9 +392,9 @@ func (m *Manager) load(r *http.Request) (*Session, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &Session{key: key, isNew: true}, nil
+		return &Session{key: key, isNew: true, loaded: true}, nil
 	}
-	return &Session{key: cookie.Value, values: values}, nil
+	return &Session{key: cookie.Value, values: values, loaded: true}, nil
 }
 
 func (m *Manager) save(headers http.Header, r *http.Request, session *Session) error {

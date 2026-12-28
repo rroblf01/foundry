@@ -288,3 +288,112 @@ func TestCustomTypeDecoderDoesNotAliasReadBuffer(t *testing.T) {
 		t.Fatalf("decoded value aliased reused input buffer: %q", got)
 	}
 }
+
+func TestTypeCatalogIsSharedAcrossConnections(t *testing.T) {
+	shared := &typeCatalog{}
+	loaded := &conn{typeInfo: map[uint32]typeInfo{}}
+	types := map[uint32]typeInfo{oidInt8: {name: "int8"}}
+	if got := shared.setOrGet(types); len(got) != 1 {
+		t.Fatalf("catalog = %v", got)
+	}
+	if err := loaded.loadTypeCatalog(shared); err != nil {
+		t.Fatal(err)
+	}
+	if loaded.typeInfo[oidInt8].name != "int8" {
+		t.Fatalf("connection catalog = %v", loaded.typeInfo)
+	}
+	// A second catalog population must keep the first published map.
+	other := map[uint32]typeInfo{oidText: {name: "text"}}
+	if got := shared.setOrGet(other); got[oidInt8].name != "int8" || len(got) != 1 {
+		t.Fatalf("catalog replaced shared map: %v", got)
+	}
+}
+
+func TestDecodeBinaryScalars(t *testing.T) {
+	u64 := func(v uint64) []byte {
+		out := make([]byte, 8)
+		binary.BigEndian.PutUint64(out, v)
+		return out
+	}
+	u32 := func(v uint32) []byte {
+		out := make([]byte, 4)
+		binary.BigEndian.PutUint32(out, v)
+		return out
+	}
+	u16 := func(v uint16) []byte {
+		out := make([]byte, 2)
+		binary.BigEndian.PutUint16(out, v)
+		return out
+	}
+	if got, err := decodeBinary(oidBool, []byte{1}); err != nil || got != true {
+		t.Fatalf("bool = %#v, %v", got, err)
+	}
+	if got, err := decodeBinary(oidInt2, u16(uint16(65535))); err != nil || got != int64(-1) {
+		t.Fatalf("int2 = %#v, %v", got, err)
+	}
+	if got, err := decodeBinary(oidInt4, u32(uint32(0xffffffff))); err != nil || got != int64(-1) {
+		t.Fatalf("int4 = %#v, %v", got, err)
+	}
+	if got, err := decodeBinary(oidInt8, u64(uint64(0xffffffffffffffff))); err != nil || got != int64(-1) {
+		t.Fatalf("int8 = %#v, %v", got, err)
+	}
+	if got, err := decodeBinary(oidOID, u32(42)); err != nil || got != int64(42) {
+		t.Fatalf("oid = %#v, %v", got, err)
+	}
+	if got, err := decodeBinary(oidFloat4, u32(math.Float32bits(1.5))); err != nil || got != float64(1.5) {
+		t.Fatalf("float4 = %#v, %v", got, err)
+	}
+	if got, err := decodeBinary(oidFloat8, u64(math.Float64bits(-2.25))); err != nil || got != -2.25 {
+		t.Fatalf("float8 = %#v, %v", got, err)
+	}
+	if got, err := decodeBinary(oidUUID, []byte{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}); err != nil || got != "00010203-0405-0607-0809-0a0b0c0d0e0f" {
+		t.Fatalf("uuid = %#v, %v", got, err)
+	}
+	if got, err := decodeBinary(oidDate, u32(0)); err != nil || !got.(time.Time).Equal(time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)) {
+		t.Fatalf("date = %#v, %v", got, err)
+	}
+	if got, err := decodeBinary(oidTimestamp, u64(1_000_000)); err != nil || !got.(time.Time).Equal(time.Date(2000, 1, 1, 0, 0, 1, 0, time.UTC)) {
+		t.Fatalf("timestamp = %#v, %v", got, err)
+	}
+	if got, err := decodeBinary(oidTimestamptz, u64(uint64(0x7fffffffffffffff))); err != nil || got != "infinity" {
+		t.Fatalf("timestamp infinity = %#v, %v", got, err)
+	}
+	rawBytea := []byte{1, 2, 3}
+	got, err := decodeBinary(oidBytea, rawBytea)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rawBytea[0] = 9
+	if bytes.Equal(got.([]byte), rawBytea) {
+		t.Fatal("binary bytea aliased the read buffer")
+	}
+	if _, err := decodeBinary(oidNumeric, []byte{0}); err == nil {
+		t.Fatal("unsupported binary type was accepted")
+	}
+}
+
+func TestResultFormatsSkipsCustomDecoders(t *testing.T) {
+	c := &conn{
+		typeInfo: map[uint32]typeInfo{
+			oidInt8:    {name: "int8"},
+			oidText:    {name: "text"},
+			oidNumeric: {name: "numeric"},
+			99999:      {name: "custom"},
+		},
+		typeDecoders: map[string]TypeDecoder{
+			"int8": func(raw []byte) (any, error) { return string(raw), nil },
+		},
+	}
+	formats := c.resultFormats([]field{
+		{typeOID: oidInt8},
+		{typeOID: oidText},
+		{typeOID: oidNumeric},
+		{typeOID: 99999},
+	})
+	if len(formats) != 4 || formats[0] != 0 || formats[1] != 1 || formats[2] != 0 || formats[3] != 0 {
+		t.Fatalf("formats = %v", formats)
+	}
+	if got := c.resultFormats([]field{{typeOID: oidNumeric}, {typeOID: 99999}}); got != nil {
+		t.Fatalf("all-text formats = %v, want nil", got)
+	}
+}

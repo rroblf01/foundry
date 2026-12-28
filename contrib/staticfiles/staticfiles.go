@@ -3,6 +3,7 @@
 package staticfiles
 
 import (
+	"compress/gzip"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -120,17 +121,20 @@ type Options struct {
 	Finders []Finder
 	// Hashed writes content-addressed copies and a staticfiles.json manifest.
 	Hashed bool
+	// Precompress writes gzip-compressed .gz siblings for compressible assets.
+	Precompress bool
 	// ManifestPath overrides the manifest file name inside StaticRoot.
 	ManifestPath string
 }
 
 // Result describes what Collect did.
 type Result struct {
-	Copied   int
-	Skipped  int
-	Removed  bool
-	Messages []string
-	Manifest Manifest
+	Copied        int
+	Skipped       int
+	Precompressed int
+	Removed       bool
+	Messages      []string
+	Manifest      Manifest
 }
 
 // Manifest maps original static paths to hashed names.
@@ -265,6 +269,20 @@ func Collect(ctx context.Context, settings *conf.Settings, options Options) (Res
 				}
 				result.Manifest[clean] = hashedPath
 			}
+			if options.Precompress && !options.DryRun && precompressible(clean) {
+				if err := gzipFile(source, destination+".gz"); err != nil {
+					return result, err
+				}
+				result.Precompressed++
+				if options.Hashed {
+					hashedPath := result.Manifest[clean]
+					target := filepath.Join(root, filepath.FromSlash(hashedPath))
+					if err := gzipFile(source, target+".gz"); err != nil {
+						return result, err
+					}
+					result.Precompressed++
+				}
+			}
 		}
 	}
 	if options.Hashed && !options.DryRun {
@@ -291,6 +309,56 @@ func Collect(ctx context.Context, settings *conf.Settings, options Options) (Res
 	}
 	sort.Strings(result.Messages)
 	return result, nil
+}
+
+var compressibleStaticExtensions = map[string]bool{
+	".css": true, ".js": true, ".mjs": true, ".json": true, ".svg": true,
+	".html": true, ".htm": true, ".xml": true, ".txt": true, ".map": true,
+	".webmanifest": true, ".ics": true, ".wasm": true, ".csv": true,
+}
+
+func precompressible(name string) bool {
+	ext := strings.ToLower(path.Ext(name))
+	return compressibleStaticExtensions[ext]
+}
+
+func gzipFile(source, destination string) error {
+	input, err := os.Open(source)
+	if err != nil {
+		return fmt.Errorf("staticfiles: open %s: %w", source, err)
+	}
+	defer input.Close()
+	temp := destination + ".tmp"
+	output, err := os.Create(temp)
+	if err != nil {
+		return fmt.Errorf("staticfiles: create %s: %w", destination, err)
+	}
+	writer, err := gzip.NewWriterLevel(output, gzip.BestCompression)
+	if err != nil {
+		output.Close()
+		os.Remove(temp)
+		return err
+	}
+	if _, err := io.Copy(writer, input); err != nil {
+		writer.Close()
+		output.Close()
+		os.Remove(temp)
+		return fmt.Errorf("staticfiles: compress %s: %w", source, err)
+	}
+	if err := writer.Close(); err != nil {
+		output.Close()
+		os.Remove(temp)
+		return err
+	}
+	if err := output.Close(); err != nil {
+		os.Remove(temp)
+		return err
+	}
+	if err := os.Rename(temp, destination); err != nil {
+		os.Remove(temp)
+		return fmt.Errorf("staticfiles: replace %s: %w", destination, err)
+	}
+	return nil
 }
 
 func hashFile(name string) (string, error) {

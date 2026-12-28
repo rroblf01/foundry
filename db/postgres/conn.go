@@ -12,6 +12,7 @@ import (
 	"io"
 	"net"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/rroblf01/foundry/v3/db"
@@ -62,11 +63,12 @@ type conn struct {
 	broken  bool
 	created time.Time
 
-	statementCache map[string]string
-	statementSeq   int
-	typeInfo       map[uint32]typeInfo
-	typeDecoders   map[string]TypeDecoder
-	readBuf        []byte
+	statementCache   map[string]string
+	statementFormats map[string][]int16
+	statementSeq     int
+	typeInfo         map[uint32]typeInfo
+	typeDecoders     map[string]TypeDecoder
+	readBuf          []byte
 }
 
 type typeInfo struct {
@@ -74,20 +76,51 @@ type typeInfo struct {
 	element uint32
 }
 
-func connect(ctx context.Context, cfg Config) (*conn, error) {
+// typeCatalog is shared by every connection in a pool. PostgreSQL's built-in
+// type OIDs are stable for a running server; extension types must exist when
+// the first connection loads the catalog.
+type typeCatalog struct {
+	mu    sync.Mutex
+	types map[uint32]typeInfo
+}
+
+func (c *typeCatalog) get() (map[uint32]typeInfo, bool) {
+	if c == nil {
+		return nil, false
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.types, c.types != nil
+}
+
+func (c *typeCatalog) setOrGet(types map[uint32]typeInfo) map[uint32]typeInfo {
+	if c == nil {
+		return types
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.types != nil {
+		return c.types
+	}
+	c.types = types
+	return types
+}
+
+func connect(ctx context.Context, cfg Config, catalog *typeCatalog) (*conn, error) {
 	dialer := net.Dialer{Timeout: cfg.ConnectTimeout, KeepAlive: 30 * time.Second}
 	nc, err := dialer.DialContext(ctx, "tcp", cfg.address())
 	if err != nil {
 		return nil, fmt.Errorf("postgres: dial %s: %w", cfg.address(), err)
 	}
 	c := &conn{
-		nc:             nc,
-		cfg:            cfg,
-		params:         make(map[string]string),
-		created:        time.Now(),
-		statementCache: make(map[string]string),
-		typeInfo:       make(map[uint32]typeInfo),
-		typeDecoders:   cfg.TypeDecoders,
+		nc:               nc,
+		cfg:              cfg,
+		params:           make(map[string]string),
+		created:          time.Now(),
+		statementCache:   make(map[string]string),
+		statementFormats: make(map[string][]int16),
+		typeInfo:         make(map[uint32]typeInfo),
+		typeDecoders:     cfg.TypeDecoders,
 	}
 	if err := c.run(ctx, func() error { return c.negotiateTLS(ctx) }); err != nil {
 		nc.Close()
@@ -99,7 +132,7 @@ func connect(ctx context.Context, cfg Config) (*conn, error) {
 		c.nc.Close()
 		return nil, err
 	}
-	if err := c.run(ctx, c.loadTypeCatalog); err != nil {
+	if err := c.run(ctx, func() error { return c.loadTypeCatalog(catalog) }); err != nil {
 		c.nc.Close()
 		return nil, err
 	}
@@ -479,7 +512,7 @@ func (c *conn) query(ctx context.Context, sql string, args ...any) (*rows, error
 		var err error
 		result, err = c.readResults()
 		if err == nil && pendingName != "" {
-			c.statementCache[sql] = pendingName
+			c.rememberStatement(sql, pendingName, result.fields)
 		}
 		return err
 	})
@@ -489,18 +522,59 @@ func (c *conn) query(ctx context.Context, sql string, args ...any) (*rows, error
 	return result, nil
 }
 
-func (c *conn) extendedQuery(sql string, args []any) (string, error) {
+func (c *conn) rememberStatement(sql, name string, fields []field) {
+	if c.statementCache == nil {
+		c.statementCache = make(map[string]string)
+	}
+	if c.statementFormats == nil {
+		c.statementFormats = make(map[string][]int16)
+	}
+	c.statementCache[sql] = name
+	c.statementFormats[sql] = c.resultFormats(fields)
+}
+
+func (c *conn) resultFormats(fields []field) []int16 {
+	if len(fields) == 0 {
+		return nil
+	}
+	formats := make([]int16, len(fields))
+	binaryResult := false
+	for i, f := range fields {
+		if !binaryResultOID(f.typeOID) {
+			continue
+		}
+		if decoder := c.typeDecoders[c.typeInfo[f.typeOID].name]; decoder != nil {
+			continue
+		}
+		formats[i] = 1
+		binaryResult = true
+	}
+	if !binaryResult {
+		return nil
+	}
+	return formats
+}
+
+func appendMessageTo(buf *bytes.Buffer, messageType byte, body []byte) {
+	var header [5]byte
+	header[0] = messageType
+	binary.BigEndian.PutUint32(header[1:], uint32(4+len(body)))
+	buf.Write(header[:])
+	buf.Write(body)
+}
+
+// queueExtendedTo appends one extended-query exchange (Parse when needed,
+// Bind, Describe portal, Execute, Sync) to buf without flushing it.
+func (c *conn) queueExtendedTo(buf *bytes.Buffer, sql string, args []any) (string, error) {
 	name, cached := c.statementName(sql)
 	if !cached {
 		var parse bytes.Buffer
 		parse.WriteString(name)
-		parse.WriteByte(0)
+		parse.WriteByte(0) // statement name
 		parse.WriteString(sql)
 		parse.WriteByte(0)
 		binary.Write(&parse, binary.BigEndian, int16(0)) // infer parameter types
-		if err := c.queueMessage('P', parse.Bytes()); err != nil {
-			return "", err
-		}
+		appendMessageTo(buf, 'P', parse.Bytes())
 	}
 
 	var bind bytes.Buffer
@@ -521,23 +595,34 @@ func (c *conn) extendedQuery(sql string, args []any) (string, error) {
 		binary.Write(&bind, binary.BigEndian, int32(len(encoded)))
 		bind.Write(encoded)
 	}
-	binary.Write(&bind, binary.BigEndian, int16(0)) // all results in text format
-	if err := c.queueMessage('B', bind.Bytes()); err != nil {
-		return "", err
+	var formats []int16
+	if cached {
+		formats = c.statementFormats[sql]
 	}
+	if len(formats) == 0 {
+		binary.Write(&bind, binary.BigEndian, int16(0)) // all results in text format
+	} else {
+		binary.Write(&bind, binary.BigEndian, int16(len(formats)))
+		for _, format := range formats {
+			binary.Write(&bind, binary.BigEndian, format)
+		}
+	}
+	appendMessageTo(buf, 'B', bind.Bytes())
+	// Describe the unnamed portal so the RowDescription carries the actual
+	// per-column formats selected above, then execute and synchronise.
+	appendMessageTo(buf, 'D', []byte{'P', 0})
+	appendMessageTo(buf, 'E', []byte{0, 0, 0, 0, 0})
+	appendMessageTo(buf, 'S', nil)
+	return name, nil
+}
 
-	// Describe the statement so that column names and types arrive before the
-	// rows, then execute and synchronise.
-	describe := []byte{'S'}
-	describe = append(describe, name...)
-	describe = append(describe, 0)
-	if err := c.queueMessage('D', describe); err != nil {
+func (c *conn) extendedQuery(sql string, args []any) (string, error) {
+	var buf bytes.Buffer
+	name, err := c.queueExtendedTo(&buf, sql, args)
+	if err != nil {
 		return "", err
 	}
-	if err := c.queueMessage('E', []byte{0, 0, 0, 0, 0}); err != nil {
-		return "", err
-	}
-	if err := c.queueMessage('S', nil); err != nil {
+	if _, err := c.bw.Write(buf.Bytes()); err != nil {
 		return "", err
 	}
 	return name, c.bw.Flush()
@@ -605,22 +690,31 @@ func (c *conn) readResults() (*rows, error) {
 	}
 }
 
-func (c *conn) loadTypeCatalog() error {
+func (c *conn) loadTypeCatalog(catalog *typeCatalog) error {
+	if types, ok := catalog.get(); ok {
+		c.typeInfo = types
+		return nil
+	}
 	rows, err := c.query(context.Background(),
 		`SELECT oid, typname, typelem FROM pg_type WHERE typtype IN ('b','e','d','r','c')`)
 	if err != nil {
 		return fmt.Errorf("postgres: load type catalog: %w", err)
 	}
 	defer rows.Close()
+	types := make(map[uint32]typeInfo)
 	for rows.Next() {
 		var oid, typelem int64
 		var typname string
 		if err := rows.Scan(&oid, &typname, &typelem); err != nil {
 			return err
 		}
-		c.typeInfo[uint32(oid)] = typeInfo{name: typname, element: uint32(typelem)}
+		types[uint32(oid)] = typeInfo{name: typname, element: uint32(typelem)}
 	}
-	return rows.Err()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	c.typeInfo = catalog.setOrGet(types)
+	return nil
 }
 
 func (c *conn) exec(ctx context.Context, sql string, args ...any) (db.Result, error) {

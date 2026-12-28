@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"os"
@@ -290,5 +291,128 @@ func TestIntegrationClose(t *testing.T) {
 	}
 	if _, err := pool.Query(context.Background(), `SELECT 1`); !errors.Is(err, ErrClosed) {
 		t.Fatalf("query after close = %v, want ErrClosed", err)
+	}
+}
+
+func TestIntegrationBinaryResults(t *testing.T) {
+	pool := requireDB(t)
+	ctx := context.Background()
+	query := `SELECT $1::bigint, $2::integer, $3::smallint, $4::double precision, $5::real,
+		$6::boolean, $7::text, $8::bytea, $9::uuid, $10::date, $11::timestamptz`
+	args := []any{
+		int64(9007199254740991), int64(-42), int64(-7), 2.5, 1.25,
+		true, "hola", []byte{1, 2, 3}, "123e4567-e89b-12d3-a456-426614174000",
+		time.Date(2026, 12, 28, 0, 0, 0, 0, time.UTC),
+		time.Date(2026, 12, 28, 10, 30, 0, 0, time.UTC),
+	}
+	drain := func() {
+		rows, err := pool.Query(ctx, query, args...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		if !rows.Next() {
+			t.Fatal("no row")
+		}
+		if err := rows.Err(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// First execution prepares and runs in text mode.
+	drain()
+	res, err := pool.Query(ctx, query, args...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Close()
+	binary := res.(*rows)
+	for i := 0; i < 9; i++ {
+		if binary.fields[i].format != 1 {
+			t.Fatalf("field %d format = %d, want binary", i, binary.fields[i].format)
+		}
+	}
+	if !res.Next() {
+		t.Fatal("no row")
+	}
+	var (
+		i8      int64
+		i4      int64
+		i2      int64
+		f8      float64
+		f4      float64
+		b       bool
+		text    string
+		payload []byte
+		uuid    string
+		day     time.Time
+		at      time.Time
+	)
+	if err := res.Scan(&i8, &i4, &i2, &f8, &f4, &b, &text, &payload, &uuid, &day, &at); err != nil {
+		t.Fatal(err)
+	}
+	if i8 != 9007199254740991 || i4 != -42 || i2 != -7 || f8 != 2.5 || f4 != 1.25 || !b ||
+		text != "hola" || !bytes.Equal(payload, []byte{1, 2, 3}) || uuid != "123e4567-e89b-12d3-a456-426614174000" {
+		t.Fatalf("decoded = %v %v %v %v %v %v %q %v %q", i8, i4, i2, f8, f4, b, text, payload, uuid)
+	}
+	if !day.Equal(time.Date(2026, 12, 28, 0, 0, 0, 0, time.UTC)) || !at.Equal(time.Date(2026, 12, 28, 10, 30, 0, 0, time.UTC)) {
+		t.Fatalf("times = %v, %v", day, at)
+	}
+}
+
+func TestIntegrationQueryBatch(t *testing.T) {
+	pool := requireDB(t)
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, `DROP TABLE IF EXISTS foundry_batch_test`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `CREATE TABLE foundry_batch_test (id BIGSERIAL PRIMARY KEY, name TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Exec(context.Background(), `DROP TABLE IF EXISTS foundry_batch_test`)
+	results, err := pool.ExecBatch(ctx, []BatchQuery{
+		{SQL: `INSERT INTO foundry_batch_test (name) VALUES ($1)`, Args: []any{"one"}},
+		{SQL: `INSERT INTO foundry_batch_test (name) VALUES ($1)`, Args: []any{"two"}},
+	})
+	if err != nil || len(results) != 2 || results[0].RowsAffected != 1 || results[1].RowsAffected != 1 {
+		t.Fatalf("ExecBatch = %+v, %v", results, err)
+	}
+	rows, err := pool.QueryBatch(ctx, []BatchQuery{
+		{SQL: `SELECT COUNT(*) FROM foundry_batch_test`},
+		{SQL: `SELECT id, name FROM foundry_batch_test WHERE name = $1`, Args: []any{"two"}},
+		{SQL: `SELECT id FROM foundry_batch_test ORDER BY id DESC LIMIT 1`},
+	})
+	if err != nil || len(rows) != 3 {
+		t.Fatalf("QueryBatch rows=%d err=%v", len(rows), err)
+	}
+	defer func() {
+		for _, result := range rows {
+			_ = result.Close()
+		}
+	}()
+	var count int64
+	if !rows[0].Next() {
+		t.Fatal("count row missing")
+	}
+	if err := rows[0].Scan(&count); err != nil || count != 2 {
+		t.Fatalf("count = %d, %v", count, err)
+	}
+	var id int64
+	var name string
+	if !rows[1].Next() {
+		t.Fatal("detail row missing")
+	}
+	if err := rows[1].Scan(&id, &name); err != nil || name != "two" {
+		t.Fatalf("detail = %d %q %v", id, name, err)
+	}
+	// Server errors drain the remaining responses and leave the pool usable.
+	_, err = pool.QueryBatch(ctx, []BatchQuery{
+		{SQL: `SELECT * FROM missing_table_for_batch`},
+		{SQL: `SELECT 1`},
+	})
+	if err == nil {
+		t.Fatal("batch with invalid SQL succeeded")
+	}
+	if err := pool.Ping(ctx); err != nil {
+		t.Fatalf("pool unusable after batch error: %v", err)
 	}
 }

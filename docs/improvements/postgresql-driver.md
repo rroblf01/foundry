@@ -23,16 +23,26 @@ The connection now keeps a `readBuf` that grows up to 64 KiB and is sliced to th
 - `RemainingRows() int` so the ORM can preallocate a result slice with the exact capacity and avoid repeated growth/reallocation;
 - `ScanValues() ([]any, bool)` so the ORM's fast scanner can assign values directly without building reflection destinations and calling `db.Assign` for every row.
 
+### Shared type catalog and binary results
+
+- Each pool shares one immutable `pg_type` catalog, avoiding a catalog query for every new connection.
+- Cached prepared statements derive a per-column result format on their first execution. Common scalar OIDs (bool, int2/4/8, oid, float4/8, text/varchar/bpchar/name/char, bytea, uuid, date, timestamp, timestamptz) use PostgreSQL binary format; custom `TypeDecoder` types and extension/array/numeric/JSON types stay in text format. `Describe Portal` reports the actual per-column formats so decoding selects text or binary accordingly.
+- Binary `bytea` values are copied out of the reusable read buffer; UUIDs are formatted canonically; date/timestamp infinity sentinels match text decoding.
+
+### Pipelining
+
+`Pool.QueryBatch`/`ExecBatch` queue several statements into one network flush on a single connection, then drain all responses in order. Each statement has its own `Sync`, so a server error in one item does not desynchronise the connection; all remaining responses are drained before the first error is returned. The batch is not an implicit transaction.
+
 ### Verification
 
 - `TestDecodeDataRowMatchesDecodeRow` checks the one-pass decoder against the legacy parser.
 - `TestRowsRemainingRowsAndScanValues` covers preallocation metadata and raw row access.
+- `TestIntegrationBinaryResults` verifies text first execution and binary second execution for ints, floats, bool, text, bytea, uuid, date and timestamptz.
+- `TestIntegrationQueryBatch` verifies `QueryBatch`/`ExecBatch`, error draining and pool reuse.
 - Full PostgreSQL integration packages pass against PostgreSQL 17: `go test ./db/postgres ./orm ./testcase` with `TEST_DATABASE_URL`.
 - `go test -race` passes on the modified packages.
 
 ## Future work
 
-- **Streaming rows**: return a cursor and expose `ForEach`/`QueryEach` so callers that only iterate do not need to retain every decoded row in `[][]any` (the ORM's `ForEach` streams in bounded chunks).
-- **Binary result format**: request binary format for common scalar OIDs and decode integers/floats/dates without text parsing.
-- **Pipelining/batching**: send independent simple queries in one round trip when a caller submits a batch, reducing latency on pages that issue several small queries.
-- **Shared type-catalog cache**: cache `pg_type` metadata across connections in the same process instead of loading it for every new connection.
+- **Server-side cursors**: stream rows directly from the wire for callers that do not need every result buffered; the ORM `ForEach`/`Iterator` already bounds memory with chunked `LIMIT`/`OFFSET` pages.
+- **Parameter binary encoding**: encode common query arguments in binary format in addition to binary results.

@@ -679,6 +679,24 @@ func (m *ModelMeta) foreignKeyCondition(field *Field, rest []string, value any) 
 			return nil, err
 		}
 		return query.Cmp{Op: "=", Left: column, Right: query.Value{V: id}}, nil
+	case "in":
+		values, err := sliceValues(value)
+		if err != nil {
+			return nil, err
+		}
+		exprs := make([]query.Expr, 0, len(values))
+		for _, item := range values {
+			id, err := relationID(item)
+			if err != nil {
+				return nil, err
+			}
+			id, err = targetMeta.coerceRelationKey(id)
+			if err != nil {
+				return nil, err
+			}
+			exprs = append(exprs, query.Value{V: id})
+		}
+		return query.In{Expr: column, Values: exprs}, nil
 	case "isnull":
 		flag, ok := value.(bool)
 		if !ok {

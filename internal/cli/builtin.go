@@ -20,7 +20,7 @@ func init() {
 	})
 	Register(Command{
 		Name:    "collectstatic",
-		Usage:   "collectstatic [--clear] [--dry-run] [--ignore=PATTERN] [--noinput]",
+		Usage:   "collectstatic [--clear] [--dry-run] [--hashed] [--precompress] [--ignore=PATTERN] [--noinput]",
 		Summary: "Collect static files into StaticRoot.",
 		Run:     runCollectStatic,
 	})
@@ -75,6 +75,8 @@ func runCollectStatic(ctx context.Context, env *Env, args []string) error {
 			options.DryRun = true
 		case arg == "--hashed":
 			options.Hashed = true
+		case arg == "--precompress":
+			options.Precompress = true
 		case strings.HasPrefix(arg, "--manifest="):
 			options.Hashed = true
 			options.ManifestPath = strings.TrimPrefix(arg, "--manifest=")
@@ -120,6 +122,9 @@ func runCollectStatic(ctx context.Context, env *Env, args []string) error {
 		result.Copied, env.Settings.StaticRoot, result.Skipped)
 	if options.Hashed {
 		fmt.Fprintf(env.Out, "%d manifest entr(ies) written.\n", len(result.Manifest))
+	}
+	if options.Precompress {
+		fmt.Fprintf(env.Out, "%d precompressed file(s) written.\n", result.Precompressed)
 	}
 	return nil
 }

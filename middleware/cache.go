@@ -2,9 +2,11 @@ package middleware
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/rroblf01/foundry/v3/cache"
@@ -32,6 +34,7 @@ type cachedResponse struct {
 
 // Process implements conf.Middleware.
 func (m CacheMiddleware) Process(next http.Handler) http.Handler {
+	flights := &cacheFlights{entries: make(map[string]*cacheFlight)}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if web.IsStreamingRequest(r) {
 			next.ServeHTTP(w, r)
@@ -55,39 +58,113 @@ func (m CacheMiddleware) Process(next http.Handler) http.Handler {
 			return
 		}
 		key := m.key(r)
-		if encoded, ok := backend.Get(r.Context(), key); ok {
-			if text, ok := encoded.(string); ok {
-				var response cachedResponse
-				if err := json.Unmarshal([]byte(text), &response); err == nil {
-					for header, values := range response.Header {
-						w.Header()[header] = append([]string(nil), values...)
-					}
-					w.WriteHeader(response.Status)
-					if r.Method != http.MethodHead {
-						_, _ = w.Write(response.Body)
-					}
-					return
-				}
-				_ = backend.Delete(r.Context(), key)
-			}
-		}
-
-		recorder := &cacheRecorder{header: make(http.Header)}
-		next.ServeHTTP(recorder, r)
-		if !cacheable(recorder) {
-			recorder.flush(w, r.Method)
+		if response, ok := loadCachedResponse(r.Context(), backend, key); ok {
+			writeCachedResponse(w, r.Method, response)
 			return
 		}
-		response := cachedResponse{
-			Status: recorder.statusCode(),
-			Header: recorder.header,
-			Body:   append([]byte(nil), recorder.body.Bytes()...),
+
+		flight, leader := flights.acquire(key)
+		if !leader {
+			select {
+			case <-flight.done:
+			case <-r.Context().Done():
+				return
+			}
+			if flight.response != nil {
+				writeCachedResponse(w, r.Method, flight.response)
+				return
+			}
+			// The leader produced a non-cacheable response; each waiter runs
+			// the handler so dynamic or error responses are not shared.
+			next.ServeHTTP(w, r)
+			return
 		}
-		if encoded, err := json.Marshal(response); err == nil {
-			_ = backend.Set(r.Context(), key, string(encoded), m.Timeout)
+
+		var cached *cachedResponse
+		defer func() {
+			flight.response = cached
+			flights.release(key, flight)
+		}()
+		recorder := &cacheRecorder{header: make(http.Header)}
+		next.ServeHTTP(recorder, r)
+		if cacheable(recorder) {
+			response := &cachedResponse{
+				Status: recorder.statusCode(),
+				Header: cloneHeader(recorder.header),
+				Body:   append([]byte(nil), recorder.body.Bytes()...),
+			}
+			if encoded, err := json.Marshal(response); err == nil {
+				_ = backend.Set(r.Context(), key, string(encoded), m.Timeout)
+			}
+			cached = response
 		}
 		recorder.flush(w, r.Method)
 	})
+}
+
+type cacheFlight struct {
+	done     chan struct{}
+	response *cachedResponse
+}
+
+type cacheFlights struct {
+	mu      sync.Mutex
+	entries map[string]*cacheFlight
+}
+
+func (f *cacheFlights) acquire(key string) (*cacheFlight, bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if flight, ok := f.entries[key]; ok {
+		return flight, false
+	}
+	flight := &cacheFlight{done: make(chan struct{})}
+	f.entries[key] = flight
+	return flight, true
+}
+
+func (f *cacheFlights) release(key string, flight *cacheFlight) {
+	f.mu.Lock()
+	if f.entries[key] == flight {
+		delete(f.entries, key)
+	}
+	f.mu.Unlock()
+	close(flight.done)
+}
+
+func loadCachedResponse(ctx context.Context, backend cache.Cache, key string) (*cachedResponse, bool) {
+	encoded, ok := backend.Get(ctx, key)
+	if !ok {
+		return nil, false
+	}
+	text, ok := encoded.(string)
+	if !ok {
+		return nil, false
+	}
+	var response cachedResponse
+	if err := json.Unmarshal([]byte(text), &response); err != nil {
+		_ = backend.Delete(ctx, key)
+		return nil, false
+	}
+	return &response, true
+}
+
+func writeCachedResponse(w http.ResponseWriter, method string, response *cachedResponse) {
+	for header, values := range response.Header {
+		w.Header()[header] = append([]string(nil), values...)
+	}
+	w.WriteHeader(response.Status)
+	if method != http.MethodHead {
+		_, _ = w.Write(response.Body)
+	}
+}
+
+func cloneHeader(header http.Header) map[string][]string {
+	out := make(map[string][]string, len(header))
+	for key, values := range header {
+		out[key] = append([]string(nil), values...)
+	}
+	return out
 }
 
 func (m CacheMiddleware) key(r *http.Request) string {
@@ -95,7 +172,11 @@ func (m CacheMiddleware) key(r *http.Request) string {
 	if prefix == "" {
 		prefix = "middleware.cache"
 	}
-	return prefix + ":" + r.Method + ":" + r.Host + r.URL.RequestURI()
+	key := prefix + ":" + r.Method + ":" + r.Host + ":" + r.URL.RequestURI()
+	if encoding := strings.TrimSpace(r.Header.Get("Accept-Encoding")); encoding != "" {
+		key += ":ae=" + strings.ToLower(encoding)
+	}
+	return key
 }
 
 // PageCache wraps next with a cache using the process-wide default backend.
@@ -119,9 +200,13 @@ func cacheable(recorder *cacheRecorder) bool {
 	}
 	for _, value := range recorder.header.Values("Vary") {
 		for _, part := range strings.Split(value, ",") {
-			if strings.EqualFold(strings.TrimSpace(part), "cookie") {
-				return false
+			token := strings.TrimSpace(part)
+			if token == "" || strings.EqualFold(token, "Accept-Encoding") {
+				continue
 			}
+			// Cookie and any unmodelled Vary dimension make the response
+			// personal or ambiguous for a URL-only cache key.
+			return false
 		}
 	}
 	return true

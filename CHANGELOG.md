@@ -2,11 +2,12 @@
 
 ## Unreleased
 
-- Performance: PostgreSQL driver reuses a per-connection read buffer and decodes `DataRow` messages in one pass; result rows expose `RemainingRows`/`ScanValues` for exact ORM slice preallocation and fast scalar scanning.
-- Performance: ORM fast scanner supports integer foreign keys and nullable pointer fields (including `SelectRelated` joins), falling back to the generic scanner for JSON, custom types and composite relations.
-- Performance: `middleware.GZip` pools a bounded number of `gzip.Writer` instances per compression level (`GZip.PoolSize`, default 8); template filter calls precompute lowercase lookup keys and skip empty argument allocations.
-- PostgreSQL: cap the per-connection reusable read buffer at 64 KiB so large rows are not pinned in pooled connections, and give custom `TypeDecoder` callbacks an owned copy of the raw value.
-- ORM: make `QuerySet` cloning copy-on-write so filter/order/relation chains only copy the slices they modify; add `ForEach` streaming callbacks with early stop and `Paginate` using `COUNT(*) OVER ()` with a portable fallback.
+- Performance: PostgreSQL driver reuses a bounded 64 KiB read buffer, decodes `DataRow` in one pass, uses binary result format for common scalar OIDs with text fallback, shares the `pg_type` catalog per pool, and exposes `QueryBatch`/`ExecBatch` pipelining. Custom `TypeDecoder` callbacks receive owned copies.
+- Performance: ORM fast scanner supports integer foreign keys and nullable pointers (including `SelectRelated`); `QuerySet` chains are copy-on-write; `ForEach` streams callbacks, `Paginate` uses `COUNT(*) OVER ()`, `PrefetchRelated` runs bounded-concurrently with batched M2M loads, and `PrefetchReverse` batches reverse-FK children.
+- Performance: `middleware.GZip` uses a bounded writer pool (`GZip.PoolSize`, default 8); cache middleware coalesces concurrent misses, honors `Vary: Accept-Encoding`, and `cache.GetOrSet` shares in-flight computations. Template render state is pooled and filter lookups precompute lowercase keys.
+- Sessions decode signed cookies lazily; `api.Throttle` bounds and cleans in-memory windows; `staticfiles collectstatic --precompress` writes `.gz` siblings and `web.StaticServer` negotiates `br`/`gzip` while preserving `ReaderFrom`/sendfile.
+- ORM: add `Filter("Relation__in", values)`, `AtomicRetry`/`AtomicRetryPolicy`/`IsRetryable` for serialization/deadlock retries, and `RetryPolicy`.
+- Observability: add `observability.StatsHandler` (runtime heap/GC, DB pool, cache hit rates, metrics) and `Stats()` counters for `LocMemCache` and MySQL pools.
 
 ## 3.15.1 - 2026-12-28
 

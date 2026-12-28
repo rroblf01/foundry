@@ -40,7 +40,14 @@ This path is used by PostgreSQL because its rows implement `ScanValues`, and con
 
 `QuerySet.Paginate(ctx, page, perPage)` projects `COUNT(*) OVER ()` with the page columns and hides the extra column from the model scanner. PostgreSQL, SQLite and MySQL return page and total in one round trip; page requests past the end fall back to a count. `DISTINCT`, grouping and set operations fall back to the portable two-query path to preserve semantics.
 
+### Parallel, batched and reverse prefetch
+
+`PrefetchRelated` validates and deduplicates targets, runs independent relations concurrently with a concurrency cap of four, and batches many-to-many loading into two queries (join links + targets) instead of one query per owner. `PrefetchReverse[Child](ctx, parents, relatedName)` loads reverse-FK children for an entire parent slice in one query and groups them by parent integer primary key.
+
+### Retry and concurrency helpers
+
+`AtomicRetry` / `AtomicRetryPolicy` retry a whole top-level transaction on PostgreSQL serialization/deadlock codes, MySQL deadlock/lock-timeout codes and common SQLite lock errors, with capped exponential backoff and context cancellation. Nested calls stay inside the caller's transaction. `Filter("Relation__in", values)` is also supported for direct foreign-key membership.
+
 ## Future work
 
-- **Parallel prefetch**: execute `PrefetchRelated` targets concurrently and support reverse foreign-key prefetching in batch.
 - **Reusable scan plans**: cache field offsets, destination kinds and column indexes per model/field set to reduce reflection work even on the generic fallback.

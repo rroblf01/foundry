@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -392,5 +393,40 @@ func TestViewSetOversizedMultipartReturns413(t *testing.T) {
 	router.URLs().ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("status = %d, want 413; body=%q", recorder.Code, recorder.Body.String())
+	}
+}
+
+func TestThrottleMemoryWindowIsBounded(t *testing.T) {
+	throttle := &Throttle{Limit: 10, Window: time.Hour, MaxEntries: 3}
+	for i := 0; i < 10; i++ {
+		req := &web.Request{Request: httptest.NewRequest(http.MethodGet, "/", nil)}
+		req.RemoteAddr = fmt.Sprintf("192.0.2.%d:1234", i)
+		throttle.Allow(req, nil)
+	}
+	throttle.mu.Lock()
+	entries := len(throttle.windows)
+	throttle.mu.Unlock()
+	if entries > 3 {
+		t.Fatalf("in-memory throttle windows = %d, want <= 3", entries)
+	}
+	// Expired windows are cleaned once their fixed window passes.
+	now := time.Now()
+	throttle.Reset()
+	throttle.Now = func() time.Time { return now }
+	for i := 0; i < 2; i++ {
+		req := &web.Request{Request: httptest.NewRequest(http.MethodGet, "/", nil)}
+		req.RemoteAddr = fmt.Sprintf("192.0.2.%d:1234", i)
+		throttle.Allow(req, nil)
+	}
+	throttle.MaxEntries = 2
+	throttle.Now = func() time.Time { return now.Add(2 * time.Hour) }
+	req := &web.Request{Request: httptest.NewRequest(http.MethodGet, "/", nil)}
+	req.RemoteAddr = "192.0.2.10:1234"
+	throttle.Allow(req, nil)
+	throttle.mu.Lock()
+	entries = len(throttle.windows)
+	throttle.mu.Unlock()
+	if entries != 1 {
+		t.Fatalf("expired throttle windows were not cleaned: %d", entries)
 	}
 }

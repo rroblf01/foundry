@@ -1,15 +1,21 @@
-# Pending performance backlog
+# Performance backlog
 
-Ordered by expected impact for PostgreSQL-backed applications. Items marked "future work" in the area pages are not implemented yet.
+Every item identified by the Btrady/PostgreSQL profiling pass is implemented
+and covered by tests. Keep this page as the checklist for future performance
+work.
 
-| Priority | Improvement | Expected effect | Notes |
+| Priority | Improvement | Status | Implementation |
 | --- | --- | --- | --- |
-| P1 | Parallel `PrefetchRelated` and reverse-FK prefetch | Less page latency on nested lists | Batch queries with bounded concurrency. |
-| P1 | PostgreSQL pipelining/batching | Fewer round trips for multi-query pages | Keep transaction semantics explicit. |
-| P1 | Binary result decoding and shared type catalog | Less parsing/startup cost per connection | Keep text decoding as fallback for extension types. |
-| P1 | Compiled template closures / pooled render state | Higher template throughput, lower GC | Preserve custom tags/filters and error line reporting. |
-| P2 | Lazy session cookie decoding | Faster anonymous requests | Keep permission/session semantics unchanged. |
-| P2 | Opt-in response/fragment cache with singleflight | Higher catalog throughput | Must honor cookies, `Vary`, CSRF and invalidation rules. |
-| P2 | Precompressed static assets + sendfile preservation | Faster static delivery, lower CPU | Hashed static files already exist. |
-| P2 | Transaction retry helper / row-level locking recipes | Higher write concurrency without global locks | Help applications replace process-wide mutexes. |
-| P2 | Cache/DB/metrics dashboards | Better capacity tuning | Expose pool stats, heap, GC and cache hit rates. |
+| P0 | QuerySet copy-on-write builder | Done | `orm/queryset.go` |
+| P0 | Streaming row API / `ForEach` | Done | `orm/iterator.go` chunked `ForEach` + early stop |
+| P0 | `Paginate` with `COUNT(*) OVER()` | Done | `orm/paginate.go` with portable fallback |
+| P1 | Parallel `PrefetchRelated` and reverse-FK prefetch | Done | bounded parallel prefetch, batched M2M, `orm.PrefetchReverse` |
+| P1 | PostgreSQL pipelining/batching | Done | `db/postgres/batch.go` `QueryBatch`/`ExecBatch` |
+| P1 | Binary result decoding and shared type catalog | Done | `db/postgres/protocol.go`, shared pool catalog |
+| P1 | Compiled template closures / pooled render state | Done (state pool) | `templates/template.go`; closure compilation remains an optional future idea |
+| P1 | Bounded gzip pool | Done | `middleware/gzip.go` `GZip.PoolSize` |
+| P2 | Lazy session cookie decoding | Done | `sessions/sessions.go` |
+| P2 | Opt-in response/fragment cache with singleflight | Done | `middleware/cache.go`, `cache.GetOrSet` |
+| P2 | Precompressed static assets + sendfile preservation | Done | `contrib/staticfiles`, `web/static.go` |
+| P2 | Transaction retry helper / row-level locking recipes | Done | `orm/retry.go`, `SelectForUpdate*` |
+| P2 | Cache/DB/metrics dashboards | Done | `observability.StatsHandler`, `Stats()` providers |

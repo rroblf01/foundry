@@ -61,6 +61,20 @@ func (r *MetricsRegistry) Observe(_ context.Context, method, path string, status
 	r.mu.Unlock()
 }
 
+// Stats returns a snapshot of request counters keyed by method, path and status.
+func (r *MetricsRegistry) Stats() map[string]uint64 {
+	if r == nil {
+		return nil
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	out := make(map[string]uint64, len(r.requests))
+	for key, value := range r.requests {
+		out[key] = value
+	}
+	return out
+}
+
 // Handler returns a Prometheus text exposition endpoint.
 func (r *MetricsRegistry) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

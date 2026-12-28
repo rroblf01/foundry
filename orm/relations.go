@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"sort"
 	"strings"
+	"sync"
 
 	"github.com/rroblf01/foundry/v3/db"
 	"github.com/rroblf01/foundry/v3/errs"
@@ -184,24 +186,78 @@ func (m *ModelMeta) scanJoinedFast(value reflect.Value, fields []*Field, plans [
 }
 
 // prefetch loads the requested relations for an already fetched batch.
+// Independent relations run concurrently with bounded concurrency; each
+// relation writes to a different struct field of the cached items.
 func (qs *QuerySet[T]) prefetch(ctx context.Context, items []T) error {
+	if len(qs.prefetchNames) == 0 || len(items) == 0 {
+		return nil
+	}
+	type prefetchTask struct {
+		name  string
+		field *Field
+	}
+	seen := make(map[*Field]bool, len(qs.prefetchNames))
+	tasks := make([]prefetchTask, 0, len(qs.prefetchNames))
 	for _, name := range qs.prefetchNames {
 		field := qs.meta.FieldFor(name)
 		if field == nil {
 			return errs.ImproperlyConfigured("foundry: %s has no field %q", qs.meta.GoType.Name(), name)
 		}
-		switch field.Relation {
-		case ForeignKey, OneToOne:
-			if err := qs.prefetchForeignKey(ctx, items, field); err != nil {
-				return err
-			}
-		case ManyToMany:
-			if err := qs.prefetchManyToMany(ctx, items, field); err != nil {
-				return err
-			}
-		default:
+		if field.Relation != ForeignKey && field.Relation != OneToOne && field.Relation != ManyToMany {
 			return errs.ImproperlyConfigured(
 				"foundry: PrefetchRelated does not support field %q", name)
+		}
+		if seen[field] {
+			continue
+		}
+		seen[field] = true
+		tasks = append(tasks, prefetchTask{name: name, field: field})
+	}
+	if len(tasks) == 1 {
+		task := tasks[0]
+		if task.field.Relation == ManyToMany {
+			return qs.prefetchManyToMany(ctx, items, task.field)
+		}
+		return qs.prefetchForeignKey(ctx, items, task.field)
+	}
+	const maxParallelPrefetch = 4
+	sem := make(chan struct{}, maxParallelPrefetch)
+	derived, cancel := context.WithCancel(ctx)
+	defer cancel()
+	errs := make([]error, len(tasks))
+	var wg sync.WaitGroup
+	for i, task := range tasks {
+		wg.Add(1)
+		go func(index int, task prefetchTask) {
+			defer wg.Done()
+			select {
+			case sem <- struct{}{}:
+				defer func() { <-sem }()
+			case <-derived.Done():
+				errs[index] = derived.Err()
+				return
+			}
+			var err error
+			if task.field.Relation == ManyToMany {
+				err = qs.prefetchManyToMany(derived, items, task.field)
+			} else {
+				err = qs.prefetchForeignKey(derived, items, task.field)
+			}
+			if err != nil {
+				errs[index] = err
+				cancel()
+			}
+		}(i, task)
+	}
+	wg.Wait()
+	for _, err := range errs {
+		if err != nil && !errors.Is(err, context.Canceled) {
+			return err
+		}
+	}
+	for _, err := range errs {
+		if err != nil {
+			return err
 		}
 	}
 	return nil
@@ -290,19 +346,107 @@ func (qs *QuerySet[T]) prefetchManyToMany(ctx context.Context, items []T, field 
 	if err != nil {
 		return err
 	}
+	if err := qs.meta.requireSingleIntPK("many-to-many prefetching"); err != nil {
+		return err
+	}
+	if field.Through == "" {
+		return errs.ImproperlyConfigured("foundry: relation %q has no join table", field.GoName)
+	}
+	connection, err := database(ctx, qs.alias)
+	if err != nil {
+		return err
+	}
+	ownerIDs := make([]int64, 0, len(items))
+	ownerSeen := make(map[int64]bool, len(items))
 	for i := range items {
-		item := reflect.ValueOf(&items[i]).Elem()
-		if err := qs.meta.requireSingleIntPK("many-to-many prefetching"); err != nil {
-			return err
+		ownerID := qs.meta.pkValueInt64(reflect.ValueOf(&items[i]).Elem())
+		if ownerSeen[ownerID] {
+			continue
 		}
-		ownerID := qs.meta.pkValueInt64(item)
-		loaded, err := m2mLoad(ctx, field, ownerID, target)
+		ownerSeen[ownerID] = true
+		ownerIDs = append(ownerIDs, ownerID)
+	}
+	links := make(map[int64][]int64, len(ownerIDs))
+	targetIDs := make([]int64, 0)
+	if len(ownerIDs) > 0 {
+		statement := &query.Select{
+			Columns: []query.SelectColumn{
+				{Expr: query.Column{Table: "j", Name: field.OwnerColumn}},
+				{Expr: query.Column{Table: "j", Name: field.TargetColumn}},
+			},
+			From: query.Table{Name: field.Through, Alias: "j"},
+			Where: query.In{
+				Expr:   query.Column{Table: "j", Name: field.OwnerColumn},
+				Values: exprsFromInt64(ownerIDs),
+			},
+		}
+		rows, err := runSelect(ctx, connection, statement)
 		if err != nil {
 			return err
 		}
-		slice := reflect.MakeSlice(reflect.SliceOf(field.Target), 0, len(loaded))
-		for _, value := range loaded {
-			slice = reflect.Append(slice, value)
+		seenTarget := make(map[int64]bool)
+		for rows.Next() {
+			var ownerID, targetID int64
+			if err := rows.Scan(&ownerID, &targetID); err != nil {
+				rows.Close()
+				return err
+			}
+			links[ownerID] = append(links[ownerID], targetID)
+			if !seenTarget[targetID] {
+				seenTarget[targetID] = true
+				targetIDs = append(targetIDs, targetID)
+			}
+		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return err
+		}
+		rows.Close()
+	}
+	loaded := make(map[int64]reflect.Value, len(targetIDs))
+	if len(targetIDs) > 0 {
+		columns := make([]query.SelectColumn, 0, len(target.Fields))
+		for _, targetField := range target.Fields {
+			columns = append(columns, query.SelectColumn{
+				Expr: query.Column{Table: "t", Name: targetField.Column},
+			})
+		}
+		statement := &query.Select{
+			Columns: columns,
+			From:    query.Table{Name: target.Table, Alias: "t"},
+			Where: query.In{
+				Expr:   query.Column{Table: "t", Name: target.PK[0].Column},
+				Values: exprsFromInt64(targetIDs),
+			},
+		}
+		rows, err := runSelect(ctx, connection, statement)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			item := reflect.New(target.GoType)
+			if err := target.scanRow(rows, item.Elem()); err != nil {
+				rows.Close()
+				return err
+			}
+			loaded[target.pkValueInt64(item.Elem())] = item.Elem()
+		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return err
+		}
+		rows.Close()
+	}
+	for i := range items {
+		item := reflect.ValueOf(&items[i]).Elem()
+		ownerID := qs.meta.pkValueInt64(item)
+		ids := links[ownerID]
+		sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+		slice := reflect.MakeSlice(reflect.SliceOf(field.Target), 0, len(ids))
+		for _, targetID := range ids {
+			if value, ok := loaded[targetID]; ok {
+				slice = reflect.Append(slice, value)
+			}
 		}
 		fieldAt(item, field.Index).FieldByName("Values").Set(slice)
 	}
@@ -310,6 +454,14 @@ func (qs *QuerySet[T]) prefetchManyToMany(ctx context.Context, items []T, field 
 }
 
 func exprsFrom(values []any) []query.Expr {
+	out := make([]query.Expr, len(values))
+	for i, value := range values {
+		out[i] = query.Value{V: value}
+	}
+	return out
+}
+
+func exprsFromInt64(values []int64) []query.Expr {
 	out := make([]query.Expr, len(values))
 	for i, value := range values {
 		out[i] = query.Value{V: value}

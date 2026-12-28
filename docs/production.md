@@ -87,7 +87,12 @@ when you need HTTP/2 termination, compression, WAF or multiple backends.
   differs from the dial host. MySQL 8 full authentication is covered by a
   dedicated CI job.
 - Use the connection pool defaults or tune `MaxOpenConns`/`MaxIdleConns` for
-  your workload. `Pool.Stats()` exposes open/idle/in-use and wait metrics.
+  your workload. `Pool.Stats()` exposes open/idle/in-use and wait metrics, and
+  `observability.StatsHandler` reports them alongside heap/GC and cache stats.
+- PostgreSQL prepared statements reuse binary decoding for common scalar types;
+  `Pool.QueryBatch`/`ExecBatch` pipeline independent statements when a page
+  issues several queries. Use `orm.AtomicRetry` for serialization/deadlock
+  retries instead of process-wide mutexes.
 - Enable `pg_trgm` or `pgvector` only when the features are used; create the
   extensions during provisioning, not on every request.
 
@@ -129,10 +134,11 @@ Add your own database or queue check to the health endpoint and alert on it.
 ## 6. Static files and email
 
 ```sh
-go run . collectstatic
+go run . collectstatic --hashed --precompress
 ```
 
-Collect into `StaticRoot`, then serve it from the proxy/CDN. For email, use the
+Collect into `StaticRoot` (`.gz` siblings let `serve` send compressed CSS/JS/JSON
+with `Vary: Accept-Encoding`), then serve it from the proxy/CDN. For email, use the
 SMTP backend with TLS and credentials from the environment; console and
 locmem backends are for development and tests. Password-reset links use the
 configured site URL; verify it is the public HTTPS hostname.

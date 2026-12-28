@@ -77,6 +77,30 @@ root.Handle("/readyz", foundry.ReadinessHandler(checks))
 `/metrics` exposes Prometheus text; `/healthz` is liveness; `/readyz` runs
 named dependency checks with a two-second timeout and returns 503 on failure.
 
+### JSON diagnostics endpoint
+
+`observability.StatsHandler` exposes a protected JSON snapshot with Go heap/GC
+counters, database pool stats, cache hit rates, metrics counters and custom
+providers:
+
+```go
+registry := middleware.NewMetricsRegistry()
+handler := observability.StatsHandler(observability.StatsOptions{
+    Databases: map[string]any{"default": pool},       // anything with Stats()
+    Caches:    map[string]any{"default": locMemCache}, // entries, hits, misses, hitRate
+    Metrics:   map[string]any{"http": registry},
+    Authorize: func(r *http.Request) bool {
+        return isStaff(r)
+    },
+})
+root.Handle("/debug/foundry-stats/", handler)
+```
+
+The handler is `GET`/`HEAD` only, responds with `Cache-Control: no-store`, and
+never exposes secrets; supply an `Authorize` callback when mounted outside
+localhost. `Stats()` is available on `*db/postgres.Pool`, `*db/mysql.Pool`,
+`*cache.LocMemCache`, `*middleware.MetricsRegistry` and project providers.
+
 ## 5. Logs and audit
 
 - `middleware.AccessLog` emits structured `slog` lines with request ID,

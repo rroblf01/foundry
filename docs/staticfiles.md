@@ -43,6 +43,25 @@ go run . collectstatic --manifest=manifest.json
 - `staticfiles.json` contains `{"paths":{"css/app.css":"css/app.<hash>.css"}}`.
 - Dry runs do not write hashed files or a manifest.
 
+## 2.1 Precompressed assets
+
+Add `--precompress` (or `Options{Precompress: true}`) to write gzip `.gz`
+siblings for compressible assets (CSS, JS, JSON, SVG, HTML, XML, maps, text,
+WASM and similar types). With `--hashed` both the original and hashed copies get
+a `.gz` sibling. Dry runs do not write compressed files.
+
+```sh
+go run . collectstatic --hashed --precompress
+```
+
+`web.StaticServer` checks for an existing `.br` variant first, then `.gz`, based
+on `Accept-Encoding` quality values, sets `Content-Encoding` and
+`Vary: Accept-Encoding`, and falls back to the identity file. Existing `.br`
+files copied into `StaticRoot` are served without requiring an encoder. Served
+files still go through `http.ServeContent` with `*os.File`, preserving
+`io.ReaderFrom`/sendfile for large assets. Symlinked variants cannot escape
+`StaticRoot`.
+
 ## 3. Template integration
 
 ```go

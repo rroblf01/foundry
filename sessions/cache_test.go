@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -146,5 +148,62 @@ func TestCacheStoreInvalidateAll(t *testing.T) {
 	}
 	if _, found, err := store.Load(ctx, "session-2"); err != nil || found {
 		t.Fatalf("second invalidation = %v, %v", found, err)
+	}
+}
+
+func TestCookieSessionDecodesLazily(t *testing.T) {
+	manager := NewCookieManager("lazy-cookie-secret")
+	cookieValue, err := manager.codec.encode(map[string]any{"_auth_user_id": "42", "name": "ana"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.AddCookie(&http.Cookie{Name: manager.CookieName, Value: cookieValue})
+	session, err := manager.load(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if session.loaded {
+		t.Fatal("cookie session decoded before any access")
+	}
+	if value, ok := session.Get("name"); !ok || value != "ana" {
+		t.Fatalf("lazy Get = %#v, %v", value, ok)
+	}
+	if !session.loaded {
+		t.Fatal("cookie session did not load after Get")
+	}
+	if session.ID() != cookieValue {
+		t.Fatalf("session ID = %q, want cookie", session.ID())
+	}
+
+	// Invalid cookies still behave like a fresh anonymous session on access.
+	bad := httptest.NewRequest(http.MethodGet, "/", nil)
+	bad.AddCookie(&http.Cookie{Name: manager.CookieName, Value: "broken.cookie"})
+	invalid, err := manager.load(bad)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := invalid.Get("name"); ok || !invalid.Empty() || invalid.ID() != "" {
+		t.Fatalf("invalid cookie did not reset: id=%q", invalid.ID())
+	}
+
+	// Mutating a lazy session preserves the existing values in the new cookie.
+	lazy, err := manager.load(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lazy.Set("theme", "dark")
+	header := make(http.Header)
+	if err := manager.save(header, req, lazy); err != nil {
+		t.Fatal(err)
+	}
+	cookies := header.Values("Set-Cookie")
+	if len(cookies) != 1 {
+		t.Fatalf("Set-Cookie = %v", cookies)
+	}
+	parts := strings.SplitN(cookies[0], ";", 2)
+	encoded, err := manager.codec.decode(strings.TrimPrefix(parts[0], manager.CookieName+"="))
+	if err != nil || encoded["name"] != "ana" || encoded["theme"] != "dark" {
+		t.Fatalf("saved session = %#v, %v", encoded, err)
 	}
 }

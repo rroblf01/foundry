@@ -51,6 +51,38 @@ if err := iterator.Err(); err != nil {
 with `LIMIT`/`OFFSET`; without an explicit or model ordering the primary key is
 used so chunks cannot overlap. `Item()` returns the row by value.
 
+`ForEach` is the callback form for reports and exports; return `ErrStopIteration`
+to stop early without an error:
+
+```go
+err := orm.Objects[Post]().Filter("Published", true).ForEach(ctx, func(post *Post) error {
+    return export(post)
+}, 500)
+```
+
+## 3.1 Pagination
+
+`Paginate(ctx, page, perPage)` returns the page and total count in one query on
+PostgreSQL, SQLite and MySQL using `COUNT(*) OVER ()`; `DISTINCT`, grouping and
+set operations automatically use the portable two-query fallback. `page` starts
+at 1; a page past the end returns no items and the real total.
+
+```go
+items, total, err := orm.Objects[Post]().Filter("Published", true).
+    OrderBy("-Created", "-ID").Paginate(ctx, 2, 24)
+```
+
+## 3.2 Prefetching and retries
+
+- `PrefetchRelated("Author", "Tags")` runs independent relations concurrently
+  (bounded to four) and batches M2M loading into two queries.
+- `PrefetchReverse[Comment](ctx, posts, "comments")` loads reverse foreign-key
+  children for a batch of parents in one query and returns `map[int64][]Comment`.
+- `AtomicRetry(ctx, fn)` retries a whole transaction on serialization/deadlocks
+  with capped exponential backoff; customize via `AtomicRetryPolicy` and test
+  errors with `IsRetryable`.
+- `Filter("Author__in", ids)` filters a foreign key directly by a list of keys.
+
 ## 4. EXPLAIN
 
 ```go

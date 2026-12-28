@@ -122,7 +122,7 @@ All project commands run with `go run . <command>` (or the compiled binary). The
 | `createsuperuser` | Create an admin user: `--username`, `--email`, `--password`. | Configure `LoginRateLimit` and a strong password in production. |
 | `changepassword [username]` | Change a user's password. | Invalidates existing sessions through the auth hash. |
 | `installadmin` | Create the admin history table. | Run once per database. |
-| `collectstatic` | Copy app and `StaticFilesDirs` assets into `StaticRoot`. | `--clear`, `--dry-run`, `--hashed`, `--manifest=staticfiles.json`. |
+| `collectstatic` | Copy app and `StaticFilesDirs` assets into `StaticRoot`. | `--clear`, `--dry-run`, `--hashed`, `--precompress`, `--manifest=staticfiles.json`. |
 | `test` | Run `go test` from the project. | Passes arguments through to `go test`. |
 | `testserver` | Load fixtures and start a manual test server (excluded from `-tags production` builds). | `--fixture=posts.json`. |
 | `dumpdata` / `loaddata` | Export and import JSON fixtures. | Natural keys, M2M and transactions. |

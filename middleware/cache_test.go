@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -157,5 +159,87 @@ func TestCacheMiddlewareBypassesStreaming(t *testing.T) {
 	}
 	if calls != 2 {
 		t.Fatalf("streaming response was cached: calls = %d", calls)
+	}
+}
+
+func TestCacheMiddlewareSingleflightMiss(t *testing.T) {
+	backend := cache.NewLocMemCache("")
+	var calls int32
+	start := make(chan struct{})
+	handler := CacheMiddleware{Backend: backend, Timeout: -1}.Process(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&calls, 1)
+		<-start
+		w.Header().Set("X-Shared", "yes")
+		_, _ = w.Write([]byte("shared response"))
+	}))
+	const workers = 8
+	recorders := make([]*httptest.ResponseRecorder, workers)
+	var wg sync.WaitGroup
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			recorders[i] = httptest.NewRecorder()
+			handler.ServeHTTP(recorders[i], httptest.NewRequest(http.MethodGet, "http://example.com/slow", nil))
+		}(i)
+	}
+	// Give goroutines time to coalesce on the in-flight leader, then release.
+	deadline := time.Now().Add(time.Second)
+	for atomic.LoadInt32(&calls) == 0 && time.Now().Before(deadline) {
+		time.Sleep(time.Millisecond)
+	}
+	time.Sleep(20 * time.Millisecond)
+	close(start)
+	wg.Wait()
+	if got := atomic.LoadInt32(&calls); got != 1 {
+		t.Fatalf("handler calls = %d, want 1", got)
+	}
+	for i, rec := range recorders {
+		if rec.Body.String() != "shared response" || rec.Header().Get("X-Shared") != "yes" {
+			t.Fatalf("response %d = %q headers=%v", i, rec.Body.String(), rec.Header())
+		}
+	}
+}
+
+func TestCacheMiddlewareVaryAndAcceptEncoding(t *testing.T) {
+	backend := cache.NewLocMemCache("")
+	var calls int32
+	handler := CacheMiddleware{Backend: backend, Timeout: -1}.Process(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&calls, 1)
+		w.Header().Set("Vary", "Accept-Encoding")
+		_, _ = w.Write([]byte(r.Header.Get("Accept-Encoding")))
+	}))
+	get := func(encoding string) string {
+		req := httptest.NewRequest(http.MethodGet, "http://example.com/page", nil)
+		req.Header.Set("Accept-Encoding", encoding)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		return rec.Body.String()
+	}
+	if first := get("gzip"); first != "gzip" {
+		t.Fatalf("gzip response = %q", first)
+	}
+	if second := get("identity"); second != "identity" {
+		t.Fatalf("identity response = %q", second)
+	}
+	if again := get("gzip"); again != "gzip" {
+		t.Fatalf("gzip cache hit = %q", again)
+	}
+	if got := atomic.LoadInt32(&calls); got != 2 {
+		t.Fatalf("handler calls = %d, want 2", got)
+	}
+
+	// Other Vary dimensions are not cached because the key only models AE.
+	other := CacheMiddleware{Backend: cache.NewLocMemCache(""), Timeout: -1}.Process(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&calls, 1)
+		w.Header().Set("Vary", "Accept-Language")
+		_, _ = w.Write([]byte("lang"))
+	}))
+	for i := 0; i < 2; i++ {
+		rec := httptest.NewRecorder()
+		other.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://example.com/lang", nil))
+	}
+	if got := atomic.LoadInt32(&calls); got != 4 {
+		t.Fatalf("Vary Accept-Language cached: calls = %d, want 4", got)
 	}
 }

@@ -1,7 +1,9 @@
 package staticfiles
 
 import (
+	"compress/gzip"
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -158,5 +160,45 @@ func TestFindAndListDefaults(t *testing.T) {
 	list, err := List(settings)
 	if err != nil || len(list) < 2 {
 		t.Fatalf("List = %v, %v", list, err)
+	}
+}
+
+func TestCollectPrecompressAndHashedVariants(t *testing.T) {
+	source := t.TempDir()
+	root := t.TempDir()
+	writeFile(t, source, "css/app.css", strings.Repeat("body { color: red; } ", 80))
+	writeFile(t, source, "img/logo.png", "not-really-an-image")
+	settings := &conf.Settings{StaticRoot: root}
+	result, err := Collect(context.Background(), settings, Options{
+		Finders:     []Finder{FileSystemFinder{Dirs: []string{source}}},
+		Hashed:      true,
+		Precompress: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Precompressed != 2 {
+		t.Fatalf("precompressed = %d, result=%+v", result.Precompressed, result)
+	}
+	gz, err := os.Open(filepath.Join(root, "css", "app.css.gz"))
+	if err != nil {
+		t.Fatalf("asset .gz missing: %v", err)
+	}
+	reader, err := gzip.NewReader(gz)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := io.ReadAll(reader)
+	_ = reader.Close()
+	_ = gz.Close()
+	if err != nil || string(decoded) != strings.Repeat("body { color: red; } ", 80) {
+		t.Fatalf("decoded .gz len=%d err=%v", len(decoded), err)
+	}
+	hashed := result.Manifest["css/app.css"]
+	if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(hashed+".gz"))); err != nil {
+		t.Fatalf("hashed .gz missing: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "img", "logo.png.gz")); !os.IsNotExist(err) {
+		t.Fatalf("incompressible image was precompressed: %v", err)
 	}
 }

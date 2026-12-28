@@ -6,7 +6,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/rroblf01/foundry/v3/conf"
@@ -71,16 +73,82 @@ func Decr(key string, delta int64) (int64, error) {
 	return Default.Decr(context.Background(), key, delta)
 }
 
-// GetOrSet returns the cached value or computes and stores it.
+type getOrSetFlight struct {
+	done  chan struct{}
+	value any
+	err   error
+}
+
+type getOrSetKey struct {
+	cache uintptr
+	key   string
+}
+
+var getOrSetFlights = struct {
+	mu      sync.Mutex
+	entries map[getOrSetKey]*getOrSetFlight
+}{entries: make(map[getOrSetKey]*getOrSetFlight)}
+
+// GetOrSet returns the cached value or computes and stores it. Concurrent
+// misses for the same cache and key share one computation.
 func GetOrSet(ctx context.Context, c Cache, key string, timeout time.Duration, compute func() (any, error)) (any, error) {
+	if c == nil {
+		return nil, errors.New("cache: nil cache")
+	}
+	if compute == nil {
+		return nil, errors.New("cache: nil compute function")
+	}
 	if value, ok := c.Get(ctx, key); ok {
 		return value, nil
 	}
+	var flightKey getOrSetKey
+	if rv := reflect.ValueOf(c); rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Map || rv.Kind() == reflect.Slice || rv.Kind() == reflect.Func || rv.Kind() == reflect.Chan {
+		flightKey = getOrSetKey{cache: rv.Pointer(), key: key}
+	} else {
+		// Value caches cannot be identified reliably; preserve serial semantics.
+		value, err := compute()
+		if err != nil {
+			return nil, err
+		}
+		if err := c.Set(ctx, key, value, timeout); err != nil {
+			return nil, err
+		}
+		return value, nil
+	}
+	getOrSetFlights.mu.Lock()
+	if existing, ok := getOrSetFlights.entries[flightKey]; ok {
+		getOrSetFlights.mu.Unlock()
+		select {
+		case <-existing.done:
+			return existing.value, existing.err
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+	flight := &getOrSetFlight{done: make(chan struct{})}
+	getOrSetFlights.entries[flightKey] = flight
+	getOrSetFlights.mu.Unlock()
+	defer func() {
+		getOrSetFlights.mu.Lock()
+		if getOrSetFlights.entries[flightKey] == flight {
+			delete(getOrSetFlights.entries, flightKey)
+		}
+		getOrSetFlights.mu.Unlock()
+		close(flight.done)
+	}()
+	// Another caller may have populated the cache while we waited for the
+	// flight slot.
+	if value, ok := c.Get(ctx, key); ok {
+		flight.value = value
+		return value, nil
+	}
 	value, err := compute()
+	flight.value, flight.err = value, err
 	if err != nil {
 		return nil, err
 	}
 	if err := c.Set(ctx, key, value, timeout); err != nil {
+		flight.err = err
 		return nil, err
 	}
 	return value, nil

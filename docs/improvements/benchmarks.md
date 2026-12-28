@@ -23,7 +23,7 @@ Notes:
 
 - The gzip run benefits most from the writer pool; compressed responses still trade CPU for bandwidth.
 - Detail-page performance is unchanged within run-to-run noise, as expected: it is dominated by the template and several small queries rather than row scanning.
-- RSS after the measurement sequence was ~69 MiB for old and ~97 MiB for new (Go GC headroom and pooled gzip writers under 64 concurrent requests); the process remains far below the 256 MiB soft target (`GOMEMLIMIT`) and 512 MiB container limit. A bounded gzip pool is a possible follow-up for memory-sensitive deployments.
+- RSS after the measurement sequence was ~69 MiB for old and ~97 MiB for new before the bounded-pool follow-up (Go GC headroom and unbounded gzip writer retention under 64 concurrent requests); the default pool is now bounded to 8 writers (`GZip.PoolSize`), retaining only a few MiB while preserving the pool benefit.
 - These are single-host loopback measurements, not production capacity guarantees.
 
 ## Test verification
@@ -31,7 +31,8 @@ Notes:
 - Foundry: `go vet ./...`, `go test ./... -count=1` and `go test -race` on the modified packages pass.
 - PostgreSQL integration: `TEST_DATABASE_URL=... go test ./db/postgres ./orm ./testcase -count=1` passes against PostgreSQL 17.
 - Btrady with local Foundry replacement: full app tests pass (SQLite and PostgreSQL suites checked separately).
-- New unit tests: `TestDecodeDataRowMatchesDecodeRow`, `TestRowsRemainingRowsAndScanValues`, `TestGZipPoolIsConcurrentSafe`, `TestScanFastValuesSupportsForeignKeysAndPointers`.
+- New unit tests: `TestDecodeDataRowMatchesDecodeRow`, `TestRowsRemainingRowsAndScanValues`, `TestGZipPoolIsConcurrentSafe`, `TestScanFastValuesSupportsForeignKeysAndPointers`, `TestQuerySetCopyOnWriteIsolation`, `TestPaginateWindowCount`, `TestParallelAndBatchedPrefetch`, `TestPrefetchReverseBatchesChildren`, `TestCacheMiddlewareSingleflightMiss`, `TestGetOrSetCoalescesConcurrentMisses`, `TestCookieSessionDecodesLazily`, `TestStaticServerServesPrecompressedVariants`, `TestAtomicRetryRetriesSerializationFailures`, `TestStatsHandler`.
+- PostgreSQL 17 integration: `TestIntegrationPaginatePostgres`, `TestIntegrationBinaryResults`, `TestIntegrationQueryBatch` and the full `./db/postgres` and `./orm` suites pass with `TEST_DATABASE_URL`.
 
 ## Correctness and memory follow-up
 

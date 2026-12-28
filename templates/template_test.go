@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -314,4 +315,37 @@ func TestLocalizedDateFilters(t *testing.T) {
 	if out := mustRender(t, `{{ "text"|localtime }}`, nil); out != "text" {
 		t.Fatalf("non-time localtime = %q", out)
 	}
+}
+
+func TestPooledRenderStateConcurrentTemplates(t *testing.T) {
+	engine := New()
+	if _, err := engine.Parse("base.html", `{% block body %}base{% endblock %}`); err != nil {
+		t.Fatal(err)
+	}
+	tmpl, err := engine.Parse("page.html", `{% extends "base.html" %}{% block body %}{% for item in items %}{% cycle "odd" "even" %}:{{ item|upper }};{% endfor %}{% ifchanged %}{{ value }}{% endifchanged %}{% endblock %}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const workers = 16
+	var wg sync.WaitGroup
+	for worker := 0; worker < workers; worker++ {
+		wg.Add(1)
+		go func(worker int) {
+			defer wg.Done()
+			for i := 0; i < 50; i++ {
+				var out strings.Builder
+				data := D{"items": []string{"a", "b", "c"}, "value": worker}
+				if err := tmpl.Render(&out, data); err != nil {
+					t.Errorf("render: %v", err)
+					return
+				}
+				want := "odd:A;even:B;odd:C;" + fmt.Sprint(worker)
+				if out.String() != want {
+					t.Errorf("render = %q, want %q", out.String(), want)
+					return
+				}
+			}
+		}(worker)
+	}
+	wg.Wait()
 }

@@ -17,10 +17,11 @@ var ErrClosed = errors.New("postgres: pool is closed")
 // fully buffered, so a connection is returned to the pool as soon as a query
 // completes.
 type Pool struct {
-	cfg    Config
-	idle   chan *conn
-	slots  chan struct{}
-	closed atomic.Bool
+	cfg     Config
+	idle    chan *conn
+	slots   chan struct{}
+	closed  atomic.Bool
+	catalog *typeCatalog
 
 	acquireCount atomic.Int64
 	waitCount    atomic.Int64
@@ -30,19 +31,19 @@ type Pool struct {
 // Stats is a snapshot of pool usage.
 type Stats struct {
 	// MaxOpenConns is the configured connection limit.
-	MaxOpenConns int
+	MaxOpenConns int `json:"maxOpen"`
 	// Open is the number of live connections, both idle and in use.
-	Open int
+	Open int `json:"open"`
 	// Idle is the number of connections waiting for reuse.
-	Idle int
+	Idle int `json:"idle"`
 	// InUse is the number of connections currently checked out.
-	InUse int
+	InUse int `json:"inUse"`
 	// AcquireCount is the number of successful acquires.
-	AcquireCount int64
+	AcquireCount int64 `json:"acquireCount"`
 	// WaitCount is the number of acquires that had to wait for capacity.
-	WaitCount int64
+	WaitCount int64 `json:"waitCount"`
 	// WaitDuration is the total time spent waiting for capacity.
-	WaitDuration time.Duration
+	WaitDuration time.Duration `json:"waitDuration"`
 }
 
 // Stats returns a snapshot of pool usage.
@@ -74,9 +75,10 @@ func newPool(cfg Config) *Pool {
 		maxOpen = 1
 	}
 	return &Pool{
-		cfg:   cfg,
-		idle:  make(chan *conn, maxIdle),
-		slots: make(chan struct{}, maxOpen),
+		cfg:     cfg,
+		idle:    make(chan *conn, maxIdle),
+		slots:   make(chan struct{}, maxOpen),
+		catalog: &typeCatalog{},
 	}
 }
 
@@ -149,7 +151,7 @@ func (p *Pool) acquire(ctx context.Context) (*conn, error) {
 				<-p.slots
 				return nil, ErrClosed
 			}
-			c, err := connect(ctx, p.cfg)
+			c, err := connect(ctx, p.cfg, p.catalog)
 			if err != nil {
 				<-p.slots
 				return nil, err

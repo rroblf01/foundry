@@ -46,11 +46,12 @@ type Engine struct {
 	// wins over processor output when keys collide.
 	ContextProcessors []ContextProcessor
 
-	mu        sync.RWMutex
-	cache     map[string]*Template
-	tags      map[string]TagFunc
-	filters   map[string]FilterFunc
-	libraries map[string]Library
+	mu         sync.RWMutex
+	cache      map[string]*Template
+	tags       map[string]TagFunc
+	filters    map[string]FilterFunc
+	libraries  map[string]Library
+	renderPool sync.Pool
 }
 
 // Library groups custom tags and filters that templates import with
@@ -256,8 +257,51 @@ func (e *Engine) RenderRequest(w io.Writer, name string, data D, req *http.Reque
 
 // Render writes the template with the given context.
 func (t *Template) Render(w io.Writer, data D) error {
-	state := &renderState{engine: t.engine, autoescape: true}
+	state := t.engine.acquireRenderState()
+	defer t.engine.releaseRenderState(state)
 	return t.render(state, &context{data: data}, w)
+}
+
+func (e *Engine) acquireRenderState() *renderState {
+	if value := e.renderPool.Get(); value != nil {
+		state := value.(*renderState)
+		state.engine = e
+		state.autoescape = true
+		state.filters = nil
+		state.overrides = nil
+		if state.frames != nil {
+			clear(state.frames)
+			state.frames = state.frames[:0]
+		}
+		if state.cycles != nil {
+			clear(state.cycles)
+		}
+		if state.ifchanged != nil {
+			clear(state.ifchanged)
+		}
+		return state
+	}
+	return &renderState{engine: e, autoescape: true}
+}
+
+func (e *Engine) releaseRenderState(state *renderState) {
+	if state == nil || e == nil {
+		return
+	}
+	state.engine = nil
+	state.filters = nil
+	state.overrides = nil
+	if state.frames != nil {
+		clear(state.frames)
+		state.frames = state.frames[:0]
+	}
+	if state.cycles != nil {
+		clear(state.cycles)
+	}
+	if state.ifchanged != nil {
+		clear(state.ifchanged)
+	}
+	e.renderPool.Put(state)
 }
 
 func (t *Template) render(state *renderState, ctx *context, w io.Writer) error {

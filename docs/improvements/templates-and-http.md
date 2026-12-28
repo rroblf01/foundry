@@ -17,7 +17,18 @@ A non-pooled fallback is still used if the level is invalid, preserving the unco
 
 - `filterCall` now stores a lowercased key computed once at parse time. `applyFilter` no longer lowercases filter names on every render.
 - Custom filter lookup uses `Engine.customFilterLower`, avoiding another `strings.ToLower` per filter call while still taking the engine read lock.
-- `applyFilter` only allocates the argument slice when the filter actually has arguments.
+- `applyFilter` only allocates the argument slice when the filter actually has arguments; filters with no arguments share an empty non-nil slice.
+
+### Pooled render state
+
+`Template.Render` acquires a `renderState` from a per-engine `sync.Pool` and releases it (clearing filters, overrides, block frames, cycles and ifchanged maps) after rendering. Concurrent template renders reuse state objects without sharing mutable maps.
+
+### HTTP cache and static delivery
+
+- `CacheMiddleware` coalesces concurrent cache misses with an in-flight group, keys entries by URL and `Accept-Encoding`, rejects unmodelled `Vary` dimensions, and writes the leader response directly to waiters.
+- `cache.GetOrSet` coalesces concurrent computations for the same cache/key.
+- `StaticServer` negotiates precompressed `.br`/`.gz` variants with `Vary: Accept-Encoding` while serving through `*os.File` so `io.ReaderFrom`/sendfile remains available; symlinked variants cannot escape `StaticRoot`.
+- Signed-cookie sessions decode lazily on first access, avoiding HMAC/base64/JSON work for requests that never touch the session.
 
 ### Verification
 
@@ -28,8 +39,6 @@ A non-pooled fallback is still used if the level is invalid, preserving the unco
 ## Future work
 
 - **Compiled template renderers**: compile nodes into closures or a compact bytecode to reduce `renderNode` switches and reflection.
-- **Per-render state pool**: reuse `renderState`, context maps and loop maps across requests.
 - **Pre-resolved filter functions**: embed non-custom filter functions/indices in the AST; keep support for filters added at render time.
-- **Static precompression**: generate and serve `.br`/`.gz` assets alongside hashed files and preserve `io.ReaderFrom`/sendfile through middleware wrappers.
-- **Lazy session decoding**: decode signed session cookies only when a handler accesses session data; use compact encoding for small cookie payloads.
-- **Opt-in response cache**: bounded in-memory cache for anonymous GET responses with `Vary`, session bypass and singleflight to prevent stampedes.
+- **Context/loop map pools**: reuse context maps and loop variable maps across requests in addition to the render state pool.
+- **Brotli encoding**: serve existing `.br` assets; generating brotli would require an in-tree encoder (stdlib only has gzip).

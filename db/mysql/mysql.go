@@ -81,6 +81,26 @@ type Pool struct {
 	dialect Dialect
 }
 
+// Stats is a snapshot of MySQL pool usage.
+type Stats struct {
+	MaxOpenConns int `json:"maxOpen"`
+	Open         int `json:"open"`
+	Idle         int `json:"idle"`
+	InUse        int `json:"inUse"`
+}
+
+// Stats returns a snapshot of pool usage.
+func (p *Pool) Stats() Stats {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	idle := len(p.idle)
+	inUse := p.open - idle
+	if inUse < 0 {
+		inUse = 0
+	}
+	return Stats{MaxOpenConns: p.cfg.MaxOpenConns, Open: p.open, Idle: idle, InUse: inUse}
+}
+
 // Open connects to a MySQL server and returns a pool.
 func Open(ctx context.Context, cfg Config) (*Pool, error) {
 	if cfg.Host == "" {

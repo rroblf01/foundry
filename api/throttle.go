@@ -30,9 +30,14 @@ type Throttle struct {
 	Key func(*web.Request, *Principal) string
 	// Now overrides the clock for tests.
 	Now func() time.Time
+	// MaxEntries bounds in-memory client windows. Zero uses 100000. Expired
+	// windows are removed first; if the map is still full, the oldest window
+	// is evicted.
+	MaxEntries int
 
-	mu      sync.Mutex
-	windows map[string]*throttleWindow
+	mu       sync.Mutex
+	windows  map[string]*throttleWindow
+	requests uint64
 }
 
 type throttleWindow struct {
@@ -130,8 +135,31 @@ func (t *Throttle) allowMemory(key, scope string, window time.Duration, now time
 	fullKey := scope + "\x1f" + key
 	entry := t.windows[fullKey]
 	if entry == nil || now.Sub(entry.start) >= window {
+		t.requests++
+		maxEntries := t.MaxEntries
+		if maxEntries <= 0 {
+			maxEntries = 100000
+		}
+		if entry == nil && len(t.windows) >= maxEntries {
+			t.cleanupLocked(now, window)
+			if len(t.windows) >= maxEntries {
+				var oldestKey string
+				var oldest time.Time
+				for candidate, existing := range t.windows {
+					if oldestKey == "" || existing.start.Before(oldest) {
+						oldestKey, oldest = candidate, existing.start
+					}
+				}
+				if oldestKey != "" {
+					delete(t.windows, oldestKey)
+				}
+			}
+		}
 		entry = &throttleWindow{start: now}
 		t.windows[fullKey] = entry
+		if t.requests%1024 == 0 {
+			t.cleanupLocked(now, window)
+		}
 	}
 	entry.count++
 	retry := window - now.Sub(entry.start)
@@ -168,5 +196,14 @@ func (t *Throttle) Reset() {
 	}
 	t.mu.Lock()
 	t.windows = make(map[string]*throttleWindow)
+	t.requests = 0
 	t.mu.Unlock()
+}
+
+func (t *Throttle) cleanupLocked(now time.Time, window time.Duration) {
+	for key, entry := range t.windows {
+		if now.Sub(entry.start) >= window {
+			delete(t.windows, key)
+		}
+	}
 }

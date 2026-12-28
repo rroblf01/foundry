@@ -13,6 +13,13 @@ This folder tracks the performance work planned from the profiling of Btrady aga
 | ORM | Fast scalar scanner for integer foreign keys and nullable pointers, including `SelectRelated` joins | `orm/scan.go`, `orm/relations.go` | Done |
 | HTTP | Pool `gzip.Writer` instances across compressed responses | `middleware/gzip.go` | Done |
 | Templates | Precompute lowercase filter lookup keys, skip empty argument allocations and look up custom filters without re-lowercasing | `templates/parser.go`, `templates/filters.go`, `templates/template.go` | Done |
+| PostgreSQL driver | Shared type catalog, binary scalar result decoding and `QueryBatch`/`ExecBatch` pipelining | `db/postgres/conn.go`, `protocol.go`, `batch.go` | Done |
+| ORM | Copy-on-write chains, exact preallocation, fast scalar scanner, window pagination, `ForEach` | `orm/queryset.go`, `scan.go`, `paginate.go`, `iterator.go` | Done |
+| ORM relations | Bounded parallel prefetching, batched M2M prefetch and `PrefetchReverse` | `orm/relations.go`, `reverse.go` | Done |
+| ORM reliability | `AtomicRetry` and `IsRetryable` for serialization/deadlock retries | `orm/retry.go` | Done |
+| HTTP | Bounded gzip writer pool, cache singleflight, lazy cookie sessions, bounded throttle windows | `middleware/gzip.go`, `cache.go`, `sessions/sessions.go`, `api/throttle.go` | Done |
+| Static files | Precompressed `.gz`/`.br` negotiation and `ReaderFrom`/sendfile preservation | `contrib/staticfiles/staticfiles.go`, `web/static.go` | Done |
+| Observability | JSON stats handler with heap/GC, DB pool, cache hit rates and metrics | `observability/stats.go` | Done |
 
 ## Documents
 

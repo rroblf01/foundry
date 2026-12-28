@@ -36,6 +36,16 @@ type LocMemCache struct {
 	mu      sync.Mutex
 	entries map[string]entry
 	now     func() time.Time
+	hits    uint64
+	misses  uint64
+}
+
+// CacheStats is a snapshot of in-memory cache usage.
+type CacheStats struct {
+	Entries int     `json:"entries"`
+	Hits    uint64  `json:"hits"`
+	Misses  uint64  `json:"misses"`
+	HitRate float64 `json:"hitRate"`
 }
 
 // NewLocMemCache returns an in-memory cache with a five minute default
@@ -77,8 +87,10 @@ func (c *LocMemCache) Get(ctx context.Context, key string) (any, bool) {
 	defer c.mu.Unlock()
 	stored, ok := c.lookup(key)
 	if !ok {
+		c.misses++
 		return nil, false
 	}
+	c.hits++
 	return cloneValue(stored.value), true
 }
 
@@ -116,7 +128,10 @@ func (c *LocMemCache) GetMany(ctx context.Context, keys []string) (map[string]an
 	out := make(map[string]any, len(keys))
 	for _, key := range keys {
 		if stored, ok := c.lookup(key); ok {
+			c.hits++
 			out[key] = cloneValue(stored.value)
+		} else {
+			c.misses++
 		}
 	}
 	return out, nil
@@ -147,6 +162,11 @@ func (c *LocMemCache) Has(ctx context.Context, key string) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	_, ok := c.lookup(key)
+	if ok {
+		c.hits++
+	} else {
+		c.misses++
+	}
 	return ok
 }
 
@@ -156,8 +176,10 @@ func (c *LocMemCache) Touch(ctx context.Context, key string, timeout time.Durati
 	defer c.mu.Unlock()
 	stored, ok := c.lookup(key)
 	if !ok {
+		c.misses++
 		return false
 	}
+	c.hits++
 	stored.expires = c.expiry(timeout)
 	c.entries[c.MakeKey(key)] = stored
 	return true
@@ -206,6 +228,17 @@ func (c *LocMemCache) Len() int {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return len(c.entries)
+}
+
+// Stats returns a snapshot of entries and cumulative hit/miss counters.
+func (c *LocMemCache) Stats() CacheStats {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	stats := CacheStats{Entries: len(c.entries), Hits: c.hits, Misses: c.misses}
+	if total := c.hits + c.misses; total > 0 {
+		stats.HitRate = float64(c.hits) / float64(total)
+	}
+	return stats
 }
 
 func (c *LocMemCache) lookup(key string) (entry, bool) {

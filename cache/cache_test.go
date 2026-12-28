@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -242,5 +244,42 @@ func TestLocMemIncrDecr(t *testing.T) {
 	}
 	if _, err := cache.Incr(ctx, "text", 1); !errors.Is(err, ErrNotInteger) {
 		t.Fatalf("non-integer error = %v", err)
+	}
+}
+
+func TestGetOrSetCoalescesConcurrentMisses(t *testing.T) {
+	backend := NewLocMemCache("")
+	var calls int32
+	start := make(chan struct{})
+	compute := func() (any, error) {
+		atomic.AddInt32(&calls, 1)
+		<-start
+		return "value", nil
+	}
+	const workers = 8
+	results := make([]any, workers)
+	errs := make([]error, workers)
+	var wg sync.WaitGroup
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			results[i], errs[i] = GetOrSet(context.Background(), backend, "shared", time.Minute, compute)
+		}(i)
+	}
+	deadline := time.Now().Add(time.Second)
+	for atomic.LoadInt32(&calls) == 0 && time.Now().Before(deadline) {
+		time.Sleep(time.Millisecond)
+	}
+	time.Sleep(20 * time.Millisecond)
+	close(start)
+	wg.Wait()
+	if got := atomic.LoadInt32(&calls); got != 1 {
+		t.Fatalf("compute calls = %d, want 1", got)
+	}
+	for i := range results {
+		if errs[i] != nil || results[i] != "value" {
+			t.Fatalf("result %d = %v, %v", i, results[i], errs[i])
+		}
 	}
 }
