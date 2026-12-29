@@ -2,7 +2,7 @@
 
 All performance work tracked in this directory is implemented in **Foundry
 v3.18.0**, tested and covered by benchmarks. Post-v3.18 follow-ups selected
-after reviewing [future-work.md](future-work.md) are also implemented
+after reviewing [future-work.md](future-work.md) are implemented in **v3.19.0**
 (fragment cache, cursor pagination, request loader, cgroup memory budget,
 session versioning and online migration helpers). The original F1–F10 designs
 are kept below as implementation history. Detailed implementation notes live

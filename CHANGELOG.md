@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.19.0 - 2026-12-29
+
+- Templates: add opt-in fragment caching with `{% cache key timeout [tags...] %}{% endcache %}`, `Engine.FragmentCache`/`FragmentCachePrefix`, tag invalidation via `Engine.InvalidateFragmentTag`, local singleflight and namespaced keys for `TieredCache`.
+- ORM: add `PageByCursor` keyset pagination with opaque ordering-checked cursors for non-null scalar orderings, and `Loader[T]` request-scoped identity map/batching (`Load`, `LoadMany`, `Prime`, `Invalidate`, `Clear`).
+- Auth/sessions: add optional `SessionVersioning` backed by cache/Redis with `CacheSessionVersionStore`, `RevokeUserSessions` and `RevokeSession`; login stores and checks the per-user version across replicas.
+- Migrations: add PostgreSQL `CREATE INDEX CONCURRENTLY` support (`Concurrently` on index operations/IndexDef), non-atomic migration auto-detection, `--lock-timeout`/`ApplyOptions.LockWait`, `--statement-timeout`/`ApplyOptions.StatementTimeout`, and `BatchedBackfill`.
+- Runtime: `serve` reads finite cgroup v2/v1 memory limits and applies a 90% Go soft memory limit unless `GOMEMLIMIT`/`GOGC` is set.
+- Docs: add fragment cache, cursor pagination, loader, session revocation, online migration helpers and post-v3.18 review notes; rebuild English and Spanish documentation sites.
+
 ## 3.18.0 - 2026-12-28
 
 - Templates/CSRF/HTTP: compile template expressions to closures, cache promoted field-access plans, pool loop frames and write scalar values without extra boxing; make CSRF tokens/cookies lazy so anonymous pages without forms emit no `Set-Cookie`/`Vary: Cookie`; avoid session `Vary: Cookie` when no session was used; add shared `web.RequestState`, pooled router recorders and lower-allocation middleware pipeline.

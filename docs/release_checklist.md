@@ -359,6 +359,11 @@ repository root on the release commit.
 - [x] Admin guide, parity audit, changelog, roadmap and HTML goldens updated.
 - [x] Tag `v3.12.0` after the full gate passes on CI.
 
+## v3.19.0 performance follow-up release
+
+- [x] Add `{% cache %}` template fragments, `PageByCursor`, `orm.Loader[T]`, cgroup memory budget, session versioning/revocation and online migration helpers with SQLite/PostgreSQL integration tests.
+- [x] Update docs/changelog/site, run `go test ./...`, targeted `go test -race`, `go vet`, `go mod tidy -diff`, rebuild docs sites, tag `v3.19.0` and publish.
+
 ## v3.18.0 performance release
 
 - [x] F1–F4: compiled template expressions/field plans/loop pools, lazy CSRF/session `Vary`, shared `RequestState` middleware pipeline and cached ORM scan plans verified with tests and benchmarks.

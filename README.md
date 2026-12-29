@@ -144,7 +144,9 @@ release and deprecation policy.
 - [x] Release `v3.15.0` with migration codegen/preview/prerequisite hardening, SQLite constraint and query fixes, MySQL DDL/compiler fixes, session/cache/WebSocket/admin security fixes and response-writer capability preservation
 - [x] Release `v3.15.1` with PostgreSQL cancellation-watcher fix preventing pooled connections from being poisoned by request-context cancellation
 - [x] Release `v3.16.0` with PostgreSQL binary results, pipelining and shared type catalog, copy-on-write ORM/ForEach/Paginate/parallel prefetch, bounded gzip pool, cache singleflight, lazy sessions, precompressed statics, retry helpers and JSON stats dashboard
-- [x] Release `v3.18.0` with pooled Redis RESP2 client (auth/TLS/pipeline/PubSub/Lua), atomic shared rate-limit windows, scoped Redis cache clear, `channels.RedisBroker` and token-checked Redis locks
+- [x] Release `v3.17.0` with pooled Redis RESP2 client (auth/TLS/pipeline/PubSub/Lua), atomic shared rate-limit windows, scoped Redis cache clear, `channels.RedisBroker` and token-checked Redis locks
+- [x] Release `v3.18.0` with compiled templates, lazy CSRF, shared request state, cached ORM scan plans/batching, byte-bounded tiered cache, PgBouncer-safe pool/backpressure and read replicas, distributed presence/SSE replay/singleton leases/graceful drain, query observer/slow-query/N+1 metrics and allocation-regression benchmarks
+- [x] Release `v3.19.0` with template fragment caching, cursor pagination, request-scoped ORM loader, cgroup memory budgets, session version revocation and online migration helpers
 - [x] Data integrity: ORM-enforced unique fields and `UniqueTogether`
 - [x] Native SQLite indexes and foreign key actions (`CASCADE`, `SET NULL`, `SET DEFAULT`, `RESTRICT`, `ON UPDATE`)
 - [x] Schema evolution: `AlterUniqueTogether` and foreign key/unique changes in `AlterField`
@@ -171,7 +173,7 @@ release and deprecation policy.
 ## Quick start
 
 ```sh
-go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.18.0 startproject mysite
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.19.0 startproject mysite
 cd mysite
 go run . migrate
 go run . installadmin
