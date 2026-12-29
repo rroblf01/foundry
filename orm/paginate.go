@@ -28,6 +28,8 @@ func (qs *QuerySet[T]) Paginate(ctx context.Context, page, perPage int) ([]T, in
 		page = 1
 	}
 	offset := int64(page-1) * int64(perPage)
+	// Pagination replaces any previous slice, so the total ignores it too.
+	qs = qs.unsliced()
 	if !qs.supportsWindowPagination() {
 		return qs.paginateSeparate(ctx, perPage, offset)
 	}

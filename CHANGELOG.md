@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- ORM: `Update`/`Delete` now reject querysets with `Limit`/`Offset` instead of silently writing every matching row, and `Count` respects the slice, as in Django.
+
 ## 3.19.0 - 2026-12-29
 
 - Templates: add opt-in fragment caching with `{% cache key timeout [tags...] %}{% endcache %}`, `Engine.FragmentCache`/`FragmentCachePrefix`, tag invalidation via `Engine.InvalidateFragmentTag`, local singleflight and namespaced keys for `TieredCache`.

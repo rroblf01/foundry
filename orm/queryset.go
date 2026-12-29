@@ -26,6 +26,7 @@ type QuerySet[T any] struct {
 	orderingSet bool
 	limit       *int64
 	offset      int64
+	empty       bool
 	distinct    bool
 	only        []*Field
 	alias       string
@@ -480,7 +481,25 @@ func (qs *QuerySet[T]) Get(ctx context.Context, pairs ...any) (*T, error) {
 	}
 }
 
-// Count returns the number of matching rows, ignoring limit and offset.
+// sliced reports whether Limit or Offset restrict the queryset. None is not
+// considered a slice.
+func (qs *QuerySet[T]) sliced() bool {
+	return !qs.empty && (qs.limit != nil || qs.offset != 0)
+}
+
+// unsliced returns the queryset without Limit and Offset.
+func (qs *QuerySet[T]) unsliced() *QuerySet[T] {
+	if !qs.sliced() {
+		return qs
+	}
+	next := qs.Clone()
+	next.limit = nil
+	next.offset = 0
+	return next
+}
+
+// Count returns the number of matching rows. As in Django, a sliced queryset
+// counts only the rows inside the Limit/Offset window.
 func (qs *QuerySet[T]) Count(ctx context.Context) (int64, error) {
 	if qs.err != nil {
 		return 0, qs.err
@@ -517,6 +536,12 @@ func (qs *QuerySet[T]) Count(ctx context.Context) (int64, error) {
 	var total int64
 	if err := rows.Scan(&total); err != nil {
 		return 0, err
+	}
+	if qs.sliced() {
+		total = max(total-qs.offset, 0)
+		if qs.limit != nil {
+			total = min(total, max(*qs.limit, 0))
+		}
 	}
 	return total, nil
 }
@@ -613,6 +638,12 @@ func (qs *QuerySet[T]) Update(ctx context.Context, pairs ...any) (int64, error) 
 	if len(pairs)%2 != 0 {
 		return 0, errs.ImproperlyConfigured("foundry: update arguments must be field/value pairs")
 	}
+	if qs.sliced() {
+		return 0, errs.ImproperlyConfigured("foundry: cannot update a queryset once Limit or Offset has been applied")
+	}
+	if qs.empty {
+		return 0, nil
+	}
 	if qs.meta.Parent != nil {
 		items, err := qs.All(ctx)
 		if err != nil {
@@ -699,6 +730,12 @@ func (qs *QuerySet[T]) Update(ctx context.Context, pairs ...any) (int64, error) 
 func (qs *QuerySet[T]) Delete(ctx context.Context) (int64, error) {
 	if qs.err != nil {
 		return 0, qs.err
+	}
+	if qs.sliced() {
+		return 0, errs.ImproperlyConfigured("foundry: cannot delete from a queryset once Limit or Offset has been applied")
+	}
+	if qs.empty {
+		return 0, nil
 	}
 	if qs.meta.Parent != nil {
 		items, err := qs.All(ctx)
@@ -1037,6 +1074,7 @@ func (qs *QuerySet[T]) None() *QuerySet[T] {
 	next.conditions = []query.Expr{query.Value{V: false}}
 	zero := int64(0)
 	next.limit = &zero
+	next.empty = true
 	return next
 }
 
