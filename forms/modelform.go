@@ -71,6 +71,9 @@ func NewModelForm[T any](include ...string) (*ModelForm[T], error) {
 				field.Choices = append(field.Choices, Choice{Value: choice.Value, Label: choice.Label})
 			}
 			field.Required = required
+			if needsBlankChoice(schemaField) {
+				field.EmptyLabel = "---------"
+			}
 			fields = append(fields, field)
 			continue
 		}
@@ -111,6 +114,12 @@ func NewModelForm[T any](include ...string) (*ModelForm[T], error) {
 	}, nil
 }
 
+// needsBlankChoice mirrors Django: a model field with choices offers an empty
+// option when it may be blank or has no default to preselect.
+func needsBlankChoice(schema orm.SchemaField) bool {
+	return schema.Blank || schema.Null || !schema.HasDefault
+}
+
 func formFieldFor(schema orm.SchemaField) *Field {
 	if !schema.Editable {
 		return nil
@@ -131,6 +140,9 @@ func formFieldFor(schema orm.SchemaField) *Field {
 			field.Choices = append(field.Choices, Choice{Value: choice.Value, Label: choice.Label})
 		}
 		field.Required = required
+		if needsBlankChoice(schema) {
+			field.EmptyLabel = "---------"
+		}
 		return field
 	}
 	var field *Field

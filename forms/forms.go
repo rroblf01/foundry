@@ -80,8 +80,11 @@ type Field struct {
 	MaxLength int
 	MinLength int
 	Choices   []Choice
-	Initial   any
-	Accept    string
+	// EmptyLabel adds a leading blank option to a ChoiceField. Model choice
+	// fields always have one and use EmptyLabel to override its "---------".
+	EmptyLabel string
+	Initial    any
+	Accept     string
 
 	// Model binds this field to a registered model for ModelChoiceField and
 	// ModelMultipleChoiceField.
@@ -274,6 +277,25 @@ func SplitDateTime(name string, opts ...Option) *Field {
 // ChoiceLabel sets a custom label renderer for model choices.
 func ChoiceLabel(fn func(any) string) Option {
 	return func(f *Field) { f.LabelFunc = fn }
+}
+
+// EmptyLabel sets the label of the blank option of a select.
+func EmptyLabel(label string) Option {
+	return func(f *Field) { f.EmptyLabel = label }
+}
+
+// blankOption renders the empty choice of a single select, unless the choices
+// already provide one.
+func blankOption(label string, choices []Choice) string {
+	for _, choice := range choices {
+		if choice.Value == "" {
+			return ""
+		}
+	}
+	if label == "" {
+		label = "---------"
+	}
+	return `<option value="">` + html.EscapeString(label) + `</option>`
 }
 
 // ModelChoiceField is a select populated from a registered model.
@@ -1566,6 +1588,9 @@ func renderWidget(field *Field, values []string, name, id string, ctx context.Co
 		}
 		var builder strings.Builder
 		fmt.Fprintf(&builder, `<select id="%s" name="%s"%s%s>`, id, name, multiple, renderAttrs(field))
+		if field.Type == TypeModelChoice {
+			builder.WriteString(blankOption(field.EmptyLabel, options))
+		}
 		for _, option := range options {
 			selected := ""
 			for _, candidate := range values {
@@ -1590,7 +1615,11 @@ func renderWidget(field *Field, values []string, name, id string, ctx context.Co
 	}
 	switch field.Type {
 	case TypeText:
-		return fmt.Sprintf(`<textarea id="%s" name="%s" rows="10" cols="40"%s>%s</textarea>`, id, name, renderAttrs(field), escaped)
+		limit := ""
+		if field.MaxLength > 0 {
+			limit = fmt.Sprintf(` maxlength="%d"`, field.MaxLength)
+		}
+		return fmt.Sprintf(`<textarea id="%s" name="%s" rows="10" cols="40"%s%s>%s</textarea>`, id, name, limit, renderAttrs(field), escaped)
 	case TypeBoolean:
 		checked := ""
 		if value == "on" || value == "true" || value == "1" || value == "yes" {
@@ -1600,6 +1629,9 @@ func renderWidget(field *Field, values []string, name, id string, ctx context.Co
 	case TypeChoice:
 		var builder strings.Builder
 		fmt.Fprintf(&builder, `<select id="%s" name="%s"%s>`, id, name, renderAttrs(field))
+		if field.EmptyLabel != "" {
+			builder.WriteString(blankOption(field.EmptyLabel, field.Choices))
+		}
 		for _, choice := range field.Choices {
 			selected := ""
 			if choice.Value == value {
