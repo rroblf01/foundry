@@ -90,7 +90,7 @@ func TestNewBuiltinFilters(t *testing.T) {
 		{`{{ "Hello, World!"|slugify }}`, nil, "hello-world"},
 		{`{{ "abc"|slice:"1:3" }}`, nil, "bc"},
 		{`{{ "<b>hi</b>"|striptags }}`, nil, "hi"},
-		{`{{ "abcdef"|truncatechars_html:3 }}`, nil, "abc…"},
+		{`{{ "abcdef"|truncatechars_html:3 }}`, nil, "ab…"},
 		{`{{ "hello world again"|wordwrap:5 }}`, nil, "hello\nworld\nagain"},
 		{`{{ "see https://example.com now"|urlize }}`, nil, `see <a href="https://example.com">https://example.com</a> now`},
 		{`{{ 65|stringformat:"03d" }}`, nil, "065"},

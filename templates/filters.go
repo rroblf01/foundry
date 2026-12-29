@@ -385,14 +385,22 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 		if len(args) == 0 {
 			return text(), nil
 		}
-		limit := intArg(args, 0)
-		return safeString(truncateHTML(text(), limit, false)), nil
+		out := truncateHTML(text(), intArg(args, 0), false)
+		// Only input already marked safe stays unescaped.
+		if _, safe := value.(safeString); safe {
+			return safeString(out), nil
+		}
+		return out, nil
 	case "truncatewords_html":
 		if len(args) == 0 {
 			return text(), nil
 		}
-		limit := intArg(args, 0)
-		return safeString(truncateHTML(text(), limit, true)), nil
+		out := truncateHTML(text(), intArg(args, 0), true)
+		// Only input already marked safe stays unescaped.
+		if _, safe := value.(safeString); safe {
+			return safeString(out), nil
+		}
+		return out, nil
 	case "urlize", "urlizetrunc":
 		limit := 0
 		if call.name == "urlizetrunc" && len(args) > 0 {
@@ -717,24 +725,99 @@ func humanDuration(duration time.Duration) string {
 	return strings.Join(parts, ", ")
 }
 
+// htmlToken matches, in order: comments, tags, character references and any
+// other single rune. An unterminated "<" is ordinary text.
+var htmlToken = regexp.MustCompile(`(?s)<!--.*?-->|</?[A-Za-z!][^<>]*>|&(?:#[0-9]+|#[xX][0-9A-Fa-f]+|[A-Za-z][A-Za-z0-9]*);|.`)
+
+var voidElements = map[string]bool{
+	"area": true, "base": true, "br": true, "col": true, "embed": true, "hr": true,
+	"img": true, "input": true, "link": true, "meta": true, "source": true,
+	"track": true, "wbr": true,
+}
+
+// truncateHTML shortens the visible text of an HTML fragment, keeping the
+// markup and closing whatever is left open. As in Django, the ellipsis counts
+// towards a character limit.
 func truncateHTML(text string, limit int, words bool) string {
 	if limit <= 0 {
 		return ""
 	}
-	if words {
-		stripped := stripTags(text)
-		fields := strings.Fields(stripped)
-		if len(fields) <= limit {
-			return strings.Join(fields, " ")
+	tokens := htmlToken.FindAllString(text, -1)
+	isTag := func(token string) bool { return len(token) > 1 && token[0] == '<' }
+	isSpace := func(token string) bool { return strings.TrimSpace(token) == "" }
+
+	total, inWord := 0, false
+	for _, token := range tokens {
+		switch {
+		case isTag(token):
+		case !words:
+			total++
+		case isSpace(token):
+			inWord = false
+		case !inWord:
+			inWord = true
+			total++
 		}
-		return strings.Join(fields[:limit], " ") + "…"
 	}
-	stripped := stripTags(text)
-	runes := []rune(stripped)
-	if len(runes) <= limit {
-		return stripped
+	if total <= limit {
+		return text
 	}
-	return string(runes[:limit]) + "…"
+
+	// last is the index of the final visible token that fits.
+	last, count, inWord := -1, 0, false
+	for i, token := range tokens {
+		if isTag(token) {
+			continue
+		}
+		if words {
+			if isSpace(token) {
+				inWord = false
+				continue
+			}
+			if !inWord {
+				if count == limit {
+					break
+				}
+				inWord = true
+				count++
+			}
+		} else {
+			if count == limit-1 {
+				break
+			}
+			count++
+		}
+		last = i
+	}
+
+	var out strings.Builder
+	var open []string
+	for _, token := range tokens[:last+1] {
+		out.WriteString(token)
+		if !isTag(token) || strings.HasPrefix(token, "<!") {
+			continue
+		}
+		name := strings.ToLower(strings.TrimLeft(token, "</"))
+		if end := strings.IndexAny(name, " \t\r\n/>"); end >= 0 {
+			name = name[:end]
+		}
+		switch {
+		case token[1] == '/':
+			for i := len(open) - 1; i >= 0; i-- {
+				if open[i] == name {
+					open = open[:i]
+					break
+				}
+			}
+		case !voidElements[name] && !strings.HasSuffix(token, "/>"):
+			open = append(open, name)
+		}
+	}
+	out.WriteString("…")
+	for i := len(open) - 1; i >= 0; i-- {
+		out.WriteString("</" + open[i] + ">")
+	}
+	return out.String()
 }
 
 var urlizePattern = regexp.MustCompile(`(https?://[^\s<]+)`)

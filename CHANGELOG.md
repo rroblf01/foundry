@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Templates (security): `truncatechars_html`/`truncatewords_html` no longer emit untrusted input unescaped; they now keep and close HTML tags like Django.
 - ORM: `Update`/`Delete` now reject querysets with `Limit`/`Offset` instead of silently writing every matching row, and `Count` respects the slice, as in Django.
 
 ## 3.19.0 - 2026-12-29
