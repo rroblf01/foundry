@@ -59,6 +59,8 @@ type QExpr struct {
 	children  []*QExpr
 	connector string
 	negated   bool
+	// custom builds conditions that are not lookup pairs, such as Exists.
+	custom func(*ModelMeta) (query.Expr, error)
 }
 
 // Q builds a filter from lookup pairs, exactly like Filter.
@@ -87,6 +89,13 @@ func (q *QExpr) build(meta *ModelMeta) (query.Expr, error) {
 	exprs, err := meta.pairsToExpr(q.pairs)
 	if err != nil {
 		return nil, err
+	}
+	if q.custom != nil {
+		built, err := q.custom(meta)
+		if err != nil {
+			return nil, err
+		}
+		exprs = append(exprs, built)
 	}
 	for _, child := range q.children {
 		childExpr, err := child.build(meta)
@@ -145,7 +154,14 @@ func (m *ModelMeta) buildCondition(lookup string, value any) (query.Expr, error)
 		return nil, errs.ImproperlyConfigured("foundry: empty lookup")
 	}
 	field := m.FieldFor(parts[0])
+	if field == nil && parts[0] == "pk" && len(m.PK) == 1 {
+		field = m.PK[0]
+	}
 	if field == nil {
+		expr, found, err := m.reverseCondition(parts[0], parts[1:], value)
+		if found || err != nil {
+			return expr, err
+		}
 		return nil, errs.ImproperlyConfigured("foundry: %s has no field %q", m.GoType.Name(), parts[0])
 	}
 	if field.Relation == ForeignKey || field.Relation == OneToOne {
@@ -168,6 +184,9 @@ func (m *ModelMeta) buildCondition(lookup string, value any) (query.Expr, error)
 			}
 			return m.buildJSONCondition(extracted, operator, value)
 		}
+	}
+	if len(parts) > 1 && isTransform(parts[1]) {
+		return m.transformCondition(field, parts[1], parts[2:], value)
 	}
 	if len(parts) > 2 {
 		return nil, errs.ImproperlyConfigured("foundry: nested lookup %q is not supported yet", lookup)
@@ -237,6 +256,9 @@ func (m *ModelMeta) buildCondition(lookup string, value any) (query.Expr, error)
 		return query.Cmp{Op: operatorSQL, Left: column, Right: query.Value{V: text}}, nil
 
 	case "in":
+		if expr, ok, err := subqueryIn(column, value); ok {
+			return expr, err
+		}
 		values, err := sliceValues(value)
 		if err != nil {
 			return nil, err
@@ -295,59 +317,6 @@ func (m *ModelMeta) buildCondition(lookup string, value any) (query.Expr, error)
 		}
 		return query.Cmp{Op: operatorSQL, Left: column, Right: right}, nil
 
-	case "year", "month", "day", "hour", "minute", "second", "week", "quarter", "iso_year", "iso_week", "day_of_year":
-		right, err := m.lookupValue(field, value)
-		if err != nil {
-			return nil, err
-		}
-		part := strings.ToUpper(operator)
-		switch operator {
-		case "iso_year":
-			part = "ISOYEAR"
-		case "iso_week":
-			part = "WEEK"
-		case "day_of_year":
-			part = "DOY"
-		}
-		return query.Cmp{
-			Op:    "=",
-			Left:  query.Extract{Part: part, Expr: column},
-			Right: right,
-		}, nil
-
-	case "week_day":
-		right, err := m.lookupValue(field, value)
-		if err != nil {
-			return nil, err
-		}
-		// Django counts Sunday as 1 while PostgreSQL's DOW counts it as 0.
-		return query.Cmp{
-			Op: "=",
-			Left: query.Bin{
-				Op:    "+",
-				Left:  query.Extract{Part: "DOW", Expr: column},
-				Right: query.Value{V: 1},
-			},
-			Right: right,
-		}, nil
-
-	case "date", "time":
-		right, err := m.lookupValue(field, value)
-		if err != nil {
-			return nil, err
-		}
-		if stamp, ok := value.(time.Time); ok {
-			if operator == "date" {
-				right = query.Value{V: stamp.Format("2006-01-02")}
-			} else {
-				right = query.Value{V: stamp.Format("15:04:05.999999999")}
-			}
-		}
-		return query.Cmp{
-			Op:    "=",
-			Left:  query.Cast{Expr: column, Type: operator},
-			Right: right,
-		}, nil
 	}
 	return nil, errs.ImproperlyConfigured("foundry: unsupported lookup %q", operator)
 }
@@ -680,6 +649,9 @@ func (m *ModelMeta) foreignKeyCondition(field *Field, rest []string, value any) 
 		}
 		return query.Cmp{Op: "=", Left: column, Right: query.Value{V: id}}, nil
 	case "in":
+		if expr, ok, err := subqueryIn(column, value); ok {
+			return expr, err
+		}
 		values, err := sliceValues(value)
 		if err != nil {
 			return nil, err

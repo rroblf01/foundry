@@ -851,7 +851,9 @@ func (qs *QuerySet[T]) Create(ctx context.Context, model *T) error {
 // the aliases only exist inside a SELECT, so the write uses a primary-key
 // subquery instead.
 func (qs *QuerySet[T]) writeCondition(ctx context.Context, connection conn) (query.Expr, error) {
-	if len(qs.joins) == 0 {
+	// The native SQLite engine cannot evaluate subqueries while writing, so
+	// those conditions are resolved to keys first, like joins.
+	if len(qs.joins) == 0 && (!strings.EqualFold(connection.Dialect().Name(), "sqlite") || !hasSubquery(andAll(qs.conditions))) {
 		return andAll(qs.conditions), nil
 	}
 	if len(qs.meta.PK) != 1 {
@@ -899,7 +901,7 @@ func (qs *QuerySet[T]) writeCondition(ctx context.Context, connection conn) (que
 	defer rows.Close()
 	values := make([]query.Expr, 0)
 	for rows.Next() {
-		var id int64
+		var id any
 		if err := rows.Scan(&id); err != nil {
 			return nil, err
 		}

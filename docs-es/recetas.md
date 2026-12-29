@@ -331,3 +331,13 @@ response.AssertContains(t, "Primer post")
 response.AssertRedirects(t, "/posts/")
 testcase.AssertNumQueries(t, ctx, 2, func(ctx context.Context) { /* consultas */ })
 ```
+
+### Relaciones, partes de fecha y subconsultas en filtros
+
+```go
+autores.Filter("posts__title__icontains", "go")   // relación inversa (related_name)
+posts.Filter("created__year__gte", 2025)          // también __date__lt, __month__in...
+posts.Filter("author__in", autores.Filter("active", true))
+autores.Filter("pk__in", posts.ValuesQuery("Author"))
+autores.FilterQ(orm.Exists(posts.Filter("Author", orm.OuterRef{Column: "id"})))
+```

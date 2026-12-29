@@ -261,3 +261,18 @@ receiver is connected; rows removed by database cascades send nothing. `M2M.Add`
 `Remove` and `Clear` send `signals.M2MChanged` with `action` (`pre_add`,
 `post_add`, `pre_remove`, `post_remove`, `pre_clear`, `post_clear`), `owner_id`
 and `pk_set`; the sender is the join table name.
+
+## Relations, date parts and subqueries in filters
+
+```go
+authors.Filter("posts__title__icontains", "go")     // reverse relation (related_name)
+posts.Filter("created__year__gte", 2025)            // also __date__lt, __month__in...
+posts.Filter("author__in", authors.Filter("active", true))
+authors.Filter("pk__in", posts.ValuesQuery("Author"))
+authors.FilterQ(orm.Exists(posts.Filter("Author", orm.OuterRef{Column: "id"})))
+```
+
+Without a `related_name` a reverse relation is named after the model in lower
+case. Each condition on a multi-valued relation is matched independently, like
+chained `filter()` calls in Django. Ordering and aggregating across reverse
+relations are not supported.
