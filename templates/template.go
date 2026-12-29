@@ -99,6 +99,19 @@ type FilterFunc func(value any, args []any) (any, error)
 // ContextProcessor derives template values from the current HTTP request.
 type ContextProcessor func(*http.Request) D
 
+var globalProcessors struct {
+	sync.RWMutex
+	list []ContextProcessor
+}
+
+// RegisterContextProcessor adds a processor that every engine runs before its
+// own ContextProcessors. Contrib apps use it to publish values such as "user".
+func RegisterContextProcessor(processor ContextProcessor) {
+	globalProcessors.Lock()
+	defer globalProcessors.Unlock()
+	globalProcessors.list = append(globalProcessors.list, processor)
+}
+
 // RegisterTag adds a custom inline tag. Register tags before parsing
 // templates; parsed templates keep the function they were compiled with.
 func (e *Engine) RegisterTag(name string, fn TagFunc) {
@@ -315,9 +328,12 @@ func (e *Engine) RenderString(w io.Writer, name, source string, data D) error {
 // RenderRequest renders a template after running the configured context
 // processors against req.
 func (e *Engine) RenderRequest(w io.Writer, name string, data D, req *http.Request) error {
-	if len(e.ContextProcessors) > 0 {
-		merged := make(D, len(data)+len(e.ContextProcessors))
-		for _, processor := range e.ContextProcessors {
+	globalProcessors.RLock()
+	global := globalProcessors.list
+	globalProcessors.RUnlock()
+	if len(global)+len(e.ContextProcessors) > 0 {
+		merged := make(D, len(data)+len(global)+len(e.ContextProcessors))
+		for _, processor := range append(global[:len(global):len(global)], e.ContextProcessors...) {
 			for key, value := range processor(req) {
 				merged[key] = value
 			}

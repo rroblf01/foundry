@@ -264,3 +264,15 @@ form.Clean(func(f *forms.Form) error {
     return nil
 })
 ```
+
+## View decorators and the current user
+
+```go
+urls.Path("publish/", auth.StaffMemberRequired(web.RequirePOST(publish)))
+```
+
+`web` provides `RequireMethods`, `RequireGET`, `RequirePOST`, `RequireSafe`,
+`CacheControl`, `NeverCache`, `VaryOnHeaders` and `VaryOnCookie`; `contrib/auth`
+adds `LoginRequired`, `PermissionRequired`, `UserPassesTest` and
+`StaffMemberRequired`. Behind the authentication middleware templates receive
+`user`: `{% if user.is_authenticated %}{{ user }}{% endif %}`.

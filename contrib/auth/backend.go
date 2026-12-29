@@ -152,9 +152,13 @@ func LoginRequired(next web.Handler) web.Handler {
 			next(w, r)
 			return
 		}
-		target := r.URL.RequestURI()
-		http.Redirect(w, r.Request, LoginURL+"?next="+url.QueryEscape(target), http.StatusFound)
+		redirectToLogin(w, r)
 	}
+}
+
+func redirectToLogin(w http.ResponseWriter, r *web.Request) {
+	target := r.URL.RequestURI()
+	http.Redirect(w, r.Request, LoginURL+"?next="+url.QueryEscape(target), http.StatusFound)
 }
 
 // PermissionRequired wraps a view so that users without the permission get a
