@@ -33,9 +33,7 @@ handler := channels.SSE(channels.SSEOptions{
     KeepAlive: 15 * time.Second,
     Retry: 3 * time.Second,
 })
-root.Handle("/projects/<int:id>/events/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-    handler(w, &web.Request{Request: r, Params: map[string]string{"id": "42"}})
-}))
+root := foundry.Patterns(foundry.Path("projects/<int:id>/events/", handler))
 ```
 
 The handler sets `text/event-stream`, disables proxy buffering, sends
@@ -125,7 +123,7 @@ drain := foundry.NewDrain()
 drain.OnStart(func() {
     // close app-level rooms or release resources; SSE/WS handlers also exit on ctx
 })
-root.Handle("/readyz", foundry.ReadinessHandlerWithDrain(checks, drain))
+root := foundry.Patterns(foundry.Path("readyz", web.Adapt(foundry.ReadinessHandlerWithDrain(checks, drain))))
 settings.Drain = drain // shared with `foundry serve` / foundry.Execute
 // `serve` starts the drain on SIGTERM/SIGINT: readiness returns 503, streaming
 // handlers receive web.DrainDone(r.Context()), then in-flight requests finish
@@ -136,6 +134,13 @@ SSE and WebSocket handlers exit promptly when the drain starts; custom
 streaming handlers can watch `<-web.DrainDone(r.Context())`. When embedding
 `ProductionOptions` directly, set `ProductionOptions.Drain` to the same drain
 and register `OnStart` hooks before serving.
+
+Periodic or one-off background work that must run on only one instance uses
+`jobs.Singleton` with a lease store (`jobs.NewRedisLeaseStore(redisClient)`,
+`jobs.NewDBLeaseStore(connection)` or `jobs.NewInMemoryLeaseStore()`). Lease
+renewal returns `jobs.ErrLeaseLost` on ownership loss and exposes a monotonic
+`FencingToken` for compare-and-swap writes; see the
+[application services guide](services.md#1-jobs-and-workers).
 
 ## 6. Scaling across instances
 

@@ -58,8 +58,14 @@ providers:
 `templates.Engine.EnableTemplateStats(true)` records per-template render count,
 total duration and allocations (`TemplateStats`, read with `Engine.Stats()` and
 reset with `ResetTemplateStats()`). It is disabled by default because enabled
-renders read `runtime.MemStats`; pass `Engine.Stats` via
-`StatsOptions.Extra` when profiling template cost.
+renders read `runtime.MemStats`; pass a provider via `StatsOptions.Extra`
+when profiling template cost:
+
+```go
+options.Extra = map[string]func() any{
+    "templates": func() any { return engine.Stats() },
+}
+```
 
 ## Verification
 

@@ -133,7 +133,7 @@ schema.RegisterType(postType)
 schema.QueryField("post", postType, func(ctx context.Context, _ any, args map[string]any, _ graphql.ResolveInfo) (any, error) {
     return orm.Objects[Post]().Get(ctx, "ID", args["id"])
 }, graphql.Argument{Name: "id", Type: graphql.NonNull(graphql.ID)})
-root.Handle("/graphql/", schema.Handler())
+root := foundry.Patterns(foundry.Path("graphql/", web.Adapt(schema.Handler())))
 ```
 
 GET requests use `?query=...&variables=...&operationName=...`; POST accepts

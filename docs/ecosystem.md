@@ -17,7 +17,10 @@ packages and the extension points intended for third-party code.
 | `contrib/admin` | admin sites, checks, history, actions |
 | `contrib/auth` | users, permissions, hashers, TOTP, object permissions |
 | `api` | serializers, ViewSets, router, JWT, OpenAPI |
-| `jobs` | persistent queue, workers, schedules |
+| `sessions`, `middleware`, `cache` | session stores, HTTP middleware, cache backends and tiered cache |
+| `redis` | pooled RESP2 client, Pub/Sub, Lua scripts and locks |
+| `observability` | OTLP exporter, stats handler and metrics |
+| `jobs` | persistent queue, workers, schedules and singleton leases |
 | `search` | portable and PostgreSQL full-text search |
 | `audit` | append-only audit log and middleware |
 | `tenancy` | request-scoped tenant helpers |
@@ -35,7 +38,9 @@ packages and the extension points intended for third-party code.
 - **API**: custom serializers and ViewSet permissions.
 - **Storage/email**: implement `files.Storage` or `email.Backend`.
 - **Realtime/messaging**: implement `channels.Broker` for another pub/sub
-  transport and connect it with `Hub.Connect`; `PostgresBroker` is built in.
+  transport and connect it with `Hub.Connect`; `PostgresBroker` and
+  `RedisBroker` are built in. `channels.Presence` also ships in-memory, Redis
+  and SQL implementations.
 - **Social auth**: wrap any OAuth2/OIDC provider with `auth.SocialProvider`
   and mount `auth.SocialLoginHandlers`; Google and GitHub presets are built in.
 - **Search**: compose portable helpers with your engine's index; custom
@@ -50,9 +55,9 @@ packages and the extension points intended for third-party code.
 
 The core module keeps zero external dependencies (`deps_test.go` enforces an
 empty `require` section). Integrations with the wider Go ecosystem—official
-OpenTelemetry exporters, cloud SDKs, Redis/NATS clients, templ rendering,
-pprof handlers or third-party migration tools—should live in **separate Go
-modules** that import Foundry and expose adapters through the interfaces above.
+OpenTelemetry exporters, cloud SDKs, NATS or other messaging clients, templ
+rendering, pprof handlers or third-party migration tools—should live in
+**separate Go modules** that import Foundry and expose adapters through the interfaces above.
 This keeps the core's supply chain and release cadence independent while
 allowing applications to compose standard Go packages around it. Foundry
 handlers are ordinary `http.Handler`s, so standard `net/http` middleware,
@@ -60,7 +65,7 @@ handlers are ordinary `http.Handler`s, so standard `net/http` middleware,
 
 ## Release and compatibility
 
-- The 2.x/3.x lines follow semantic versioning on the frozen `/v2` module path.
+- The 2.x line used the frozen `/v2` module path; the current 3.x line uses `/v3`.
 - Deprecated identifiers carry `Deprecated:` comments and a removal version.
 - CI gates: race, coverage floor, SQLite/PostgreSQL/PostGIS/MySQL, fuzz, a11y,
   examples and benchmark smoke.

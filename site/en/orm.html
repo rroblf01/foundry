@@ -1715,13 +1715,30 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-chunked-iteration" class="md-nav__link">
+  <a href="#3-chunked-iteration-and-batching" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Chunked iteration
+        3. Chunked iteration and batching
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="3. Chunked iteration and batching">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#batching-and-projections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Batching and projections
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2847,13 +2864,30 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-chunked-iteration" class="md-nav__link">
+  <a href="#3-chunked-iteration-and-batching" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Chunked iteration
+        3. Chunked iteration and batching
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="3. Chunked iteration and batching">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#batching-and-projections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Batching and projections
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -3009,7 +3043,8 @@
 
 <h1 id="orm-guide">ORM guide<a class="headerlink" href="#orm-guide" title="Permanent link">&para;</a></h1>
 <p>Foundry's ORM mirrors Django's QuerySet API with Go generics. This guide covers
-the completeness helpers added in 3.2.</p>
+the advanced query helpers, batching, pagination, loaders, routing and row
+locking.</p>
 <h2 id="1-set-operations">1. Set operations<a class="headerlink" href="#1-set-operations" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nx">active</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Published"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nx">featured</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Featured"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span>
@@ -3029,7 +3064,7 @@ operation evaluator preserves operand order and ignores the final ordering.</p>
 </code></pre></div>
 <p><code>None</code> adds a false predicate and a zero limit, so <code>All</code>, <code>Count</code>, <code>Exists</code> and
 <code>First</code> behave like an empty set without touching rows.</p>
-<h2 id="3-chunked-iteration">3. Chunked iteration<a class="headerlink" href="#3-chunked-iteration" title="Permanent link">&para;</a></h2>
+<h2 id="3-chunked-iteration-and-batching">3. Chunked iteration and batching<a class="headerlink" href="#3-chunked-iteration-and-batching" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nx">iterator</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"ID"</span><span class="p">).</span><span class="nx">Iterator</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="mi">500</span><span class="p">)</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">err</span>
@@ -3052,31 +3087,46 @@ to stop early without an error:</p>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">export</span><span class="p">(</span><span class="nx">post</span><span class="p">)</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="p">},</span><span class="w"> </span><span class="mi">500</span><span class="p">)</span>
 </code></pre></div>
+<h3 id="batching-and-projections">Batching and projections<a class="headerlink" href="#batching-and-projections" title="Permanent link">&para;</a></h3>
+<p><code>orm.Batch</code> runs independent querysets on the same database alias in one
+PostgreSQL pipelined round trip when possible and falls back to sequential
+execution on SQLite, MySQL, transactions or single-item groups (a batch is not
+an implicit transaction):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nx">posts</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">NewBatchQuery</span><span class="p">(</span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Published"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">))</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nx">authors</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">NewBatchQuery</span><span class="p">(</span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Author</span><span class="p">]().</span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"Name"</span><span class="p">))</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Batch</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">authors</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">err</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="p">}</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="c1">// posts.Items and authors.Items are now populated.</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="nx">ids</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Pluck</span><span class="p">[</span><span class="kt">int64</span><span class="p">](</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">](),</span><span class="w"> </span><span class="s">"ID"</span><span class="p">)</span>
+</code></pre></div>
+<p><code>orm.Pluck[V](ctx, qs, column)</code> extracts one typed column for lightweight
+projections, page headers and ID lists.</p>
 <h2 id="31-pagination">3.1 Pagination<a class="headerlink" href="#31-pagination" title="Permanent link">&para;</a></h2>
 <p><code>Paginate(ctx, page, perPage)</code> returns the page and total count in one query on
 PostgreSQL, SQLite and MySQL using <code>COUNT(*) OVER ()</code>; <code>DISTINCT</code>, grouping and
 set operations automatically use the portable two-query fallback. <code>page</code> starts
 at 1; a page past the end returns no items and the real total.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nx">items</span><span class="p">,</span><span class="w"> </span><span class="nx">total</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Published"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">).</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">    </span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-Created"</span><span class="p">,</span><span class="w"> </span><span class="s">"-ID"</span><span class="p">).</span><span class="nx">Paginate</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nx">items</span><span class="p">,</span><span class="w"> </span><span class="nx">total</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Published"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">).</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-Created"</span><span class="p">,</span><span class="w"> </span><span class="s">"-ID"</span><span class="p">).</span><span class="nx">Paginate</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">)</span>
 </code></pre></div>
 <h3 id="32-keyset-cursor-pagination">3.2 Keyset cursor pagination<a class="headerlink" href="#32-keyset-cursor-pagination" title="Permanent link">&para;</a></h3>
 <p><code>PageByCursor(ctx, limit, cursor)</code> avoids deep <code>OFFSET</code> scans by comparing the ordered columns with the last row of the previous page. It returns <code>(items, nextCursor, error)</code>; <code>nextCursor</code> is empty on the final page.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nx">items</span><span class="p">,</span><span class="w"> </span><span class="nx">next</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Published"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">).</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-Created"</span><span class="p">,</span><span class="w"> </span><span class="s">"ID"</span><span class="p">).</span><span class="nx">PageByCursor</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">,</span><span class="w"> </span><span class="s">""</span><span class="p">)</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="c1">// Next request: same queryset ordering, pass next.</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="nx">more</span><span class="p">,</span><span class="w"> </span><span class="nx">next</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Published"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">).</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-Created"</span><span class="p">,</span><span class="w"> </span><span class="s">"ID"</span><span class="p">).</span><span class="nx">PageByCursor</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">,</span><span class="w"> </span><span class="nx">next</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nx">items</span><span class="p">,</span><span class="w"> </span><span class="nx">next</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Published"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">).</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">    </span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-Created"</span><span class="p">,</span><span class="w"> </span><span class="s">"ID"</span><span class="p">).</span><span class="nx">PageByCursor</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">,</span><span class="w"> </span><span class="s">""</span><span class="p">)</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="c1">// Next request: same queryset ordering, pass next.</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="nx">more</span><span class="p">,</span><span class="w"> </span><span class="nx">next</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Published"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">).</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">    </span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-Created"</span><span class="p">,</span><span class="w"> </span><span class="s">"ID"</span><span class="p">).</span><span class="nx">PageByCursor</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">,</span><span class="w"> </span><span class="nx">next</span><span class="p">)</span>
 </code></pre></div>
 <p>Ordering fields must be selected, non-null scalar columns (relations, JSON, nullable fields, distinct, grouping, set operations and offsets are rejected with <code>ImproperlyConfigured</code>). If the primary key is not already in <code>OrderBy</code>, it is appended ascending to make the order deterministic. The cursor is opaque and validates the ordering signature. Avoid exposing it as a security credential; validate any user-supplied pagination parameters before passing them.</p>
 <h3 id="33-request-scoped-loader">3.3 Request-scoped loader<a class="headerlink" href="#33-request-scoped-loader" title="Permanent link">&para;</a></h3>
 <p><code>orm.NewLoader[T]()</code> creates a per-request identity map with singleflight and batching by primary key (single-column PKs; composite PKs return an error):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nx">loader</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">NewLoader</span><span class="p">[</span><span class="nx">User</span><span class="p">]()</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nx">loader</span><span class="p">.</span><span class="nx">BatchWindow</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Millisecond</span><span class="w"> </span><span class="c1">// zero defaults to 1ms; negative disables delay</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="nx">user</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">loader</span><span class="p">.</span><span class="nx">Load</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">)</span><span class="w">          </span><span class="c1">// nil, nil when missing</span>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="nx">users</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">loader</span><span class="p">.</span><span class="nx">LoadMany</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="p">[]</span><span class="kt">any</span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">})</span><span class="w"> </span><span class="c1">// one IN query, missing ids omitted</span>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">loader</span><span class="p">.</span><span class="nx">Prime</span><span class="p">(</span><span class="nx">existingUser</span><span class="p">)</span>
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">loader</span><span class="p">.</span><span class="nx">Invalidate</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">loader</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">NewLoader</span><span class="p">[</span><span class="nx">User</span><span class="p">]()</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nx">loader</span><span class="p">.</span><span class="nx">BatchWindow</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Millisecond</span><span class="w"> </span><span class="c1">// zero defaults to 1ms; negative disables delay</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nx">user</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">loader</span><span class="p">.</span><span class="nx">Load</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">)</span><span class="w">          </span><span class="c1">// nil, nil when missing</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="nx">users</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">loader</span><span class="p">.</span><span class="nx">LoadMany</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="p">[]</span><span class="kt">any</span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">})</span><span class="w"> </span><span class="c1">// one IN query, missing ids omitted</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">loader</span><span class="p">.</span><span class="nx">Prime</span><span class="p">(</span><span class="nx">existingUser</span><span class="p">)</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">loader</span><span class="p">.</span><span class="nx">Invalidate</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
 </code></pre></div>
 <p>Create and discard one loader per request or unit of work; it retains pointers only for its lifetime and does not invalidate on database changes. <code>LoadMany</code> batches distinct missing keys into one query and returns a map keyed by the supplied id values. Returned pointers are shared identity-map values, so treat them as read-only within the request.</p>
 <h3 id="34-prefetching-and-retries">3.4 Prefetching and retries<a class="headerlink" href="#34-prefetching-and-retries" title="Permanent link">&para;</a></h3>
@@ -3091,20 +3141,20 @@ at 1; a page past the end returns no items and the real total.</p>
 <li><code>Filter("Author__in", ids)</code> filters a foreign key directly by a list of keys.</li>
 </ul>
 <h2 id="4-explain">4. EXPLAIN<a class="headerlink" href="#4-explain" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">lines</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Published"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">).</span><span class="nx">Explain</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nx">lines</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Published"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">).</span><span class="nx">Explain</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">)</span>
 </code></pre></div>
 <p><code>Explain</code> compiles the same statement as <code>All</code> and runs <code>EXPLAIN</code> (<code>EXPLAIN
 ANALYZE</code> on PostgreSQL when <code>analyze</code> is true). It returns one string per plan
 row. SQLite returns <code>errs.ErrNotSupported</code> because the built-in engine does not
 expose a query planner; use PostgreSQL or MySQL for plan inspection.</p>
 <h2 id="5-multi-database-routing">5. Multi-database routing<a class="headerlink" href="#5-multi-database-routing" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nx">orm</span><span class="p">.</span><span class="nx">RegisterRouter</span><span class="p">(</span><span class="nx">myRouter</span><span class="p">{})</span><span class="w"> </span><span class="c1">// DBForRead/DBForWrite return aliases</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span><span class="nx">Routed</span><span class="p">().</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="c1">// read alias</span>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="nx">post</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">Post</span><span class="p">{</span><span class="nx">Title</span><span class="p">:</span><span class="w"> </span><span class="s">"new"</span><span class="p">}</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="nx">err</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">CreateRouted</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">post</span><span class="p">)</span><span class="w">                  </span><span class="c1">// write alias</span>
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="nx">err</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">SaveRouted</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">post</span><span class="p">)</span>
-<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="nx">err</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">DeleteRouted</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">post</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nx">orm</span><span class="p">.</span><span class="nx">RegisterRouter</span><span class="p">(</span><span class="nx">myRouter</span><span class="p">{})</span><span class="w"> </span><span class="c1">// DBForRead/DBForWrite return aliases</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span><span class="nx">Routed</span><span class="p">().</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="c1">// read alias</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="nx">post</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">Post</span><span class="p">{</span><span class="nx">Title</span><span class="p">:</span><span class="w"> </span><span class="s">"new"</span><span class="p">}</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="nx">err</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">CreateRouted</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">post</span><span class="p">)</span><span class="w">                  </span><span class="c1">// write alias</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="nx">err</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">SaveRouted</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">post</span><span class="p">)</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="nx">err</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">DeleteRouted</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">post</span><span class="p">)</span>
 </code></pre></div>
 <ul>
 <li><code>Routed</code> applies <code>ReadDatabaseFor(table)</code>; writes use <code>WriteDatabaseFor</code>.</li>
@@ -3124,10 +3174,10 @@ expose a query planner; use PostgreSQL or MySQL for plan inspection.</p>
   timing and connection lifecycle events; see <a href="observability.html">Observability</a>.</li>
 </ul>
 <h2 id="6-row-locking">6. Row locking<a class="headerlink" href="#6-row-locking" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">    </span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Published"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">).</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="nx">SelectForUpdateOf</span><span class="p">(</span><span class="s">"posts"</span><span class="p">).</span>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">    </span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Published"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">).</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">    </span><span class="nx">SelectForUpdateOf</span><span class="p">(</span><span class="s">"posts"</span><span class="p">).</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">    </span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
 </code></pre></div>
 <p><code>SelectForUpdateOf</code> implies <code>SelectForUpdate</code> and emits <code>FOR UPDATE OF &lt;tables&gt;</code>
 on PostgreSQL. MySQL/MariaDB ignore the table list (the rows are still locked)
@@ -3136,15 +3186,15 @@ and SQLite ignores row locking entirely.</p>
 <p>Foundry supports embedded abstract field structs (their fields are copied into
 each model table), proxy models (<code>Meta.ProxyOf</code>, sharing another model's
 table) and multi-table inheritance by embedding a concrete registered parent:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Place</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">    </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Model</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">    </span><span class="nx">Name</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="s">`foundry:"CharField,max_length=100"`</span>
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="p">}</span>
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>
-<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Restaurant</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">    </span><span class="nx">Place</span>
-<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="w">    </span><span class="nx">ServesPizza</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="s">`foundry:"BooleanField,default=false"`</span>
-<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Place</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">    </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Model</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">    </span><span class="nx">Name</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="s">`foundry:"CharField,max_length=100"`</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="p">}</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Restaurant</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="w">    </span><span class="nx">Place</span>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="w">    </span><span class="nx">ServesPizza</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="s">`foundry:"BooleanField,default=false"`</span>
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="p">}</span>
 </code></pre></div>
 <p>The <code>restaurants</code> table stores only <code>place_ptr_id</code> (primary key and
 <code>REFERENCES places(id) ON DELETE CASCADE</code>) plus child columns. <code>Objects[Restaurant]()</code>
@@ -3167,9 +3217,9 @@ SQL-level composite FK constraints are not generated.</p>
 <p>The SQLite engine supports a native FTS5 virtual-table subset for full-text
 search. Create the table with raw SQL or a migration <code>RunSQL</code> operation, then
 query it with <code>MATCH</code> through <code>orm.Raw</code> or <code>search.SQLiteRanked</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="k">CREATE</span><span class="w"> </span><span class="n">VIRTUAL</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">post_fts</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="n">fts5</span><span class="p">(</span><span class="n">title</span><span class="p">,</span><span class="w"> </span><span class="n">body</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="k">CREATE</span><span class="w"> </span><span class="n">VIRTUAL</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">post_fts</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="n">fts5</span><span class="p">(</span><span class="n">title</span><span class="p">,</span><span class="w"> </span><span class="n">body</span><span class="p">);</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">search</span><span class="p">.</span><span class="nx">SQLiteRanked</span><span class="p">[</span><span class="nx">Post</span><span class="p">](</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">term</span><span class="p">,</span><span class="w"> </span><span class="s">"Title"</span><span class="p">,</span><span class="w"> </span><span class="s">"Body"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">search</span><span class="p">.</span><span class="nx">SQLiteRanked</span><span class="p">[</span><span class="nx">Post</span><span class="p">](</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">term</span><span class="p">,</span><span class="w"> </span><span class="s">"Title"</span><span class="p">,</span><span class="w"> </span><span class="s">"Body"</span><span class="p">)</span>
 </code></pre></div>
 <p>The shadow index is maintained automatically on insert, update and delete and
 removed by <code>DROP TABLE</code>. See <a href="scope_and_exclusions.html">Scope and exclusions</a>

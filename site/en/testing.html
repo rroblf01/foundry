@@ -2241,10 +2241,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#btrady-postgresql-17-validation" class="md-nav__link">
+  <a href="#optional-postgresql-17-end-to-end-validation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Btrady + PostgreSQL 17 validation
+        Optional PostgreSQL 17 end-to-end validation
       
     </span>
   </a>
@@ -2986,10 +2986,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#btrady-postgresql-17-validation" class="md-nav__link">
+  <a href="#optional-postgresql-17-end-to-end-validation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Btrady + PostgreSQL 17 validation
+        Optional PostgreSQL 17 end-to-end validation
       
     </span>
   </a>
@@ -3217,8 +3217,8 @@ oracle:</p>
 code live in <code>db/sqlite</code>.</p>
 <h2 id="migration-lint">Migration lint<a class="headerlink" href="#migration-lint" title="Permanent link">&para;</a></h2>
 <p><code>migrate --lint</code> analyses registered migrations without touching the database:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>go<span class="w"> </span>run<span class="w"> </span>./cmd/foundry<span class="w"> </span>migrate<span class="w"> </span>--lint
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>go<span class="w"> </span>run<span class="w"> </span>./cmd/foundry<span class="w"> </span>migrate<span class="w"> </span>--lint<span class="w"> </span>blog
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate<span class="w"> </span>--lint
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate<span class="w"> </span>--lint<span class="w"> </span>blog
 </code></pre></div>
 <p>It reports destructive operations, missing backfills for non-nullable fields,
 irreversible <code>RunPython</code>/<code>RunSQL</code>, duplicate fields and dependency cycles.
@@ -3261,23 +3261,21 @@ template/middleware/cache/ORM hot paths exceed generous allocation ceilings, so
 accidental per-row or per-request allocations are caught by <code>go test ./...</code>
 and <code>go test -race ./...</code>. The observer-disabled ORM benchmark confirms that
 leaving <code>orm.SetQueryObserver</code> nil adds no wrapper allocations.</p>
-<h3 id="btrady-postgresql-17-validation">Btrady + PostgreSQL 17 validation<a class="headerlink" href="#btrady-postgresql-17-validation" title="Permanent link">&para;</a></h3>
-<p>Keep the end-to-end validation against a real application and PostgreSQL 17
-after framework changes:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># In a checkout of the Btrady application (module github.com/rroblf01/btrady):</span>
+<h3 id="optional-postgresql-17-end-to-end-validation">Optional PostgreSQL 17 end-to-end validation<a class="headerlink" href="#optional-postgresql-17-end-to-end-validation" title="Permanent link">&para;</a></h3>
+<p>For a large PostgreSQL-backed application, keep an end-to-end check after
+framework changes (adapt paths and endpoints to your own project):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># In an application module that imports Foundry:</span>
 <a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>go<span class="w"> </span>mod<span class="w"> </span>edit<span class="w"> </span>-replace<span class="w"> </span>github.com/rroblf01/foundry/v3<span class="o">=</span>/path/to/foundry
 <a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./...<span class="w">                                                 </span><span class="c1"># SQLite suite</span>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="nv">TEST_DATABASE_URL</span><span class="o">=</span><span class="s1">'postgres://user:pass@127.0.0.1:5432/btrady?sslmode=disable'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="nv">TEST_DATABASE_URL</span><span class="o">=</span><span class="s1">'postgres://user:pass@127.0.0.1:5432/app?sslmode=disable'</span><span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">  </span>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./...<span class="w">                                               </span><span class="c1"># PostgreSQL suite</span>
-<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./market<span class="w"> </span>-run<span class="w"> </span><span class="s1">'^$'</span><span class="w"> </span>-bench<span class="w"> </span><span class="s1">'BenchmarkSearchAndCards|BenchmarkListingDetail'</span><span class="w"> </span>-benchmem
-<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>go<span class="w"> </span>build<span class="w"> </span>-trimpath<span class="w"> </span>-tags<span class="w"> </span>production<span class="w"> </span>-ldflags<span class="o">=</span><span class="s1">'-s -w'</span><span class="w"> </span>-o<span class="w"> </span>/tmp/btrady<span class="w"> </span>.
-<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="c1"># Run /tmp/btrady serve --addr 127.0.0.1:8090 with the benchmark database, then:</span>
-<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>wrk<span class="w"> </span>-t4<span class="w"> </span>-c64<span class="w"> </span>-d6s<span class="w"> </span>--latency<span class="w"> </span>http://127.0.0.1:8090/mercado/
-<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>wrk<span class="w"> </span>-t4<span class="w"> </span>-c32<span class="w"> </span>-d6s<span class="w"> </span>--latency<span class="w"> </span>http://127.0.0.1:8090/mercado/2/
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>go<span class="w"> </span>build<span class="w"> </span>-trimpath<span class="w"> </span>-tags<span class="w"> </span>production<span class="w"> </span>-ldflags<span class="o">=</span><span class="s1">'-s -w'</span><span class="w"> </span>-o<span class="w"> </span>/tmp/app<span class="w"> </span>.
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="c1"># Run /tmp/app serve --addr 127.0.0.1:8090 with the benchmark database, then:</span>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>wrk<span class="w"> </span>-t4<span class="w"> </span>-c64<span class="w"> </span>-d6s<span class="w"> </span>--latency<span class="w"> </span>http://127.0.0.1:8090/
 </code></pre></div>
 <p>Record the test environment (Go version, PostgreSQL 17, CPU, <code>DB_MAX_OPEN_CONNS</code>,
-<code>DB_MAX_IDLE_CONNS</code>, <code>GOMEMLIMIT</code>) alongside results; the earlier baseline is
-in <code>docs/improvements/benchmarks.md</code>.</p>
+<code>DB_MAX_IDLE_CONNS</code>, <code>GOMEMLIMIT</code>) alongside results; recent performance
+notes are in <code>docs/improvements/benchmarks.md</code>.</p>
 <h2 id="i18n-fixtures">i18n fixtures<a class="headerlink" href="#i18n-fixtures" title="Permanent link">&para;</a></h2>
 <p>The plural suites are generated from CLDR <code>plurals.json</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>python3<span class="w"> </span>tools/genpluralrules.py
@@ -3289,8 +3287,8 @@ in <code>docs/improvements/benchmarks.md</code>.</p>
 <p><code>showmigrations --graph</code> prints the dependency graph without touching the
 database and flags missing dependencies, cycles and apps with more than one
 leaf (a branch requiring <code>makemigrations --merge</code>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>go<span class="w"> </span>run<span class="w"> </span>./cmd/foundry<span class="w"> </span>showmigrations<span class="w"> </span>--graph
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>go<span class="w"> </span>run<span class="w"> </span>./cmd/foundry<span class="w"> </span>showmigrations<span class="w"> </span>--graph<span class="w"> </span>blog
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>showmigrations<span class="w"> </span>--graph
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>showmigrations<span class="w"> </span>--graph<span class="w"> </span>blog
 </code></pre></div>
 <p><code>makemigrations --squash</code> folds rename/alter chains and removes elidable
 <code>RunPython</code> operations. <code>--no-optimize</code> keeps the original sequence.</p>

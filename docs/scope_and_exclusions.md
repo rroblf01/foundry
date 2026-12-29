@@ -17,8 +17,7 @@ alternative where practical.
   inherited column/field, and inherited M2M relations are accessed through the
   parent model (not copied to the child). Abstract field embedding and proxy
   models (`Meta.ProxyOf`) remain available.
-- **SQLite FTS3/4 and FTS5 extensions are supported through a built-in FTS5
-  implementation.** `CREATE VIRTUAL TABLE ... USING fts5(...)` creates a native
+- **SQLite FTS5 is supported through a built-in implementation.** `CREATE VIRTUAL TABLE ... USING fts5(...)` creates a native
   virtual table backed by an ordinary content B-tree and a shadow inverted
   index; inserts/updates/deletes maintain the index; `MATCH` supports terms,
   phrases, prefixes (`term*`), `AND`/`OR`/`NOT` and table or column matching;

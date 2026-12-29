@@ -2932,12 +2932,12 @@
 <li>Install <code>jobs.Queue</code> during deploy.</li>
 <li>Enqueue small JSON payloads with <code>MaxAttempts</code>.</li>
 <li>Run one or more <code>jobs.Worker</code> processes with a handler registry.</li>
-<li>Use <code>jobs.AddSchedule</code> for periodic tasks and <code>Scheduler.Run</code>.</li>
+<li>Use <code>queue.AddSchedule(ctx, name, interval, payload, startAt)</code> for periodic tasks and call <code>scheduler.RunOnce(ctx)</code> from a ticker loop.</li>
 <li>Keep handlers idempotent; jobs may retry after a crash.</li>
 </ul>
 <h2 id="5-authentication-and-mfa">5. Authentication and MFA<a class="headerlink" href="#5-authentication-and-mfa" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Set <code>auth.DefaultAlgorithm = auth.Argon2Algorithm</code> and rehash on login with
+<li>Call <code>auth.SetDefaultAlgorithm(auth.Argon2Algorithm)</code> at startup and rehash on login with
   <code>auth.NeedsRehash</code>.</li>
 <li>Store a TOTP secret per user; verify with <code>auth.DefaultTOTP(secret).Verify</code>.</li>
 <li>Offer the <code>totp.URL</code> provisioning URI as a QR payload.</li>
@@ -2964,14 +2964,14 @@
 <li><code>channels.SSE</code> for one-way dashboards and notifications.</li>
 <li><code>channels.WebSocket</code> for bidirectional rooms.</li>
 <li>Publish from jobs or API handlers with <code>hub.PublishJSON</code>.</li>
-<li>For multiple instances, bridge the hub through Redis/NATS.</li>
+<li>For multiple instances, bridge the hub with <code>channels.NewRedisBroker</code> or <code>channels.NewPostgresBroker</code>.</li>
 </ul>
 <h2 id="9-deployment">9. Deployment<a class="headerlink" href="#9-deployment" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Build one static binary; run <code>check --deploy</code> and <code>migrate --lint</code>.</li>
 <li>Use <code>serve</code> with TLS behind a reverse proxy.</li>
 <li>Run migrations as a separate step, then start workers and the web process.</li>
-<li>Scrape <code>/health/</code> and metrics, and keep audit entries in append-only storage.</li>
+<li>Scrape <code>/healthz</code>, <code>/readyz</code> and <code>/metrics</code>, and keep audit entries in append-only storage.</li>
 <li>Back up PostgreSQL/MySQL and uploaded files before destructive migrations.</li>
 </ul>
 <h2 id="10-testing">10. Testing<a class="headerlink" href="#10-testing" title="Permanent link">&para;</a></h2>

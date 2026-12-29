@@ -1,64 +1,127 @@
-# Views and templates guide
+---
+description: Master the template engine, generic views, pagination, static files and context processors.
+---
 
-This guide covers the v2.1 developer-experience layer: generic CRUD views,
-pagination, static files, context processors and custom template tags/filters.
+# Templates, views and static files
 
-## 1. Generic views
+> Master the template engine, generic views, pagination, static files and context processors.
 
-`views.CreateView`, `UpdateView` and `DeleteView` wrap a generated
-`forms.ModelForm[T]` and the ORM. Each option returns the redirect target:
+!!! abstract "Files you are going to create or modify"
+    - `templates/base.html` — base template with `{% block title %}` and `{% block content %}`.
+    - `blog/templates/blog/index.html` — example of inheritance, a loop and filters.
+    - `blog/views.go` — views and calls to `views.Render`.
+    - `blog/urls.go` — routes with converters and names for `{% url %}`.
+    - `settings.go` — template directories, context processors and static files.
+    - `blog/static/blog/style.css` — app CSS copied by `collectstatic`.
+
+## 1. Template inheritance and syntax
+
+```html
+<!-- base.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head><title>{% block title %}My site{% endblock %}</title></head>
+<body>
+  <header>{% include "_cabecera.html" %}</header>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>
+
+<!-- posts/lista.html -->
+{% extends "base.html" %}
+{% block title %}Posts · {{ block.super }}{% endblock %}
+{% block content %}
+  {% for post in object_list %}
+    <article>
+      <h2><a href="{% url 'post_detalle' post.ID %}">{{ post.Title }}</a></h2>
+      <p>{{ post.Body|truncatechars_html:160 }}</p>
+      {% if post.Published %}<span>Published</span>{% endif %}
+    </article>
+  {% empty %}
+    <p>No results.</p>
+  {% endfor %}
+{% endblock %}
+```
+
+Autoescaping is enabled; for trusted HTML use `|safe` or `templates.SafeString`. There are tags for dates (`now`), cycles, `firstof`, `widthratio`, `regroup`, `filter`, `lorem` and more, and filters for text, lists, dictionaries, JSON, URLs, dates and numbers.
+
+## 2. Libraries and context processors
+
+```go
+engine := templates.New()
+engine.RegisterLibrary("posts", templates.Library{
+    Tags: map[string]templates.TagFunc{"badge": func(args []any, data templates.D) (any, error) {
+        return templates.SafeString(`<span class="badge">` + html.EscapeString(fmt.Sprint(args[0])) + `</span>`), nil
+    }},
+    Filters: map[string]templates.FilterFunc{"shout": func(v any, args []any) (any, error) {
+        return strings.ToUpper(fmt.Sprint(v)) + "!", nil
+    }},
+})
+```
+
+```html
+{% load badge shout from posts %}
+{% badge "new" %} {{ titulo|shout }}
+```
+
+```go
+engine.ContextProcessors = []templates.ContextProcessor{
+    func(r *http.Request) templates.D {
+        if user, ok := auth.CurrentUser(&web.Request{Request: r}); ok {
+            return templates.D{"current_user": user}
+        }
+        return templates.D{}
+    },
+}
+```
+
+An unknown `{% load %}` or a missing member fails at parse time; loaded libraries only affect the template that imports them.
+
+### Template fragment cache
+
+If you configure `Engine.FragmentCache`, the `{% cache key timeout [tags...] %}` tag stores the rendered HTML of the block. `key` and `timeout` are expressions (the timeout accepts numeric seconds or a duration such as `"5m"`) and the optional tags allow invalidating groups of fragments. If `FragmentCache` is nil the tag is disabled and the block renders normally.
+
+```go
+engine.FragmentCache = cache.NewLocMemCache("")
+// Or a tiered cache with a bounded L1 and Redis L2:
+engine.FragmentCache = cache.NewTieredCache(
+    cache.NewLocMemCache(""), cache.NewRedisCache("127.0.0.1:6379"),
+)
+engine.FragmentCachePrefix = "shop" // defaults to "foundry:template"
+```
+
+```html
+{% cache "card:"|add:producto.ID 300 "products" %}
+  <article><h2>{{ producto.Titulo }}</h2><p>{{ producto.Precio }}</p></article>
+{% endcache %}
+```
+
+Cached HTML is inserted without being escaped again; concurrent misses for the same key are coalesced with a local singleflight. Invalidate by tag with `engine.InvalidateFragmentTag(ctx, "products")`. With `TieredCache` and `SubscribeInvalidation`, deleted keys propagate across instances. The TTL must be positive.
+
+## 3. Generic views and pagination
 
 ```go
 var PostCreate = views.CreateView(views.CreateViewOptions[Post]{
     Template: "posts/form.html",
-    Form:     func() (*forms.ModelForm[Post], error) { return forms.NewModelForm[Post]() },
+    Form: func() (*forms.ModelForm[Post], error) { return forms.NewModelForm[Post]() },
     SuccessURL: func(r *web.Request, post *Post) string {
         return fmt.Sprintf("/posts/%d/", post.ID)
     },
 })
 
-var PostUpdate = views.UpdateView(views.UpdateViewOptions[Post]{
-    Template: "posts/form.html",
-    Fetch: func(r *web.Request) (*Post, error) {
-        return orm.Objects[Post]().Get(r.Context(), "ID", r.ParamIntDefault("id", 0))
-    },
-    Form:       func() (*forms.ModelForm[Post], error) { return forms.NewModelForm[Post]() },
-    SuccessURL: func(r *web.Request, post *Post) string { return "/posts/" },
-})
+var PostList = views.PaginatedListView("posts/lista.html", func(r *web.Request) *orm.QuerySet[Post] {
+    return orm.Objects[Post]().Filter("Published", true).OrderBy("-Created")
+}, 12)
 
-var PostDelete = views.DeleteView(views.DeleteViewOptions[Post]{
-    Template:   "posts/confirm_delete.html",
-    Fetch:      fetchPost,
-    SuccessURL: func(r *web.Request, post *Post) string { return "/posts/" },
+var OldURL = views.RedirectView(views.RedirectViewOptions{
+    Target: func(r *web.Request) string { return "/blog/" + r.Param("slug") },
+    Permanent: true,
 })
 ```
 
-`GET` renders the form (or the delete confirmation); `POST` validates, saves
-or deletes, and redirects. Invalid submissions re-render with HTTP 200 and the
-form errors. The templates receive `form` and, for update/delete, `object`.
+The paginated template receives `object_list`, `page_obj`, `paginator` and `is_paginated`; `?page=N` selects the page and an out-of-range page returns 404. There are also year/month/day archive views, `TodayArchiveView`, `DateDetailView` and `FormView`.
 
-Use `views.FormView` for forms that are not tied to a model:
-
-```go
-var Contact = views.FormView(views.FormViewOptions{
-    Template: "contact.html",
-    Form:     func() *forms.Form { return forms.New(forms.Email("Email", forms.Required())) },
-    OnValid: func(ctx context.Context, form *forms.Form) error {
-        return email.Send(ctx, "team@example.com", "Contact", form.CleanedData()["Email"].(string))
-    },
-    SuccessURL: func(*web.Request) string { return "/thanks/" },
-})
-```
-
-Render generated HTML with `|safe`: `{{ form.AsDiv|safe }}`. `AsP`, `AsUl`,
-`AsTable`, `FieldDiv`/`FieldP`/`FieldUl`/`FieldTable`, `NonFieldErrors` and the
-`form.BoundFields` list are also available for custom templates; see the forms
-guide for details.
-
-## 1.1 Complete CRUD router
-
-`views.CRUD[T]` composes list, detail, create, update and delete routes with a
-`ModelForm[T]`, pagination, optional `?q=` search and redirects:
+### Full CRUD with `views.CRUD`
 
 ```go
 var PostCRUD = views.CRUD[Post](views.CRUDOptions[Post]{
@@ -74,150 +137,76 @@ root := foundry.Patterns(
 )
 ```
 
-The generated route names are `posts:list`, `posts:detail`, `posts:create`,
-`posts:update` and `posts:delete`, with lookups `<int:id>/`, `add/`,
-`<id>/edit/` and `<id>/delete/`. `LookupField`, `LookupParam` and
-`LookupConverter` support non-integer keys (`slug`, `uuid`, `str`). Templates
-default to `posts/list.html`, `posts/detail.html`, `posts/form.html` and
-`posts/confirm_delete.html`; `views.DefaultCRUDTemplates("posts")` returns
-accessible starter templates extending `base.html`. `CRUDOptions.Context`
-adds template values to all four views, `Fetch` overrides object loading and
-`SuccessURL` overrides redirects. `foundry startapp <app> --crud` generates a
-complete starter wired into generated projects.
+It registers the routes `posts:list`, `posts:detail`, `posts:create`,
+`posts:update` and `posts:delete` (`""`, `<int:id>/`, `add/`, `<int:id>/edit/` and
+`<int:id>/delete/`). `LookupField`, `LookupParam` and `LookupConverter` support
+`int`, `slug`, `uuid` or `str` keys; `SearchFields` enables `?q=` with
+`icontains` OR and `PerPage` controls pagination (a negative value disables it).
+Use the templates `posts/list.html`, `posts/detail.html`, `posts/form.html` and
+`posts/confirm_delete.html`, or `views.DefaultCRUDTemplates("posts")` for
+accessible starter templates that extend `base.html`. `Context`, `Fetch` and
+`SuccessURL` customize the views, and `foundry startapp <app> --crud` generates
+the full CRUD and wires it into projects created with `startproject`.
 
-### Redirect and date-based views
-
-```go
-var OldPost = views.RedirectView(views.RedirectViewOptions{
-    Target:    func(r *web.Request) string { return "/posts/" + r.Param("slug") + "/" },
-    Permanent: true,
-})
-
-var Archive = views.ArchiveIndexView(views.ArchiveIndexViewOptions[Post]{
-    DateViewOptions: views.DateViewOptions[Post]{
-        Template:  "posts/archive.html",
-        Queryset:  func(r *web.Request) *orm.QuerySet[Post] { return orm.Objects[Post]() },
-        DateField: "Published",
-    },
-})
-```
-
-- `ArchiveIndexView` exposes `date_list` (years) and `latest`.
-- `YearArchiveView` exposes `year`, `date_list` (months) and `object_list`.
-- `MonthArchiveView` exposes `year`, `month`, `date_list` (days) and `object_list`.
-- `DayArchiveView` and `TodayArchiveView` expose `year`, `month`, `day`,
-  `object_list` (and `today`).
-- `DateDetailView` combines the date filters with `LookupField`/`LookupParam`
-  (`ID`/`id` by default) and exposes `object`.
-- `AllowEmpty` controls 404 on empty archives; `AllowFuture` controls whether
-  future dates are included. Invalid dates return 400.
-
-`date_list` entries are `views.DateValue` values with numeric `Year`, `Month`
-and `Day` fields plus `Time`, so templates can render `{{ d.Month }}` as a
-number.
-
-## 2. Pagination
-
-```go
-var PostList = views.PaginatedListView("posts/list.html", func(r *web.Request) *orm.QuerySet[Post] {
-    return orm.Objects[Post]().OrderBy("-Created")
-}, 20)
-```
-
-The template receives:
-
-- `object_list`: the current page rows.
-- `page_obj`: `Number`, `StartIndex`, `EndIndex`, `HasNext`, `HasPrev`,
-  `NextPageNumber`, `PreviousPageNumber` and `Items`.
-- `paginator`: `Count`, `PerPage`, `NumPages` and `PageRange`.
-- `is_paginated`.
-
-`?page=N` selects the page (1-based). Out-of-range pages return 404. Use
-`views.NewPaginator`/`PaginateSlice` directly for custom handlers.
-
-## 3. Static files
+## 4. Static files and generated HTML
 
 ```html
-<link rel="stylesheet" href="{% static "css/app.css" %}">
+<link rel="stylesheet" href="{% static "css/site.css" %}">
 ```
 
-Set `templates.Engine.StaticURL` (normally from `Settings.StaticURL`). It
-defaults to `/static/`.
+```bash
+go run . collectstatic
+# Optional: hashed copies + staticfiles.json
+go run . collectstatic --hashed
+go run . collectstatic --manifest=staticfiles.json
+```
 
-## 4. Context processors
+Configure `StaticURL` and `StaticRoot` in `Settings`. Load the manifest with `staticfiles.LoadManifest` into `engine.StaticManifest` so `{% static %}` resolves the hashed name; projects generated by `startproject` already do this. If a form is rendered from Go, insert it with `{{ form.AsDiv|safe }}`.
 
-```go
-engine.ContextProcessors = []templates.ContextProcessor{
+## 5. More examples: context processor and a paginated view
+
+### Registering a context processor
+
+```go title="main.go"
+engine := templates.New("templates")
+engine.AppDirs = true
+engine.ContextProcessors = append(engine.ContextProcessors,
     func(r *http.Request) templates.D {
-        return templates.D{"current_user": auth.UserFromRequest(r)}
+        return templates.D{"site_name": "My site", "year": time.Now().Year()}
     },
-}
+)
+views.Engine = engine
+URLs.SetURLResolver(engine)
 ```
 
-Processors run for every `views.Render` call. Explicit view data wins when
-keys collide.
+Use the values in any template without passing them from every view:
 
-## 5. Custom tags and filters
-
-Libraries group tags/filters and are imported with a real `{% load %}`:
-
-```go
-engine.RegisterLibrary("posts", templates.Library{
-    Tags: map[string]templates.TagFunc{"badge": badgeTag},
-    Filters: map[string]templates.FilterFunc{"shout": shoutFilter},
-})
+```html title="templates/base.html"
+<footer>© {{ year }} {{ site_name }}</footer>
 ```
 
-```html
-{% load posts %}
-{% load badge shout from posts %}
-{% badge "new" %} {{ title|shout }}
+### Route and template for a paginated list
+
+```go title="blog/urls.go"
+root := foundry.Patterns(
+    foundry.Path("posts/", blog.PostList, "post_list"),
+    foundry.Path("posts/<int:id>/", blog.PostDetail, "post_detail"),
+)
 ```
 
-Unknown libraries or members fail at parse time. Loaded tags/filters are scoped
-to the template that loaded them.
-
-Register before parsing templates:
-
-```go
-engine.RegisterTag("badge", func(args []any, data templates.D) (any, error) {
-    label := fmt.Sprint(args[0])
-    return templates.SafeString(`<span class="badge">` + html.EscapeString(label) + `</span>`), nil
-})
-
-engine.RegisterFilter("shout", func(value any, args []any) (any, error) {
-    return strings.ToUpper(fmt.Sprint(value)) + "!", nil
-})
+```html title="blog/templates/blog/lista.html"
+{% extends "base.html" %}
+{% block title %}Posts · {{ site_name }}{% endblock %}
+{% block content %}
+<h1>Posts</h1>
+{% for post in object_list %}
+  <article>
+    <h2><a href="{% url "post_detail" post.ID %}">{{ post.Title }}</a></h2>
+    <p>{{ post.Created }}</p>
+  </article>
+{% empty %}
+  <p>No posts yet.</p>
+{% endfor %}
+{% if page_obj.HasNext %}<a href="?page={{ page_obj.NextPageNumber }}">Next</a>{% endif %}
+{% endblock %}
 ```
-
-```html
-{% badge "new" %} {{ title|shout }}
-```
-
-Tag results are HTML-escaped unless wrapped in `templates.SafeString`.
-Unknown tags still fail at parse time.
-
-## 6. Additional built-in tags and filters
-
-Tags: `{% now "Y" %}`, `{% firstof a b "fallback" %}`, `{% cycle "a" "b" %}`,
-`{% cycle ... as name silent %}`, `{% widthratio value max width %}`,
-`{% templatetag openblock %}`, `{% ifchanged %}...{% endifchanged %}`,
-`{% filter upper %}...{% endfilter %}`, `{% lorem 3 w %}` and
-`{% regroup items by Category as groups %}`.
-
-Filters include `addslashes`, `center`, `ljust`/`rjust`, `dictsort`,
-`dictsortreversed`, `divisibleby`, `escapejs`, `filesizeformat`, `get_digit`,
-`json_script`, `linebreaks`, `linenumbers`, `make_list`, `phone2numeric`,
-`pprint`, `safeseq`, `slice`, `slugify`, `stringformat`, `striptags`,
-`timesince`, `timeuntil`, `truncatechars_html`, `truncatewords_html`,
-`urlize`, `urlizetrunc` and `wordwrap`.
-
-The humanize filters (`intcomma`, `intword`, `ordinal`, `apnumber`,
-`naturaltime`, `naturalday`) live in `contrib/humanize`; see
-`docs/contrib.md`.
-
-## 7. Admin select-all
-
-Changelists with actions render a header checkbox (`#action-toggle`) and a
-dependency-free script that selects or clears every row and shows the
-indeterminate state.

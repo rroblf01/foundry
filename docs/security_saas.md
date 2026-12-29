@@ -1,8 +1,8 @@
 # Security and SaaS guide
 
-This guide covers the v2.4 security and multi-tenant layer: modern password
-hashers, TOTP, OAuth2/OIDC, object permissions, audit logging and tenant
-scoping.
+This guide covers Foundry's security and multi-tenant layer: modern password
+hashers, TOTP, OAuth2/OIDC, SAML/LDAP, object permissions, audit logging and
+tenant scoping.
 
 ## 1. Password hashers
 
@@ -106,18 +106,21 @@ For stateless signed-cookie sessions or cache-backed stores across replicas,
 enable optional per-user session versioning backed by a shared cache:
 
 ```go
-auth.SessionVersioning = auth.NewCacheSessionVersionStore(sharedCache)
+versionStore := auth.NewCacheSessionVersionStore(sharedCache)
+defer auth.SetSessionVersioning(versionStore)()
 // Password resets and explicit revocations increment the version:
 err := auth.RevokeUserSessions(ctx, user.ID)
 // Revoke one stored server-side session:
 err = auth.RevokeSession(ctx, sessionStore, sessionID)
 ```
 
-Login stores the current version in the session and every authenticated
-request compares it; bumping the version immediately invalidates every session
-for that user on all instances reading the same cache. `SetSessionVersioning`
-returns a restore function for tests. Use a shared Redis/database cache and
-never a per-process `LocMemCache` for multi-instance deployments.
+Application code can also assign `auth.SessionVersioning = versionStore`
+during startup. Login stores the current version in the session and every
+authenticated request compares it; bumping the version immediately invalidates
+every session for that user on all instances reading the same cache.
+`SetSessionVersioning` returns a restore function for tests. Use a shared
+Redis/database cache and never a per-process `LocMemCache` for multi-instance
+deployments.
 
 ## 4. Object permissions
 
@@ -140,15 +143,15 @@ global permission. Checkers run in registration order; an error denies access.
 ## 5. Audit log
 
 ```go
-log := audit.NewLog(connection)
-if err := log.Install(ctx); err != nil {
+auditLog := audit.NewLog(connection)
+if err := auditLog.Install(ctx); err != nil {
     log.Fatal(err)
 }
-id, err := log.Record(ctx, audit.Entry{
+id, err := auditLog.Record(ctx, audit.Entry{
     ActorID: user.ID, Actor: user.Username, Action: "change_post",
     ObjectType: "post", ObjectID: "42", Changes: `{"title":"new"}`,
 })
-entries, err := log.List(ctx, audit.Filter{ActorID: user.ID, Limit: 50})
+entries, err := auditLog.List(ctx, audit.Filter{ActorID: user.ID, Limit: 50})
 ```
 
 `audit.Middleware` records every mutating request after it completes, with

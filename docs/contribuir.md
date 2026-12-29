@@ -4,7 +4,7 @@ description: How to edit this Foundry documentation with MkDocs, create new page
 
 # Edit documentation
 
-The Spanish documentation is written in **Markdown** and generated with **MkDocs + Material for MkDocs**. No Node or Go dependencies required: the Python environment lives in a local virtual directory ignored by git.
+The Spanish and English documentation is written in **Markdown** and generated with **MkDocs + Material for MkDocs**. No Node or Go dependencies required: the Python environment lives in a local virtual directory ignored by git.
 
 ## File paths
 
@@ -86,6 +86,8 @@ mkdocs build --strict        # salida en site/
 ```
 
 `mkdocs.yml` uses `use_directory_urls: false`, so pages are generated as `site/index.html`, `site/documentacion.html`, `site/guias/api.html`, etc. and preserve historical GitHub Pages URLs. The English documentation is published directly under `/en/` (`site/en/`) with no per-version history using `mkdocs build --strict -f mkdocs.en.yml -d site/en`. To build the English site only: `make docs-build-en`.
+
+When changing an English page, edit the matching file under `docs/`, update `mkdocs.en.yml` if you add or rename a page, and add an `ES_FALLBACK` entry in `mkdocs_en_hooks.py` when the page has no direct Spanish counterpart. Run `go test . -count=1` after rebuilding both sites; `docs_en_test.go` validates the English navigation, language switches, shared assets and generated HTML.
 
 ## Search
 

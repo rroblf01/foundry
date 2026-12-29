@@ -2,7 +2,7 @@
 description: Expose your models as a JSON REST API with serializers, ViewSets, router, JWT authentication, filters, pagination, and OpenAPI.
 ---
 
-JSON API
+# JSON API
 
 > Expose your models as a JSON REST API with serializers, ViewSets, router, JWT authentication, filters, pagination, and OpenAPI.
 
@@ -18,9 +18,9 @@ JSON API
 serializer, err := api.NewSerializer[Post]()
 if err != nil { log.Fatal(err) }
 
-// Crear o actualizar desde un mapa (claves snake_case o nombres de campo)
+// Create or update from a map (snake_case keys or field names)
 post, err := serializer.Save(ctx, map[string]any{
-    "title": "Hola Go", "body": "Contenido", "published": true,
+    "title": "Hello Go", "body": "Content", "published": true,
 }, nil, false)
 
 payload := serializer.Serialize(post)
@@ -59,8 +59,10 @@ jwtAuth := &api.JWTAuth{
 token, err := jwtAuth.Issue("user-42", map[string]any{"role": "editor"})
 viewset.Authenticator = jwtAuth
 
-// Proteger handlers sueltos:
-protected := api.RequireAuth(jwtAuth, http.HandlerFunc(miHandler))
+// Protect individual handlers:
+protected := api.RequireAuth(jwtAuth, func(w http.ResponseWriter, r *web.Request) {
+    // use api.PrincipalFromContext(r.Context())
+})
 ```
 
 Send `Authorization: Bearer <token>`. HS256 tokens include `sub`, `iat`, `exp`, and `iss`; `StaticTokenAuth` serves opaque tokens for internal integrations. The authenticated principal remains in `api.PrincipalFromContext`.
@@ -93,7 +95,11 @@ root := foundry.Patterns(
 )
 ```
 
-The OpenAPI 3.0 document includes collection and detail paths, query parameters, paginated response, model schemas, errors, and `bearerAuth` security when a ViewSet requires authentication. `SwaggerUIOptions.Enabled` decides whether `/docs/` is displayed or `404` is returned. The Swagger UI uses embedded and self-hosted assets (no CDN), with external scripts compatible with `script-src 'self'`; you can protect the path with authentication or a configuration flag. Known API limitations: JSON-only and no nested writes (sends foreign keys).
+`ViewSet` responses negotiate JSON (default), XML, YAML and HTML (`?format=xml` or `Accept: application/xml`/`application/yaml`/`text/html`). XML and YAML request bodies are accepted on creates and updates with their `Content-Type`; a browser request receives the browsable HTML API with a response viewer, format links and an interactive form. `ViewSet.Renderers` restricts formats and `DisableBrowsableAPI` rejects HTML. Composite-key relations serialize as key arrays.
+
+The dependency-free `graphql` package provides schemas, resolvers, variables, aliases, fragments, directives, mutations and an HTTP handler (`graphql.NewSchema()`, `graphql.ModelObject[T]`, `schema.Handler()`). `GET` requests use `?query=...&variables=...&operationName=...` and `POST` accepts JSON (`query`, `variables`, `operationName`) or `application/graphql`.
+
+The OpenAPI 3.0 document includes collection and detail paths, query parameters, paginated response, model schemas, errors and `bearerAuth` security when a ViewSet requires authentication. `SwaggerUIOptions.Enabled` decides whether `/docs/` is shown or returns `404`. The Swagger UI uses embedded and self-hosted assets (no CDN), with external scripts compatible with `script-src 'self'`; you can protect the path with authentication or a configuration flag. Nested writes accept objects for simple-key FK/O2O/M2M relations in a transaction; composite-key relations use arrays and composite-key nested writes use dedicated endpoints.
 
 ## 5. More examples: complete setup and requests with curl
 
@@ -146,8 +152,8 @@ root := foundry.Patterns(
 ### Requests with token
 
 ```bash title="Terminal"
-# Genera un token desde el shell o una herramienta interna
-TOKEN=$(go run . shell -c '...') # o emite el JWT en tu login
+# Generate a token from the shell or an internal tool
+TOKEN=$(go run . shell -c '...') # or issue the JWT in your login handler
 
 curl -H "Authorization: Bearer $TOKEN" \
   "http://127.0.0.1:8000/api/posts/?search=go&ordering=-created"

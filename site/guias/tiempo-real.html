@@ -1003,6 +1003,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#seguridad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Seguridad
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#cliente-javascript" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1182,6 +1193,8 @@
   
     
     
+      
+        
       
         
       
@@ -1468,6 +1481,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../versioning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versionado y soporte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1698,6 +1739,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#seguridad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Seguridad
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#cliente-javascript" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1767,7 +1819,7 @@
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="p">})</span>
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="nx">root</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"proyectos/&lt;int:id&gt;/eventos/"</span><span class="p">,</span><span class="w"> </span><span class="nx">handler</span><span class="p">))</span>
 </code></pre></div>
-<p>El handler envía <code>Content-Type: text/event-stream</code>, desactiva el buffering de proxies, manda comentarios keep-alive y frames <code>event:</code>/<code>data:</code>, y termina al cancelarse el contexto de la petición. En nginx no hagas buffering en estas rutas.</p>
+<p>El handler envía <code>Content-Type: text/event-stream</code>, desactiva el buffering de proxies, manda comentarios keep-alive y frames <code>event:</code>/<code>data:</code>, y termina al cancelarse el contexto de la petición. Si <code>Room</code> es nil, la sala por defecto es la ruta de la petición. En nginx no hagas buffering en estas rutas.</p>
 <h2 id="3-websocket">3. WebSocket<a class="headerlink" href="#3-websocket" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nx">wsHandler</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">channels</span><span class="p">.</span><span class="nx">WebSocket</span><span class="p">(</span><span class="nx">channels</span><span class="p">.</span><span class="nx">WebSocketOptions</span><span class="p">{</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="nx">Hub</span><span class="p">:</span><span class="w">  </span><span class="nx">hub</span><span class="p">,</span>
@@ -1778,11 +1830,11 @@
 <p>El cliente envía mensajes de texto con el sobre JSON:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span><span class="nt">"event"</span><span class="p">:</span><span class="s2">"tarea.creada"</span><span class="p">,</span><span class="nt">"data"</span><span class="p">:{</span><span class="nt">"id"</span><span class="p">:</span><span class="mi">8</span><span class="p">}}</span>
 </code></pre></div>
-<p>El servidor publica el sobre en la sala y difunde a todos los clientes conectados los mensajes publicados en esa sala. Se gestionan ping/pong/close, mensajes fragmentados y un límite de 1 MiB. Para protocolos propios usa directamente <code>channels.Upgrade</code>, <code>Conn.ReadMessage</code>, <code>Conn.WriteMessage</code>, <code>Conn.WriteJSON</code> y <code>Conn.Close</code>.</p>
+<p>El servidor publica el sobre en la sala y difunde a todos los clientes conectados los mensajes publicados en esa sala. Se gestionan ping/pong/close, mensajes fragmentados y un límite de 1 MiB. Como en SSE, si <code>Room</code> es nil la sala por defecto es la ruta de la petición. Para protocolos propios usa directamente <code>channels.Upgrade</code>, <code>Conn.ReadMessage</code>, <code>Conn.WriteMessage</code>, <code>Conn.WriteJSON</code> y <code>Conn.Close</code>.</p>
 <h2 id="31-presencia-reanudacion-sse-y-drenado">3.1 Presencia, reanudación SSE y drenado<a class="headerlink" href="#31-presencia-reanudacion-sse-y-drenado" title="Permanent link">&para;</a></h2>
-<p><code>channels.Presence</code> mantiene miembros de sala con TTL/heartbeat (<code>InMemoryPresence</code>, <code>RedisPresence</code> y <code>NewPostgresPresence</code>). <code>Join</code>/<code>Leave</code>/<code>Members</code>/<code>Count</code>/<code>CountPrefix</code> sirven para WebRTC o contadores globales; los clientes caídos expiran solos. Para mensajes dirigidos a un peer usa <code>channels.MemberRoom(id)</code> y <code>hub.PublishMember(id, evento, payload)</code>.</p>
-<p><code>channels.NewReplayBuffer(size)</code> activa IDs monotónicos y reanudación SSE con <code>Last-Event-ID</code>: <code>hub.SetReplayBuffer(buffer)</code> y pasa <code>Replay: buffer</code> en <code>SSEOptions</code>. La memoria está acotada por el número de eventos por sala.</p>
-<p>Para apagado ordenado crea <code>drain := foundry.NewDrain()</code>, monta <code>foundry.ReadinessHandlerWithDrain(checks, drain)</code> y pasa <code>Drain</code> en <code>ProductionOptions</code>. Durante el drenado readiness responde 503, los streams SSE/WebSocket salen al cerrarse el canal (<code>web.DrainDone(r.Context())</code>) y las peticiones en curso terminan antes de <code>ShutdownTimeout</code>. <code>drain.OnStart</code> permite cerrar salas o recursos propios.</p>
+<p><code>channels.Presence</code> mantiene miembros de sala con TTL/heartbeat (<code>InMemoryPresence</code>, <code>RedisPresence</code> y <code>NewPostgresPresence</code>, que acepta cualquier <code>db.DB</code>). <code>Join</code>/<code>Leave</code>/<code>Members</code>/<code>Count</code>/<code>CountPrefix</code> sirven para WebRTC o contadores globales; los clientes caídos expiran solos. Para mensajes dirigidos a un peer usa <code>channels.MemberRoom(id)</code> y <code>hub.PublishMember(id, evento, payload)</code>.</p>
+<p><code>channels.NewReplayBuffer(size)</code> (por defecto 256) activa IDs monotónicos y reanudación SSE con <code>Last-Event-ID</code>: <code>hub.SetReplayBuffer(buffer)</code> y pasa <code>Replay: buffer</code> en <code>SSEOptions</code>. La memoria está acotada por el número de eventos por sala.</p>
+<p>Para apagado ordenado crea <code>drain := foundry.NewDrain()</code>, monta <code>web.Adapt(foundry.ReadinessHandlerWithDrain(checks, drain))</code> y pasa <code>Drain</code> en <code>ProductionOptions</code> (o asigna <code>settings.Drain</code> para compartirlo con <code>serve</code>). Durante el drenado readiness responde 503, los streams SSE/WebSocket salen al cerrarse el canal (<code>web.DrainDone(r.Context())</code>) y las peticiones en curso terminan antes de <code>ShutdownTimeout</code>. <code>drain.OnStart</code> permite cerrar salas o recursos propios.</p>
 <h2 id="4-escalado-y-plugins">4. Escalado y plugins<a class="headerlink" href="#4-escalado-y-plugins" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1">// Múltiples instancias: conecta un broker externo al hub local.</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="k">go</span><span class="w"> </span><span class="kd">func</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
@@ -1810,7 +1862,7 @@
 <a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">registry</span><span class="p">.</span><span class="nx">Start</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
 <a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a><span class="k">defer</span><span class="w"> </span><span class="nx">registry</span><span class="p">.</span><span class="nx">Stop</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
 </code></pre></div>
-<p>El hub es por proceso; para varios nodos usa <code>channels.NewRedisBroker(client)</code> o <code>channels.NewPostgresBroker(pool)</code> (u otro broker) y conéctalo con <code>Hub.Connect</code>. Redis Pub/Sub no limita a 8 KB; es fire-and-forget, así que para entrega duradera necesitas otro transporte. <code>plugins</code> ofrece registro con orden de inicialización, hooks, middleware y rutas de extensión.</p>
+<p>El hub es por proceso; para varios nodos usa <code>channels.NewRedisBroker(client)</code> o <code>channels.NewPostgresBroker(pool)</code> (u otro broker) y conéctalo con <code>Hub.Connect</code>. Redis Pub/Sub no tiene el límite de 8 KB de <code>NOTIFY</code> y es fire-and-forget, así que para entrega duradera necesitas otro transporte; <code>PostgresBroker</code> usa JSON con base64 en <code>NOTIFY</code> (límite de 8000 bytes, ~5.9 KiB de payload). <code>Hub.PublishContext</code> devuelve los errores del transporte del broker mientras <code>Publish</code> mantiene su firma fire-and-forget; los mensajes remotos se entregan a los suscriptores locales, los ecos propios se ignoran con un id de origen por hub y un fallo del broker degrada a salas por instancia. Cualquier broker personalizado implementa el par <code>Publish(ctx, topic, payload)</code> / <code>Subscribe(ctx, topic, handler)</code>, donde <code>handler</code> es <code>func(payload []byte)</code>. <code>plugins</code> ofrece registro con orden de inicialización, hooks, middleware y rutas de extensión.</p>
 <h2 id="5-mas-ejemplos-proteccion-y-cliente-javascript">5. Más ejemplos: protección y cliente JavaScript<a class="headerlink" href="#5-mas-ejemplos-proteccion-y-cliente-javascript" title="Permanent link">&para;</a></h2>
 <h3 id="rutas-protegidas-y-politica-de-origin">Rutas protegidas y política de <code>Origin</code><a class="headerlink" href="#rutas-protegidas-y-politica-de-origin" title="Permanent link">&para;</a></h3>
 <div class="highlight"><span class="filename">urls.go</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nx">hub</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">channels</span><span class="p">.</span><span class="nx">NewHub</span><span class="p">()</span>
@@ -1830,6 +1882,11 @@
 <a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"ws/"</span><span class="p">,</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">LoginRequired</span><span class="p">(</span><span class="nx">socket</span><span class="p">),</span><span class="w"> </span><span class="s">"ws"</span><span class="p">),</span>
 <a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="p">)</span>
 </code></pre></div>
+<h3 id="seguridad">Seguridad<a class="headerlink" href="#seguridad" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Origen en WebSocket:</strong> el handshake de navegador con cabecera <code>Origin</code> se rechaza salvo que coincida con el host de la petición. Usa <code>WebSocketOptions.AllowedOrigins</code> para orígenes de confianza explícitos o <code>WebSocketOptions.CheckOrigin</code> para una política propia. Las peticiones sin <code>Origin</code> (clientes no navegador) se permiten por defecto. <code>UpgradeWithOptions</code> configura la política en llamadas de bajo nivel; <code>Upgrade</code> aplica el mismo origen por defecto.</li>
+<li><strong>Seguridad de líneas SSE:</strong> <code>SSE</code> normaliza CR/CRLF en los payloads a líneas <code>data:</code> y elimina saltos de línea de los nombres de evento para que datos almacenados no inyecten campos SSE falsos. Los navegadores identifican SSE con <code>Accept: text/event-stream</code>, lo que permite al middleware de sesión hacer streaming en lugar de bufferizar.</li>
+</ul>
 <h3 id="cliente-javascript">Cliente JavaScript<a class="headerlink" href="#cliente-javascript" title="Permanent link">&para;</a></h3>
 <div class="highlight"><span class="filename">static/js/realtime.js</span><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">EventSource</span><span class="p">(</span><span class="s2">"/eventos/?room=chat"</span><span class="p">);</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nx">source</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"tarea.creada"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
@@ -1843,7 +1900,7 @@
 </code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">Autenticación y salas</p>
-<p><code>auth.LoginRequired</code> protege el handshake HTTP; para aislar salas por usuario, comprueba el usuario en <code>Room</code> o envuelve el handler con un middleware de permisos. El handshake WebSocket de navegador exige mismo origen por defecto (<code>AllowedOrigins</code>/<code>CheckOrigin</code> para excepciones).</p>
+<p><code>auth.LoginRequired</code> protege el handshake HTTP; para aislar salas por usuario, comprueba el usuario en <code>Room</code> o envuelve el handler con un middleware de permisos (por ejemplo <code>auth.PermissionRequired</code>). El nombre de la sala por sí solo no es una frontera de autorización.</p>
 </div>
 
 

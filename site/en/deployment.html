@@ -2842,7 +2842,10 @@ it as an unprivileged user:</p>
 <a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="p">}</span>
 </code></pre></div>
 <p>Run <code>go run . check --deploy</code> in CI and fail on errors. Keep <code>Debug=false</code> and
-source <code>FOUNDRY_SECRET_KEY</code>/<code>DATABASE_URL</code> from a secret manager.</p>
+source <code>FOUNDRY_SECRET_KEY</code>/<code>DATABASE_URL</code> from a secret manager. In containers
+with a finite cgroup v2/v1 memory limit, <code>serve</code> automatically applies a soft Go
+memory limit of 90% unless <code>GOMEMLIMIT</code>/<code>GOGC</code> is set; see
+<a href="production.html#2-serving">Production</a>.</p>
 <h2 id="3-health-and-readiness">3. Health and readiness<a class="headerlink" href="#3-health-and-readiness" title="Permanent link">&para;</a></h2>
 <p>Wire both endpoints into the root URL configuration:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nx">root</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span>
@@ -2863,6 +2866,10 @@ source <code>FOUNDRY_SECRET_KEY</code>/<code>DATABASE_URL</code> from a secret m
 <li><code>/readyz</code> checks dependencies and returns JSON plus 503 when one fails.</li>
 <li>Point Kubernetes liveness at <code>/healthz</code> and readiness at <code>/readyz</code>.</li>
 <li>Keep checks cheap and bounded; never run migrations from a probe.</li>
+<li>For zero-downtime restarts, share a <code>web.Drain</code>, mount
+  <code>foundry.ReadinessHandlerWithDrain</code>, and watch <code>web.DrainDone</code> in custom
+  streaming handlers; <code>serve</code> starts the drain on SIGTERM before graceful
+  shutdown. See <a href="realtime.html#5-presence-replay-and-graceful-drain">Realtime</a>.</li>
 </ul>
 <h2 id="4-systemd">4. systemd<a class="headerlink" href="#4-systemd" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>sudo<span class="w"> </span>useradd<span class="w"> </span>--system<span class="w"> </span>--home<span class="w"> </span>/opt/foundry<span class="w"> </span>--shell<span class="w"> </span>/usr/sbin/nologin<span class="w"> </span>foundry

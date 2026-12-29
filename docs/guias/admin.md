@@ -2,7 +2,7 @@
 description: Registers models and extracts the changelist, actions, history with revert, nested inlines, tabbed fieldsets, and standalone sites.
 ---
 
-Administration interface
+# Administration interface
 
 > Registers models and extracts the changelist, actions, history with revert, nested inlines, tabbed fieldsets, and standalone sites.
 
@@ -17,7 +17,7 @@ Administration interface
 
 ```go
 if err := admin.Install(ctx, connection); err != nil { log.Fatal(err) }
-root.Handle("/admin/", admin.URLs())
+root := foundry.Patterns(foundry.Include("admin/", admin.URLs()))
 
 admin.Register[Post](admin.Options{
     VerboseName:  "Publicaciones",
@@ -105,7 +105,7 @@ site.Theme = admin.Theme{Accent: "#0b6bcb", Header: "#101828", HeaderText: "#fff
 site.Logo = "/static/logo.svg"
 site.Favicon = "/static/favicon.ico"
 admin.RegisterOn[Project](site, admin.Options{ListDisplay: []string{"Name"}})
-root.Handle("/acme-admin/", site.URLs())
+root := foundry.Patterns(foundry.Include("acme-admin/", site.URLs()))
 ```
 
 Each path checks the `view`, `add`, `change` and `delete` permissions; the `Has*Permission` hooks allow permissions by object, and `SensitiveFields` masks secrets in lists, read-only values, history and snapshots. The admin includes skip links, landmarks, ARIA labels, visible focus and contrast.

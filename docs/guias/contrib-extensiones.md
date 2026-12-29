@@ -11,7 +11,7 @@ description: Use Django's contrib apps (sites, redirects, flatpages, humanize, s
     - `urls.go` — mounts sites, redirects, flatpages, sitemaps and syndication.
     - `plugins/` — in-house plugins with `plugins.NewRegistry`.
     - `blog/admin.go` — customizes the admin using hooks and utilities.
-    - `comandos CLI` — run with `go run . <comando>`; the code lives in `internal/cli`/packages.
+    - CLI commands — run with `go run . <command>`; the code lives in `internal/cli` and packages.
 
 ## 1. Sites, redirects, and flatpages
 
@@ -42,10 +42,10 @@ sitemap := sitemaps.Handler(func(r *web.Request) []sitemaps.URL {
 })
 
 rss := syndication.RSSHandler(func(r *web.Request) syndication.Feed {
-    return syndication.Feed{Title: "Noticias", Link: "https://example.com/", Items: items}
+    return syndication.Feed{Title: "News", Link: "https://example.com/", Items: items}
 })
 atom := syndication.AtomHandler(func(r *web.Request) syndication.Feed {
-    return syndication.Feed{Title: "Noticias", Link: "https://example.com/", Items: items}
+    return syndication.Feed{Title: "News", Link: "https://example.com/", Items: items}
 })
 ```
 
@@ -62,12 +62,12 @@ _ = ct
 
 ```bash
 go run . collectstatic --hashed
-# genera copias con hash y staticfiles.json; {% static %} resuelve el manifiesto
-# o usa un nombre de manifiesto personalizado:
+# creates content-hashed copies and staticfiles.json; {% static %} resolves the manifest
+# or use a custom manifest name:
 go run . collectstatic --manifest=staticfiles.json
 ```
 
-`contenttypes` are stable identifiers `(app_label, model)` for generic relationships. `collectstatic --hashed --manifest` creates content-addressed copies and `staticfiles.json`, which `templates.Engine.StaticManifest` integrates with `{% static %}`.
+`contenttypes` are stable identifiers `(app_label, model)` for generic relationships. Embed `contenttypes.GenericForeignKey` (`ContentType` + `ObjectID`, with `Set`/`Get`/`Clear`/`IsSet`) and use `contenttypes.GenericRelation[T]` (`All(ctx, owner)`, `Count(ctx, owner)`, `Add(ctx, owner, obj)`) for reverse access from any registered model with an integer primary key; the admin offers `admin.GenericInlineFor[T]`. `collectstatic --hashed --manifest` creates content-addressed copies and `staticfiles.json`, which `templates.Engine.StaticManifest` integrates with `{% static %}`.
 
 ## 4. Interactive shell and CLI
 
@@ -79,7 +79,7 @@ go run . shell
 
 go run . shell -c 'Post.Objects.Count()'
 
-# Otros comandos útiles
+# Other useful commands
 foundry startapp tareas
 go run . inspectdb
 go run . dumpdata blog.Post > posts.json
@@ -113,7 +113,7 @@ defer registry.Stop(ctx)
 
 The plugin registry respects the initialization order, runs lifecycle hooks, and allows middleware and routes to be added. For business-specific functionalities, combine plugins with packages such as `audit`, `tenancy`, `oauth`, `jobs` and `observability`.
 
-## 6. More examples: Setting up contributions in `urls.go`
+## 6. More examples: mounting contrib apps in `urls.go`
 
 ```go title="urls.go"
 import (
@@ -126,18 +126,17 @@ import (
 
 root := foundry.Patterns(
     foundry.Include("admin/", admin.URLs()),
-    foundry.Include("", flatpages.URLs()),
-    foundry.Path("sitemap.xml", sitemaps.Handler(sitemaps.Options{
-        Models: []sitemaps.Model{{Name: "blog.Post", Location: "/blog/"}},
+    foundry.Path("sitemap.xml", sitemaps.Handler(func(r *web.Request) []sitemaps.URL {
+        return []sitemaps.URL{{Loc: "https://example.com/blog/", ChangeFreq: "daily", Priority: 1}}
     })),
-    foundry.Path("feed/", syndication.Feed(syndication.FeedOptions{
-        Title: "Mi blog", Link: "/blog/",
-        Items: func(ctx context.Context) ([]syndication.Item, error) { return nil, nil },
+    foundry.Path("feed/", syndication.RSSHandler(func(r *web.Request) syndication.Feed {
+        return syndication.Feed{Title: "My blog", Link: "https://example.com/", Items: items}
     })),
+    foundry.Path("<path:url>", flatpages.View(nil)), // catch-all: mount last
 )
 ```
 
-### Redirect and middleware site
+### Redirect and site middleware
 
 ```go title="settings.go"
 Middleware: []foundry.Middleware{
@@ -146,8 +145,8 @@ Middleware: []foundry.Middleware{
     middleware.CSRF{},
     middleware.Messages{},
     middleware.Authentication{},
-    sites.Middleware(sites.MiddlewareOptions{}),
-    redirects.Middleware(redirects.NewStore(connection)),
+    foundry.MiddlewareFunc(sites.Middleware(sites.MiddlewareOptions{})),
+    foundry.MiddlewareFunc(redirects.Middleware(nil)),
 },
 ```
 

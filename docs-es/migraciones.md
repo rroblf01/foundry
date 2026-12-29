@@ -113,7 +113,7 @@ go run . optimizemigration blog 0002
 go run . makemigrations blog --squash
 ```
 
-`optimizemigration` simplifica renombres, cadenas de `AlterField`, pares `AddField`/`RemoveField` y `RunPython` elidibles; guarda `<name>.go.bak`. `makemigrations --squash` aplica el optimizador a una app y crea una migración de reemplazo.
+`optimizemigration` simplifica renombres, cadenas de `AlterField`, pares `AddField`/`RemoveField` y `RunPython` elidibles; guarda `<name>.go.bak`. Las migraciones con `RunPython` se omiten con un aviso y se dejan intactas. `makemigrations --squash` aplica el optimizador a una app y crea una migración de reemplazo.
 
 ## Lint, grafo y buenas prácticas
 

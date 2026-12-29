@@ -1055,6 +1055,8 @@
       
         
       
+        
+      
     
     
     
@@ -1495,6 +1497,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="versioning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versionado y soporte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1834,13 +1864,17 @@
 <code>SessionStore</code>, puedes activar versiones de sesión por usuario en una caché
 compartida para invalidar todas las sesiones (incluidas cookies firmadas) en
 todas las réplicas:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nx">auth</span><span class="p">.</span><span class="nx">SessionVersioning</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">NewCacheSessionVersionStore</span><span class="p">(</span><span class="nx">sharedCache</span><span class="p">)</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">RevokeUserSessions</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">ID</span><span class="p">)</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nx">err</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">RevokeSession</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">sessionStore</span><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nx">versionStore</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">NewCacheSessionVersionStore</span><span class="p">(</span><span class="nx">sharedCache</span><span class="p">)</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="k">defer</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">SetSessionVersioning</span><span class="p">(</span><span class="nx">versionStore</span><span class="p">)()</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">RevokeUserSessions</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">ID</span><span class="p">)</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nx">err</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">RevokeSession</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">sessionStore</span><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="p">)</span>
 </code></pre></div>
-<p>El login guarda la versión actual y cada petición autenticada la compara; al
-incrementarla, todas las sesiones del usuario dejan de ser válidas de inmediato.
-Usa una caché compartida (Redis/base de datos), no <code>LocMemCache</code> por proceso.</p>
+<p>El código de la aplicación también puede asignar
+<code>auth.SessionVersioning = versionStore</code> al arrancar. El login guarda la versión
+actual y cada petición autenticada la compara; al incrementarla, todas las
+sesiones del usuario dejan de ser válidas de inmediato. <code>SetSessionVersioning</code>
+devuelve una función para restaurar el valor anterior en tests. Usa una caché
+compartida (Redis/base de datos), no <code>LocMemCache</code> por proceso.</p>
 <h2 id="contrasenas-mfa-y-oauth2oidc">Contraseñas, MFA y OAuth2/OIDC<a class="headerlink" href="#contrasenas-mfa-y-oauth2oidc" title="Permanent link">&para;</a></h2>
 <div class="highlight"><span class="filename">main.go</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">SetDefaultAlgorithm</span><span class="p">(</span><span class="nx">auth</span><span class="p">.</span><span class="nx">Argon2Algorithm</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">    </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span>
@@ -1873,7 +1907,7 @@ Usa una caché compartida (Redis/base de datos), no <code>LocMemCache</code> por
 <a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="p">}</span>
 <a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="k">defer</span><span class="w"> </span><span class="nx">form</span><span class="p">.</span><span class="nx">Close</span><span class="p">()</span>
 </code></pre></div>
-<p><code>Form.BindStreamingRequest</code> guarda partes grandes en temporales y <code>Close</code> las libera; <code>files.StreamToStorage</code> escribe directo a <code>files.Storage</code>. Valida tamaño con <code>MaxFileSize</code>/<code>MaxBodyBytes</code>, restringe extensiones y sirve archivos privados con autorización (no como estáticos públicos). En <code>serve</code>, <code>--max-body-bytes</code> limita el cuerpo total; en desarrollo usa límites explícitos.</p>
+<p><code>Form.BindStreamingRequest</code> guarda partes grandes en temporales y <code>Close</code> las libera; <code>files.StreamToStorage</code> escribe directo a <code>files.Storage</code>. Valida el tamaño por campo con <code>MaxFileSize</code>, restringe extensiones y sirve archivos privados con autorización (no como estáticos públicos). <code>api.ViewSet.MaxBodyBytes</code> y las opciones HTTP de GraphQL limitan sus propios cuerpos; en <code>serve</code>, <code>--max-body-bytes</code> limita el cuerpo total y en desarrollo usa límites explícitos.</p>
 <h2 id="tiempo-real-websocket-y-sse">Tiempo real: WebSocket y SSE<a class="headerlink" href="#tiempo-real-websocket-y-sse" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>channels.WebSocket</code>/<code>channels.Upgrade</code> rechazan handshakes de navegador con <code>Origin</code> distinto al host (<code>403</code>). Non-browser sin <code>Origin</code> se permiten; configura <code>AllowedOrigins</code>/<code>CheckOrigin</code> solo para orígenes confiables.</li>

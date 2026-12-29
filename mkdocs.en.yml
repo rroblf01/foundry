@@ -2,7 +2,7 @@ site_name: Foundry
 site_description: English documentation for Foundry, a Django-inspired web framework for Go.
 site_url: https://rroblf01.github.io/foundry/en/
 docs_dir: docs
-site_dir: site-en
+site_dir: site/en
 use_directory_urls: false
 strict: true
 # The internal improvements README conflicts with the site index and is kept on

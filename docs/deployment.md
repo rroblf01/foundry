@@ -42,7 +42,10 @@ settings := foundry.Settings{
 ```
 
 Run `go run . check --deploy` in CI and fail on errors. Keep `Debug=false` and
-source `FOUNDRY_SECRET_KEY`/`DATABASE_URL` from a secret manager.
+source `FOUNDRY_SECRET_KEY`/`DATABASE_URL` from a secret manager. In containers
+with a finite cgroup v2/v1 memory limit, `serve` automatically applies a soft Go
+memory limit of 90% unless `GOMEMLIMIT`/`GOGC` is set; see
+[Production](production.md#2-serving).
 
 ## 3. Health and readiness
 
@@ -67,6 +70,10 @@ root := foundry.Patterns(
 - `/readyz` checks dependencies and returns JSON plus 503 when one fails.
 - Point Kubernetes liveness at `/healthz` and readiness at `/readyz`.
 - Keep checks cheap and bounded; never run migrations from a probe.
+- For zero-downtime restarts, share a `web.Drain`, mount
+  `foundry.ReadinessHandlerWithDrain`, and watch `web.DrainDone` in custom
+  streaming handlers; `serve` starts the drain on SIGTERM before graceful
+  shutdown. See [Realtime](realtime.md#5-presence-replay-and-graceful-drain).
 
 ## 4. systemd
 

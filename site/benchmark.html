@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://rroblf01.github.io/foundry/benchmark.html">
       
       
-        <link rel="prev" href="faq-solucion-problemas.html">
+        <link rel="prev" href="versioning.html">
       
       
         <link rel="next" href="contribuir.html">
@@ -1053,6 +1053,8 @@
       
         
       
+        
+      
     
     
     
@@ -1322,6 +1324,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="versioning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versionado y soporte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1408,10 +1438,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#throughput" class="md-nav__link">
+  <a href="#rendimiento" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Throughput
+        Rendimiento
       
     </span>
   </a>
@@ -1683,10 +1713,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#throughput" class="md-nav__link">
+  <a href="#rendimiento" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Throughput
+        Rendimiento
       
     </span>
   </a>
@@ -1840,6 +1870,10 @@
 <h1 id="benchmark-http-y-consumo-de-memoria">Benchmark HTTP y consumo de memoria<a class="headerlink" href="#benchmark-http-y-consumo-de-memoria" title="Permanent link">&para;</a></h1>
 <p>Peticiones por segundo, latencia y RSS de un servidor Foundry real ejecutando el ejemplo del blog con SQLite. Todas las cifras se obtuvieron con <code>wrk</code> y el script reproducible <code>tools/bench_http.py</code>.</p>
 <p><strong>Configuración:</strong> <code>wrk -t4 -c100 -d10s</code> · Go 1.27.5 · Foundry v3.13.0 · SQLite con 20 posts · Linux x86_64 · loopback.</p>
+<div class="admonition info">
+<p class="admonition-title">Línea base histórica</p>
+<p>Estas cifras se registraron en <strong>Foundry v3.13.0</strong>. Las versiones posteriores incluyen más mejoras de rendimiento (v3.16–v3.19); vuelve a ejecutar el script incluido sobre la versión actual para obtener cifras actualizadas en tu hardware.</p>
+</div>
 <h2 id="resultados">Resultados<a class="headerlink" href="#resultados" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1881,7 +1915,7 @@
 </tbody>
 </table>
 <p>Transferencia: 41,96 MB/s en <code>/healthz</code> y 148,20 MB/s en <code>/blog/</code>. Los resultados JSON completos están en <a href="assets/benchmarks.json">assets/benchmarks.json</a>.</p>
-<h3 id="throughput">Throughput<a class="headerlink" href="#throughput" title="Permanent link">&para;</a></h3>
+<h3 id="rendimiento">Rendimiento<a class="headerlink" href="#rendimiento" title="Permanent link">&para;</a></h3>
 <p>El endpoint ligero supera las 138.000 peticiones/s; la vista completa con consulta ORM, renderizado de 20 artículos y escape HTML supera las 33.000 peticiones/s en un solo proceso (4,9× la medición inicial de 6.820 req/s).</p>
 <h3 id="memoria-en-idle">Memoria en IDLE<a class="headerlink" href="#memoria-en-idle" title="Permanent link">&para;</a></h3>
 <p>23,5 MiB para el servidor recién arrancado con <code>/healthz</code> warm-up y 24,8 MiB cuando ya se compiló y ejecutó la plantilla del blog.</p>
@@ -1911,15 +1945,17 @@
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Optimizaciones aplicadas</p>
-<p>Estas cifras incluyen mejoras en Foundry y son reproducibles con el script incluido: reutilización de contexto en bucles de plantilla, omisión de <code>forloop</code> cuando no se usa, caché de acceso a campos y de formato/parseo de fechas con límite de 4096 entradas, buffers reutilizados en vistas y sesiones, resolución de rutas sin recompilar expresiones regulares, ordenación sin reflexión y un caché acotado de filas SQLite decodificadas (máximo 2048 filas y 32 tablas) que se invalida ante cualquier escritura.</p>
+<p>Estas cifras reflejan <strong>Foundry v3.13.0</strong> y son reproducibles con el script incluido: reutilización de contexto en bucles de plantilla, omisión de <code>forloop</code> cuando no se usa, caché de acceso a campos y de formato/parseo de fechas con límite de 4096 entradas, buffers reutilizados en vistas y sesiones, resolución de rutas sin recompilar expresiones regulares, ordenación sin reflexión y un caché acotado de filas SQLite decodificadas (máximo 2048 filas y 32 tablas) que se invalida ante cualquier escritura.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Son cifras de referencia de este entorno</p>
 <p>El rendimiento real depende de CPU, red, base de datos, plantillas, middleware, concurrencia y tamaño de los datos. Repite el benchmark en tu hardware con el script incluido.</p>
 </div>
 <h2 id="comparativa-django-daphne-frente-a-foundry">Comparativa: Django + Daphne frente a Foundry<a class="headerlink" href="#comparativa-django-daphne-frente-a-foundry" title="Permanent link">&para;</a></h2>
-<p>Esta comparativa ejecuta dos aplicaciones equivalentes que sirven los mismos
-datos y respuestas: una con <strong>Django 6.1.4 + Daphne 4.2.3 + Channels 4.3.2</strong>
+<p>La comparativa se registró el <strong>2026-12-21</strong> a partir del árbol de desarrollo
+del repositorio en esa fecha (consulta los metadatos en
+<a href="assets/benchmark-django.json">assets/benchmark-django.json</a>). Se ejecutan dos
+aplicaciones equivalentes que sirven los mismos datos y respuestas: una con <strong>Django 6.1.4 + Daphne 4.2.3 + Channels 4.3.2</strong>
 (Python 3.14.10) y otra con un <strong>binario de producción de Foundry</strong> construido
 con <code>go build -trimpath -tags production -ldflags="-s -w"</code> (Go 1.27.5).</p>
 <p>Ambas exponen los mismos endpoints por loopback y SQLite con 100 productos
@@ -2189,7 +2225,7 @@ de dimensionar producción.</p>
 <div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./benchmarks<span class="w"> </span>./contrib/admin<span class="w"> </span>./orm<span class="w"> </span>./forms<span class="w"> </span>./migrations<span class="w"> </span>./templates<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span>-run<span class="w"> </span><span class="s1">'^$'</span><span class="w"> </span>-bench<span class="w"> </span>.<span class="w"> </span>-benchtime<span class="o">=</span>1x<span class="w"> </span>-count<span class="o">=</span><span class="m">1</span>
 </code></pre></div>
-<p>Para comparar revisiones usa <code>-benchmem -count=5</code> con la máquina ociosa y conserva la salida; <code>TestAllocationBudgets</code> impone techos de asignaciones en <code>go test</code>. Consulta <code>docs/testing.md#benchmarks</code> para perfiles y la validación con Btrady + PostgreSQL 17.</p>
+<p>Para comparar revisiones usa <code>-benchmem -count=5</code> con la máquina ociosa y conserva la salida; <code>TestAllocationBudgets</code> impone techos de asignaciones en <code>go test</code>. Consulta la <a href="guias/pruebas.html">guía de pruebas</a> para perfiles internos y la validación con PostgreSQL 17; las notas recientes de rendimiento están en <a href="https://github.com/rroblf01/foundry/blob/main/docs/improvements/benchmarks.md">improvements/benchmarks.md</a>.</p>
 <p>Consulta el script en <a href="https://github.com/rroblf01/foundry/blob/main/tools/bench_http.py">tools/bench_http.py</a> y los datos en <a href="assets/benchmarks.json">assets/benchmarks.json</a>.</p>
 
 
@@ -2228,7 +2264,7 @@ de dimensionar producción.</p>
       <nav class="md-footer__inner md-grid" aria-label="Pie" >
         
           
-          <a href="faq-solucion-problemas.html" class="md-footer__link md-footer__link--prev" aria-label="Anterior: FAQ y solución de problemas">
+          <a href="versioning.html" class="md-footer__link md-footer__link--prev" aria-label="Anterior: Versionado y soporte">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -2238,7 +2274,7 @@ de dimensionar producción.</p>
                 Anterior
               </span>
               <div class="md-ellipsis">
-                FAQ y solución de problemas
+                Versionado y soporte
               </div>
             </div>
           </a>

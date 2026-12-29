@@ -4,25 +4,25 @@ description: Foundry internal architecture: layers, request cycle, ORM and IR, S
 
 # Internal architecture
 
-This page explains how Foundry casings are organized. It is useful for contributing to the framework, debugging performance issues, or understanding why the module has no external dependencies.
+This page explains how Foundry's internals are organized. It is useful for contributing to the framework, debugging performance issues, or understanding why the module has no external dependencies.
 
 ## Package map
 
 ```text
 github.com/rroblf01/foundry/v3
-├── foundry.go, production.go, runserver.go, health.go   fachada y servidor
-├── conf/, apps/, checks/                                 settings, apps y checks
-├── web/, middleware/, views/, templates/, forms/         HTTP, vistas, plantillas y formularios
-├── orm/, internal/query/                                 ORM genérico → IR → compilador SQL
-├── db/ (sqlite/, postgres/, mysql/)                      drivers y motores
-├── migrations/                                           autodetector, codegen, ejecutor
-├── contrib/ (admin, auth, sites, redirects, ...)         apps estilo Django
-├── api/ (OpenAPI + Swagger UI embebida)                  capa JSON y documentación
-├── channels/ (hub, SSE, WebSocket)                       tiempo real
-├── jobs/, email/, files/, cache/, search/                servicios de aplicación
-├── i18n/, formats/, timezone/                            localización
-├── oauth/, tenancy/, audit/, plugins/, signals/          SaaS y extensiones
-└── shell/, internal/cli/, internal/scaffold/             comandos y generadores
+├── foundry.go, production.go, runserver.go, health.go   public facade and servers
+├── conf/, apps/, checks/                                 settings, apps and system checks
+├── web/, middleware/, views/, templates/, forms/         HTTP, views, templates and forms
+├── orm/, internal/query/                                 generic ORM → query IR → SQL compiler
+├── db/ (sqlite/, postgres/, mysql/)                      drivers and engines
+├── migrations/                                           autodetector, codegen, executor
+├── contrib/ (admin, auth, sites, redirects, ...)         Django-style apps
+├── api/ (OpenAPI + embedded Swagger UI)                  JSON API and docs
+├── graphql/, channels/ (hub, SSE, WebSocket, brokers)    GraphQL and realtime
+├── jobs/, email/, files/, cache/, redis/, search/        application services and Redis client
+├── i18n/, formats/, timezone/                            localization
+├── oauth/, tenancy/, audit/, plugins/, signals/          SaaS and extensions
+└── shell/, internal/cli/, internal/scaffold/             commands and generators
 ```
 
 ## Starting an application
@@ -36,8 +36,8 @@ github.com/rroblf01/foundry/v3
 
 ```text
 http.Server → limitRequestBody → middleware[0..N] → ServeMux (/static) → web.Router
-  → match de ruta y parámetros → Hooks.View → vista → template/JSON/stream
-  → middleware inverso → respuesta
+  → route and parameter matching → Hooks.View → view → template/JSON/stream
+  → middleware in reverse → response
 ```
 
 - **Router:** compiles patterns to regex and segments; `Reverse` builds URLs and integrates into the template engine.
@@ -53,19 +53,19 @@ http.Server → limitRequestBody → middleware[0..N] → ServeMux (/static) →
 foundry.Objects[Post]().Filter("Published", true).OrderBy("-Created")
   → query.Select{Columns, From, Where, OrderBy, Limit, ...}
       ├── PostgreSQL/MySQL: query.Compile(dialect, stmt) → SQL + args
-      └── SQLite: db/sqlite.ExecSelect(stmt) → ejecutor IR nativo
+      └── SQLite: db/sqlite.ExecSelect(stmt) → native IR executor
 ```
 
 - **PostgreSQL/MySQL:** the dialect has `Placeholder`, `QuoteIdent`, `SupportsReturning`, `LikeOperator`; the compiler generates SQL with markers and the driver executes.
 - **SQLite:** `db/sqlite` implements pager, B-tree, WAL/journal, SQL parser and a SELECT (joins, aggregates, windows, CTE, set ops) runner on IR; the ORM uses `ExecSelect` directly and avoids the SQL parser when it can.
 - **Scanning:** `scanFields`/`scanValues` map rows to fields; special types (`SetDatabaseValue`, `time.Time`, JSON, arrays, geometry) have their own converters. `Model.meta` allows calling `Save`/`Delete`/`RefreshFromDB` from the struct.
-- **Performance:** bounded cache of decoded SQLite rows (2048 rows/32 tables, invalidated by write generation), reused buffers in views/sessions, optional warm-up of `Object`/`QuerySet`. See [Benchmark](benchmark.md).
+- **Performance:** compiled template expressions and cached field-access plans, copy-on-write querysets, cached scan plans, write-invalidated SQLite row cache (2048 rows/32 tables), pooled buffers and optional query observation (`orm.SetQueryObserver`). See [Improvements](improvements/index.md) and [Benchmark](benchmark.md).
 
 ## Database engines
 
 | Backend | Implementation |
 | --- | --- |
-| SQLite | Native in `db/sqlite`, without cgo: pager, B-tree, logs, overflow, UTF-16, WAL, rollback journal, freelist, VACUUM/ANALYZE, DDL/DML and SELECT executor. |
+| SQLite | Native in `db/sqlite`, without cgo: pager, B-tree, records, overflow, UTF-16, WAL, rollback journal, freelist, VACUUM/ANALYZE, DDL/DML and SELECT executor. |
 | PostgreSQL | Wire protocol v3, SCRAM-SHA-256/MD5, TLS, pool with `Stats()`, prepared statements, COPY text/binary, LISTEN/NOTIFY, cancellation and extended types (arrays, JSONB, UUID, INET, hstore, citext, ltree, vector, PostGIS). |
 | MySQL/MariaDB | Own text protocol, `mysql_native_password` and `caching_sha2_password` (fast/full with RSA/TLS), configurable TLS, pool and transactions. |
 
@@ -85,18 +85,18 @@ PostgreSQL/GIS fields live in `contrib/postgres` and `contrib/gis` and migration
 
 ## Realtime, plugins and extensibility
 
-- `channels.Hub` is a pub/sub per process with buffered channels; `Subscription.Close` unsubscribes. SSE and WebSocket are HTTP handlers on the hub; WebSocket implements RFC 6455 and validates `Origin`.
+- `channels.Hub` is a per-process pub/sub hub with buffered channels; `Subscription.Close` unsubscribes. SSE and WebSocket are HTTP handlers on the hub; WebSocket implements RFC 6455 and validates `Origin`. Multi-instance setups connect the hub to `channels.RedisBroker`/`PostgresBroker`, and `channels.Presence`, SSE `ReplayBuffer`, `jobs.Singleton` and `web.Drain` cover presence, reconnect, single-instance jobs and graceful shutdown.
 - `plugins.Registry` handles registration, configuration loading, `Init`/`Start`/`Stop` ordering, middleware, routes and hooks.
-- `signals.PreSave.Connect(receiver)`, `signals.PostSave.Connect(...)`, etc. they register receivers; `contrib/auth` adds its own signals like `auth.UserLoginFailed`. Receiver errors are propagated or logged as appropriate.
-- `checks.Register` adds checks by namespace (`acme.W001`); They run with `check`.
+- `signals.PreSave.Connect(receiver)`, `signals.PostSave.Connect(...)` and similar calls register receivers; `contrib/auth` adds its own signals such as `auth.UserLoginFailed`. Receiver errors are propagated or logged as appropriate.
+- `checks.Register` adds checks by namespace (`acme.W001`); they run with `check`.
 
-## Where to tap to contribute?
+## Where to contribute
 
 | Objective | Main routes |
 | --- | --- |
 | Add a feature to the framework | corresponding package (`orm/`, `web/`, `forms/`, `contrib/...`) + tests. |
 | Add a CLI command | `internal/cli` or domain package with `cli.Register`. |
-| Add a contrib app | `contrib/<nombre>/` with `docs/...`, checks and tests. |
+| Add a contrib app | `contrib/<name>/` with `docs/...`, checks and tests. |
 | Spanish documentation | `docs-es/` and `mkdocs.yml`; rebuild `site/` with `mkdocs build --strict`. |
 | English documentation | `docs/*.md`; update `docs_test.go` if you add mandatory guides. |
 

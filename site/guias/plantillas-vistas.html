@@ -1222,6 +1222,8 @@
       
         
       
+        
+      
     
     
     
@@ -1478,6 +1480,34 @@
     
   
     FAQ y solución de problemas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../versioning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versionado y soporte
   
 
     
@@ -1817,7 +1847,7 @@
 <a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>  {% endfor %}
 <a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>{% endblock %}
 </code></pre></div>
-<p>El autoescape está activo; para HTML confiable usa <code>|safe</code> o <code>templates.SafeString</code>. Hay tags para fechas (<code>now</code>), ciclos, <code>firstof</code>, <code>widthratio</code>, <code>regroup</code>, <code>filter</code>, <code>lorem</code> y más, y filtros para texto, listas, diccionarios, JSON, URLs, fechas y numbers.</p>
+<p>El autoescape está activo; para HTML confiable usa <code>|safe</code> o <code>templates.SafeString</code>. Hay tags para fechas (<code>now</code>), ciclos, <code>firstof</code>, <code>widthratio</code>, <code>regroup</code>, <code>filter</code>, <code>lorem</code> y más, y filtros para texto, listas, diccionarios, JSON, URLs, fechas y números.</p>
 <h2 id="2-librerias-y-procesadores-de-contexto">2. Librerías y procesadores de contexto<a class="headerlink" href="#2-librerias-y-procesadores-de-contexto" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nx">engine</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">New</span><span class="p">()</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">RegisterLibrary</span><span class="p">(</span><span class="s">"posts"</span><span class="p">,</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">Library</span><span class="p">{</span>
@@ -1834,9 +1864,12 @@
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">ContextProcessors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[]</span><span class="nx">templates</span><span class="p">.</span><span class="nx">ContextProcessor</span><span class="p">{</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">http</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">D</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">D</span><span class="p">{</span><span class="s">"current_user"</span><span class="p">:</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">UserFromRequest</span><span class="p">(</span><span class="nx">r</span><span class="p">)}</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="p">},</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="p">}</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="nx">user</span><span class="p">,</span><span class="w"> </span><span class="nx">ok</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">CurrentUser</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">{</span><span class="nx">Request</span><span class="p">:</span><span class="w"> </span><span class="nx">r</span><span class="p">});</span><span class="w"> </span><span class="nx">ok</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">D</span><span class="p">{</span><span class="s">"current_user"</span><span class="p">:</span><span class="w"> </span><span class="nx">user</span><span class="p">}</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">D</span><span class="p">{}</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">    </span><span class="p">},</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="p">}</span>
 </code></pre></div>
 <p>Un <code>{% load %}</code> desconocido o un miembro inexistente falla al parsear; las librerías cargadas solo afectan a la plantilla que las importa.</p>
 <h3 id="cache-de-fragmentos-de-plantilla">Caché de fragmentos de plantilla<a class="headerlink" href="#cache-de-fragmentos-de-plantilla" title="Permanent link">&para;</a></h3>
@@ -1886,7 +1919,7 @@
 <a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="p">)</span>
 </code></pre></div>
 <p>Registra las rutas <code>posts:list</code>, <code>posts:detail</code>, <code>posts:create</code>,
-<code>posts:update</code> y <code>posts:delete</code> (<code>""</code>, <code>add/</code>, <code>&lt;int:id&gt;/</code>, <code>&lt;int:id&gt;/edit/</code> y
+<code>posts:update</code> y <code>posts:delete</code> (<code>""</code>, <code>&lt;int:id&gt;/</code>, <code>add/</code>, <code>&lt;int:id&gt;/edit/</code> y
 <code>&lt;int:id&gt;/delete/</code>). <code>LookupField</code>, <code>LookupParam</code> y <code>LookupConverter</code> admiten
 claves <code>int</code>, <code>slug</code>, <code>uuid</code> o <code>str</code>; <code>SearchFields</code> activa <code>?q=</code> con
 <code>icontains</code> OR y <code>PerPage</code> controla la paginación (negativo la desactiva).
@@ -1903,7 +1936,7 @@ el CRUD completo y lo conecta en proyectos creados con <code>startproject</code>
 <a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic<span class="w"> </span>--hashed
 <a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic<span class="w"> </span>--manifest<span class="o">=</span>staticfiles.json
 </code></pre></div>
-<p>Configura <code>StaticURL</code> y <code>StaticRoot</code> en <code>Settings</code>. El manifiesto se integra en <code>templates.Engine</code> para que <code>{% static %}</code> resuelva el nombre con hash. Si un formulario se renderiza desde Go, insértalo con <code>{{ form.AsDiv|safe }}</code>.</p>
+<p>Configura <code>StaticURL</code> y <code>StaticRoot</code> en <code>Settings</code>. Carga el manifiesto con <code>staticfiles.LoadManifest</code> en <code>engine.StaticManifest</code> para que <code>{% static %}</code> resuelva el nombre con hash; el proyecto generado con <code>startproject</code> ya lo hace. Si un formulario se renderiza desde Go, insértalo con <code>{{ form.AsDiv|safe }}</code>.</p>
 <h2 id="5-mas-ejemplos-procesador-de-contexto-y-vista-con-paginacion">5. Más ejemplos: procesador de contexto y vista con paginación<a class="headerlink" href="#5-mas-ejemplos-procesador-de-contexto-y-vista-con-paginacion" title="Permanent link">&para;</a></h2>
 <h3 id="registrar-un-procesador-de-contexto">Registrar un procesador de contexto<a class="headerlink" href="#registrar-un-procesador-de-contexto" title="Permanent link">&para;</a></h3>
 <div class="highlight"><span class="filename">main.go</span><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nx">engine</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="s">"templates"</span><span class="p">)</span>
@@ -1929,7 +1962,7 @@ el CRUD completo y lo conecta en proyectos creados con <code>startproject</code>
 <a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>{% block title %}Posts · {{ site_name }}{% endblock %}
 <a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>{% block content %}
 <a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span>Posts<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
-<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>{% for post in page_obj.ObjectList %}
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>{% for post in object_list %}
 <a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>  <span class="p">&lt;</span><span class="nt">article</span><span class="p">&gt;</span>
 <a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>    <span class="p">&lt;</span><span class="nt">h2</span><span class="p">&gt;&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"{% url "</span><span class="na">post_detail</span><span class="err">"</span> <span class="na">post</span><span class="err">.</span><span class="na">ID</span> <span class="err">%}"</span><span class="p">&gt;</span>{{ post.Title }}<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
 <a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>    <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>{{ post.Created }}<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>

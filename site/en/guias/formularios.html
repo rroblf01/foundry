@@ -835,6 +835,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#1-basic-form" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Basic form
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#2-typed-modelform" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2731,6 +2742,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#1-basic-form" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Basic form
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#2-typed-modelform" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2833,7 +2855,7 @@
 <li><code>media/</code> — local destination of files uploaded with <code>FileField</code>/<code>ImageField</code>.</li>
 </ul>
 </div>
-<p>Basic Form. Asp programming.</p>
+<h2 id="1-basic-form">1. Basic form<a class="headerlink" href="#1-basic-form" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">contacto</span><span class="p">(</span><span class="nx">w</span><span class="w"> </span><span class="nx">http</span><span class="p">.</span><span class="nx">ResponseWriter</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span><span class="nx">form</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">forms</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">        </span><span class="nx">forms</span><span class="p">.</span><span class="nx">Char</span><span class="p">(</span><span class="s">"Nombre"</span><span class="p">,</span><span class="w"> </span><span class="nx">forms</span><span class="p">.</span><span class="nx">Required</span><span class="p">(),</span><span class="w"> </span><span class="nx">forms</span><span class="p">.</span><span class="nx">MaxLength</span><span class="p">(</span><span class="mi">80</span><span class="p">)),</span>

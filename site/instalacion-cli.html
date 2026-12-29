@@ -1177,6 +1177,8 @@
       
         
       
+        
+      
     
     
     
@@ -1433,6 +1435,34 @@
     
   
     FAQ y solución de problemas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="versioning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versionado y soporte
   
 
     
@@ -1835,8 +1865,8 @@ binario de producción con:</p>
 </tr>
 <tr>
 <td><code>migrate [app]</code></td>
-<td>Aplica migraciones. Acepta <code>--plan</code>, <code>--lint</code>, <code>--fake</code>, <code>--fake-initial</code>, <code>--unapply</code>, <code>--rollback N</code>.</td>
-<td>Bloqueo entre procesos con <code>foundry_migration_lock</code>.</td>
+<td>Aplica migraciones. Acepta <code>--plan</code>, <code>--lint</code>, <code>--fake</code>, <code>--fake-initial</code>, <code>--unapply</code>, <code>--rollback N</code>, <code>--lock-timeout=D</code>, <code>--statement-timeout=D</code>.</td>
+<td>Bloqueo entre procesos con <code>foundry_migration_lock</code>; los timeouts se mapean a <code>ApplyOptions.LockWait</code>/<code>StatementTimeout</code>.</td>
 </tr>
 <tr>
 <td><code>makemigrations [app]</code></td>
@@ -1895,8 +1925,8 @@ binario de producción con:</p>
 </tr>
 <tr>
 <td><code>dumpdata</code> / <code>loaddata</code></td>
-<td>Exporta e importa fixtures JSON.</td>
-<td>Claves naturales, M2M y transacciones.</td>
+<td>Exporta e importa fixtures.</td>
+<td><code>--format=json|xml|yaml</code> (autodetección al cargar), claves naturales, M2M y transacciones.</td>
 </tr>
 <tr>
 <td><code>inspectdb</code></td>

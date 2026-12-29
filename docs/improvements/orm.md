@@ -88,10 +88,9 @@ semantics.
 - `benchmarks/orm_bench_test.go` compares `auth.User` and `Listing`
   `SelectRelated`+`Only` scans and enforces allocation budgets.
 
-## Future work
+## Follow-ups
 
-- **Keyset/cursor pagination** (`After`/cursor helpers) to avoid deep `OFFSET`
-  costs; see [future-work.md](future-work.md).
-- **Request-scoped DataLoader / identity map** for automatic query coalescing.
-- **Server-side cursors** and binary parameter encoding are tracked in
-  [postgresql-driver.md](postgresql-driver.md).
+Keyset/cursor pagination (`QuerySet.PageByCursor`) and the request-scoped
+DataLoader (`orm.NewLoader[T]`) shipped in v3.19; see
+[future-work.md](future-work.md). Server-side cursors and binary parameter
+encoding remain tracked in [postgresql-driver.md](postgresql-driver.md).

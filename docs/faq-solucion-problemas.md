@@ -2,7 +2,7 @@
 description: Foundry FAQs and Troubleshooting: CSRF 403, multipart, SQLite, migrations, static, templates, WebSocket 403, Swagger UI 404, and deployment.
 ---
 
-FAQs and Troubleshooting
+# FAQs and troubleshooting
 
 ## Why am I getting a 403 on a POST form?
 
@@ -20,7 +20,7 @@ Use `enctype="multipart/form-data"` and call `form.BindRequest(r.Request)` or `f
 
 ## SQLite: The server does not see changes made with `shell`/`migrate` in another process
 
-Foundry's SQLite engine keeps the pager and a cache of decoded rows in process memory, which is invalidated by the process's own writes. If another process modifies `db.sqlite3` while the server is running, restart the server or use PostgreSQL/MySQL for multithreaded writes. In production, do not share an SQLite database between multiple processes.
+Foundry's SQLite engine keeps the pager and a cache of decoded rows in process memory, which is invalidated by the process's own writes. If another process modifies `db.sqlite3` while the server is running, restart the server or use PostgreSQL/MySQL for multi-process writes (SQLite does not support multi-process writers). In production, do not share an SQLite database between multiple processes.
 
 ## `migrate` fails with `ErrLocked`
 
@@ -44,7 +44,7 @@ Check `Templates: []foundry.TemplateDir{{Dir: "templates", AppDirs: true}}` and 
 
 ## `{% url %}` fails with "no route named ..."
 
-The name must be declared in `foundry.Path("blog/<int:id>/", Detail, "blog:detail")` or in `Path(segmento, handler, "nombre")`. `{% url "blog:detail" post.ID %}` requires the positional argument of the converter; if the path is unnamed, it cannot be resolved.
+The name must be declared in `foundry.Path("blog/<int:id>/", Detail, "blog:detail")` or in `Path(segment, handler, "name")`. `{% url "blog:detail" post.ID %}` requires the positional argument of the converter; if the path is unnamed, it cannot be resolved.
 
 ## WebSocket returns 403 / does not connect
 
@@ -77,7 +77,7 @@ The PostgreSQL/MySQL/PostGIS tests are skipped if you do not configure `TEST_DAT
 
 ## How do I add a page to this documentation?
 
-Create the `.md` in `docs-es/`, add it to `nav:` in `mkdocs.yml`, run `make docs-build`, and check `go test .`. The details and paths can be found in [Edit the documentation](contribuir.md).
+Create the `.md` in `docs/`, add it to `nav:` in `mkdocs.en.yml`, run `make docs-build-en` (or `make docs-build` for both sites), and check `go test .`. The details and paths are in [Edit the documentation](contribuir.md).
 
 ## Does Foundry support X?
 

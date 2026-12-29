@@ -35,7 +35,7 @@ El driver soporta pool con `Stats()`, prepared statements, COPY texto/binario, L
 
 ### PgBouncer, backpressure y réplicas
 
-En `Options` o como parámetros del DSN puedes ajustar `prepared_statements` (`named` por defecto, `unnamed` o `disabled` para PgBouncer en modo transacción), `acquire_timeout`, `max_waiting`, `idle_timeout`, `pool_max_conns` y `pool_max_idle`. Los límites de espera producen `ErrPoolTimeout`/`ErrPoolSaturated` (envueltos en `errs.ErrOverloaded`) que `web.ServerError` convierte en 503 con `Retry-After`; `Stats()` expone cola, timeouts y saturación.
+En `Options` puedes ajustar `prepared_statements` (`named` por defecto, `unnamed` o `disabled`/`pgbouncer` para PgBouncer en modo transacción), `acquire_timeout`, `max_waiting`, `idle_timeout`, `statement_cache_size` y `application_name`; el tamaño del pool se configura con `MaxOpenConns`/`MaxIdleConns` en `Database`. Los límites de espera producen `ErrPoolTimeout`/`ErrPoolSaturated` (envueltos en `errs.ErrOverloaded`) que `web.ServerError` convierte en 503 con `Retry-After`; `Stats()` expone cola, timeouts y saturación.
 
 `orm.NewReadReplicaRouter(primary, replicas...)` reparte lecturas entre réplicas sanas, hace fallback al primario si fallan, aplica una ventana `ReadAfterWrite` por modelo y permite forzar el primario con `orm.WithPrimaryRead(ctx)` y `RoutedContext(ctx)`. `Atomic` arranca en el primario del router; usa `AtomicOn(ctx, alias, fn)`/`AtomicWrite(ctx, modelo, fn)` para alias explícitos. Dentro de una transacción todas las lecturas, `SelectRelated`, `PrefetchRelated` y helpers routed usan la conexión de escritura; fuera de ella siguen el alias de lectura elegido.
 
@@ -91,7 +91,7 @@ dwithin, err := foundry.Objects[Lugar]().Filter("Ubicacion__dwithin",
     orm.Distance{Geometry: punto, Value: 0.5}).All(ctx)
 ```
 
-`PointField` mapea a `geometry(Point,srid)` y `GeometryField` a `geometry(Geometry,srid)`; `srid=0` deja el tipo sin restricción. Los valores se construyen con `PointAt`, `LineString`, `Polygon` o `ParseWKT` (acepta EWKT/WKT y EWKB hex). Predicados: `contains`, `within`, `intersects`, `disjoint`, `equals`, `overlaps`, `touches`, `crosses`, `covers`, `coveredby`, `bbcontains`, `bboverlaps`; distancias: `distance_lt/lte/gt/gte` y `dwithin`. Los formularios y el admin aceptan EWKT/WKT/EWKB en inputs de texto.
+`PointField` mapea a `geometry(Point,srid)` y `GeometryField` a `geometry(Geometry,srid)`; con `srid=0` se omite la restricción de SRID (`geometry(Point)` o `geometry`). Los valores se construyen con `PointAt`, `LineString`, `Polygon` o `ParseWKT` (acepta EWKT/WKT y EWKB hex). Predicados: `contains`, `within`, `intersects`, `disjoint`, `equals`, `overlaps`, `touches`, `crosses`, `covers`, `coveredby`, `bbcontains`, `bboverlaps`; distancias: `distance_lt/lte/gt/gte` y `dwithin`. Los formularios y el admin aceptan EWKT/WKT/EWKB en inputs de texto.
 
 ## 4. Migraciones, límites y búsqueda avanzada
 
@@ -102,7 +102,7 @@ go run . migrate --lint
 go run . migrate
 ```
 
-SQLite incluye un subconjunto nativo de FTS5 (`CREATE VIRTUAL TABLE ... USING fts5(...)`, `MATCH`, `search.SQLiteRanked`, `bm25`, `snippet`, `highlight` y tokenizers `unicode61`/`ascii`/`porter`); FTS3/4, el tokenizer `trigram`, topología, índices R*Tree y raster fuera de base quedan fuera de alcance. SQLite incluye un subconjunto SpatiaLite (codec BLOB de geometría, `GeomFromText`, `AsText`, `ST_Intersects`, `ST_Contains`, `ST_Within`, `ST_Distance`, `ST_DWithin`, `ST_Transform`, `ST_Union`, `ST_Intersection`, `ST_Envelope`, `ST_Centroid`, `ST_MakeEnvelope`, `ST_Translate`, `ST_Scale` y lookups espaciales del ORM) y PostGIS raster (`gis.Raster`, `RasterField`, HEXWKB, píxeles, geotransformada, estadísticas y helpers `Resample`/`MapBand`/`OverlayBands`). MySQL/MariaDB usan columnas espaciales nativas `POINT`/`GEOMETRY`, parámetros `ST_GeomFromText` y funciones espaciales compatibles en el compilador; el raster de MySQL sigue siendo texto HEXWKB. Para `pg_trgm` y `pgvector` se usan expresiones/helpers de `db/postgres` e índices GIN/GiST/HNSW.
+SQLite incluye un subconjunto nativo de FTS5 (`CREATE VIRTUAL TABLE ... USING fts5(...)`, `MATCH`, `search.SQLiteRanked`, `bm25`, `snippet`, `highlight` y tokenizers `unicode61`/`ascii`/`porter`); FTS3/4, el tokenizer `trigram`, topología, índices R*Tree y raster fuera de base quedan fuera de alcance. SQLite incluye un subconjunto SpatiaLite (codec BLOB de geometría, `GeomFromText`, `AsText`, `ST_Intersects`, `ST_Contains`, `ST_Within`, `ST_Distance`, `ST_DWithin`, `ST_Transform`, `ST_Union`, `ST_Intersection`, `ST_Envelope`, `ST_Centroid`, `ST_MakeEnvelope`, `ST_Translate`, `ST_Scale` y lookups espaciales del ORM). PostGIS raster se modela con `gis.Raster`/`RasterField` (HEXWKB, píxeles, geotransformada, estadísticas y helpers `Resample`/`MapBand`/`OverlayBands`); SQLite y MySQL lo almacenan como texto HEXWKB. MySQL/MariaDB usan columnas espaciales nativas `POINT`/`GEOMETRY`, parámetros `ST_GeomFromText` y funciones espaciales compatibles en el compilador. Para `pg_trgm` y `pgvector`, `orm` expone `TrigramSimilar`/`TrigramDistance`/`Similarity` y `VectorField` con `VectorDistance`/`NearestNeighbors`, sobre operadores de `db/postgres` e índices GIN/GiST/HNSW.
 
 ## 5. Más ejemplos: conexión PostgreSQL y consultas espaciales
 
@@ -142,5 +142,5 @@ CREATE EXTENSION IF NOT EXISTS hstore;
 ```
 
 !!! note "Extensiones y pruebas"
-    Usa contenedores PostgreSQL/PostGIS en desarrollo (`docker compose up -d postgres postgis`) o la base de CI; si ejecutas los tests en SQLite, los campos PostgreSQL/GIS se degradan a texto y los lookups espaciales se omiten.
+    Usa contenedores PostgreSQL/PostGIS en desarrollo (`docker compose up -d postgres postgis`) o la base de CI; los tests que requieren PostgreSQL/PostGIS real se omiten sin `TEST_DATABASE_URL`/`TEST_POSTGIS_URL`, mientras que en SQLite los campos de `contrib/postgres` y el raster se guardan como `TEXT` y las geometrías usan el subconjunto SpatiaLite (incluidos los lookups espaciales del ORM).
 

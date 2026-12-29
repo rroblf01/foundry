@@ -113,7 +113,7 @@ All project commands run with `go run . <command>` (or the compiled binary). The
 | `check [--deploy]` | Validate settings, models, app checks and production security. | `--deploy` warns about `Debug`, `SecretKey`, HSTS, secure cookies and headers. |
 | `runserver [addr:port]` | Development server (excluded from `-tags production` builds). | Do not use in production. |
 | `serve [flags]` | Production server with TLS, timeouts, static files, body limit and rate limiting. | See the flag table below. |
-| `migrate [app]` | Apply migrations. Accepts `--plan`, `--lint`, `--fake`, `--fake-initial`, `--unapply`, `--rollback N`. | Cross-process locking uses `foundry_migration_lock`. |
+| `migrate [app]` | Apply migrations. Accepts `--plan`, `--lint`, `--fake`, `--fake-initial`, `--unapply`, `--rollback N`, `--lock-timeout=D`, `--statement-timeout=D`. | Cross-process locking uses `foundry_migration_lock`; timeouts map to `ApplyOptions.LockWait`/`StatementTimeout`. |
 | `makemigrations [app]` | Generate Go migrations from models. Accepts `--empty`, `--merge`, `--run-python`, `--squash`, `--no-optimize`, `--check`, `--name`. | Review the generated file before committing. |
 | `showmigrations [app]` | List applied and pending migrations. `--plan` and `--graph` show the plan and graph. | The graph detects branches and cycles. |
 | `sqlmigrate <app> <name>` | Print the SQL of a migration without applying it. | Useful for reviewing `AlterField` or indexes. |
@@ -125,7 +125,7 @@ All project commands run with `go run . <command>` (or the compiled binary). The
 | `collectstatic` | Copy app and `StaticFilesDirs` assets into `StaticRoot`. | `--clear`, `--dry-run`, `--hashed`, `--precompress`, `--manifest=staticfiles.json`. |
 | `test` | Run `go test` from the project. | Passes arguments through to `go test`. |
 | `testserver` | Load fixtures and start a manual test server (excluded from `-tags production` builds). | `--fixture=posts.json`. |
-| `dumpdata` / `loaddata` | Export and import JSON fixtures. | Natural keys, M2M and transactions. |
+| `dumpdata` / `loaddata` | Export and import fixtures. | `--format=json|xml|yaml` (auto-detected on load), natural keys, M2M and transactions. |
 | `inspectdb` | Generate Go models from an existing SQLite database. | Useful when adopting an existing schema. |
 | `dbshell` | Open `sqlite3`, `psql` or `mysql` against the configured database. | Uses credentials from `settings.go`. |
 | `clearsessions` | Remove expired database sessions. | Suitable for cron. |

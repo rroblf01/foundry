@@ -1278,6 +1278,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="3. Migration locking">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#online-and-zero-downtime-helpers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Online and zero-downtime helpers
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2755,6 +2772,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="3. Migration locking">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#online-and-zero-downtime-helpers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Online and zero-downtime helpers
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2820,7 +2854,7 @@ runs, cross-process locking and operation simplification.</p>
 </code></pre></div>
 <ul>
 <li><code>makemigrations --empty/--merge/--squash/--check/--run-python/--name</code>.</li>
-<li><code>migrate --plan</code>, <code>--unapply &lt;app&gt;</code>, <code>--rollback N</code>, <code>--lint</code>.</li>
+<li><code>migrate --plan</code>, <code>--unapply &lt;app&gt;</code>, <code>--rollback N</code>, <code>--lint</code>, <code>--lock-timeout</code>, <code>--statement-timeout</code>.</li>
 <li><code>showmigrations --plan/--graph</code>.</li>
 <li><code>sqlmigrate &lt;app&gt; &lt;name&gt;</code> prints SQL without applying it.</li>
 </ul>
@@ -2848,6 +2882,25 @@ SQLite and <code>information_schema.tables</code> on PostgreSQL/MySQL.</p>
 - <code>ApplyOptions.SkipLock</code> disables locking for controlled maintenance scripts.</p>
 <p>The lock is created automatically and works on SQLite, PostgreSQL and
 MySQL/MariaDB.</p>
+<h3 id="online-and-zero-downtime-helpers">Online and zero-downtime helpers<a class="headerlink" href="#online-and-zero-downtime-helpers" title="Permanent link">&para;</a></h3>
+<ul>
+<li>PostgreSQL indexes can use <code>migrations.CreateIndex{..., Concurrently: true}</code>
+  (or <code>AddIndex</code> with <code>Index.Concurrently</code>), which emits
+  <code>CREATE INDEX CONCURRENTLY</code>. Migrations containing concurrent indexes run
+  outside a transaction automatically; explicitly setting <code>Atomic: true</code> on
+  such a migration is rejected. SQLite/MySQL reject <code>Concurrently</code>.</li>
+<li><code>migrate --lock-timeout=10s</code> sets <code>ApplyOptions.LockWait</code> so a run waits for
+  another holder to release <code>foundry_migration_lock</code> instead of failing
+  immediately with <code>ErrLocked</code>.</li>
+<li><code>migrate --statement-timeout=30s</code> sets <code>ApplyOptions.StatementTimeout</code> for
+  PostgreSQL atomic migrations (<code>SET LOCAL statement_timeout</code>).</li>
+<li><code>migrations.BatchedBackfill(ctx, connection, table, primaryKey, batchSize, fn)</code>
+  iterates integer primary keys in committed batches and calls
+  <code>fn(ctx, tx, ids)</code> per batch, keeping locks short. Use idempotent updates and
+  a separate deploy step; combine with expand/contract: add nullable/new
+  columns, deploy code writing both, backfill in batches, then enforce
+  constraints and remove old columns in a later migration.</li>
+</ul>
 <h2 id="4-optimizing-one-migration">4. Optimizing one migration<a class="headerlink" href="#4-optimizing-one-migration" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>optimizemigration<span class="w"> </span>myapp<span class="w"> </span>0002_combined<span class="w"> </span>--check
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>optimizemigration<span class="w"> </span>myapp<span class="w"> </span>0002_combined
@@ -2856,8 +2909,8 @@ MySQL/MariaDB.</p>
 operations (rename folding, repeated <code>AlterField</code>, <code>AddField</code>/<code>RemoveField</code>
 pairs, elidable <code>RunPython</code>, etc.) and rewrites the generated Go file in place.
 The previous file is kept as <code>&lt;name&gt;.go.bak</code>. <code>--check</code> reports whether the
-migration can be optimized without writing. Migrations containing closures or
-other non-serializable operations are reported as errors.</p>
+migration can be optimized without writing. Migrations containing <code>RunPython</code>
+are skipped with a message and left unchanged.</p>
 <h2 id="5-squashing-and-graph-checks">5. Squashing and graph checks<a class="headerlink" href="#5-squashing-and-graph-checks" title="Permanent link">&para;</a></h2>
 <p><code>makemigrations --squash</code> uses the same optimizer across an app and writes a
 replacement migration. <code>showmigrations --graph</code> prints dependencies, branches,

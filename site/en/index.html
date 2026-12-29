@@ -512,10 +512,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#quick-start-your-project-in-four-commands" class="md-nav__link">
+  <a href="#quick-start-your-project-in-five-commands" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Quick start: your project in four commands
+        Quick start: your project in five commands
       
     </span>
   </a>
@@ -2841,10 +2841,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#quick-start-your-project-in-four-commands" class="md-nav__link">
+  <a href="#quick-start-your-project-in-five-commands" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Quick start: your project in four commands
+        Quick start: your project in five commands
       
     </span>
   </a>
@@ -3003,6 +3003,22 @@
 <td><a href="guias/servicios.html">Application services</a> · <a href="services.html">Services reference</a></td>
 </tr>
 <tr>
+<td>Scale across instances with Redis, shared cache and realtime brokers</td>
+<td><a href="guias/servicios.html">Services guide</a> · <a href="guias/tiempo-real.html">Realtime guide</a></td>
+</tr>
+<tr>
+<td>Use PgBouncer, pool limits or read replicas</td>
+<td><a href="guias/modelos-orm.html">Models and ORM</a> · <a href="postgres.html">PostgreSQL fields</a></td>
+</tr>
+<tr>
+<td>Run online or large-table migrations</td>
+<td><a href="migraciones.html">Migrations</a></td>
+</tr>
+<tr>
+<td>Monitor slow queries, N+1 and OTLP metrics</td>
+<td><a href="guias/despliegue.html">Deployment and observability</a> · <a href="observability.html">Observability</a></td>
+</tr>
+<tr>
 <td>Change a schema or write migrations</td>
 <td><a href="migraciones.html">Migrations guide</a></td>
 </tr>
@@ -3021,6 +3037,10 @@
 <tr>
 <td>Deploy with TLS, Docker, systemd or Kubernetes</td>
 <td><a href="guias/despliegue.html">Deployment and observability</a> · <a href="deployment.html">Deployment reference</a></td>
+</tr>
+<tr>
+<td>Revoke or version user sessions</td>
+<td><a href="guias/autenticacion.html">Authentication and security</a> · <a href="seguridad.html">Security guide</a></td>
 </tr>
 <tr>
 <td>Look up commands, flags and settings</td>
@@ -3048,7 +3068,7 @@
 <li><strong>Portable:</strong> SQLite for development and tests; PostgreSQL and MySQL/MariaDB in production.</li>
 <li><strong>Operable:</strong> TLS server, graceful shutdown, health checks, metrics and OTLP.</li>
 </ul>
-<h2 id="quick-start-your-project-in-four-commands">Quick start: your project in four commands<a class="headerlink" href="#quick-start-your-project-in-four-commands" title="Permanent link">&para;</a></h2>
+<h2 id="quick-start-your-project-in-five-commands">Quick start: your project in five commands<a class="headerlink" href="#quick-start-your-project-in-five-commands" title="Permanent link">&para;</a></h2>
 <p>You only need Go 1.27 or newer. The generated project includes a working blog with models, migrations, templates, authentication, an admin panel and an interactive shell.</p>
 <div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>go<span class="w"> </span>run<span class="w"> </span>github.com/rroblf01/foundry/v3/cmd/foundry@v3.19.0<span class="w"> </span>startproject<span class="w"> </span>mysite
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>mysite
@@ -3073,22 +3093,22 @@
 <ul>
 <li>
 <p><strong>Web core</strong></p>
-<p>Router with converters, middleware and hooks, generic views, pagination, shortcuts, static files, CSRF, sessions, messages and error handling.</p>
+<p>Router with converters, middleware and hooks, generic views and complete <code>views.CRUD[T]</code> routers, pagination, shortcuts, static files, CSRF, sessions, messages and error handling.</p>
 <p><a class="card-link" href="web-routing-middleware.html">See the web guide</a></p>
 </li>
 <li>
 <p><strong>Templates</strong></p>
-<p>Django syntax: inheritance, include, filters and tags, autoescape, <code>{% load %}</code> libraries, context processors, i18n and humanize.</p>
+<p>Django syntax: inheritance, include, filters and tags, autoescape, <code>{% load %}</code> libraries, context processors, i18n, humanize and opt-in <code>{% cache %}</code> fragment caching with tag invalidation.</p>
 <p><a class="card-link" href="guias/plantillas-vistas.html">Templates guide</a></p>
 </li>
 <li>
 <p><strong>ORM and databases</strong></p>
-<p>Models, FK/O2O/M2M relations, nested lookups, aggregates and expressions, transactions, set ops, multi-DB routers, built-in SQLite and PostgreSQL/MySQL drivers.</p>
+<p>Models, FK/O2O/M2M relations, nested lookups, aggregates and expressions, transactions, set ops, multi-DB routers, keyset cursor pagination, request-scoped <code>orm.Loader[T]</code>, read replicas and built-in SQLite/PostgreSQL/MySQL drivers.</p>
 <p><a class="card-link" href="guias/modelos-orm.html">ORM guide</a></p>
 </li>
 <li>
 <p><strong>Migrations</strong></p>
-<p>Autodetection, code generation, transactional execution, cross-process locking, <code>--fake</code>, squash, lint, graphs, <code>RunPython</code>/<code>RunSQL</code> and rollback.</p>
+<p>Autodetection, code generation, transactional execution, cross-process locking, <code>--fake</code>, squash, lint, graphs, <code>RunPython</code>/<code>RunSQL</code>, rollback and online helpers (<code>CONCURRENTLY</code> indexes, lock/statement timeouts, batched backfill).</p>
 <p><a class="card-link" href="migraciones.html">See migrations</a></p>
 </li>
 <li>
@@ -3098,7 +3118,7 @@
 </li>
 <li>
 <p><strong>Authentication and security</strong></p>
-<p>Users, groups and permissions, PBKDF2/Argon2id/scrypt/bcrypt, sessions, password reset, TOTP, OAuth2/OIDC, SAML, LDAP, audit log and multi-tenancy.</p>
+<p>Users, groups and permissions, PBKDF2/Argon2id/scrypt/bcrypt, sessions, password reset, TOTP, OAuth2/OIDC, SAML, LDAP, per-user session versioning/revocation, audit log and multi-tenancy.</p>
 <p><a class="card-link" href="guias/autenticacion.html">Authentication guide</a></p>
 </li>
 <li>
@@ -3113,12 +3133,12 @@
 </li>
 <li>
 <p><strong>Realtime</strong></p>
-<p>Concurrent room hub, Server-Sent Events, RFC 6455 WebSocket with <code>Origin</code> checks, ping/pong, fragmentation and message limits.</p>
+<p>Room hub, Server-Sent Events with replay, RFC 6455 WebSocket with <code>Origin</code> checks, Redis/PostgreSQL brokers, distributed presence, singleton leases and graceful drain.</p>
 <p><a class="card-link" href="guias/tiempo-real.html">Realtime guide</a></p>
 </li>
 <li>
 <p><strong>Application services</strong></p>
-<p>Persistent jobs with retries and scheduling, S3 storage with SigV4, SMTP/SendGrid/Mailgun/Postmark email, cache and search.</p>
+<p>Persistent jobs with retries, schedules and singleton leases, S3 storage with SigV4, SMTP/SendGrid/Mailgun/Postmark email, pooled Redis client, byte-bounded/tiered cache and search.</p>
 <p><a class="card-link" href="guias/servicios.html">Services guide</a></p>
 </li>
 <li>
@@ -3128,7 +3148,7 @@
 </li>
 <li>
 <p><strong>Quality and deployment</strong></p>
-<p>SQLite/PostgreSQL/MySQL testcase environments, factories, fixtures, testclient, fuzzing, benchmarks, coverage, health checks, metrics, OTLP traces, Docker, systemd and Kubernetes.</p>
+<p>SQLite/PostgreSQL/MySQL testcase environments, factories, fixtures, testclient, fuzzing, benchmarks, coverage, health checks, query observer/slow-query/N+1 detection, OTLP metrics, cgroup memory budget, Docker, systemd and Kubernetes.</p>
 <p><a class="card-link" href="guias/despliegue.html">Deployment guide</a></p>
 </li>
 </ul>
@@ -3173,7 +3193,7 @@
 </tr>
 </tbody>
 </table>
-<p><a href="benchmark.html">See methodology, memory under load and reproduction steps</a></p>
+<p>Historical baseline recorded on <strong>Foundry v3.13.0</strong>; later releases add further performance work. <a href="benchmark.html">See methodology, memory under load and reproduction steps</a></p>
 <h2 id="step-by-step-guides">Step-by-step guides<a class="headerlink" href="#step-by-step-guides" title="Permanent link">&para;</a></h2>
 <p>The 13 Spanish-origin guides are also available in English under the same navigation structure. Each guide starts with the <strong>files to create or modify</strong>, with complete copyable examples:</p>
 <ul>

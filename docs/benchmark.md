@@ -8,9 +8,12 @@ Requests per second, latency and RSS from a real Foundry server running the blog
 
 **Configuration:** `wrk -t4 -c100 -d10s` · Go 1.27.5 · Foundry v3.13.0 · SQLite with 20 posts · Linux x86_64 · loopback.
 
+!!! info "Historical baseline"
+    These figures were recorded on **Foundry v3.13.0**. Later releases include additional performance work (v3.16–v3.19); rerun the included script on the current release for up-to-date numbers on your hardware.
+
 ## Results
 
-| Endpoint | Requests/s | Average latency | p50 | p99 | Max. | RSS IDLE | Medium RSS on load | RSS peak |
+| Endpoint | Requests/s | Average latency | p50 | p99 | Max. | RSS IDLE | Average RSS under load | RSS peak |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `GET /healthz` (JSON liveness) | **138,788.55** | 0.92ms | 0.478ms | 4.31ms | 30.43ms | 23.5 MiB | 35.9 MiB | 40.0 MiB |
 | `GET /blog/` (20 SQLite posts + template) | **33,396.74** | 3.04ms | 3.18ms | 8.22ms | 23.53ms | 24.8 MiB | 39.2 MiB | 40.9 MiB |
@@ -31,7 +34,7 @@ The average over the 10 seconds of `wrk` is 35.9–39.2 MiB and the peak sampled
 
 ## Environment and methodology
 
-### Around
+### Environment
 
 - CPU: AMD Ryzen 5 3600 6-Core Processor, 12 visible threads.
 - OS: Linux 6.18.68-1-lts x86_64.
@@ -53,10 +56,10 @@ The average over the 10 seconds of `wrk` is 35.9–39.2 MiB and the peak sampled
 - `/blog/`: real view that consults the 20 published posts, orders them by date and renders the `blog/index.html` template.
 
 !!! note "Optimizations applied"
-These figures include improvements in Foundry and are reproducible with the included script: context reuse in template loops, skipping `forloop` when not used, field access and date formatting/parsing cache with limit of 4096 entries, reused buffers in views and sessions, path resolution without recompiling regular expressions, reflectionless sorting, and a bounded cache of decoded SQLite rows (maximum 2048 rows and 32 tables) that is invalidated by any writing.
+    These figures reflect **Foundry v3.13.0** and are reproducible with the included script: context reuse in template loops, skipping `forloop` when not used, field access and date formatting/parsing cache with limit of 4096 entries, reused buffers in views and sessions, path resolution without recompiling regular expressions, reflectionless sorting, and a bounded cache of decoded SQLite rows (maximum 2048 rows and 32 tables) that is invalidated by any writing.
 
 !!! warning "These are reference figures for this environment"
-Actual performance depends on CPU, network, database, templates, middleware, concurrency, and data size. Repeat the benchmark on your hardware with the included script.
+    Actual performance depends on CPU, network, database, templates, middleware, concurrency, and data size. Repeat the benchmark on your hardware with the included script.
 
 ## Comparison: Django + Daphne vs Foundry
 
@@ -65,8 +68,10 @@ responses: one with **Django 6.1.4 + Daphne 4.2.3 + Channels 4.3.2**
 (Python 3.14.10) and one with a **Foundry production binary** built using
 `go build -trimpath -tags production -ldflags="-s -w"` (Go 1.27.5).
 
-Both applications expose the same endpoints over loopback and SQLite with 100
-products (80 active):
+The comparison was recorded on **2026-12-21** from the repository development
+tree at that time (see the metadata in
+[assets/benchmark-django.json](assets/benchmark-django.json)). Both applications
+expose the same endpoints over loopback and SQLite with 100 products (80 active):
 
 | Endpoint | Work performed |
 | --- | --- |
@@ -139,24 +144,24 @@ Node WebSocket client, ~170-byte payload, waiting for each echo response:
 The `tools/bench_http.py` script orchestrates `wrk` and samples the memory of the server process. It is included in the repository and has no external Python dependencies.
 
 ```bash title="Terminal"
-# 1. Preparar el ejemplo del blog
+# 1. Prepare the blog example
 cd examples/blog
 rm -f db.sqlite3
 go build -o /tmp/foundry-blog .
 go run . migrate
 go run . installadmin
 
-# 2. Crear 20 posts publicados (aquí con el shell del proyecto)
+# 2. Create 20 published posts (here with the project shell)
 { for i in $(seq 1 20); do
     echo "Post.Objects.Create(map[string]any{\"Title\": \"Post $i\", \"Slug\": \"post-$i\", \"Body\": \"Contenido de prueba\", \"Published\": true})"
   done; echo exit; } | go run . shell >/dev/null
 
-# 3. Arrancar el servidor de producción
+# 3. Start the production server
 /tmp/foundry-blog serve --addr 127.0.0.1:18080 &
 SERVER_PID=$!
 for i in $(seq 1 50); do curl -fsS http://127.0.0.1:18080/healthz && break; sleep 0.2; done
 
-# 4. Medir (wrk + RSS desde /proc; ejecutar desde examples/blog)
+# 4. Measure (wrk + RSS from /proc; run from examples/blog)
 python3 ../../tools/bench_http.py \
   --base-url http://127.0.0.1:18080 \
   --path /blog/ \
@@ -164,7 +169,7 @@ python3 ../../tools/bench_http.py \
   --threads 4 --connections 100 --duration 10 \
   --json /tmp/bench-blog.json
 
-# 5. Detener el servidor
+# 5. Stop the server
 kill "$SERVER_PID"
 ```
 
@@ -176,9 +181,9 @@ wrk -t4 -c100 -d10s --latency http://127.0.0.1:18080/blog/
 
 Script output during recorded measurement:
 
-```text title="Salida de tools/bench_http.py"
-/healthz: 138788.55 req/s, latencia media 0.92 ms, p99 4.31 ms, RSS idle 23.5 MiB, RSS carga media 35.9 MiB, pico 40.0 MiB
-/blog/: 33396.74 req/s, latencia media 3.04 ms, p99 8.22 ms, RSS idle 24.8 MiB, RSS carga media 39.2 MiB, pico 40.9 MiB
+```text title="Output of tools/bench_http.py"
+/healthz: 138788.55 req/s, average latency 0.92 ms, p99 4.31 ms, RSS idle 23.5 MiB, RSS average load 35.9 MiB, peak 40.0 MiB
+/blog/: 33396.74 req/s, average latency 3.04 ms, p99 8.22 ms, RSS idle 24.8 MiB, RSS average load 39.2 MiB, peak 40.9 MiB
 ```
 
 The script can also be run with `--json` to save all fields, and the repository also includes Go's internal benchmarks for templates, middleware, ORM, cache, forms, migrations, and admin:
@@ -191,6 +196,7 @@ go test ./benchmarks ./contrib/admin ./orm ./forms ./migrations ./templates \
 For comparison runs use `-benchmem -count=5` on an idle machine and keep the
 output of each revision; `TestAllocationBudgets` enforces allocation ceilings
 in regular `go test` runs. See [Testing](testing.md#benchmarks) for profiles
-and the Btrady + PostgreSQL 17 validation commands.
+and the PostgreSQL 17 validation commands; recent performance notes are in
+[improvements/benchmarks.md](improvements/benchmarks.md).
 
 See the script in [tools/bench_http.py](https://github.com/rroblf01/foundry/blob/main/tools/bench_http.py) and the data in [assets/benchmarks.json](assets/benchmarks.json).

@@ -69,6 +69,7 @@ nav:
       - Arquitectura interna: arquitectura-interna.md
       - Recetas prácticas: recetas.md
       - FAQ y solución de problemas: faq-solucion-problemas.md
+      - Versionado y soporte: versioning.md
   - Benchmark: benchmark.md
   - Documentación:
       - Editar la documentación: contribuir.md

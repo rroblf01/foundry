@@ -116,17 +116,17 @@ import (
     "github.com/rroblf01/foundry/v3/formats"
 )
 
-func Ejemplo(t time.Time) {
-    fecha := formats.DateFormat(t, formats.ForLocale("es").Date, "es") // 15 de diciembre de 2026
-    hora := formats.TimeFormat(t, "H:i", "es")                       // 09:30
-    numero := formats.NumberFormat(1234567.89, 2, true, "es")         // 1.234.567,89
-    moneda := formats.CurrencyFormat(19.99, "es")                     // 19,99 €
-    porcentaje := formats.PercentFormat(0.75, 1, "es")                // 75,0 %
-    compacto := formats.CompactFormat(1250000, 1, "es")               // 1,2 M
-    ordinal := formats.Ordinal(3, "es")                               // 3º
-    cientifico := formats.ScientificFormat(1234, 2, "es")             // 1,23E+3
-    _ = fecha; _ = hora; _ = numero; _ = moneda
-    _ = porcentaje; _ = compacto; _ = ordinal; _ = cientifico
+func Example(t time.Time) {
+    dateValue := formats.DateFormat(t, formats.ForLocale("es").Date, "es") // 15 de diciembre de 2026
+    timeValue := formats.TimeFormat(t, "H:i", "es")                       // 09:30
+    numberValue := formats.NumberFormat(1234567.89, 2, true, "es")         // 1.234.567,89
+    currency := formats.CurrencyFormat(19.99, "es")                       // 19,99 €
+    percent := formats.PercentFormat(0.75, 1, "es")                       // 75,0 %
+    compact := formats.CompactFormat(1250000, 1, "es")                    // 1,2 M
+    ordinalValue := formats.Ordinal(3, "es")                              // 3º
+    scientific := formats.ScientificFormat(1234, 2, "es")                 // 1,23E+3
+    _ = dateValue; _ = timeValue; _ = numberValue; _ = currency
+    _ = percent; _ = compact; _ = ordinalValue; _ = scientific
 }
 ```
 

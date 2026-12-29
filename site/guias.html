@@ -1138,6 +1138,8 @@
       
         
       
+        
+      
     
     
     
@@ -1407,6 +1409,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="versioning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versionado y soporte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1629,12 +1659,12 @@
 <tr>
 <td><a href="guias/modelos-orm.html">Modelos y ORM</a></td>
 <td>Intermedio</td>
-<td>Campos, relaciones, QuerySet, lookups, agregados, transacciones, routers multi-DB y expresiones.</td>
+<td>Campos, relaciones, QuerySet, lookups, agregados, transacciones, paginación por cursor, DataLoader, routers multi-DB, réplicas y expresiones.</td>
 </tr>
 <tr>
 <td><a href="guias/plantillas-vistas.html">Plantillas, vistas y estáticos</a></td>
 <td>Intermedio</td>
-<td>Herencia, tags/filtros, librerías, vistas genéricas, paginación, <code>{% static %}</code> y <code>collectstatic</code>.</td>
+<td>Herencia, tags/filtros, librerías, vistas genéricas, CRUD, paginación, caché de fragmentos, <code>{% static %}</code> y <code>collectstatic</code>.</td>
 </tr>
 <tr>
 <td><a href="guias/formularios.html">Formularios y validación</a></td>
@@ -1649,7 +1679,7 @@
 <tr>
 <td><a href="guias/autenticacion.html">Autenticación y seguridad</a></td>
 <td>Intermedio</td>
-<td>Login, permisos, sesiones, contraseñas, MFA, OAuth2/OIDC, object permissions y auditoría.</td>
+<td>Login, permisos, sesiones y revocación, contraseñas, MFA, OAuth2/OIDC, object permissions y auditoría.</td>
 </tr>
 <tr>
 <td><a href="guias/api.html">API JSON</a></td>
@@ -1659,17 +1689,17 @@
 <tr>
 <td><a href="guias/tiempo-real.html">Tiempo real y plugins</a></td>
 <td>Avanzado</td>
-<td>Hub de salas, SSE, WebSocket con <code>Origin</code>, plugins y hooks.</td>
+<td>Hub de salas, SSE con replay, WebSocket con <code>Origin</code>, presencia, brokers, drenado, plugins y hooks.</td>
 </tr>
 <tr>
 <td><a href="guias/servicios.html">Servicios de aplicación</a></td>
 <td>Avanzado</td>
-<td>Jobs, workers, calendario, S3, email, caché y búsqueda.</td>
+<td>Jobs y leases singleton, workers, calendario, S3, email, caché Redis/L1-L2 y búsqueda.</td>
 </tr>
 <tr>
 <td><a href="guias/postgres-gis.html">PostgreSQL y GIS</a></td>
 <td>Avanzado</td>
-<td>Configurar PostgreSQL, arrays/hstore/rangos, pg_trgm, pgvector y PostGIS.</td>
+<td>Configurar PostgreSQL, PgBouncer, réplicas de lectura, arrays/hstore/rangos, pg_trgm, pgvector y PostGIS.</td>
 </tr>
 <tr>
 <td><a href="guias/pruebas.html">Pruebas, fixtures y calidad</a></td>
@@ -1679,7 +1709,7 @@
 <tr>
 <td><a href="guias/despliegue.html">Despliegue y observabilidad</a></td>
 <td>Avanzado</td>
-<td><code>serve</code>, TLS, health checks, métricas, OTLP, Docker, systemd y Kubernetes.</td>
+<td><code>serve</code>, TLS, health checks, métricas, consultas lentas/N+1, OTLP, memoria cgroup, Docker, systemd y Kubernetes.</td>
 </tr>
 <tr>
 <td><a href="guias/contrib-extensiones.html">Apps contrib, shell y CLI</a></td>

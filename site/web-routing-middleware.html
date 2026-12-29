@@ -1055,6 +1055,8 @@
       
         
       
+        
+      
     
     
     
@@ -1427,6 +1429,34 @@
     
   
     FAQ y solución de problemas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="versioning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versionado y soporte
   
 
     
@@ -1855,7 +1885,7 @@
 <a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a><span class="w">    </span><span class="nx">LookupField</span><span class="p">:</span><span class="w"> </span><span class="s">"Slug"</span><span class="p">,</span>
 <a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a><span class="p">})</span>
 </code></pre></div>
-<p>Para respuestas incrementales o SSE usa un <code>http.Flusher</code>/<code>ResponseController</code>; el middleware <code>Session</code> detecta peticiones de streaming por <code>Accept: text/event-stream</code>, <code>Upgrade</code> o <code>web.WithStreaming(ctx)</code> y no buffera la respuesta. Los detalles de vistas genéricas y plantillas están en la <a href="guias/plantillas-vistas.html">guía de plantillas y vistas</a>.</p>
+<p>Para respuestas incrementales o SSE usa un <code>http.Flusher</code>/<code>ResponseController</code>; el middleware <code>Session</code> detecta peticiones de streaming por <code>Accept: text/event-stream</code>, <code>Upgrade</code> o <code>web.WithStreaming(ctx)</code> y no almacena en búfer la respuesta. Los detalles de vistas genéricas y plantillas están en la <a href="guias/plantillas-vistas.html">guía de plantillas y vistas</a>.</p>
 <h2 id="archivos-estaticos">Archivos estáticos<a class="headerlink" href="#archivos-estaticos" title="Permanent link">&para;</a></h2>
 <p>En desarrollo <code>runserver</code> sirve los directorios <code>static/</code> de las apps. En producción, <code>serve</code> monta <code>StaticRoot</code> en <code>StaticURL</code> si está configurado, y recomienda servir estáticos desde un proxy/CDN.</p>
 <div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic<span class="w"> </span>--clear

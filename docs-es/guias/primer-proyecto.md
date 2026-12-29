@@ -59,10 +59,10 @@ go run . check           # valida settings y modelos
 go run . migrate         # crea las tablas
 go run . installadmin    # crea la tabla de historial del admin
 go run . createsuperuser --username admin --email admin@example.com --password admin
-go run . runserver       # http://127.0.0.1:8000/
+go run . runserver       # sirve en http://127.0.0.1:8000/blog/
 ```
 
-Abre `http://127.0.0.1:8000/`, entra en `/admin/` e inicia sesión con el usuario creado. Ya tienes un blog público, autenticación y panel de administración operativos. `/healthz` y `/readyz` son los endpoints de salud.
+Abre `http://127.0.0.1:8000/blog/`, entra en `/admin/` e inicia sesión con el usuario creado. Ya tienes un blog público, autenticación y panel de administración operativos. `/healthz` y `/readyz` son los endpoints de salud.
 
 ### Añadir un CRUD
 
@@ -223,7 +223,7 @@ var sessionManager = sessions.NewCookieManager("cambia-este-secreto-en-produccio
 var Settings = foundry.Settings{
     SecretKey: "cambia-este-secreto", // usa una variable de entorno en producción
     Debug:     true,                  // false en producción (check --deploy)
-    InstalledApps: []string{"example.com/mysite/blog"},
+    InstalledApps: []string{"mysite/blog"},
     Databases: map[string]foundry.Database{
         "default": {Engine: foundry.EngineSQLite, Path: "db.sqlite3"},
     },
@@ -249,14 +249,13 @@ foundry startapp articulos
 go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.19.0 startapp articulos
 ```
 
-Esto crea `articulos/apps.go`, `articulos/models.go`, `articulos/views.go`, `articulos/urls.go`, `articulos/admin.go`, `articulos/templates/articulos/index.html` y `articulos/migrations/doc.go`. Después añade su import a `main.go` y `"example.com/mysite/articulos"` a `InstalledApps` en `settings.go`.
+Esto crea `articulos/apps.go`, `articulos/models.go`, `articulos/views.go`, `articulos/urls.go`, `articulos/admin.go`, `articulos/templates/articulos/index.html` y `articulos/migrations/doc.go`. Después añade su import a `main.go`, `"mysite/articulos"` a `InstalledApps` en `settings.go` y monta `foundry.Include("articulos/", articulos.URLs)` en `urls.go` (importando `"mysite/articulos"`).
 
 ### Probar la ruta pública
 
 ```bash title="Terminal"
 go run . runserver
 # en otra terminal
-curl -i http://127.0.0.1:8000/
 curl -i http://127.0.0.1:8000/blog/
 ```
 

@@ -125,7 +125,7 @@ sudo install -m 0644 deploy/systemd/foundry.service /etc/systemd/system/
 kubectl apply -k deploy/kubernetes
 ```
 
-La imagen final es distroless con CA certs, tzdata, usuario 65532 y puerto 8080. La unidad systemd aplica `ProtectSystem=strict`, `NoNewPrivileges` y directorios de escritura explícitos. Los manifiestos Kubernetes incluyen Deployment con dos réplicas, Service, Ingress, HPA, PDB, Job de migración y probes a `/healthz` y `/readyz`.
+La imagen final usa Alpine 3.20 con CA certs, tzdata, usuario 65532 y puerto 8080. La unidad systemd aplica `ProtectSystem=strict`, `NoNewPrivileges` y directorios de escritura explícitos. Los manifiestos Kubernetes incluyen Deployment con dos réplicas, Service, Ingress, HPA, PDB, Job de migración y probes a `/healthz` y `/readyz`.
 
 ## 5. Checklist operativo
 
@@ -141,19 +141,32 @@ La imagen final es distroless con CA certs, tzdata, usuario 65532 y puerto 8080.
 ### Dockerfile multi-etapa
 
 ```dockerfile title="Dockerfile"
-FROM golang:1.27 AS build
-WORKDIR /src
-COPY . .
-ARG APP=.
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/app ./$APP
+# syntax=docker/dockerfile:1
 
-FROM gcr.io/distroless/static-debian12:nonroot
+ARG GO_VERSION=1.27
+FROM golang:${GO_VERSION}-alpine AS build
+WORKDIR /src
+ARG APP=examples/blog
+COPY . .
+RUN cd "/src/${APP}" && \
+    CGO_ENABLED=0 go build -trimpath -tags production -ldflags="-s -w" -o /out/foundry . && \
+    mkdir -p /out/runtime && \
+    find . -type d \( -name templates -o -name static \) -print0 | \
+      while IFS= read -r -d "" dir; do \
+        mkdir -p "/out/runtime/${dir}" && cp -R "${dir}/." "/out/runtime/${dir}/"; \
+      done
+
+FROM alpine:3.20
+RUN apk add --no-cache ca-certificates tzdata && \
+    addgroup -S -g 65532 foundry && \
+    adduser -S -u 65532 -G foundry foundry
+COPY --from=build /out/foundry /usr/local/bin/foundry
+COPY --from=build /out/runtime/ /app/
 WORKDIR /app
-COPY --from=build /out/app /app/app
-COPY --from=build /src/$APP /app/
-USER 65532:65532
+RUN chown -R foundry:foundry /app
+USER foundry
 EXPOSE 8080
-ENTRYPOINT ["/app/app"]
+ENTRYPOINT ["/usr/local/bin/foundry"]
 CMD ["serve", "--addr", ":8080"]
 ```
 
@@ -162,19 +175,32 @@ CMD ["serve", "--addr", ":8080"]
 ```ini title="deploy/systemd/foundry.service"
 [Unit]
 Description=Foundry application
-After=network.target
+Documentation=https://github.com/rroblf01/foundry
+After=network-online.target
+Wants=network-online.target
 
 [Service]
+Type=simple
 User=foundry
 Group=foundry
 WorkingDirectory=/opt/foundry
-EnvironmentFile=/etc/foundry/foundry.env
-ExecStart=/opt/foundry/app serve --addr :8080
+EnvironmentFile=-/etc/foundry/foundry.env
+ExecStart=/opt/foundry/foundry serve --addr 127.0.0.1:8080
+ExecReload=/bin/kill -HUP $MAINPID
 Restart=on-failure
+RestartSec=3
+TimeoutStopSec=30
+KillSignal=SIGTERM
 NoNewPrivileges=true
+PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/opt/foundry/data /opt/foundry/media /opt/foundry/staticfiles
+ReadWritePaths=/opt/foundry/data /opt/foundry/staticfiles /opt/foundry/media
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+AmbientCapabilities=
+LockPersonality=true
+MemoryDenyWriteExecute=true
 
 [Install]
 WantedBy=multi-user.target

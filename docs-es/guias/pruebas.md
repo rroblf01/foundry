@@ -25,7 +25,7 @@ func TestCrearPost(t *testing.T) {
 }
 ```
 
-Opciones de entorno: `WithSQLite(path)`, `WithPostgres(dsn)`, `WithPostgresFromEnv()`, `WithMySQL(dsn)`, `WithMySQLAdmin(adminDSN)`, `WithMySQLFromEnv()`, `WithModels(...)`, `WithMigrations(...)`, `WithoutSchema()`. El entorno crea un esquema/base temporal, lo instala como base por defecto y lo elimina al acabar. `environment.Transaction(t, func(ctx){...})` ejecuta con rollback e incluso revierte si hay pánico.
+Opciones de entorno: `WithSQLite(path)`, `WithPostgres(dsn)`, `WithPostgresFromEnv()`, `WithMySQL(dsn)`, `WithMySQLAdmin(adminDSN)`, `WithMySQLFromEnv()`, `WithModels(...)`, `WithMigrations(...)`, `WithoutSchema()`. El entorno crea un esquema/base temporal, lo instala como base por defecto y lo elimina al acabar. `env.Transaction(t, func(ctx context.Context) { ... })` (método de `*testcase.Environment`) ejecuta con rollback e incluso revierte si hay pánico.
 
 ## 2. Fixtures y factories
 
@@ -48,15 +48,20 @@ lote := factory.CreateMany(env.Ctx, 5)
 factory.Reset()
 ```
 
-Los fixtures soportan claves naturales, relaciones y M2M, transacciones y reset de secuencias; `dumpdata` los exporta. Las factories van de la mano con `testcase.Set(&post, "Title", "nuevo")` para campos de tipos complejos.
+Los fixtures soportan claves naturales, relaciones y M2M, transacciones y reset de secuencias; `dumpdata` los exporta. Las factories van de la mano con `testcase.Set(post, "Title", "nuevo")` para campos de tipos complejos.
 
 ## 3. Testclient y checks
 
 ```go
 client := testclient.New(handler)
-resp := client.Get("/blog/")
+resp, err := client.Get("/blog/")
+if err != nil { t.Fatal(err) }
 if resp.StatusCode != 200 { t.Fatalf("status=%d", resp.StatusCode) }
-resp = client.Post("/accounts/login/", map[string]string{"username": "admin", "password": "pw"})
+resp, err = client.Post("/accounts/login/", url.Values{
+    "username": {"admin"},
+    "password": {"pw"},
+})
+if err != nil { t.Fatal(err) }
 // El cliente conserva cookies, sigue redirecciones opcionalmente y resuelve CSRF.
 ```
 
@@ -72,7 +77,7 @@ go run . check
 ## 4. Fuzzing, benchmarks y migraciones
 
 ```bash
-# Fuzzers SQLite y binding de formularios
+# Fuzzers de SQLite (parser SQL y decodificación de registros)
 go test ./db/sqlite -run '^$' -fuzz FuzzParseSQL -fuzztime=30s
 go test ./db/sqlite -run '^$' -fuzz FuzzDecodeRecord -fuzztime=30s
 
@@ -86,7 +91,7 @@ go run . migrate --lint
 go run . showmigrations --graph
 ```
 
-`TestAllocationBudgets` en `benchmarks/alloc_test.go` falla si las rutas calientes de plantillas/middleware/caché/ORM superan límites holgados de asignaciones; el benchmark del ORM con observador desactivado confirma que no hay asignaciones extra. Para validar contra Btrady y PostgreSQL 17 usa el `replace` local y `go test ./...`/`go test ./market -bench` como se describe en `docs/testing.md#benchmarks`; el método y resultados están en `docs/improvements/benchmarks.md`.
+`TestAllocationBudgets` en `benchmarks/alloc_test.go` falla si las rutas calientes de plantillas/middleware/caché/ORM superan límites holgados de asignaciones; el benchmark del ORM con observador desactivado confirma que dejar `orm.SetQueryObserver` en `nil` no añade asignaciones de envoltura. Para validar una aplicación externa como Btrady contra PostgreSQL 17, añade un `replace` local en su `go.mod` y ejecuta `go test ./...` con `TEST_DATABASE_URL` (el método general está en `docs/testing.md#benchmarks`); las mediciones y resultados de Btrady están en `docs/improvements/benchmarks.md`.
 
 La integración real usa una matriz de PostgreSQL 14/15/16/17 con `pgvector` y extensiones `hstore`/`citext`/`ltree`/`pg_trgm`, PostGIS 14/15/16/17 (oráculo de uniones geométricas), MariaDB 10.11/11 y MySQL 8.0/8.4. El umbral de cobertura del repositorio es 68% y la CI ejecuta matrices de bases de datos, almacenamiento, protocolos de autenticación, caché, accesibilidad, producción con TLS, fuzzing, cobertura y benchmarks.
 
@@ -106,7 +111,7 @@ Las pruebas de integración se omiten limpiamente si falta su variable `TEST_*`.
 
 ### Integraciones de protocolo reales
 
-Las pruebas de protocolo están condicionadas por variables de entorno y se omiten si no hay servidor. Cubren envío SMTP con Mailpit, subida/descarga S3, multipart y URLs prefirmadas contra S3Mock y contra MinIO real, descubrimiento OAuth/OIDC + PKCE contra mock-oauth2-server, login SAML SP-initiated contra SimpleSAMLphp, búsqueda/bind LDAP más bind directo por DN contra OpenLDAP y contadores concurrentes reales en Redis/Memcached y `DatabaseCache`. Los comandos `docker run`, la pila `docker compose` y las variables `TEST_*` están documentados en `docs/testing.md` (sección *Protocol integration tests*).
+Las pruebas de protocolo están condicionadas por variables de entorno y se omiten si no hay servidor. Cubren envío SMTP con Mailpit, subida/descarga S3, multipart y URLs prefirmadas contra S3Mock y contra MinIO real, descubrimiento OAuth/OIDC + PKCE contra mock-oauth2-server, login SAML SP-initiated contra SimpleSAMLphp, búsqueda/bind LDAP más bind directo por DN contra OpenLDAP y contadores concurrentes reales en Redis y Memcached (los de `DatabaseCache` se ejecutan en los jobs de PostgreSQL y MySQL). Los comandos `docker run`, la pila `docker compose` y las variables `TEST_*` están documentados en `docs/testing.md` (sección *Protocol integration tests*).
 
 ```bash
 # Ejemplos de ejecución
@@ -131,8 +136,10 @@ package blog
 
 import (
     "net/http"
+    "strings"
     "testing"
 
+    "github.com/rroblf01/foundry/v3"
     "github.com/rroblf01/foundry/v3/testcase"
     "github.com/rroblf01/foundry/v3/testclient"
 )
@@ -146,12 +153,15 @@ func TestBlogIndex(t *testing.T) {
 
     handler := foundry.Patterns(foundry.Include("blog/", URLs))
     client := testclient.New(handler)
-    resp := client.Get("/blog/")
+    resp, err := client.Get("/blog/")
+    if err != nil {
+        t.Fatal(err)
+    }
     if resp.StatusCode != http.StatusOK {
         t.Fatalf("status = %d", resp.StatusCode)
     }
-    if !strings.Contains(resp.Body.String(), "Hola") {
-        t.Fatalf("body = %s", resp.Body.String())
+    if !strings.Contains(resp.Text(), "Hola") {
+        t.Fatalf("body = %s", resp.Text())
     }
 }
 ```

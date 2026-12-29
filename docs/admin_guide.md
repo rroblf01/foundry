@@ -14,7 +14,7 @@ site in your root URL configuration:
 if err := admin.Install(ctx, connection); err != nil {
     log.Fatal(err)
 }
-root.Handle("/admin/", admin.URLs())
+root := foundry.Patterns(foundry.Include("admin/", admin.URLs()))
 ```
 
 `admin.URLs()` uses `DefaultSite`. For independent sites use

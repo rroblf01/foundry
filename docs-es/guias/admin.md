@@ -17,7 +17,7 @@ description: Registra modelos y exprime el changelist, las acciones, el historia
 
 ```go
 if err := admin.Install(ctx, connection); err != nil { log.Fatal(err) }
-root.Handle("/admin/", admin.URLs())
+root := foundry.Patterns(foundry.Include("admin/", admin.URLs()))
 
 admin.Register[Post](admin.Options{
     VerboseName:  "Publicaciones",
@@ -105,7 +105,7 @@ site.Theme = admin.Theme{Accent: "#0b6bcb", Header: "#101828", HeaderText: "#fff
 site.Logo = "/static/logo.svg"
 site.Favicon = "/static/favicon.ico"
 admin.RegisterOn[Project](site, admin.Options{ListDisplay: []string{"Name"}})
-root.Handle("/acme-admin/", site.URLs())
+root := foundry.Patterns(foundry.Include("acme-admin/", site.URLs()))
 ```
 
 Cada ruta comprueba los permisos `view`, `add`, `change` y `delete`; los hooks `Has*Permission` permiten permisos por objeto y `SensitiveFields` enmascara secretos en listas, valores de solo lectura, historial y snapshots. El admin incluye skip link, landmarks, etiquetas ARIA, foco visible y contraste.

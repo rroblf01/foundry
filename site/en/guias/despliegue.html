@@ -1089,6 +1089,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="3. Health checks, metrics, and traces">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#slow-queries-n1-and-internal-metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Slow queries, N+1 and internal metrics
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2794,6 +2811,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="3. Health checks, metrics, and traces">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#slow-queries-n1-and-internal-metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Slow queries, N+1 and internal metrics
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2929,53 +2963,90 @@
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate<span class="w"> </span>--plan
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate<span class="w"> </span>--lint
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic<span class="w"> </span>--hashed<span class="w"> </span>--precompress
 </code></pre></div>
 <p><code>check --deploy</code> checks SecretKey, Debug, HSTS, secure cookies, SSL redirection, and headers. Keep secrets in environment variables or a secrets manager.</p>
 <h2 id="2-server-and-reverse-proxy">2. Server and reverse proxy<a class="headerlink" href="#2-server-and-reverse-proxy" title="Permanent link">&para;</a></h2>
+<p>When <code>foundry serve</code> runs in a container with a finite cgroup v2 (<code>memory.max</code>)
+or v1 (<code>memory.limit_in_bytes</code>) limit, it automatically sets the Go soft memory
+limit (<code>debug.SetMemoryLimit</code>) to 90% of the container limit. It is skipped when
+<code>GOMEMLIMIT</code> or <code>GOGC</code> is set explicitly, when the runtime already has a soft
+limit, or when the cgroup has no finite limit. Set <code>GOMEMLIMIT</code> to opt out or
+tune it manually.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>foundry<span class="w"> </span>serve<span class="w"> </span>--addr<span class="w"> </span>:8443<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>--tls-cert<span class="w"> </span>/etc/tls/fullchain.pem<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span>--tls-key<span class="w"> </span>/etc/tls/key.pem
 </code></pre></div>
-<p><code>serve</code> offers TLS 1.2+, read/header/idle timeouts, graceful shutdown, static files, and configurable middleware. In front of a reverse proxy, it forwards <code>Host</code>, <code>X-Forwarded-Proto</code>, and <code>X-Forwarded-For</code>; do not buffer SSE/WebSocket endpoints. In development, use <code>runserver</code>; never in production.</p>
+<p>Build the production binary with <code>-tags production</code> to exclude development
+commands and utilities (<code>runserver</code>, <code>testserver</code>, <code>test</code>, <code>dbshell</code> and
+<code>shell</code>) from the artifact:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>go<span class="w"> </span>build<span class="w"> </span>-trimpath<span class="w"> </span>-tags<span class="w"> </span>production<span class="w"> </span>-ldflags<span class="o">=</span><span class="s2">"-s -w"</span><span class="w"> </span>-o<span class="w"> </span>foundry<span class="w"> </span>.
+</code></pre></div>
+<p><code>serve</code> offers TLS 1.2+, read/header/idle timeouts, graceful shutdown, static
+files, and configurable middleware. Behind a reverse proxy, forward <code>Host</code>,
+<code>X-Forwarded-Proto</code> and <code>X-Forwarded-For</code>; do not buffer SSE/WebSocket endpoints.
+Use <code>runserver</code> in development; never in production.</p>
 <h2 id="3-health-checks-metrics-and-traces">3. Health checks, metrics, and traces<a class="headerlink" href="#3-health-checks-metrics-and-traces" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nx">exporter</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">observability</span><span class="p">.</span><span class="nx">NewExporter</span><span class="p">()</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nx">exporter</span><span class="p">.</span><span class="nx">Endpoint</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"OTEL_EXPORTER_OTLP_ENDPOINT"</span><span class="p">)</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nx">exporter</span><span class="p">.</span><span class="nx">ServiceName</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"miapp"</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nx">registry</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">NewMetricsRegistry</span><span class="p">()</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="nx">root</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"healthz"</span><span class="p">,</span><span class="w"> </span><span class="nx">web</span><span class="p">.</span><span class="nx">Adapt</span><span class="p">(</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">LivenessHandler</span><span class="p">())),</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"readyz"</span><span class="p">,</span><span class="w"> </span><span class="nx">web</span><span class="p">.</span><span class="nx">Adapt</span><span class="p">(</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">ReadinessHandler</span><span class="p">(</span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kd">func</span><span class="p">(</span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="p">{</span>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">        </span><span class="s">"database"</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">            </span><span class="nx">conn</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Connection</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"default"</span><span class="p">)</span>
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="nx">conn</span><span class="p">.</span><span class="nx">Ping</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
-<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">        </span><span class="p">},</span>
-<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">    </span><span class="p">}))),</span>
-<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"metrics"</span><span class="p">,</span><span class="w"> </span><span class="nx">web</span><span class="p">.</span><span class="nx">Adapt</span><span class="p">(</span><span class="nx">registry</span><span class="p">.</span><span class="nx">Handler</span><span class="p">())),</span>
-<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="p">)</span>
-<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>
-<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="kd">var</span><span class="w"> </span><span class="nx">handler</span><span class="w"> </span><span class="nx">http</span><span class="p">.</span><span class="nx">Handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">root</span>
-<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">RequestID</span><span class="p">{}.</span><span class="nx">Process</span><span class="p">(</span><span class="nx">handler</span><span class="p">)</span>
-<a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">AccessLog</span><span class="p">{}.</span><span class="nx">Process</span><span class="p">(</span><span class="nx">handler</span><span class="p">)</span>
-<a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">exporter</span><span class="p">.</span><span class="nx">Tracing</span><span class="p">().</span><span class="nx">Process</span><span class="p">(</span><span class="nx">handler</span><span class="p">)</span>
-<a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">exporter</span><span class="p">.</span><span class="nx">Metrics</span><span class="p">().</span><span class="nx">Process</span><span class="p">(</span><span class="nx">handler</span><span class="p">)</span>
-<a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Metrics</span><span class="p">{</span><span class="nx">Observe</span><span class="p">:</span><span class="w"> </span><span class="nx">registry</span><span class="p">.</span><span class="nx">Observe</span><span class="p">}.</span><span class="nx">Process</span><span class="p">(</span><span class="nx">handler</span><span class="p">)</span>
-<a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Recoverer</span><span class="p">{}.</span><span class="nx">Process</span><span class="p">(</span><span class="nx">handler</span><span class="p">)</span>
-<a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">handler</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nx">exporter</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">observability</span><span class="p">.</span><span class="nx">NewExporter</span><span class="p">()</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nx">exporter</span><span class="p">.</span><span class="nx">Endpoint</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"OTEL_EXPORTER_OTLP_ENDPOINT"</span><span class="p">)</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nx">exporter</span><span class="p">.</span><span class="nx">ServiceName</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"miapp"</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="nx">registry</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">NewMetricsRegistry</span><span class="p">()</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="nx">root</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"healthz"</span><span class="p">,</span><span class="w"> </span><span class="nx">web</span><span class="p">.</span><span class="nx">Adapt</span><span class="p">(</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">LivenessHandler</span><span class="p">())),</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"readyz"</span><span class="p">,</span><span class="w"> </span><span class="nx">web</span><span class="p">.</span><span class="nx">Adapt</span><span class="p">(</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">ReadinessHandler</span><span class="p">(</span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kd">func</span><span class="p">(</span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="p">{</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">        </span><span class="s">"database"</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">            </span><span class="nx">conn</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Connection</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"default"</span><span class="p">)</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="nx">conn</span><span class="p">.</span><span class="nx">Ping</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">        </span><span class="p">},</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="w">    </span><span class="p">}))),</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"metrics"</span><span class="p">,</span><span class="w"> </span><span class="nx">web</span><span class="p">.</span><span class="nx">Adapt</span><span class="p">(</span><span class="nx">registry</span><span class="p">.</span><span class="nx">Handler</span><span class="p">())),</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="p">)</span>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="kd">var</span><span class="w"> </span><span class="nx">handler</span><span class="w"> </span><span class="nx">http</span><span class="p">.</span><span class="nx">Handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">root</span>
+<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">RequestID</span><span class="p">{}.</span><span class="nx">Process</span><span class="p">(</span><span class="nx">handler</span><span class="p">)</span>
+<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">AccessLog</span><span class="p">{}.</span><span class="nx">Process</span><span class="p">(</span><span class="nx">handler</span><span class="p">)</span>
+<a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">exporter</span><span class="p">.</span><span class="nx">Tracing</span><span class="p">().</span><span class="nx">Process</span><span class="p">(</span><span class="nx">handler</span><span class="p">)</span>
+<a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">exporter</span><span class="p">.</span><span class="nx">Metrics</span><span class="p">().</span><span class="nx">Process</span><span class="p">(</span><span class="nx">handler</span><span class="p">)</span>
+<a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Metrics</span><span class="p">{</span><span class="nx">Observe</span><span class="p">:</span><span class="w"> </span><span class="nx">registry</span><span class="p">.</span><span class="nx">Observe</span><span class="p">}.</span><span class="nx">Process</span><span class="p">(</span><span class="nx">handler</span><span class="p">)</span>
+<a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Recoverer</span><span class="p">{}.</span><span class="nx">Process</span><span class="p">(</span><span class="nx">handler</span><span class="p">)</span>
+<a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">handler</span>
 </code></pre></div>
 <p><code>/healthz</code> proves that the process is alive; <code>/readyz</code> checks dependencies and returns JSON with 503 if any fail. <code>middleware.Metrics</code> exposes counters and histograms in Prometheus format. <code>observability.Exporter</code> sends OTLP/HTTP JSON traces and metrics, propagates W3C <code>traceparent</code>, and retries with buffering in the event of failures. Structured logs and auditing complete the observability.</p>
+<h3 id="slow-queries-n1-and-internal-metrics">Slow queries, N+1 and internal metrics<a class="headerlink" href="#slow-queries-n1-and-internal-metrics" title="Permanent link">&para;</a></h3>
+<p><code>orm.SetQueryObserver</code> (or <code>foundry.SetQueryObserver</code>) registers a query and
+connection-event hook; it is disabled by default with no allocation cost.
+<code>QueryEvent</code> receives the model, table, redacted SQL shape via <code>db.RedactSQL</code>
+(literals and placeholders replaced with <code>?</code>), duration, rows, <code>PoolWait</code> and
+<code>begin</code>/<code>commit</code>/<code>rollback</code>/<code>connect</code>/<code>close</code> events; never retain arguments or
+sensitive values.</p>
+<p><code>middleware.SlowQuery</code> uses the hook to log slow queries (<code>Threshold</code>, default
+500ms) and warn about N+1 patterns (<code>NPlusOneThreshold</code>, default 10), with an
+optional <code>Explain</code> callback rate-limited by <code>ExplainInterval</code>. It is skipped in
+production when <code>Debug=false</code> unless <code>AllowInProduction: true</code>.</p>
+<p><code>observability.StatsHandler</code> exposes cache bytes/entries/evictions and database
+pool wait/usage. <code>observability.Exporter</code> can publish the same providers as
+OTLP gauges (<code>exporter.Caches</code>, <code>exporter.Databases</code>):
+<code>foundry.cache.{entries,bytes,evictions,hits,misses}</code> and
+<code>foundry.db.pool.{wait_count,wait_duration,in_use,idle,max_open,...}</code>. The
+template engine can enable optional stats with <code>engine.EnableTemplateStats(true)</code>
+and read <code>engine.Stats()</code>.</p>
+<p>Graceful shutdown uses <code>foundry.NewDrain()</code>: <code>ReadinessHandlerWithDrain</code>
+returns 503 while draining, SSE/WebSocket handlers watch
+<code>web.DrainDone(r.Context())</code>, and in-flight requests finish within
+<code>ShutdownTimeout</code>. Pass <code>Drain</code> in <code>ProductionOptions</code> and register <code>OnStart</code>
+to close rooms or release your own resources.</p>
 <h2 id="4-docker-systemd-and-kubernetes">4. Docker, systemd, and Kubernetes<a class="headerlink" href="#4-docker-systemd-and-kubernetes" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># Imagen multi-etapa, sin root, CGO_ENABLED=0 (APP por defecto examples/blog)</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>docker<span class="w"> </span>build<span class="w"> </span>--build-arg<span class="w"> </span><span class="nv">APP</span><span class="o">=</span>.<span class="w"> </span>-t<span class="w"> </span>ghcr.io/example/miapp:latest<span class="w"> </span>.
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-e<span class="w"> </span><span class="nv">DATABASE_URL</span><span class="o">=</span>...<span class="w"> </span>ghcr.io/example/miapp:latest<span class="w"> </span>migrate
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="c1"># systemd y Kubernetes: recetas incluidas en el repositorio</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>sudo<span class="w"> </span>install<span class="w"> </span>-m<span class="w"> </span><span class="m">0644</span><span class="w"> </span>deploy/systemd/foundry.service<span class="w"> </span>/etc/systemd/system/
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>kubectl<span class="w"> </span>apply<span class="w"> </span>-k<span class="w"> </span>deploy/kubernetes
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># Multi-stage image, non-root, CGO_ENABLED=0 (APP defaults to examples/blog)</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>docker<span class="w"> </span>build<span class="w"> </span>--build-arg<span class="w"> </span><span class="nv">APP</span><span class="o">=</span>.<span class="w"> </span>-t<span class="w"> </span>ghcr.io/example/miapp:latest<span class="w"> </span>.
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-e<span class="w"> </span><span class="nv">DATABASE_URL</span><span class="o">=</span>...<span class="w"> </span>ghcr.io/example/miapp:latest<span class="w"> </span>migrate
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="c1"># systemd and Kubernetes: recipes included in the repository</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>sudo<span class="w"> </span>install<span class="w"> </span>-m<span class="w"> </span><span class="m">0644</span><span class="w"> </span>deploy/systemd/foundry.service<span class="w"> </span>/etc/systemd/system/
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>kubectl<span class="w"> </span>apply<span class="w"> </span>-k<span class="w"> </span>deploy/kubernetes
 </code></pre></div>
-<p>The final image is distroless with CA certs, tzdata, user 65532, and port 8080. The systemd unit applies <code>ProtectSystem=strict</code>, <code>NoNewPrivileges</code> and explicit write directories. The Kubernetes manifests include Deployment with two replicas, Service, Ingress, HPA, PDB, Migration Job, and probes to <code>/healthz</code> and <code>/readyz</code>.</p>
+<p>The final image uses Alpine 3.20 with CA certs, tzdata, user 65532 and port 8080. The systemd unit applies <code>ProtectSystem=strict</code>, <code>NoNewPrivileges</code> and explicit write directories. The Kubernetes manifests include Deployment with two replicas, Service, Ingress, HPA, PDB, Migration Job, and probes to <code>/healthz</code> and <code>/readyz</code>.</p>
 <h2 id="5-operational-checklist">5. Operational checklist<a class="headerlink" href="#5-operational-checklist" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>gofmt</code>, <code>go vet</code>, <code>go test -race ./...</code> and <code>check --deploy</code> clean.</li>
@@ -2987,45 +3058,71 @@
 </ul>
 <h2 id="6-more-examples-docker-and-systemd">6. More examples: Docker and systemd<a class="headerlink" href="#6-more-examples-docker-and-systemd" title="Permanent link">&para;</a></h2>
 <h3 id="multi-stage-dockerfile">Multi-stage Dockerfile<a class="headerlink" href="#multi-stage-dockerfile" title="Permanent link">&para;</a></h3>
-<div class="highlight"><span class="filename">Dockerfile</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">FROM</span><span class="w"> </span><span class="s">golang:1.27</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="s">build</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="k">WORKDIR</span><span class="w"> </span><span class="s">/src</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="k">COPY</span><span class="w"> </span>.<span class="w"> </span>.
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="k">ARG</span><span class="w"> </span><span class="nv">APP</span><span class="o">=</span>.
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="k">RUN</span><span class="w"> </span><span class="nv">CGO_ENABLED</span><span class="o">=</span><span class="m">0</span><span class="w"> </span>go<span class="w"> </span>build<span class="w"> </span>-trimpath<span class="w"> </span>-ldflags<span class="o">=</span><span class="s2">"-s -w"</span><span class="w"> </span>-o<span class="w"> </span>/out/app<span class="w"> </span>./<span class="nv">$APP</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="k">FROM</span><span class="w"> </span><span class="s">gcr.io/distroless/static-debian12:nonroot</span>
-<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="k">WORKDIR</span><span class="w"> </span><span class="s">/app</span>
-<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="k">COPY</span><span class="w"> </span>--from<span class="o">=</span>build<span class="w"> </span>/out/app<span class="w"> </span>/app/app
-<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="k">COPY</span><span class="w"> </span>--from<span class="o">=</span>build<span class="w"> </span>/src/<span class="nv">$APP</span><span class="w"> </span>/app/
-<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="k">USER</span><span class="w"> </span><span class="s">65532:65532</span>
-<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="k">EXPOSE</span><span class="w"> </span><span class="s">8080</span>
-<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="k">ENTRYPOINT</span><span class="w"> </span><span class="p">[</span><span class="s2">"/app/app"</span><span class="p">]</span>
-<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="k">CMD</span><span class="w"> </span><span class="p">[</span><span class="s2">"serve"</span><span class="p">,</span><span class="w"> </span><span class="s2">"--addr"</span><span class="p">,</span><span class="w"> </span><span class="s2">":8080"</span><span class="p">]</span>
+<div class="highlight"><span class="filename">Dockerfile</span><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c"># syntax=docker/dockerfile:1</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="k">ARG</span><span class="w"> </span><span class="nv">GO_VERSION</span><span class="o">=</span><span class="m">1</span>.27
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="k">FROM</span><span class="w"> </span><span class="s">golang:${GO_VERSION}-alpine</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="s">build</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="k">WORKDIR</span><span class="w"> </span><span class="s">/src</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="k">ARG</span><span class="w"> </span><span class="nv">APP</span><span class="o">=</span>examples/blog
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="k">COPY</span><span class="w"> </span>.<span class="w"> </span>.
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="k">RUN</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span><span class="s2">"/src/</span><span class="si">${</span><span class="nv">APP</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">    </span><span class="nv">CGO_ENABLED</span><span class="o">=</span><span class="m">0</span><span class="w"> </span>go<span class="w"> </span>build<span class="w"> </span>-trimpath<span class="w"> </span>-tags<span class="w"> </span>production<span class="w"> </span>-ldflags<span class="o">=</span><span class="s2">"-s -w"</span><span class="w"> </span>-o<span class="w"> </span>/out/foundry<span class="w"> </span>.<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">    </span>mkdir<span class="w"> </span>-p<span class="w"> </span>/out/runtime<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="w">    </span>find<span class="w"> </span>.<span class="w"> </span>-type<span class="w"> </span>d<span class="w"> </span><span class="se">\(</span><span class="w"> </span>-name<span class="w"> </span>templates<span class="w"> </span>-o<span class="w"> </span>-name<span class="w"> </span>static<span class="w"> </span><span class="se">\)</span><span class="w"> </span>-print0<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="w">      </span><span class="k">while</span><span class="w"> </span><span class="nv">IFS</span><span class="o">=</span><span class="w"> </span><span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>-d<span class="w"> </span><span class="s2">""</span><span class="w"> </span>dir<span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="w">        </span>mkdir<span class="w"> </span>-p<span class="w"> </span><span class="s2">"/out/runtime/</span><span class="si">${</span><span class="nv">dir</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>cp<span class="w"> </span>-R<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">dir</span><span class="si">}</span><span class="s2">/."</span><span class="w"> </span><span class="s2">"/out/runtime/</span><span class="si">${</span><span class="nv">dir</span><span class="si">}</span><span class="s2">/"</span><span class="p">;</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="w">      </span><span class="k">done</span>
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>
+<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="k">FROM</span><span class="w"> </span><span class="s">alpine:3.20</span>
+<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a><span class="k">RUN</span><span class="w"> </span>apk<span class="w"> </span>add<span class="w"> </span>--no-cache<span class="w"> </span>ca-certificates<span class="w"> </span>tzdata<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a><span class="w">    </span>addgroup<span class="w"> </span>-S<span class="w"> </span>-g<span class="w"> </span><span class="m">65532</span><span class="w"> </span>foundry<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a><span class="w">    </span>adduser<span class="w"> </span>-S<span class="w"> </span>-u<span class="w"> </span><span class="m">65532</span><span class="w"> </span>-G<span class="w"> </span>foundry<span class="w"> </span>foundry
+<a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a><span class="k">COPY</span><span class="w"> </span>--from<span class="o">=</span>build<span class="w"> </span>/out/foundry<span class="w"> </span>/usr/local/bin/foundry
+<a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a><span class="k">COPY</span><span class="w"> </span>--from<span class="o">=</span>build<span class="w"> </span>/out/runtime/<span class="w"> </span>/app/
+<a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a><span class="k">WORKDIR</span><span class="w"> </span><span class="s">/app</span>
+<a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a><span class="k">RUN</span><span class="w"> </span>chown<span class="w"> </span>-R<span class="w"> </span>foundry:foundry<span class="w"> </span>/app
+<a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a><span class="k">USER</span><span class="w"> </span><span class="s">foundry</span>
+<a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a><span class="k">EXPOSE</span><span class="w"> </span><span class="s">8080</span>
+<a id="__codelineno-6-26" name="__codelineno-6-26" href="#__codelineno-6-26"></a><span class="k">ENTRYPOINT</span><span class="w"> </span><span class="p">[</span><span class="s2">"/usr/local/bin/foundry"</span><span class="p">]</span>
+<a id="__codelineno-6-27" name="__codelineno-6-27" href="#__codelineno-6-27"></a><span class="k">CMD</span><span class="w"> </span><span class="p">[</span><span class="s2">"serve"</span><span class="p">,</span><span class="w"> </span><span class="s2">"--addr"</span><span class="p">,</span><span class="w"> </span><span class="s2">":8080"</span><span class="p">]</span>
 </code></pre></div>
 <h3 id="systemd-service">systemd service<a class="headerlink" href="#systemd-service" title="Permanent link">&para;</a></h3>
-<div class="highlight"><span class="filename">deploy/systemd/foundry.service</span><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">[Unit]</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="na">Description</span><span class="o">=</span><span class="s">Foundry application</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="na">After</span><span class="o">=</span><span class="s">network.target</span>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="k">[Service]</span>
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="na">User</span><span class="o">=</span><span class="s">foundry</span>
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="na">Group</span><span class="o">=</span><span class="s">foundry</span>
-<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="na">WorkingDirectory</span><span class="o">=</span><span class="s">/opt/foundry</span>
-<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="na">EnvironmentFile</span><span class="o">=</span><span class="s">/etc/foundry/foundry.env</span>
-<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="na">ExecStart</span><span class="o">=</span><span class="s">/opt/foundry/app serve --addr :8080</span>
-<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="na">Restart</span><span class="o">=</span><span class="s">on-failure</span>
-<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="na">NoNewPrivileges</span><span class="o">=</span><span class="s">true</span>
-<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="na">ProtectSystem</span><span class="o">=</span><span class="s">strict</span>
-<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="na">ProtectHome</span><span class="o">=</span><span class="s">true</span>
-<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="na">ReadWritePaths</span><span class="o">=</span><span class="s">/opt/foundry/data /opt/foundry/media /opt/foundry/staticfiles</span>
-<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>
-<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a><span class="k">[Install]</span>
-<a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a><span class="na">WantedBy</span><span class="o">=</span><span class="s">multi-user.target</span>
+<div class="highlight"><span class="filename">deploy/systemd/foundry.service</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">[Unit]</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="na">Description</span><span class="o">=</span><span class="s">Foundry application</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="na">Documentation</span><span class="o">=</span><span class="s">https://github.com/rroblf01/foundry</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="na">After</span><span class="o">=</span><span class="s">network-online.target</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="na">Wants</span><span class="o">=</span><span class="s">network-online.target</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="k">[Service]</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="na">Type</span><span class="o">=</span><span class="s">simple</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="na">User</span><span class="o">=</span><span class="s">foundry</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="na">Group</span><span class="o">=</span><span class="s">foundry</span>
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="na">WorkingDirectory</span><span class="o">=</span><span class="s">/opt/foundry</span>
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="na">EnvironmentFile</span><span class="o">=</span><span class="s">-/etc/foundry/foundry.env</span>
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="na">ExecStart</span><span class="o">=</span><span class="s">/opt/foundry/foundry serve --addr 127.0.0.1:8080</span>
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="na">ExecReload</span><span class="o">=</span><span class="s">/bin/kill -HUP $MAINPID</span>
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="na">Restart</span><span class="o">=</span><span class="s">on-failure</span>
+<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a><span class="na">RestartSec</span><span class="o">=</span><span class="s">3</span>
+<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a><span class="na">TimeoutStopSec</span><span class="o">=</span><span class="s">30</span>
+<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a><span class="na">KillSignal</span><span class="o">=</span><span class="s">SIGTERM</span>
+<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a><span class="na">NoNewPrivileges</span><span class="o">=</span><span class="s">true</span>
+<a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a><span class="na">PrivateTmp</span><span class="o">=</span><span class="s">true</span>
+<a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a><span class="na">ProtectSystem</span><span class="o">=</span><span class="s">strict</span>
+<a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a><span class="na">ProtectHome</span><span class="o">=</span><span class="s">true</span>
+<a id="__codelineno-7-23" name="__codelineno-7-23" href="#__codelineno-7-23"></a><span class="na">ReadWritePaths</span><span class="o">=</span><span class="s">/opt/foundry/data /opt/foundry/staticfiles /opt/foundry/media</span>
+<a id="__codelineno-7-24" name="__codelineno-7-24" href="#__codelineno-7-24"></a><span class="na">RestrictAddressFamilies</span><span class="o">=</span><span class="s">AF_INET AF_INET6 AF_UNIX</span>
+<a id="__codelineno-7-25" name="__codelineno-7-25" href="#__codelineno-7-25"></a><span class="na">CapabilityBoundingSet</span><span class="o">=</span>
+<a id="__codelineno-7-26" name="__codelineno-7-26" href="#__codelineno-7-26"></a><span class="na">AmbientCapabilities</span><span class="o">=</span>
+<a id="__codelineno-7-27" name="__codelineno-7-27" href="#__codelineno-7-27"></a><span class="na">LockPersonality</span><span class="o">=</span><span class="s">true</span>
+<a id="__codelineno-7-28" name="__codelineno-7-28" href="#__codelineno-7-28"></a><span class="na">MemoryDenyWriteExecute</span><span class="o">=</span><span class="s">true</span>
+<a id="__codelineno-7-29" name="__codelineno-7-29" href="#__codelineno-7-29"></a>
+<a id="__codelineno-7-30" name="__codelineno-7-30" href="#__codelineno-7-30"></a><span class="k">[Install]</span>
+<a id="__codelineno-7-31" name="__codelineno-7-31" href="#__codelineno-7-31"></a><span class="na">WantedBy</span><span class="o">=</span><span class="s">multi-user.target</span>
 </code></pre></div>
 <h3 id="check-health-and-metrics">Check health and metrics<a class="headerlink" href="#check-health-and-metrics" title="Permanent link">&para;</a></h3>
-<div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>curl<span class="w"> </span>-fsS<span class="w"> </span>http://127.0.0.1:8080/healthz
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>curl<span class="w"> </span>-fsS<span class="w"> </span>http://127.0.0.1:8080/readyz
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>curl<span class="w"> </span>-fsS<span class="w"> </span>http://127.0.0.1:8080/metrics<span class="w"> </span><span class="p">|</span><span class="w"> </span>head
+<div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>curl<span class="w"> </span>-fsS<span class="w"> </span>http://127.0.0.1:8080/healthz
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>curl<span class="w"> </span>-fsS<span class="w"> </span>http://127.0.0.1:8080/readyz
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>curl<span class="w"> </span>-fsS<span class="w"> </span>http://127.0.0.1:8080/metrics<span class="w"> </span><span class="p">|</span><span class="w"> </span>head
 </code></pre></div>
 
 

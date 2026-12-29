@@ -178,8 +178,8 @@ code live in `db/sqlite`.
 `migrate --lint` analyses registered migrations without touching the database:
 
 ```sh
-go run ./cmd/foundry migrate --lint
-go run ./cmd/foundry migrate --lint blog
+go run . migrate --lint
+go run . migrate --lint blog
 ```
 
 It reports destructive operations, missing backfills for non-nullable fields,
@@ -241,27 +241,25 @@ accidental per-row or per-request allocations are caught by `go test ./...`
 and `go test -race ./...`. The observer-disabled ORM benchmark confirms that
 leaving `orm.SetQueryObserver` nil adds no wrapper allocations.
 
-### Btrady + PostgreSQL 17 validation
+### Optional PostgreSQL 17 end-to-end validation
 
-Keep the end-to-end validation against a real application and PostgreSQL 17
-after framework changes:
+For a large PostgreSQL-backed application, keep an end-to-end check after
+framework changes (adapt paths and endpoints to your own project):
 
 ```sh
-# In a checkout of the Btrady application (module github.com/rroblf01/btrady):
+# In an application module that imports Foundry:
 go mod edit -replace github.com/rroblf01/foundry/v3=/path/to/foundry
 go test ./...                                                 # SQLite suite
-TEST_DATABASE_URL='postgres://user:pass@127.0.0.1:5432/btrady?sslmode=disable' \
+TEST_DATABASE_URL='postgres://user:pass@127.0.0.1:5432/app?sslmode=disable' \
   go test ./...                                               # PostgreSQL suite
-go test ./market -run '^$' -bench 'BenchmarkSearchAndCards|BenchmarkListingDetail' -benchmem
-go build -trimpath -tags production -ldflags='-s -w' -o /tmp/btrady .
-# Run /tmp/btrady serve --addr 127.0.0.1:8090 with the benchmark database, then:
-wrk -t4 -c64 -d6s --latency http://127.0.0.1:8090/mercado/
-wrk -t4 -c32 -d6s --latency http://127.0.0.1:8090/mercado/2/
+go build -trimpath -tags production -ldflags='-s -w' -o /tmp/app .
+# Run /tmp/app serve --addr 127.0.0.1:8090 with the benchmark database, then:
+wrk -t4 -c64 -d6s --latency http://127.0.0.1:8090/
 ```
 
 Record the test environment (Go version, PostgreSQL 17, CPU, `DB_MAX_OPEN_CONNS`,
-`DB_MAX_IDLE_CONNS`, `GOMEMLIMIT`) alongside results; the earlier baseline is
-in `docs/improvements/benchmarks.md`.
+`DB_MAX_IDLE_CONNS`, `GOMEMLIMIT`) alongside results; recent performance
+notes are in `docs/improvements/benchmarks.md`.
 
 ## i18n fixtures
 
@@ -282,8 +280,8 @@ database and flags missing dependencies, cycles and apps with more than one
 leaf (a branch requiring `makemigrations --merge`):
 
 ```sh
-go run ./cmd/foundry showmigrations --graph
-go run ./cmd/foundry showmigrations --graph blog
+go run . showmigrations --graph
+go run . showmigrations --graph blog
 ```
 
 `makemigrations --squash` folds rename/alter chains and removes elidable

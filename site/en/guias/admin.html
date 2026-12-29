@@ -74,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#1-install-and-register" class="md-skip">
+        <a href="#administration-interface" class="md-skip">
           Skip to content
         </a>
       
@@ -809,6 +809,8 @@
       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
       
       
+        
+      
       
         <label class="md-nav__link md-nav__link--active" for="__toc">
           
@@ -850,6 +852,8 @@
 <nav class="md-nav md-nav--secondary" aria-label="Table of contents">
   
   
+  
+    
   
   
     <label class="md-nav__title" for="__toc">
@@ -2728,6 +2732,8 @@
   
   
   
+    
+  
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
@@ -2835,9 +2841,7 @@
 
 
 
-  <h1>Admin interface</h1>
-
-<p>Administration interface</p>
+<h1 id="administration-interface">Administration interface<a class="headerlink" href="#administration-interface" title="Permanent link">&para;</a></h1>
 <blockquote>
 <p>Registers models and extracts the changelist, actions, history with revert, nested inlines, tabbed fieldsets, and standalone sites.</p>
 </blockquote>
@@ -2853,7 +2857,7 @@
 </div>
 <h2 id="1-install-and-register">1. Install and register<a class="headerlink" href="#1-install-and-register" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">admin</span><span class="p">.</span><span class="nx">Install</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">connection</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nx">root</span><span class="p">.</span><span class="nx">Handle</span><span class="p">(</span><span class="s">"/admin/"</span><span class="p">,</span><span class="w"> </span><span class="nx">admin</span><span class="p">.</span><span class="nx">URLs</span><span class="p">())</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nx">root</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Include</span><span class="p">(</span><span class="s">"admin/"</span><span class="p">,</span><span class="w"> </span><span class="nx">admin</span><span class="p">.</span><span class="nx">URLs</span><span class="p">()))</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nx">admin</span><span class="p">.</span><span class="nx">Register</span><span class="p">[</span><span class="nx">Post</span><span class="p">](</span><span class="nx">admin</span><span class="p">.</span><span class="nx">Options</span><span class="p">{</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="nx">VerboseName</span><span class="p">:</span><span class="w">  </span><span class="s">"Publicaciones"</span><span class="p">,</span>
@@ -2925,7 +2929,7 @@
 <a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="nx">site</span><span class="p">.</span><span class="nx">Logo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"/static/logo.svg"</span>
 <a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="nx">site</span><span class="p">.</span><span class="nx">Favicon</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"/static/favicon.ico"</span>
 <a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="nx">admin</span><span class="p">.</span><span class="nx">RegisterOn</span><span class="p">[</span><span class="nx">Project</span><span class="p">](</span><span class="nx">site</span><span class="p">,</span><span class="w"> </span><span class="nx">admin</span><span class="p">.</span><span class="nx">Options</span><span class="p">{</span><span class="nx">ListDisplay</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"Name"</span><span class="p">}})</span>
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="nx">root</span><span class="p">.</span><span class="nx">Handle</span><span class="p">(</span><span class="s">"/acme-admin/"</span><span class="p">,</span><span class="w"> </span><span class="nx">site</span><span class="p">.</span><span class="nx">URLs</span><span class="p">())</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="nx">root</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Include</span><span class="p">(</span><span class="s">"acme-admin/"</span><span class="p">,</span><span class="w"> </span><span class="nx">site</span><span class="p">.</span><span class="nx">URLs</span><span class="p">()))</span>
 </code></pre></div>
 <p>Each path checks the <code>view</code>, <code>add</code>, <code>change</code> and <code>delete</code> permissions; the <code>Has*Permission</code> hooks allow permissions by object, and <code>SensitiveFields</code> masks secrets in lists, read-only values, history and snapshots. The admin includes skip links, landmarks, ARIA labels, visible focus and contrast.</p>
 <h2 id="6-more-examples-permissions-by-object-and-custom-action">6. More examples: Permissions by object and custom action<a class="headerlink" href="#6-more-examples-permissions-by-object-and-custom-action" title="Permanent link">&para;</a></h2>

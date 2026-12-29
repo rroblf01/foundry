@@ -43,7 +43,7 @@ description: Domina el motor de plantillas, las vistas genéricas, la paginació
 {% endblock %}
 ```
 
-El autoescape está activo; para HTML confiable usa `|safe` o `templates.SafeString`. Hay tags para fechas (`now`), ciclos, `firstof`, `widthratio`, `regroup`, `filter`, `lorem` y más, y filtros para texto, listas, diccionarios, JSON, URLs, fechas y numbers.
+El autoescape está activo; para HTML confiable usa `|safe` o `templates.SafeString`. Hay tags para fechas (`now`), ciclos, `firstof`, `widthratio`, `regroup`, `filter`, `lorem` y más, y filtros para texto, listas, diccionarios, JSON, URLs, fechas y números.
 
 ## 2. Librerías y procesadores de contexto
 
@@ -67,7 +67,10 @@ engine.RegisterLibrary("posts", templates.Library{
 ```go
 engine.ContextProcessors = []templates.ContextProcessor{
     func(r *http.Request) templates.D {
-        return templates.D{"current_user": auth.UserFromRequest(r)}
+        if user, ok := auth.CurrentUser(&web.Request{Request: r}); ok {
+            return templates.D{"current_user": user}
+        }
+        return templates.D{}
     },
 }
 ```
@@ -135,7 +138,7 @@ root := foundry.Patterns(
 ```
 
 Registra las rutas `posts:list`, `posts:detail`, `posts:create`,
-`posts:update` y `posts:delete` (`""`, `add/`, `<int:id>/`, `<int:id>/edit/` y
+`posts:update` y `posts:delete` (`""`, `<int:id>/`, `add/`, `<int:id>/edit/` y
 `<int:id>/delete/`). `LookupField`, `LookupParam` y `LookupConverter` admiten
 claves `int`, `slug`, `uuid` o `str`; `SearchFields` activa `?q=` con
 `icontains` OR y `PerPage` controla la paginación (negativo la desactiva).
@@ -158,7 +161,7 @@ go run . collectstatic --hashed
 go run . collectstatic --manifest=staticfiles.json
 ```
 
-Configura `StaticURL` y `StaticRoot` en `Settings`. El manifiesto se integra en `templates.Engine` para que `{% static %}` resuelva el nombre con hash. Si un formulario se renderiza desde Go, insértalo con `{{ form.AsDiv|safe }}`.
+Configura `StaticURL` y `StaticRoot` en `Settings`. Carga el manifiesto con `staticfiles.LoadManifest` en `engine.StaticManifest` para que `{% static %}` resuelva el nombre con hash; el proyecto generado con `startproject` ya lo hace. Si un formulario se renderiza desde Go, insértalo con `{{ form.AsDiv|safe }}`.
 
 ## 5. Más ejemplos: procesador de contexto y vista con paginación
 
@@ -196,7 +199,7 @@ root := foundry.Patterns(
 {% block title %}Posts · {{ site_name }}{% endblock %}
 {% block content %}
 <h1>Posts</h1>
-{% for post in page_obj.ObjectList %}
+{% for post in object_list %}
   <article>
     <h2><a href="{% url "post_detail" post.ID %}">{{ post.Title }}</a></h2>
     <p>{{ post.Created }}</p>

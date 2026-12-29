@@ -20,6 +20,7 @@ Toda la configuración del proyecto vive en `foundry.Settings`, normalmente en `
 | `Middleware` | `[]Middleware` | Middleware aplicado de fuera hacia dentro. |
 | `Templates` | `[]TemplateDir` | Directorios de plantillas; `AppDirs` activa `<app>/templates`. |
 | `RootHandler` | `http.Handler` | Router raíz devuelto por `URLs`. |
+| `Drain` | `DrainController` | Controlador de apagado ordenado opcional compartido con `serve`, readiness y streams; si es `nil`, `serve` crea uno interno. |
 | `DefaultAutoField` | `string` | Tipo de PK automática; por defecto `BigAutoField`. |
 
 ### Internacionalización y localización
@@ -102,7 +103,7 @@ Databases: map[string]foundry.Database{
 },
 ```
 
-Campos de `foundry.Database`: `Engine`, `Name`, `User`, `Password`, `Host`, `Port`, `Path`, `Options`, `DSN`, `MaxOpenConns`, `MaxIdleConns`, `ConnMaxLifetime` y `TestName`. Las `Options` de PostgreSQL aceptan también `prepared_statements` (`named`/`unnamed`/`disabled`), `acquire_timeout`, `max_waiting`, `idle_timeout`, `pool_max_conns`, `pool_max_idle` y `statement_cache_size`. `EnginePostgres` acepta alias `postgresql`/`pg`, `EngineMySQL` acepta `mariadb` y `EngineSQLite` acepta `sqlite3`. Las opciones específicas del driver van en `Options` (por ejemplo `sslmode` o `tls`). También puedes usar `DSN` con una URL `postgres://…` o `mysql://…`: al normalizar la configuración rellena host, puerto, usuario, base y `Options` sin pisar campos explícitos.
+Campos de `foundry.Database`: `Engine`, `Name`, `User`, `Password`, `Host`, `Port`, `Path`, `Options`, `DSN`, `MaxOpenConns`, `MaxIdleConns`, `ConnMaxLifetime` y `TestName`. Las `Options` de PostgreSQL aceptan también `prepared_statements` (`named`/`unnamed`/`disabled`/`pgbouncer`), `acquire_timeout`, `max_waiting`, `idle_timeout`, `statement_cache_size` y `application_name`; usa los campos `MaxOpenConns`/`MaxIdleConns` (y `ConnMaxLifetime`) para el pool, ya que `pool_max_conns`/`pool_max_idle`/`connect_timeout` no se reenvían al driver. `EnginePostgres` acepta alias `postgresql`/`pg`, `EngineMySQL` acepta `mariadb` y `EngineSQLite` acepta `sqlite3`. Las opciones específicas del driver van en `Options` (por ejemplo `sslmode` o `tls`). También puedes usar `DSN` con una URL `postgres://…` o `mysql://…`: al normalizar la configuración rellena host, puerto, usuario, base y `Options` sin pisar campos explícitos.
 
 ## Middleware: orden recomendado
 
@@ -116,7 +117,7 @@ Middleware: []foundry.Middleware{
 },
 ```
 
-El orden importa: `Security` debe ir fuera para añadir cabeceras a todas las respuestas; `Session` debe ejecutarse antes que `Messages` y `Authentication`; `CSRF` protege mutaciones antes de que lleguen a vistas y admin. Puedes añadir `sites.Middleware(...)`, `redirects.Middleware(...)`, `middleware.RateLimit{...}`, `audit.Middleware(...)` o middleware propio con `Process(next http.Handler) http.Handler`.
+El orden importa: `Security` debe ir fuera para añadir cabeceras a todas las respuestas; `Session` debe ejecutarse antes que `Messages` y `Authentication`; `CSRF` protege mutaciones antes de que lleguen a vistas y admin. Puedes añadir middleware como `middleware.RateLimit{...}` o middleware propio con `Process(next http.Handler) http.Handler`. Los helpers que devuelven `func(http.Handler) http.Handler`, como `sites.Middleware(...)`, `redirects.Middleware(...)`, `tenancy.Middleware(...)` o `audit.Middleware(...)`, se envuelven con `foundry.MiddlewareFunc(...)` para entrar en `Settings.Middleware`.
 
 ## Engine de plantillas
 
@@ -126,11 +127,15 @@ engine.AppDirs = true
 engine.StaticURL = Settings.StaticURL
 engine.StaticManifest = manifest // opcional, de collectstatic --hashed
 engine.ContextProcessors = []templates.ContextProcessor{...}
+engine.FragmentCache = cache.NewLocMemCache("") // opcional: habilita {% cache %}
+engine.FragmentCachePrefix = "app"              // por defecto "foundry:template"
 views.Engine = engine
 URLs.SetURLResolver(engine)
 ```
 
-`engine.AppDirs = true` busca `<app>/templates` en todas las apps registradas. Los procesadores de contexto se ejecutan en cada `views.Render`; los datos explícitos de la vista tienen prioridad.
+`engine.AppDirs = true` busca `<app>/templates` en todas las apps registradas. Los procesadores de contexto se ejecutan en cada `views.Render`; los datos explícitos de la vista tienen prioridad. `Engine.FragmentCache` y `Engine.FragmentCachePrefix` activan la caché de fragmentos `{% cache %}`.
+
+Además de los backends de `Settings.CacheBackend`, puedes construir una caché L1/L2 con `cache.NewTieredCache(local, remoto)` (`Promote`, `StrictL2`, `SubscribeInvalidation` con un cliente Redis y `GetOrSetDistributed` con locks y singleflight local) y acotar `LocMemCache.MaxBytes` con evicción LRU. Consulta [Servicios](guias/servicios.md) y [Plantillas](guias/plantillas-vistas.md).
 
 ## Ejemplo: desarrollo frente a producción
 

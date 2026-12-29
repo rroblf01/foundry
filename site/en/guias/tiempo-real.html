@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="English documentation for Foundry, a Django-inspired web framework for Go.">
+        <meta name="description" content="Publish events with a room hub, serve Server-Sent Events, mount RFC 6455 WebSockets and extend Foundry with plugins.">
       
       
       
@@ -74,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#realtime-guide" class="md-skip">
+        <a href="#realtime-and-plugins" class="md-skip">
           Skip to content
         </a>
       
@@ -947,10 +947,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-hub-and-rooms" class="md-nav__link">
+  <a href="#1-room-hub" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Hub and rooms
+        1. Room hub
       
     </span>
   </a>
@@ -980,10 +980,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-security" class="md-nav__link">
+  <a href="#31-presence-sse-replay-and-drain" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Security
+        3.1 Presence, SSE replay and drain
       
     </span>
   </a>
@@ -991,13 +991,63 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-scaling-across-instances" class="md-nav__link">
+  <a href="#4-scaling-and-plugins" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Scaling across instances
+        4. Scaling and plugins
       
     </span>
   </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-more-examples-protection-and-javascript-client" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. More examples: protection and JavaScript client
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. More examples: protection and JavaScript client">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#protected-routes-and-origin-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Protected routes and Origin policy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#javascript-client" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JavaScript client
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2714,10 +2764,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-hub-and-rooms" class="md-nav__link">
+  <a href="#1-room-hub" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Hub and rooms
+        1. Room hub
       
     </span>
   </a>
@@ -2747,10 +2797,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-security" class="md-nav__link">
+  <a href="#31-presence-sse-replay-and-drain" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Security
+        3.1 Presence, SSE replay and drain
       
     </span>
   </a>
@@ -2758,13 +2808,63 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-scaling-across-instances" class="md-nav__link">
+  <a href="#4-scaling-and-plugins" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Scaling across instances
+        4. Scaling and plugins
       
     </span>
   </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-more-examples-protection-and-javascript-client" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. More examples: protection and JavaScript client
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. More examples: protection and JavaScript client">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#protected-routes-and-origin-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Protected routes and Origin policy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#javascript-client" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JavaScript client
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2785,101 +2885,135 @@
 
 
 
-<h1 id="realtime-guide">Realtime guide<a class="headerlink" href="#realtime-guide" title="Permanent link">&para;</a></h1>
-<p>Foundry's <code>channels</code> package provides in-process pub/sub rooms, Server-Sent
-Events and a dependency-free RFC 6455 WebSocket server.</p>
-<h2 id="1-hub-and-rooms">1. Hub and rooms<a class="headerlink" href="#1-hub-and-rooms" title="Permanent link">&para;</a></h2>
+<h1 id="realtime-and-plugins">Realtime and plugins<a class="headerlink" href="#realtime-and-plugins" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p>Publish events with a room hub, serve Server-Sent Events, mount RFC 6455 WebSockets and extend Foundry with plugins.</p>
+</blockquote>
+<div class="admonition abstract">
+<p class="admonition-title">Files you are going to create or modify</p>
+<ul>
+<li><code>realtime.go</code> — creates the <code>channels.Hub</code> and the SSE/WebSocket handlers.</li>
+<li><code>urls.go</code> — mounts <code>/events/</code> and <code>/ws/</code> protected with <code>auth.LoginRequired</code>.</li>
+<li><code>settings.go</code> — middleware, sessions and static files.</li>
+<li><code>templates/</code> — page with <code>EventSource</code> or <code>new WebSocket(...)</code> if you serve the client.</li>
+</ul>
+</div>
+<h2 id="1-room-hub">1. Room hub<a class="headerlink" href="#1-room-hub" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nx">hub</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">channels</span><span class="p">.</span><span class="nx">NewHub</span><span class="p">()</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="k">defer</span><span class="w"> </span><span class="nx">hub</span><span class="p">.</span><span class="nx">Close</span><span class="p">()</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nx">subscription</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">hub</span><span class="p">.</span><span class="nx">Subscribe</span><span class="p">(</span><span class="s">"project:42"</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">)</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="k">defer</span><span class="w"> </span><span class="nx">subscription</span><span class="p">.</span><span class="nx">Close</span><span class="p">()</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nx">sub</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">hub</span><span class="p">.</span><span class="nx">Subscribe</span><span class="p">(</span><span class="s">"project:42"</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">)</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="k">defer</span><span class="w"> </span><span class="nx">sub</span><span class="p">.</span><span class="nx">Close</span><span class="p">()</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="nx">hub</span><span class="p">.</span><span class="nx">Publish</span><span class="p">(</span><span class="s">"project:42"</span><span class="p">,</span><span class="w"> </span><span class="s">"task.updated"</span><span class="p">,</span><span class="w"> </span><span class="p">[]</span><span class="kt">byte</span><span class="p">(</span><span class="s">`{"id":7}`</span><span class="p">))</span>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="nx">hub</span><span class="p">.</span><span class="nx">PublishJSON</span><span class="p">(</span><span class="s">"project:42"</span><span class="p">,</span><span class="w"> </span><span class="s">"task.created"</span><span class="p">,</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">any</span><span class="p">{</span><span class="s">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">8</span><span class="p">})</span>
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="k">for</span><span class="w"> </span><span class="nx">message</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">range</span><span class="w"> </span><span class="nx">subscription</span><span class="p">.</span><span class="nx">Messages</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">    </span><span class="nx">log</span><span class="p">.</span><span class="nx">Printf</span><span class="p">(</span><span class="s">"%s: %s"</span><span class="p">,</span><span class="w"> </span><span class="nx">message</span><span class="p">.</span><span class="nx">Event</span><span class="p">,</span><span class="w"> </span><span class="nx">message</span><span class="p">.</span><span class="nx">Data</span><span class="p">)</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="k">for</span><span class="w"> </span><span class="nx">msg</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">range</span><span class="w"> </span><span class="nx">sub</span><span class="p">.</span><span class="nx">Messages</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">    </span><span class="nx">log</span><span class="p">.</span><span class="nx">Printf</span><span class="p">(</span><span class="s">"%s: %s"</span><span class="p">,</span><span class="w"> </span><span class="nx">msg</span><span class="p">.</span><span class="nx">Event</span><span class="p">,</span><span class="w"> </span><span class="nx">msg</span><span class="p">.</span><span class="nx">Data</span><span class="p">)</span>
 <a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">}</span>
 </code></pre></div>
-<p>Messages are copied on publish. Slow subscribers drop messages once their
-buffer is full instead of blocking publishers. <code>RoomCount</code> reports subscribers
-and <code>Close</code> terminates every subscription.</p>
+<p>Messages are copied on publish and slow subscribers drop messages when their buffer is full, so a slow client does not block the application. <code>RoomCount</code> reports subscribers and <code>Close</code> closes every subscription.</p>
 <h2 id="2-server-sent-events">2. Server-Sent Events<a class="headerlink" href="#2-server-sent-events" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nx">handler</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">channels</span><span class="p">.</span><span class="nx">SSE</span><span class="p">(</span><span class="nx">channels</span><span class="p">.</span><span class="nx">SSEOptions</span><span class="p">{</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span><span class="nx">Hub</span><span class="p">:</span><span class="w"> </span><span class="nx">hub</span><span class="p">,</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nx">Room</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"project:"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">Param</span><span class="p">(</span><span class="s">"id"</span><span class="p">)</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span><span class="nx">Hub</span><span class="p">:</span><span class="w">       </span><span class="nx">hub</span><span class="p">,</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nx">Room</span><span class="p">:</span><span class="w">      </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"project:"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">Param</span><span class="p">(</span><span class="s">"id"</span><span class="p">)</span><span class="w"> </span><span class="p">},</span>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="nx">KeepAlive</span><span class="p">:</span><span class="w"> </span><span class="mi">15</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Second</span><span class="p">,</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="nx">Retry</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Second</span><span class="p">,</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="nx">Retry</span><span class="p">:</span><span class="w">     </span><span class="mi">3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Second</span><span class="p">,</span>
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="p">})</span>
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="nx">root</span><span class="p">.</span><span class="nx">Handle</span><span class="p">(</span><span class="s">"/projects/&lt;int:id&gt;/events/"</span><span class="p">,</span><span class="w"> </span><span class="nx">http</span><span class="p">.</span><span class="nx">HandlerFunc</span><span class="p">(</span><span class="kd">func</span><span class="p">(</span><span class="nx">w</span><span class="w"> </span><span class="nx">http</span><span class="p">.</span><span class="nx">ResponseWriter</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">http</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">    </span><span class="nx">handler</span><span class="p">(</span><span class="nx">w</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">{</span><span class="nx">Request</span><span class="p">:</span><span class="w"> </span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="nx">Params</span><span class="p">:</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">string</span><span class="p">{</span><span class="s">"id"</span><span class="p">:</span><span class="w"> </span><span class="s">"42"</span><span class="p">}})</span>
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="p">}))</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="nx">root</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"projects/&lt;int:id&gt;/events/"</span><span class="p">,</span><span class="w"> </span><span class="nx">handler</span><span class="p">))</span>
 </code></pre></div>
-<p>The handler sets <code>text/event-stream</code>, disables proxy buffering, sends
-keep-alive comments, writes <code>event:</code>/<code>data:</code> frames and stops when the request
-context is cancelled. The room defaults to the request path when <code>Room</code> is nil.</p>
+<p>The handler sends <code>Content-Type: text/event-stream</code>, disables proxy buffering, sends keep-alive comments and <code>event:</code>/<code>data:</code> frames, and stops when the request context is cancelled. If <code>Room</code> is nil, the room defaults to the request path. In nginx do not buffer these routes.</p>
 <h2 id="3-websocket">3. WebSocket<a class="headerlink" href="#3-websocket" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nx">handler</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">channels</span><span class="p">.</span><span class="nx">WebSocket</span><span class="p">(</span><span class="nx">channels</span><span class="p">.</span><span class="nx">WebSocketOptions</span><span class="p">{</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nx">wsHandler</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">channels</span><span class="p">.</span><span class="nx">WebSocket</span><span class="p">(</span><span class="nx">channels</span><span class="p">.</span><span class="nx">WebSocketOptions</span><span class="p">{</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="nx">Hub</span><span class="p">:</span><span class="w">  </span><span class="nx">hub</span><span class="p">,</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nx">Room</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"project:"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">Param</span><span class="p">(</span><span class="s">"id"</span><span class="p">)</span><span class="w"> </span><span class="p">},</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="p">})</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="nx">root</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"ws/projects/&lt;int:id&gt;/"</span><span class="p">,</span><span class="w"> </span><span class="nx">wsHandler</span><span class="p">))</span>
 </code></pre></div>
-<p>The client connects with a standard WebSocket upgrade. Text messages are JSON
-envelopes:</p>
+<p>The client sends text messages with the JSON envelope:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span><span class="nt">"event"</span><span class="p">:</span><span class="s2">"task.created"</span><span class="p">,</span><span class="nt">"data"</span><span class="p">:{</span><span class="nt">"id"</span><span class="p">:</span><span class="mi">8</span><span class="p">}}</span>
 </code></pre></div>
-<p>The server publishes the envelope to the room and broadcasts published room
-messages back to every connected client. Control frames (ping/pong/close) are
-handled, fragmented messages are reassembled, and messages are capped at 1 MiB.</p>
-<p>For custom protocols use <code>channels.Upgrade</code>, <code>Conn.ReadMessage</code>,
-<code>Conn.WriteMessage</code>, <code>Conn.WriteJSON</code> and <code>Conn.Close</code>.</p>
-<h2 id="4-security">4. Security<a class="headerlink" href="#4-security" title="Permanent link">&para;</a></h2>
-<ul>
-<li><strong>Authentication and authorization:</strong> wrap SSE and WebSocket handlers with
-  <code>auth.LoginRequired</code>, <code>auth.PermissionRequired</code> or a custom middleware. The
-  <code>Room</code> callback receives the request, so enforce tenant/room ownership there;
-  the room name alone is not an authorization boundary.</li>
-<li><strong>WebSocket Origin checks:</strong> browser WebSocket handshakes with an <code>Origin</code>
-  header are rejected unless the origin matches the request host. Use
-  <code>WebSocketOptions.AllowedOrigins</code> for explicit trusted origins or
-  <code>WebSocketOptions.CheckOrigin</code> for custom policy. Requests without an
-  <code>Origin</code> header (non-browser clients) are allowed by default. Low-level
-  callers can use <code>UpgradeWithOptions</code>; plain <code>Upgrade</code> enforces the same-origin
-  default.</li>
-<li><strong>SSE line safety:</strong> <code>SSE</code> normalizes CR/CRLF in payloads to <code>data:</code> lines
-  and strips line breaks from event names so stored data cannot inject forged
-  SSE fields. Browsers identify an SSE request with <code>Accept:
-  text/event-stream</code>, which also lets session middleware stream rather than
-  buffer the response.</li>
-</ul>
-<h2 id="5-scaling-across-instances">5. Scaling across instances<a class="headerlink" href="#5-scaling-across-instances" title="Permanent link">&para;</a></h2>
-<p>A <code>Hub</code> is local by default, but it can be connected to a <code>channels.Broker</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nx">pool</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">postgres</span><span class="p">.</span><span class="nx">OpenDSN</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">dsn</span><span class="p">)</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nx">broker</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">channels</span><span class="p">.</span><span class="nx">NewPostgresBroker</span><span class="p">(</span><span class="nx">pool</span><span class="p">)</span><span class="w"> </span><span class="c1">// LISTEN/NOTIFY</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="nx">hub</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">channels</span><span class="p">.</span><span class="nx">NewHub</span><span class="p">()</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="nx">cancel</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">hub</span><span class="p">.</span><span class="nx">Connect</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">broker</span><span class="p">,</span><span class="w"> </span><span class="s">"myapp"</span><span class="p">)</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="k">defer</span><span class="w"> </span><span class="nx">cancel</span><span class="p">()</span>
+<p>The server publishes the envelope to the room and broadcasts published room messages to all connected clients. Ping/pong/close, fragmented messages and a 1 MiB limit are handled. As with SSE, if <code>Room</code> is nil the room defaults to the request path. For custom protocols use <code>channels.Upgrade</code>, <code>Conn.ReadMessage</code>, <code>Conn.WriteMessage</code>, <code>Conn.WriteJSON</code> and <code>Conn.Close</code> directly.</p>
+<h2 id="31-presence-sse-replay-and-drain">3.1 Presence, SSE replay and drain<a class="headerlink" href="#31-presence-sse-replay-and-drain" title="Permanent link">&para;</a></h2>
+<p><code>channels.Presence</code> keeps room members with TTL/heartbeat (<code>InMemoryPresence</code>, <code>RedisPresence</code> and <code>NewPostgresPresence</code>, which accepts any <code>db.DB</code>). <code>Join</code>/<code>Leave</code>/<code>Members</code>/<code>Count</code>/<code>CountPrefix</code> work for WebRTC or global counters; crashed clients expire on their own. For peer-targeted messages use <code>channels.MemberRoom(id)</code> and <code>hub.PublishMember(id, event, payload)</code>.</p>
+<p><code>channels.NewReplayBuffer(size)</code> (256 by default) enables monotonic IDs and SSE resume with <code>Last-Event-ID</code>: <code>hub.SetReplayBuffer(buffer)</code> and pass <code>Replay: buffer</code> in <code>SSEOptions</code>. Memory is bounded by the number of events per room.</p>
+<p>For graceful shutdown create <code>drain := foundry.NewDrain()</code>, mount <code>web.Adapt(foundry.ReadinessHandlerWithDrain(checks, drain))</code> and pass <code>Drain</code> in <code>ProductionOptions</code> (or assign <code>settings.Drain</code> to share it with <code>serve</code>). While draining, readiness returns 503, SSE/WebSocket streams exit when the channel closes (<code>web.DrainDone(r.Context())</code>) and in-flight requests finish before <code>ShutdownTimeout</code>. <code>drain.OnStart</code> lets you close rooms or your own resources.</p>
+<h2 id="4-scaling-and-plugins">4. Scaling and plugins<a class="headerlink" href="#4-scaling-and-plugins" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1">// Multiple instances: connect an external broker to the local hub.</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="k">go</span><span class="w"> </span><span class="kd">func</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="nx">msg</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">range</span><span class="w"> </span><span class="nx">brokerMessages</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">        </span><span class="nx">hub</span><span class="p">.</span><span class="nx">Publish</span><span class="p">(</span><span class="nx">msg</span><span class="p">.</span><span class="nx">Room</span><span class="p">,</span><span class="w"> </span><span class="nx">msg</span><span class="p">.</span><span class="nx">Event</span><span class="p">,</span><span class="w"> </span><span class="nx">msg</span><span class="p">.</span><span class="nx">Data</span><span class="p">)</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="p">}()</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="c1">// Plugin with lifecycle, hooks, middleware and routes.</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="kd">type</span><span class="w"> </span><span class="nx">AuditPlugin</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">plugins</span><span class="p">.</span><span class="nx">Base</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">AuditPlugin</span><span class="p">)</span><span class="w"> </span><span class="nx">Name</span><span class="p">()</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"audit"</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">AuditPlugin</span><span class="p">)</span><span class="w"> </span><span class="nx">Init</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="o">*</span><span class="nx">plugins</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">    </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">Registry</span><span class="p">.</span><span class="nx">AddMiddleware</span><span class="p">(</span><span class="nx">myMiddleware</span><span class="p">)</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="w">    </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">Registry</span><span class="p">.</span><span class="nx">AddRoutes</span><span class="p">(</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"audit/"</span><span class="p">,</span><span class="w"> </span><span class="nx">auditView</span><span class="p">))</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">    </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">Registry</span><span class="p">.</span><span class="nx">AddHook</span><span class="p">(</span><span class="s">"after-save"</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">payload</span><span class="w"> </span><span class="kt">any</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="w">    </span><span class="p">})</span>
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span>
+<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a><span class="p">}</span>
+<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>
+<a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a><span class="nx">registry</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">plugins</span><span class="p">.</span><span class="nx">NewRegistry</span><span class="p">()</span>
+<a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">registry</span><span class="p">.</span><span class="nx">Register</span><span class="p">(</span><span class="nx">AuditPlugin</span><span class="p">{})</span>
+<a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">registry</span><span class="p">.</span><span class="nx">Load</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">any</span><span class="p">{</span><span class="s">"audit"</span><span class="p">:</span><span class="w"> </span><span class="p">{}})</span>
+<a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">registry</span><span class="p">.</span><span class="nx">Start</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a><span class="k">defer</span><span class="w"> </span><span class="nx">registry</span><span class="p">.</span><span class="nx">Stop</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
 </code></pre></div>
-<p>Local subscribers still receive messages immediately. <code>Hub.PublishContext</code>
-forwards an envelope to the broker and returns transport errors; <code>Publish</code>
-keeps its fire-and-forget signature. Remote messages are delivered to local
-subscribers and self-echoes are ignored using a per-hub origin id. Connect
-several application instances to the same broker topic to share rooms.</p>
-<p><code>PostgresBroker</code> encodes payloads as base64 inside PostgreSQL notifications,
-so a single message is limited to roughly 5.9 KiB of raw data (the PostgreSQL
-<code>NOTIFY</code> payload limit is 8000 bytes). Any custom broker can implement the
-small <code>Publish(ctx, topic, payload)</code> / <code>Subscribe(ctx, topic, handler)</code> pair
-using Redis, NATS or another transport. Broker transport errors are isolated
-from local delivery, so a broker outage degrades to per-instance rooms.</p>
+<p>The hub is per process; for multiple nodes use <code>channels.NewRedisBroker(client)</code> or <code>channels.NewPostgresBroker(pool)</code> (or another broker) and connect it with <code>Hub.Connect</code>. Redis Pub/Sub does not have the 8 KB <code>NOTIFY</code> limit and is fire-and-forget, so durable delivery needs another transport; <code>PostgresBroker</code> uses JSON with base64 in <code>NOTIFY</code> (8000-byte limit, ~5.9 KiB of payload). <code>Hub.PublishContext</code> returns broker transport errors while <code>Publish</code> keeps its fire-and-forget signature; remote messages are delivered to local subscribers, self-echoes are ignored using a per-hub origin id and a broker failure degrades to per-instance rooms. Any custom broker implements the <code>Publish(ctx, topic, payload)</code> / <code>Subscribe(ctx, topic, handler)</code> pair, where <code>handler</code> is <code>func(payload []byte)</code>. <code>plugins</code> offers registration with initialization order, hooks, middleware and extension routes.</p>
+<h2 id="5-more-examples-protection-and-javascript-client">5. More examples: protection and JavaScript client<a class="headerlink" href="#5-more-examples-protection-and-javascript-client" title="Permanent link">&para;</a></h2>
+<h3 id="protected-routes-and-origin-policy">Protected routes and <code>Origin</code> policy<a class="headerlink" href="#protected-routes-and-origin-policy" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">urls.go</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nx">hub</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">channels</span><span class="p">.</span><span class="nx">NewHub</span><span class="p">()</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nx">events</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">channels</span><span class="p">.</span><span class="nx">SSE</span><span class="p">(</span><span class="nx">channels</span><span class="p">.</span><span class="nx">SSEOptions</span><span class="p">{</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="nx">Hub</span><span class="p">:</span><span class="w">       </span><span class="nx">hub</span><span class="p">,</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="nx">Room</span><span class="p">:</span><span class="w">      </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">URL</span><span class="p">.</span><span class="nx">Query</span><span class="p">().</span><span class="nx">Get</span><span class="p">(</span><span class="s">"room"</span><span class="p">)</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="nx">KeepAlive</span><span class="p">:</span><span class="w"> </span><span class="mi">15</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Second</span><span class="p">,</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="p">})</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="nx">socket</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">channels</span><span class="p">.</span><span class="nx">WebSocket</span><span class="p">(</span><span class="nx">channels</span><span class="p">.</span><span class="nx">WebSocketOptions</span><span class="p">{</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">    </span><span class="nx">Hub</span><span class="p">:</span><span class="w">            </span><span class="nx">hub</span><span class="p">,</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">    </span><span class="nx">Room</span><span class="p">:</span><span class="w">           </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">URL</span><span class="p">.</span><span class="nx">Query</span><span class="p">().</span><span class="nx">Get</span><span class="p">(</span><span class="s">"room"</span><span class="p">)</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">    </span><span class="nx">AllowedOrigins</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"https://app.example.com"</span><span class="p">},</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="p">})</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="nx">root</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span>
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"events/"</span><span class="p">,</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">LoginRequired</span><span class="p">(</span><span class="nx">events</span><span class="p">),</span><span class="w"> </span><span class="s">"events"</span><span class="p">),</span>
+<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"ws/"</span><span class="p">,</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">LoginRequired</span><span class="p">(</span><span class="nx">socket</span><span class="p">),</span><span class="w"> </span><span class="s">"ws"</span><span class="p">),</span>
+<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="p">)</span>
+</code></pre></div>
+<h3 id="security">Security<a class="headerlink" href="#security" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>WebSocket Origin checks:</strong> a browser handshake with an <code>Origin</code> header is rejected unless it matches the request host. Use <code>WebSocketOptions.AllowedOrigins</code> for explicit trusted origins or <code>WebSocketOptions.CheckOrigin</code> for a custom policy. Requests without <code>Origin</code> (non-browser clients) are allowed by default. <code>UpgradeWithOptions</code> configures the policy for low-level calls; <code>Upgrade</code> enforces the same-origin default.</li>
+<li><strong>SSE line safety:</strong> <code>SSE</code> normalizes CR/CRLF in payloads to <code>data:</code> lines and strips line breaks from event names so stored data cannot inject forged SSE fields. Browsers identify SSE with <code>Accept: text/event-stream</code>, which lets session middleware stream instead of buffering.</li>
+</ul>
+<h3 id="javascript-client">JavaScript client<a class="headerlink" href="#javascript-client" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">static/js/realtime.js</span><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">EventSource</span><span class="p">(</span><span class="s2">"/events/?room=chat"</span><span class="p">);</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nx">source</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"task.created"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s2">"new task:"</span><span class="p">,</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">parse</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">data</span><span class="p">));</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="p">});</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="kd">const</span><span class="w"> </span><span class="nx">socket</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">WebSocket</span><span class="p">(</span><span class="s2">"wss://app.example.com/ws/?room=chat"</span><span class="p">);</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="nx">socket</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"open"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">  </span><span class="nx">socket</span><span class="p">.</span><span class="nx">send</span><span class="p">(</span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">({</span><span class="w"> </span><span class="nx">event</span><span class="o">:</span><span class="w"> </span><span class="s2">"task.created"</span><span class="p">,</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="mf">8</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}));</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="p">});</span>
+</code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Authentication and rooms</p>
+<p><code>auth.LoginRequired</code> protects the HTTP handshake; to isolate rooms per user, check the user in <code>Room</code> or wrap the handler with permission middleware (for example <code>auth.PermissionRequired</code>). The room name alone is not an authorization boundary.</p>
+</div>
 
 
 
 
 
 
+
+  
+  
 
 
 

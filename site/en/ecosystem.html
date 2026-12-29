@@ -2838,8 +2838,20 @@ packages and the extension points intended for third-party code.</p>
 <td>serializers, ViewSets, router, JWT, OpenAPI</td>
 </tr>
 <tr>
+<td><code>sessions</code>, <code>middleware</code>, <code>cache</code></td>
+<td>session stores, HTTP middleware, cache backends and tiered cache</td>
+</tr>
+<tr>
+<td><code>redis</code></td>
+<td>pooled RESP2 client, Pub/Sub, Lua scripts and locks</td>
+</tr>
+<tr>
+<td><code>observability</code></td>
+<td>OTLP exporter, stats handler and metrics</td>
+</tr>
+<tr>
 <td><code>jobs</code></td>
-<td>persistent queue, workers, schedules</td>
+<td>persistent queue, workers, schedules and singleton leases</td>
 </tr>
 <tr>
 <td><code>search</code></td>
@@ -2880,7 +2892,9 @@ packages and the extension points intended for third-party code.</p>
 <li><strong>API</strong>: custom serializers and ViewSet permissions.</li>
 <li><strong>Storage/email</strong>: implement <code>files.Storage</code> or <code>email.Backend</code>.</li>
 <li><strong>Realtime/messaging</strong>: implement <code>channels.Broker</code> for another pub/sub
-  transport and connect it with <code>Hub.Connect</code>; <code>PostgresBroker</code> is built in.</li>
+  transport and connect it with <code>Hub.Connect</code>; <code>PostgresBroker</code> and
+  <code>RedisBroker</code> are built in. <code>channels.Presence</code> also ships in-memory, Redis
+  and SQL implementations.</li>
 <li><strong>Social auth</strong>: wrap any OAuth2/OIDC provider with <code>auth.SocialProvider</code>
   and mount <code>auth.SocialLoginHandlers</code>; Google and GitHub presets are built in.</li>
 <li><strong>Search</strong>: compose portable helpers with your engine's index; custom
@@ -2894,16 +2908,16 @@ packages and the extension points intended for third-party code.</p>
 <h2 id="optional-integration-modules">Optional integration modules<a class="headerlink" href="#optional-integration-modules" title="Permanent link">&para;</a></h2>
 <p>The core module keeps zero external dependencies (<code>deps_test.go</code> enforces an
 empty <code>require</code> section). Integrations with the wider Go ecosystem—official
-OpenTelemetry exporters, cloud SDKs, Redis/NATS clients, templ rendering,
-pprof handlers or third-party migration tools—should live in <strong>separate Go
-modules</strong> that import Foundry and expose adapters through the interfaces above.
+OpenTelemetry exporters, cloud SDKs, NATS or other messaging clients, templ
+rendering, pprof handlers or third-party migration tools—should live in
+<strong>separate Go modules</strong> that import Foundry and expose adapters through the interfaces above.
 This keeps the core's supply chain and release cadence independent while
 allowing applications to compose standard Go packages around it. Foundry
 handlers are ordinary <code>http.Handler</code>s, so standard <code>net/http</code> middleware,
 <code>http.ServeMux</code>, <code>httptest</code> and <code>net/http/pprof</code> can be mixed with routes.</p>
 <h2 id="release-and-compatibility">Release and compatibility<a class="headerlink" href="#release-and-compatibility" title="Permanent link">&para;</a></h2>
 <ul>
-<li>The 2.x/3.x lines follow semantic versioning on the frozen <code>/v2</code> module path.</li>
+<li>The 2.x line used the frozen <code>/v2</code> module path; the current 3.x line uses <code>/v3</code>.</li>
 <li>Deprecated identifiers carry <code>Deprecated:</code> comments and a removal version.</li>
 <li>CI gates: race, coverage floor, SQLite/PostgreSQL/PostGIS/MySQL, fuzz, a11y,
   examples and benchmark smoke.</li>

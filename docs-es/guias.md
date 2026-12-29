@@ -13,17 +13,17 @@ Usa la búsqueda de la cabecera (o pulsa `/`) para encontrar un tema, una funci�
 | Guía | Nivel | Qué aprenderás |
 | --- | --- | --- |
 | [Primer proyecto en 10 minutos](guias/primer-proyecto.md) | Principiante | Crear el proyecto, migrar, usar el admin, añadir un modelo, vistas, plantillas y shell. |
-| [Modelos y ORM](guias/modelos-orm.md) | Intermedio | Campos, relaciones, QuerySet, lookups, agregados, transacciones, routers multi-DB y expresiones. |
-| [Plantillas, vistas y estáticos](guias/plantillas-vistas.md) | Intermedio | Herencia, tags/filtros, librerías, vistas genéricas, paginación, `{% static %}` y `collectstatic`. |
+| [Modelos y ORM](guias/modelos-orm.md) | Intermedio | Campos, relaciones, QuerySet, lookups, agregados, transacciones, paginación por cursor, DataLoader, routers multi-DB, réplicas y expresiones. |
+| [Plantillas, vistas y estáticos](guias/plantillas-vistas.md) | Intermedio | Herencia, tags/filtros, librerías, vistas genéricas, CRUD, paginación, caché de fragmentos, `{% static %}` y `collectstatic`. |
 | [Formularios y validación](guias/formularios.md) | Intermedio | Formularios tipados, `ModelForm`, formsets, inlines anidadas y subidas streaming. |
 | [Interfaz de administración](guias/admin.md) | Intermedio | Registro, changelist, filtros, acciones, historial, fieldsets, inlines y permisos. |
-| [Autenticación y seguridad](guias/autenticacion.md) | Intermedio | Login, permisos, sesiones, contraseñas, MFA, OAuth2/OIDC, object permissions y auditoría. |
+| [Autenticación y seguridad](guias/autenticacion.md) | Intermedio | Login, permisos, sesiones y revocación, contraseñas, MFA, OAuth2/OIDC, object permissions y auditoría. |
 | [API JSON](guias/api.md) | Intermedio | Serializers, ViewSets, router, JWT, filtros, OpenAPI y Swagger UI configurable. |
-| [Tiempo real y plugins](guias/tiempo-real.md) | Avanzado | Hub de salas, SSE, WebSocket con `Origin`, plugins y hooks. |
-| [Servicios de aplicación](guias/servicios.md) | Avanzado | Jobs, workers, calendario, S3, email, caché y búsqueda. |
-| [PostgreSQL y GIS](guias/postgres-gis.md) | Avanzado |Configurar PostgreSQL, arrays/hstore/rangos, pg_trgm, pgvector y PostGIS. |
+| [Tiempo real y plugins](guias/tiempo-real.md) | Avanzado | Hub de salas, SSE con replay, WebSocket con `Origin`, presencia, brokers, drenado, plugins y hooks. |
+| [Servicios de aplicación](guias/servicios.md) | Avanzado | Jobs y leases singleton, workers, calendario, S3, email, caché Redis/L1-L2 y búsqueda. |
+| [PostgreSQL y GIS](guias/postgres-gis.md) | Avanzado | Configurar PostgreSQL, PgBouncer, réplicas de lectura, arrays/hstore/rangos, pg_trgm, pgvector y PostGIS. |
 | [Pruebas, fixtures y calidad](guias/pruebas.md) | Intermedio | Testcase aislado, factories, fixtures, testclient, fuzzing y benchmarks. |
-| [Despliegue y observabilidad](guias/despliegue.md) | Avanzado | `serve`, TLS, health checks, métricas, OTLP, Docker, systemd y Kubernetes. |
+| [Despliegue y observabilidad](guias/despliegue.md) | Avanzado | `serve`, TLS, health checks, métricas, consultas lentas/N+1, OTLP, memoria cgroup, Docker, systemd y Kubernetes. |
 | [Apps contrib, shell y CLI](guias/contrib-extensiones.md) | Intermedio | Sites, redirects, flatpages, humanize, sitemaps, estáticos con hash, shell y CLI. |
 
 ## Recorridos recomendados

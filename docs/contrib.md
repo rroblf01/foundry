@@ -36,9 +36,7 @@ avoid loops.
 ```go
 import "github.com/rroblf01/foundry/v3/contrib/flatpages"
 
-root.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-    flatpages.View(nil)(w, &web.Request{Request: r, Params: map[string]string{}})
-}))
+root := foundry.Patterns(foundry.Path("", flatpages.View(nil)))
 ```
 
 `FlatPage` uses `django_flatpage` with `URL`, `Title`, `Content`,

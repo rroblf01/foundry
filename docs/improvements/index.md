@@ -47,7 +47,7 @@ This folder tracks the performance work planned from the profiling of Btrady aga
 - [Cache: byte budgets, tiered L1/L2 and invalidation](cache.md)
 - [Real-time presence, SSE replay, singleton jobs and drain](realtime-jobs.md)
 - [Observability: query observer, slow/N+1 and OTLP metrics](observability.md)
-- [Scaling an application with v3.18.0](cluster-scaling.md)
+- [Scaling an application with Foundry](cluster-scaling.md)
 - [Benchmarks and verification](benchmarks.md)
 - [Optional next-generation work](future-work.md)
 - [Completed backlog checklist](pending.md)
@@ -55,6 +55,6 @@ This folder tracks the performance work planned from the profiling of Btrady aga
 ## Principles
 
 1. No third-party dependencies: all changes stay in the standard library and Foundry packages.
-2. Keep the existing so no caller-visible API or semantic change is required.
+2. Keep the existing public API and semantics so no caller-visible change is required.
 3. Fall back to the generic reflection scanner when a model uses JSON, custom named types, composite keys or unsupported column shapes.
 4. Validate every change with the unit suite, race detector where relevant, SQLite/PostgreSQL tests and benchmarks.

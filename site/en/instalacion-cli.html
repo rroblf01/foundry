@@ -2968,8 +2968,8 @@ production binary with:</p>
 </tr>
 <tr>
 <td><code>migrate [app]</code></td>
-<td>Apply migrations. Accepts <code>--plan</code>, <code>--lint</code>, <code>--fake</code>, <code>--fake-initial</code>, <code>--unapply</code>, <code>--rollback N</code>.</td>
-<td>Cross-process locking uses <code>foundry_migration_lock</code>.</td>
+<td>Apply migrations. Accepts <code>--plan</code>, <code>--lint</code>, <code>--fake</code>, <code>--fake-initial</code>, <code>--unapply</code>, <code>--rollback N</code>, <code>--lock-timeout=D</code>, <code>--statement-timeout=D</code>.</td>
+<td>Cross-process locking uses <code>foundry_migration_lock</code>; timeouts map to <code>ApplyOptions.LockWait</code>/<code>StatementTimeout</code>.</td>
 </tr>
 <tr>
 <td><code>makemigrations [app]</code></td>
@@ -3028,8 +3028,8 @@ production binary with:</p>
 </tr>
 <tr>
 <td><code>dumpdata</code> / <code>loaddata</code></td>
-<td>Export and import JSON fixtures.</td>
-<td>Natural keys, M2M and transactions.</td>
+<td>Export and import fixtures.</td>
+<td><code>--format=json|xml|yaml</code> (auto-detected on load), natural keys, M2M and transactions.</td>
 </tr>
 <tr>
 <td><code>inspectdb</code></td>

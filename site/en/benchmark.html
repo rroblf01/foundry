@@ -1480,10 +1480,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#around" class="md-nav__link">
+  <a href="#environment" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Around
+        Environment
       
     </span>
   </a>
@@ -2866,10 +2866,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#around" class="md-nav__link">
+  <a href="#environment" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Around
+        Environment
       
     </span>
   </a>
@@ -2973,6 +2973,10 @@
 <h1 id="http-benchmark-and-memory-consumption">HTTP benchmark and memory consumption<a class="headerlink" href="#http-benchmark-and-memory-consumption" title="Permanent link">&para;</a></h1>
 <p>Requests per second, latency and RSS from a real Foundry server running the blog example with SQLite. All figures were obtained with <code>wrk</code> and the <code>tools/bench_http.py</code> reproducible script.</p>
 <p><strong>Configuration:</strong> <code>wrk -t4 -c100 -d10s</code> · Go 1.27.5 · Foundry v3.13.0 · SQLite with 20 posts · Linux x86_64 · loopback.</p>
+<div class="admonition info">
+<p class="admonition-title">Historical baseline</p>
+<p>These figures were recorded on <strong>Foundry v3.13.0</strong>. Later releases include additional performance work (v3.16–v3.19); rerun the included script on the current release for up-to-date numbers on your hardware.</p>
+</div>
 <h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2984,7 +2988,7 @@
 <th style="text-align: right;">p99</th>
 <th style="text-align: right;">Max.</th>
 <th style="text-align: right;">RSS IDLE</th>
-<th style="text-align: right;">Medium RSS on load</th>
+<th style="text-align: right;">Average RSS under load</th>
 <th style="text-align: right;">RSS peak</th>
 </tr>
 </thead>
@@ -3021,7 +3025,7 @@
 <h3 id="memory-under-load">Memory under load<a class="headerlink" href="#memory-under-load" title="Permanent link">&para;</a></h3>
 <p>The average over the 10 seconds of <code>wrk</code> is 35.9–39.2 MiB and the peak sampled every 20 ms is 40.0–40.9 MiB. Go's GC preserves part of the heap; It is not a maximum limit.</p>
 <h2 id="environment-and-methodology">Environment and methodology<a class="headerlink" href="#environment-and-methodology" title="Permanent link">&para;</a></h2>
-<h3 id="around">Around<a class="headerlink" href="#around" title="Permanent link">&para;</a></h3>
+<h3 id="environment">Environment<a class="headerlink" href="#environment" title="Permanent link">&para;</a></h3>
 <ul>
 <li>CPU: AMD Ryzen 5 3600 6-Core Processor, 12 visible threads.</li>
 <li>OS: Linux 6.18.68-1-lts x86_64.</li>
@@ -3044,19 +3048,21 @@
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Optimizations applied</p>
+<p>These figures reflect <strong>Foundry v3.13.0</strong> and are reproducible with the included script: context reuse in template loops, skipping <code>forloop</code> when not used, field access and date formatting/parsing cache with limit of 4096 entries, reused buffers in views and sessions, path resolution without recompiling regular expressions, reflectionless sorting, and a bounded cache of decoded SQLite rows (maximum 2048 rows and 32 tables) that is invalidated by any writing.</p>
 </div>
-<p>These figures include improvements in Foundry and are reproducible with the included script: context reuse in template loops, skipping <code>forloop</code> when not used, field access and date formatting/parsing cache with limit of 4096 entries, reused buffers in views and sessions, path resolution without recompiling regular expressions, reflectionless sorting, and a bounded cache of decoded SQLite rows (maximum 2048 rows and 32 tables) that is invalidated by any writing.</p>
 <div class="admonition warning">
 <p class="admonition-title">These are reference figures for this environment</p>
-</div>
 <p>Actual performance depends on CPU, network, database, templates, middleware, concurrency, and data size. Repeat the benchmark on your hardware with the included script.</p>
+</div>
 <h2 id="comparison-django-daphne-vs-foundry">Comparison: Django + Daphne vs Foundry<a class="headerlink" href="#comparison-django-daphne-vs-foundry" title="Permanent link">&para;</a></h2>
 <p>This comparison runs two equivalent applications serving identical data and
 responses: one with <strong>Django 6.1.4 + Daphne 4.2.3 + Channels 4.3.2</strong>
 (Python 3.14.10) and one with a <strong>Foundry production binary</strong> built using
 <code>go build -trimpath -tags production -ldflags="-s -w"</code> (Go 1.27.5).</p>
-<p>Both applications expose the same endpoints over loopback and SQLite with 100
-products (80 active):</p>
+<p>The comparison was recorded on <strong>2026-12-21</strong> from the repository development
+tree at that time (see the metadata in
+<a href="assets/benchmark-django.json">assets/benchmark-django.json</a>). Both applications
+expose the same endpoints over loopback and SQLite with 100 products (80 active):</p>
 <table>
 <thead>
 <tr>
@@ -3282,24 +3288,24 @@ before sizing production capacity.</p>
 </div>
 <h2 id="play-the-benchmark">Play the benchmark<a class="headerlink" href="#play-the-benchmark" title="Permanent link">&para;</a></h2>
 <p>The <code>tools/bench_http.py</code> script orchestrates <code>wrk</code> and samples the memory of the server process. It is included in the repository and has no external Python dependencies.</p>
-<div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># 1. Preparar el ejemplo del blog</span>
+<div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># 1. Prepare the blog example</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>examples/blog
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>rm<span class="w"> </span>-f<span class="w"> </span>db.sqlite3
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>go<span class="w"> </span>build<span class="w"> </span>-o<span class="w"> </span>/tmp/foundry-blog<span class="w"> </span>.
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>installadmin
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="c1"># 2. Crear 20 posts publicados (aquí con el shell del proyecto)</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="c1"># 2. Create 20 published posts (here with the project shell)</span>
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="o">{</span><span class="w"> </span><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">20</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Post.Objects.Create(map[string]any{\"Title\": \"Post </span><span class="nv">$i</span><span class="s2">\", \"Slug\": \"post-</span><span class="nv">$i</span><span class="s2">\", \"Body\": \"Contenido de prueba\", \"Published\": true})"</span>
 <a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">  </span><span class="k">done</span><span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>exit<span class="p">;</span><span class="w"> </span><span class="o">}</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>shell<span class="w"> </span>&gt;/dev/null
 <a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="c1"># 3. Arrancar el servidor de producción</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="c1"># 3. Start the production server</span>
 <a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>/tmp/foundry-blog<span class="w"> </span>serve<span class="w"> </span>--addr<span class="w"> </span><span class="m">127</span>.0.0.1:18080<span class="w"> </span><span class="p">&amp;</span>
 <a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="nv">SERVER_PID</span><span class="o">=</span><span class="nv">$!</span>
 <a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">50</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>curl<span class="w"> </span>-fsS<span class="w"> </span>http://127.0.0.1:18080/healthz<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">0</span>.2<span class="p">;</span><span class="w"> </span><span class="k">done</span>
 <a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>
-<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="c1"># 4. Medir (wrk + RSS desde /proc; ejecutar desde examples/blog)</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="c1"># 4. Measure (wrk + RSS from /proc; run from examples/blog)</span>
 <a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>python3<span class="w"> </span>../../tools/bench_http.py<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">  </span>--base-url<span class="w"> </span>http://127.0.0.1:18080<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">  </span>--path<span class="w"> </span>/blog/<span class="w"> </span><span class="se">\</span>
@@ -3307,15 +3313,15 @@ before sizing production capacity.</p>
 <a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">  </span>--threads<span class="w"> </span><span class="m">4</span><span class="w"> </span>--connections<span class="w"> </span><span class="m">100</span><span class="w"> </span>--duration<span class="w"> </span><span class="m">10</span><span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">  </span>--json<span class="w"> </span>/tmp/bench-blog.json
 <a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>
-<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="c1"># 5. Detener el servidor</span>
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="c1"># 5. Stop the server</span>
 <a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="nb">kill</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SERVER_PID</span><span class="s2">"</span>
 </code></pre></div>
 <p>To measure <code>/healthz</code>, repeat step 4 with <code>--path /healthz</code> on a newly started process. You can also launch <code>wrk</code> directly if you don't need RSS sampling:</p>
 <div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>wrk<span class="w"> </span>-t4<span class="w"> </span>-c100<span class="w"> </span>-d10s<span class="w"> </span>--latency<span class="w"> </span>http://127.0.0.1:18080/blog/
 </code></pre></div>
 <p>Script output during recorded measurement:</p>
-<div class="highlight"><span class="filename">Salida de tools/bench_http.py</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>/healthz: 138788.55 req/s, latencia media 0.92 ms, p99 4.31 ms, RSS idle 23.5 MiB, RSS carga media 35.9 MiB, pico 40.0 MiB
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>/blog/: 33396.74 req/s, latencia media 3.04 ms, p99 8.22 ms, RSS idle 24.8 MiB, RSS carga media 39.2 MiB, pico 40.9 MiB
+<div class="highlight"><span class="filename">Output of tools/bench_http.py</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>/healthz: 138788.55 req/s, average latency 0.92 ms, p99 4.31 ms, RSS idle 23.5 MiB, RSS average load 35.9 MiB, peak 40.0 MiB
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>/blog/: 33396.74 req/s, average latency 3.04 ms, p99 8.22 ms, RSS idle 24.8 MiB, RSS average load 39.2 MiB, peak 40.9 MiB
 </code></pre></div>
 <p>The script can also be run with <code>--json</code> to save all fields, and the repository also includes Go's internal benchmarks for templates, middleware, ORM, cache, forms, migrations, and admin:</p>
 <div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./benchmarks<span class="w"> </span>./contrib/admin<span class="w"> </span>./orm<span class="w"> </span>./forms<span class="w"> </span>./migrations<span class="w"> </span>./templates<span class="w"> </span><span class="se">\</span>
@@ -3324,7 +3330,8 @@ before sizing production capacity.</p>
 <p>For comparison runs use <code>-benchmem -count=5</code> on an idle machine and keep the
 output of each revision; <code>TestAllocationBudgets</code> enforces allocation ceilings
 in regular <code>go test</code> runs. See <a href="testing.html#benchmarks">Testing</a> for profiles
-and the Btrady + PostgreSQL 17 validation commands.</p>
+and the PostgreSQL 17 validation commands; recent performance notes are in
+<a href="improvements/benchmarks.html">improvements/benchmarks.md</a>.</p>
 <p>See the script in <a href="https://github.com/rroblf01/foundry/blob/main/tools/bench_http.py">tools/bench_http.py</a> and the data in <a href="assets/benchmarks.json">assets/benchmarks.json</a>.</p>
 
 

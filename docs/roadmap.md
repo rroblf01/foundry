@@ -1,8 +1,8 @@
 # Foundry roadmap
 
-This document is the working plan for the next major Foundry releases. It
-covers the administrative interface in depth, the remaining database-engine
-gaps, platform work and the release criteria for `v1.0.0`.
+This document records Foundry's roadmap, completed milestones and release
+criteria. Earlier sections preserve the original `v1.0.0` plan; the status
+summary below tracks the current release line (`v3.19.0`).
 
 ## Status (v3.19.0)
 
@@ -59,7 +59,7 @@ closure criteria below are complete.
   logos/favicons and RTL, sensitive fields are masked across lists, read-only
   values and history, and i18n covers decimal plurals, native digits,
   percent/scientific/compact and ordinal formats. Quality gates include a
-  70% coverage floor, nightly continuous fuzzing with cached corpora and a
+  68% coverage floor, nightly continuous fuzzing with cached corpora and a
   broad benchmark smoke suite. Admin, customization, production and migration
   guides are published, with multi-tenant and custom-admin examples. The 2.0
   preparation deprecates the legacy `InBulk` helpers and the obsolete
@@ -109,9 +109,10 @@ closure criteria below are complete.
   pagination/filters/search/ordering, JWT/static tokens and OpenAPI.
 - v2.1 closes the DX gap: generic CRUD views, pagination, `{% static %}`,
   context processors, custom tags/filters and admin select-all.
-- The 2.0.0 release publishes the module as
-  `github.com/rroblf01/foundry/v3` and freezes the exported API; 1.1.x stays
-  available on the unsuffixed path for existing projects.
+- The 2.0.0 release published the module as
+  `github.com/rroblf01/foundry/v2` and froze the exported API; 1.1.x stayed
+  available on the unsuffixed path. The 3.0 line moved to
+  `github.com/rroblf01/foundry/v3`.
 - Post-1.0.0 hardening includes global request rate limiting, per-request CSP
   nonces, direct-to-storage streaming uploads and streaming multipart binding
   in forms and the admin.
@@ -239,7 +240,7 @@ Each check has a test and an actionable message.
 
 - Query budgets for changelists: `select_related`, `prefetch_related`,
   optimized counts.
-- Efficient pagination and optional keyset pagination.
+- Efficient pagination (keyset cursor pagination shipped as `QuerySet.PageByCursor` in v3.19).
 - Autocomplete debounce, minimum characters, pagination and permission
   filtering.
 - Cached app list and permission lookups.

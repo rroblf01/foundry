@@ -18,7 +18,8 @@ github.com/rroblf01/foundry/v3
 ├── migrations/                                           autodetector, codegen, ejecutor
 ├── contrib/ (admin, auth, sites, redirects, ...)         apps estilo Django
 ├── api/ (OpenAPI + Swagger UI embebida)                  capa JSON y documentación
-├── channels/ (hub, SSE, WebSocket)                       tiempo real
+├── graphql/, channels/ (hub, SSE, WebSocket, brokers)    GraphQL y tiempo real
+├── redis/                                                cliente RESP2 con pool
 ├── jobs/, email/, files/, cache/, search/                servicios de aplicación
 ├── i18n/, formats/, timezone/                            localización
 ├── oauth/, tenancy/, audit/, plugins/, signals/          SaaS y extensiones
@@ -59,7 +60,7 @@ foundry.Objects[Post]().Filter("Published", true).OrderBy("-Created")
 - **PostgreSQL/MySQL:** el dialecto posee `Placeholder`, `QuoteIdent`, `SupportsReturning`, `LikeOperator`; el compilador genera SQL con marcadores y el driver ejecuta.
 - **SQLite:** `db/sqlite` implementa pager, B-tree, WAL/journal, parser SQL y un ejecutor de SELECT (joins, agregados, ventanas, CTE, set ops) sobre IR; el ORM usa `ExecSelect` directamente y evita el parser SQL cuando puede.
 - **Escaneo:** `scanFields`/`scanValues` mapean filas a campos; los tipos especiales (`SetDatabaseValue`, `time.Time`, JSON, arrays, geometría) tienen conversores propios. `Model.meta` permite llamar `Save`/`Delete`/`RefreshFromDB` desde el struct.
-- **Rendimiento:** caché acotada de filas SQLite decodificadas (2048 filas/32 tablas, invalidada por generación de escritura), buffers reutilizados en vistas/sesiones, calentamiento opcional de `Object`/`QuerySet`. Ver [Benchmark](benchmark.md).
+- **Rendimiento:** expresiones de plantilla compiladas y planes de acceso a campos en caché, querysets copy-on-write, planes de escaneo en caché, caché de filas SQLite invalidada por escritura (2048 filas/32 tablas), buffers reutilizados y observación opcional de consultas (`orm.SetQueryObserver`). Ver las notas de [mejoras](https://github.com/rroblf01/foundry/blob/main/docs/improvements/index.md) y el [Benchmark](benchmark.md).
 
 ## Motores de base de datos
 
@@ -85,7 +86,7 @@ Los campos PostgreSQL/GIS viven en `contrib/postgres` y `contrib/gis` y las migr
 
 ## Tiempo real, plugins y extensibilidad
 
-- `channels.Hub` es un pub/sub por proceso con canales con buffer; `Subscription.Close` elimina la suscripción. SSE y WebSocket son handlers HTTP sobre el hub; WebSocket implementa RFC 6455 y valida `Origin`.
+- `channels.Hub` es un pub/sub por proceso con canales con buffer; `Subscription.Close` elimina la suscripción. SSE y WebSocket son handlers HTTP sobre el hub; WebSocket implementa RFC 6455 y valida `Origin`. Para varias instancias, `Hub.Connect` conecta `channels.RedisBroker`/`PostgresBroker`; `channels.Presence`, el `ReplayBuffer` de SSE, `jobs.Singleton` y `web.Drain` cubren presencia, reconexión, trabajos únicos y apagado ordenado.
 - `plugins.Registry` maneja registro, carga de configuración, `Init`/`Start`/`Stop` ordenados, middleware, rutas y hooks.
 - `signals.PreSave.Connect(receiver)`, `signals.PostSave.Connect(...)`, etc. registran receptores; `contrib/auth` añade señales propias como `auth.UserLoginFailed`. Los errores de receptores se propagan o registran según el caso.
 - `checks.Register` añade checks por namespace (`acme.W001`); se ejecutan con `check`.

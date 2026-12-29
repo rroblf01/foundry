@@ -68,14 +68,18 @@ compartida para invalidar todas las sesiones (incluidas cookies firmadas) en
 todas las réplicas:
 
 ```go
-auth.SessionVersioning = auth.NewCacheSessionVersionStore(sharedCache)
+versionStore := auth.NewCacheSessionVersionStore(sharedCache)
+defer auth.SetSessionVersioning(versionStore)()
 err := auth.RevokeUserSessions(ctx, user.ID)
 err = auth.RevokeSession(ctx, sessionStore, sessionID)
 ```
 
-El login guarda la versión actual y cada petición autenticada la compara; al
-incrementarla, todas las sesiones del usuario dejan de ser válidas de inmediato.
-Usa una caché compartida (Redis/base de datos), no `LocMemCache` por proceso.
+El código de la aplicación también puede asignar
+`auth.SessionVersioning = versionStore` al arrancar. El login guarda la versión
+actual y cada petición autenticada la compara; al incrementarla, todas las
+sesiones del usuario dejan de ser válidas de inmediato. `SetSessionVersioning`
+devuelve una función para restaurar el valor anterior en tests. Usa una caché
+compartida (Redis/base de datos), no `LocMemCache` por proceso.
 
 ## Contraseñas, MFA y OAuth2/OIDC
 
@@ -117,7 +121,7 @@ if err := form.BindStreamingRequest(r.Request); err != nil {
 defer form.Close()
 ```
 
-`Form.BindStreamingRequest` guarda partes grandes en temporales y `Close` las libera; `files.StreamToStorage` escribe directo a `files.Storage`. Valida tamaño con `MaxFileSize`/`MaxBodyBytes`, restringe extensiones y sirve archivos privados con autorización (no como estáticos públicos). En `serve`, `--max-body-bytes` limita el cuerpo total; en desarrollo usa límites explícitos.
+`Form.BindStreamingRequest` guarda partes grandes en temporales y `Close` las libera; `files.StreamToStorage` escribe directo a `files.Storage`. Valida el tamaño por campo con `MaxFileSize`, restringe extensiones y sirve archivos privados con autorización (no como estáticos públicos). `api.ViewSet.MaxBodyBytes` y las opciones HTTP de GraphQL limitan sus propios cuerpos; en `serve`, `--max-body-bytes` limita el cuerpo total y en desarrollo usa límites explícitos.
 
 ## Tiempo real: WebSocket y SSE
 

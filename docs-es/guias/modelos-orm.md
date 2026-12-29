@@ -1,5 +1,5 @@
 ---
-description: Modela tus datos con structs y tags, consulta con QuerySet genéricos, relaciones, agregados, transacciones y routers multi-base de datos.
+description: Modela tus datos con structs y tags, consulta con QuerySet genéricos, relaciones, agregados, transacciones, paginación por cursor, DataLoader y routers multi-base de datos.
 ---
 
 # Modelos y ORM
@@ -122,14 +122,14 @@ items, next, err := foundry.Objects[Producto]().Filter("Activo", true).
     OrderBy("-Creado", "ID").PageByCursor(ctx, 24, "")
 ```
 
-Los campos de orden deben ser columnas escalares no nulas y estar seleccionadas; si falta la clave primaria se añade ascendente para desempatar. No admite `Distinct`, agrupación, operaciones de conjunto ni `Offset`; el cursor es opaco y valida la firma del orden.
+Los campos de orden deben ser columnas escalares no nulas y estar seleccionadas; si falta la clave primaria se añade ascendente para desempatar. No admite `Distinct`, agrupación, operaciones de conjunto ni `Offset`; el cursor es opaco y valida la versión y la huella del orden de columnas.
 
 Para evitar consultas repetidas en una petición, `orm.NewLoader[T]()` ofrece un mapa de identidad con singleflight y lotes por clave primaria simple:
 
 ```go
 loader := orm.NewLoader[Producto]()
 producto, err := loader.Load(ctx, 42)              // nil, nil si no existe
-productos, err := loader.LoadMany(ctx, []any{1, 2, 3}) // una consulta IN
+productos, err := loader.LoadMany(ctx, []any{1, 2, 3}) // map[any]*Producto; una consulta IN
 _ = loader.Prime(producto)
 _ = loader.Invalidate(42)
 ```
@@ -149,7 +149,7 @@ err := foundry.Atomic(ctx, func(txCtx context.Context) error {
 
 // Helpers de escritura
 p, creado, err := foundry.GetOrCreate[Producto](ctx, map[string]any{"Precio": 10}, "Nombre", "Teclado")
-p, err2 := foundry.UpdateOrCreate[Producto](ctx, map[string]any{"Precio": 12}, "Nombre", "Teclado")
+p, _, err2 := foundry.UpdateOrCreate[Producto](ctx, map[string]any{"Precio": 12}, "Nombre", "Teclado")
 lote := []Producto{{Nombre: "Mouse"}, {Nombre: "Monitor"}}
 err = foundry.BulkCreate(ctx, lote)
 err = foundry.BulkUpdate(ctx, lote, "Nombre")
@@ -212,6 +212,8 @@ go run . sqlmigrate blog 0002           # previsualiza el SQL
 go run . migrate --lint                 # avisa de operaciones destructivas
 ```
 
+Para cambios online en PostgreSQL, `migrations.CreateIndex{..., Concurrently: true}` emite `CREATE INDEX CONCURRENTLY` (fuera de transacción), `migrate --lock-timeout`/`--statement-timeout` acotan la espera del lock y el tiempo de sentencia, y `migrations.BatchedBackfill` rellena tablas grandes por lotes con transacciones cortas. Consulta la [guía de migraciones](../migraciones.md) para el patrón expandir/contratar.
+
 ### Verificar el esquema desde el shell
 
 ```bash title="Terminal"
@@ -226,7 +228,7 @@ go run . shell
 
 
 
-## 6. Paginación, streaming y reintentos
+## 7. Paginación, streaming y reintentos
 
 ```go
 items, total, err := foundry.Objects[Libro]().OrderBy("-ID").Paginate(ctx, 2, 24)

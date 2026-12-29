@@ -3,12 +3,13 @@
     "cpu": "AMD Ryzen 5 3600 6-Core Processor (12 logical CPUs)",
     "os": "Linux 6.18.68-1-lts x86_64",
     "go": "go1.27.5 linux/amd64",
-    "foundry": "v3.13.0 + optimizaciones de rendimiento",
+    "foundry": "v3.13.0",
     "application": "examples/blog (SQLite, 20 published posts)",
     "server_command": "/tmp/foundry-blog serve --addr 127.0.0.1:18080",
     "load_tool": "wrk -t4 -c100 -d10s --latency",
     "idle_method": "median of 7 VmRSS readings from /proc/<pid>/status after warm-up and 1s settle, no traffic",
-    "load_method": "VmRSS sampled every 20ms during wrk; mean and peak reported"
+    "load_method": "VmRSS sampled every 20ms during wrk; mean and peak reported",
+    "note": "Historical baseline from Foundry v3.13.0; rerun tools/bench_http.py on the current release for up-to-date numbers."
   },
   "results": [
     {

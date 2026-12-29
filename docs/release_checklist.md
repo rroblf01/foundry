@@ -1,7 +1,8 @@
-# v1.0.0 release checklist
+# Release checklist and release history
 
-This is the concrete gate for the roadmap acceptance criteria. Run it from the
-repository root on the release commit.
+This checklist records the release gate for the roadmap acceptance criteria and
+the completed release history. Run the code-quality and production checks from
+the repository root on the release commit.
 
 ## Code quality
 
@@ -139,13 +140,14 @@ repository root on the release commit.
       bound.
 - [x] PostGIS union normalises overlapping MultiPolygon and polygon-only
       GeometryCollection values and is checked against `ST_Union`.
-- Tag `v1.1.20` only after the full gate passes on CI.
+- Tag `v1.1.2` only after the full gate passes on CI.
 
-## v2.0.0 API freeze
+## v2.0.0 API freeze (historical)
 
-- [x] Module path is `github.com/rroblf01/foundry/v3`; every Go file, example
-      module, generated project and documentation link uses the `/v2` path.
-- [x] `foundry.Version` and the `startproject --version` default are `2.0.0`.
+- [x] At v2.0.0 the module path was `github.com/rroblf01/foundry/v2`; the
+      current v3 line uses `github.com/rroblf01/foundry/v3`.
+- [x] The v2.0.0 release recorded `foundry.Version` and the `startproject
+      --version` default as `2.0.0`; the current line tracks `3.19.0`.
 - [x] Deprecated APIs are retained through 2.x with a documented 3.0 removal.
 - [x] `docs/migration_1.x_to_2.0.md` documents the import migration and the
       freeze policy.
@@ -445,7 +447,7 @@ repository root on the release commit.
       `/readyz`, `/blog/`, login, graceful shutdown, migrations inside the
       container, DNS/static assets).
 - [x] Performance/RSS benchmark re-run is recorded for `/healthz` and `/blog/`
-      with `tools/bench_http.py`; `docs/es` benchmark data and README table
+      with `tools/bench_http.py`; `docs-es` benchmark data and README table
       updated for v3.13.0.
 - [x] `go test -race -count=1 ./...`, `go vet ./...`, coverage floor, examples,
       docs site and GitHub Actions CI/Pages are green.

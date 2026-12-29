@@ -11,9 +11,9 @@ A day-to-day reference sheet. Use the header search (`/` shortcut) to find detai
 ```bash title="Terminal"
 # Project (go run .)
 go run . check [--deploy]
-go run . migrate [--plan|--lint|--fake|--fake-initial] [app]
+go run . migrate [--plan|--lint|--fake|--fake-initial|--lock-timeout=D|--statement-timeout=D] [app]
 go run . migrate --unapply blog | go run . migrate --rollback 1
-go run . makemigrations [--check|--empty|--merge|--squash|--run-python] [app]
+go run . makemigrations [--check|--empty|--merge|--squash|--run-python|--no-optimize|--name NAME] [app]
 go run . showmigrations [--plan|--graph] [app]
 go run . sqlmigrate blog 0002
 go run . optimizemigration blog 0002 [--check]
@@ -24,7 +24,7 @@ go run . createsuperuser --username admin --email a@b.c --password secret
 go run . changepassword username --password new-password
 go run . installadmin
 go run . collectstatic [--clear] [--dry-run] [--hashed] [--precompress] [--manifest=staticfiles.json]
-go run . dumpdata blog.Post --indent=2 --output=posts.json
+go run . dumpdata blog.Post --format=json --indent=2 --output=posts.json
 go run . loaddata posts.json
 go run . testserver --fixture=posts.json
 go run . inspectdb [--database=default] [--table=NAME]
@@ -92,7 +92,7 @@ posts, err := qs.All(ctx)
 n, err := foundry.Objects[Post]().Filter("Published", true).Count(ctx)
 ```
 
-`QuerySet[T]` methods: `Filter`, `Exclude`, `FilterQ` (with `Q(...).And(...).Or(...).Not()`), `None`, `Clone`, `OrderBy`, `OrderByExpr`, `Limit`, `Offset`, `Distinct`, `Only`, `Defer`, `Using`, `SelectRelated`, `PrefetchRelated`, `SelectForUpdate`, `SelectForUpdateNowait`, `SelectForUpdateSkipLocked`, `SelectForUpdateOf`, `All`, `First`, `Last`, `Get`, `Count`, `Exists`, `Values`, `ValuesList`, `Dates`, `Datetimes`, `Update`, `Delete`, `Create`, `BulkCreate`, `BulkUpdate`, `Iterator(ctx, chunkSize)`, `ForEach(ctx, fn, chunkSize)`, `Paginate(ctx, page, perPage)`, `Explain(ctx, analyze)`, `Union`/`Intersection`/`Difference`, `Routed`. Helpers: `GetOrCreate[T]`, `UpdateOrCreate[T]`, `BulkCreate[T]`, `BulkUpdate[T]`, `Raw[T]`, `RawExec`, `Atomic`, `InAtomic`, `AtomicRetry`, `AtomicRetryPolicy`, `IsRetryable`, `PrefetchReverse[Child](ctx, parents, relatedName)`. Aggregates: `Aggregate`, `Annotate`, `AnnotateExpressions`; expressions: `F`, `Sum`, `Avg`, `Min`, `Max`, `Count`, `Case`/`When`, `Cast`, `Coalesce`, `Func`, `Extract`, `DateAdd`, `DateSub`, `Trunc*`, windows (`WindowFunc`, `RowNumber`, `Rank`, `Lag`, `Lead`, ...).
+`QuerySet[T]` methods: `Filter`, `Exclude`, `FilterQ` (with `Q(...).And(...).Or(...).Not()`), `None`, `Clone`, `OrderBy`, `OrderByExpr`, `Limit`, `Offset`, `Distinct`, `Only`, `Defer`, `Using`, `SelectRelated`, `PrefetchRelated`, `SelectForUpdate`, `SelectForUpdateNowait`, `SelectForUpdateSkipLocked`, `SelectForUpdateOf`, `All`, `First`, `Last`, `Get`, `Count`, `Exists`, `Values`, `ValuesList`, `Dates`, `Datetimes`, `Update`, `Delete`, `Create`, `BulkCreate`, `BulkUpdate`, `Iterator(ctx, chunkSize)`, `ForEach(ctx, fn, chunkSize)`, `Paginate(ctx, page, perPage)`, `PageByCursor(ctx, limit, cursor)`, `Explain(ctx, analyze)`, `Union`/`Intersection`/`Difference`, `Routed`. Helpers: `GetOrCreate[T]`, `UpdateOrCreate[T]`, `BulkCreate[T]`, `BulkUpdate[T]`, `Raw[T]`, `RawExec`, `Atomic`, `InAtomic`, `AtomicRetry`, `AtomicRetryPolicy`, `IsRetryable`, `PrefetchReverse[Child](ctx, parents, relatedName)`, `Batch(ctx, items...)`, `NewBatchQuery[T](qs)`, `Pluck[V](ctx, qs, column)`, `NewLoader[T]()` (`Load`, `LoadMany`, `Prime`, `Invalidate`), `RoutedContext(ctx)`, `WithPrimaryRead(ctx)`, `AtomicOn(ctx, alias, fn)`, `AtomicWrite(ctx, model, fn)`. Aggregates: `Aggregate`, `Annotate`, `AnnotateExpressions`; expressions: `F`, `Sum`, `Avg`, `Min`, `Max`, `Count`, `Case`/`When`, `Cast`, `Coalesce`, `Func`, `Extract`, `DateAdd`, `DateSub`, `Trunc*`, windows (`WindowFunc`, `RowNumber`, `Rank`, `Lag`, `Lead`, ...).
 
 ## Forms
 
@@ -129,7 +129,7 @@ Field options: `Label`, `Help`, `Required`, `Disabled`, `MaxLength`, `MinLength`
 
 ## Templates
 
-Built-in tags: `{% if %}`/`{% elif %}`/`{% else %}`/`{% endif %}`, `{% for x in list %}...{% empty %}...{% endfor %}`, `{% extends %}`, `{% block %}`, `{% include %}`, `{% with %}`, `{% spaceless %}`, `{% autoescape on/off %}`, `{% url %}`, `{% csrf_token %}`, `{% static %}`, `{% load %}`, `{% trans %}`/`{% translate %}`, `{% now %}`, `{% firstof %}`, `{% cycle %}`, `{% widthratio %}`, `{% ifchanged %}`, `{% filter %}`, `{% lorem %}`, `{% regroup %}`, `{% templatetag %}`, `{% comment %}`/`{% raw %}`/`{% verbatim %}`.
+Built-in tags: `{% if %}`/`{% elif %}`/`{% else %}`/`{% endif %}`, `{% for x in list %}...{% empty %}...{% endfor %}`, `{% extends %}`, `{% block %}`, `{% include %}`, `{% with %}`, `{% spaceless %}`, `{% autoescape on/off %}`, `{% url %}`, `{% csrf_token %}`, `{% static %}`, `{% load %}`, `{% trans %}`/`{% translate %}`, `{% now %}`, `{% firstof %}`, `{% cycle %}`, `{% widthratio %}`, `{% ifchanged %}`, `{% filter %}`, `{% lorem %}`, `{% regroup %}`, `{% templatetag %}`, `{% comment %}`/`{% raw %}`/`{% verbatim %}`. With `Engine.FragmentCache`, `{% cache key timeout [tags...] %}...{% endcache %}` caches the block and `Engine.InvalidateFragmentTag(ctx, tag)` invalidates by tag.
 
 Built-in filters: `escape`/`force_escape`, `safe`, `default`, `default_if_none`, `length`, `join`, `slice`, `add`, `truncatechars`, `truncatewords`, `truncatechars_html`, `truncatewords_html`, `linebreaks`, `linebreaksbr`, `striptags`, `urlize`, `urlizetrunc`, `date`, `time`, `timesince`, `timeuntil`, `localtime`, `filesizeformat`, `slugify`, `lower`, `upper`, `capfirst`, `title`, `yesno`, `pluralize`, `json_script`, `dictsort`/`dictsortreversed`, `floatformat`, `wordcount`, `wordwrap`, `escapejs`, `addslashes`, `center`, `ljust`, `rjust`, `cut`, `make_list`, `slice`, `phone2numeric`, `stringformat`, `divisibleby`, `get_digit`, `linenumbers`, `pprint`, `safeseq`, `trans`. `humanize` adds `intcomma`, `intword`, `ordinal`, `apnumber`, `naturaltime` and `naturalday` after `humanize.Register(engine)`.
 
@@ -155,7 +155,7 @@ Query params: `page`, `page_size`, `search`, `ordering`, exact filters from `Fil
 
 ## Essential settings
 
-`SecretKey`, `Debug`, `AllowedHosts`, `InstalledApps`, `Databases` (`default` is required; `Engine`, `Name`, `User`, `Password`, `Host`, `Port`, `Path`, `Options`, `MaxOpenConns`, `MaxIdleConns`, `ConnMaxLifetime`, `TestName`), `Middleware`, `Templates` (`[]TemplateDir{{Dir, AppDirs}}`), `TimeZone`, `UseTZ`, `LanguageCode`, `LocalePaths`, `StaticURL`, `StaticRoot`, `StaticFilesDirs`, `DefaultAutoField`, `Email*`, `AuthenticationBackends`, `SessionCookieSecure`, `CSRFCookieSecure`, `LoginRateLimit`/`LoginRateWindow`, `PasswordResetRateLimit`/`PasswordResetRateWindow`, `SecurityHSTS*`, `SecuritySSLRedirect*`, `SecurityXFrameOptions`, `SecurityReferrerPolicy`, `SecurityContentSecurityPolicy`, `Cache*`, `RootHandler`.
+`SecretKey`, `Debug`, `AllowedHosts`, `InstalledApps`, `Databases` (`default` is required; `Engine`, `Name`, `User`, `Password`, `Host`, `Port`, `Path`, `Options`, `MaxOpenConns`, `MaxIdleConns`, `ConnMaxLifetime`, `TestName`), `Middleware`, `Templates` (`[]TemplateDir{{Dir, AppDirs}}`), `TimeZone`, `UseTZ`, `LanguageCode`, `LocalePaths`, `StaticURL`, `StaticRoot`, `StaticFilesDirs`, `DefaultAutoField`, `Email*`, `AuthenticationBackends`, `SessionCookieSecure`, `CSRFCookieSecure`, `LoginRateLimit`/`LoginRateWindow`, `PasswordResetRateLimit`/`PasswordResetRateWindow`, `SecurityHSTS*`, `SecuritySSLRedirect*`, `SecurityXFrameOptions`, `SecurityReferrerPolicy`, `SecurityContentSecurityPolicy`, `Cache*`, `Drain`, `RootHandler`.
 
 See [Settings](configuracion.md) for all tables and defaults.
 

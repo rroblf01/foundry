@@ -34,7 +34,7 @@ The login, logout, password change and password recovery views and forms are loc
 
 ```go
 ok, err := user.HasPerm(ctx, "change_post")
-user.Permissions.Add(ctx, &permiso)
+user.UserPermissions.Add(ctx, &permiso)
 grupo.Permissions.Add(ctx, &permiso)
 
 // Proteger una vista con un permiso
@@ -50,16 +50,33 @@ Registered models automatically receive permissions `add_`, `change_`, `delete_`
 
 ```go
 hash, err := auth.HashPassword("mi contraseña")
-if !auth.CheckPassword(hash, "mi contraseña") { /* rechazar */ }
-if auth.NeedsRehash(hash) { /* actualizar al algoritmo actual */ }
+if !auth.CheckPassword(hash, "mi contraseña") { /* reject */ }
+if auth.NeedsRehash(hash) { /* upgrade to the current algorithm */ }
 
-// Algoritmos disponibles: PBKDF2, Argon2id, scrypt, bcrypt
+// Available algorithms: PBKDF2, Argon2id, scrypt, bcrypt
 hashArgon, err := auth.HashArgon2With("secreto", 2, 64*1024, 4)
 hashScrypt, err := auth.HashScryptWith("secreto", 32768, 8, 1)
 hashBcrypt, err := auth.HashBcryptWith("secreto", 10)
 ```
 
-Sessions are stored in a database with standard middleware; changing or resetting the password invalidates existing sessions using an authentication hash. Recovery uses signed links with expiration and configurable password validators.
+By default the example uses signed-cookie sessions (`sessions.NewCookieManager(secret)`); for server-side sessions create the store and manager:
+
+```go
+store, err := sessions.NewDBStore(ctx, connection)
+if err != nil { log.Fatal(err) }
+sessionManager := sessions.NewManager(store)
+```
+
+Changing or resetting the password invalidates existing sessions through an authentication hash. To immediately revoke all sessions for a user across replicas (including signed cookies), enable session versioning backed by a shared cache:
+
+```go
+versionStore := auth.NewCacheSessionVersionStore(sharedCache)
+defer auth.SetSessionVersioning(versionStore)()
+err := auth.RevokeUserSessions(ctx, user.ID) // increments the user's version
+err = auth.RevokeSession(ctx, sessionStore, sessionID)
+```
+
+Recovery uses signed links with expiration and configurable password validators.
 
 ## 4. MFA and OAuth2/OIDC
 
@@ -68,7 +85,7 @@ Sessions are stored in a database with standard middleware; changing or resettin
 secret, err := auth.GenerateTOTPSecret()
 totp := auth.DefaultTOTP(secret)
 code, err := totp.Code(time.Now())
-if !totp.Verify(code, time.Now()) { /* segundo factor incorrecto */ }
+if !totp.Verify(code, time.Now()) { /* wrong second factor */ }
 uri := totp.URL("Mi aplicación", "ada@example.com") // otpauth://...
 
 // OAuth2/OIDC con descubrimiento, PKCE y verificación de id_token
@@ -120,7 +137,7 @@ security := middleware.NewSecurity(middleware.SecurityOptions{
 })
 handler := security.Process(router)
 
-// Permisos por objeto
+// Object permissions
 auth.RegisterObjectPermission(auth.ObjectPermissionFunc(
     func(ctx context.Context, user *auth.User, codename string, object any) (bool, error) {
         proyecto, ok := object.(*Proyecto)
@@ -128,14 +145,14 @@ auth.RegisterObjectPermission(auth.ObjectPermissionFunc(
     },
 ))
 
-// Auditoría de peticiones mutantes
+// Audit mutating requests
 auditLog := audit.NewLog(connection)
 _ = auditLog.Install(ctx)
 auditMW := audit.Middleware(auditLog, audit.MiddlewareOptions{})
 handler = auditMW(handler)
 ```
 
-Adds `csrf.Middleware`, `Secure`/`HttpOnly`/`SameSite` cookies, `middleware.RateLimit`, CSP with nonce, `check --deploy` and `tenancy` helpers to isolate data by tenant. Negative tests cover object permissions, CSRF, sessions, and rate limiting.
+Adds `middleware.CSRF`, `Secure`/`HttpOnly`/`SameSite` cookies, `middleware.RateLimit`, CSP with nonce, `check --deploy` and `tenancy` helpers to isolate data by tenant. Negative tests cover object permissions, CSRF, sessions, and rate limiting.
 
 ## 6. More examples: Sessions, cookies, and hashers
 
@@ -147,7 +164,6 @@ var sessionManager = sessions.NewCookieManager(os.Getenv("SESSION_SECRET"))
 var Settings = foundry.Settings{
     SecretKey:          os.Getenv("FOUNDRY_SECRET_KEY"),
     SessionCookieSecure: true,
-    CSRFTrustedOrigins:  []string{"https://app.example.com"},
     Middleware: []foundry.Middleware{
         middleware.Security{
             HSTSSeconds:           31536000,

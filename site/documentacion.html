@@ -1669,6 +1669,8 @@
       
         
       
+        
+      
     
     
     
@@ -1925,6 +1927,34 @@
     
   
     FAQ y solución de problemas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="versioning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versionado y soporte
   
 
     
@@ -2986,7 +3016,7 @@
 </code></pre></div>
 <h2 id="11-tiempo-real-y-plugins">11. Tiempo real y plugins<a class="headerlink" href="#11-tiempo-real-y-plugins" title="Permanent link">&para;</a></h2>
 <p><code>channels</code> implementa un <code>Hub</code> concurrente de salas con suscripciones de buffer limitado (los suscriptores lentos descartan mensajes en vez de bloquear), <code>PublishJSON</code>, handlers <code>SSE</code> con keep-alive/retry y <code>WebSocket</code> RFC 6455 completo: handshake, frames enmascarados, longitud extendida, ping/pong, close, fragmentación y límite de 1 MiB, además de <code>Upgrade</code>/<code>Conn</code> para protocolos propios.</p>
-<p><code>plugins</code> aporta un registro con orden de inicialización, ciclo de vida, middleware, rutas y hooks de extensión. El hub es por proceso; para múltiples instancias se conecta con Redis/NATS u otro broker.</p>
+<p><code>plugins</code> aporta un registro con orden de inicialización, ciclo de vida, middleware, rutas y hooks de extensión. El hub es por proceso; para múltiples instancias se conecta con <code>channels.NewRedisBroker</code>, <code>channels.NewPostgresBroker</code> u otra implementación de <code>channels.Broker</code>.</p>
 <p><a href="guias/tiempo-real.html">Guía de tiempo real y plugins →</a></p>
 <h3 id="ejemplo-de-referencia_10">Ejemplo de referencia<a class="headerlink" href="#ejemplo-de-referencia_10" title="Permanent link">&para;</a></h3>
 <div class="highlight"><span class="filename">urls.go</span><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nx">hub</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">channels</span><span class="p">.</span><span class="nx">NewHub</span><span class="p">()</span>
@@ -3033,7 +3063,7 @@
 <div class="highlight"><span class="filename">templates/base.html</span><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="p">&lt;</span><span class="nt">title</span><span class="p">&gt;</span>{% trans "Bienvenido" %}<span class="p">&lt;/</span><span class="nt">title</span><span class="p">&gt;</span>
 </code></pre></div>
 <h2 id="14-observabilidad-produccion-y-despliegue">14. Observabilidad, producción y despliegue<a class="headerlink" href="#14-observabilidad-produccion-y-despliegue" title="Permanent link">&para;</a></h2>
-<p>El comando <code>serve</code> ofrece TLS 1.2+, timeouts, graceful shutdown, archivos estáticos y middleware configurable. <code>check --deploy</code> valida secretos, debug, HSTS, cookies seguras, redirección SSL y cabeceras. <code>health.HealthHandler</code>/<code>ReadinessHandler</code> devuelven JSON y 503 si falla una dependencia; <code>middleware</code> añade request IDs, access log, métricas Prometheus, tracing y recuperación; <code>observability.Exporter</code> exporta trazas y métricas OTLP/HTTP JSON con propagación W3C <code>traceparent</code>.</p>
+<p>El comando <code>serve</code> ofrece TLS 1.2+, timeouts, graceful shutdown, archivos estáticos y middleware configurable. <code>check --deploy</code> valida secretos, debug, HSTS, cookies seguras, redirección SSL y cabeceras. <code>foundry.HealthHandler</code>/<code>foundry.ReadinessHandler</code> devuelven JSON y 503 si falla una dependencia; <code>middleware</code> añade request IDs, access log, métricas Prometheus, tracing y recuperación; <code>observability.Exporter</code> exporta trazas y métricas OTLP/HTTP JSON con propagación W3C <code>traceparent</code>.</p>
 <p>Incluye recetas de Dockerfile multi-etapa sin root, unidad systemd endurecida y manifiestos Kubernetes (Deployment, Service, Ingress, HPA, PDB, Job de migración). Para operar: backups, migraciones con <code>--plan</code>/<code>--lint</code>, archivos en almacenamiento persistente y procedimiento de rollback documentado.</p>
 <p><a href="guias/despliegue.html">Guía de despliegue y observabilidad →</a></p>
 <h3 id="ejemplo-de-referencia_13">Ejemplo de referencia<a class="headerlink" href="#ejemplo-de-referencia_13" title="Permanent link">&para;</a></h3>

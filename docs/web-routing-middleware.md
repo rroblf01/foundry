@@ -81,6 +81,8 @@ A handler has the signature `func(http.ResponseWriter, *web.Request)`. `*web.Req
 
 ## Middleware and hooks
 
+In addition to security, session, CSRF, messages and authentication, `middleware.GZip` compresses eligible responses (negotiates `Content-Type` and minimum size, skips SSE/upgrades/precompressed/HEAD and preserves `Flush`/`Unwrap`), `middleware.Conditional` adds ETags and answers `304` on `If-None-Match`/`If-Modified-Since`, and `middleware.Common` applies 301 `APPEND_SLASH` redirects preserving the query string plus optional `PrependWWW`. The aliases `GZipMiddleware`, `ConditionalGetMiddleware` and `CommonMiddleware` are available.
+
 A Foundry middleware implements `Process(next http.Handler) http.Handler`, or wraps a function with `foundry.MiddlewareFunc` / `web.Middleware`:
 
 ```go title="middleware/medir.go"
@@ -100,22 +102,16 @@ Middleware: []foundry.Middleware{
     middleware.CSRF{},
     middleware.Messages{},
     middleware.Authentication{},
+    middleware.GZip{},
+    middleware.Conditional{},
+    middleware.Common{},
     foundry.MiddlewareFunc(Medir),
 },
 ```
 
 For Django-style logic that needs to inspect or modify responses, use `web.Hooks`:
 
-```
-
-`middleware.GZip` compresses eligible responses with gzip (content-type and
-minimum-size negotiation, skips SSE/upgrades/pre-encoded/HEAD, preserves
-`Flush`/`Unwrap`). `middleware.Conditional` adds ETags and handles
-`If-None-Match`/`If-Modified-Since` with `304 Not Modified`.
-`middleware.Common` implements `APPEND_SLASH` 301 redirects preserving the
-query string and optional `PrependWWW`. `GZipMiddleware`,
-`ConditionalGetMiddleware` and `CommonMiddleware` are aliases.
-go title="main.go"
+```go title="main.go"
 hooks := web.Hooks{
     Request: func(r *http.Request) *web.HookResponse {
         if r.URL.Path == "/.env" {

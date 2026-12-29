@@ -1243,6 +1243,8 @@
       
         
       
+        
+      
     
     
     
@@ -1499,6 +1501,34 @@
     
   
     FAQ y solución de problemas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="versioning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versionado y soporte
   
 
     
@@ -1872,6 +1902,11 @@
 <td>Router raíz devuelto por <code>URLs</code>.</td>
 </tr>
 <tr>
+<td><code>Drain</code></td>
+<td><code>DrainController</code></td>
+<td>Controlador de apagado ordenado opcional compartido con <code>serve</code>, readiness y streams; si es <code>nil</code>, <code>serve</code> crea uno interno.</td>
+</tr>
+<tr>
 <td><code>DefaultAutoField</code></td>
 <td><code>string</code></td>
 <td>Tipo de PK automática; por defecto <code>BigAutoField</code>.</td>
@@ -2063,7 +2098,7 @@
 <a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">    </span><span class="p">},</span>
 <a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="p">},</span>
 </code></pre></div>
-<p>Campos de <code>foundry.Database</code>: <code>Engine</code>, <code>Name</code>, <code>User</code>, <code>Password</code>, <code>Host</code>, <code>Port</code>, <code>Path</code>, <code>Options</code>, <code>DSN</code>, <code>MaxOpenConns</code>, <code>MaxIdleConns</code>, <code>ConnMaxLifetime</code> y <code>TestName</code>. Las <code>Options</code> de PostgreSQL aceptan también <code>prepared_statements</code> (<code>named</code>/<code>unnamed</code>/<code>disabled</code>), <code>acquire_timeout</code>, <code>max_waiting</code>, <code>idle_timeout</code>, <code>pool_max_conns</code>, <code>pool_max_idle</code> y <code>statement_cache_size</code>. <code>EnginePostgres</code> acepta alias <code>postgresql</code>/<code>pg</code>, <code>EngineMySQL</code> acepta <code>mariadb</code> y <code>EngineSQLite</code> acepta <code>sqlite3</code>. Las opciones específicas del driver van en <code>Options</code> (por ejemplo <code>sslmode</code> o <code>tls</code>). También puedes usar <code>DSN</code> con una URL <code>postgres://…</code> o <code>mysql://…</code>: al normalizar la configuración rellena host, puerto, usuario, base y <code>Options</code> sin pisar campos explícitos.</p>
+<p>Campos de <code>foundry.Database</code>: <code>Engine</code>, <code>Name</code>, <code>User</code>, <code>Password</code>, <code>Host</code>, <code>Port</code>, <code>Path</code>, <code>Options</code>, <code>DSN</code>, <code>MaxOpenConns</code>, <code>MaxIdleConns</code>, <code>ConnMaxLifetime</code> y <code>TestName</code>. Las <code>Options</code> de PostgreSQL aceptan también <code>prepared_statements</code> (<code>named</code>/<code>unnamed</code>/<code>disabled</code>/<code>pgbouncer</code>), <code>acquire_timeout</code>, <code>max_waiting</code>, <code>idle_timeout</code>, <code>statement_cache_size</code> y <code>application_name</code>; usa los campos <code>MaxOpenConns</code>/<code>MaxIdleConns</code> (y <code>ConnMaxLifetime</code>) para el pool, ya que <code>pool_max_conns</code>/<code>pool_max_idle</code>/<code>connect_timeout</code> no se reenvían al driver. <code>EnginePostgres</code> acepta alias <code>postgresql</code>/<code>pg</code>, <code>EngineMySQL</code> acepta <code>mariadb</code> y <code>EngineSQLite</code> acepta <code>sqlite3</code>. Las opciones específicas del driver van en <code>Options</code> (por ejemplo <code>sslmode</code> o <code>tls</code>). También puedes usar <code>DSN</code> con una URL <code>postgres://…</code> o <code>mysql://…</code>: al normalizar la configuración rellena host, puerto, usuario, base y <code>Options</code> sin pisar campos explícitos.</p>
 <h2 id="middleware-orden-recomendado">Middleware: orden recomendado<a class="headerlink" href="#middleware-orden-recomendado" title="Permanent link">&para;</a></h2>
 <div class="highlight"><span class="filename">settings.go</span><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nx">Middleware</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Middleware</span><span class="p">{</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Security</span><span class="p">{},</span><span class="w">             </span><span class="c1">// cabeceras y redirección SSL</span>
@@ -2073,17 +2108,20 @@
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Authentication</span><span class="p">{},</span>
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="p">},</span>
 </code></pre></div>
-<p>El orden importa: <code>Security</code> debe ir fuera para añadir cabeceras a todas las respuestas; <code>Session</code> debe ejecutarse antes que <code>Messages</code> y <code>Authentication</code>; <code>CSRF</code> protege mutaciones antes de que lleguen a vistas y admin. Puedes añadir <code>sites.Middleware(...)</code>, <code>redirects.Middleware(...)</code>, <code>middleware.RateLimit{...}</code>, <code>audit.Middleware(...)</code> o middleware propio con <code>Process(next http.Handler) http.Handler</code>.</p>
+<p>El orden importa: <code>Security</code> debe ir fuera para añadir cabeceras a todas las respuestas; <code>Session</code> debe ejecutarse antes que <code>Messages</code> y <code>Authentication</code>; <code>CSRF</code> protege mutaciones antes de que lleguen a vistas y admin. Puedes añadir middleware como <code>middleware.RateLimit{...}</code> o middleware propio con <code>Process(next http.Handler) http.Handler</code>. Los helpers que devuelven <code>func(http.Handler) http.Handler</code>, como <code>sites.Middleware(...)</code>, <code>redirects.Middleware(...)</code>, <code>tenancy.Middleware(...)</code> o <code>audit.Middleware(...)</code>, se envuelven con <code>foundry.MiddlewareFunc(...)</code> para entrar en <code>Settings.Middleware</code>.</p>
 <h2 id="engine-de-plantillas">Engine de plantillas<a class="headerlink" href="#engine-de-plantillas" title="Permanent link">&para;</a></h2>
 <div class="highlight"><span class="filename">main.go</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nx">engine</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="s">"templates"</span><span class="p">)</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">AppDirs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">StaticURL</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Settings</span><span class="p">.</span><span class="nx">StaticURL</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">StaticManifest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">manifest</span><span class="w"> </span><span class="c1">// opcional, de collectstatic --hashed</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">ContextProcessors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[]</span><span class="nx">templates</span><span class="p">.</span><span class="nx">ContextProcessor</span><span class="p">{...}</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="nx">views</span><span class="p">.</span><span class="nx">Engine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">engine</span>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="nx">URLs</span><span class="p">.</span><span class="nx">SetURLResolver</span><span class="p">(</span><span class="nx">engine</span><span class="p">)</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">FragmentCache</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cache</span><span class="p">.</span><span class="nx">NewLocMemCache</span><span class="p">(</span><span class="s">""</span><span class="p">)</span><span class="w"> </span><span class="c1">// opcional: habilita {% cache %}</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">FragmentCachePrefix</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"app"</span><span class="w">              </span><span class="c1">// por defecto "foundry:template"</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="nx">views</span><span class="p">.</span><span class="nx">Engine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">engine</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="nx">URLs</span><span class="p">.</span><span class="nx">SetURLResolver</span><span class="p">(</span><span class="nx">engine</span><span class="p">)</span>
 </code></pre></div>
-<p><code>engine.AppDirs = true</code> busca <code>&lt;app&gt;/templates</code> en todas las apps registradas. Los procesadores de contexto se ejecutan en cada <code>views.Render</code>; los datos explícitos de la vista tienen prioridad.</p>
+<p><code>engine.AppDirs = true</code> busca <code>&lt;app&gt;/templates</code> en todas las apps registradas. Los procesadores de contexto se ejecutan en cada <code>views.Render</code>; los datos explícitos de la vista tienen prioridad. <code>Engine.FragmentCache</code> y <code>Engine.FragmentCachePrefix</code> activan la caché de fragmentos <code>{% cache %}</code>.</p>
+<p>Además de los backends de <code>Settings.CacheBackend</code>, puedes construir una caché L1/L2 con <code>cache.NewTieredCache(local, remoto)</code> (<code>Promote</code>, <code>StrictL2</code>, <code>SubscribeInvalidation</code> con un cliente Redis y <code>GetOrSetDistributed</code> con locks y singleflight local) y acotar <code>LocMemCache.MaxBytes</code> con evicción LRU. Consulta <a href="guias/servicios.html">Servicios</a> y <a href="guias/plantillas-vistas.html">Plantillas</a>.</p>
 <h2 id="ejemplo-desarrollo-frente-a-produccion">Ejemplo: desarrollo frente a producción<a class="headerlink" href="#ejemplo-desarrollo-frente-a-produccion" title="Permanent link">&para;</a></h2>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Desarrollo</label><label for="__tabbed_1_2">Producción</label></div>
 <div class="tabbed-content">

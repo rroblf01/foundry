@@ -2786,7 +2786,7 @@
 
 
 <h1 id="edit-documentation">Edit documentation<a class="headerlink" href="#edit-documentation" title="Permanent link">&para;</a></h1>
-<p>The Spanish documentation is written in <strong>Markdown</strong> and generated with <strong>MkDocs + Material for MkDocs</strong>. No Node or Go dependencies required: the Python environment lives in a local virtual directory ignored by git.</p>
+<p>The Spanish and English documentation is written in <strong>Markdown</strong> and generated with <strong>MkDocs + Material for MkDocs</strong>. No Node or Go dependencies required: the Python environment lives in a local virtual directory ignored by git.</p>
 <h2 id="file-paths">File paths<a class="headerlink" href="#file-paths" title="Permanent link">&para;</a></h2>
 <p>These are the exact routes that need to be modified or created:</p>
 <table>
@@ -2944,6 +2944,7 @@
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>mkdocs<span class="w"> </span>build<span class="w"> </span>--strict<span class="w">        </span><span class="c1"># salida en site/</span>
 </code></pre></div>
 <p><code>mkdocs.yml</code> uses <code>use_directory_urls: false</code>, so pages are generated as <code>site/index.html</code>, <code>site/documentacion.html</code>, <code>site/guias/api.html</code>, etc. and preserve historical GitHub Pages URLs. The English documentation is published directly under <code>/en/</code> (<code>site/en/</code>) with no per-version history using <code>mkdocs build --strict -f mkdocs.en.yml -d site/en</code>. To build the English site only: <code>make docs-build-en</code>.</p>
+<p>When changing an English page, edit the matching file under <code>docs/</code>, update <code>mkdocs.en.yml</code> if you add or rename a page, and add an <code>ES_FALLBACK</code> entry in <code>mkdocs_en_hooks.py</code> when the page has no direct Spanish counterpart. Run <code>go test . -count=1</code> after rebuilding both sites; <code>docs_en_test.go</code> validates the English navigation, language switches, shared assets and generated HTML.</p>
 <h2 id="search">Search<a class="headerlink" href="#search" title="Permanent link">&para;</a></h2>
 <p>The search is for the MkDocs Material plugin <code>search</code>, set to <code>mkdocs.yml</code>:</p>
 <div class="highlight"><span class="filename">mkdocs.yml</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">plugins</span><span class="p">:</span>

@@ -8,6 +8,9 @@ Peticiones por segundo, latencia y RSS de un servidor Foundry real ejecutando el
 
 **Configuración:** `wrk -t4 -c100 -d10s` · Go 1.27.5 · Foundry v3.13.0 · SQLite con 20 posts · Linux x86_64 · loopback.
 
+!!! info "Línea base histórica"
+    Estas cifras se registraron en **Foundry v3.13.0**. Las versiones posteriores incluyen más mejoras de rendimiento (v3.16–v3.19); vuelve a ejecutar el script incluido sobre la versión actual para obtener cifras actualizadas en tu hardware.
+
 ## Resultados
 
 | Endpoint | Peticiones/s | Latencia media | p50 | p99 | Máx. | RSS IDLE | RSS medio en carga | RSS pico |
@@ -17,7 +20,7 @@ Peticiones por segundo, latencia y RSS de un servidor Foundry real ejecutando el
 
 Transferencia: 41,96 MB/s en `/healthz` y 148,20 MB/s en `/blog/`. Los resultados JSON completos están en [assets/benchmarks.json](assets/benchmarks.json).
 
-### Throughput
+### Rendimiento
 
 El endpoint ligero supera las 138.000 peticiones/s; la vista completa con consulta ORM, renderizado de 20 artículos y escape HTML supera las 33.000 peticiones/s en un solo proceso (4,9× la medición inicial de 6.820 req/s).
 
@@ -53,15 +56,17 @@ La media durante los 10 segundos de `wrk` es 35,9–39,2 MiB y el pico muestread
 - `/blog/`: vista real que consulta los 20 posts publicados, los ordena por fecha y renderiza la plantilla `blog/index.html`.
 
 !!! note "Optimizaciones aplicadas"
-    Estas cifras incluyen mejoras en Foundry y son reproducibles con el script incluido: reutilización de contexto en bucles de plantilla, omisión de `forloop` cuando no se usa, caché de acceso a campos y de formato/parseo de fechas con límite de 4096 entradas, buffers reutilizados en vistas y sesiones, resolución de rutas sin recompilar expresiones regulares, ordenación sin reflexión y un caché acotado de filas SQLite decodificadas (máximo 2048 filas y 32 tablas) que se invalida ante cualquier escritura.
+    Estas cifras reflejan **Foundry v3.13.0** y son reproducibles con el script incluido: reutilización de contexto en bucles de plantilla, omisión de `forloop` cuando no se usa, caché de acceso a campos y de formato/parseo de fechas con límite de 4096 entradas, buffers reutilizados en vistas y sesiones, resolución de rutas sin recompilar expresiones regulares, ordenación sin reflexión y un caché acotado de filas SQLite decodificadas (máximo 2048 filas y 32 tablas) que se invalida ante cualquier escritura.
 
 !!! warning "Son cifras de referencia de este entorno"
     El rendimiento real depende de CPU, red, base de datos, plantillas, middleware, concurrencia y tamaño de los datos. Repite el benchmark en tu hardware con el script incluido.
 
 ## Comparativa: Django + Daphne frente a Foundry
 
-Esta comparativa ejecuta dos aplicaciones equivalentes que sirven los mismos
-datos y respuestas: una con **Django 6.1.4 + Daphne 4.2.3 + Channels 4.3.2**
+La comparativa se registró el **2026-12-21** a partir del árbol de desarrollo
+del repositorio en esa fecha (consulta los metadatos en
+[assets/benchmark-django.json](assets/benchmark-django.json)). Se ejecutan dos
+aplicaciones equivalentes que sirven los mismos datos y respuestas: una con **Django 6.1.4 + Daphne 4.2.3 + Channels 4.3.2**
 (Python 3.14.10) y otra con un **binario de producción de Foundry** construido
 con `go build -trimpath -tags production -ldflags="-s -w"` (Go 1.27.5).
 
@@ -189,6 +194,6 @@ go test ./benchmarks ./contrib/admin ./orm ./forms ./migrations ./templates \
   -run '^$' -bench . -benchtime=1x -count=1
 ```
 
-Para comparar revisiones usa `-benchmem -count=5` con la máquina ociosa y conserva la salida; `TestAllocationBudgets` impone techos de asignaciones en `go test`. Consulta `docs/testing.md#benchmarks` para perfiles y la validación con Btrady + PostgreSQL 17.
+Para comparar revisiones usa `-benchmem -count=5` con la máquina ociosa y conserva la salida; `TestAllocationBudgets` impone techos de asignaciones en `go test`. Consulta la [guía de pruebas](guias/pruebas.md) para perfiles internos y la validación con PostgreSQL 17; las notas recientes de rendimiento están en [improvements/benchmarks.md](https://github.com/rroblf01/foundry/blob/main/docs/improvements/benchmarks.md).
 
 Consulta el script en [tools/bench_http.py](https://github.com/rroblf01/foundry/blob/main/tools/bench_http.py) y los datos en [assets/benchmarks.json](assets/benchmarks.json).

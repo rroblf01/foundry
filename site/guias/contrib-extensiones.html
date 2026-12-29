@@ -1199,6 +1199,8 @@
       
         
       
+        
+      
     
     
     
@@ -1455,6 +1457,34 @@
     
   
     FAQ y solución de problemas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../versioning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versionado y soporte
   
 
     
@@ -1785,7 +1815,7 @@
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="c1"># o usa un nombre de manifiesto personalizado:</span>
 <a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic<span class="w"> </span>--manifest<span class="o">=</span>staticfiles.json
 </code></pre></div>
-<p>Los <code>contenttypes</code> son identificadores estables <code>(app_label, model)</code> para relaciones genéricas. Embebe <code>contenttypes.GenericForeignKey</code> (<code>ContentType</code> + <code>ObjectID</code>, con <code>Set</code>/<code>Get</code>/<code>Clear</code>/<code>IsSet</code>) y usa <code>contenttypes.GenericRelation[T]</code> (<code>All</code>/<code>Count</code>/<code>Add</code>) para el acceso inverso desde cualquier modelo registrado con PK entero; el admin ofrece <code>admin.GenericInlineFor[T]</code>. <code>collectstatic --hashed --manifest</code> crea copias direccionadas por contenido y <code>staticfiles.json</code>, que <code>templates.Engine.StaticManifest</code> integra con <code>{% static %}</code>.</p>
+<p>Los <code>contenttypes</code> son identificadores estables <code>(app_label, model)</code> para relaciones genéricas. Embebe <code>contenttypes.GenericForeignKey</code> (<code>ContentType</code> + <code>ObjectID</code>, con <code>Set</code>/<code>Get</code>/<code>Clear</code>/<code>IsSet</code>) y usa <code>contenttypes.GenericRelation[T]</code> (<code>All(ctx, owner)</code>, <code>Count(ctx, owner)</code>, <code>Add(ctx, owner, obj)</code>) para el acceso inverso desde cualquier modelo registrado con PK entero; el admin ofrece <code>admin.GenericInlineFor[T]</code>. <code>collectstatic --hashed --manifest</code> crea copias direccionadas por contenido y <code>staticfiles.json</code>, que <code>templates.Engine.StaticManifest</code> integra con <code>{% static %}</code>.</p>
 <h2 id="4-shell-interactivo-y-cli">4. Shell interactivo y CLI<a class="headerlink" href="#4-shell-interactivo-y-cli" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>shell
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="c1"># &gt;&gt;&gt; Post.Objects.Count()</span>
@@ -1833,15 +1863,14 @@
 <a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>
 <a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="nx">root</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span>
 <a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Include</span><span class="p">(</span><span class="s">"admin/"</span><span class="p">,</span><span class="w"> </span><span class="nx">admin</span><span class="p">.</span><span class="nx">URLs</span><span class="p">()),</span>
-<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Include</span><span class="p">(</span><span class="s">""</span><span class="p">,</span><span class="w"> </span><span class="nx">flatpages</span><span class="p">.</span><span class="nx">URLs</span><span class="p">()),</span>
-<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"sitemap.xml"</span><span class="p">,</span><span class="w"> </span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">Handler</span><span class="p">(</span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">Options</span><span class="p">{</span>
-<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="w">        </span><span class="nx">Models</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">Model</span><span class="p">{{</span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="s">"blog.Post"</span><span class="p">,</span><span class="w"> </span><span class="nx">Location</span><span class="p">:</span><span class="w"> </span><span class="s">"/blog/"</span><span class="p">}},</span>
-<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="w">    </span><span class="p">})),</span>
-<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"feed/"</span><span class="p">,</span><span class="w"> </span><span class="nx">syndication</span><span class="p">.</span><span class="nx">Feed</span><span class="p">(</span><span class="nx">syndication</span><span class="p">.</span><span class="nx">FeedOptions</span><span class="p">{</span>
-<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="w">        </span><span class="nx">Title</span><span class="p">:</span><span class="w"> </span><span class="s">"Mi blog"</span><span class="p">,</span><span class="w"> </span><span class="nx">Link</span><span class="p">:</span><span class="w"> </span><span class="s">"/blog/"</span><span class="p">,</span>
-<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a><span class="w">        </span><span class="nx">Items</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span><span class="w"> </span><span class="p">([]</span><span class="nx">syndication</span><span class="p">.</span><span class="nx">Item</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">},</span>
-<a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a><span class="w">    </span><span class="p">})),</span>
-<a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a><span class="p">)</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"sitemap.xml"</span><span class="p">,</span><span class="w"> </span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">Handler</span><span class="p">(</span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="p">[]</span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">URL</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="p">[]</span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">URL</span><span class="p">{{</span><span class="nx">Loc</span><span class="p">:</span><span class="w"> </span><span class="s">"https://example.com/blog/"</span><span class="p">,</span><span class="w"> </span><span class="nx">ChangeFreq</span><span class="p">:</span><span class="w"> </span><span class="s">"daily"</span><span class="p">,</span><span class="w"> </span><span class="nx">Priority</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">}}</span>
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="w">    </span><span class="p">})),</span>
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"feed/"</span><span class="p">,</span><span class="w"> </span><span class="nx">syndication</span><span class="p">.</span><span class="nx">RSSHandler</span><span class="p">(</span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="nx">syndication</span><span class="p">.</span><span class="nx">Feed</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">syndication</span><span class="p">.</span><span class="nx">Feed</span><span class="p">{</span><span class="nx">Title</span><span class="p">:</span><span class="w"> </span><span class="s">"Mi blog"</span><span class="p">,</span><span class="w"> </span><span class="nx">Link</span><span class="p">:</span><span class="w"> </span><span class="s">"https://example.com/"</span><span class="p">,</span><span class="w"> </span><span class="nx">Items</span><span class="p">:</span><span class="w"> </span><span class="nx">items</span><span class="p">}</span>
+<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="w">    </span><span class="p">})),</span>
+<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"&lt;path:url&gt;"</span><span class="p">,</span><span class="w"> </span><span class="nx">flatpages</span><span class="p">.</span><span class="nx">View</span><span class="p">(</span><span class="kc">nil</span><span class="p">)),</span><span class="w"> </span><span class="c1">// catch-all: mount last</span>
+<a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a><span class="p">)</span>
 </code></pre></div>
 <h3 id="redirect-y-sitio-en-middleware">Redirect y sitio en middleware<a class="headerlink" href="#redirect-y-sitio-en-middleware" title="Permanent link">&para;</a></h3>
 <div class="highlight"><span class="filename">settings.go</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">Middleware</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Middleware</span><span class="p">{</span>
@@ -1850,8 +1879,8 @@
 <a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">CSRF</span><span class="p">{},</span>
 <a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Messages</span><span class="p">{},</span>
 <a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">    </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Authentication</span><span class="p">{},</span>
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">    </span><span class="nx">sites</span><span class="p">.</span><span class="nx">Middleware</span><span class="p">(</span><span class="nx">sites</span><span class="p">.</span><span class="nx">MiddlewareOptions</span><span class="p">{}),</span>
-<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">    </span><span class="nx">redirects</span><span class="p">.</span><span class="nx">Middleware</span><span class="p">(</span><span class="nx">redirects</span><span class="p">.</span><span class="nx">NewStore</span><span class="p">(</span><span class="nx">connection</span><span class="p">)),</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">MiddlewareFunc</span><span class="p">(</span><span class="nx">sites</span><span class="p">.</span><span class="nx">Middleware</span><span class="p">(</span><span class="nx">sites</span><span class="p">.</span><span class="nx">MiddlewareOptions</span><span class="p">{})),</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">MiddlewareFunc</span><span class="p">(</span><span class="nx">redirects</span><span class="p">.</span><span class="nx">Middleware</span><span class="p">(</span><span class="kc">nil</span><span class="p">)),</span>
 <a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="p">},</span>
 </code></pre></div>
 <h3 id="shell-y-comandos-utiles">Shell y comandos útiles<a class="headerlink" href="#shell-y-comandos-utiles" title="Permanent link">&para;</a></h3>

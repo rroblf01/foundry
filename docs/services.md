@@ -1,7 +1,7 @@
 # Services guide
 
-This guide covers the v2.3 application services: persistent jobs, S3 storage,
-HTTP email providers and database search.
+This guide covers Foundry's application services: persistent jobs and
+schedules, S3 storage, HTTP email providers, Redis/tiered cache and search.
 
 ## 1. Jobs and workers
 
@@ -45,7 +45,18 @@ if err := queue.AddSchedule(ctx, "daily-digest", 24*time.Hour, nil, time.Now());
     log.Fatal(err)
 }
 scheduler := &jobs.Scheduler{Queue: queue, PollInterval: time.Minute}
-go scheduler.Run(ctx)
+go func() {
+    for {
+        if _, err := scheduler.RunOnce(ctx); err != nil {
+            log.Println(err)
+        }
+        select {
+        case <-ctx.Done():
+            return
+        case <-time.After(scheduler.PollInterval):
+        }
+    }
+}()
 ```
 
 `Scheduler.RunOnce` enqueues every due schedule and advances `next_run`. The
@@ -83,7 +94,7 @@ no external SDK.
 storage := files.NewS3Storage("my-bucket", "eu-west-1", accessKey, secretKey)
 storage.Prefix = "uploads"
 storage.BaseURL = "https://cdn.example.com/uploads"
-forms.DefaultStorage = storage
+files.DefaultStorage = storage
 ```
 
 For MinIO or another S3-compatible service:

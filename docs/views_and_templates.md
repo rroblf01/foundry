@@ -1,7 +1,7 @@
 # Views and templates guide
 
-This guide covers the v2.1 developer-experience layer: generic CRUD views,
-pagination, static files, context processors and custom template tags/filters.
+This guide covers generic CRUD views, pagination, static files, context
+processors, custom template tags/filters and fragment caching.
 
 ## 1. Generic views
 
@@ -44,7 +44,11 @@ var Contact = views.FormView(views.FormViewOptions{
     Template: "contact.html",
     Form:     func() *forms.Form { return forms.New(forms.Email("Email", forms.Required())) },
     OnValid: func(ctx context.Context, form *forms.Form) error {
-        return email.Send(ctx, "team@example.com", "Contact", form.CleanedData()["Email"].(string))
+        return email.Send(ctx, &email.Message{
+            To:      []string{"team@example.com"},
+            Subject: "Contact",
+            Text:    form.CleanedData()["Email"].(string),
+        })
     },
     SuccessURL: func(*web.Request) string { return "/thanks/" },
 })
@@ -126,7 +130,8 @@ defaults to `/static/`.
 ```go
 engine.ContextProcessors = []templates.ContextProcessor{
     func(r *http.Request) templates.D {
-        return templates.D{"current_user": auth.UserFromRequest(r)}
+        user, _ := auth.CurrentUser(&web.Request{Request: r})
+        return templates.D{"current_user": user}
     },
 }
 ```
@@ -182,9 +187,14 @@ When `Engine.FragmentCache` is configured, `{% cache key timeout [tags...] %}` c
 engine := templates.New("templates")
 engine.FragmentCache = cache.NewLocMemCache("")
 // Or a tiered cache with bounded L1 and Redis L2 + invalidation:
-engine.FragmentCache = cache.NewTieredCache(
+redisClient, _ := redis.NewClient(redis.Options{Addr: "127.0.0.1:6379"})
+tiered := cache.NewTieredCache(
     cache.NewLocMemCache(""), cache.NewRedisCache("127.0.0.1:6379"),
 )
+tiered.InvalidationClient = redisClient
+stopInvalidation, _ := tiered.SubscribeInvalidation(ctx)
+defer stopInvalidation()
+engine.FragmentCache = tiered
 engine.FragmentCachePrefix = "shop" // defaults to "foundry:template"
 ```
 

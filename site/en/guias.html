@@ -2742,7 +2742,7 @@
 
 
 <h1 id="learn-foundry-by-building">Learn Foundry by building<a class="headerlink" href="#learn-foundry-by-building" title="Permanent link">&para;</a></h1>
-<p>Thirteen guides in Spanish, ordered by level, with complete and verifiable examples. Each guide begins by indicating <strong>what files need to be created or modified</strong> and links to the actual files of the generated project.</p>
+<p>Thirteen guides, ordered by level, with complete and verifiable examples. Each guide begins by indicating <strong>what files need to be created or modified</strong> and links to the actual files of the generated project.</p>
 <p>Use the header search (or press <code>/</code>) to find a specific topic, feature, or error message.</p>
 <h2 id="guides-available">Guides available<a class="headerlink" href="#guides-available" title="Permanent link">&para;</a></h2>
 <table>
@@ -2762,12 +2762,12 @@
 <tr>
 <td><a href="guias/modelos-orm.html">Models and ORM</a></td>
 <td>Intermediate</td>
-<td>Fields, relationships, QuerySet, lookups, aggregates, transactions, multi-DB routers and expressions.</td>
+<td>Fields, relationships, QuerySet, lookups, aggregates, transactions, cursor pagination, DataLoader, multi-DB routers, replicas and expressions.</td>
 </tr>
 <tr>
 <td><a href="guias/plantillas-vistas.html">Templates, views and statics</a></td>
 <td>Intermediate</td>
-<td>Inheritance, tags/filters, libraries, generic views, pagination, <code>{% static %}</code> and <code>collectstatic</code>.</td>
+<td>Inheritance, tags/filters, libraries, generic views, CRUD, pagination, fragment cache, <code>{% static %}</code> and <code>collectstatic</code>.</td>
 </tr>
 <tr>
 <td><a href="guias/formularios.html">Forms and validation</a></td>
@@ -2775,14 +2775,14 @@
 <td>Typed forms, <code>ModelForm</code>, formsets, nested inlines and streaming uploads.</td>
 </tr>
 <tr>
-<td><a href="guias/admin.html">Management interface</a></td>
+<td><a href="guias/admin.html">Admin interface</a></td>
 <td>Intermediate</td>
 <td>Registration, changelist, filters, actions, history, fieldsets, inlines and permissions.</td>
 </tr>
 <tr>
 <td><a href="guias/autenticacion.html">Authentication and security</a></td>
 <td>Intermediate</td>
-<td>Login, permissions, sessions, passwords, MFA, OAuth2/OIDC, object permissions and auditing.</td>
+<td>Login, permissions, sessions and revocation, passwords, MFA, OAuth2/OIDC, object permissions and auditing.</td>
 </tr>
 <tr>
 <td><a href="guias/api.html">JSON API</a></td>
@@ -2792,17 +2792,17 @@
 <tr>
 <td><a href="guias/tiempo-real.html">Realtime and plugins</a></td>
 <td>Advanced</td>
-<td>Room hub, SSE, WebSocket with <code>Origin</code>, plugins and hooks.</td>
+<td>Room hub, SSE with replay, WebSocket with <code>Origin</code>, presence, brokers, drain, plugins and hooks.</td>
 </tr>
 <tr>
-<td><a href="guias/servicios.html">Application Services</a></td>
+<td><a href="guias/servicios.html">Application services</a></td>
 <td>Advanced</td>
-<td>Jobs, workers, calendar, S3, email, cache and search.</td>
+<td>Jobs and singleton leases, workers, calendar, S3, email, Redis/tiered cache and search.</td>
 </tr>
 <tr>
 <td><a href="guias/postgres-gis.html">PostgreSQL and GIS</a></td>
 <td>Advanced</td>
-<td>Configure PostgreSQL, arrays/hstore/ranges, pg_trgm, pgvector and PostGIS.</td>
+<td>Configure PostgreSQL, PgBouncer, read replicas, arrays/hstore/ranges, pg_trgm, pgvector and PostGIS.</td>
 </tr>
 <tr>
 <td><a href="guias/pruebas.html">Testing, fixtures and quality</a></td>
@@ -2812,7 +2812,7 @@
 <tr>
 <td><a href="guias/despliegue.html">Deployment and observability</a></td>
 <td>Advanced</td>
-<td><code>serve</code>, TLS, health checks, metrics, OTLP, Docker, systemd and Kubernetes.</td>
+<td><code>serve</code>, TLS, health checks, metrics, slow queries/N+1, OTLP, cgroup memory, Docker, systemd and Kubernetes.</td>
 </tr>
 <tr>
 <td><a href="guias/contrib-extensiones.html">Contrib, shell and CLI apps</a></td>
@@ -2822,11 +2822,9 @@
 </tbody>
 </table>
 <h2 id="recommended-tours">Recommended tours<a class="headerlink" href="#recommended-tours" title="Permanent link">&para;</a></h2>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:1"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Complete website</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Complete website</label><label for="__tabbed_1_2">Modern App</label><label for="__tabbed_1_3">Quality and operation</label></div>
 <div class="tabbed-content">
-<div class="tabbed-block"></div>
-</div>
-</div>
+<div class="tabbed-block">
 <ol>
 <li><a href="guias/primer-proyecto.html">First project</a></li>
 <li><a href="guias/modelos-orm.html">Models and ORM</a></li>
@@ -2835,11 +2833,8 @@
 <li><a href="guias/admin.html">Admin</a></li>
 <li><a href="guias/autenticacion.html">Authentication</a></li>
 </ol>
-<div class="tabbed-set tabbed-alternate" data-tabs="2:1"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Modern App</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block"></div>
 </div>
-</div>
+<div class="tabbed-block">
 <ol>
 <li><a href="guias/primer-proyecto.html">First project</a></li>
 <li><a href="guias/api.html">JSON API</a></li>
@@ -2849,17 +2844,17 @@
 <li><a href="guias/despliegue.html">Deployment</a></li>
 <li><a href="benchmark.html">Benchmark</a></li>
 </ol>
-<div class="tabbed-set tabbed-alternate" data-tabs="3:1"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Quality and operation</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block"></div>
 </div>
-</div>
+<div class="tabbed-block">
 <ol>
 <li><a href="guias/pruebas.html">Tests</a></li>
 <li><a href="guias/despliegue.html">Deployment</a></li>
 <li><a href="guias/contrib-extensiones.html">Contrib and shell apps</a></li>
 <li><a href="https://github.com/rroblf01/foundry/blob/main/docs/release_checklist.md">Release checklist</a></li>
 </ol>
+</div>
+</div>
+</div>
 <h2 id="references-and-troubleshooting">References and troubleshooting<a class="headerlink" href="#references-and-troubleshooting" title="Permanent link">&para;</a></h2>
 <p>If you already know Foundry and are looking for specific information, these pages complement the guides:</p>
 <table>
@@ -2903,8 +2898,8 @@
 <td>Complete examples of SaaS, API, jobs, real-time and observability.</td>
 </tr>
 <tr>
-<td><a href="referencia-rapida.html">Quick Reference</a></td>
-<td>Checklist of lookups, fields, templates, admin and API.</td>
+<td><a href="referencia-rapida.html">Quick reference</a></td>
+<td>Cheat sheet for commands, lookups, fields, templates, admin, API and settings.</td>
 </tr>
 <tr>
 <td><a href="faq-solucion-problemas.html">FAQ and problems</a></td>

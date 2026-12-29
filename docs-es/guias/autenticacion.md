@@ -34,7 +34,7 @@ Las vistas y formularios de login, logout, cambio y recuperación de contraseña
 
 ```go
 ok, err := user.HasPerm(ctx, "change_post")
-user.Permissions.Add(ctx, &permiso)
+user.UserPermissions.Add(ctx, &permiso)
 grupo.Permissions.Add(ctx, &permiso)
 
 // Proteger una vista con un permiso
@@ -59,7 +59,24 @@ hashScrypt, err := auth.HashScryptWith("secreto", 32768, 8, 1)
 hashBcrypt, err := auth.HashBcryptWith("secreto", 10)
 ```
 
-Las sesiones se guardan en base de datos con middleware estándar; cambiar o resetear la contraseña invalida sesiones existentes mediante hash de autenticación. La recuperación usa enlaces firmados con expiración y validadores de contraseña configurables.
+Por defecto el ejemplo usa sesiones en cookie firmada (`sessions.NewCookieManager(secret)`); para sesiones en servidor crea el store y el manager:
+
+```go
+store, err := sessions.NewDBStore(ctx, connection)
+if err != nil { log.Fatal(err) }
+sessionManager := sessions.NewManager(store)
+```
+
+Cambiar o resetear la contraseña invalida sesiones existentes mediante hash de autenticación. Para revocar de forma inmediata todas las sesiones de un usuario en varias réplicas (incluidas cookies firmadas), activa el versionado de sesiones con una caché compartida:
+
+```go
+versionStore := auth.NewCacheSessionVersionStore(sharedCache)
+defer auth.SetSessionVersioning(versionStore)()
+err := auth.RevokeUserSessions(ctx, user.ID) // sube la versión del usuario
+err = auth.RevokeSession(ctx, sessionStore, sessionID)
+```
+
+La recuperación usa enlaces firmados con expiración y validadores de contraseña configurables.
 
 ## 4. MFA y OAuth2/OIDC
 
@@ -135,7 +152,7 @@ auditMW := audit.Middleware(auditLog, audit.MiddlewareOptions{})
 handler = auditMW(handler)
 ```
 
-Añade `csrf.Middleware`, cookies `Secure`/`HttpOnly`/`SameSite`, `middleware.RateLimit`, CSP con nonce, `check --deploy` y helpers de `tenancy` para aislar datos por tenant. Los tests negativos cubren permisos de objeto, CSRF, sesiones y rate limiting.
+Añade `middleware.CSRF`, cookies `Secure`/`HttpOnly`/`SameSite`, `middleware.RateLimit`, CSP con nonce, `check --deploy` y helpers de `tenancy` para aislar datos por tenant. Los tests negativos cubren permisos de objeto, CSRF, sesiones y rate limiting.
 
 ## 6. Más ejemplos: sesiones, cookies y hashers
 
@@ -147,7 +164,6 @@ var sessionManager = sessions.NewCookieManager(os.Getenv("SESSION_SECRET"))
 var Settings = foundry.Settings{
     SecretKey:          os.Getenv("FOUNDRY_SECRET_KEY"),
     SessionCookieSecure: true,
-    CSRFTrustedOrigins:  []string{"https://app.example.com"},
     Middleware: []foundry.Middleware{
         middleware.Security{
             HSTSSeconds:           31536000,

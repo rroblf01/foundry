@@ -67,7 +67,7 @@ go run . collectstatic --hashed
 go run . collectstatic --manifest=staticfiles.json
 ```
 
-Los `contenttypes` son identificadores estables `(app_label, model)` para relaciones genéricas. Embebe `contenttypes.GenericForeignKey` (`ContentType` + `ObjectID`, con `Set`/`Get`/`Clear`/`IsSet`) y usa `contenttypes.GenericRelation[T]` (`All`/`Count`/`Add`) para el acceso inverso desde cualquier modelo registrado con PK entero; el admin ofrece `admin.GenericInlineFor[T]`. `collectstatic --hashed --manifest` crea copias direccionadas por contenido y `staticfiles.json`, que `templates.Engine.StaticManifest` integra con `{% static %}`.
+Los `contenttypes` son identificadores estables `(app_label, model)` para relaciones genéricas. Embebe `contenttypes.GenericForeignKey` (`ContentType` + `ObjectID`, con `Set`/`Get`/`Clear`/`IsSet`) y usa `contenttypes.GenericRelation[T]` (`All(ctx, owner)`, `Count(ctx, owner)`, `Add(ctx, owner, obj)`) para el acceso inverso desde cualquier modelo registrado con PK entero; el admin ofrece `admin.GenericInlineFor[T]`. `collectstatic --hashed --manifest` crea copias direccionadas por contenido y `staticfiles.json`, que `templates.Engine.StaticManifest` integra con `{% static %}`.
 
 ## 4. Shell interactivo y CLI
 
@@ -126,14 +126,13 @@ import (
 
 root := foundry.Patterns(
     foundry.Include("admin/", admin.URLs()),
-    foundry.Include("", flatpages.URLs()),
-    foundry.Path("sitemap.xml", sitemaps.Handler(sitemaps.Options{
-        Models: []sitemaps.Model{{Name: "blog.Post", Location: "/blog/"}},
+    foundry.Path("sitemap.xml", sitemaps.Handler(func(r *web.Request) []sitemaps.URL {
+        return []sitemaps.URL{{Loc: "https://example.com/blog/", ChangeFreq: "daily", Priority: 1}}
     })),
-    foundry.Path("feed/", syndication.Feed(syndication.FeedOptions{
-        Title: "Mi blog", Link: "/blog/",
-        Items: func(ctx context.Context) ([]syndication.Item, error) { return nil, nil },
+    foundry.Path("feed/", syndication.RSSHandler(func(r *web.Request) syndication.Feed {
+        return syndication.Feed{Title: "Mi blog", Link: "https://example.com/", Items: items}
     })),
+    foundry.Path("<path:url>", flatpages.View(nil)), // catch-all: mount last
 )
 ```
 
@@ -146,8 +145,8 @@ Middleware: []foundry.Middleware{
     middleware.CSRF{},
     middleware.Messages{},
     middleware.Authentication{},
-    sites.Middleware(sites.MiddlewareOptions{}),
-    redirects.Middleware(redirects.NewStore(connection)),
+    foundry.MiddlewareFunc(sites.Middleware(sites.MiddlewareOptions{})),
+    foundry.MiddlewareFunc(redirects.Middleware(nil)),
 },
 ```
 

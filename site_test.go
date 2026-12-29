@@ -29,6 +29,7 @@ var documentationPages = []string{
 	"site/recetas.html",
 	"site/referencia-rapida.html",
 	"site/faq-solucion-problemas.html",
+	"site/versioning.html",
 	"site/guias/primer-proyecto.html",
 	"site/guias/modelos-orm.html",
 	"site/guias/plantillas-vistas.html",

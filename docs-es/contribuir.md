@@ -87,6 +87,8 @@ mkdocs build --strict        # salida en site/
 
 `mkdocs.yml` usa `use_directory_urls: false`, por lo que las páginas se generan como `site/index.html`, `site/documentacion.html`, `site/guias/api.html`, etc. y conservan las URLs históricas de GitHub Pages. La documentación inglesa se publica directamente en `/en/` (`site/en/`), sin histórico por versiones, con `mkdocs build --strict -f mkdocs.en.yml -d site/en`. Para construir solo el sitio inglés: `make docs-build-en`.
 
+Al cambiar una página inglesa, edita el archivo correspondiente en `docs/`, actualiza `mkdocs.en.yml` si añades o renombras una página y añade una entrada en `ES_FALLBACK` de `mkdocs_en_hooks.py` cuando no tenga equivalente directo en español. Ejecuta `go test . -count=1` tras reconstruir ambos sitios; `docs_en_test.go` valida la navegación inglesa, el selector de idioma, los recursos compartidos y el HTML generado.
+
 ## Búsqueda
 
 La búsqueda es la del plugin `search` de MkDocs Material, configurada en `mkdocs.yml`:

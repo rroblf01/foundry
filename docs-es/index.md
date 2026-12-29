@@ -49,9 +49,15 @@ description: Foundry es un framework web para Go inspirado en Django: ORM, migra
 | Cambiar el esquema o escribir migraciones | [Migraciones](migraciones.md) |
 | Usar PostgreSQL, PostGIS o SQLite FTS5/SpatiaLite | [PostgreSQL y GIS](guias/postgres-gis.md) |
 | Escribir tests, fixtures y benchmarks | [Pruebas, fixtures y calidad](guias/pruebas.md) |
+| Escalar varias instancias con Redis, caché compartida y brokers de tiempo real | [Servicios](guias/servicios.md) · [Tiempo real](guias/tiempo-real.md) |
+| Usar PgBouncer, límites de pool o réplicas de lectura | [Modelos y ORM](guias/modelos-orm.md) · [PostgreSQL y GIS](guias/postgres-gis.md) |
+| Ejecutar migraciones online o de tablas grandes | [Migraciones](migraciones.md) |
+| Vigilar consultas lentas, N+1 y métricas OTLP | [Despliegue y observabilidad](guias/despliegue.md) |
+| Revocar o versionar sesiones de usuario | [Autenticación y seguridad](guias/autenticacion.md) · [Seguridad](seguridad.md) |
 | Diagnosticar un error, un 403 o un 404 | [FAQ y solución de problemas](faq-solucion-problemas.md) |
 | Desplegar con TLS, Docker, systemd o Kubernetes | [Despliegue y observabilidad](guias/despliegue.md) |
 | Consultar comandos, flags y settings | [Instalación y CLI](instalacion-cli.md) · [Configuración](configuracion.md) |
+| Consultar versionado, cadencia de releases y soporte | [Versionado y soporte](versioning.md) |
 
 !!! tip "Atajos de lectura"
     La barra superior separa **Primeros pasos**, **Guías**, **Referencia**, **Benchmark** y **Documentación**. Dentro de una página, el icono de lupa abre la búsqueda, los bloques de código tienen botón de copia y el icono de sol/luna cambia entre tema claro y oscuro. Si conoces un nombre de API o un mensaje de error, búscalo directamente con `/`.
@@ -72,7 +78,7 @@ No es un envoltorio de Django ni un generador de código: es un framework comple
 - **Portable:** SQLite para desarrollo y pruebas; PostgreSQL y MySQL/MariaDB en producción.
 - **Operable:** servidor TLS, graceful shutdown, health checks, métricas y OTLP.
 
-## Inicio rápido: tu proyecto en cuatro comandos
+## Inicio rápido: tu proyecto en cinco comandos
 
 Solo necesitas Go 1.27 o superior. El proyecto generado incluye un blog funcional con modelos, migraciones, plantillas, autenticación, panel de administración y shell interactivo.
 
@@ -100,25 +106,25 @@ Abre `http://127.0.0.1:8000/` para ver el blog y `http://127.0.0.1:8000/admin/` 
 
 -   **Núcleo web**
 
-    Router con convertidores, middleware y hooks, vistas genéricas, paginación, shortcuts, estáticos, CSRF, sesiones, mensajes y errores.
+    Router con convertidores, middleware y hooks, vistas genéricas y CRUD completo con `views.CRUD[T]`, paginación, shortcuts, estáticos, CSRF, sesiones, mensajes y errores.
 
     [Ver núcleo web](web-routing-middleware.md){ .card-link }
 
 -   **Plantillas**
 
-    Sintaxis Django: herencia, include, filtros y tags, autoescape, librerías `{% load %}`, procesadores de contexto, i18n y humanize.
+    Sintaxis Django: herencia, include, filtros y tags, autoescape, librerías `{% load %}`, procesadores de contexto, i18n, humanize y caché de fragmentos `{% cache %}` opcional con invalidación por etiqueta.
 
     [Guía de plantillas](guias/plantillas-vistas.md){ .card-link }
 
 -   **ORM y bases de datos**
 
-    Modelos, relaciones FK/O2O/M2M, lookups anidados, agregados y expresiones, transacciones, set ops, routers multi-DB, SQLite propio y drivers PostgreSQL/MySQL.
+    Modelos, relaciones FK/O2O/M2M, lookups anidados, agregados y expresiones, transacciones, set ops, routers multi-DB, paginación por cursor, `orm.Loader[T]` por petición, réplicas de lectura y drivers propios SQLite/PostgreSQL/MySQL.
 
     [Guía del ORM](guias/modelos-orm.md){ .card-link }
 
 -   **Migraciones**
 
-    Autodetección, generación de código, ejecución transaccional, bloqueo entre procesos, `--fake`, squash, lint, grafos, `RunPython`/`RunSQL` y rollback.
+    Autodetección, generación de código, ejecución transaccional, bloqueo entre procesos, `--fake`, squash, lint, grafos, `RunPython`/`RunSQL`, rollback y helpers online (índices `CONCURRENTLY`, timeouts de lock/sentencia y backfill por lotes).
 
     [Ver migraciones](migraciones.md){ .card-link }
 
@@ -130,7 +136,7 @@ Abre `http://127.0.0.1:8000/` para ver el blog y `http://127.0.0.1:8000/admin/` 
 
 -   **Autenticación y seguridad**
 
-    Usuarios, grupos y permisos, PBKDF2/Argon2id/scrypt/bcrypt, sesiones, recuperación de contraseña, TOTP, OAuth2/OIDC, audit log y multi-tenant.
+    Usuarios, grupos y permisos, PBKDF2/Argon2id/scrypt/bcrypt, sesiones, recuperación de contraseña, TOTP, OAuth2/OIDC, SAML, LDAP, versionado/revocación de sesiones por usuario, audit log y multi-tenant.
 
     [Guía de autenticación](guias/autenticacion.md){ .card-link }
 
@@ -148,13 +154,13 @@ Abre `http://127.0.0.1:8000/` para ver el blog y `http://127.0.0.1:8000/admin/` 
 
 -   **Tiempo real**
 
-    Hub de salas concurrente, Server-Sent Events, WebSocket RFC 6455 con comprobación de `Origin`, ping/pong, fragmentación y límites de tamaño.
+    Hub de salas, Server-Sent Events con replay, WebSocket RFC 6455 con comprobación de `Origin`, brokers Redis/PostgreSQL, presencia distribuida, leases singleton y drenado ordenado.
 
     [Guía de tiempo real](guias/tiempo-real.md){ .card-link }
 
 -   **Servicios de aplicación**
 
-    Jobs persistentes con reintentos y calendario, almacenamiento S3 con SigV4, email SMTP/SendGrid/Mailgun/Postmark, caché y búsqueda.
+    Jobs persistentes con reintentos, calendario y leases singleton, almacenamiento S3 con SigV4, email SMTP/SendGrid/Mailgun/Postmark, cliente Redis con pool, caché acotada L1/L2 y búsqueda.
 
     [Guía de servicios](guias/servicios.md){ .card-link }
 
@@ -166,7 +172,7 @@ Abre `http://127.0.0.1:8000/` para ver el blog y `http://127.0.0.1:8000/admin/` 
 
 -   **Calidad y despliegue**
 
-    Testcase SQLite/PostgreSQL/MySQL, factories, fixtures, testclient, fuzzing, benchmarks, cobertura, health checks, métricas, trazas OTLP, Docker, systemd y Kubernetes.
+    Testcase SQLite/PostgreSQL/MySQL, factories, fixtures, testclient, fuzzing, benchmarks, cobertura, health checks, query observer/consultas lentas/N+1, métricas OTLP, presupuesto de memoria cgroup, Docker, systemd y Kubernetes.
 
     [Guía de despliegue](guias/despliegue.md){ .card-link }
 
@@ -197,7 +203,7 @@ Resultados reproducibles con `wrk -t4 -c100 -d10s` sobre `examples/blog` con SQL
 | `GET /healthz` | **138.788,55** | 0,92 ms | 4,31 ms | 23,5 MiB |
 | `GET /blog/` (20 posts + plantilla) | **33.396,74** | 3,04 ms | 8,22 ms | 24,8 MiB |
 
-[Ver metodología, memoria bajo carga y cómo reproducirlo →](benchmark.md)
+Base histórica medida en **Foundry v3.13.0**; las versiones posteriores añaden más mejoras de rendimiento. [Ver metodología, memoria bajo carga y cómo reproducirlo →](benchmark.md)
 
 ## Guías paso a paso
 
@@ -278,8 +284,18 @@ Además de las guías, estas páginas concentran la referencia completa y los te
 
     [Ver FAQ y problemas](faq-solucion-problemas.md){ .card-link }
 
+-   **Versionado y soporte**
+
+    Versionado semántico, cadencia de releases, soporte a largo plazo y cómo se construye la documentación.
+
+    [Ver versionado y soporte](versioning.md){ .card-link }
+
+-   **Contribuir y políticas**
+
+    [Editar la documentación](contribuir.md) · [Contribuir](https://github.com/rroblf01/foundry/blob/main/CONTRIBUTING.md) · [Política de seguridad](https://github.com/rroblf01/foundry/blob/main/SECURITY.md) · [Código de conducta](https://github.com/rroblf01/foundry/blob/main/CODE_OF_CONDUCT.md)
+
 </div>
 
 ## Esta documentación
 
-La documentación está escrita en Markdown y generada con **MkDocs + Material for MkDocs**, con búsqueda integrada en español (atajo `/` o botón de búsqueda). Para modificarla o añadir una página, consulta [Editar la documentación](contribuir.md), donde se indican las rutas exactas de los archivos y cómo usar el entorno virtual local.
+La documentación está escrita en Markdown y generada con **MkDocs + Material for MkDocs**, con búsqueda integrada en español (atajo `/` o botón de búsqueda). Para modificarla o añadir una página, consulta [Editar la documentación](contribuir.md), donde se indican las rutas exactas de los archivos y cómo usar el entorno virtual local. La documentación en inglés se publica en `/en/` con la misma estructura y el selector de idioma de la cabecera. Para referencias técnicas ampliadas también están las auditorías en inglés: [audit and ecosystem readiness](https://rroblf01.github.io/foundry/en/audit_and_ecosystem.html), [release checklist](https://rroblf01.github.io/foundry/en/release_checklist.html), [security review](https://rroblf01.github.io/foundry/en/security_review.html), [scope and exclusions](https://rroblf01.github.io/foundry/en/scope_and_exclusions.html) y [Django parity audit](https://rroblf01.github.io/foundry/en/parity_audit.html).

@@ -320,7 +320,7 @@ root := foundry.Patterns(
 
 `channels` implementa un `Hub` concurrente de salas con suscripciones de buffer limitado (los suscriptores lentos descartan mensajes en vez de bloquear), `PublishJSON`, handlers `SSE` con keep-alive/retry y `WebSocket` RFC 6455 completo: handshake, frames enmascarados, longitud extendida, ping/pong, close, fragmentación y límite de 1 MiB, además de `Upgrade`/`Conn` para protocolos propios.
 
-`plugins` aporta un registro con orden de inicialización, ciclo de vida, middleware, rutas y hooks de extensión. El hub es por proceso; para múltiples instancias se conecta con Redis/NATS u otro broker.
+`plugins` aporta un registro con orden de inicialización, ciclo de vida, middleware, rutas y hooks de extensión. El hub es por proceso; para múltiples instancias se conecta con `channels.NewRedisBroker`, `channels.NewPostgresBroker` u otra implementación de `channels.Broker`.
 
 [Guía de tiempo real y plugins →](guias/tiempo-real.md)
 
@@ -386,7 +386,7 @@ engine.Translate = func(msgid string) string {
 
 ## 14. Observabilidad, producción y despliegue
 
-El comando `serve` ofrece TLS 1.2+, timeouts, graceful shutdown, archivos estáticos y middleware configurable. `check --deploy` valida secretos, debug, HSTS, cookies seguras, redirección SSL y cabeceras. `health.HealthHandler`/`ReadinessHandler` devuelven JSON y 503 si falla una dependencia; `middleware` añade request IDs, access log, métricas Prometheus, tracing y recuperación; `observability.Exporter` exporta trazas y métricas OTLP/HTTP JSON con propagación W3C `traceparent`.
+El comando `serve` ofrece TLS 1.2+, timeouts, graceful shutdown, archivos estáticos y middleware configurable. `check --deploy` valida secretos, debug, HSTS, cookies seguras, redirección SSL y cabeceras. `foundry.HealthHandler`/`foundry.ReadinessHandler` devuelven JSON y 503 si falla una dependencia; `middleware` añade request IDs, access log, métricas Prometheus, tracing y recuperación; `observability.Exporter` exporta trazas y métricas OTLP/HTTP JSON con propagación W3C `traceparent`.
 
 Incluye recetas de Dockerfile multi-etapa sin root, unidad systemd endurecida y manifiestos Kubernetes (Deployment, Service, Ingress, HPA, PDB, Job de migración). Para operar: backups, migraciones con `--plan`/`--lint`, archivos en almacenamiento persistente y procedimiento de rollback documentado.
 

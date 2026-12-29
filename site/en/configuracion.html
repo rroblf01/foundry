@@ -2952,7 +2952,7 @@
 
 
 <h1 id="configuration-settingsgo">Configuration (<code>settings.go</code>)<a class="headerlink" href="#configuration-settingsgo" title="Permanent link">&para;</a></h1>
-<p>All project configuration lives in <code>foundry.Settings</code>, typically <code>settings.go</code>. <code>foundry.Configure</code> validates the values ​​and applies default values; <code>foundry.Execute(Settings)</code> is called automatically on startup.</p>
+<p>All project configuration lives in <code>foundry.Settings</code>, typically <code>settings.go</code>. <code>foundry.Configure</code> validates the values and applies default values; <code>foundry.Execute(Settings)</code> is called automatically on startup.</p>
 <h2 id="reference-of-foundrysettings">Reference of <code>foundry.Settings</code><a class="headerlink" href="#reference-of-foundrysettings" title="Permanent link">&para;</a></h2>
 <h3 id="core">Core<a class="headerlink" href="#core" title="Permanent link">&para;</a></h3>
 <table>
@@ -3002,12 +3002,17 @@
 <tr>
 <td><code>RootHandler</code></td>
 <td><code>http.Handler</code></td>
-<td>Root router returned by <code>URLs</code>.</td>
+<td>Project root handler, normally the URL router built with <code>foundry.Patterns</code>.</td>
+</tr>
+<tr>
+<td><code>Drain</code></td>
+<td><code>DrainController</code></td>
+<td>Optional graceful-shutdown controller shared with <code>serve</code>, readiness checks and streams; <code>nil</code> lets <code>serve</code> create an internal one.</td>
 </tr>
 <tr>
 <td><code>DefaultAutoField</code></td>
 <td><code>string</code></td>
-<td>Automatic station type; Default <code>BigAutoField</code>.</td>
+<td>Automatic primary key field type; defaults to <code>BigAutoField</code>.</td>
 </tr>
 </tbody>
 </table>
@@ -3092,7 +3097,7 @@
 </tr>
 <tr>
 <td><code>EmailFailSilently</code></td>
-<td>Ignore shipping errors.</td>
+<td>Ignore email delivery errors.</td>
 </tr>
 </tbody>
 </table>
@@ -3174,7 +3179,7 @@
 <div class="highlight"><span class="filename">settings.go</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nx">Databases</span><span class="p">:</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Database</span><span class="p">{</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span><span class="s">"default"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">        </span><span class="nx">Engine</span><span class="p">:</span><span class="w">   </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">EngineSQLite</span><span class="p">,</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">        </span><span class="nx">Path</span><span class="p">:</span><span class="w">     </span><span class="s">"db.sqlite3"</span><span class="p">,</span><span class="w"> </span><span class="c1">// ":memory:" para memoria</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">        </span><span class="nx">Path</span><span class="p">:</span><span class="w">     </span><span class="s">"db.sqlite3"</span><span class="p">,</span><span class="w"> </span><span class="c1">// ":memory:" for an in-memory database</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="p">},</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="s">"analytics"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">        </span><span class="nx">Engine</span><span class="p">:</span><span class="w">   </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">EnginePostgres</span><span class="p">,</span>
@@ -3196,27 +3201,30 @@
 <a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">    </span><span class="p">},</span>
 <a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="p">},</span>
 </code></pre></div>
-<p><code>foundry.Database</code> fields: <code>Engine</code>, <code>Name</code>, <code>User</code>, <code>Password</code>, <code>Host</code>, <code>Port</code>, <code>Path</code>, <code>Options</code>, <code>DSN</code>, <code>MaxOpenConns</code>, <code>MaxIdleConns</code>, <code>ConnMaxLifetime</code> and <code>TestName</code>. PostgreSQL <code>Options</code> also accept <code>prepared_statements</code> (<code>named</code>/<code>unnamed</code>/<code>disabled</code>), <code>acquire_timeout</code>, <code>max_waiting</code>, <code>idle_timeout</code>, <code>pool_max_conns</code>, <code>pool_max_idle</code> and <code>statement_cache_size</code>. <code>EnginePostgres</code> accepts aliases <code>postgresql</code>/<code>pg</code>, <code>EngineMySQL</code> accepts <code>mariadb</code>, and <code>EngineSQLite</code> accepts <code>sqlite3</code>. The specific driver options go in <code>Options</code> (for example <code>sslmode</code> or <code>tls</code>). You can also use <code>DSN</code> with a <code>postgres://…</code> or <code>mysql://…</code> URL: normalizing the configuration fills in host, port, user, base, and <code>Options</code> without stepping on explicit fields.</p>
+<p><code>foundry.Database</code> fields: <code>Engine</code>, <code>Name</code>, <code>User</code>, <code>Password</code>, <code>Host</code>, <code>Port</code>, <code>Path</code>, <code>Options</code>, <code>DSN</code>, <code>MaxOpenConns</code>, <code>MaxIdleConns</code>, <code>ConnMaxLifetime</code> and <code>TestName</code>. PostgreSQL <code>Options</code> also accept <code>prepared_statements</code> (<code>named</code>/<code>unnamed</code>/<code>disabled</code>/<code>pgbouncer</code>), <code>acquire_timeout</code>, <code>max_waiting</code>, <code>idle_timeout</code>, <code>statement_cache_size</code> and <code>application_name</code>; use <code>MaxOpenConns</code>/<code>MaxIdleConns</code>/<code>ConnMaxLifetime</code> for pooling, because <code>pool_max_conns</code>/<code>pool_max_idle</code>/<code>connect_timeout</code> are not forwarded to the driver. <code>EnginePostgres</code> accepts aliases <code>postgresql</code>/<code>pg</code>, <code>EngineMySQL</code> accepts <code>mariadb</code>, and <code>EngineSQLite</code> accepts <code>sqlite3</code>. The specific driver options go in <code>Options</code> (for example <code>sslmode</code> or <code>tls</code>). You can also use <code>DSN</code> with a <code>postgres://…</code> or <code>mysql://…</code> URL: normalizing the configuration fills in host, port, user, database name and <code>Options</code> without overwriting explicit fields.</p>
 <h2 id="middleware-recommended-order">Middleware: recommended order<a class="headerlink" href="#middleware-recommended-order" title="Permanent link">&para;</a></h2>
 <div class="highlight"><span class="filename">settings.go</span><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nx">Middleware</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Middleware</span><span class="p">{</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Security</span><span class="p">{},</span><span class="w">             </span><span class="c1">// cabeceras y redirección SSL</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Security</span><span class="p">{},</span><span class="w">             </span><span class="c1">// headers and SSL redirect</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Session</span><span class="p">{</span><span class="nx">Manager</span><span class="p">:</span><span class="w"> </span><span class="nx">sessionManager</span><span class="p">},</span>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">CSRF</span><span class="p">{},</span>
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Messages</span><span class="p">{},</span>
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Authentication</span><span class="p">{},</span>
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="p">},</span>
 </code></pre></div>
-<p>The order matters: <code>Security</code> should go outside to add headers to all responses; <code>Session</code> must be executed before <code>Messages</code> and <code>Authentication</code>; <code>CSRF</code> protects mutations before they reach views and admin. You can add <code>sites.Middleware(...)</code>, <code>redirects.Middleware(...)</code>, <code>middleware.RateLimit{...}</code>, <code>audit.Middleware(...)</code> or your own middleware with <code>Process(next http.Handler) http.Handler</code>.</p>
+<p>The order matters: <code>Security</code> should go outside to add headers to all responses; <code>Session</code> must be executed before <code>Messages</code> and <code>Authentication</code>; <code>CSRF</code> protects mutations before they reach views and admin. You can add middleware such as <code>middleware.RateLimit{...}</code> or your own middleware with <code>Process(next http.Handler) http.Handler</code>. Helpers that return <code>func(http.Handler) http.Handler</code>, such as <code>sites.Middleware(...)</code>, <code>redirects.Middleware(...)</code>, <code>tenancy.Middleware(...)</code> or <code>audit.Middleware(...)</code>, must be wrapped with <code>foundry.MiddlewareFunc(...)</code> inside <code>Settings.Middleware</code>.</p>
 <h2 id="template-engine">Template engine<a class="headerlink" href="#template-engine" title="Permanent link">&para;</a></h2>
 <div class="highlight"><span class="filename">main.go</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nx">engine</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="s">"templates"</span><span class="p">)</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">AppDirs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">StaticURL</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Settings</span><span class="p">.</span><span class="nx">StaticURL</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">StaticManifest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">manifest</span><span class="w"> </span><span class="c1">// opcional, de collectstatic --hashed</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">ContextProcessors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[]</span><span class="nx">templates</span><span class="p">.</span><span class="nx">ContextProcessor</span><span class="p">{...}</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="nx">views</span><span class="p">.</span><span class="nx">Engine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">engine</span>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="nx">URLs</span><span class="p">.</span><span class="nx">SetURLResolver</span><span class="p">(</span><span class="nx">engine</span><span class="p">)</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">FragmentCache</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cache</span><span class="p">.</span><span class="nx">NewLocMemCache</span><span class="p">(</span><span class="s">""</span><span class="p">)</span><span class="w"> </span><span class="c1">// optional: enables {% cache %}</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">FragmentCachePrefix</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"app"</span><span class="w">              </span><span class="c1">// defaults to "foundry:template"</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="nx">views</span><span class="p">.</span><span class="nx">Engine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">engine</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="nx">URLs</span><span class="p">.</span><span class="nx">SetURLResolver</span><span class="p">(</span><span class="nx">engine</span><span class="p">)</span>
 </code></pre></div>
-<p><code>engine.AppDirs = true</code> searches for <code>&lt;app&gt;/templates</code> in all registered apps. Context processors run on each <code>views.Render</code>; the view's explicit data takes priority.</p>
+<p><code>engine.AppDirs = true</code> searches for <code>&lt;app&gt;/templates</code> in all registered apps. Context processors run on each <code>views.Render</code>; the view's explicit data takes priority. <code>Engine.FragmentCache</code> and <code>Engine.FragmentCachePrefix</code> enable the <code>{% cache %}</code> fragment cache tag.</p>
+<p>Beyond <code>Settings.CacheBackend</code>, you can build an L1/L2 cache with <code>cache.NewTieredCache(local, remote)</code> (<code>Promote</code>, <code>StrictL2</code>, <code>SubscribeInvalidation</code> with a Redis client and <code>GetOrSetDistributed</code> with locks plus local singleflight) and bound <code>LocMemCache.MaxBytes</code> with LRU eviction. See <a href="services.html">Services</a> and <a href="guias/plantillas-vistas.html">Templates</a>.</p>
 <h2 id="example-development-vs-production">Example: development vs production<a class="headerlink" href="#example-development-vs-production" title="Permanent link">&para;</a></h2>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Development</label><label for="__tabbed_1_2">Production</label></div>
 <div class="tabbed-content">

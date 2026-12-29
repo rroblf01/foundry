@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="English documentation for Foundry, a Django-inspired web framework for Go.">
+        <meta name="description" content="Take advantage of arrays, HStore, ranges, pg_trgm, pgvector and PostGIS with typed fields, migrations and spatial lookups.">
       
       
       
@@ -1003,10 +1003,38 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#postgresql-fields" class="md-nav__link">
+  <a href="#1-configuring-postgresql" class="md-nav__link">
     <span class="md-ellipsis">
       
-        PostgreSQL fields
+        1. Configuring PostgreSQL
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Configuring PostgreSQL">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pgbouncer-backpressure-and-replicas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PgBouncer, backpressure and replicas
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-arrays-hstore-and-ranges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Arrays, HStore and ranges
       
     </span>
   </a>
@@ -1014,10 +1042,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#1-arrays" class="md-nav__link">
+  <a href="#3-postgis-and-spatial-lookups" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Arrays
+        3. PostGIS and spatial lookups
       
     </span>
   </a>
@@ -1025,10 +1053,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-hstore" class="md-nav__link">
+  <a href="#4-migrations-limits-and-advanced-search" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. HStore
+        4. Migrations, limits and advanced search
       
     </span>
   </a>
@@ -1036,123 +1064,41 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-ranges" class="md-nav__link">
+  <a href="#5-more-examples-postgresql-connection-and-spatial-queries" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Ranges
+        5. More examples: PostgreSQL connection and spatial queries
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. More examples: PostgreSQL connection and spatial queries">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#configure-the-database" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configure the database
       
     </span>
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
-  <a href="#4-migrations-and-other-backends" class="md-nav__link">
+        
+          <li class="md-nav__item">
+  <a href="#create-a-point-and-search-nearby" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Migrations and other backends
+        Create a point and search nearby
       
     </span>
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
-  <a href="#5-limits" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        5. Limits
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#gis-and-spatial-lookups" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        GIS and spatial lookups
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#1-model-fields" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        1. Model fields
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#2-migrations" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        2. Migrations
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#3-spatial-lookups" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        3. Spatial lookups
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#31-raster-fields" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        3.1 Raster fields
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#32-spatialite-on-sqlite" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        3.2 SpatiaLite on SQLite
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#4-forms-and-admin" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        4. Forms and admin
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#5-limits_1" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        5. Limits
-      
-    </span>
-  </a>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2813,10 +2759,38 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#postgresql-fields" class="md-nav__link">
+  <a href="#1-configuring-postgresql" class="md-nav__link">
     <span class="md-ellipsis">
       
-        PostgreSQL fields
+        1. Configuring PostgreSQL
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Configuring PostgreSQL">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pgbouncer-backpressure-and-replicas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PgBouncer, backpressure and replicas
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-arrays-hstore-and-ranges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Arrays, HStore and ranges
       
     </span>
   </a>
@@ -2824,10 +2798,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#1-arrays" class="md-nav__link">
+  <a href="#3-postgis-and-spatial-lookups" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Arrays
+        3. PostGIS and spatial lookups
       
     </span>
   </a>
@@ -2835,10 +2809,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-hstore" class="md-nav__link">
+  <a href="#4-migrations-limits-and-advanced-search" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. HStore
+        4. Migrations, limits and advanced search
       
     </span>
   </a>
@@ -2846,123 +2820,41 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-ranges" class="md-nav__link">
+  <a href="#5-more-examples-postgresql-connection-and-spatial-queries" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Ranges
+        5. More examples: PostgreSQL connection and spatial queries
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. More examples: PostgreSQL connection and spatial queries">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#configure-the-database" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configure the database
       
     </span>
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
-  <a href="#4-migrations-and-other-backends" class="md-nav__link">
+        
+          <li class="md-nav__item">
+  <a href="#create-a-point-and-search-nearby" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Migrations and other backends
+        Create a point and search nearby
       
     </span>
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
-  <a href="#5-limits" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        5. Limits
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#gis-and-spatial-lookups" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        GIS and spatial lookups
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#1-model-fields" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        1. Model fields
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#2-migrations" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        2. Migrations
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#3-spatial-lookups" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        3. Spatial lookups
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#31-raster-fields" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        3.1 Raster fields
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#32-spatialite-on-sqlite" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        3.2 SpatiaLite on SQLite
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#4-forms-and-admin" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        4. Forms and admin
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#5-limits_1" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        5. Limits
-      
-    </span>
-  </a>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2984,204 +2876,133 @@
 
 
 <h1 id="postgresql-and-gis">PostgreSQL and GIS<a class="headerlink" href="#postgresql-and-gis" title="Permanent link">&para;</a></h1>
-<p>This guide covers PostgreSQL configuration, Arrays/HStore/ranges, pg_trgm/pgvector and PostGIS geometry/raster support. See <a href="../postgres.html">PostgreSQL fields</a> and <a href="../gis.html">GIS</a> for the dedicated reference pages.</p>
-<h2 id="postgresql-fields">PostgreSQL fields<a class="headerlink" href="#postgresql-fields" title="Permanent link">&para;</a></h2>
-<p>The <code>contrib/postgres</code> package adds array, hstore and range values on top of
-Foundry's typed ORM. The underlying PostgreSQL driver already speaks arrays,
-hstore and ranges; this package supplies Go value types, parsing, migrations
-and lookup helpers.</p>
-<h2 id="1-arrays">1. Arrays<a class="headerlink" href="#1-arrays" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Post</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Model</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nx">Tags</span><span class="w"> </span><span class="nx">postgres</span><span class="p">.</span><span class="nx">Array</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="w"> </span><span class="s">`foundry:"ArrayField,base_type=text"`</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="p">}</span>
-</code></pre></div>
+<blockquote>
+<p>Take advantage of arrays, HStore, ranges, pg_trgm, pgvector and PostGIS with typed fields, migrations and spatial lookups.</p>
+</blockquote>
+<p>See <a href="../postgres.html">PostgreSQL fields</a> and <a href="../gis.html">GIS</a> for the dedicated reference pages.</p>
+<div class="admonition abstract">
+<p class="admonition-title">Files you are going to create or modify</p>
 <ul>
-<li><code>base_type</code> selects the PostgreSQL element type (<code>text</code>, <code>int4</code>, <code>uuid</code>, ...).</li>
-<li><code>Array[T]</code> is a named slice and works with the driver's array encoder.</li>
-<li>Lookups:</li>
+<li><code>settings.go</code> — configures <code>EnginePostgres</code> with host, user, password and options.</li>
+<li><code>blog/models.go</code> — fields from <code>contrib/postgres</code> and <code>contrib/gis</code>.</li>
+<li><code>blog/migrations/</code> — migrations with native PostgreSQL/PostGIS types.</li>
+<li><code>blog/views.go</code> — <code>ArrayContains</code>, <code>HStoreContains</code>, <code>RangeContains</code>, spatial and search lookups.</li>
 </ul>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span><span class="nx">ArrayContains</span><span class="p">(</span><span class="s">"Tags"</span><span class="p">,</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"go"</span><span class="p">}).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nx">overlap</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span><span class="nx">ArrayOverlap</span><span class="p">(</span><span class="s">"Tags"</span><span class="p">,</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"go"</span><span class="p">,</span><span class="w"> </span><span class="s">"sql"</span><span class="p">}).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+</div>
+<h2 id="1-configuring-postgresql">1. Configuring PostgreSQL<a class="headerlink" href="#1-configuring-postgresql" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nx">settings</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Settings</span><span class="p">{</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span><span class="nx">SecretKey</span><span class="p">:</span><span class="w"> </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"FOUNDRY_SECRET_KEY"</span><span class="p">),</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nx">Databases</span><span class="p">:</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Database</span><span class="p">{</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">        </span><span class="s">"default"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">            </span><span class="nx">Engine</span><span class="p">:</span><span class="w">   </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">EnginePostgres</span><span class="p">,</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">            </span><span class="nx">Name</span><span class="p">:</span><span class="w">     </span><span class="s">"miapp"</span><span class="p">,</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">            </span><span class="nx">User</span><span class="p">:</span><span class="w">     </span><span class="s">"miapp"</span><span class="p">,</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">            </span><span class="nx">Password</span><span class="p">:</span><span class="w"> </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"DB_PASSWORD"</span><span class="p">),</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">            </span><span class="nx">Host</span><span class="p">:</span><span class="w">     </span><span class="s">"127.0.0.1"</span><span class="p">,</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">            </span><span class="nx">Port</span><span class="p">:</span><span class="w">     </span><span class="mi">5432</span><span class="p">,</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">            </span><span class="nx">Options</span><span class="p">:</span><span class="w">  </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">string</span><span class="p">{</span><span class="s">"sslmode"</span><span class="p">:</span><span class="w"> </span><span class="s">"disable"</span><span class="p">},</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">        </span><span class="p">},</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">    </span><span class="p">},</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="p">}</span>
 </code></pre></div>
-<h2 id="2-hstore">2. HStore<a class="headerlink" href="#2-hstore" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Post</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Model</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nx">Attrs</span><span class="w"> </span><span class="nx">postgres</span><span class="p">.</span><span class="nx">HStore</span><span class="w"> </span><span class="s">`foundry:"HStoreField"`</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="p">}</span>
+<p>The driver supports a pool with <code>Stats()</code>, prepared statements, text/binary COPY, LISTEN/NOTIFY, query cancellation, extended types, <code>pg_trgm</code>, <code>pgvector</code> and GIN/GiST/HNSW indexes.</p>
+<h3 id="pgbouncer-backpressure-and-replicas">PgBouncer, backpressure and replicas<a class="headerlink" href="#pgbouncer-backpressure-and-replicas" title="Permanent link">&para;</a></h3>
+<p>In <code>Options</code> you can adjust <code>prepared_statements</code> (<code>named</code> by default, <code>unnamed</code> or <code>disabled</code>/<code>pgbouncer</code> for PgBouncer in transaction mode), <code>acquire_timeout</code>, <code>max_waiting</code>, <code>idle_timeout</code>, <code>statement_cache_size</code> and <code>application_name</code>; the pool size is configured with <code>MaxOpenConns</code>/<code>MaxIdleConns</code> on <code>Database</code>. Wait limits produce <code>ErrPoolTimeout</code>/<code>ErrPoolSaturated</code> (wrapped in <code>errs.ErrOverloaded</code>) which <code>web.ServerError</code> turns into 503 with <code>Retry-After</code>; <code>Stats()</code> exposes queueing, timeouts and saturation.</p>
+<p><code>orm.NewReadReplicaRouter(primary, replicas...)</code> distributes reads across healthy replicas, falls back to the primary if they fail, applies a <code>ReadAfterWrite</code> window per model and lets you force the primary with <code>orm.WithPrimaryRead(ctx)</code> and <code>RoutedContext(ctx)</code>. <code>Atomic</code> starts on the router's primary; use <code>AtomicOn(ctx, alias, fn)</code>/<code>AtomicWrite(ctx, model, fn)</code> for explicit aliases. Inside a transaction all reads, <code>SelectRelated</code>, <code>PrefetchRelated</code> and routed helpers use the write connection; outside it they follow the selected read alias.</p>
+<h2 id="2-arrays-hstore-and-ranges">2. Arrays, HStore and ranges<a class="headerlink" href="#2-arrays-hstore-and-ranges" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/postgres"</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Articulo</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Model</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="nx">Tags</span><span class="w">  </span><span class="nx">postgres</span><span class="p">.</span><span class="nx">Array</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="w"> </span><span class="s">`foundry:"ArrayField,base_type=text"`</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="nx">Attrs</span><span class="w"> </span><span class="nx">postgres</span><span class="p">.</span><span class="nx">HStore</span><span class="w">        </span><span class="s">`foundry:"HStoreField"`</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">    </span><span class="nx">Span</span><span class="w">  </span><span class="nx">postgres</span><span class="p">.</span><span class="nx">IntRange</span><span class="w">      </span><span class="s">`foundry:"RangeField,range_type=int4range"`</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">    </span><span class="nx">When</span><span class="w">  </span><span class="nx">postgres</span><span class="p">.</span><span class="nx">DateTimeRange</span><span class="w"> </span><span class="s">`foundry:"RangeField,range_type=tstzrange"`</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="p">}</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="c1">// Required extensions:</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="c1">// CREATE EXTENSION IF NOT EXISTS hstore;</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="nx">articulos</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Articulo</span><span class="p">]().</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">    </span><span class="nx">ArrayContains</span><span class="p">(</span><span class="s">"Tags"</span><span class="p">,</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"go"</span><span class="p">}).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="nx">solapados</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Articulo</span><span class="p">]().</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="w">    </span><span class="nx">ArrayOverlap</span><span class="p">(</span><span class="s">"Tags"</span><span class="p">,</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"go"</span><span class="p">,</span><span class="w"> </span><span class="s">"sql"</span><span class="p">}).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="nx">core</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Articulo</span><span class="p">]().</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="w">    </span><span class="nx">HStoreContains</span><span class="p">(</span><span class="s">"Attrs"</span><span class="p">,</span><span class="w"> </span><span class="nx">postgres</span><span class="p">.</span><span class="nx">HStore</span><span class="p">{</span><span class="s">"team"</span><span class="p">:</span><span class="w"> </span><span class="s">"core"</span><span class="p">}).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="nx">rango</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Articulo</span><span class="p">]().</span>
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="w">    </span><span class="nx">RangeContains</span><span class="p">(</span><span class="s">"Span"</span><span class="p">,</span><span class="w"> </span><span class="nx">postgres</span><span class="p">.</span><span class="nx">IntRange</span><span class="p">{</span><span class="nx">Lower</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="nx">Upper</span><span class="p">:</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="nx">LowerInc</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
 </code></pre></div>
-<p><code>HStore</code> is <code>map[string]string</code>, marshals to the hstore text format and scans
-both map and text results. Queries use <code>HStoreContains</code> (<code>@&gt;</code>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span><span class="nx">HStoreContains</span><span class="p">(</span><span class="s">"Attrs"</span><span class="p">,</span><span class="w"> </span><span class="nx">postgres</span><span class="p">.</span><span class="nx">HStore</span><span class="p">{</span><span class="s">"team"</span><span class="p">:</span><span class="w"> </span><span class="s">"core"</span><span class="p">}).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<p>Migrations generate native PostgreSQL types; on SQLite they are stored as <code>TEXT</code> and on MySQL as JSON/VARCHAR. <code>IntRange</code>/<code>DateTimeRange</code> have <code>Lower</code>, <code>Upper</code>, <code>LowerInc</code>, <code>UpperInc</code> and <code>Empty</code>; <code>int4range</code>, <code>int8range</code>, <code>numrange</code>, <code>daterange</code> and <code>tstzrange</code> are available.</p>
+<h2 id="3-postgis-and-spatial-lookups">3. PostGIS and spatial lookups<a class="headerlink" href="#3-postgis-and-spatial-lookups" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">import</span><span class="w"> </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/gis"</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Lugar</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Model</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="nx">Nombre</span><span class="w">   </span><span class="kt">string</span><span class="w">       </span><span class="s">`foundry:"CharField,max_length=100"`</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="nx">Ubicacion</span><span class="w"> </span><span class="nx">gis</span><span class="p">.</span><span class="nx">Geometry</span><span class="w"> </span><span class="s">`foundry:"PointField,srid=4326"`</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="nx">Area</span><span class="w">     </span><span class="nx">gis</span><span class="p">.</span><span class="nx">Geometry</span><span class="w"> </span><span class="s">`foundry:"GeometryField,srid=4326"`</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="p">}</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="c1">// SQL: CREATE EXTENSION IF NOT EXISTS postgis;</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="nx">punto</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">gis</span><span class="p">.</span><span class="nx">PointAt</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">4326</span><span class="p">)</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="nx">poligono</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">gis</span><span class="p">.</span><span class="nx">Polygon</span><span class="p">([][]</span><span class="nx">gis</span><span class="p">.</span><span class="nx">Point</span><span class="p">{{{</span><span class="nx">X</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nx">Y</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="nx">X</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nx">Y</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="nx">X</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="nx">Y</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="nx">X</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="nx">Y</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">}}},</span><span class="w"> </span><span class="mi">4326</span><span class="p">)</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="nx">dentro</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Lugar</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Ubicacion__within"</span><span class="p">,</span><span class="w"> </span><span class="nx">poligono</span><span class="p">).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="nx">cerca</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Lugar</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Ubicacion__distance_lte"</span><span class="p">,</span>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="w">    </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Distance</span><span class="p">{</span><span class="nx">Geometry</span><span class="p">:</span><span class="w"> </span><span class="nx">punto</span><span class="p">,</span><span class="w"> </span><span class="nx">Value</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">}).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="nx">dwithin</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Lugar</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Ubicacion__dwithin"</span><span class="p">,</span>
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="w">    </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Distance</span><span class="p">{</span><span class="nx">Geometry</span><span class="p">:</span><span class="w"> </span><span class="nx">punto</span><span class="p">,</span><span class="w"> </span><span class="nx">Value</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">}).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
 </code></pre></div>
-<p>Enable the extension once per database:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">CREATE</span><span class="w"> </span><span class="n">EXTENSION</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">hstore</span><span class="p">;</span>
+<p><code>PointField</code> maps to <code>geometry(Point,srid)</code> and <code>GeometryField</code> to <code>geometry(Geometry,srid)</code>; with <code>srid=0</code> the SRID constraint is omitted (<code>geometry(Point)</code> or <code>geometry</code>). Values are built with <code>PointAt</code>, <code>LineString</code>, <code>Polygon</code> or <code>ParseWKT</code> (accepts EWKT/WKT and EWKB hex). Predicates: <code>contains</code>, <code>within</code>, <code>intersects</code>, <code>disjoint</code>, <code>equals</code>, <code>overlaps</code>, <code>touches</code>, <code>crosses</code>, <code>covers</code>, <code>coveredby</code>, <code>bbcontains</code>, <code>bboverlaps</code>; distances: <code>distance_lt/lte/gt/gte</code> and <code>dwithin</code>. Forms and the admin accept EWKT/WKT/EWKB in text inputs.</p>
+<h2 id="4-migrations-limits-and-advanced-search">4. Migrations, limits and advanced search<a class="headerlink" href="#4-migrations-limits-and-advanced-search" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>makemigrations
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate<span class="w"> </span>--plan
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate<span class="w"> </span>--lint
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate
 </code></pre></div>
-<h2 id="3-ranges">3. Ranges<a class="headerlink" href="#3-ranges" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Booking</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Model</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="nx">Span</span><span class="w"> </span><span class="nx">postgres</span><span class="p">.</span><span class="nx">IntRange</span><span class="w">      </span><span class="s">`foundry:"RangeField,range_type=int4range"`</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="nx">When</span><span class="w"> </span><span class="nx">postgres</span><span class="p">.</span><span class="nx">DateTimeRange</span><span class="w"> </span><span class="s">`foundry:"RangeField,range_type=tstzrange"`</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="p">}</span>
+<p>SQLite includes a native subset of FTS5 (<code>CREATE VIRTUAL TABLE ... USING fts5(...)</code>, <code>MATCH</code>, <code>search.SQLiteRanked</code>, <code>bm25</code>, <code>snippet</code>, <code>highlight</code> and <code>unicode61</code>/<code>ascii</code>/<code>porter</code> tokenizers); FTS3/4, the <code>trigram</code> tokenizer, topology, R*Tree indexes and out-of-database raster are out of scope. SQLite includes a SpatiaLite subset (geometry BLOB codec, <code>GeomFromText</code>, <code>AsText</code>, <code>ST_Intersects</code>, <code>ST_Contains</code>, <code>ST_Within</code>, <code>ST_Distance</code>, <code>ST_DWithin</code>, <code>ST_Transform</code>, <code>ST_Union</code>, <code>ST_Intersection</code>, <code>ST_Envelope</code>, <code>ST_Centroid</code>, <code>ST_MakeEnvelope</code>, <code>ST_Translate</code>, <code>ST_Scale</code> and ORM spatial lookups). PostGIS raster is modeled with <code>gis.Raster</code>/<code>RasterField</code> (HEXWKB, pixels, geotransform, statistics and <code>Resample</code>/<code>MapBand</code>/<code>OverlayBands</code> helpers); SQLite and MySQL store it as HEXWKB text. MySQL/MariaDB use native spatial <code>POINT</code>/<code>GEOMETRY</code> columns, <code>ST_GeomFromText</code> parameters and compatible spatial functions in the compiler. For <code>pg_trgm</code> and <code>pgvector</code>, <code>orm</code> exposes <code>TrigramSimilar</code>/<code>TrigramDistance</code>/<code>Similarity</code> and <code>VectorField</code> with <code>VectorDistance</code>/<code>NearestNeighbors</code>, on top of <code>db/postgres</code> operators and GIN/GiST/HNSW indexes.</p>
+<h2 id="5-more-examples-postgresql-connection-and-spatial-queries">5. More examples: PostgreSQL connection and spatial queries<a class="headerlink" href="#5-more-examples-postgresql-connection-and-spatial-queries" title="Permanent link">&para;</a></h2>
+<h3 id="configure-the-database">Configure the database<a class="headerlink" href="#configure-the-database" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">settings.go</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="s">"default"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">    </span><span class="nx">Engine</span><span class="p">:</span><span class="w">   </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">EnginePostgres</span><span class="p">,</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nx">Name</span><span class="p">:</span><span class="w">     </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"DB_NAME"</span><span class="p">),</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="nx">User</span><span class="p">:</span><span class="w">     </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"DB_USER"</span><span class="p">),</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="nx">Password</span><span class="p">:</span><span class="w"> </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"DB_PASSWORD"</span><span class="p">),</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="nx">Host</span><span class="p">:</span><span class="w">     </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"DB_HOST"</span><span class="p">),</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">    </span><span class="nx">Port</span><span class="p">:</span><span class="w">     </span><span class="mi">5432</span><span class="p">,</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">    </span><span class="nx">Options</span><span class="p">:</span><span class="w">  </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">string</span><span class="p">{</span><span class="s">"sslmode"</span><span class="p">:</span><span class="w"> </span><span class="s">"require"</span><span class="p">},</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="p">}</span>
 </code></pre></div>
-<p><code>IntRange</code> and <code>DateTimeRange</code> expose <code>Lower</code>, <code>Upper</code>, <code>LowerInc</code>, <code>UpperInc</code>
-and <code>Empty</code>, marshal to PostgreSQL range literals and parse range results.
-<code>RangeContains</code> uses <code>@&gt;</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nx">bookings</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Booking</span><span class="p">]().</span><span class="nx">RangeContains</span><span class="p">(</span><span class="s">"Span"</span><span class="p">,</span><span class="w"> </span><span class="nx">postgres</span><span class="p">.</span><span class="nx">IntRange</span><span class="p">{</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">    </span><span class="nx">Lower</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="nx">Upper</span><span class="p">:</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="nx">LowerInc</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="p">}).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<h3 id="create-a-point-and-search-nearby">Create a point and search nearby<a class="headerlink" href="#create-a-point-and-search-nearby" title="Permanent link">&para;</a></h3>
+<div class="highlight"><span class="filename">blog/views.go</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nx">lugar</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">Lugar</span><span class="p">{</span><span class="nx">Nombre</span><span class="p">:</span><span class="w"> </span><span class="s">"Office"</span><span class="p">,</span><span class="w"> </span><span class="nx">Ubicacion</span><span class="p">:</span><span class="w"> </span><span class="nx">gis</span><span class="p">.</span><span class="nx">PointAt</span><span class="p">(</span><span class="o">-</span><span class="mf">3.7038</span><span class="p">,</span><span class="w"> </span><span class="mf">40.4168</span><span class="p">,</span><span class="w"> </span><span class="mi">4326</span><span class="p">)}</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Create</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">lugar</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">err</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="p">}</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="nx">cerca</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Lugar</span><span class="p">]().</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">    </span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Ubicacion__dwithin"</span><span class="p">,</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Distance</span><span class="p">{</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">        </span><span class="nx">Geometry</span><span class="p">:</span><span class="w"> </span><span class="nx">gis</span><span class="p">.</span><span class="nx">PointAt</span><span class="p">(</span><span class="o">-</span><span class="mf">3.70</span><span class="p">,</span><span class="w"> </span><span class="mf">40.42</span><span class="p">,</span><span class="w"> </span><span class="mi">4326</span><span class="p">),</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">        </span><span class="nx">Value</span><span class="p">:</span><span class="w">    </span><span class="mf">0.05</span><span class="p">,</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">    </span><span class="p">}).</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">    </span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
 </code></pre></div>
-<p>Supported range types include <code>int4range</code>, <code>int8range</code>, <code>numrange</code>, <code>daterange</code>
-and <code>tstzrange</code>; use the matching Go type (<code>IntRange</code>, <code>DateTimeRange</code>).</p>
-<h2 id="4-migrations-and-other-backends">4. Migrations and other backends<a class="headerlink" href="#4-migrations-and-other-backends" title="Permanent link">&para;</a></h2>
-<p><code>migrations.Detect</code> maps these tags to PostgreSQL columns (<code>text[]</code>, <code>hstore</code>,
-<code>int4range</code>, <code>tstzrange</code>, ...). SQLite stores them as <code>TEXT</code> and MySQL as JSON
-or <code>VARCHAR</code>, so portable schemas should prefer PostgreSQL for these fields.</p>
-<h2 id="5-limits">5. Limits<a class="headerlink" href="#5-limits" title="Permanent link">&para;</a></h2>
-<p>The package stores values as PostgreSQL text representation. It does not expose
-array subscripting, GIN index helpers or every range operator; use raw SQL for
-advanced operators. <code>hstore</code> requires the extension and the usual privileges.</p>
-<h2 id="gis-and-spatial-lookups">GIS and spatial lookups<a class="headerlink" href="#gis-and-spatial-lookups" title="Permanent link">&para;</a></h2>
-<p><code>contrib/gis</code> provides Django-style GIS model fields and spatial lookups on top
-of Foundry's PostGIS driver. Values use the <code>db/postgres</code> geometry type (EWKB,
-SRID, points, lines, polygons, collections and geometry operations).</p>
-<h2 id="1-model-fields">1. Model fields<a class="headerlink" href="#1-model-fields" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">import</span><span class="w"> </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/gis"</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Place</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Model</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="nx">Name</span><span class="w">     </span><span class="kt">string</span><span class="w">       </span><span class="s">`foundry:"CharField,max_length=100"`</span>
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">    </span><span class="nx">Location</span><span class="w"> </span><span class="nx">gis</span><span class="p">.</span><span class="nx">Geometry</span><span class="w"> </span><span class="s">`foundry:"PointField,srid=4326"`</span>
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">    </span><span class="nx">Area</span><span class="w">     </span><span class="nx">gis</span><span class="p">.</span><span class="nx">Geometry</span><span class="w"> </span><span class="s">`foundry:"GeometryField,srid=4326"`</span>
-<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="p">}</span>
+<div class="highlight"><span class="filename">SQL to run beforehand in the database</span><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">CREATE</span><span class="w"> </span><span class="n">EXTENSION</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">postgis</span><span class="p">;</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="k">CREATE</span><span class="w"> </span><span class="n">EXTENSION</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">hstore</span><span class="p">;</span>
 </code></pre></div>
-<ul>
-<li><code>PointField</code> maps to <code>geometry(Point,&lt;srid&gt;)</code>.</li>
-<li><code>GeometryField</code> maps to <code>geometry(Geometry,&lt;srid&gt;)</code>.</li>
-<li><code>srid</code> defaults to 4326; use <code>srid=0</code> for an unconstrained geometry type.</li>
-<li>Construct values with <code>gis.PointAt(x, y, srid)</code>, <code>gis.LineString(...)</code>,
-  <code>gis.Polygon(...)</code> or <code>gis.ParseWKT("SRID=4326;POINT(1 2)")</code>.</li>
-</ul>
-<h2 id="2-migrations">2. Migrations<a class="headerlink" href="#2-migrations" title="Permanent link">&para;</a></h2>
-<p><code>migrations.Detect</code> emits the <code>geometry(...)</code> column type. Enable PostGIS in the
-database first:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">CREATE</span><span class="w"> </span><span class="n">EXTENSION</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">postgis</span><span class="p">;</span>
-</code></pre></div>
-<p>SQLite stores geometry columns as SpatiaLite BLOBs with the built-in spatial
-function subset, and MySQL/MariaDB use native <code>POINT</code>/<code>GEOMETRY</code> columns,
-<code>ST_GeomFromText</code> parameters and compatible spatial functions. PostGIS remains
-the full spatial backend with the widest function catalogue.</p>
-<h2 id="3-spatial-lookups">3. Spatial lookups<a class="headerlink" href="#3-spatial-lookups" title="Permanent link">&para;</a></h2>
-<p>All lookups use <code>QuerySet.Filter</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nx">inside</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Place</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Location__within"</span><span class="p">,</span><span class="w"> </span><span class="nx">polygon</span><span class="p">).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="nx">covering</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Place</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Area__contains"</span><span class="p">,</span><span class="w"> </span><span class="nx">point</span><span class="p">).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="nx">overlapping</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Place</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Area__intersects"</span><span class="p">,</span><span class="w"> </span><span class="nx">polygon</span><span class="p">).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="nx">near</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Place</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Location__distance_lte"</span><span class="p">,</span>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">    </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Distance</span><span class="p">{</span><span class="nx">Geometry</span><span class="p">:</span><span class="w"> </span><span class="nx">origin</span><span class="p">,</span><span class="w"> </span><span class="nx">Value</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">}).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
-<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="nx">nearby</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Place</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Location__dwithin"</span><span class="p">,</span>
-<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">    </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Distance</span><span class="p">{</span><span class="nx">Geometry</span><span class="p">:</span><span class="w"> </span><span class="nx">origin</span><span class="p">,</span><span class="w"> </span><span class="nx">Value</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">}).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
-</code></pre></div>
-<p>Supported predicates: <code>contains</code>, <code>within</code>, <code>intersects</code>, <code>disjoint</code>, <code>equals</code>,
-<code>overlaps</code>, <code>touches</code>, <code>crosses</code>, <code>covers</code>, <code>coveredby</code>, <code>bbcontains</code>,
-<code>bboverlaps</code>. Distance predicates: <code>distance_lt</code>, <code>distance_lte</code>, <code>distance_gt</code>,
-<code>distance_gte</code>, <code>dwithin</code>. <code>distance_*</code> compares <code>ST_Distance(column, geom)</code>;
-<code>dwithin</code> uses <code>ST_DWithin</code>. For SRID 4326 geometry columns <code>ST_Distance</code> is in
-degrees unless a geography column is used.</p>
-<h2 id="31-raster-fields">3.1 Raster fields<a class="headerlink" href="#31-raster-fields" title="Permanent link">&para;</a></h2>
-<p>PostGIS raster values use <code>gis.Raster</code> and the <code>RasterField</code> tag. The value
-implements PostGIS raster HEXWKB encoding/decoding (version 0, geotransform,
-SRID, dimensions and bands) for the common pixel types:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Elevation</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">    </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Model</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">    </span><span class="nx">Name</span><span class="w"> </span><span class="kt">string</span><span class="w">     </span><span class="s">`foundry:"CharField,max_length=100"`</span>
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">    </span><span class="nx">DEM</span><span class="w">  </span><span class="nx">gis</span><span class="p">.</span><span class="nx">Raster</span><span class="w"> </span><span class="s">`foundry:"RasterField,srid=4326"`</span>
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="p">}</span>
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nx">dem</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">gis</span><span class="p">.</span><span class="nx">NewRaster</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">4326</span><span class="p">,</span><span class="w"> </span><span class="nx">gis</span><span class="p">.</span><span class="nx">RasterBand</span><span class="p">{</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">    </span><span class="nx">PixelType</span><span class="p">:</span><span class="w"> </span><span class="nx">gis</span><span class="p">.</span><span class="nx">Pixel8BUI</span><span class="p">,</span>
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">    </span><span class="nx">NoData</span><span class="p">:</span><span class="w">    </span><span class="nx">gis</span><span class="p">.</span><span class="nx">NoDataValue</span><span class="p">(</span><span class="mi">255</span><span class="p">),</span>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">    </span><span class="nx">Values</span><span class="p">:</span><span class="w">    </span><span class="p">[]</span><span class="kt">float64</span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">255</span><span class="p">},</span>
-<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="p">})</span>
-<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="nx">dem</span><span class="p">.</span><span class="nx">ScaleX</span><span class="p">,</span><span class="w"> </span><span class="nx">dem</span><span class="p">.</span><span class="nx">ScaleY</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="mi">30</span>
-<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="nx">dem</span><span class="p">.</span><span class="nx">IPX</span><span class="p">,</span><span class="w"> </span><span class="nx">dem</span><span class="p">.</span><span class="nx">IPY</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="mi">180</span><span class="p">,</span><span class="w"> </span><span class="mi">90</span>
-<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="nx">v</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">dem</span><span class="p">.</span><span class="nx">At</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w">          </span><span class="c1">// pixel at column 0, row 0</span>
-<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">dem</span><span class="p">.</span><span class="nx">SetValue</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">)</span>
-<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="nx">stats</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">dem</span><span class="p">.</span><span class="nx">Statistics</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w">    </span><span class="c1">// Min/Max/Mean/Sum/Count/NoData</span>
-<a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="nx">x</span><span class="p">,</span><span class="w"> </span><span class="nx">y</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">dem</span><span class="p">.</span><span class="nx">PixelToWorld</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
-<a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a><span class="nx">minX</span><span class="p">,</span><span class="w"> </span><span class="nx">minY</span><span class="p">,</span><span class="w"> </span><span class="nx">maxX</span><span class="p">,</span><span class="w"> </span><span class="nx">maxY</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">dem</span><span class="p">.</span><span class="nx">Bounds</span><span class="p">()</span>
-</code></pre></div>
-<p>Supported pixel types: <code>1BB</code>, <code>2BUI</code>, <code>4BUI</code>, <code>8BSI</code>, <code>8BUI</code>, <code>16BSI</code>,
-<code>16BUI</code>, <code>16BF</code>, <code>32BSI</code>, <code>32BUI</code>, <code>32BF</code> and <code>64BF</code>. Out-of-database bands
-are rejected; in-database bands round-trip through
-<code>EncodeWKB</code>/<code>ParseRasterWKB</code>/<code>ParseRasterHex</code>/<code>HexWKB</code> and implement database
-scanning (<code>SetDatabaseValue</code>) and text marshaling for query parameters. On
-SQLite/MySQL the field falls back to <code>TEXT</code> storing HEXWKB, so models and forms
-still work in tests.</p>
-<p><code>RasterField</code> maps to the PostGIS <code>raster</code> column type, appears in
-<code>forms.ModelForm</code> as a HEXWKB text input and registers in the admin like other
-fields. Map algebra, <code>ST_MapAlgebra</code>, raster overviews, out-db bands and
-reprojection helpers are not built in; use raw PostGIS SQL for those.</p>
-<h2 id="32-spatialite-on-sqlite">3.2 SpatiaLite on SQLite<a class="headerlink" href="#32-spatialite-on-sqlite" title="Permanent link">&para;</a></h2>
-<p>On SQLite, geometry fields can use the built-in SpatiaLite BLOB-Geometry
-format and a subset of SpatiaLite SQL functions. The payload includes the
-SpatiaLite start/end markers, endian marker, SRID, MBR, class type and class
-specific body, and is decoded/encoded through
-<code>gis.SpatiaLiteBlob</code>/<code>gis.ParseSpatiaLiteBlob</code> (also used automatically by
-<code>Geometry.SetDatabaseValue</code> and by <code>GeometryField</code> storage on SQLite).</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">places</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="w"> </span><span class="nb">INTEGER</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="nb">TEXT</span><span class="p">,</span><span class="w"> </span><span class="n">geom</span><span class="w"> </span><span class="nb">BLOB</span><span class="p">);</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">places</span><span class="w"> </span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">geom</span><span class="p">)</span>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="s1">'inside'</span><span class="p">,</span><span class="w"> </span><span class="n">GeomFromText</span><span class="p">(</span><span class="s1">'POINT(1 1)'</span><span class="p">,</span><span class="w"> </span><span class="mi">4326</span><span class="p">));</span>
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="k">SELECT</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">AsText</span><span class="p">(</span><span class="n">geom</span><span class="p">),</span><span class="w"> </span><span class="n">ST_SRID</span><span class="p">(</span><span class="n">geom</span><span class="p">)</span>
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="k">FROM</span><span class="w"> </span><span class="n">places</span>
-<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="k">WHERE</span><span class="w"> </span><span class="n">ST_Intersects</span><span class="p">(</span><span class="n">geom</span><span class="p">,</span><span class="w"> </span><span class="n">GeomFromText</span><span class="p">(</span><span class="s1">'POLYGON((0 0,0 4,4 4,4 0,0 0))'</span><span class="p">,</span><span class="w"> </span><span class="mi">4326</span><span class="p">));</span>
-</code></pre></div>
-<p>Supported functions in the SQLite engine:</p>
-<ul>
-<li>Constructors/IO: <code>GeomFromText</code>/<code>ST_GeomFromText</code> (optional SRID),
-  <code>MakePoint</code>/<code>ST_MakePoint</code>, <code>AsText</code>/<code>ST_AsText</code>, <code>AsEWKT</code>/<code>ST_AsEWKT</code>.</li>
-<li>Metadata/access: <code>ST_SRID</code>/<code>SRID</code>, <code>ST_GeometryType</code>, <code>X</code>/<code>Y</code>, <code>ST_X</code>/<code>ST_Y</code>,
-  <code>ST_IsEmpty</code>, <code>ST_NumGeometries</code>.</li>
-<li>Predicates: <code>ST_Intersects</code>, <code>ST_Contains</code>, <code>ST_Within</code>, <code>ST_Disjoint</code>,
-  <code>ST_Touches</code>, <code>ST_Equals</code>, <code>ST_Overlaps</code>, <code>ST_Crosses</code>, <code>ST_Covers</code>,
-  <code>ST_CoveredBy</code>.</li>
-<li>Measures: <code>ST_Distance</code>, <code>ST_DWithin</code>, <code>ST_Area</code>, <code>ST_Length</code>,
-  <code>ST_Perimeter</code>.</li>
-</ul>
-<p>ORM <code>GeometryField</code>/<code>PointField</code> values are stored as SpatiaLite blobs on
-SQLite, round-trip through scanning, and spatial lookups such as
-<code>Filter("Location__within", polygon)</code> or <code>Location__dwithin</code> run through these
-functions. Supported geometry classes are Point, LineString, Polygon,
-MultiPoint, MultiLineString, MultiPolygon and GeometryCollection in 2D, Z, M
-and ZM forms. TinyPoint blobs (0x80/0x81), compressed line/polygon classes,
-R*Tree spatial indexes, VirtualOGR/VirtualShape and the wider SpatiaLite
-function catalogue are not implemented. MySQL/MariaDB geometry columns use
-native spatial types and functions; MySQL raster values remain HEXWKB text.</p>
-<h2 id="4-forms-and-admin">4. Forms and admin<a class="headerlink" href="#4-forms-and-admin" title="Permanent link">&para;</a></h2>
-<p><code>forms.NewModelForm</code> exposes geometry fields as text inputs and accepts EWKT,
-WKT or EWKB hex input on save. Admin registration works with the normal
-options:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nx">admin</span><span class="p">.</span><span class="nx">Register</span><span class="p">[</span><span class="nx">Place</span><span class="p">](..</span><span class="o">/</span><span class="nx">admin</span><span class="p">.</span><span class="nx">Options</span><span class="p">{</span>
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">    </span><span class="nx">ListDisplay</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"Name"</span><span class="p">,</span><span class="w"> </span><span class="s">"Location"</span><span class="p">},</span>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="p">})</span>
-</code></pre></div>
-<p>Loaded geometries display as EWKB hex; edit them as WKT/EWKT. Validation keeps
-the database as the source of truth for geometry parsing.</p>
-<h2 id="5-limits_1">5. Limits<a class="headerlink" href="#5-limits_1" title="Permanent link">&para;</a></h2>
-<p>High-level geo-django features such as spatial reference tables, topology,
-R*Tree indexes, compressed/tiny SpatiaLite blobs and custom map widgets are not
-included. SpatiaLite covers the BLOB codec and SQL-function subset above; raster
-fields cover the in-database HEXWKB value subset above (including
-<code>Resample</code>/<code>MapBand</code>/<code>OverlayBands</code> helpers); advanced raster operations (map
-algebra, overviews, out-db bands) use raw PostGIS SQL. Geometry operations
-include area, length, union, intersection, containment and SRID transforms.
-SQLite FTS5 supports <code>bm25()</code>, <code>snippet()</code>, <code>highlight()</code> and
-<code>unicode61</code>/<code>ascii</code>/<code>porter</code> tokenizers on top of its virtual-table subset.</p>
+<div class="admonition note">
+<p class="admonition-title">Extensions and tests</p>
+<p>Use PostgreSQL/PostGIS containers in development (<code>docker compose up -d postgres postgis</code>) or the CI database; tests that require a real PostgreSQL/PostGIS are skipped without <code>TEST_DATABASE_URL</code>/<code>TEST_POSTGIS_URL</code>, while on SQLite <code>contrib/postgres</code> fields and raster are stored as <code>TEXT</code> and geometries use the SpatiaLite subset (including ORM spatial lookups).</p>
+</div>
 
 
 
 
 
 
+
+  
+  
 
 
 

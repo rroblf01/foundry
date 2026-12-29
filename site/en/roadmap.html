@@ -2732,9 +2732,9 @@
 
 
 <h1 id="foundry-roadmap">Foundry roadmap<a class="headerlink" href="#foundry-roadmap" title="Permanent link">&para;</a></h1>
-<p>This document is the working plan for the next major Foundry releases. It
-covers the administrative interface in depth, the remaining database-engine
-gaps, platform work and the release criteria for <code>v1.0.0</code>.</p>
+<p>This document records Foundry's roadmap, completed milestones and release
+criteria. Earlier sections preserve the original <code>v1.0.0</code> plan; the status
+summary below tracks the current release line (<code>v3.19.0</code>).</p>
 <h2 id="status-v3190">Status (v3.19.0)<a class="headerlink" href="#status-v3190" title="Permanent link">&para;</a></h2>
 <p>The documented core scope, the v1.0.0 release checklist and the v1.1.0
 closure criteria below are complete.</p>
@@ -2792,7 +2792,7 @@ closure criteria below are complete.</p>
   logos/favicons and RTL, sensitive fields are masked across lists, read-only
   values and history, and i18n covers decimal plurals, native digits,
   percent/scientific/compact and ordinal formats. Quality gates include a
-  70% coverage floor, nightly continuous fuzzing with cached corpora and a
+  68% coverage floor, nightly continuous fuzzing with cached corpora and a
   broad benchmark smoke suite. Admin, customization, production and migration
   guides are published, with multi-tenant and custom-admin examples. The 2.0
   preparation deprecates the legacy <code>InBulk</code> helpers and the obsolete
@@ -2842,9 +2842,10 @@ closure criteria below are complete.</p>
   pagination/filters/search/ordering, JWT/static tokens and OpenAPI.</li>
 <li>v2.1 closes the DX gap: generic CRUD views, pagination, <code>{% static %}</code>,
   context processors, custom tags/filters and admin select-all.</li>
-<li>The 2.0.0 release publishes the module as
-  <code>github.com/rroblf01/foundry/v3</code> and freezes the exported API; 1.1.x stays
-  available on the unsuffixed path for existing projects.</li>
+<li>The 2.0.0 release published the module as
+  <code>github.com/rroblf01/foundry/v2</code> and froze the exported API; 1.1.x stayed
+  available on the unsuffixed path. The 3.0 line moved to
+  <code>github.com/rroblf01/foundry/v3</code>.</li>
 <li>Post-1.0.0 hardening includes global request rate limiting, per-request CSP
   nonces, direct-to-storage streaming uploads and streaming multipart binding
   in forms and the admin.</li>
@@ -2962,7 +2963,7 @@ inlines, actions, forms/formsets, view-on-site and conflicting options.</p>
 <ul>
 <li>Query budgets for changelists: <code>select_related</code>, <code>prefetch_related</code>,
   optimized counts.</li>
-<li>Efficient pagination and optional keyset pagination.</li>
+<li>Efficient pagination (keyset cursor pagination shipped as <code>QuerySet.PageByCursor</code> in v3.19).</li>
 <li>Autocomplete debounce, minimum characters, pagination and permission
   filtering.</li>
 <li>Cached app list and permission lookups.</li>

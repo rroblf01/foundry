@@ -74,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#1-serializer" class="md-skip">
+        <a href="#json-api" class="md-skip">
           Skip to content
         </a>
       
@@ -865,6 +865,8 @@
       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
       
       
+        
+      
       
         <label class="md-nav__link md-nav__link--active" for="__toc">
           
@@ -906,6 +908,8 @@
 <nav class="md-nav md-nav--secondary" aria-label="Table of contents">
   
   
+  
+    
   
   
     <label class="md-nav__title" for="__toc">
@@ -2745,6 +2749,8 @@
   
   
   
+    
+  
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
@@ -2869,9 +2875,7 @@
 
 
 
-  <h1>JSON API</h1>
-
-<p>JSON API</p>
+<h1 id="json-api">JSON API<a class="headerlink" href="#json-api" title="Permanent link">&para;</a></h1>
 <blockquote>
 <p>Expose your models as a JSON REST API with serializers, ViewSets, router, JWT authentication, filters, pagination, and OpenAPI.</p>
 </blockquote>
@@ -2888,9 +2892,9 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nx">serializer</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">api</span><span class="p">.</span><span class="nx">NewSerializer</span><span class="p">[</span><span class="nx">Post</span><span class="p">]()</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1">// Crear o actualizar desde un mapa (claves snake_case o nombres de campo)</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1">// Create or update from a map (snake_case keys or field names)</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nx">post</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">serializer</span><span class="p">.</span><span class="nx">Save</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">any</span><span class="p">{</span>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="s">"title"</span><span class="p">:</span><span class="w"> </span><span class="s">"Hola Go"</span><span class="p">,</span><span class="w"> </span><span class="s">"body"</span><span class="p">:</span><span class="w"> </span><span class="s">"Contenido"</span><span class="p">,</span><span class="w"> </span><span class="s">"published"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="s">"title"</span><span class="p">:</span><span class="w"> </span><span class="s">"Hello Go"</span><span class="p">,</span><span class="w"> </span><span class="s">"body"</span><span class="p">:</span><span class="w"> </span><span class="s">"Content"</span><span class="p">,</span><span class="w"> </span><span class="s">"published"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">},</span><span class="w"> </span><span class="kc">nil</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">)</span>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="nx">payload</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">serializer</span><span class="p">.</span><span class="nx">Serialize</span><span class="p">(</span><span class="nx">post</span><span class="p">)</span>
@@ -2921,8 +2925,10 @@
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="nx">token</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">jwtAuth</span><span class="p">.</span><span class="nx">Issue</span><span class="p">(</span><span class="s">"user-42"</span><span class="p">,</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">any</span><span class="p">{</span><span class="s">"role"</span><span class="p">:</span><span class="w"> </span><span class="s">"editor"</span><span class="p">})</span>
 <a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="nx">viewset</span><span class="p">.</span><span class="nx">Authenticator</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">jwtAuth</span>
 <a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="c1">// Proteger handlers sueltos:</span>
-<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="nx">protected</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">api</span><span class="p">.</span><span class="nx">RequireAuth</span><span class="p">(</span><span class="nx">jwtAuth</span><span class="p">,</span><span class="w"> </span><span class="nx">http</span><span class="p">.</span><span class="nx">HandlerFunc</span><span class="p">(</span><span class="nx">miHandler</span><span class="p">))</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="c1">// Protect individual handlers:</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="nx">protected</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">api</span><span class="p">.</span><span class="nx">RequireAuth</span><span class="p">(</span><span class="nx">jwtAuth</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">w</span><span class="w"> </span><span class="nx">http</span><span class="p">.</span><span class="nx">ResponseWriter</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">    </span><span class="c1">// use api.PrincipalFromContext(r.Context())</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="p">})</span>
 </code></pre></div>
 <p>Send <code>Authorization: Bearer &lt;token&gt;</code>. HS256 tokens include <code>sub</code>, <code>iat</code>, <code>exp</code>, and <code>iss</code>; <code>StaticTokenAuth</code> serves opaque tokens for internal integrations. The authenticated principal remains in <code>api.PrincipalFromContext</code>.</p>
 <h3 id="csrf-and-apis-with-bearer">CSRF and APIs with bearer<a class="headerlink" href="#csrf-and-apis-with-bearer" title="Permanent link">&para;</a></h3>
@@ -2945,7 +2951,9 @@
 <a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">    </span><span class="p">})),</span>
 <a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="p">)</span>
 </code></pre></div>
-<p>The OpenAPI 3.0 document includes collection and detail paths, query parameters, paginated response, model schemas, errors, and <code>bearerAuth</code> security when a ViewSet requires authentication. <code>SwaggerUIOptions.Enabled</code> decides whether <code>/docs/</code> is displayed or <code>404</code> is returned. The Swagger UI uses embedded and self-hosted assets (no CDN), with external scripts compatible with <code>script-src 'self'</code>; you can protect the path with authentication or a configuration flag. Known API limitations: JSON-only and no nested writes (sends foreign keys).</p>
+<p><code>ViewSet</code> responses negotiate JSON (default), XML, YAML and HTML (<code>?format=xml</code> or <code>Accept: application/xml</code>/<code>application/yaml</code>/<code>text/html</code>). XML and YAML request bodies are accepted on creates and updates with their <code>Content-Type</code>; a browser request receives the browsable HTML API with a response viewer, format links and an interactive form. <code>ViewSet.Renderers</code> restricts formats and <code>DisableBrowsableAPI</code> rejects HTML. Composite-key relations serialize as key arrays.</p>
+<p>The dependency-free <code>graphql</code> package provides schemas, resolvers, variables, aliases, fragments, directives, mutations and an HTTP handler (<code>graphql.NewSchema()</code>, <code>graphql.ModelObject[T]</code>, <code>schema.Handler()</code>). <code>GET</code> requests use <code>?query=...&amp;variables=...&amp;operationName=...</code> and <code>POST</code> accepts JSON (<code>query</code>, <code>variables</code>, <code>operationName</code>) or <code>application/graphql</code>.</p>
+<p>The OpenAPI 3.0 document includes collection and detail paths, query parameters, paginated response, model schemas, errors and <code>bearerAuth</code> security when a ViewSet requires authentication. <code>SwaggerUIOptions.Enabled</code> decides whether <code>/docs/</code> is shown or returns <code>404</code>. The Swagger UI uses embedded and self-hosted assets (no CDN), with external scripts compatible with <code>script-src 'self'</code>; you can protect the path with authentication or a configuration flag. Nested writes accept objects for simple-key FK/O2O/M2M relations in a transaction; composite-key relations use arrays and composite-key nested writes use dedicated endpoints.</p>
 <h2 id="5-more-examples-complete-setup-and-requests-with-curl">5. More examples: complete setup and requests with curl<a class="headerlink" href="#5-more-examples-complete-setup-and-requests-with-curl" title="Permanent link">&para;</a></h2>
 <h3 id="blogapigo"><code>blog/api.go</code><a class="headerlink" href="#blogapigo" title="Permanent link">&para;</a></h3>
 <div class="highlight"><span class="filename">blog/api.go</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">NuevoRouterAPI</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><span class="nx">api</span><span class="p">.</span><span class="nx">Router</span><span class="w"> </span><span class="p">{</span>
@@ -2989,8 +2997,8 @@
 <a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="p">)</span>
 </code></pre></div>
 <h3 id="requests-with-token">Requests with token<a class="headerlink" href="#requests-with-token" title="Permanent link">&para;</a></h3>
-<div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># Genera un token desde el shell o una herramienta interna</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nv">TOKEN</span><span class="o">=</span><span class="k">$(</span>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>shell<span class="w"> </span>-c<span class="w"> </span><span class="s1">'...'</span><span class="k">)</span><span class="w"> </span><span class="c1"># o emite el JWT en tu login</span>
+<div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># Generate a token from the shell or an internal tool</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nv">TOKEN</span><span class="o">=</span><span class="k">$(</span>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>shell<span class="w"> </span>-c<span class="w"> </span><span class="s1">'...'</span><span class="k">)</span><span class="w"> </span><span class="c1"># or issue the JWT in your login handler</span>
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
 <a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>curl<span class="w"> </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$TOKEN</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">  </span><span class="s2">"http://127.0.0.1:8000/api/posts/?search=go&amp;ordering=-created"</span>

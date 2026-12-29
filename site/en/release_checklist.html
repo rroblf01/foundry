@@ -74,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#v100-release-checklist" class="md-skip">
+        <a href="#release-checklist-and-release-history" class="md-skip">
           Skip to content
         </a>
       
@@ -2632,10 +2632,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#v200-api-freeze" class="md-nav__link">
+  <a href="#v200-api-freeze-historical" class="md-nav__link">
     <span class="md-ellipsis">
       
-        v2.0.0 API freeze
+        v2.0.0 API freeze (historical)
       
     </span>
   </a>
@@ -3154,10 +3154,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#v200-api-freeze" class="md-nav__link">
+  <a href="#v200-api-freeze-historical" class="md-nav__link">
     <span class="md-ellipsis">
       
-        v2.0.0 API freeze
+        v2.0.0 API freeze (historical)
       
     </span>
   </a>
@@ -3467,9 +3467,10 @@
 
 
 
-<h1 id="v100-release-checklist">v1.0.0 release checklist<a class="headerlink" href="#v100-release-checklist" title="Permanent link">&para;</a></h1>
-<p>This is the concrete gate for the roadmap acceptance criteria. Run it from the
-repository root on the release commit.</p>
+<h1 id="release-checklist-and-release-history">Release checklist and release history<a class="headerlink" href="#release-checklist-and-release-history" title="Permanent link">&para;</a></h1>
+<p>This checklist records the release gate for the roadmap acceptance criteria and
+the completed release history. Run the code-quality and production checks from
+the repository root on the release commit.</p>
 <h2 id="code-quality">Code quality<a class="headerlink" href="#code-quality" title="Permanent link">&para;</a></h2>
 <ul class="task-list">
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <code>gofmt -l .</code> prints nothing.</li>
@@ -3601,13 +3602,14 @@ repository root on the release commit.</p>
       bound.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> PostGIS union normalises overlapping MultiPolygon and polygon-only
       GeometryCollection values and is checked against <code>ST_Union</code>.</li>
-<li>Tag <code>v1.1.20</code> only after the full gate passes on CI.</li>
+<li>Tag <code>v1.1.2</code> only after the full gate passes on CI.</li>
 </ul>
-<h2 id="v200-api-freeze">v2.0.0 API freeze<a class="headerlink" href="#v200-api-freeze" title="Permanent link">&para;</a></h2>
+<h2 id="v200-api-freeze-historical">v2.0.0 API freeze (historical)<a class="headerlink" href="#v200-api-freeze-historical" title="Permanent link">&para;</a></h2>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Module path is <code>github.com/rroblf01/foundry/v3</code>; every Go file, example
-      module, generated project and documentation link uses the <code>/v2</code> path.</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <code>foundry.Version</code> and the <code>startproject --version</code> default are <code>2.0.0</code>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> At v2.0.0 the module path was <code>github.com/rroblf01/foundry/v2</code>; the
+      current v3 line uses <code>github.com/rroblf01/foundry/v3</code>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> The v2.0.0 release recorded <code>foundry.Version</code> and the <code>startproject
+      --version</code> default as <code>2.0.0</code>; the current line tracks <code>3.19.0</code>.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Deprecated APIs are retained through 2.x with a documented 3.0 removal.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <code>docs/migration_1.x_to_2.0.md</code> documents the import migration and the
       freeze policy.</li>
@@ -3907,7 +3909,7 @@ repository root on the release commit.</p>
       <code>/readyz</code>, <code>/blog/</code>, login, graceful shutdown, migrations inside the
       container, DNS/static assets).</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Performance/RSS benchmark re-run is recorded for <code>/healthz</code> and <code>/blog/</code>
-      with <code>tools/bench_http.py</code>; <code>docs/es</code> benchmark data and README table
+      with <code>tools/bench_http.py</code>; <code>docs-es</code> benchmark data and README table
       updated for v3.13.0.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <code>go test -race -count=1 ./...</code>, <code>go vet ./...</code>, coverage floor, examples,
       docs site and GitHub Actions CI/Pages are green.</li>

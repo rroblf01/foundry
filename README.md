@@ -43,7 +43,7 @@ and RSS sampling from `/proc/<pid>/status`:
 | `GET /healthz` | 138,788.55 | 0.92 ms | 4.31 ms | 23.5 MiB | 35.9 MiB | 40.0 MiB |
 | `GET /blog/` (20 posts + template) | 33,396.74 | 3.04 ms | 8.22 ms | 24.8 MiB | 39.2 MiB | 40.9 MiB |
 
-Full methodology and reproducible commands: <https://rroblf01.github.io/foundry/benchmark.html>
+Full methodology and reproducible commands: <https://rroblf01.github.io/foundry/en/benchmark.html>
 (script: [`tools/bench_http.py`](tools/bench_http.py), raw data:
 [`site/assets/benchmarks.json`](site/assets/benchmarks.json)).
 

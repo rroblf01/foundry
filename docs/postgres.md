@@ -88,17 +88,23 @@ parameters:
 
 ```go
 Options: map[string]string{
-    "prepared_statements": "unnamed", // named (default), unnamed or disabled
+    "prepared_statements": "unnamed", // named (default), unnamed, disabled or pgbouncer
     "acquire_timeout":     "2s",      // wait bound; ErrPoolTimeout wraps ErrOverloaded
     "max_waiting":         "64",      // reject-fast bound; ErrPoolSaturated wraps ErrOverloaded
     "idle_timeout":        "5m",      // closes idle connections beyond this age
-    "pool_max_conns":      "20",
-    "pool_max_idle":       "10",
-}
+},
+MaxOpenConns: 20,
+MaxIdleConns: 10,
 ```
 
+When configuring the ORM through `foundry.Database`, size the pool with
+`MaxOpenConns`/`MaxIdleConns` (and `ConnMaxLifetime`); `pool_max_conns`,
+`pool_max_idle` and `connect_timeout` are only parsed by the lower-level
+`db/postgres.ParseDSN`/`Config` API and are not forwarded from
+`foundry.Database.Options`.
+
 - `named` caches named prepared statements per connection. With PgBouncer in
-  transaction mode use `prepared_statements=unnamed` (or `disabled`): the
+  transaction mode use `prepared_statements=unnamed` (or `disabled`/`pgbouncer`): the
   extended protocol uses unnamed statements/portals so pooled server
   connections never collide on statement names. Transactions and `COPY` work in
   transaction mode.

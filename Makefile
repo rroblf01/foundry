@@ -64,4 +64,4 @@ docs-build:
 	$(DOCS_VENV)/bin/mkdocs build --strict -f mkdocs.en.yml -d site/en
 
 docs-serve-en:
-	$(DOCS_VENV)/bin/mkdocs serve -f mkdocs.en.yml --site-dir site-en
+	$(DOCS_VENV)/bin/mkdocs serve -f mkdocs.en.yml --site-dir site/en

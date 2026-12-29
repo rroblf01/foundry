@@ -98,8 +98,9 @@ still work in tests.
 
 `RasterField` maps to the PostGIS `raster` column type, appears in
 `forms.ModelForm` as a HEXWKB text input and registers in the admin like other
-fields. Map algebra, `ST_MapAlgebra`, raster overviews, out-db bands and
-reprojection helpers are not built in; use raw PostGIS SQL for those.
+fields. Go helpers `Raster.MapBand`/`Raster.OverlayBands` cover simple band
+operations; the full SQL `ST_MapAlgebra` catalogue, raster overviews, out-db
+bands and reprojection helpers are not built in—use raw PostGIS SQL for those.
 
 ## 3.2 SpatiaLite on SQLite
 

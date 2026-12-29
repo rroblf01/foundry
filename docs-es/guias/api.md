@@ -60,7 +60,9 @@ token, err := jwtAuth.Issue("user-42", map[string]any{"role": "editor"})
 viewset.Authenticator = jwtAuth
 
 // Proteger handlers sueltos:
-protected := api.RequireAuth(jwtAuth, http.HandlerFunc(miHandler))
+protected := api.RequireAuth(jwtAuth, func(w http.ResponseWriter, r *web.Request) {
+    // usa api.PrincipalFromContext(r.Context())
+})
 ```
 
 Envía `Authorization: Bearer <token>`. Los tokens HS256 incluyen `sub`, `iat`, `exp` e `iss`; `StaticTokenAuth` sirve tokens opacos para integraciones internas. El principal autenticado queda en `api.PrincipalFromContext`.

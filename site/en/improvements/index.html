@@ -2855,7 +2855,7 @@
 <li><a href="cache.html">Cache: byte budgets, tiered L1/L2 and invalidation</a></li>
 <li><a href="realtime-jobs.html">Real-time presence, SSE replay, singleton jobs and drain</a></li>
 <li><a href="observability.html">Observability: query observer, slow/N+1 and OTLP metrics</a></li>
-<li><a href="cluster-scaling.html">Scaling an application with v3.18.0</a></li>
+<li><a href="cluster-scaling.html">Scaling an application with Foundry</a></li>
 <li><a href="benchmarks.html">Benchmarks and verification</a></li>
 <li><a href="future-work.html">Optional next-generation work</a></li>
 <li><a href="pending.html">Completed backlog checklist</a></li>
@@ -2863,7 +2863,7 @@
 <h2 id="principles">Principles<a class="headerlink" href="#principles" title="Permanent link">&para;</a></h2>
 <ol>
 <li>No third-party dependencies: all changes stay in the standard library and Foundry packages.</li>
-<li>Keep the existing so no caller-visible API or semantic change is required.</li>
+<li>Keep the existing public API and semantics so no caller-visible change is required.</li>
 <li>Fall back to the generic reflection scanner when a model uses JSON, custom named types, composite keys or unsupported column shapes.</li>
 <li>Validate every change with the unit suite, race detector where relevant, SQLite/PostgreSQL tests and benchmarks.</li>
 </ol>

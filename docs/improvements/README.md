@@ -1,8 +1,9 @@
 # Foundry performance improvements
 
-All performance work tracked in this directory is implemented in **Foundry
-v3.18.0**, tested and covered by benchmarks. Post-v3.18 follow-ups selected
-after reviewing [future-work.md](future-work.md) are implemented in **v3.19.0**
+The F1–F10 performance work tracked in this directory is implemented in
+**Foundry v3.18.0**, tested and covered by benchmarks. Post-v3.18 follow-ups
+selected after reviewing [future-work.md](future-work.md) are implemented in
+**v3.19.0**
 (fragment cache, cursor pagination, request loader, cgroup memory budget,
 session versioning and online migration helpers). The original F1–F10 designs
 are kept below as implementation history. Detailed implementation notes live
@@ -15,7 +16,7 @@ in the area documents:
 - [Presence, SSE replay, singleton jobs and graceful drain](realtime-jobs.md)
 - [Query observer, slow queries, N+1 and OTLP metrics](observability.md)
 - [Benchmarks and verification](benchmarks.md)
-- [Scaling an application with v3.18.0](cluster-scaling.md)
+- [Scaling an application with Foundry](cluster-scaling.md)
 - [Optional next-generation work](future-work.md)
 - [Original completed backlog](pending.md)
 

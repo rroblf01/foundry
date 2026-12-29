@@ -1205,6 +1205,8 @@
       
         
       
+        
+      
     
     
     
@@ -1461,6 +1463,34 @@
     
   
     FAQ y solución de problemas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../versioning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versionado y soporte
   
 
     
@@ -1773,7 +1803,7 @@
 </code></pre></div>
 <p>El driver soporta pool con <code>Stats()</code>, prepared statements, COPY texto/binario, LISTEN/NOTIFY, cancelación de consultas, tipos extendidos, <code>pg_trgm</code>, <code>pgvector</code> e índices GIN/GiST/HNSW.</p>
 <h3 id="pgbouncer-backpressure-y-replicas">PgBouncer, backpressure y réplicas<a class="headerlink" href="#pgbouncer-backpressure-y-replicas" title="Permanent link">&para;</a></h3>
-<p>En <code>Options</code> o como parámetros del DSN puedes ajustar <code>prepared_statements</code> (<code>named</code> por defecto, <code>unnamed</code> o <code>disabled</code> para PgBouncer en modo transacción), <code>acquire_timeout</code>, <code>max_waiting</code>, <code>idle_timeout</code>, <code>pool_max_conns</code> y <code>pool_max_idle</code>. Los límites de espera producen <code>ErrPoolTimeout</code>/<code>ErrPoolSaturated</code> (envueltos en <code>errs.ErrOverloaded</code>) que <code>web.ServerError</code> convierte en 503 con <code>Retry-After</code>; <code>Stats()</code> expone cola, timeouts y saturación.</p>
+<p>En <code>Options</code> puedes ajustar <code>prepared_statements</code> (<code>named</code> por defecto, <code>unnamed</code> o <code>disabled</code>/<code>pgbouncer</code> para PgBouncer en modo transacción), <code>acquire_timeout</code>, <code>max_waiting</code>, <code>idle_timeout</code>, <code>statement_cache_size</code> y <code>application_name</code>; el tamaño del pool se configura con <code>MaxOpenConns</code>/<code>MaxIdleConns</code> en <code>Database</code>. Los límites de espera producen <code>ErrPoolTimeout</code>/<code>ErrPoolSaturated</code> (envueltos en <code>errs.ErrOverloaded</code>) que <code>web.ServerError</code> convierte en 503 con <code>Retry-After</code>; <code>Stats()</code> expone cola, timeouts y saturación.</p>
 <p><code>orm.NewReadReplicaRouter(primary, replicas...)</code> reparte lecturas entre réplicas sanas, hace fallback al primario si fallan, aplica una ventana <code>ReadAfterWrite</code> por modelo y permite forzar el primario con <code>orm.WithPrimaryRead(ctx)</code> y <code>RoutedContext(ctx)</code>. <code>Atomic</code> arranca en el primario del router; usa <code>AtomicOn(ctx, alias, fn)</code>/<code>AtomicWrite(ctx, modelo, fn)</code> para alias explícitos. Dentro de una transacción todas las lecturas, <code>SelectRelated</code>, <code>PrefetchRelated</code> y helpers routed usan la conexión de escritura; fuera de ella siguen el alias de lectura elegido.</p>
 <h2 id="2-arrays-hstore-y-rangos">2. Arrays, HStore y rangos<a class="headerlink" href="#2-arrays-hstore-y-rangos" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/postgres"</span>
@@ -1820,14 +1850,14 @@
 <a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="nx">dwithin</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Lugar</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Ubicacion__dwithin"</span><span class="p">,</span>
 <a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="w">    </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Distance</span><span class="p">{</span><span class="nx">Geometry</span><span class="p">:</span><span class="w"> </span><span class="nx">punto</span><span class="p">,</span><span class="w"> </span><span class="nx">Value</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">}).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
 </code></pre></div>
-<p><code>PointField</code> mapea a <code>geometry(Point,srid)</code> y <code>GeometryField</code> a <code>geometry(Geometry,srid)</code>; <code>srid=0</code> deja el tipo sin restricción. Los valores se construyen con <code>PointAt</code>, <code>LineString</code>, <code>Polygon</code> o <code>ParseWKT</code> (acepta EWKT/WKT y EWKB hex). Predicados: <code>contains</code>, <code>within</code>, <code>intersects</code>, <code>disjoint</code>, <code>equals</code>, <code>overlaps</code>, <code>touches</code>, <code>crosses</code>, <code>covers</code>, <code>coveredby</code>, <code>bbcontains</code>, <code>bboverlaps</code>; distancias: <code>distance_lt/lte/gt/gte</code> y <code>dwithin</code>. Los formularios y el admin aceptan EWKT/WKT/EWKB en inputs de texto.</p>
+<p><code>PointField</code> mapea a <code>geometry(Point,srid)</code> y <code>GeometryField</code> a <code>geometry(Geometry,srid)</code>; con <code>srid=0</code> se omite la restricción de SRID (<code>geometry(Point)</code> o <code>geometry</code>). Los valores se construyen con <code>PointAt</code>, <code>LineString</code>, <code>Polygon</code> o <code>ParseWKT</code> (acepta EWKT/WKT y EWKB hex). Predicados: <code>contains</code>, <code>within</code>, <code>intersects</code>, <code>disjoint</code>, <code>equals</code>, <code>overlaps</code>, <code>touches</code>, <code>crosses</code>, <code>covers</code>, <code>coveredby</code>, <code>bbcontains</code>, <code>bboverlaps</code>; distancias: <code>distance_lt/lte/gt/gte</code> y <code>dwithin</code>. Los formularios y el admin aceptan EWKT/WKT/EWKB en inputs de texto.</p>
 <h2 id="4-migraciones-limites-y-busqueda-avanzada">4. Migraciones, límites y búsqueda avanzada<a class="headerlink" href="#4-migraciones-limites-y-busqueda-avanzada" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>makemigrations
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate<span class="w"> </span>--plan
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate<span class="w"> </span>--lint
 <a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate
 </code></pre></div>
-<p>SQLite incluye un subconjunto nativo de FTS5 (<code>CREATE VIRTUAL TABLE ... USING fts5(...)</code>, <code>MATCH</code>, <code>search.SQLiteRanked</code>, <code>bm25</code>, <code>snippet</code>, <code>highlight</code> y tokenizers <code>unicode61</code>/<code>ascii</code>/<code>porter</code>); FTS3/4, el tokenizer <code>trigram</code>, topología, índices R*Tree y raster fuera de base quedan fuera de alcance. SQLite incluye un subconjunto SpatiaLite (codec BLOB de geometría, <code>GeomFromText</code>, <code>AsText</code>, <code>ST_Intersects</code>, <code>ST_Contains</code>, <code>ST_Within</code>, <code>ST_Distance</code>, <code>ST_DWithin</code>, <code>ST_Transform</code>, <code>ST_Union</code>, <code>ST_Intersection</code>, <code>ST_Envelope</code>, <code>ST_Centroid</code>, <code>ST_MakeEnvelope</code>, <code>ST_Translate</code>, <code>ST_Scale</code> y lookups espaciales del ORM) y PostGIS raster (<code>gis.Raster</code>, <code>RasterField</code>, HEXWKB, píxeles, geotransformada, estadísticas y helpers <code>Resample</code>/<code>MapBand</code>/<code>OverlayBands</code>). MySQL/MariaDB usan columnas espaciales nativas <code>POINT</code>/<code>GEOMETRY</code>, parámetros <code>ST_GeomFromText</code> y funciones espaciales compatibles en el compilador; el raster de MySQL sigue siendo texto HEXWKB. Para <code>pg_trgm</code> y <code>pgvector</code> se usan expresiones/helpers de <code>db/postgres</code> e índices GIN/GiST/HNSW.</p>
+<p>SQLite incluye un subconjunto nativo de FTS5 (<code>CREATE VIRTUAL TABLE ... USING fts5(...)</code>, <code>MATCH</code>, <code>search.SQLiteRanked</code>, <code>bm25</code>, <code>snippet</code>, <code>highlight</code> y tokenizers <code>unicode61</code>/<code>ascii</code>/<code>porter</code>); FTS3/4, el tokenizer <code>trigram</code>, topología, índices R*Tree y raster fuera de base quedan fuera de alcance. SQLite incluye un subconjunto SpatiaLite (codec BLOB de geometría, <code>GeomFromText</code>, <code>AsText</code>, <code>ST_Intersects</code>, <code>ST_Contains</code>, <code>ST_Within</code>, <code>ST_Distance</code>, <code>ST_DWithin</code>, <code>ST_Transform</code>, <code>ST_Union</code>, <code>ST_Intersection</code>, <code>ST_Envelope</code>, <code>ST_Centroid</code>, <code>ST_MakeEnvelope</code>, <code>ST_Translate</code>, <code>ST_Scale</code> y lookups espaciales del ORM). PostGIS raster se modela con <code>gis.Raster</code>/<code>RasterField</code> (HEXWKB, píxeles, geotransformada, estadísticas y helpers <code>Resample</code>/<code>MapBand</code>/<code>OverlayBands</code>); SQLite y MySQL lo almacenan como texto HEXWKB. MySQL/MariaDB usan columnas espaciales nativas <code>POINT</code>/<code>GEOMETRY</code>, parámetros <code>ST_GeomFromText</code> y funciones espaciales compatibles en el compilador. Para <code>pg_trgm</code> y <code>pgvector</code>, <code>orm</code> expone <code>TrigramSimilar</code>/<code>TrigramDistance</code>/<code>Similarity</code> y <code>VectorField</code> con <code>VectorDistance</code>/<code>NearestNeighbors</code>, sobre operadores de <code>db/postgres</code> e índices GIN/GiST/HNSW.</p>
 <h2 id="5-mas-ejemplos-conexion-postgresql-y-consultas-espaciales">5. Más ejemplos: conexión PostgreSQL y consultas espaciales<a class="headerlink" href="#5-mas-ejemplos-conexion-postgresql-y-consultas-espaciales" title="Permanent link">&para;</a></h2>
 <h3 id="configurar-la-base-de-datos">Configurar la base de datos<a class="headerlink" href="#configurar-la-base-de-datos" title="Permanent link">&para;</a></h3>
 <div class="highlight"><span class="filename">settings.go</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="s">"default"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -1858,7 +1888,7 @@
 </code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Extensiones y pruebas</p>
-<p>Usa contenedores PostgreSQL/PostGIS en desarrollo (<code>docker compose up -d postgres postgis</code>) o la base de CI; si ejecutas los tests en SQLite, los campos PostgreSQL/GIS se degradan a texto y los lookups espaciales se omiten.</p>
+<p>Usa contenedores PostgreSQL/PostGIS en desarrollo (<code>docker compose up -d postgres postgis</code>) o la base de CI; los tests que requieren PostgreSQL/PostGIS real se omiten sin <code>TEST_DATABASE_URL</code>/<code>TEST_POSTGIS_URL</code>, mientras que en SQLite los campos de <code>contrib/postgres</code> y el raster se guardan como <code>TEXT</code> y las geometrías usan el subconjunto SpatiaLite (incluidos los lookups espaciales del ORM).</p>
 </div>
 
 

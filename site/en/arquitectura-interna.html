@@ -1420,10 +1420,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#where-to-tap-to-contribute" class="md-nav__link">
+  <a href="#where-to-contribute" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Where to tap to contribute?
+        Where to contribute
       
     </span>
   </a>
@@ -2846,10 +2846,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#where-to-tap-to-contribute" class="md-nav__link">
+  <a href="#where-to-contribute" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Where to tap to contribute?
+        Where to contribute
       
     </span>
   </a>
@@ -2874,22 +2874,22 @@
 
 
 <h1 id="internal-architecture">Internal architecture<a class="headerlink" href="#internal-architecture" title="Permanent link">&para;</a></h1>
-<p>This page explains how Foundry casings are organized. It is useful for contributing to the framework, debugging performance issues, or understanding why the module has no external dependencies.</p>
+<p>This page explains how Foundry's internals are organized. It is useful for contributing to the framework, debugging performance issues, or understanding why the module has no external dependencies.</p>
 <h2 id="package-map">Package map<a class="headerlink" href="#package-map" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>github.com/rroblf01/foundry/v3
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── foundry.go, production.go, runserver.go, health.go   fachada y servidor
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── conf/, apps/, checks/                                 settings, apps y checks
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>├── web/, middleware/, views/, templates/, forms/         HTTP, vistas, plantillas y formularios
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>├── orm/, internal/query/                                 ORM genérico → IR → compilador SQL
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>├── db/ (sqlite/, postgres/, mysql/)                      drivers y motores
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>├── migrations/                                           autodetector, codegen, ejecutor
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>├── contrib/ (admin, auth, sites, redirects, ...)         apps estilo Django
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>├── api/ (OpenAPI + Swagger UI embebida)                  capa JSON y documentación
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>├── channels/ (hub, SSE, WebSocket)                       tiempo real
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>├── jobs/, email/, files/, cache/, search/                servicios de aplicación
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>├── i18n/, formats/, timezone/                            localización
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>├── oauth/, tenancy/, audit/, plugins/, signals/          SaaS y extensiones
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>└── shell/, internal/cli/, internal/scaffold/             comandos y generadores
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── foundry.go, production.go, runserver.go, health.go   public facade and servers
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── conf/, apps/, checks/                                 settings, apps and system checks
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>├── web/, middleware/, views/, templates/, forms/         HTTP, views, templates and forms
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>├── orm/, internal/query/                                 generic ORM → query IR → SQL compiler
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>├── db/ (sqlite/, postgres/, mysql/)                      drivers and engines
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>├── migrations/                                           autodetector, codegen, executor
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>├── contrib/ (admin, auth, sites, redirects, ...)         Django-style apps
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>├── api/ (OpenAPI + embedded Swagger UI)                  JSON API and docs
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>├── graphql/, channels/ (hub, SSE, WebSocket, brokers)    GraphQL and realtime
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>├── jobs/, email/, files/, cache/, redis/, search/        application services and Redis client
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>├── i18n/, formats/, timezone/                            localization
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>├── oauth/, tenancy/, audit/, plugins/, signals/          SaaS and extensions
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>└── shell/, internal/cli/, internal/scaffold/             commands and generators
 </code></pre></div>
 <h2 id="starting-an-application">Starting an application<a class="headerlink" href="#starting-an-application" title="Permanent link">&para;</a></h2>
 <ol>
@@ -2900,8 +2900,8 @@
 </ol>
 <h2 id="cycle-of-an-http-request">Cycle of an HTTP request<a class="headerlink" href="#cycle-of-an-http-request" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>http.Server → limitRequestBody → middleware[0..N] → ServeMux (/static) → web.Router
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>  → match de ruta y parámetros → Hooks.View → vista → template/JSON/stream
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>  → middleware inverso → respuesta
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>  → route and parameter matching → Hooks.View → view → template/JSON/stream
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>  → middleware in reverse → response
 </code></pre></div>
 <ul>
 <li><strong>Router:</strong> compiles patterns to regex and segments; <code>Reverse</code> builds URLs and integrates into the template engine.</li>
@@ -2914,13 +2914,13 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>foundry.Objects[Post]().Filter("Published", true).OrderBy("-Created")
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>  → query.Select{Columns, From, Where, OrderBy, Limit, ...}
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>      ├── PostgreSQL/MySQL: query.Compile(dialect, stmt) → SQL + args
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>      └── SQLite: db/sqlite.ExecSelect(stmt) → ejecutor IR nativo
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>      └── SQLite: db/sqlite.ExecSelect(stmt) → native IR executor
 </code></pre></div>
 <ul>
 <li><strong>PostgreSQL/MySQL:</strong> the dialect has <code>Placeholder</code>, <code>QuoteIdent</code>, <code>SupportsReturning</code>, <code>LikeOperator</code>; the compiler generates SQL with markers and the driver executes.</li>
 <li><strong>SQLite:</strong> <code>db/sqlite</code> implements pager, B-tree, WAL/journal, SQL parser and a SELECT (joins, aggregates, windows, CTE, set ops) runner on IR; the ORM uses <code>ExecSelect</code> directly and avoids the SQL parser when it can.</li>
 <li><strong>Scanning:</strong> <code>scanFields</code>/<code>scanValues</code> map rows to fields; special types (<code>SetDatabaseValue</code>, <code>time.Time</code>, JSON, arrays, geometry) have their own converters. <code>Model.meta</code> allows calling <code>Save</code>/<code>Delete</code>/<code>RefreshFromDB</code> from the struct.</li>
-<li><strong>Performance:</strong> bounded cache of decoded SQLite rows (2048 rows/32 tables, invalidated by write generation), reused buffers in views/sessions, optional warm-up of <code>Object</code>/<code>QuerySet</code>. See <a href="benchmark.html">Benchmark</a>.</li>
+<li><strong>Performance:</strong> compiled template expressions and cached field-access plans, copy-on-write querysets, cached scan plans, write-invalidated SQLite row cache (2048 rows/32 tables), pooled buffers and optional query observation (<code>orm.SetQueryObserver</code>). See <a href="improvements/index.html">Improvements</a> and <a href="benchmark.html">Benchmark</a>.</li>
 </ul>
 <h2 id="database-engines">Database engines<a class="headerlink" href="#database-engines" title="Permanent link">&para;</a></h2>
 <table>
@@ -2933,7 +2933,7 @@
 <tbody>
 <tr>
 <td>SQLite</td>
-<td>Native in <code>db/sqlite</code>, without cgo: pager, B-tree, logs, overflow, UTF-16, WAL, rollback journal, freelist, VACUUM/ANALYZE, DDL/DML and SELECT executor.</td>
+<td>Native in <code>db/sqlite</code>, without cgo: pager, B-tree, records, overflow, UTF-16, WAL, rollback journal, freelist, VACUUM/ANALYZE, DDL/DML and SELECT executor.</td>
 </tr>
 <tr>
 <td>PostgreSQL</td>
@@ -2960,12 +2960,12 @@
 </ul>
 <h2 id="realtime-plugins-and-extensibility">Realtime, plugins and extensibility<a class="headerlink" href="#realtime-plugins-and-extensibility" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>channels.Hub</code> is a pub/sub per process with buffered channels; <code>Subscription.Close</code> unsubscribes. SSE and WebSocket are HTTP handlers on the hub; WebSocket implements RFC 6455 and validates <code>Origin</code>.</li>
+<li><code>channels.Hub</code> is a per-process pub/sub hub with buffered channels; <code>Subscription.Close</code> unsubscribes. SSE and WebSocket are HTTP handlers on the hub; WebSocket implements RFC 6455 and validates <code>Origin</code>. Multi-instance setups connect the hub to <code>channels.RedisBroker</code>/<code>PostgresBroker</code>, and <code>channels.Presence</code>, SSE <code>ReplayBuffer</code>, <code>jobs.Singleton</code> and <code>web.Drain</code> cover presence, reconnect, single-instance jobs and graceful shutdown.</li>
 <li><code>plugins.Registry</code> handles registration, configuration loading, <code>Init</code>/<code>Start</code>/<code>Stop</code> ordering, middleware, routes and hooks.</li>
-<li><code>signals.PreSave.Connect(receiver)</code>, <code>signals.PostSave.Connect(...)</code>, etc. they register receivers; <code>contrib/auth</code> adds its own signals like <code>auth.UserLoginFailed</code>. Receiver errors are propagated or logged as appropriate.</li>
-<li><code>checks.Register</code> adds checks by namespace (<code>acme.W001</code>); They run with <code>check</code>.</li>
+<li><code>signals.PreSave.Connect(receiver)</code>, <code>signals.PostSave.Connect(...)</code> and similar calls register receivers; <code>contrib/auth</code> adds its own signals such as <code>auth.UserLoginFailed</code>. Receiver errors are propagated or logged as appropriate.</li>
+<li><code>checks.Register</code> adds checks by namespace (<code>acme.W001</code>); they run with <code>check</code>.</li>
 </ul>
-<h2 id="where-to-tap-to-contribute">Where to tap to contribute?<a class="headerlink" href="#where-to-tap-to-contribute" title="Permanent link">&para;</a></h2>
+<h2 id="where-to-contribute">Where to contribute<a class="headerlink" href="#where-to-contribute" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -2984,7 +2984,7 @@
 </tr>
 <tr>
 <td>Add a contrib app</td>
-<td><code>contrib/&lt;nombre&gt;/</code> with <code>docs/...</code>, checks and tests.</td>
+<td><code>contrib/&lt;name&gt;/</code> with <code>docs/...</code>, checks and tests.</td>
 </tr>
 <tr>
 <td>Spanish documentation</td>

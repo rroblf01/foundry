@@ -46,11 +46,16 @@ description: Foundry is a Django-inspired web framework for Go: ORM, migrations,
 | Expose a JSON API with JWT and OpenAPI | [JSON API guide](guias/api.md) |
 | Use WebSocket, SSE or plugins | [Realtime and plugins](guias/tiempo-real.md) · [Realtime reference](realtime.md) |
 | Add jobs, email, S3, cache or search | [Application services](guias/servicios.md) · [Services reference](services.md) |
+| Scale across instances with Redis, shared cache and realtime brokers | [Services guide](guias/servicios.md) · [Realtime guide](guias/tiempo-real.md) |
+| Use PgBouncer, pool limits or read replicas | [Models and ORM](guias/modelos-orm.md) · [PostgreSQL fields](postgres.md) |
+| Run online or large-table migrations | [Migrations](migraciones.md) |
+| Monitor slow queries, N+1 and OTLP metrics | [Deployment and observability](guias/despliegue.md) · [Observability](observability.md) |
 | Change a schema or write migrations | [Migrations guide](migraciones.md) |
 | Use PostgreSQL, PostGIS or SQLite FTS5/SpatiaLite | [PostgreSQL and GIS](guias/postgres-gis.md) · [PostgreSQL fields](postgres.md) · [GIS](gis.md) |
 | Write tests, fixtures and benchmarks | [Testing, fixtures and quality](guias/pruebas.md) · [Testing reference](testing.md) |
 | Diagnose an error, a 403 or a 404 | [FAQ and troubleshooting](faq-solucion-problemas.md) |
 | Deploy with TLS, Docker, systemd or Kubernetes | [Deployment and observability](guias/despliegue.md) · [Deployment reference](deployment.md) |
+| Revoke or version user sessions | [Authentication and security](guias/autenticacion.md) · [Security guide](seguridad.md) |
 | Look up commands, flags and settings | [Installation and commands](instalacion-cli.md) · [Settings](configuracion.md) |
 | Consult versioning, release cadence and support | [Versioning and support](versioning.md) |
 
@@ -73,7 +78,7 @@ It is not a Django wrapper or a code generator: it is a complete framework writt
 - **Portable:** SQLite for development and tests; PostgreSQL and MySQL/MariaDB in production.
 - **Operable:** TLS server, graceful shutdown, health checks, metrics and OTLP.
 
-## Quick start: your project in four commands
+## Quick start: your project in five commands
 
 You only need Go 1.27 or newer. The generated project includes a working blog with models, migrations, templates, authentication, an admin panel and an interactive shell.
 
@@ -101,25 +106,25 @@ Open `http://127.0.0.1:8000/` for the blog and `http://127.0.0.1:8000/admin/` fo
 
 -   **Web core**
 
-    Router with converters, middleware and hooks, generic views, pagination, shortcuts, static files, CSRF, sessions, messages and error handling.
+    Router with converters, middleware and hooks, generic views and complete `views.CRUD[T]` routers, pagination, shortcuts, static files, CSRF, sessions, messages and error handling.
 
     [See the web guide](web-routing-middleware.md){ .card-link }
 
 -   **Templates**
 
-    Django syntax: inheritance, include, filters and tags, autoescape, `{% load %}` libraries, context processors, i18n and humanize.
+    Django syntax: inheritance, include, filters and tags, autoescape, `{% load %}` libraries, context processors, i18n, humanize and opt-in `{% cache %}` fragment caching with tag invalidation.
 
     [Templates guide](guias/plantillas-vistas.md){ .card-link }
 
 -   **ORM and databases**
 
-    Models, FK/O2O/M2M relations, nested lookups, aggregates and expressions, transactions, set ops, multi-DB routers, built-in SQLite and PostgreSQL/MySQL drivers.
+    Models, FK/O2O/M2M relations, nested lookups, aggregates and expressions, transactions, set ops, multi-DB routers, keyset cursor pagination, request-scoped `orm.Loader[T]`, read replicas and built-in SQLite/PostgreSQL/MySQL drivers.
 
     [ORM guide](guias/modelos-orm.md){ .card-link }
 
 -   **Migrations**
 
-    Autodetection, code generation, transactional execution, cross-process locking, `--fake`, squash, lint, graphs, `RunPython`/`RunSQL` and rollback.
+    Autodetection, code generation, transactional execution, cross-process locking, `--fake`, squash, lint, graphs, `RunPython`/`RunSQL`, rollback and online helpers (`CONCURRENTLY` indexes, lock/statement timeouts, batched backfill).
 
     [See migrations](migraciones.md){ .card-link }
 
@@ -131,7 +136,7 @@ Open `http://127.0.0.1:8000/` for the blog and `http://127.0.0.1:8000/admin/` fo
 
 -   **Authentication and security**
 
-    Users, groups and permissions, PBKDF2/Argon2id/scrypt/bcrypt, sessions, password reset, TOTP, OAuth2/OIDC, SAML, LDAP, audit log and multi-tenancy.
+    Users, groups and permissions, PBKDF2/Argon2id/scrypt/bcrypt, sessions, password reset, TOTP, OAuth2/OIDC, SAML, LDAP, per-user session versioning/revocation, audit log and multi-tenancy.
 
     [Authentication guide](guias/autenticacion.md){ .card-link }
 
@@ -149,13 +154,13 @@ Open `http://127.0.0.1:8000/` for the blog and `http://127.0.0.1:8000/admin/` fo
 
 -   **Realtime**
 
-    Concurrent room hub, Server-Sent Events, RFC 6455 WebSocket with `Origin` checks, ping/pong, fragmentation and message limits.
+    Room hub, Server-Sent Events with replay, RFC 6455 WebSocket with `Origin` checks, Redis/PostgreSQL brokers, distributed presence, singleton leases and graceful drain.
 
     [Realtime guide](guias/tiempo-real.md){ .card-link }
 
 -   **Application services**
 
-    Persistent jobs with retries and scheduling, S3 storage with SigV4, SMTP/SendGrid/Mailgun/Postmark email, cache and search.
+    Persistent jobs with retries, schedules and singleton leases, S3 storage with SigV4, SMTP/SendGrid/Mailgun/Postmark email, pooled Redis client, byte-bounded/tiered cache and search.
 
     [Services guide](guias/servicios.md){ .card-link }
 
@@ -167,7 +172,7 @@ Open `http://127.0.0.1:8000/` for the blog and `http://127.0.0.1:8000/admin/` fo
 
 -   **Quality and deployment**
 
-    SQLite/PostgreSQL/MySQL testcase environments, factories, fixtures, testclient, fuzzing, benchmarks, coverage, health checks, metrics, OTLP traces, Docker, systemd and Kubernetes.
+    SQLite/PostgreSQL/MySQL testcase environments, factories, fixtures, testclient, fuzzing, benchmarks, coverage, health checks, query observer/slow-query/N+1 detection, OTLP metrics, cgroup memory budget, Docker, systemd and Kubernetes.
 
     [Deployment guide](guias/despliegue.md){ .card-link }
 
@@ -198,7 +203,7 @@ Reproducible results with `wrk -t4 -c100 -d10s` on `examples/blog` with SQLite a
 | `GET /healthz` | **138,788.55** | 0.92 ms | 4.31 ms | 23.5 MiB |
 | `GET /blog/` (20 posts + template) | **33,396.74** | 3.04 ms | 8.22 ms | 24.8 MiB |
 
-[See methodology, memory under load and reproduction steps](benchmark.md)
+Historical baseline recorded on **Foundry v3.13.0**; later releases add further performance work. [See methodology, memory under load and reproduction steps](benchmark.md)
 
 ## Step-by-step guides
 

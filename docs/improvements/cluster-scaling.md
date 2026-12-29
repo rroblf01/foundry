@@ -1,7 +1,7 @@
-# Scaling an application with Foundry v3.18.0
+# Scaling an application with Foundry
 
-This guide connects the framework pieces shipped in v3.18.0 for running more
-than one application instance. The framework provides the primitives; the
+This guide connects the framework pieces shipped in v3.18.0 and v3.19 for
+running more than one application instance. The framework provides the primitives; the
 application must wire configuration and move its own state out of process
 memory.
 
@@ -109,8 +109,8 @@ defer stopInvalidation()
 cacheStore := sessions.NewCacheStore(tiered)
 sessionManager := sessions.NewManager(cacheStore)
 auth.SessionStore = cacheStore
-defer auth.SetSessionVersioning(auth.NewCacheSessionVersionStore(tiered))()
-auth.SessionVersioning = auth.NewCacheSessionVersionStore(tiered)
+versionStore := auth.NewCacheSessionVersionStore(tiered)
+defer auth.SetSessionVersioning(versionStore)()
 
 hub := channels.NewHub()
 defer hub.Close()
@@ -124,7 +124,7 @@ drain.OnStart(func() {
     hub.Close()
     // release rooms, stop background producers and flush OTLP buffers here
 })
-root.Handle("/readyz", web.Adapt(foundry.ReadinessHandlerWithDrain(checks, drain)))
+root := foundry.Patterns(foundry.Path("readyz", web.Adapt(foundry.ReadinessHandlerWithDrain(checks, drain))))
 settings.Drain = drain
 ```
 

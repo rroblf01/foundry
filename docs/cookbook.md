@@ -37,12 +37,12 @@ Short recipes for common Foundry applications.
 - Install `jobs.Queue` during deploy.
 - Enqueue small JSON payloads with `MaxAttempts`.
 - Run one or more `jobs.Worker` processes with a handler registry.
-- Use `jobs.AddSchedule` for periodic tasks and `Scheduler.Run`.
+- Use `queue.AddSchedule(ctx, name, interval, payload, startAt)` for periodic tasks and call `scheduler.RunOnce(ctx)` from a ticker loop.
 - Keep handlers idempotent; jobs may retry after a crash.
 
 ## 5. Authentication and MFA
 
-- Set `auth.DefaultAlgorithm = auth.Argon2Algorithm` and rehash on login with
+- Call `auth.SetDefaultAlgorithm(auth.Argon2Algorithm)` at startup and rehash on login with
   `auth.NeedsRehash`.
 - Store a TOTP secret per user; verify with `auth.DefaultTOTP(secret).Verify`.
 - Offer the `totp.URL` provisioning URI as a QR payload.
@@ -69,14 +69,14 @@ Short recipes for common Foundry applications.
 - `channels.SSE` for one-way dashboards and notifications.
 - `channels.WebSocket` for bidirectional rooms.
 - Publish from jobs or API handlers with `hub.PublishJSON`.
-- For multiple instances, bridge the hub through Redis/NATS.
+- For multiple instances, bridge the hub with `channels.NewRedisBroker` or `channels.NewPostgresBroker`.
 
 ## 9. Deployment
 
 - Build one static binary; run `check --deploy` and `migrate --lint`.
 - Use `serve` with TLS behind a reverse proxy.
 - Run migrations as a separate step, then start workers and the web process.
-- Scrape `/health/` and metrics, and keep audit entries in append-only storage.
+- Scrape `/healthz`, `/readyz` and `/metrics`, and keep audit entries in append-only storage.
 - Back up PostgreSQL/MySQL and uploaded files before destructive migrations.
 
 ## 10. Testing

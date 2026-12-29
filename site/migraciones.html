@@ -1055,6 +1055,8 @@
       
         
       
+        
+      
     
     
     
@@ -1440,6 +1442,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="versioning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versionado y soporte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1766,7 +1796,7 @@
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>optimizemigration<span class="w"> </span>blog<span class="w"> </span><span class="m">0002</span>
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>makemigrations<span class="w"> </span>blog<span class="w"> </span>--squash
 </code></pre></div>
-<p><code>optimizemigration</code> simplifica renombres, cadenas de <code>AlterField</code>, pares <code>AddField</code>/<code>RemoveField</code> y <code>RunPython</code> elidibles; guarda <code>&lt;name&gt;.go.bak</code>. <code>makemigrations --squash</code> aplica el optimizador a una app y crea una migración de reemplazo.</p>
+<p><code>optimizemigration</code> simplifica renombres, cadenas de <code>AlterField</code>, pares <code>AddField</code>/<code>RemoveField</code> y <code>RunPython</code> elidibles; guarda <code>&lt;name&gt;.go.bak</code>. Las migraciones con <code>RunPython</code> se omiten con un aviso y se dejan intactas. <code>makemigrations --squash</code> aplica el optimizador a una app y crea una migración de reemplazo.</p>
 <h2 id="lint-grafo-y-buenas-practicas">Lint, grafo y buenas prácticas<a class="headerlink" href="#lint-grafo-y-buenas-practicas" title="Permanent link">&para;</a></h2>
 <p><code>migrate --lint</code> falla si detecta operaciones destructivas (<code>DeleteModel</code>, <code>RemoveField</code>), campos no anulables sin backfill, <code>RunPython</code>/<code>RunSQL</code> irreversibles, campos duplicados, ciclos o migraciones squash parcialmente aplicadas. <code>showmigrations --graph</code> dibuja dependencias, ramas y hojas; una app con más de una hoja requiere <code>makemigrations --merge</code>.</p>
 <p>Antes de desplegar:</p>

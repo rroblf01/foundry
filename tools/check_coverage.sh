@@ -25,6 +25,6 @@ awk -v total="$total" -v minimum="$minimum" 'BEGIN {
 
 # Surface the lowest-tested packages to make regressions easy to diagnose.
 grep 'coverage:' "$log" |
-  sed -E 's#.*foundry/v2(/[^[:space:]]*).*coverage: ([0-9.]+)%.*#\1 \2#' |
+  sed -E 's#.*foundry/v3(/[^[:space:]]*).*coverage: ([0-9.]+)%.*#\1 \2#' |
   grep '^/' |
   sort -k2 -n | head -10 || true

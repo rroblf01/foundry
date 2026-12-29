@@ -72,9 +72,11 @@ Invalid or all-zero trace IDs are replaced with a new random trace. Spans carry
 ```go
 registry := middleware.NewMetricsRegistry()
 handler = middleware.Metrics{Observe: registry.Observe}.Process(handler)
-root.Handle("/metrics", registry.Handler())
-root.Handle("/healthz", foundry.LivenessHandler())
-root.Handle("/readyz", foundry.ReadinessHandler(checks))
+root := foundry.Patterns(
+    foundry.Path("metrics", web.Adapt(registry.Handler())),
+    foundry.Path("healthz", web.Adapt(foundry.LivenessHandler())),
+    foundry.Path("readyz", web.Adapt(foundry.ReadinessHandler(checks))),
+)
 ```
 
 `/metrics` exposes Prometheus text; `/healthz` is liveness; `/readyz` runs
@@ -96,13 +98,13 @@ handler := observability.StatsHandler(observability.StatsOptions{
         return isStaff(r)
     },
 })
-root.Handle("/debug/foundry-stats/", handler)
+root := foundry.Patterns(foundry.Path("debug/foundry-stats/", web.Adapt(handler)))
 ```
 
 The handler is `GET`/`HEAD` only, responds with `Cache-Control: no-store`, and
 never exposes secrets; supply an `Authorize` callback when mounted outside
 localhost. `Stats()` is available on `*db/postgres.Pool`, `*db/mysql.Pool`,
-`*cache.LocMemCache`, `*cache.RedisCache`, `*redis.Client`,
+`*cache.LocMemCache`, `*cache.RedisCache`, `*cache.TieredCache`, `*redis.Client`,
 `*middleware.MetricsRegistry` and project providers.
 
 ## 5. Query observer, slow queries and N+1 detection
@@ -181,7 +183,13 @@ _ = engine.Stats() // map[templateName]templates.TemplateStats
 engine.ResetTemplateStats()
 ```
 
-Provide `engine.Stats` through `StatsOptions.Extra["templates"]`.
+Provide the provider through `StatsOptions.Extra`:
+
+```go
+options.Extra = map[string]func() any{
+    "templates": func() any { return engine.Stats() },
+}
+```
 
 ## 6. Logs and audit
 

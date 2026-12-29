@@ -183,7 +183,7 @@ var VerPost = views.DateDetailView(views.DateDetailViewOptions[Post]{
 })
 ```
 
-Para respuestas incrementales o SSE usa un `http.Flusher`/`ResponseController`; el middleware `Session` detecta peticiones de streaming por `Accept: text/event-stream`, `Upgrade` o `web.WithStreaming(ctx)` y no buffera la respuesta. Los detalles de vistas genéricas y plantillas están en la [guía de plantillas y vistas](guias/plantillas-vistas.md).
+Para respuestas incrementales o SSE usa un `http.Flusher`/`ResponseController`; el middleware `Session` detecta peticiones de streaming por `Accept: text/event-stream`, `Upgrade` o `web.WithStreaming(ctx)` y no almacena en búfer la respuesta. Los detalles de vistas genéricas y plantillas están en la [guía de plantillas y vistas](guias/plantillas-vistas.md).
 
 ## Archivos estáticos
 

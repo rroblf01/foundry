@@ -2778,10 +2778,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#future-work" class="md-nav__link">
+  <a href="#follow-ups" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Future work
+        Follow-ups
       
     </span>
   </a>
@@ -2871,14 +2871,11 @@ semantics.</p>
 <li><code>benchmarks/orm_bench_test.go</code> compares <code>auth.User</code> and <code>Listing</code>
   <code>SelectRelated</code>+<code>Only</code> scans and enforces allocation budgets.</li>
 </ul>
-<h2 id="future-work">Future work<a class="headerlink" href="#future-work" title="Permanent link">&para;</a></h2>
-<ul>
-<li><strong>Keyset/cursor pagination</strong> (<code>After</code>/cursor helpers) to avoid deep <code>OFFSET</code>
-  costs; see <a href="future-work.html">future-work.md</a>.</li>
-<li><strong>Request-scoped DataLoader / identity map</strong> for automatic query coalescing.</li>
-<li><strong>Server-side cursors</strong> and binary parameter encoding are tracked in
-  <a href="postgresql-driver.html">postgresql-driver.md</a>.</li>
-</ul>
+<h2 id="follow-ups">Follow-ups<a class="headerlink" href="#follow-ups" title="Permanent link">&para;</a></h2>
+<p>Keyset/cursor pagination (<code>QuerySet.PageByCursor</code>) and the request-scoped
+DataLoader (<code>orm.NewLoader[T]</code>) shipped in v3.19; see
+<a href="future-work.html">future-work.md</a>. Server-side cursors and binary parameter
+encoding remain tracked in <a href="postgresql-driver.html">postgresql-driver.md</a>.</p>
 
 
 

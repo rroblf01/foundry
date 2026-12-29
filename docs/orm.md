@@ -1,7 +1,8 @@
 # ORM guide
 
 Foundry's ORM mirrors Django's QuerySet API with Go generics. This guide covers
-the completeness helpers added in 3.2.
+the advanced query helpers, batching, pagination, loaders, routing and row
+locking.
 
 ## 1. Set operations
 
@@ -30,7 +31,7 @@ empty := orm.Objects[Post]().None()
 `None` adds a false predicate and a zero limit, so `All`, `Count`, `Exists` and
 `First` behave like an empty set without touching rows.
 
-## 3. Chunked iteration
+## 3. Chunked iteration and batching
 
 ```go
 iterator, err := orm.Objects[Post]().OrderBy("ID").Iterator(ctx, 500)
@@ -59,6 +60,26 @@ err := orm.Objects[Post]().Filter("Published", true).ForEach(ctx, func(post *Pos
     return export(post)
 }, 500)
 ```
+
+### Batching and projections
+
+`orm.Batch` runs independent querysets on the same database alias in one
+PostgreSQL pipelined round trip when possible and falls back to sequential
+execution on SQLite, MySQL, transactions or single-item groups (a batch is not
+an implicit transaction):
+
+```go
+posts := orm.NewBatchQuery(orm.Objects[Post]().Filter("Published", true))
+authors := orm.NewBatchQuery(orm.Objects[Author]().OrderBy("Name"))
+if err := orm.Batch(ctx, posts, authors); err != nil {
+    return err
+}
+// posts.Items and authors.Items are now populated.
+ids, err := orm.Pluck[int64](ctx, orm.Objects[Post](), "ID")
+```
+
+`orm.Pluck[V](ctx, qs, column)` extracts one typed column for lightweight
+projections, page headers and ID lists.
 
 ## 3.1 Pagination
 

@@ -23,7 +23,7 @@
     
     
       
-        <title>Scaling an application with Foundry v3.18.0 - Foundry</title>
+        <title>Scaling an application with Foundry - Foundry</title>
       
     
     
@@ -70,7 +70,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#scaling-an-application-with-foundry-v3180" class="md-skip">
+        <a href="#scaling-an-application-with-foundry" class="md-skip">
           Skip to content
         </a>
       
@@ -104,7 +104,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Scaling an application with Foundry v3.18.0
+              Scaling an application with Foundry
             
           </span>
         </div>
@@ -2672,9 +2672,9 @@
 
 
 
-<h1 id="scaling-an-application-with-foundry-v3180">Scaling an application with Foundry v3.18.0<a class="headerlink" href="#scaling-an-application-with-foundry-v3180" title="Permanent link">&para;</a></h1>
-<p>This guide connects the framework pieces shipped in v3.18.0 for running more
-than one application instance. The framework provides the primitives; the
+<h1 id="scaling-an-application-with-foundry">Scaling an application with Foundry<a class="headerlink" href="#scaling-an-application-with-foundry" title="Permanent link">&para;</a></h1>
+<p>This guide connects the framework pieces shipped in v3.18.0 and v3.19 for
+running more than one application instance. The framework provides the primitives; the
 application must wire configuration and move its own state out of process
 memory.</p>
 <h2 id="application-state-to-externalise">Application state to externalise<a class="headerlink" href="#application-state-to-externalise" title="Permanent link">&para;</a></h2>
@@ -2818,8 +2818,8 @@ framework intentionally does not hide topology choices in a global singleton.</p
 <a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="nx">cacheStore</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">sessions</span><span class="p">.</span><span class="nx">NewCacheStore</span><span class="p">(</span><span class="nx">tiered</span><span class="p">)</span>
 <a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="nx">sessionManager</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">sessions</span><span class="p">.</span><span class="nx">NewManager</span><span class="p">(</span><span class="nx">cacheStore</span><span class="p">)</span>
 <a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="nx">auth</span><span class="p">.</span><span class="nx">SessionStore</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cacheStore</span>
-<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="k">defer</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">SetSessionVersioning</span><span class="p">(</span><span class="nx">auth</span><span class="p">.</span><span class="nx">NewCacheSessionVersionStore</span><span class="p">(</span><span class="nx">tiered</span><span class="p">))()</span>
-<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="nx">auth</span><span class="p">.</span><span class="nx">SessionVersioning</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">NewCacheSessionVersionStore</span><span class="p">(</span><span class="nx">tiered</span><span class="p">)</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="nx">versionStore</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">NewCacheSessionVersionStore</span><span class="p">(</span><span class="nx">tiered</span><span class="p">)</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="k">defer</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">SetSessionVersioning</span><span class="p">(</span><span class="nx">versionStore</span><span class="p">)()</span>
 <a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>
 <a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="nx">hub</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">channels</span><span class="p">.</span><span class="nx">NewHub</span><span class="p">()</span>
 <a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="k">defer</span><span class="w"> </span><span class="nx">hub</span><span class="p">.</span><span class="nx">Close</span><span class="p">()</span>
@@ -2833,7 +2833,7 @@ framework intentionally does not hide topology choices in a global singleton.</p
 <a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a><span class="w">    </span><span class="nx">hub</span><span class="p">.</span><span class="nx">Close</span><span class="p">()</span>
 <a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a><span class="w">    </span><span class="c1">// release rooms, stop background producers and flush OTLP buffers here</span>
 <a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a><span class="p">})</span>
-<a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a><span class="nx">root</span><span class="p">.</span><span class="nx">Handle</span><span class="p">(</span><span class="s">"/readyz"</span><span class="p">,</span><span class="w"> </span><span class="nx">web</span><span class="p">.</span><span class="nx">Adapt</span><span class="p">(</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">ReadinessHandlerWithDrain</span><span class="p">(</span><span class="nx">checks</span><span class="p">,</span><span class="w"> </span><span class="nx">drain</span><span class="p">)))</span>
+<a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a><span class="nx">root</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"readyz"</span><span class="p">,</span><span class="w"> </span><span class="nx">web</span><span class="p">.</span><span class="nx">Adapt</span><span class="p">(</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">ReadinessHandlerWithDrain</span><span class="p">(</span><span class="nx">checks</span><span class="p">,</span><span class="w"> </span><span class="nx">drain</span><span class="p">))))</span>
 <a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a><span class="nx">settings</span><span class="p">.</span><span class="nx">Drain</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">drain</span>
 </code></pre></div>
 <p>Add <code>settings.Middleware</code> with your normal security/session/CSRF/auth chain and

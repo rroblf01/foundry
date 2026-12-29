@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="English documentation for Foundry, a Django-inspired web framework for Go.">
+        <meta name="description" content="Run background jobs, store files in S3, send mail with HTTP providers and use caching and search.">
       
       
       
@@ -74,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#services-guide" class="md-skip">
+        <a href="#application-services" class="md-skip">
           Skip to content
         </a>
       
@@ -975,43 +975,26 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-jobs-and-workers" class="md-nav__link">
+  <a href="#1-persistent-jobs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Jobs and workers
+        1. Persistent jobs
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="1. Jobs and workers">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#periodic-schedules" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Periodic schedules
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-s3-storage" class="md-nav__link">
+  <a href="#2-storage-and-s3" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. S3 storage
+        2. Storage and S3
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="2. S3 storage">
+    <nav class="md-nav" aria-label="2. Storage and S3">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1031,10 +1014,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-transactional-email-providers" class="md-nav__link">
+  <a href="#3-email" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Transactional email providers
+        3. Email
       
     </span>
   </a>
@@ -1042,10 +1025,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-search" class="md-nav__link">
+  <a href="#4-cache-and-search" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Search
+        4. Cache and search
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-more-examples-integrating-jobs-and-cache-in-maingo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. More examples: integrating jobs and cache in main.go
       
     </span>
   </a>
@@ -2737,43 +2731,26 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-jobs-and-workers" class="md-nav__link">
+  <a href="#1-persistent-jobs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Jobs and workers
+        1. Persistent jobs
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="1. Jobs and workers">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#periodic-schedules" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Periodic schedules
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-s3-storage" class="md-nav__link">
+  <a href="#2-storage-and-s3" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. S3 storage
+        2. Storage and S3
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="2. S3 storage">
+    <nav class="md-nav" aria-label="2. Storage and S3">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2793,10 +2770,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-transactional-email-providers" class="md-nav__link">
+  <a href="#3-email" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Transactional email providers
+        3. Email
       
     </span>
   </a>
@@ -2804,10 +2781,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-search" class="md-nav__link">
+  <a href="#4-cache-and-search" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Search
+        4. Cache and search
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-more-examples-integrating-jobs-and-cache-in-maingo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. More examples: integrating jobs and cache in main.go
       
     </span>
   </a>
@@ -2831,136 +2819,172 @@
 
 
 
-<h1 id="services-guide">Services guide<a class="headerlink" href="#services-guide" title="Permanent link">&para;</a></h1>
-<p>This guide covers the v2.3 application services: persistent jobs, S3 storage,
-HTTP email providers and database search.</p>
-<h2 id="1-jobs-and-workers">1. Jobs and workers<a class="headerlink" href="#1-jobs-and-workers" title="Permanent link">&para;</a></h2>
-<p>The <code>jobs</code> package stores jobs in the same database as the application.</p>
+<h1 id="application-services">Application services<a class="headerlink" href="#application-services" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p>Run background jobs, store files in S3, send mail with HTTP providers and use caching and search.</p>
+</blockquote>
+<div class="admonition abstract">
+<p class="admonition-title">Files you are going to create or modify</p>
+<ul>
+<li><code>main.go</code> — installs the queue with <code>queue.Install(ctx)</code> and starts workers/scheduler.</li>
+<li><code>jobs.go</code> — registers job handlers and periodic tasks.</li>
+<li><code>settings.go</code> — database, SMTP/S3 credentials and cache.</li>
+<li><code>tools/</code> — operational scripts and the <code>tools/bench_http.py</code> benchmark.</li>
+<li><code>media/</code> — local storage when not using S3.</li>
+</ul>
+</div>
+<h2 id="1-persistent-jobs">1. Persistent jobs<a class="headerlink" href="#1-persistent-jobs" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nx">queue</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">jobs</span><span class="p">.</span><span class="nx">NewQueue</span><span class="p">(</span><span class="nx">connection</span><span class="p">)</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">queue</span><span class="p">.</span><span class="nx">Install</span><span class="p">(</span><span class="nx">ctx</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="p">}</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">queue</span><span class="p">.</span><span class="nx">Enqueue</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"send-welcome"</span><span class="p">,</span><span class="w"> </span><span class="nx">payload</span><span class="p">,</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">    </span><span class="nx">jobs</span><span class="p">.</span><span class="nx">MaxAttempts</span><span class="p">(</span><span class="mi">5</span><span class="p">),</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span><span class="nx">jobs</span><span class="p">.</span><span class="nx">RunAt</span><span class="p">(</span><span class="nx">time</span><span class="p">.</span><span class="nx">Now</span><span class="p">().</span><span class="nx">Add</span><span class="p">(</span><span class="nx">time</span><span class="p">.</span><span class="nx">Minute</span><span class="p">)),</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">queue</span><span class="p">.</span><span class="nx">Install</span><span class="p">(</span><span class="nx">ctx</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">queue</span><span class="p">.</span><span class="nx">Enqueue</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"send-welcome"</span><span class="p">,</span><span class="w"> </span><span class="p">[]</span><span class="kt">byte</span><span class="p">(</span><span class="nx">payload</span><span class="p">),</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="nx">jobs</span><span class="p">.</span><span class="nx">MaxAttempts</span><span class="p">(</span><span class="mi">5</span><span class="p">),</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="nx">jobs</span><span class="p">.</span><span class="nx">RunAt</span><span class="p">(</span><span class="nx">time</span><span class="p">.</span><span class="nx">Now</span><span class="p">().</span><span class="nx">Add</span><span class="p">(</span><span class="nx">time</span><span class="p">.</span><span class="nx">Minute</span><span class="p">)),</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">id</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="nx">worker</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">jobs</span><span class="p">.</span><span class="nx">NewWorker</span><span class="p">(</span><span class="nx">queue</span><span class="p">,</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="nx">jobs</span><span class="p">.</span><span class="nx">Handler</span><span class="p">{</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">    </span><span class="s">"send-welcome"</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">payload</span><span class="w"> </span><span class="p">[]</span><span class="kt">byte</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">sendWelcome</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">payload</span><span class="p">)</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">    </span><span class="p">},</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="p">})</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="k">go</span><span class="w"> </span><span class="kd">func</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">worker</span><span class="p">.</span><span class="nx">Run</span><span class="p">(</span><span class="nx">ctx</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="nx">errors</span><span class="p">.</span><span class="nx">Is</span><span class="p">(</span><span class="nx">err</span><span class="p">,</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Canceled</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">        </span><span class="nx">log</span><span class="p">.</span><span class="nx">Println</span><span class="p">(</span><span class="s">"worker:"</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="p">)</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="p">}()</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="c1">// Periodic tasks</span>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">queue</span><span class="p">.</span><span class="nx">AddSchedule</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"daily-digest"</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="o">*</span><span class="nx">time</span><span class="p">.</span><span class="nx">Hour</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span><span class="p">,</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Now</span><span class="p">());</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">    </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span>
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="p">}</span>
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="nx">scheduler</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">jobs</span><span class="p">.</span><span class="nx">Scheduler</span><span class="p">{</span><span class="nx">Queue</span><span class="p">:</span><span class="w"> </span><span class="nx">queue</span><span class="p">,</span><span class="w"> </span><span class="nx">PollInterval</span><span class="p">:</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Minute</span><span class="p">}</span>
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="k">go</span><span class="w"> </span><span class="kd">func</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="w">    </span><span class="nx">ticker</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">NewTicker</span><span class="p">(</span><span class="nx">time</span><span class="p">.</span><span class="nx">Minute</span><span class="p">)</span>
+<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="w">    </span><span class="k">defer</span><span class="w"> </span><span class="nx">ticker</span><span class="p">.</span><span class="nx">Stop</span><span class="p">()</span>
+<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">scheduler</span><span class="p">.</span><span class="nx">RunOnce</span><span class="p">(</span><span class="nx">ctx</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="w">            </span><span class="nx">log</span><span class="p">.</span><span class="nx">Println</span><span class="p">(</span><span class="s">"scheduler:"</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="p">)</span>
+<a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="w">        </span><span class="k">select</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="o">&lt;-</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">Done</span><span class="p">():</span>
+<a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a><span class="w">            </span><span class="k">return</span>
+<a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="o">&lt;-</span><span class="nx">ticker</span><span class="p">.</span><span class="nx">C</span><span class="p">:</span>
+<a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a><span class="p">}()</span>
 </code></pre></div>
-<p>Run a worker in every application instance (or a dedicated process):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nx">worker</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">jobs</span><span class="p">.</span><span class="nx">NewWorker</span><span class="p">(</span><span class="nx">queue</span><span class="p">,</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="nx">jobs</span><span class="p">.</span><span class="nx">Handler</span><span class="p">{</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span><span class="s">"send-welcome"</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">payload</span><span class="w"> </span><span class="p">[]</span><span class="kt">byte</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">sendWelcome</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">payload</span><span class="p">)</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="p">},</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="p">})</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="k">go</span><span class="w"> </span><span class="nx">worker</span><span class="p">.</span><span class="nx">Run</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="c1">// stops when ctx is cancelled</span>
+<p>PostgreSQL reserves work with <code>FOR UPDATE SKIP LOCKED</code> and SQLite uses a write transaction, so multiple workers are safe. Failed jobs retry with exponential backoff (1s, 2s, ... up to 1 hour) until <code>MaxAttempts</code>; <code>Worker.OnError</code>, <code>Worker.RunOnce</code> and <code>Worker.Backoff</code> control error handling, testing and the retry policy. Job states are <code>pending</code>, <code>running</code>, <code>done</code> and <code>failed</code>. The tables are <code>foundry_jobs</code> and <code>foundry_jobs_schedules</code>, created by <code>Queue.Install</code>.</p>
+<p>For work that must run on a single node, use <code>jobs.Singleton</code> with a <code>LeaseStore</code> (<code>NewInMemoryLeaseStore</code>, <code>NewDBLeaseStore(conn)</code> or <code>NewRedisLeaseStore(client)</code>; <code>DBLeaseStore.Install(ctx)</code> creates its table). It renews the lease while running, cancels the context and returns <code>jobs.ErrLeaseLost</code> if it is lost, and exposes a monotonic <code>FencingToken</code> to protect writes; the default <code>TTL</code> is <code>jobs.DefaultLease</code> (5 minutes). <code>Singleton.Run</code> returns <code>ran=false</code> when another node holds the lease.</p>
+<h2 id="2-storage-and-s3">2. Storage and S3<a class="headerlink" href="#2-storage-and-s3" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nx">storage</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">files</span><span class="p">.</span><span class="nx">NewS3Storage</span><span class="p">(</span><span class="s">"my-bucket"</span><span class="p">,</span><span class="w"> </span><span class="s">"eu-west-1"</span><span class="p">,</span><span class="w"> </span><span class="nx">accessKey</span><span class="p">,</span><span class="w"> </span><span class="nx">secretKey</span><span class="p">)</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nx">storage</span><span class="p">.</span><span class="nx">Prefix</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"uploads"</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nx">storage</span><span class="p">.</span><span class="nx">BaseURL</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"https://cdn.example.com/uploads"</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nx">files</span><span class="p">.</span><span class="nx">DefaultStorage</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">storage</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="c1">// MinIO / compatible:</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="nx">storage</span><span class="p">.</span><span class="nx">Endpoint</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"http://127.0.0.1:9000"</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="nx">storage</span><span class="p">.</span><span class="nx">PathStyle</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="c1">// Direct streaming upload (stored name, bytes, error):</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="nx">key</span><span class="p">,</span><span class="w"> </span><span class="nx">written</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">files</span><span class="p">.</span><span class="nx">StreamToStorage</span><span class="p">(</span><span class="nx">storage</span><span class="p">,</span><span class="w"> </span><span class="s">"uploads"</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">Body</span><span class="p">)</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">key</span><span class="p">,</span><span class="w"> </span><span class="nx">written</span>
 </code></pre></div>
-<ul>
-<li>PostgreSQL reserves work with <code>FOR UPDATE SKIP LOCKED</code>; SQLite uses a write
-  transaction. Multiple workers are safe.</li>
-<li>Failed jobs retry with exponential backoff (1s, 2s, ... capped at one hour)
-  until <code>MaxAttempts</code>. <code>Worker.Backoff</code> replaces the policy.</li>
-<li><code>Worker.OnError</code> receives handler failures. <code>Worker.RunOnce</code> processes one
-  job and is convenient in tests and CLI commands.</li>
-<li>Job states: <code>pending</code>, <code>running</code>, <code>done</code>, <code>failed</code>.</li>
-</ul>
-<h3 id="periodic-schedules">Periodic schedules<a class="headerlink" href="#periodic-schedules" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">queue</span><span class="p">.</span><span class="nx">AddSchedule</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"daily-digest"</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="o">*</span><span class="nx">time</span><span class="p">.</span><span class="nx">Hour</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span><span class="p">,</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Now</span><span class="p">());</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="p">}</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nx">scheduler</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">jobs</span><span class="p">.</span><span class="nx">Scheduler</span><span class="p">{</span><span class="nx">Queue</span><span class="p">:</span><span class="w"> </span><span class="nx">queue</span><span class="p">,</span><span class="w"> </span><span class="nx">PollInterval</span><span class="p">:</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Minute</span><span class="p">}</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="k">go</span><span class="w"> </span><span class="nx">scheduler</span><span class="p">.</span><span class="nx">Run</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
-</code></pre></div>
-<p><code>Scheduler.RunOnce</code> enqueues every due schedule and advances <code>next_run</code>. The
-schedule table is <code>foundry_jobs_schedules</code>; jobs are <code>foundry_jobs</code>. Both are
-created by <code>Queue.Install</code>.</p>
-<h2 id="2-s3-storage">2. S3 storage<a class="headerlink" href="#2-s3-storage" title="Permanent link">&para;</a></h2>
-<p><code>files.S3Storage</code> implements <code>files.Storage</code> with AWS Signature Version 4 and
-no external SDK.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nx">storage</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">files</span><span class="p">.</span><span class="nx">NewS3Storage</span><span class="p">(</span><span class="s">"my-bucket"</span><span class="p">,</span><span class="w"> </span><span class="s">"eu-west-1"</span><span class="p">,</span><span class="w"> </span><span class="nx">accessKey</span><span class="p">,</span><span class="w"> </span><span class="nx">secretKey</span><span class="p">)</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nx">storage</span><span class="p">.</span><span class="nx">Prefix</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"uploads"</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nx">storage</span><span class="p">.</span><span class="nx">BaseURL</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"https://cdn.example.com/uploads"</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nx">forms</span><span class="p">.</span><span class="nx">DefaultStorage</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">storage</span>
-</code></pre></div>
-<p>For MinIO or another S3-compatible service:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nx">storage</span><span class="p">.</span><span class="nx">Endpoint</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"http://127.0.0.1:9000"</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nx">storage</span><span class="p">.</span><span class="nx">PathStyle</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
-</code></pre></div>
-<ul>
-<li><code>Save</code> hashes the object, streams it through a temporary file and returns the
-  stored key (including <code>Prefix</code>).</li>
-<li><code>Open</code>, <code>Delete</code>, <code>Exists</code> and <code>URL</code> use the returned key.</li>
-<li><code>SessionToken</code> enables temporary credentials.</li>
-<li><code>Path</code> returns an error: S3 objects have no local path.</li>
-<li><code>PresignedURL(method, key, expires)</code> creates signed GET/PUT/HEAD URLs valid
-  for up to 7 days; the secret key never appears in the URL.</li>
-<li><code>UploadMultipart</code> uploads large objects in parts, and <code>Save</code> switches to
-  multipart automatically above <code>MultipartThreshold</code> (64 MiB by default).</li>
-<li><code>PartSize</code> controls the multipart chunk size (8 MiB by default).</li>
-</ul>
+<p>Local disk or memory storage also implements <code>files.Storage</code>. S3 uses SigV4 without an external SDK (it supports session tokens), stores objects with a hash and returns the key with its prefix, and supports <code>PresignedURL</code> (GET/PUT/HEAD up to 7 days) and multipart uploads (<code>UploadMultipart</code>; <code>Save</code> switches automatically above <code>MultipartThreshold</code>, 64 MiB by default, with a <code>PartSize</code> of 8 MiB). <code>Open</code>, <code>Delete</code>, <code>Exists</code> and <code>URL</code> use the returned key; <code>Path</code> returns an error because S3 objects have no local path.</p>
 <h3 id="image-processing">Image processing<a class="headerlink" href="#image-processing" title="Permanent link">&para;</a></h3>
-<p><code>files</code> also provides standard-library image resizing and thumbnails for JPEG,
-PNG and GIF:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nx">thumb</span><span class="p">,</span><span class="w"> </span><span class="nx">format</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">files</span><span class="p">.</span><span class="nx">Thumbnail</span><span class="p">(</span><span class="nx">content</span><span class="p">,</span><span class="w"> </span><span class="mi">320</span><span class="p">)</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nx">banner</span><span class="p">,</span><span class="w"> </span><span class="nx">format</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">files</span><span class="p">.</span><span class="nx">Resize</span><span class="p">(</span><span class="nx">content</span><span class="p">,</span><span class="w"> </span><span class="nx">files</span><span class="p">.</span><span class="nx">ResizeOptions</span><span class="p">{</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="nx">Width</span><span class="p">:</span><span class="w"> </span><span class="mi">1200</span><span class="p">,</span><span class="w"> </span><span class="nx">Height</span><span class="p">:</span><span class="w"> </span><span class="mi">400</span><span class="p">,</span><span class="w"> </span><span class="nx">Fit</span><span class="p">:</span><span class="w"> </span><span class="s">"cover"</span><span class="p">,</span><span class="w"> </span><span class="nx">Format</span><span class="p">:</span><span class="w"> </span><span class="s">"jpeg"</span><span class="p">,</span><span class="w"> </span><span class="nx">Quality</span><span class="p">:</span><span class="w"> </span><span class="mi">82</span><span class="p">,</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="p">})</span>
+<p><code>files</code> also includes resizing and thumbnails with the standard library for JPEG, PNG and GIF:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nx">thumb</span><span class="p">,</span><span class="w"> </span><span class="nx">format</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">files</span><span class="p">.</span><span class="nx">Thumbnail</span><span class="p">(</span><span class="nx">content</span><span class="p">,</span><span class="w"> </span><span class="mi">320</span><span class="p">)</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nx">banner</span><span class="p">,</span><span class="w"> </span><span class="nx">format</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">files</span><span class="p">.</span><span class="nx">Resize</span><span class="p">(</span><span class="nx">content</span><span class="p">,</span><span class="w"> </span><span class="nx">files</span><span class="p">.</span><span class="nx">ResizeOptions</span><span class="p">{</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nx">Width</span><span class="p">:</span><span class="w"> </span><span class="mi">1200</span><span class="p">,</span><span class="w"> </span><span class="nx">Height</span><span class="p">:</span><span class="w"> </span><span class="mi">400</span><span class="p">,</span><span class="w"> </span><span class="nx">Fit</span><span class="p">:</span><span class="w"> </span><span class="s">"cover"</span><span class="p">,</span><span class="w"> </span><span class="nx">Format</span><span class="p">:</span><span class="w"> </span><span class="s">"jpeg"</span><span class="p">,</span><span class="w"> </span><span class="nx">Quality</span><span class="p">:</span><span class="w"> </span><span class="mi">82</span><span class="p">,</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="p">})</span>
 </code></pre></div>
-<p><code>Fit</code> supports <code>contain</code> (default, preserves aspect inside the box), <code>cover</code>
-(crops to fill) and <code>fill</code> (stretches). <code>ImageDimensions</code> returns width, height
-and format without decoding the full image.</p>
-<h2 id="3-transactional-email-providers">3. Transactional email providers<a class="headerlink" href="#3-transactional-email-providers" title="Permanent link">&para;</a></h2>
-<p>The existing <code>email.Backend</code> interface has HTTP implementations:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nx">email</span><span class="p">.</span><span class="nx">DefaultBackend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">email</span><span class="p">.</span><span class="nx">SendGrid</span><span class="p">{</span><span class="nx">APIKey</span><span class="p">:</span><span class="w"> </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"SENDGRID_KEY"</span><span class="p">)}</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="c1">// or</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="nx">email</span><span class="p">.</span><span class="nx">DefaultBackend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">email</span><span class="p">.</span><span class="nx">Mailgun</span><span class="p">{</span><span class="nx">APIKey</span><span class="p">:</span><span class="w"> </span><span class="nx">key</span><span class="p">,</span><span class="w"> </span><span class="nx">Domain</span><span class="p">:</span><span class="w"> </span><span class="s">"mg.example.com"</span><span class="p">}</span>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="c1">// or</span>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="nx">email</span><span class="p">.</span><span class="nx">DefaultBackend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">email</span><span class="p">.</span><span class="nx">Postmark</span><span class="p">{</span><span class="nx">ServerToken</span><span class="p">:</span><span class="w"> </span><span class="nx">token</span><span class="p">}</span>
+<p><code>Fit</code> supports <code>contain</code> (default, preserves the aspect ratio inside the box), <code>cover</code> (crops to fill) and <code>fill</code> (stretches). <code>ImageDimensions</code> returns width, height and format without decoding the full image.</p>
+<h2 id="3-email">3. Email<a class="headerlink" href="#3-email" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nx">email</span><span class="p">.</span><span class="nx">DefaultBackend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">email</span><span class="p">.</span><span class="nx">SendGrid</span><span class="p">{</span><span class="nx">APIKey</span><span class="p">:</span><span class="w"> </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"SENDGRID_KEY"</span><span class="p">)}</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="c1">// &amp;email.Mailgun{APIKey: key, Domain: "mg.example.com"}</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="c1">// &amp;email.Postmark{ServerToken: token}</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1">// Included backends: console, SMTP, locmem and HTTP.</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="nx">msg</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">email</span><span class="p">.</span><span class="nx">Message</span><span class="p">{</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">    </span><span class="nx">From</span><span class="p">:</span><span class="w">    </span><span class="s">"Team &lt;team@example.com&gt;"</span><span class="p">,</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">    </span><span class="nx">To</span><span class="p">:</span><span class="w">      </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"user@example.com"</span><span class="p">},</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">    </span><span class="nx">Cc</span><span class="p">:</span><span class="w">      </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"copy@example.com"</span><span class="p">},</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">    </span><span class="nx">ReplyTo</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"support@example.com"</span><span class="p">},</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">    </span><span class="nx">Subject</span><span class="p">:</span><span class="w"> </span><span class="s">"Hello"</span><span class="p">,</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">    </span><span class="nx">Text</span><span class="p">:</span><span class="w">    </span><span class="s">"Content"</span><span class="p">,</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">    </span><span class="nx">HTML</span><span class="p">:</span><span class="w">    </span><span class="s">"&lt;p&gt;Content&lt;/p&gt;"</span><span class="p">,</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="p">}</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">email</span><span class="p">.</span><span class="nx">Send</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">msg</span><span class="p">)</span>
 </code></pre></div>
-<p>All providers call <code>Message.Validate</code>, support text/HTML bodies, CC/BCC,
-<code>Reply-To</code> and attachments, and report non-2xx responses as errors. <code>Endpoint</code>
-overrides the default API URL for proxies and tests.</p>
-<h2 id="4-search">4. Search<a class="headerlink" href="#4-search" title="Permanent link">&para;</a></h2>
-<p>Portable search uses <code>icontains</code> OR across fields:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">search</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">](),</span><span class="w"> </span><span class="nx">term</span><span class="p">,</span><span class="w"> </span><span class="s">"Title"</span><span class="p">,</span><span class="w"> </span><span class="s">"Body"</span><span class="p">).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<p>Providers validate the message, support text/HTML, CC/BCC, Reply-To and attachments, and return an error on non-2xx responses. <code>Endpoint</code> overrides the API URL for proxies and tests. SMTP (<code>email.SMTPBackend</code>) includes TLS (STARTTLS or implicit TLS) and connection reuse; <code>email.NewAsyncBackend</code> provides asynchronous delivery and <code>email.SendTemplated</code> provides localized templates.</p>
+<h2 id="4-cache-and-search">4. Cache and search<a class="headerlink" href="#4-cache-and-search" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nx">store</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">cache</span><span class="p">.</span><span class="nx">NewLocMemCache</span><span class="p">(</span><span class="s">""</span><span class="p">)</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">store</span><span class="p">.</span><span class="nx">Set</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"key"</span><span class="p">,</span><span class="w"> </span><span class="s">"value"</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="o">*</span><span class="nx">time</span><span class="p">.</span><span class="nx">Minute</span><span class="p">)</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nx">value</span><span class="p">,</span><span class="w"> </span><span class="nx">ok</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">store</span><span class="p">.</span><span class="nx">Get</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"key"</span><span class="p">)</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">value</span><span class="p">,</span><span class="w"> </span><span class="nx">ok</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="nx">ns</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">cache</span><span class="p">.</span><span class="nx">NewNamespaceCache</span><span class="p">(</span><span class="nx">store</span><span class="p">,</span><span class="w"> </span><span class="s">"products:"</span><span class="p">)</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ns</span><span class="p">.</span><span class="nx">Set</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"list"</span><span class="p">,</span><span class="w"> </span><span class="nx">data</span><span class="p">,</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Minute</span><span class="p">)</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ns</span><span class="p">.</span><span class="nx">Clear</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="c1">// Portable search, SQLite FTS5 or PostgreSQL full-text</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="nx">results</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">search</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">](),</span><span class="w"> </span><span class="s">"go"</span><span class="p">,</span><span class="w"> </span><span class="s">"Title"</span><span class="p">,</span><span class="w"> </span><span class="s">"Body"</span><span class="p">).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">search</span><span class="p">.</span><span class="nx">PostgresRanked</span><span class="p">[</span><span class="nx">Post</span><span class="p">](</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"go"</span><span class="p">,</span><span class="w"> </span><span class="s">"Title"</span><span class="p">,</span><span class="w"> </span><span class="s">"Body"</span><span class="p">)</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="nx">total</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">search</span><span class="p">.</span><span class="nx">PostgresCount</span><span class="p">[</span><span class="nx">Post</span><span class="p">](</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"go"</span><span class="p">)</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="nx">sqlitePosts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">search</span><span class="p">.</span><span class="nx">SQLiteRanked</span><span class="p">[</span><span class="nx">Post</span><span class="p">](</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"go"</span><span class="p">,</span><span class="w"> </span><span class="s">"Title"</span><span class="p">,</span><span class="w"> </span><span class="s">"Body"</span><span class="p">)</span>
 </code></pre></div>
-<p>With no fields it searches every text field (<code>CharField</code>, <code>TextField</code>,
-<code>SlugField</code>, <code>EmailField</code>, <code>URLField</code>).</p>
-<p>PostgreSQL full-text search uses <code>to_tsvector('simple', ...)</code>,
-<code>plainto_tsquery</code> and <code>ts_rank</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">search</span><span class="p">.</span><span class="nx">PostgresRanked</span><span class="p">[</span><span class="nx">Post</span><span class="p">](..</span><span class="o">/</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">term</span><span class="p">,</span><span class="w"> </span><span class="s">"Title"</span><span class="p">,</span><span class="w"> </span><span class="s">"Body"</span><span class="p">)</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nx">count</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">search</span><span class="p">.</span><span class="nx">PostgresCount</span><span class="p">[</span><span class="nx">Post</span><span class="p">](..</span><span class="o">/</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">term</span><span class="p">)</span>
+<p>Caching supports memory, file, database, memcached and redis, with expiration, namespaces, tags, atomic counters, generational invalidation and bulk operations. <code>LocMemCache.MaxBytes</code> bounds memory with LRU eviction; <code>TieredCache</code> combines a local L1 and a remote L2 with optional promotion (<code>Promote</code>), graceful degradation on L2 failures (<code>StrictL2</code> to propagate them), Pub/Sub invalidation (<code>SubscribeInvalidation</code>) and <code>GetOrSetDistributed</code> with Redis locks and local singleflight. The Redis client has a connection pool, AUTH/ACL, TLS, database selection, pipelines, Pub/Sub, Lua scripts and token-based locks (<code>TryLock</code>/<code>Unlock</code>/<code>Extend</code>). <code>RedisCache</code> supports <code>redis://</code>/<code>rediss://</code> URLs and uses prefix-bounded <code>SCAN</code>+<code>DEL</code> in <code>Clear</code>; its <code>IncrementWindow</code> implements Lua atomic windows used by <code>RateLimit</code>, <code>Throttle</code> and login limits. <code>middleware.PageCache</code> and <code>middleware.CacheMiddleware</code> cover full pages.</p>
+<p>Portable search uses <code>icontains</code> OR; with no fields it searches every text field (<code>CharField</code>, <code>TextField</code>, <code>SlugField</code>, <code>EmailField</code>, <code>URLField</code>). SQLite supports FTS5 virtual tables with <code>MATCH</code>, <code>bm25()</code>, <code>snippet()</code>, <code>highlight()</code>, configurable tokenizers and <code>search.SQLiteRanked</code>; PostgreSQL uses <code>to_tsvector</code>/<code>plainto_tsquery</code>/<code>ts_rank</code> with field validation, and <code>PostgresRankedConfig</code>/<code>PostgresCountConfig</code> let you choose another dictionary (for example <code>english</code> or <code>spanish</code>). <code>MySQLRanked</code>/<code>MySQLCount</code> use <code>MATCH ... AGAINST (... IN NATURAL LANGUAGE MODE)</code> on FULLTEXT indexes. For tables without FTS5, <code>search.PortableRanked[T]</code> filters with <code>icontains</code> and orders with <code>search.Rank</code>, which can also reorder an already-loaded slice.</p>
+<h2 id="5-more-examples-integrating-jobs-and-cache-in-maingo">5. More examples: integrating jobs and cache in <code>main.go</code><a class="headerlink" href="#5-more-examples-integrating-jobs-and-cache-in-maingo" title="Permanent link">&para;</a></h2>
+<div class="highlight"><span class="filename">main.go</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="nx">connection</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Connection</span><span class="p">(</span><span class="nx">context</span><span class="p">.</span><span class="nx">Background</span><span class="p">(),</span><span class="w"> </span><span class="s">"default"</span><span class="p">)</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">        </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">    </span><span class="nx">queue</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">jobs</span><span class="p">.</span><span class="nx">NewQueue</span><span class="p">(</span><span class="nx">connection</span><span class="p">)</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">queue</span><span class="p">.</span><span class="nx">Install</span><span class="p">(</span><span class="nx">context</span><span class="p">.</span><span class="nx">Background</span><span class="p">());</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">        </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">    </span><span class="nx">worker</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">jobs</span><span class="p">.</span><span class="nx">NewWorker</span><span class="p">(</span><span class="nx">queue</span><span class="p">,</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="nx">jobs</span><span class="p">.</span><span class="nx">Handler</span><span class="p">{</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="w">        </span><span class="s">"send-email"</span><span class="p">:</span><span class="w">    </span><span class="nx">sendEmailHandler</span><span class="p">,</span>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">        </span><span class="s">"process-image"</span><span class="p">:</span><span class="w"> </span><span class="nx">processImageHandler</span><span class="p">,</span>
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="w">    </span><span class="p">})</span>
+<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="w">    </span><span class="k">go</span><span class="w"> </span><span class="nx">worker</span><span class="p">.</span><span class="nx">Run</span><span class="p">(</span><span class="nx">context</span><span class="p">.</span><span class="nx">Background</span><span class="p">())</span>
+<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>
+<a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Execute</span><span class="p">(</span><span class="nx">Settings</span><span class="p">)</span>
+<a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a><span class="p">}</span>
 </code></pre></div>
-<p>The <code>simple</code> dictionary does not stem; add a PostgreSQL expression index on the
-same vector for large tables. Field names are validated against the model
-schema, and table/column identifiers are quoted from that schema.</p>
-<p>Use <code>PostgresRankedConfig</code>/<code>PostgresCountConfig</code> to choose another dictionary
-such as <code>english</code> or <code>spanish</code>; dictionary names are validated before being
-embedded in SQL. MySQL/MariaDB FULLTEXT indexes are supported by
-<code>MySQLRanked</code>/<code>MySQLCount</code> using <code>MATCH ... AGAINST (... IN NATURAL LANGUAGE
-MODE)</code>.</p>
-<p>SQLite supports native FTS5 virtual tables:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">CREATE</span><span class="w"> </span><span class="n">VIRTUAL</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">posts_fts</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="n">fts5</span><span class="p">(</span><span class="n">title</span><span class="p">,</span><span class="w"> </span><span class="n">body</span><span class="p">);</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">posts_fts</span><span class="w"> </span><span class="p">(</span><span class="n">title</span><span class="p">,</span><span class="w"> </span><span class="n">body</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="s1">'Hello'</span><span class="p">,</span><span class="w"> </span><span class="s1">'World'</span><span class="p">);</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="k">SELECT</span><span class="w"> </span><span class="n">rowid</span><span class="p">,</span><span class="w"> </span><span class="n">title</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">posts_fts</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">posts_fts</span><span class="w"> </span><span class="k">MATCH</span><span class="w"> </span><span class="s1">'hello OR world'</span><span class="p">;</span>
+<div class="highlight"><span class="filename">jobs.go</span><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">enqueueWelcome</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">userID</span><span class="w"> </span><span class="kt">int64</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">    </span><span class="nx">queue</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">jobs</span><span class="p">.</span><span class="nx">NewQueue</span><span class="p">(</span><span class="nx">mustConnection</span><span class="p">(</span><span class="nx">ctx</span><span class="p">))</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="nx">payload</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">json</span><span class="p">.</span><span class="nx">Marshal</span><span class="p">(</span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">any</span><span class="p">{</span><span class="s">"user_id"</span><span class="p">:</span><span class="w"> </span><span class="nx">userID</span><span class="p">})</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">queue</span><span class="p">.</span><span class="nx">Enqueue</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"send-email"</span><span class="p">,</span><span class="w"> </span><span class="nx">payload</span><span class="p">,</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">        </span><span class="nx">jobs</span><span class="p">.</span><span class="nx">MaxAttempts</span><span class="p">(</span><span class="mi">5</span><span class="p">),</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">        </span><span class="nx">jobs</span><span class="p">.</span><span class="nx">RunAt</span><span class="p">(</span><span class="nx">time</span><span class="p">.</span><span class="nx">Now</span><span class="p">().</span><span class="nx">Add</span><span class="p">(</span><span class="mi">30</span><span class="o">*</span><span class="nx">time</span><span class="p">.</span><span class="nx">Second</span><span class="p">)),</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">    </span><span class="p">)</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">err</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="p">}</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">search</span><span class="p">.</span><span class="nx">SQLiteRanked</span><span class="p">[</span><span class="nx">Post</span><span class="p">](..</span><span class="o">/</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">term</span><span class="p">,</span><span class="w"> </span><span class="s">"Title"</span><span class="p">,</span><span class="w"> </span><span class="s">"Body"</span><span class="p">)</span>
+<div class="highlight"><span class="filename">settings.go</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">email</span><span class="p">.</span><span class="nx">DefaultBackend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">email</span><span class="p">.</span><span class="nx">SMTPBackend</span><span class="p">{</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">    </span><span class="nx">Host</span><span class="p">:</span><span class="w">     </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"SMTP_HOST"</span><span class="p">),</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nx">Port</span><span class="p">:</span><span class="w">     </span><span class="mi">587</span><span class="p">,</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="nx">Username</span><span class="p">:</span><span class="w"> </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"SMTP_USER"</span><span class="p">),</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="nx">Password</span><span class="p">:</span><span class="w"> </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"SMTP_PASSWORD"</span><span class="p">),</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="p">}</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="nx">cache</span><span class="p">.</span><span class="nx">Default</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cache</span><span class="p">.</span><span class="nx">NewLocMemCache</span><span class="p">(</span><span class="s">""</span><span class="p">)</span>
 </code></pre></div>
-<p><code>SQLiteRanked</code> issues a <code>MATCH</code> query against the FTS5 table and applies
-portable relevance ranking (earlier fields weigh more). The built-in engine
-supports terms, quoted phrases, prefixes (<code>term*</code>), <code>AND</code>/<code>OR</code>/<code>NOT</code>, table or
-column matching, updates/deletes with shadow-index rebuild and <code>DROP TABLE</code>
-cleanup. <code>bm25()</code>, <code>snippet()</code> and <code>highlight()</code> SQL functions, column weights
-and <code>unicode61</code>/<code>ascii</code>/<code>porter</code> tokenizers (with <code>remove_diacritics</code>,
-<code>tokenchars</code> and <code>separators</code>) are implemented; FTS3/4 and the trigram tokenizer
-are not. For tables without an FTS5 table, <code>search.PortableRanked[T]</code>
-filters with <code>icontains</code> and orders matches with <code>search.Rank</code>; <code>search.Rank</code>
-can also reorder an already-loaded slice without another query.</p>
+<div class="admonition tip">
+<p class="admonition-title">Testing a handler without a worker</p>
+<p>Use <code>worker.RunOnce(ctx)</code> in a test or CLI command; it reports whether it processed a job and any queue/worker errors. Handler failures are retried up to <code>MaxAttempts</code> and reported to <code>Worker.OnError</code>. For periodic tasks use <code>queue.AddSchedule</code> and call <code>scheduler.RunOnce(ctx)</code> from your loop or cron.</p>
+</div>
 
 
 
 
 
 
+
+  
+  
 
 
 

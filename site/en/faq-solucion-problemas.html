@@ -74,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#why-am-i-getting-a-403-on-a-post-form" class="md-skip">
+        <a href="#faqs-and-troubleshooting" class="md-skip">
           Skip to content
         </a>
       
@@ -1334,6 +1334,8 @@
       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
       
       
+        
+      
       
         <label class="md-nav__link md-nav__link--active" for="__toc">
           
@@ -1375,6 +1377,8 @@
 <nav class="md-nav md-nav--secondary" aria-label="Table of contents">
   
   
+  
+    
   
   
     <label class="md-nav__title" for="__toc">
@@ -2832,6 +2836,8 @@
   
   
   
+    
+  
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
@@ -3043,9 +3049,7 @@
 
 
 
-  <h1>FAQ and troubleshooting</h1>
-
-<p>FAQs and Troubleshooting</p>
+<h1 id="faqs-and-troubleshooting">FAQs and troubleshooting<a class="headerlink" href="#faqs-and-troubleshooting" title="Permanent link">&para;</a></h1>
 <h2 id="why-am-i-getting-a-403-on-a-post-form">Why am I getting a 403 on a POST form?<a class="headerlink" href="#why-am-i-getting-a-403-on-a-post-form" title="Permanent link">&para;</a></h2>
 <p>Check</p>
 <ol>
@@ -3058,7 +3062,7 @@
 <h2 id="my-multipart-form-is-not-being-read-400-could-not-read-the-form">My multipart form is not being read (400 / "Could not read the form")<a class="headerlink" href="#my-multipart-form-is-not-being-read-400-could-not-read-the-form" title="Permanent link">&para;</a></h2>
 <p>Use <code>enctype="multipart/form-data"</code> and call <code>form.BindRequest(r.Request)</code> or <code>form.BindStreamingRequest(r.Request)</code>. Do not call <code>r.ParseMultipartForm</code> manually before <code>BindStreamingRequest</code>: Foundry detects whether the body has already been parsed and uses <code>BindRequest</code>. If you work with large files, <code>defer form.Close()</code> to free up temporary files.</p>
 <h2 id="sqlite-the-server-does-not-see-changes-made-with-shellmigrate-in-another-process">SQLite: The server does not see changes made with <code>shell</code>/<code>migrate</code> in another process<a class="headerlink" href="#sqlite-the-server-does-not-see-changes-made-with-shellmigrate-in-another-process" title="Permanent link">&para;</a></h2>
-<p>Foundry's SQLite engine keeps the pager and a cache of decoded rows in process memory, which is invalidated by the process's own writes. If another process modifies <code>db.sqlite3</code> while the server is running, restart the server or use PostgreSQL/MySQL for multithreaded writes. In production, do not share an SQLite database between multiple processes.</p>
+<p>Foundry's SQLite engine keeps the pager and a cache of decoded rows in process memory, which is invalidated by the process's own writes. If another process modifies <code>db.sqlite3</code> while the server is running, restart the server or use PostgreSQL/MySQL for multi-process writes (SQLite does not support multi-process writers). In production, do not share an SQLite database between multiple processes.</p>
 <h2 id="migrate-fails-with-errlocked"><code>migrate</code> fails with <code>ErrLocked</code><a class="headerlink" href="#migrate-fails-with-errlocked" title="Permanent link">&para;</a></h2>
 <p>Another execution of <code>migrate</code> keeps the lock in <code>foundry_migration_lock</code>. Wait for it to finish or, if the process has died, let <code>MigrationLock.TTL</code> expire (1 hour by default) or remove the obsolete lock in maintenance. <code>ApplyOptions.SkipLock</code> exists only for controlled scripts.</p>
 <h2 id="migrate-lint-failure"><code>migrate --lint</code> failure<a class="headerlink" href="#migrate-lint-failure" title="Permanent link">&para;</a></h2>
@@ -3070,7 +3074,7 @@
 <h2 id="templates-template-not-found"><code>templates: template "..." not found</code><a class="headerlink" href="#templates-template-not-found" title="Permanent link">&para;</a></h2>
 <p>Check <code>Templates: []foundry.TemplateDir{{Dir: "templates", AppDirs: true}}</code> and the relative name within <code>templates/</code> or <code>&lt;app&gt;/templates/</code>. In <code>main.go</code>, you must configure <code>views.Engine = engine</code> before handling requests. Names starting with <code>/</code> or <code>..</code> are rejected for security reasons.</p>
 <h2 id="url-fails-with-no-route-named"><code>{% url %}</code> fails with "no route named ..."<a class="headerlink" href="#url-fails-with-no-route-named" title="Permanent link">&para;</a></h2>
-<p>The name must be declared in <code>foundry.Path("blog/&lt;int:id&gt;/", Detail, "blog:detail")</code> or in <code>Path(segmento, handler, "nombre")</code>. <code>{% url "blog:detail" post.ID %}</code> requires the positional argument of the converter; if the path is unnamed, it cannot be resolved.</p>
+<p>The name must be declared in <code>foundry.Path("blog/&lt;int:id&gt;/", Detail, "blog:detail")</code> or in <code>Path(segment, handler, "name")</code>. <code>{% url "blog:detail" post.ID %}</code> requires the positional argument of the converter; if the path is unnamed, it cannot be resolved.</p>
 <h2 id="websocket-returns-403-does-not-connect">WebSocket returns 403 / does not connect<a class="headerlink" href="#websocket-returns-403-does-not-connect" title="Permanent link">&para;</a></h2>
 <p>By default, browser handshakes with <code>Origin</code> other than <code>Host</code> are rejected. If the frontend is on another origin, configure <code>channels.WebSocketOptions{AllowedOrigins: []string{"https://app.example.com"}}</code> or <code>CheckOrigin</code>; do not use <code>"*"</code> in production without authentication. In development, use the same host/port or a proxy that retains <code>Host</code>/<code>Origin</code>. Remember that the WebSocket upgrade is not protected by CSRF; protect the route with <code>auth.LoginRequired</code> and validate the room.</p>
 <h2 id="sse-does-not-send-events-to-the-browser">SSE does not send events to the browser<a class="headerlink" href="#sse-does-not-send-events-to-the-browser" title="Permanent link">&para;</a></h2>
@@ -3087,7 +3091,7 @@
 </code></pre></div>
 <p>The PostgreSQL/MySQL/PostGIS tests are skipped if you do not configure <code>TEST_DATABASE_URL</code>, <code>TEST_MYSQL_URL</code>, <code>TEST_MYSQL8_URL</code>, or <code>TEST_POSTGIS_URL</code>. See <a href="guias/pruebas.html">Testing and Quality</a> and <code>docs/testing.md</code>.</p>
 <h2 id="how-do-i-add-a-page-to-this-documentation">How do I add a page to this documentation?<a class="headerlink" href="#how-do-i-add-a-page-to-this-documentation" title="Permanent link">&para;</a></h2>
-<p>Create the <code>.md</code> in <code>docs-es/</code>, add it to <code>nav:</code> in <code>mkdocs.yml</code>, run <code>make docs-build</code>, and check <code>go test .</code>. The details and paths can be found in <a href="contribuir.html">Edit the documentation</a>.</p>
+<p>Create the <code>.md</code> in <code>docs/</code>, add it to <code>nav:</code> in <code>mkdocs.en.yml</code>, run <code>make docs-build-en</code> (or <code>make docs-build</code> for both sites), and check <code>go test .</code>. The details and paths are in <a href="contribuir.html">Edit the documentation</a>.</p>
 <h2 id="does-foundry-support-x">Does Foundry support X?<a class="headerlink" href="#does-foundry-support-x" title="Permanent link">&para;</a></h2>
 <p>Before assuming that something is missing, check the <a href="documentacion.html">file map</a> and the list of packages in the repository. Foundry includes ORM, SQLite/PostgreSQL/MySQL, admin, auth, API/OpenAPI/Swagger UI, SSE/WebSocket, jobs, S3, email, cache, search, i18n, OTLP, plugins, shell, and CLI. Known limitations (partial FTS5 in SQLite, no ASGI, etc.) are listed in <a href="documentacion.html#17-decisions-limits-and-compatibility">Decisions and Limitations</a>.</p>
 

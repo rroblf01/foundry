@@ -52,7 +52,7 @@ The relationships use `orm.FK[T]`, the querysets use `*orm.QuerySet[T]`, the for
 
 The application compiles statically with `CGO_ENABLED=0`. It can run in a distroless container, a systemd server, or Kubernetes without an interpreter or virtualenv.
 
-† Reference example
+### Reference example
 
 ```go title="main.go"
 func main() {
@@ -76,7 +76,7 @@ The `web` package implements the router, `Request`, `Response`, middleware and h
 
 [Guide to templates, views, and static images →](guias/plantillas-vistas.md)
 
-† Reference example
+### Reference example
 
 ```go title="urls.go"
 root := foundry.Patterns(
@@ -97,7 +97,7 @@ Middleware: []foundry.Middleware{
 },
 ```
 
-3 Stencils
+## 3. Templates
 
 The `templates` engine uses Django syntax: `{{ variable }}`, `{% if %}`, `{% for %}`, filters, `{% extends %}`, `{% block %}`, `{% include %}`, `{% url %}`, and `{% csrf_token %}`. HTML is escaped by default, and `|safe` marks trusted content.
 
@@ -106,7 +106,7 @@ The `templates` engine uses Django syntax: `{{ variable }}`, `{% if %}`, `{% for
 - **Static:** `{% static %}`, `collectstatic`, hashed copies, `staticfiles.json`, and manifest integrated into `templates.Engine`.
 - **Tags and filters:** conditionals, loops, `now`, `firstof`, `widthratio`, `regroup`, `linebreaks`, `urlize`, `truncatechars`, `timesince`, and dozens more; humanize adds `intcomma`, `intword`, `ordinal`, `apnumber`, `naturaltime`, and `naturalday`.
 
-† Reference example
+### Reference example
 
 ```html title="templates/base.html"
 <!doctype html>
@@ -134,7 +134,7 @@ The `templates` engine uses Django syntax: `{{ variable }}`, `{% if %}`, `{% for
 {% endblock %}
 ```
 
-4 forms.<ex id="_4"/>
+## 4. Forms
 
 The `forms` package offers `Form` and `ModelForm[T]`, fields for all ORM types, validation and cleaning, widgets, `ModelChoiceField`/`ModelMultipleChoiceField`, separate dates and times, multipart files with extension/size/dimensions validation, and `FormSet`/`ModelFormSet`/`InlineFormSet` with nested formsets.
 
@@ -144,7 +144,7 @@ The `forms` package offers `Form` and `ModelForm[T]`, fields for all ORM types, 
 
 [Forms and Validation Guide →](guias/formularios.md)
 
-† Reference example
+### Reference example
 
 ```go title="blog/forms.go"
 form := forms.New(
@@ -174,7 +174,7 @@ The ORM uses an internal query IR (`internal/query`) that the backend compiles t
 
 [ORM Guide →](guias/modelos-orm.md)
 
-† Reference example
+### Reference example
 
 ```go title="blog/models.go"
 type Post struct {
@@ -208,11 +208,11 @@ The `db` interface defines `DB`, `Querier`, `Rows`, `Tx`, `Dialect` and `db.Erro
 
 In-house implementation without cgo: pager, B-tree, records, overflow pages, UTF-16, WAL, rollback journal, freelist, VACUUM/ANALYZE, DDL/DML, SQL parser, and SELECT executor with joins, aggregates, subqueries, recursive CTEs, and set operations. Ideal for development, testing, and embedded deployments.
 
-PostgreSQL
+### PostgreSQL
 
 Wire v3 protocol, SCRAM-SHA-256 and MD5, TLS, pool with metrics (`Stats`), transactions, prepared statement cache, COPY text/binary, LISTEN/NOTIFY, query cancellation, extended types (arrays, UUID, INET, JSON/JSONB, hstore, citext, ltree, vector, PostGIS) and fallback to text for unknown types. `pg_trgm` and `pgvector` operators, GIN/GiST/HNSW indexes.
 
-MySQL / MariaDB
+### MySQL / MariaDB
 
 Proprietary text protocol client with `mysql_native_password` and `caching_sha2_password` (fast/full with RSA or TLS), TLS in `disable`/`prefer`/`require`/`verify-ca`/`verify-full` or `TLSConfig` modes, concurrent pool and transactions.
 
@@ -220,7 +220,7 @@ At the top, `contrib/postgres` provides `ArrayField`, `HStoreField`, `RangeField
 
 [PostgreSQL and GIS Guide →](guias/postgres-gis.md)
 
-† Reference example
+### Reference example
 
 ```go title="settings.go"
 Databases: map[string]foundry.Database{
@@ -239,7 +239,7 @@ The migration system compares the registered schema with the reconstructed state
 - `showmigrations` with plan and graph (dependencies, cycles, branches); `sqlmigrate` to preview SQL; `optimizemigration` with `.bak`/`--check`.
 - DDL by dialect (SQLite, PostgreSQL, MySQL/MariaDB), including geometry/range/array/hstore types and `bigserial`/`AUTO_INCREMENT`.
 
-† Reference example
+### Reference example
 
 ```bash title="Terminal"
 go run . makemigrations
@@ -249,7 +249,7 @@ go run . migrate
 go run . sqlmigrate blog 0001
 ```
 
-Administration interface
+## 8. Administration interface
 
 The `contrib/admin` package builds a complete dashboard from the registered models: dashboard with recent actions, changelist with search, typed and custom filters, sorting by columns including calculated columns, pagination, inline editing, add/change/delete forms, editable/read-only/nested inlines, bulk actions with confirmation/preview/dry-run, history with diffs and revert from snapshots.
 
@@ -257,7 +257,7 @@ The sites are independent (`NewSite`, `RegisterOn`, `URLs`, `Prefix`, `Ordering`
 
 [Complete admin guide →](guias/admin.md)
 
-† Reference example
+### Reference example
 
 ```go title="blog/admin.go"
 admin.Register[Post](admin.Options{
@@ -277,7 +277,7 @@ The security layer includes database sessions with password hashes to invalidate
 
 [Authentication and Security Guide →](guias/autenticacion.md)
 
-† Reference example
+### Reference example
 
 ```go title="urls.go"
 root := foundry.Patterns(
@@ -296,11 +296,11 @@ The `api` package implements a DRF-style layer: `NewSerializer[T]` with snake_ca
 
 - **Authentication:** `JWTAuth` HS256 with `sub`/`iat`/`exp`/`iss`, `StaticTokenAuth`, `RequireAuth` and `PrincipalFromContext`.
 - **OpenAPI 3.0:** `Router.OpenAPI` and `OpenAPIHandler` generate paths, schemas, parameters, error responses, and bearer security; `Router.SwaggerUIHandler` adds an embedded Swagger UI that can be configured with `Enabled`.
-- **Limitations:** JSON-only, no nested writes, `PUT` and `PATCH` retain missing fields.
+- **Formats and limits:** JSON/XML/YAML content negotiation and browsable HTML API; `PUT` and `PATCH` retain missing fields and nested writes run in a transaction. Composite-key relations serialize as arrays and nested composite-key writes use dedicated endpoints.
 
 [JSON API Guide →](guias/api.md)
 
-† Reference example
+### Reference example
 
 ```go title="urls.go"
 router := api.NewRouter("api")
@@ -320,11 +320,11 @@ root := foundry.Patterns(
 
 `channels` implements a concurrent `Hub` of rooms with limited buffer subscriptions (slow subscribers discard messages instead of blocking), `PublishJSON`, `SSE` handlers with keep-alive/retry and full `WebSocket` RFC 6455: handshake, masked frames, extended length, ping/pong, close, fragmentation and 1 MiB limit, in addition to `Upgrade`/`Conn` for proprietary protocols.
 
-`plugins` provides a registry with initialization order, lifecycle, middleware, routes, and extension hooks. The hub is per process; for multiple instances, it connects to Redis/NATS or another broker.
+`plugins` provides a registry with initialization order, lifecycle, middleware, routes, and extension hooks. The hub is per process; for multiple instances, it connects through `channels.NewRedisBroker`, `channels.NewPostgresBroker` or another `channels.Broker` implementation.
 
 [Real-time guide and plugins →](guias/tiempo-real.md)
 
-† Reference example
+### Reference example
 
 ```go title="urls.go"
 hub := channels.NewHub()
@@ -338,7 +338,7 @@ root := foundry.Patterns(
 )
 ```
 
-Implementation services
+## 12. Application services
 
 - **Jobs:** `jobs.Queue` persists jobs in the database (PostgreSQL with `FOR UPDATE SKIP LOCKED`), `Worker` with exponential retries, `OnError`/`RunOnce`, and `Scheduler` with periodic schedules.
 - **Files:** `files.Storage` on disk or in memory, `StreamToStorage`/`StreamMultipart`, and `S3Storage` with SigV4 (MinIO compatible, session tokens, `BaseURL`/`Prefix`).
@@ -349,7 +349,7 @@ Implementation services
 
 [Services Guide →](guias/servicios.md)
 
-† Reference example
+### Reference example
 
 ```go title="main.go"
 queue := jobs.NewQueue(connection)
@@ -366,7 +366,7 @@ go worker.Run(ctx)
 
 `i18n` automatically loads PO/MO catalogs, supports `{% trans %}` and the `trans` filter, `Gettext`/`GettextContext`/`NGettext`, `makemessages`/`compilemessages`, locale middleware and formats by locale. The CLDR set covers the 657 CLDR locales plus curated locales (664), with plural rules generated for integers and decimals, native digits, number/currency/percentage/scientific/compact/ordinal formats, dates, and time zones with `USE_TZ`.
 
-† Reference example
+### Reference example
 
 ```go title="settings.go"
 TimeZone:     "UTC",
@@ -386,13 +386,13 @@ engine.Translate = func(msgid string) string {
 
 ## 14. Observability, production, and deployment
 
-The `serve` command offers TLS 1.2+, timeouts, graceful shutdown, static files, and configurable middleware. `check --deploy` validates secrets, debug, HSTS, secure cookies, SSL redirection, and headers. `health.HealthHandler`/`ReadinessHandler` return JSON and 503 if a dependency fails; `middleware` adds request IDs, access log, Prometheus metrics, tracing, and recovery; `observability.Exporter` exports OTLP/HTTP JSON traces and metrics with W3C `traceparent` propagation.
+The `serve` command offers TLS 1.2+, timeouts, graceful shutdown, static files, and configurable middleware. `check --deploy` validates secrets, debug, HSTS, secure cookies, SSL redirection, and headers. `foundry.HealthHandler`/`foundry.ReadinessHandler` return JSON and 503 if a dependency fails; `middleware` adds request IDs, access log, Prometheus metrics, tracing, and recovery; `observability.Exporter` exports OTLP/HTTP JSON traces and metrics with W3C `traceparent` propagation.
 
 Includes multi-stage Dockerfile recipes without root, hardened systemd unit, and Kubernetes manifests (Deployment, Service, Ingress, HPA, PDB, Migration Job). For operation: backups, migrations with `--plan`/`--lint`, files in persistent storage, and documented rollback procedure.
 
 [Deployment and Observability Guide →](guias/despliegue.md)
 
-† Reference example
+### Reference example
 
 ```go title="urls.go"
 exporter := observability.NewExporter()
@@ -418,7 +418,7 @@ Foundry includes the usual Django contrib apps: `sites`, `redirects`, `flatpages
 
 [Contrib, plugins, and shell guide →](guias/contrib-extensiones.md)
 
-† Reference example
+### Reference example
 
 ```go title="settings.go"
 InstalledApps: []string{
@@ -433,7 +433,7 @@ The project commands are executed with `go run . <comando>`: `check`, `migrate`,
 
 Quality is validated with `go vet`, `go test -race ./...`, minimum coverage of 68%, continuous SQLite fuzzers and form binding, benchmarks (including admin with one million rows), and real integration tests for PostgreSQL 16, PostGIS 16, MariaDB 11, and MySQL 8.
 
-† Reference example
+### Reference example
 
 ```bash title="Terminal"
 go run . check
@@ -470,7 +470,7 @@ These pages delve into each block with additional examples, tables, and recipes:
 - **Admin:** The Django 5.2 parity matrix is audited in the repository; intentional differences are documented.
 - **Migrations between versions:** See the changelog and the 1.x→2.0 and 2.x→3.0 migration guides.
 
-† Reference example
+### Reference example
 
 ```go title="blog/views.go"
 // Para SQL específico de proveedor usa helpers opt-in; el ORM base sigue portable.

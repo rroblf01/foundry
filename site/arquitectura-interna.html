@@ -1055,6 +1055,8 @@
       
         
       
+        
+      
     
     
     
@@ -1473,6 +1475,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="versioning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versionado y soporte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1752,11 +1782,12 @@
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>├── migrations/                                           autodetector, codegen, ejecutor
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>├── contrib/ (admin, auth, sites, redirects, ...)         apps estilo Django
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>├── api/ (OpenAPI + Swagger UI embebida)                  capa JSON y documentación
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>├── channels/ (hub, SSE, WebSocket)                       tiempo real
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>├── jobs/, email/, files/, cache/, search/                servicios de aplicación
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>├── i18n/, formats/, timezone/                            localización
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>├── oauth/, tenancy/, audit/, plugins/, signals/          SaaS y extensiones
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>└── shell/, internal/cli/, internal/scaffold/             comandos y generadores
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>├── graphql/, channels/ (hub, SSE, WebSocket, brokers)    GraphQL y tiempo real
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>├── redis/                                                cliente RESP2 con pool
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>├── jobs/, email/, files/, cache/, search/                servicios de aplicación
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>├── i18n/, formats/, timezone/                            localización
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>├── oauth/, tenancy/, audit/, plugins/, signals/          SaaS y extensiones
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>└── shell/, internal/cli/, internal/scaffold/             comandos y generadores
 </code></pre></div>
 <h2 id="arranque-de-una-aplicacion">Arranque de una aplicación<a class="headerlink" href="#arranque-de-una-aplicacion" title="Permanent link">&para;</a></h2>
 <ol>
@@ -1787,7 +1818,7 @@
 <li><strong>PostgreSQL/MySQL:</strong> el dialecto posee <code>Placeholder</code>, <code>QuoteIdent</code>, <code>SupportsReturning</code>, <code>LikeOperator</code>; el compilador genera SQL con marcadores y el driver ejecuta.</li>
 <li><strong>SQLite:</strong> <code>db/sqlite</code> implementa pager, B-tree, WAL/journal, parser SQL y un ejecutor de SELECT (joins, agregados, ventanas, CTE, set ops) sobre IR; el ORM usa <code>ExecSelect</code> directamente y evita el parser SQL cuando puede.</li>
 <li><strong>Escaneo:</strong> <code>scanFields</code>/<code>scanValues</code> mapean filas a campos; los tipos especiales (<code>SetDatabaseValue</code>, <code>time.Time</code>, JSON, arrays, geometría) tienen conversores propios. <code>Model.meta</code> permite llamar <code>Save</code>/<code>Delete</code>/<code>RefreshFromDB</code> desde el struct.</li>
-<li><strong>Rendimiento:</strong> caché acotada de filas SQLite decodificadas (2048 filas/32 tablas, invalidada por generación de escritura), buffers reutilizados en vistas/sesiones, calentamiento opcional de <code>Object</code>/<code>QuerySet</code>. Ver <a href="benchmark.html">Benchmark</a>.</li>
+<li><strong>Rendimiento:</strong> expresiones de plantilla compiladas y planes de acceso a campos en caché, querysets copy-on-write, planes de escaneo en caché, caché de filas SQLite invalidada por escritura (2048 filas/32 tablas), buffers reutilizados y observación opcional de consultas (<code>orm.SetQueryObserver</code>). Ver las notas de <a href="https://github.com/rroblf01/foundry/blob/main/docs/improvements/index.md">mejoras</a> y el <a href="benchmark.html">Benchmark</a>.</li>
 </ul>
 <h2 id="motores-de-base-de-datos">Motores de base de datos<a class="headerlink" href="#motores-de-base-de-datos" title="Permanent link">&para;</a></h2>
 <table>
@@ -1827,7 +1858,7 @@
 </ul>
 <h2 id="tiempo-real-plugins-y-extensibilidad">Tiempo real, plugins y extensibilidad<a class="headerlink" href="#tiempo-real-plugins-y-extensibilidad" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>channels.Hub</code> es un pub/sub por proceso con canales con buffer; <code>Subscription.Close</code> elimina la suscripción. SSE y WebSocket son handlers HTTP sobre el hub; WebSocket implementa RFC 6455 y valida <code>Origin</code>.</li>
+<li><code>channels.Hub</code> es un pub/sub por proceso con canales con buffer; <code>Subscription.Close</code> elimina la suscripción. SSE y WebSocket son handlers HTTP sobre el hub; WebSocket implementa RFC 6455 y valida <code>Origin</code>. Para varias instancias, <code>Hub.Connect</code> conecta <code>channels.RedisBroker</code>/<code>PostgresBroker</code>; <code>channels.Presence</code>, el <code>ReplayBuffer</code> de SSE, <code>jobs.Singleton</code> y <code>web.Drain</code> cubren presencia, reconexión, trabajos únicos y apagado ordenado.</li>
 <li><code>plugins.Registry</code> maneja registro, carga de configuración, <code>Init</code>/<code>Start</code>/<code>Stop</code> ordenados, middleware, rutas y hooks.</li>
 <li><code>signals.PreSave.Connect(receiver)</code>, <code>signals.PostSave.Connect(...)</code>, etc. registran receptores; <code>contrib/auth</code> añade señales propias como <code>auth.UserLoginFailed</code>. Los errores de receptores se propagan o registran según el caso.</li>
 <li><code>checks.Register</code> añade checks por namespace (<code>acme.W001</code>); se ejecutan con <code>check</code>.</li>

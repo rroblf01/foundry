@@ -250,3 +250,39 @@ func init() {
 ## 8. Documentación viva
 
 La documentación de este sitio es una receta más: `docs-es/` en Markdown, `mkdocs.yml` con búsqueda y `site/` generado por `mkdocs build --strict`. Consulta [Editar la documentación](contribuir.md) para las rutas y el flujo con `.venv-docs`.
+
+## 9. Escalado multi-instancia y rendimiento
+
+**Archivos:** `main.go`, `settings.go`, `urls.go`.
+
+```go title="main.go"
+ctx := context.Background()
+redisClient, _ := redis.NewClient(redis.Options{Addr: "127.0.0.1:6379"})
+redisCache := cache.NewRedisCache("127.0.0.1:6379")
+
+// Salas compartidas en tiempo real, presencia y reanudación SSE
+hub := channels.NewHub()
+hub.SetReplayBuffer(channels.NewReplayBuffer(256))
+detach, _ := hub.Connect(ctx, channels.NewRedisBroker(redisClient), "miapp")
+defer detach()
+presence := channels.NewRedisPresence(redisClient)
+_ = presence // pásala a los handlers que gestionan peers
+
+// Caché L1/L2 con invalidación entre instancias
+tiered := cache.NewTieredCache(cache.NewLocMemCache("app"), redisCache)
+tiered.InvalidationClient = redisClient
+stopInvalidation, _ := tiered.SubscribeInvalidation(ctx)
+defer stopInvalidation()
+
+// Tarea periódica activa en una sola réplica
+singleton := &jobs.Singleton{Name: "digest-diario", Store: jobs.NewRedisLeaseStore(redisClient)}
+_, _ = singleton.Run(ctx, func(ctx context.Context, lease jobs.Lease) error {
+    return sendDailyDigest(ctx)
+})
+```
+
+- `channels.NewRedisBroker`/`Hub.Connect` reparten las salas entre nodos; añade `channels.Presence` (`NewRedisPresence`/`NewPostgresPresence`) para peers y `channels.NewReplayBuffer` para reanudar SSE. Ver [Tiempo real y plugins](guias/tiempo-real.md).
+- `cache.NewTieredCache` combina una caché L1 `LocMemCache` (ajusta `MaxBytes`) con L2 Redis; `SubscribeInvalidation` propaga los borrados por Pub/Sub. Los fragmentos `{% cache %}` usan `Engine.FragmentCache` e `Engine.InvalidateFragmentTag`; ver [Plantillas, vistas y estáticos](guias/plantillas-vistas.md).
+- `jobs.Singleton` con `jobs.NewRedisLeaseStore` o `jobs.NewDBLeaseStore` mantiene un solo worker activo y expone `FencingToken`/cancelación de contexto; ver [Servicios de aplicación](guias/servicios.md).
+- Apagado ordenado: `foundry.NewDrain` + `foundry.ReadinessHandlerWithDrain` (503 durante el drenado); pasa `Drain` en `ProductionOptions` y observa `web.DrainDone(ctx)` en los streams. Ver [Despliegue y observabilidad](guias/despliegue.md).
+- Diagnóstico de consultas: `orm.SetQueryObserver`/`foundry.SetQueryObserver` para `QueryEvent` y `middleware.SlowQuery` para consultas lentas, N+1 y `Explain` opcional. Usa `QuerySet.PageByCursor` para paginación keyset profunda y `orm.NewLoader[T]` por petición para identidad y lotes; ver [Modelos y ORM](guias/modelos-orm.md).

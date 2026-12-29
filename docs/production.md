@@ -101,9 +101,10 @@ when you need HTTP/2 termination, compression, WAF or multiple backends.
   issues several queries. Use `orm.AtomicRetry` for serialization/deadlock
   retries instead of process-wide mutexes.
 - For PgBouncer transaction pooling set `prepared_statements=unnamed` (or
-  `disabled`) in PostgreSQL `Options`/DSN. Configure `acquire_timeout`,
-  `max_waiting`, `idle_timeout`, `pool_max_conns` and `pool_max_idle` to bound
-  the wait queue; timeout/saturation errors map to HTTP 503 with `Retry-After`.
+  `disabled`/`pgbouncer`) in PostgreSQL `Options`/DSN. Configure
+  `acquire_timeout`, `max_waiting` and `idle_timeout` to bound the wait queue,
+  and size the pool with `Database.MaxOpenConns`/`MaxIdleConns`; timeout and
+  saturation errors map to HTTP 503 with `Retry-After`.
   Read replicas can use `orm.NewReadReplicaRouter` with health fallback,
   read-after-write windows, `WithPrimaryRead` and `AtomicWrite`/`AtomicOn`; see
   [PostgreSQL fields](postgres.md#6-pgbouncer-pool-pressure-and-read-replicas).
@@ -112,6 +113,15 @@ when you need HTTP/2 termination, compression, WAF or multiple backends.
   `web.DrainDone(r.Context())` in custom streams. On SIGTERM readiness returns
   503, SSE/WebSocket streams close, and in-flight HTTP requests finish within
   `ShutdownTimeout` before force-close.
+- For online schema changes use `Concurrently: true` indexes (PostgreSQL),
+  `migrate --lock-timeout`/`--statement-timeout` and
+  `migrations.BatchedBackfill`; see [Migrations](migrations.md).
+- Across multiple instances, use a shared session store, optional
+  `auth.SetSessionVersioning(auth.NewCacheSessionVersionStore(sharedCache))`
+  for global session revocation, and a byte-bounded cache such as
+  `cache.NewTieredCache` with `SubscribeInvalidation`; see
+  [Configuration](configuracion.md), [Services](services.md) and
+  [Security and SaaS](security_saas.md).
 - Enable `pg_trgm` or `pgvector` only when the features are used; create the
   extensions during provisioning, not on every request.
 
@@ -120,18 +130,18 @@ when you need HTTP/2 termination, compression, WAF or multiple backends.
 Wire the middleware in this order:
 
 ```go
-middleware.RequestID{}
-middleware.AccessLog{}
-middleware.Metrics{Metrics: middleware.NewMetricsRegistry()}
-middleware.Tracing{Tracer: tracer}
-middleware.Recover{}
+handler = middleware.RequestID{}.Process(handler)
+handler = middleware.AccessLog{Logger: slog.Default()}.Process(handler)
+handler = exporter.Tracing().Process(handler)
+handler = exporter.Metrics().Process(handler)
+handler = middleware.Recoverer{}.Process(handler)
 ```
 
 - `RequestID` propagates/generates `X-Request-ID`.
 - `AccessLog` writes structured request lines.
 - `Metrics` exposes Prometheus text at its handler.
 - `Tracing` starts/finishes spans; connect it to your tracing backend.
-- `health.HealthHandler` returns JSON and accepts a dependency check.
+- `foundry.HealthHandler` returns JSON and accepts a dependency check; `foundry.ReadinessHandler` runs named checks.
 - `middleware.SlowQuery` logs slow queries and N+1 patterns in development;
   it is skipped in production unless `AllowInProduction` is set. Query arguments
   are always redacted. See [Observability](observability.md#5-query-observer-slow-queries-and-n1-detection).
@@ -144,7 +154,9 @@ Add your own database or queue check to the health endpoint and alert on it.
 - Keep `Debug=false`; use `AllowedHosts`.
 - Keep `Security{}` and the CSRF middleware enabled.
 - Enable secure and HTTP-only cookies; session rotation on password change is
-  built in.
+  built in. For immediate logout across replicas or cookie-only sessions,
+  enable `auth.SessionVersioning` and call `auth.RevokeUserSessions`; see
+  [Global session revocation](security_saas.md#global-session-revocation).
 - Login and password-reset attempts are rate limited; the global rate limiter
   is available in `middleware`.
 - CSP nonces are generated per request when the policy contains `{{nonce}}`
@@ -205,7 +217,7 @@ configured site URL; verify it is the public HTTPS hostname.
 
 ## 10. Upgrades
 
-Read `CHANGELOG.md` and `docs/migration_1.x_to_2.0.md` before upgrading.
+Read `CHANGELOG.md` and the relevant migration guide (`docs/migration_2.x_to_3.0.md`, `docs/migration_1.x_to_2.0.md`) before upgrading.
 Upgrade in this order: staging database → application binary → migrations →
 traffic. Keep the previous binary and a database backup until the new version
 has served traffic successfully.

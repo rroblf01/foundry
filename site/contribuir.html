@@ -1051,6 +1051,8 @@
       
         
       
+        
+      
     
     
     
@@ -1307,6 +1309,34 @@
     
   
     FAQ y solución de problemas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="versioning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versionado y soporte
   
 
     
@@ -1809,6 +1839,7 @@
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>mkdocs<span class="w"> </span>build<span class="w"> </span>--strict<span class="w">        </span><span class="c1"># salida en site/</span>
 </code></pre></div>
 <p><code>mkdocs.yml</code> usa <code>use_directory_urls: false</code>, por lo que las páginas se generan como <code>site/index.html</code>, <code>site/documentacion.html</code>, <code>site/guias/api.html</code>, etc. y conservan las URLs históricas de GitHub Pages. La documentación inglesa se publica directamente en <code>/en/</code> (<code>site/en/</code>), sin histórico por versiones, con <code>mkdocs build --strict -f mkdocs.en.yml -d site/en</code>. Para construir solo el sitio inglés: <code>make docs-build-en</code>.</p>
+<p>Al cambiar una página inglesa, edita el archivo correspondiente en <code>docs/</code>, actualiza <code>mkdocs.en.yml</code> si añades o renombras una página y añade una entrada en <code>ES_FALLBACK</code> de <code>mkdocs_en_hooks.py</code> cuando no tenga equivalente directo en español. Ejecuta <code>go test . -count=1</code> tras reconstruir ambos sitios; <code>docs_en_test.go</code> valida la navegación inglesa, el selector de idioma, los recursos compartidos y el HTML generado.</p>
 <h2 id="busqueda">Búsqueda<a class="headerlink" href="#busqueda" title="Permanent link">&para;</a></h2>
 <p>La búsqueda es la del plugin <code>search</code> de MkDocs Material, configurada en <code>mkdocs.yml</code>:</p>
 <div class="highlight"><span class="filename">mkdocs.yml</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">plugins</span><span class="p">:</span>

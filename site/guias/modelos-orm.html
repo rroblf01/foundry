@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Modela tus datos con structs y tags, consulta con QuerySet genéricos, relaciones, agregados, transacciones y routers multi-base de datos.">
+        <meta name="description" content="Modela tus datos con structs y tags, consulta con QuerySet genéricos, relaciones, agregados, transacciones, paginación por cursor, DataLoader y routers multi-base de datos.">
       
       
       
@@ -884,10 +884,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-paginacion-streaming-y-reintentos" class="md-nav__link">
+  <a href="#7-paginacion-streaming-y-reintentos" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. Paginación, streaming y reintentos
+        7. Paginación, streaming y reintentos
       
     </span>
   </a>
@@ -1243,6 +1243,8 @@
       
         
       
+        
+      
     
     
     
@@ -1499,6 +1501,34 @@
     
   
     FAQ y solución de problemas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../versioning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versionado y soporte
   
 
     
@@ -1791,10 +1821,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-paginacion-streaming-y-reintentos" class="md-nav__link">
+  <a href="#7-paginacion-streaming-y-reintentos" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. Paginación, streaming y reintentos
+        7. Paginación, streaming y reintentos
       
     </span>
   </a>
@@ -1921,11 +1951,11 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nx">items</span><span class="p">,</span><span class="w"> </span><span class="nx">next</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Producto</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Activo"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">).</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-Creado"</span><span class="p">,</span><span class="w"> </span><span class="s">"ID"</span><span class="p">).</span><span class="nx">PageByCursor</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">,</span><span class="w"> </span><span class="s">""</span><span class="p">)</span>
 </code></pre></div>
-<p>Los campos de orden deben ser columnas escalares no nulas y estar seleccionadas; si falta la clave primaria se añade ascendente para desempatar. No admite <code>Distinct</code>, agrupación, operaciones de conjunto ni <code>Offset</code>; el cursor es opaco y valida la firma del orden.</p>
+<p>Los campos de orden deben ser columnas escalares no nulas y estar seleccionadas; si falta la clave primaria se añade ascendente para desempatar. No admite <code>Distinct</code>, agrupación, operaciones de conjunto ni <code>Offset</code>; el cursor es opaco y valida la versión y la huella del orden de columnas.</p>
 <p>Para evitar consultas repetidas en una petición, <code>orm.NewLoader[T]()</code> ofrece un mapa de identidad con singleflight y lotes por clave primaria simple:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nx">loader</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">NewLoader</span><span class="p">[</span><span class="nx">Producto</span><span class="p">]()</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nx">producto</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">loader</span><span class="p">.</span><span class="nx">Load</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">)</span><span class="w">              </span><span class="c1">// nil, nil si no existe</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nx">productos</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">loader</span><span class="p">.</span><span class="nx">LoadMany</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="p">[]</span><span class="kt">any</span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">})</span><span class="w"> </span><span class="c1">// una consulta IN</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nx">productos</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">loader</span><span class="p">.</span><span class="nx">LoadMany</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="p">[]</span><span class="kt">any</span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">})</span><span class="w"> </span><span class="c1">// map[any]*Producto; una consulta IN</span>
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">loader</span><span class="p">.</span><span class="nx">Prime</span><span class="p">(</span><span class="nx">producto</span><span class="p">)</span>
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">loader</span><span class="p">.</span><span class="nx">Invalidate</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
 </code></pre></div>
@@ -1941,7 +1971,7 @@
 <a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>
 <a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="c1">// Helpers de escritura</span>
 <a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="nx">p</span><span class="p">,</span><span class="w"> </span><span class="nx">creado</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">GetOrCreate</span><span class="p">[</span><span class="nx">Producto</span><span class="p">](</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">any</span><span class="p">{</span><span class="s">"Precio"</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">},</span><span class="w"> </span><span class="s">"Nombre"</span><span class="p">,</span><span class="w"> </span><span class="s">"Teclado"</span><span class="p">)</span>
-<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="nx">p</span><span class="p">,</span><span class="w"> </span><span class="nx">err2</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">UpdateOrCreate</span><span class="p">[</span><span class="nx">Producto</span><span class="p">](</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">any</span><span class="p">{</span><span class="s">"Precio"</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="p">},</span><span class="w"> </span><span class="s">"Nombre"</span><span class="p">,</span><span class="w"> </span><span class="s">"Teclado"</span><span class="p">)</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="nx">p</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">err2</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">UpdateOrCreate</span><span class="p">[</span><span class="nx">Producto</span><span class="p">](</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">any</span><span class="p">{</span><span class="s">"Precio"</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="p">},</span><span class="w"> </span><span class="s">"Nombre"</span><span class="p">,</span><span class="w"> </span><span class="s">"Teclado"</span><span class="p">)</span>
 <a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="nx">lote</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">[]</span><span class="nx">Producto</span><span class="p">{{</span><span class="nx">Nombre</span><span class="p">:</span><span class="w"> </span><span class="s">"Mouse"</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="nx">Nombre</span><span class="p">:</span><span class="w"> </span><span class="s">"Monitor"</span><span class="p">}}</span>
 <a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="nx">err</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">BulkCreate</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">lote</span><span class="p">)</span>
 <a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="nx">err</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">BulkUpdate</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">lote</span><span class="p">,</span><span class="w"> </span><span class="s">"Nombre"</span><span class="p">)</span>
@@ -1989,6 +2019,7 @@
 <a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>sqlmigrate<span class="w"> </span>blog<span class="w"> </span><span class="m">0002</span><span class="w">           </span><span class="c1"># previsualiza el SQL</span>
 <a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate<span class="w"> </span>--lint<span class="w">                 </span><span class="c1"># avisa de operaciones destructivas</span>
 </code></pre></div>
+<p>Para cambios online en PostgreSQL, <code>migrations.CreateIndex{..., Concurrently: true}</code> emite <code>CREATE INDEX CONCURRENTLY</code> (fuera de transacción), <code>migrate --lock-timeout</code>/<code>--statement-timeout</code> acotan la espera del lock y el tiempo de sentencia, y <code>migrations.BatchedBackfill</code> rellena tablas grandes por lotes con transacciones cortas. Consulta la <a href="../migraciones.html">guía de migraciones</a> para el patrón expandir/contratar.</p>
 <h3 id="verificar-el-esquema-desde-el-shell">Verificar el esquema desde el shell<a class="headerlink" href="#verificar-el-esquema-desde-el-shell" title="Permanent link">&para;</a></h3>
 <div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>shell
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>&gt;&gt;&gt;<span class="w"> </span>Producto.Objects.Filter<span class="o">(</span><span class="s2">"Activo"</span>,<span class="w"> </span><span class="nb">true</span><span class="o">)</span>.OrderBy<span class="o">(</span><span class="s2">"-Precio"</span><span class="o">)</span>.Limit<span class="o">(</span><span class="m">5</span><span class="o">)</span>.Values<span class="o">(</span><span class="s2">"Nombre"</span>,<span class="w"> </span><span class="s2">"Precio"</span><span class="o">)</span>
@@ -1999,7 +2030,7 @@
 <p class="admonition-title">Rendimiento del motor SQLite nativo</p>
 <p>El motor SQLite integrado actualiza in-place los árboles B-tree de tabla e índices en inserciones, actualizaciones y borrados comunes de una fila en tablas rowid sin claves foráneas ni celdas overflow (incluidos splits, separadores y lotes pequeños de <code>INSERT</code> multi-fila con valores constantes); los lotes multi-fila grandes, tablas con FK, payloads grandes, <code>WITHOUT ROWID</code> y coincidencias múltiples usan la reconstrucción completa verificada. Las consultas <code>SELECT</code> simples de una tabla filtran/proyectan/cuentan y calculan agregados sin <code>GROUP BY</code> (<code>COUNT</code>/<code>SUM</code>/<code>AVG</code>/<code>MIN</code>/<code>MAX</code>) en streaming sin materializar toda la tabla, y las búsquedas, actualizaciones y borrados por igualdad de clave primaria entera usan rutas directas al rowid; joins, CTE, ventanas y agrupaciones/ordenaciones complejas usan el evaluador general. Para cargas con muchas escrituras o millones de filas sigue usando PostgreSQL/MySQL y dimensiona los datos de SQLite en consecuencia.</p>
 </div>
-<h2 id="6-paginacion-streaming-y-reintentos">6. Paginación, streaming y reintentos<a class="headerlink" href="#6-paginacion-streaming-y-reintentos" title="Permanent link">&para;</a></h2>
+<h2 id="7-paginacion-streaming-y-reintentos">7. Paginación, streaming y reintentos<a class="headerlink" href="#7-paginacion-streaming-y-reintentos" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nx">items</span><span class="p">,</span><span class="w"> </span><span class="nx">total</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Libro</span><span class="p">]().</span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-ID"</span><span class="p">).</span><span class="nx">Paginate</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">)</span>
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="nx">err</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Libro</span><span class="p">]().</span><span class="nx">ForEach</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">libro</span><span class="w"> </span><span class="o">*</span><span class="nx">Libro</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">exportar</span><span class="p">(</span><span class="nx">libro</span><span class="p">)</span>

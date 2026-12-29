@@ -3012,9 +3012,10 @@ when you need HTTP/2 termination, compression, WAF or multiple backends.</p>
   issues several queries. Use <code>orm.AtomicRetry</code> for serialization/deadlock
   retries instead of process-wide mutexes.</li>
 <li>For PgBouncer transaction pooling set <code>prepared_statements=unnamed</code> (or
-  <code>disabled</code>) in PostgreSQL <code>Options</code>/DSN. Configure <code>acquire_timeout</code>,
-  <code>max_waiting</code>, <code>idle_timeout</code>, <code>pool_max_conns</code> and <code>pool_max_idle</code> to bound
-  the wait queue; timeout/saturation errors map to HTTP 503 with <code>Retry-After</code>.
+  <code>disabled</code>/<code>pgbouncer</code>) in PostgreSQL <code>Options</code>/DSN. Configure
+  <code>acquire_timeout</code>, <code>max_waiting</code> and <code>idle_timeout</code> to bound the wait queue,
+  and size the pool with <code>Database.MaxOpenConns</code>/<code>MaxIdleConns</code>; timeout and
+  saturation errors map to HTTP 503 with <code>Retry-After</code>.
   Read replicas can use <code>orm.NewReadReplicaRouter</code> with health fallback,
   read-after-write windows, <code>WithPrimaryRead</code> and <code>AtomicWrite</code>/<code>AtomicOn</code>; see
   <a href="postgres.html#6-pgbouncer-pool-pressure-and-read-replicas">PostgreSQL fields</a>.</li>
@@ -3023,23 +3024,32 @@ when you need HTTP/2 termination, compression, WAF or multiple backends.</p>
   <code>web.DrainDone(r.Context())</code> in custom streams. On SIGTERM readiness returns
   503, SSE/WebSocket streams close, and in-flight HTTP requests finish within
   <code>ShutdownTimeout</code> before force-close.</li>
+<li>For online schema changes use <code>Concurrently: true</code> indexes (PostgreSQL),
+  <code>migrate --lock-timeout</code>/<code>--statement-timeout</code> and
+  <code>migrations.BatchedBackfill</code>; see <a href="migrations.html">Migrations</a>.</li>
+<li>Across multiple instances, use a shared session store, optional
+  <code>auth.SetSessionVersioning(auth.NewCacheSessionVersionStore(sharedCache))</code>
+  for global session revocation, and a byte-bounded cache such as
+  <code>cache.NewTieredCache</code> with <code>SubscribeInvalidation</code>; see
+  <a href="configuracion.html">Configuration</a>, <a href="services.html">Services</a> and
+  <a href="security_saas.html">Security and SaaS</a>.</li>
 <li>Enable <code>pg_trgm</code> or <code>pgvector</code> only when the features are used; create the
   extensions during provisioning, not on every request.</li>
 </ul>
 <h2 id="4-observability">4. Observability<a class="headerlink" href="#4-observability" title="Permanent link">&para;</a></h2>
 <p>Wire the middleware in this order:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nx">middleware</span><span class="p">.</span><span class="nx">RequestID</span><span class="p">{}</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nx">middleware</span><span class="p">.</span><span class="nx">AccessLog</span><span class="p">{}</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nx">middleware</span><span class="p">.</span><span class="nx">Metrics</span><span class="p">{</span><span class="nx">Metrics</span><span class="p">:</span><span class="w"> </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">NewMetricsRegistry</span><span class="p">()}</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="nx">middleware</span><span class="p">.</span><span class="nx">Tracing</span><span class="p">{</span><span class="nx">Tracer</span><span class="p">:</span><span class="w"> </span><span class="nx">tracer</span><span class="p">}</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="nx">middleware</span><span class="p">.</span><span class="nx">Recover</span><span class="p">{}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">RequestID</span><span class="p">{}.</span><span class="nx">Process</span><span class="p">(</span><span class="nx">handler</span><span class="p">)</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">AccessLog</span><span class="p">{</span><span class="nx">Logger</span><span class="p">:</span><span class="w"> </span><span class="nx">slog</span><span class="p">.</span><span class="nx">Default</span><span class="p">()}.</span><span class="nx">Process</span><span class="p">(</span><span class="nx">handler</span><span class="p">)</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">exporter</span><span class="p">.</span><span class="nx">Tracing</span><span class="p">().</span><span class="nx">Process</span><span class="p">(</span><span class="nx">handler</span><span class="p">)</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">exporter</span><span class="p">.</span><span class="nx">Metrics</span><span class="p">().</span><span class="nx">Process</span><span class="p">(</span><span class="nx">handler</span><span class="p">)</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Recoverer</span><span class="p">{}.</span><span class="nx">Process</span><span class="p">(</span><span class="nx">handler</span><span class="p">)</span>
 </code></pre></div>
 <ul>
 <li><code>RequestID</code> propagates/generates <code>X-Request-ID</code>.</li>
 <li><code>AccessLog</code> writes structured request lines.</li>
 <li><code>Metrics</code> exposes Prometheus text at its handler.</li>
 <li><code>Tracing</code> starts/finishes spans; connect it to your tracing backend.</li>
-<li><code>health.HealthHandler</code> returns JSON and accepts a dependency check.</li>
+<li><code>foundry.HealthHandler</code> returns JSON and accepts a dependency check; <code>foundry.ReadinessHandler</code> runs named checks.</li>
 <li><code>middleware.SlowQuery</code> logs slow queries and N+1 patterns in development;
   it is skipped in production unless <code>AllowInProduction</code> is set. Query arguments
   are always redacted. See <a href="observability.html#5-query-observer-slow-queries-and-n1-detection">Observability</a>.</li>
@@ -3051,7 +3061,9 @@ when you need HTTP/2 termination, compression, WAF or multiple backends.</p>
 <li>Keep <code>Debug=false</code>; use <code>AllowedHosts</code>.</li>
 <li>Keep <code>Security{}</code> and the CSRF middleware enabled.</li>
 <li>Enable secure and HTTP-only cookies; session rotation on password change is
-  built in.</li>
+  built in. For immediate logout across replicas or cookie-only sessions,
+  enable <code>auth.SessionVersioning</code> and call <code>auth.RevokeUserSessions</code>; see
+  <a href="security_saas.html#global-session-revocation">Global session revocation</a>.</li>
 <li>Login and password-reset attempts are rate limited; the global rate limiter
   is available in <code>middleware</code>.</li>
 <li>CSP nonces are generated per request when the policy contains <code>{{nonce}}</code>
@@ -3104,7 +3116,7 @@ configured site URL; verify it is the public HTTPS hostname.</p>
   row admin benchmark and ORM/form/migration benchmarks.</li>
 </ul>
 <h2 id="10-upgrades">10. Upgrades<a class="headerlink" href="#10-upgrades" title="Permanent link">&para;</a></h2>
-<p>Read <code>CHANGELOG.md</code> and <code>docs/migration_1.x_to_2.0.md</code> before upgrading.
+<p>Read <code>CHANGELOG.md</code> and the relevant migration guide (<code>docs/migration_2.x_to_3.0.md</code>, <code>docs/migration_1.x_to_2.0.md</code>) before upgrading.
 Upgrade in this order: staging database → application binary → migrations →
 traffic. Keep the previous binary and a database backup until the new version
 has served traffic successfully.</p>

@@ -1,173 +1,153 @@
-# Security and SaaS guide
+---
+description: Foundry security guide: CSRF, sessions, headers and CSP, passwords, rate limiting, permissions, uploads, WebSockets/SSE, API and deployment checklist.
+---
 
-This guide covers the v2.4 security and multi-tenant layer: modern password
-hashers, TOTP, OAuth2/OIDC, object permissions, audit logging and tenant
-scoping.
+# Security
 
-## 1. Password hashers
+Foundry applies defenses by default across HTTP, forms, admin, API and real time, but end-to-end security depends on configuration, permissions and application code. This page gathers the controls and practical examples.
 
-`contrib/auth` verifies every supported format through `CheckPassword`:
+## Security middleware and headers
 
-| Algorithm | Function | Encoded form |
-|---|---|---|
-| PBKDF2-SHA256 | `HashPasswordWith` | `pbkdf2_sha256$iterations$salt$hash` |
-| Argon2id | `HashArgon2` / `HashArgon2With` | `$argon2id$v=19$m=...,t=...,p=...$salt$hash` |
-| scrypt | `HashScrypt` / `HashScryptWith` | `scrypt$n$r$p$salt$hash` |
-| bcrypt | `HashBcrypt` / `HashBcryptWith` | `$2a$...` |
+```go title="settings.go"
+Middleware: []foundry.Middleware{
+    middleware.Security{
+        HSTSSeconds:           31536000,
+        HSTSIncludeSubdomains: true,
+        SSLRedirect:           true,
+        XFrameOptions:         "DENY",
+        ReferrerPolicy:        "same-origin",
+        ContentSecurityPolicy: "default-src 'self'; script-src 'self' 'nonce-{{nonce}}'; style-src 'self'",
+    },
+    middleware.Session{Manager: sessionManager},
+    middleware.CSRF{},
+    middleware.Messages{},
+    middleware.Authentication{},
+},
+```
 
-`HashPassword` uses `DefaultAlgorithm`; change it at startup:
+It includes `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Referrer-Policy`, optional HSTS, SSL redirect and CSP with a per-request nonce (`middleware.CSPNonce(r)`). Behind a reverse proxy, forward `Host`, `X-Forwarded-Proto` and `X-Forwarded-For` and use `--rate-limit-trust-proxy` only if the proxy is trusted.
+
+## CSRF
+
+The `middleware.CSRF` middleware uses double cookie (`csrftoken`) + a token sent in `X-CSRFToken` or in the `csrfmiddlewaretoken` field (URL-encoded forms and `multipart/form-data`). Safe methods (`GET`, `HEAD`, `OPTIONS`, `TRACE`) are not blocked; the rest require a matching token.
+
+```html title="templates/form.html"
+{% extends "base.html" %}
+{% block content %}
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ form.AsDiv|safe }}
+  <button type="submit">Save</button>
+</form>
+{% endblock %}
+```
+
+```js title="Fetch with token"
+const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
+await fetch("/api/...", {
+  method: "POST",
+  headers: { "X-CSRFToken": csrf, "Content-Type": "application/json" },
+  body: JSON.stringify(data),
+});
+```
+
+In API clients that do not use browser cookies, authenticate with `Authorization: Bearer` and decide whether the API endpoint should be exempt from CSRF; with cookies, keep CSRF enabled. Do not disable CSRF on session-backed forms.
+
+## Sessions and cookies
+
+- Sessions in signed cookies or in the database (`sessions.NewCookieManager(secret)`, `sessions.NewDBStore(ctx, conn)`), with `HttpOnly`, `SameSite=Lax` and `Secure` when `SessionCookieSecure=true`.
+- Changing or resetting passwords invalidates existing sessions through the authentication hash.
+- Logout is `POST` only.
+- Restrict cookies to HTTPS in production and rotate `SecretKey` in a controlled way.
+
+## Global session revocation
+
+In addition to invalidation on password change (`SessionAuthHash`) and
+`SessionStore`, you can enable per-user session versions in a shared cache to
+invalidate all sessions (including signed cookies) across every replica:
 
 ```go
+versionStore := auth.NewCacheSessionVersionStore(sharedCache)
+defer auth.SetSessionVersioning(versionStore)()
+err := auth.RevokeUserSessions(ctx, user.ID)
+err = auth.RevokeSession(ctx, sessionStore, sessionID)
+```
+
+Application code can also assign
+`auth.SessionVersioning = versionStore` at startup. Login stores the current
+version and every authenticated request compares it; when the version is
+incremented, all of the user's sessions stop being valid immediately.
+`SetSessionVersioning` returns a function to restore the previous value in
+tests. Use a shared cache (Redis/database), not a per-process `LocMemCache`.
+
+## Passwords, MFA and OAuth2/OIDC
+
+```go title="main.go"
 if err := auth.SetDefaultAlgorithm(auth.Argon2Algorithm); err != nil {
     log.Fatal(err)
 }
-```
-
-`auth.NeedsRehash(encoded)` reports hashes produced by another algorithm so a
-login handler can transparently upgrade them. Argon2id, scrypt, bcrypt,
-Blake2b and Blowfish are vendored under `internal/` with the Go Authors' BSD
-license; the module still has no external dependencies.
-
-## 2. TOTP (RFC 6238)
-
-```go
-secret, _ := auth.GenerateTOTPSecret()
-totp := auth.DefaultTOTP(secret)
-code, _ := totp.Code(time.Now())
-if !totp.Verify(submitted, time.Now()) {
-    // reject
-}
-uri := totp.URL("Acme", "ada@example.com") // otpauth:// provisioning URI
-```
-
-`TOTP` supports SHA1/SHA256/SHA512, 6–10 digits, configurable periods and a
-`Skew` window. The implementation is validated against the RFC 4226 and
-RFC 6238 vectors.
-
-## 3. OAuth2 / OIDC
-
-```go
-provider, err := oauth.Discover(ctx, "https://accounts.example.com",
-    clientID, clientSecret, "https://app.example.com/callback")
-
-state, _ := oauth.RandomState()
-redirect := provider.AuthCodeURL(state)
-
-token, err := provider.Exchange(ctx, code)
-claims, err := provider.VerifyIDToken(ctx, token.IDToken, nonce)
-user, err := provider.FetchUserInfo(ctx, token.AccessToken)
-```
-
-- Authorization-code flow with `client_secret_basic` and optional PKCE
-  (`oauth.RandomCodeVerifier`, `oauth.CodeChallengeS256`).
-- OIDC discovery (`.well-known/openid-configuration`) and JWKS caching.
-- RS256 ID-token verification with `iss`, `aud`, `exp` and `nonce` checks.
-- `Config.PublicKey` verifies tokens without a JWKS endpoint.
-
-### SAML 2.0 and LDAP
-
-SAML 2.0 SP-initiated SSO is available through `auth.BuildSAMLAuthnRequest`,
-`auth.ParseSAMLResponse`, `auth.SAMLMetadata` and `auth.SAMLLoginHandlers`.
-Responses or assertions must carry a valid RSA XMLDSig verified with the
-configured IdP certificate; conditions, audience, issuer, recipient and
-InResponseTo are checked, and consumed request IDs are rejected on replay.
-Single Logout helpers/handlers (`BuildSAMLLogoutRequest`,
-`ParseSAMLLogoutRequest`, `ParseSAMLLogoutResponse`, `SAMLLogoutHandlers`),
-encrypted assertions and NameIDs (RSA key transport with AES-CBC/GCM and
-`SPPrivateKey`), SOAP artifact resolution (`BuildSAMLArtifactResolve`,
-`ParseSAMLArtifactResponse`) and IdP metadata parsing
-(`ParseSAMLIdPMetadata`, `SAMLConfigFromIdPMetadata`) are included.
-
-```go
-fixture := auth.SAMLConfig{
-    EntityID: "https://app.example.com",
-    IdPEntityID: "https://idp.example.com",
-    SSOURL: "https://idp.example.com/sso",
-    ACSURL: "https://app.example.com/accounts/saml/acs/",
-    IdPCertificatePEM: idpCertPEM,
-}
-start, callback := auth.SAMLLoginHandlers(auth.SAMLOptions{Config: fixture})
-```
-
-`auth.NewLDAPBackend` / `auth.RegisterLDAPBackend` provide standard-library
-LDAP simple bind and subtree search with `ldap://`, `ldaps://`, StartTLS and
-direct-DN (`UserDNFormat`) modes, plus SASL `PLAIN`/`EXTERNAL`, RFC 2696 paged
-search (`PageSize`), referral chasing (`FollowReferrals`), RFC 3062 password
-modify (`LDAPPasswordModify`/`ChangePassword`) and schema introspection
-(`FetchLDAPSchema`). Social OAuth/OIDC login is provided by
-`auth.GoogleProvider`, `auth.GitHubProvider`, `auth.NewOIDCSocialProvider` and
-`auth.SocialLoginHandlers`.
-
-## 4. Object permissions
-
-```go
-auth.RegisterObjectPermission(auth.ObjectPermissionFunc(
-    func(ctx context.Context, user *auth.User, codename string, object any) (bool, error) {
-        post, ok := object.(*Post)
-        return ok && codename == "change_post" && post.OwnerID == user.ID, nil
-    },
-))
-
-if !user.HasObjectPerm(ctx, "change_post", post) {
-    // 403
+hash, _ := auth.HashPassword("my password")
+if auth.NeedsRehash(hash) {
+    // Rehash and save at login
 }
 ```
 
-Superusers always pass. With no checkers, object checks fall back to the
-global permission. Checkers run in registration order; an error denies access.
+Algorithms: PBKDF2-SHA256, Argon2id, scrypt and bcrypt. TOTP with `auth.GenerateTOTPSecret()` and `auth.DefaultTOTP(secret).Verify(code, now)`. OAuth2/OIDC with `oauth.Discover`, PKCE (`oauth.RandomCodeVerifier`/`oauth.CodeChallengeS256`) and `provider.VerifyIDToken(ctx, rawToken, nonce)`, which validates the signature, `iss`/`aud`/`exp` and `nonce`. Add `LoginRateLimit` and `PasswordResetRateLimit` in `settings.go`.
 
-## 5. Audit log
+Always validate `state` and `nonce` in the OAuth callback and use an allow-list of redirect URLs.
 
-```go
-log := audit.NewLog(connection)
-if err := log.Install(ctx); err != nil {
-    log.Fatal(err)
+## Authorization and multi-tenancy
+
+- The admin checks `view`/`add`/`change`/`delete` on every route; `Has*Permission` callbacks allow per-object checks and `SensitiveFields` masks secrets.
+- Register `auth.RegisterObjectPermission(checker)` (or `auth.ObjectPermissionFunc`) for per-object permissions in your own views.
+- Permission models are created automatically; superusers pass all checks.
+- `tenancy.Middleware` + `tenancy.Scope(ctx, qs, "TenantID")` isolate rows by tenant; add negative cross-tenant access tests and consider RLS in PostgreSQL for strong isolation.
+
+## SQL, XSS and validation
+
+- The ORM parameterizes values and quotes identifiers through the dialect. Do not concatenate user input into `orm.Raw`/`RawExec`; use `$1`/`?` placeholders and arguments.
+- Templates escape HTML by default; use `|safe` and `templates.SafeString` only with trusted content. `html/template` is not used; do not mark user data as `safe`.
+- Forms validate types, lengths, choices, email, dates and relations. Files validate extension, size and image dimensions when configured.
+- In JSON APIs use explicit serializers (do not expose internal fields); `readOnly` fields are not written from the client.
+
+## File uploads
+
+```go title="blog/views.go"
+if err := form.BindStreamingRequest(r.Request); err != nil {
+    web.BadRequest(w, r, "Could not read the file")
+    return
 }
-id, err := log.Record(ctx, audit.Entry{
-    ActorID: user.ID, Actor: user.Username, Action: "change_post",
-    ObjectType: "post", ObjectID: "42", Changes: `{"title":"new"}`,
-})
-entries, err := log.List(ctx, audit.Filter{ActorID: user.ID, Limit: 50})
+defer form.Close()
 ```
 
-`audit.Middleware` records every mutating request after it completes, with
-actor, action, object, IP and user agent. `List` filters by actor, action,
-object, time range and pagination. Entries are append-only.
+`Form.BindStreamingRequest` stores large parts in temporary files and `Close` releases them; `files.StreamToStorage` writes directly to `files.Storage`. Validate size per field with `MaxFileSize`, restrict extensions and serve private files with authorization (not as public static files). `api.ViewSet.MaxBodyBytes` and GraphQL HTTP options limit their own bodies; in `serve`, `--max-body-bytes` limits the total body, and use explicit limits in development.
 
-## 6. Multi-tenancy
+## Real time: WebSocket and SSE
 
-```go
-tenants := map[string]*tenancy.Tenant{"acme": {ID: 1, Slug: "acme"}}
-resolver := tenancy.HeaderResolver("X-Tenant", func(ctx context.Context, slug string) (*tenancy.Tenant, error) {
-    return tenants[slug], nil
-})
-handler = tenancy.Middleware(tenancy.MiddlewareOptions{Resolver: resolver, Required: true})(handler)
+- `channels.WebSocket`/`channels.Upgrade` reject browser handshakes whose `Origin` differs from the host (`403`). Non-browser clients without `Origin` are allowed; configure `AllowedOrigins`/`CheckOrigin` only for trusted origins.
+- Protect routes with `auth.LoginRequired`/middleware and validate the room in `Room` (for example `tenant:<id>` or user membership).
+- `channels.SSE` normalizes CR/CRLF in `data:` to avoid injecting fake events; it requires `Accept: text/event-stream` for the session to stream.
+- Limit connections and message size (1 MiB in WebSocket) and monitor slow subscribers; `Hub` drops messages before blocking publishers.
 
-posts, err := tenancy.Scope(ctx, orm.Objects[Post](), "TenantID").All(ctx)
+## API, OpenAPI and Swagger UI
+
+- `api.JWTAuth` only accepts HS256 with a valid signature, non-empty `sub`, matching `iss` when configured and unexpired `exp`. Use long secrets and rotate tokens with `TTL`.
+- `ViewSet.Permission` runs after authentication; check ownership/tenant in addition to `Subject`.
+- `FilterFields`, `SearchFields` and `OrderingFields` are allow-lists; values are converted by type and queries use the ORM.
+- `SwaggerUIHandler` serves embedded assets, with no CDN or inline scripts, escaped HTML and `nosniff`. `SwaggerUIOptions.Enabled` is disabled by default; if the documentation should not be public, protect it with middleware or do not mount the route.
+
+## Audit and deployment checklist
+
+```go title="main.go"
+auditLog := audit.NewLog(connection)
+if err := auditLog.Install(ctx); err != nil { log.Fatal(err) }
+handler = audit.Middleware(auditLog, audit.MiddlewareOptions{})(handler)
 ```
 
-`SubdomainResolver` derives the slug from `acme.example.com`. `Scope` applies
-the tenant filter only when a tenant is present; combine it with
-`tenancy.Require` when every request must be tenant-scoped. For stronger
-isolation, also enable PostgreSQL row-level security or separate schemas.
+Before going live:
 
-## 7. Deployment checklist
-
-- Use Argon2id or scrypt for new passwords and rehash on login.
-- Require TOTP for staff and privileged accounts.
-- Validate OAuth `state` and `nonce`, and allow-list redirect URLs.
-- Register object checkers for every mutable model.
-- Ship audit entries to append-only storage and alert on failures.
-- Scope every tenant query and test cross-tenant access negatively.
-
-## 8. Web defenses checklist
-
-- Keep `middleware.Security{}` enabled: HSTS, SSL redirect, `nosniff`,
-  frame options, referrer policy and CSP nonces.
-- Keep CSRF protection on cookie-authenticated views; exempt only stateless
-  bearer-token paths with `csrf.ProtectWithExempt`.
-- Rotate sessions after login and password changes; set secure, HTTP-only
-  cookies and configure `SessionCookieSecure`/`CSRFCookieSecure` in production.
-- Validate uploads with size/extension/image checks and store them outside the
-  release directory or in object storage such as S3/MinIO.
-- Run `go run . check --deploy` and treat errors as release blockers.
+- `go run . check --deploy` with no errors; `Debug=false`, `SecretKey` of ≥32 characters, `SessionCookieSecure`/`CSRFCookieSecure` enabled.
+- TLS at the proxy or `serve --tls-cert/--tls-key`, HSTS and CSP configured.
+- `LoginRateLimit` and `PasswordResetRateLimit` enabled; passwords with Argon2id/scrypt.
+- Negative permissions tested, CSRF and XSS verified, no interpolation in `orm.Raw`.
+- Database backups and rollback plan; secrets in environment variables or a secret manager.

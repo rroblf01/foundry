@@ -2908,8 +2908,9 @@ SQLite/MySQL the field falls back to <code>TEXT</code> storing HEXWKB, so models
 still work in tests.</p>
 <p><code>RasterField</code> maps to the PostGIS <code>raster</code> column type, appears in
 <code>forms.ModelForm</code> as a HEXWKB text input and registers in the admin like other
-fields. Map algebra, <code>ST_MapAlgebra</code>, raster overviews, out-db bands and
-reprojection helpers are not built in; use raw PostGIS SQL for those.</p>
+fields. Go helpers <code>Raster.MapBand</code>/<code>Raster.OverlayBands</code> cover simple band
+operations; the full SQL <code>ST_MapAlgebra</code> catalogue, raster overviews, out-db
+bands and reprojection helpers are not built in—use raw PostGIS SQL for those.</p>
 <h2 id="32-spatialite-on-sqlite">3.2 SpatiaLite on SQLite<a class="headerlink" href="#32-spatialite-on-sqlite" title="Permanent link">&para;</a></h2>
 <p>On SQLite, geometry fields can use the built-in SpatiaLite BLOB-Geometry
 format and a subset of SpatiaLite SQL functions. The payload includes the
