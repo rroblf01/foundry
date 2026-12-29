@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- CSRF (security): unsafe requests carrying an `Origin` header must match the request host or `Settings.CSRFTrustedOrigins` (Django's `CSRF_TRUSTED_ORIGINS`). Deployments whose proxy rewrites `Host` need to list their public origin.
 - Messages: adding a message no longer overwrites unread ones, and `Get` includes messages added during the same request.
 - Test client: a query string or fragment written in the path is no longer escaped into the path.
 - SQLite: support `SAVEPOINT`/`RELEASE`/`ROLLBACK TO`, so nested `Atomic` blocks work on the default database, and make each statement inside a transaction atomic.

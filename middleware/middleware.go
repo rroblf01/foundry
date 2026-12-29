@@ -22,6 +22,7 @@ type CSRF struct {
 func (c CSRF) Process(next http.Handler) http.Handler {
 	if settings, ok := conf.Lookup(); ok {
 		csrf.SetSecure(settings.CSRFCookieSecure)
+		csrf.SetTrustedOrigins(settings.CSRFTrustedOrigins)
 	}
 	return csrf.ProtectWithExempt(next, c.Exempt)
 }

@@ -31,6 +31,11 @@ It includes `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Referrer-Poli
 
 The `middleware.CSRF` middleware uses double cookie (`csrftoken`) + a token sent in `X-CSRFToken` or in the `csrfmiddlewaretoken` field (URL-encoded forms and `multipart/form-data`). Safe methods (`GET`, `HEAD`, `OPTIONS`, `TRACE`) are not blocked; the rest require a matching token.
 
+Unsafe requests that carry an `Origin` header must also come from the request
+host. List other origins in `Settings.CSRFTrustedOrigins`
+(`https://app.example.com`, `https://*.example.com`), for example when a proxy
+rewrites `Host`.
+
 ```html title="templates/form.html"
 {% extends "base.html" %}
 {% block content %}

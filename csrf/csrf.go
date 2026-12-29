@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/rroblf01/foundry/v3/web"
@@ -43,6 +44,51 @@ func SetSecure(secure bool) { secureCookies = secure }
 
 func secureRequest(r *http.Request) bool {
 	return secureCookies || r.TLS != nil
+}
+
+var trustedOrigins atomic.Pointer[[]string]
+
+// SetTrustedOrigins lists additional origins allowed to send unsafe requests,
+// such as "https://app.example.com" or "https://*.example.com". It is normally
+// set from Settings.CSRFTrustedOrigins.
+func SetTrustedOrigins(origins []string) {
+	list := make([]string, 0, len(origins))
+	for _, origin := range origins {
+		list = append(list, strings.ToLower(strings.TrimSuffix(origin, "/")))
+	}
+	trustedOrigins.Store(&list)
+}
+
+// originAllowed validates the Origin header of an unsafe request, as Django
+// does. Requests without the header rely on the token alone.
+func originAllowed(r *http.Request) bool {
+	origin := strings.ToLower(r.Header.Get("Origin"))
+	if origin == "" {
+		return true
+	}
+	scheme, host, ok := strings.Cut(origin, "://")
+	if !ok {
+		return false // includes the opaque origin "null"
+	}
+	// A TLS request must not be driven by a plain HTTP page. The reverse is
+	// accepted because a proxy may terminate TLS in front of the server.
+	if strings.EqualFold(host, r.Host) && (scheme == "https" || (scheme == "http" && r.TLS == nil)) {
+		return true
+	}
+	list := trustedOrigins.Load()
+	if list == nil {
+		return false
+	}
+	for _, trusted := range *list {
+		if trusted == origin {
+			return true
+		}
+		prefix, suffix, wildcard := strings.Cut(trusted, "*")
+		if wildcard && prefix == scheme+"://" && strings.HasPrefix(suffix, ".") && strings.HasSuffix(host, suffix) {
+			return true
+		}
+	}
+	return false
 }
 
 // Generate returns a fresh CSRF token.
@@ -257,6 +303,10 @@ func ProtectWithExempt(next http.Handler, exempt func(*http.Request) bool) http.
 				provider.Token()
 			}
 			next.ServeHTTP(writer, request)
+			return
+		}
+		if !originAllowed(request) {
+			http.Error(writer, "CSRF verification failed: origin not trusted.", http.StatusForbidden)
 			return
 		}
 		token := TokenFromCookie(r)

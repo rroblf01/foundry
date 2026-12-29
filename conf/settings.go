@@ -368,6 +368,10 @@ type Settings struct {
 	// CSRFCookieSecure marks the CSRF cookie Secure.
 	CSRFCookieSecure bool
 
+	// CSRFTrustedOrigins lists extra origins (scheme://host, optionally with a
+	// "*." wildcard) allowed to send unsafe requests.
+	CSRFTrustedOrigins []string
+
 	// LoginRateLimit is the number of failed login attempts per user/IP in
 	// LoginRateWindow. Zero disables the limiter.
 	LoginRateLimit int
