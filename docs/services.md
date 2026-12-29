@@ -224,3 +224,15 @@ and `unicode61`/`ascii`/`porter` tokenizers (with `remove_diacritics`,
 are not. For tables without an FTS5 table, `search.PortableRanked[T]`
 filters with `icontains` and orders matches with `search.Rank`; `search.Rank`
 can also reorder an already-loaded slice without another query.
+
+## Signing
+
+`signing` is Django's `django.core.signing`: values are tamper-proof, not
+encrypted. Use a different salt per purpose.
+
+```go
+signer := signing.New("unsubscribe")            // uses Settings.SecretKey
+token, err := signer.Dumps(map[string]int{"user": 7})
+var data map[string]int
+err = signer.Loads(token, 24*time.Hour, &data)  // signing.ErrExpired / ErrBadSignature
+```
