@@ -3,6 +3,7 @@ package migrations
 import (
 	"context"
 	"io"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -19,7 +20,7 @@ type flushThing struct {
 func TestFlushDeletesRowsAfterConfirmation(t *testing.T) {
 	orm.Register[flushThing]()
 	ctx := context.Background()
-	database, err := sqlite.Open(":memory:")
+	database, err := sqlite.Open(filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
