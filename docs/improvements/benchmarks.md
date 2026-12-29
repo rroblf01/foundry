@@ -39,3 +39,49 @@ Notes:
 - `TestReadMessageReusesBoundedBuffer` and `TestReadMessageDoesNotRetainHugeBody` verify that normal frames reuse the per-connection buffer while oversized frames are not pinned in pooled connections.
 - `TestCustomTypeDecoderDoesNotAliasReadBuffer` verifies custom decoders receive an owned copy, preventing the next message from overwriting returned values.
 - `TestGZipPoolSizeIsBounded` verifies the configurable writer pool bound and concurrent compressed responses. A bounded default of 8 writers retains at most a small fraction of the ~45.7 MiB heap needed by 64 concurrent writers.
+
+
+## Foundry v3.18.0 benchmarks and allocation gates
+
+The v3.18.0 work added reproducible microbenchmarks in `benchmarks/`:
+
+- `templates_test.go`: list/detail templates with loops, includes, filters,
+  escaping and promoted fields;
+- `middleware_test.go`: anonymous GET with/without cookies, CSRF, sessions,
+  RequestState and gzip;
+- `orm_bench_test.go`: `auth.User` and Btrady-like `Listing` queries with
+  `SelectRelated` and `Only`, cached scan plans and batch loading;
+- `cache_test.go`: locmem, byte-budget eviction, tiered L1/L2 hits and
+  Pub/Sub invalidation;
+- `alloc_test.go` (`TestAllocationBudgets`): allocation regression limits for
+  the hot paths.
+
+Run them with:
+
+```bash
+go test ./benchmarks -bench . -benchmem -count=1
+go test ./benchmarks -run TestAllocationBudgets -count=1
+```
+
+### Btrady upgrade v3.17.0 → v3.18.0 (same binary and database)
+
+Local loopback benchmark against the same PostgreSQL 17 database with ~2,000
+active listings, `wrk` 6 s per endpoint, `GOGC=75`, medians of 3 runs:
+
+| Endpoint | v3.17.0 | v3.18.0 | Change |
+| --- | ---: | ---: | ---: |
+| `GET /mercado/` | 89,981 req/s | 92,381 req/s | +2.7% |
+| `GET /` | 93,408 req/s | 94,770 req/s | +1.5% |
+| `GET /mercado/?q=...` | 89,583 req/s | 90,247 req/s | +0.7% |
+| `GET /mercado/2/` | 104,580 req/s | 108,173 req/s | +3.4% |
+| `GET /mercado/` gzip | 55,893 req/s | 56,183 req/s | +0.5% |
+| `GET /cuenta/` authenticated | 37,750 req/s | 36,858 req/s | -2.4% |
+
+Sustained catalog memory (3 runs, 6 s load): average RSS 44.4 → 43.7 MiB
+(-1.5%), sampled peak 47.2 → 46.2 MiB (-2.2%), VmHWM 48.1 → 47.2 MiB
+(-1.8%). Idle RSS remained ~35–36 MiB.
+
+The modest hot-route improvement is expected because Btrady already caches
+anonymous and authenticated HTML locally and uses flat card fields; the
+v3.18 gains are larger on uncached template/middleware/form paths and dynamic
+pages.

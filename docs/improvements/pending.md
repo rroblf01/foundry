@@ -1,8 +1,9 @@
 # Performance backlog
 
 Every item identified by the Btrady/PostgreSQL profiling pass is implemented
-and covered by tests. Detailed designs, acceptance criteria and proposed order
-for the remaining work are in [`README.md`](https://github.com/rroblf01/foundry/blob/main/docs/improvements/README.md).
+in v3.18.0 and covered by tests. Original designs are preserved in
+[`README.md`](README.md); optional post-v3.18 ideas are in
+[`future-work.md`](future-work.md).
 
 | Priority | Improvement | Status | Implementation |
 | --- | --- | --- | --- |

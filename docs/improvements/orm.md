@@ -48,6 +48,50 @@ This path is used by PostgreSQL because its rows implement `ScanValues`, and con
 
 `AtomicRetry` / `AtomicRetryPolicy` retry a whole top-level transaction on PostgreSQL serialization/deadlock codes, MySQL deadlock/lock-timeout codes and common SQLite lock errors, with capped exponential backoff and context cancellation. Nested calls stay inside the caller's transaction. `Filter("Relation__in", values)` is also supported for direct foreign-key membership.
 
+## Implemented in v3.18.0
+
+### Cached scan plans and fast joined-row attach
+
+`ModelMeta` caches a `ScanPlan` per model/field selection containing field
+offsets, destination kinds, column mapping and decoder choice, so hot queries
+do not rebuild reflection metadata per row. Joined rows from `SelectRelated`
+attach related models directly through the fast path when all columns are
+supported scalars/FKs/pointers, with the generic reducer as fallback for JSON,
+custom types, composite keys and unsupported shapes.
+
+### ORM-level batching and projections
+
+- `orm.Batch(ctx, items...)` pipelines multiple `NewBatchQuery[T](qs)`
+  operations over PostgreSQL `QueryBatch` on one connection and scans results
+  into each item; SQLite and unsupported engines fall back to sequential
+  execution with identical results.
+- `orm.Pluck[V](ctx, qs, column)` extracts a single typed column without
+  loading full models (projection helper for lists/IDs/`IN` lookups).
+- `QuerySet.Only`/`Defer` projections work with the cached scanner and batch
+  API; errors from any batch item are propagated after draining the connection
+  safely.
+
+### Read/write routing helpers
+
+Router integration now includes `ReadDatabaseForContext`,
+`QuerySet.RoutedContext`, `WithPrimaryRead`, `AtomicOn` and `AtomicWrite`
+(see [postgresql-scaling.md](postgresql-scaling.md)). These make read replica
+routing and transaction pinning explicit without changing existing queryset
+semantics.
+
+### Verification
+
+- `orm` scan/join/batch tests cover fast plans, fallback types, projection
+  columns and batch error draining.
+- PostgreSQL integration tests exercise `Batch` pipelining and
+  `ReadAfterWrite`/replica fallback.
+- `benchmarks/orm_bench_test.go` compares `auth.User` and `Listing`
+  `SelectRelated`+`Only` scans and enforces allocation budgets.
+
 ## Future work
 
-- **Reusable scan plans**: cache field offsets, destination kinds and column indexes per model/field set to reduce reflection work even on the generic fallback.
+- **Keyset/cursor pagination** (`After`/cursor helpers) to avoid deep `OFFSET`
+  costs; see [future-work.md](future-work.md).
+- **Request-scoped DataLoader / identity map** for automatic query coalescing.
+- **Server-side cursors** and binary parameter encoding are tracked in
+  [postgresql-driver.md](postgresql-driver.md).

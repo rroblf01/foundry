@@ -42,6 +42,25 @@ The connection now keeps a `readBuf` that grows up to 64 KiB and is sliced to th
 - Full PostgreSQL integration packages pass against PostgreSQL 17: `go test ./db/postgres ./orm ./testcase` with `TEST_DATABASE_URL`.
 - `go test -race` passes on the modified packages.
 
+## Pooling and scaling (v3.18.0)
+
+Added on top of the driver in v3.18.0:
+
+- `PreparedStatements` modes `named`, `unnamed`/`pgbouncer` and `disabled`
+  for PgBouncer transaction pooling;
+- `AcquireTimeout`, `MaxWaiting`, `ConnMaxLifetime` and `IdleTimeout` with an
+  idle connection reaper;
+- `ErrPoolTimeout`/`ErrPoolSaturated` mapped to HTTP 503 through
+  `errs.ErrOverloaded`;
+- pool wait/timeout/saturation metrics via `Pool.Stats()`;
+- query/connection lifecycle observer events (`db.QueryEvent`, see
+  [observability.md](observability.md));
+- `orm.ReadReplicaRouter` with health checks, fallback, read-after-write
+  window, `WithPrimaryRead` and `AtomicOn`/`AtomicWrite`.
+
+See [postgresql-scaling.md](postgresql-scaling.md) for configuration details
+and examples.
+
 ## Future work
 
 - **Server-side cursors**: stream rows directly from the wire for callers that do not need every result buffered; the ORM `ForEach`/`Iterator` already bounds memory with chunked `LIMIT`/`OFFSET` pages.

@@ -33,12 +33,18 @@ This folder tracks the performance work planned from the profiling of Btrady aga
 
 ## Documents
 
+- [Overview and original F1–F10 designs](README.md)
 - [PostgreSQL driver](postgresql-driver.md)
-- [ORM scanning and query execution](orm.md)
-- [Templates and HTTP middleware](templates-and-http.md)
+- [PostgreSQL pooling, PgBouncer and read replicas](postgresql-scaling.md)
+- [ORM scanning, batching and projections](orm.md)
+- [Templates, CSRF and HTTP middleware](templates-and-http.md)
+- [Cache: byte budgets, tiered L1/L2 and invalidation](cache.md)
+- [Real-time presence, SSE replay, singleton jobs and drain](realtime-jobs.md)
+- [Observability: query observer, slow/N+1 and OTLP metrics](observability.md)
+- [Scaling an application with v3.18.0](cluster-scaling.md)
 - [Benchmarks and verification](benchmarks.md)
-- [Pending backlog](pending.md)
-- [Remaining Foundry work (detailed)](https://github.com/rroblf01/foundry/blob/main/docs/improvements/README.md)
+- [Optional next-generation work](future-work.md)
+- [Completed backlog checklist](pending.md)
 
 ## Principles
 

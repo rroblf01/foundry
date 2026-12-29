@@ -1,10 +1,20 @@
-# Remaining Foundry performance work
+# Foundry performance improvements
 
-This document is the detailed implementation backlog for performance work that
-was completed in **Foundry v3.18.0**. Every item F1–F10 below is now implemented,
-tested and covered by benchmarks; see [`pending.md`](pending.md),
-[`index.md`](index.md) and the other pages in this folder for the work already
-shipped.
+All performance work tracked in this directory is implemented in **Foundry
+v3.18.0**, tested and covered by benchmarks. The original F1–F10 designs are
+kept below as implementation history. Detailed implementation notes live in
+the area documents:
+
+- [Compiled templates, lazy CSRF and low-allocation HTTP](templates-and-http.md)
+- [ORM scan plans, batching and projections](orm.md)
+- [PostgreSQL driver, pooling, PgBouncer and read replicas](postgresql-driver.md) / [scaling notes](postgresql-scaling.md)
+- [Byte-bounded L1/L2 cache and distributed invalidation](cache.md)
+- [Presence, SSE replay, singleton jobs and graceful drain](realtime-jobs.md)
+- [Query observer, slow queries, N+1 and OTLP metrics](observability.md)
+- [Benchmarks and verification](benchmarks.md)
+- [Scaling an application with v3.18.0](cluster-scaling.md)
+- [Optional next-generation work](future-work.md)
+- [Original completed backlog](pending.md)
 
 The items below are ordered by expected impact for applications like Btrady
 (server-rendered HTML, PostgreSQL 17, high read traffic, later horizontal
