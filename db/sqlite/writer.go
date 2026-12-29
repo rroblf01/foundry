@@ -84,6 +84,9 @@ func (db *DB) writePage(number uint32, data []byte) error {
 	if err := db.journalPage(number); err != nil {
 		return err
 	}
+	if err := db.rememberPage(number); err != nil {
+		return err
+	}
 	return db.p.writePage(number, data)
 }
 
@@ -115,6 +118,7 @@ func (db *DB) commitWrite() error {
 	if db.journal == nil {
 		return nil
 	}
+	db.savepoints = nil
 	db.hdr.pages = db.p.pageCount()
 	if db.hdr.pages == 0 {
 		db.hdr.pages = 1
@@ -144,6 +148,7 @@ func (db *DB) rollbackWrite() error {
 	if db.journal == nil {
 		return nil
 	}
+	db.savepoints = nil
 	journal := db.journal
 	db.journal = nil
 	db.hdr.loaded = false

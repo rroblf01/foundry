@@ -81,6 +81,8 @@ type DB struct {
 
 	hdr     headerState
 	journal *journal
+	// savepoints holds the open savepoints of the current transaction.
+	savepoints []*savepoint
 
 	rowsMu    sync.Mutex
 	rowsCache map[string]cachedTableRows

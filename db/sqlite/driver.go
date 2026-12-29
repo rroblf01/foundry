@@ -120,7 +120,7 @@ func (tx *Tx) Exec(ctx context.Context, query string, args ...any) (foundrydb.Re
 	if err := ctx.Err(); err != nil {
 		return foundrydb.Result{}, err
 	}
-	return tx.db.execute(query, args)
+	return tx.db.executeInTx(query, args)
 }
 
 // Query implements db.Tx by translating a raw SELECT into the relational IR.

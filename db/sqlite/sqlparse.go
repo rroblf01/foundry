@@ -513,6 +513,12 @@ func (p *sqlParser) statement() (any, error) {
 		return p.delete()
 	case p.isKeyword("SELECT"):
 		return p.selectStatement()
+	case p.acceptKeyword("SAVEPOINT"):
+		return p.savepointStatement("savepoint")
+	case p.acceptKeyword("RELEASE"):
+		return p.savepointStatement("release")
+	case p.acceptKeyword("ROLLBACK"):
+		return p.savepointStatement("rollback")
 	default:
 		return nil, fmt.Errorf("%w: statement %q", ErrNotSupported, p.current().text)
 	}
