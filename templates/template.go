@@ -441,6 +441,9 @@ func (t *Template) render(state *renderState, ctx *context, w io.Writer) error {
 	return nil
 }
 
+// Lazy is a context value computed only when a template reads it.
+type Lazy func() any
+
 type context struct {
 	data   map[string]any
 	parent *context
@@ -449,6 +452,9 @@ type context struct {
 func (c *context) get(name string) (any, bool) {
 	for current := c; current != nil; current = current.parent {
 		if value, ok := current.data[name]; ok {
+			if lazy, ok := value.(Lazy); ok {
+				return lazy(), true
+			}
 			return value, true
 		}
 	}

@@ -178,13 +178,13 @@ func CRUD[T any](options CRUDOptions[T]) *web.Router {
 				web.ServerError(w, r, err)
 				return
 			}
-			Render(w, r, listTemplate, merge(r, templates.D{
+			Render(w, r, listTemplate, merge(r, named[T](templates.D{
 				"object_list":  items,
 				"is_paginated": false,
 				"page_obj":     nil,
 				"paginator":    nil,
 				"q":            term,
-			}))
+			})))
 			return
 		}
 		count, err := qs.Count(ctx)
@@ -205,13 +205,13 @@ func CRUD[T any](options CRUDOptions[T]) *web.Router {
 			return
 		}
 		page.Items = items
-		Render(w, r, listTemplate, merge(r, templates.D{
+		Render(w, r, listTemplate, merge(r, named[T](templates.D{
 			"object_list":  items,
 			"page_obj":     page,
 			"paginator":    paginator,
 			"is_paginated": paginator.NumPages > 1,
 			"q":            term,
-		}))
+		})))
 	}
 	contextFunc := func(r *web.Request) templates.D {
 		return merge(r, templates.D{})

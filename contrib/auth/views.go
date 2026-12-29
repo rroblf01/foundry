@@ -20,7 +20,7 @@ func LoginView(w http.ResponseWriter, r *web.Request) {
 		next = safeNext(r.PostFormValue("next"))
 	}
 	if next == "" {
-		next = "/"
+		next = LoginRedirectURL
 	}
 
 	if r.Method == http.MethodPost {
@@ -77,7 +77,7 @@ func LogoutView(w http.ResponseWriter, r *web.Request) {
 		return
 	}
 	Logout(w, r)
-	http.Redirect(w, r.Request, "/", http.StatusFound)
+	http.Redirect(w, r.Request, LogoutRedirectURL, http.StatusFound)
 }
 
 const loginCSS = `:root{--auth-bg:#f3f5f7;--auth-card:#fff;--auth-fg:#1f2937;--auth-muted:#667085;--auth-border:#d9e0e6;--auth-accent:#417690;--auth-accent-dark:#264b5d;--auth-danger:#b42318}

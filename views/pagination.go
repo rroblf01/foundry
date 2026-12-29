@@ -159,11 +159,11 @@ func PaginatedListView[T any](name string, queryset func(*web.Request) *orm.Quer
 			return
 		}
 		page.Items = items
-		Render(w, r, name, templates.D{
+		Render(w, r, name, named[T](templates.D{
 			"object_list":  items,
 			"page_obj":     page,
 			"paginator":    paginator,
 			"is_paginated": paginator.NumPages > 1,
-		})
+		}))
 	}
 }

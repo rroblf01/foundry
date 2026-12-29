@@ -286,3 +286,11 @@ adds `LoginRequired`, `PermissionRequired`, `UserPassesTest` and
   accept format names such as `"SHORT_DATE_FORMAT"`.
 - `slice` accepts negative bounds, and `escapeseq`, `iriencode`, `random` and
   `unordered_list` are available.
+
+## Generic view context and messages
+
+`ListView` and `DetailView` expose `object_list`/`object` also under the model
+name (`post_list`, `post`) and accept functions that add context, like
+`get_context_data`. Messages are consumed only when a template reads
+`messages`. `auth.LoginRedirectURL` and `auth.LogoutRedirectURL` mirror
+Django's settings, and login rotates the CSRF token.

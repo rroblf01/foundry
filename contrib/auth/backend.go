@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/rroblf01/foundry/v3/csrf"
 	"github.com/rroblf01/foundry/v3/sessions"
 	"github.com/rroblf01/foundry/v3/web"
 )
@@ -21,6 +22,13 @@ const SessionHashKey = "_auth_user_hash"
 
 // LoginURL is where LoginRequired sends anonymous users.
 var LoginURL = "/accounts/login/"
+
+// LoginRedirectURL is where LoginView goes without a next parameter, and
+// LogoutRedirectURL where LogoutView goes, like Django's settings.
+var (
+	LoginRedirectURL  = "/"
+	LogoutRedirectURL = "/"
+)
 
 type userContextKey struct{}
 
@@ -41,6 +49,8 @@ func LoginWithBackend(w http.ResponseWriter, r *web.Request, user *User, backend
 	if err := session.CycleKey(); err != nil {
 		return err
 	}
+	// A token from before the login must stop working.
+	csrf.Rotate(r.Request)
 	session.Set(SessionKey, UserIDString(user.ID))
 	session.Set(SessionHashKey, SessionAuthHash(user))
 	session.Set(SessionBackendKey, backend)

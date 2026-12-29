@@ -100,7 +100,7 @@ func UpdateView[T any](options UpdateViewOptions[T]) web.Handler {
 			web.ServerError(w, r, err)
 			return
 		}
-		ctx := templates.D{"form": form, "object": object}
+		ctx := named[T](templates.D{"form": form, "object": object})
 		if options.Context != nil {
 			for key, value := range options.Context(r) {
 				ctx[key] = value
@@ -152,7 +152,7 @@ func DeleteView[T any](options DeleteViewOptions[T]) web.Handler {
 			Redirect(w, r, options.SuccessURL(r, object), false)
 			return
 		}
-		ctx := templates.D{"object": object}
+		ctx := named[T](templates.D{"object": object})
 		if options.Context != nil {
 			for key, value := range options.Context(r) {
 				ctx[key] = value

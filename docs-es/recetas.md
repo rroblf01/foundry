@@ -368,3 +368,11 @@ autores.FilterQ(orm.Exists(posts.Filter("Author", orm.OuterRef{Column: "id"})))
   esquema. Con `--no-input` no pide confirmación.
 - `session.SetExpiry(d)` cambia la duración de la sesión; `0` la termina al
   cerrar el navegador y un valor negativo restaura la duración por defecto.
+
+### Contexto de las vistas genéricas y mensajes
+
+`ListView` y `DetailView` exponen `object_list`/`object` también con el nombre
+del modelo (`post_list`, `post`) y admiten funciones que añaden contexto, como
+`get_context_data`. Los mensajes solo se consumen cuando la plantilla lee
+`messages`. `auth.LoginRedirectURL` y `auth.LogoutRedirectURL` equivalen a los
+ajustes de Django, y el login renueva el token CSRF.

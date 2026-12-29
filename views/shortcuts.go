@@ -31,7 +31,8 @@ func Render(w http.ResponseWriter, r *web.Request, name string, data templates.D
 	}
 	context["request"] = r
 	context["csrf_token"] = csrf.NewTemplateTokenValue(r.Request, Engine.CSRFToken)
-	context["messages"] = messages.Get(r.Request)
+	// Lazy, as in Django: a page that does not show messages keeps them.
+	context["messages"] = templates.Lazy(func() any { return messages.Get(r.Request) })
 	response := web.ApplyTemplateResponseHooks(r.Request, &web.TemplateResponse{
 		Name: name, Context: context, Status: http.StatusOK,
 		Headers: make(http.Header),

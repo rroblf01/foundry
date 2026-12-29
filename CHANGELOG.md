@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Views and auth: generic views also expose model-named context variables and `ListView`/`DetailView` take extra context; messages are only consumed when displayed; add `auth.LoginRedirectURL`/`LogoutRedirectURL`; login now rotates the CSRF token.
 - Forms: required widgets now carry the HTML `required` attribute (not in formsets; see `Form.OmitRequiredAttribute`). Fixed parsing of `datetime-local` values with seconds, booleans such as `True`, `NaN`/`Inf` floats and malformed e-mail addresses; password inputs now keep their attributes.
 - Add the `flush` and `sendtestemail` commands, `email.MailAdmins`/`MailManagers` with `Settings.Admins`, and `Session.SetExpiry`.
 - URLs: add namespaces (`Router.Namespace`), keyword arguments in `Reverse` and `{% url %}`, and `RegisterConverter`.

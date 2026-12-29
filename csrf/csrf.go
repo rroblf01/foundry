@@ -168,6 +168,30 @@ func Token(r *http.Request) string {
 	return TokenFromCookie(r)
 }
 
+// Rotate replaces the request's CSRF token and sends it in a new cookie, like
+// Django's rotate_token on login. It does nothing without the middleware.
+func Rotate(r *http.Request) {
+	var provider *tokenProvider
+	if state := web.State(r); state != nil {
+		if raw, ok := state.Get(providerKey); ok {
+			provider, _ = raw.(*tokenProvider)
+		}
+	}
+	if provider == nil {
+		provider, _ = r.Context().Value(providerKey).(*tokenProvider)
+	}
+	if provider == nil {
+		return
+	}
+	token, err := Generate()
+	if err != nil {
+		return
+	}
+	provider.mu.Lock()
+	defer provider.mu.Unlock()
+	provider.token, provider.generated, provider.materialized = token, true, true
+}
+
 // TemplateTokenValue returns a lazy value for the template context's
 // csrf_token entry. It materialises a token only if a template actually
 // renders it, falling back to fallback when the CSRF middleware is inactive.
