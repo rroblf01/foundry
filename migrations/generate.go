@@ -316,6 +316,9 @@ func operationLiteral(operation Operation) (string, error) {
 		if len(op.OpClasses) > 0 {
 			body += ", OpClasses: " + stringList(op.OpClasses)
 		}
+		if op.Concurrently {
+			body += ", Concurrently: true"
+		}
 		return body, nil
 	case DeleteIndex:
 		return fmt.Sprintf("migrations.DeleteIndex{Table: %q, Name: %q}", op.Table, op.Name), nil
@@ -348,6 +351,9 @@ func indexDefLiteral(index IndexDef) string {
 	}
 	if len(index.OpClasses) > 0 {
 		body += ", OpClasses: " + stringList(index.OpClasses)
+	}
+	if index.Concurrently {
+		body += ", Concurrently: true"
 	}
 	return body
 }
@@ -505,6 +511,9 @@ func indexDefsLiteral(indexes []IndexDef) string {
 	for i, index := range indexes {
 		parts[i] = fmt.Sprintf("migrations.IndexDef{Name: %q, Fields: %s, Unique: %t}",
 			index.Name, stringList(index.Fields), index.Unique)
+		if index.Concurrently {
+			parts[i] += ", Concurrently: true"
+		}
 	}
 	return "[]migrations.IndexDef{" + strings.Join(parts, ", ") + "}"
 }

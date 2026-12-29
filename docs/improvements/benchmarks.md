@@ -48,11 +48,10 @@ The v3.18.0 work added reproducible microbenchmarks in `benchmarks/`:
 - `templates_test.go`: list/detail templates with loops, includes, filters,
   escaping and promoted fields;
 - `middleware_test.go`: anonymous GET with/without cookies, CSRF, sessions,
-  RequestState and gzip;
+  RequestState and cookies;
 - `orm_bench_test.go`: `auth.User` and Btrady-like `Listing` queries with
   `SelectRelated` and `Only`, cached scan plans and batch loading;
-- `cache_test.go`: locmem, byte-budget eviction, tiered L1/L2 hits and
-  Pub/Sub invalidation;
+- `cache_test.go`: locmem, tiered L1/L2 hits and invalidation;
 - `alloc_test.go` (`TestAllocationBudgets`): allocation regression limits for
   the hot paths.
 

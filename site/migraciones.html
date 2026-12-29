@@ -1259,6 +1259,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#migraciones-online-y-sin-bloqueo-prolongado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Migraciones online y sin bloqueo prolongado
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#bloqueo-rollback-y-optimizacion" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1614,6 +1625,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#migraciones-online-y-sin-bloqueo-prolongado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Migraciones online y sin bloqueo prolongado
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#bloqueo-rollback-y-optimizacion" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1728,6 +1750,13 @@
 <ul>
 <li><code>--fake</code> marca las operaciones como aplicadas en <code>foundry_migrations</code> sin ejecutar DDL/DML. No se combina con <code>--plan</code>, <code>--lint</code>, <code>--unapply</code> ni <code>--rollback</code>.</li>
 <li><code>--fake-initial</code> solo hace fake de migraciones <code>initial</code> si todas las tablas <code>CreateModel</code> ya existen; en SQLite consulta <code>sqlite_master</code>, en PostgreSQL/MySQL <code>information_schema.tables</code>.</li>
+</ul>
+<h2 id="migraciones-online-y-sin-bloqueo-prolongado">Migraciones online y sin bloqueo prolongado<a class="headerlink" href="#migraciones-online-y-sin-bloqueo-prolongado" title="Permanent link">&para;</a></h2>
+<ul>
+<li>En PostgreSQL, <code>migrations.CreateIndex{..., Concurrently: true}</code> (o <code>AddIndex</code> con <code>Index.Concurrently</code>) emite <code>CREATE INDEX CONCURRENTLY</code>. Las migraciones con índices concurrentes se ejecutan automáticamente fuera de transacción; marcar <code>Atomic: true</code> en esas migraciones provoca error. SQLite/MySQL rechazan <code>Concurrently</code>.</li>
+<li><code>migrate --lock-timeout=10s</code> espera hasta ese tiempo por <code>foundry_migration_lock</code> en lugar de fallar de inmediato con <code>ErrLocked</code>.</li>
+<li><code>migrate --statement-timeout=30s</code> aplica <code>SET LOCAL statement_timeout</code> en migraciones atómicas de PostgreSQL.</li>
+<li><code>migrations.BatchedBackfill(ctx, connection, tabla, clavePrimaria, tamañoLote, fn)</code> recorre claves enteras en lotes con transacciones independientes y llama a <code>fn(ctx, tx, ids)</code> para cada lote; mantén las actualizaciones idempotentes y usa el patrón expand/contract (añadir columna nueva, escribir en ambas, backfill por lotes, imponer restricciones y retirar la antigua en otra migración).</li>
 </ul>
 <h2 id="bloqueo-rollback-y-optimizacion">Bloqueo, rollback y optimización<a class="headerlink" href="#bloqueo-rollback-y-optimizacion" title="Permanent link">&para;</a></h2>
 <p>Cada ejecución no-plan adquiere una fila en <code>foundry_migration_lock</code>. Un segundo proceso recibe <code>migrations.ErrLocked</code>; los locks más viejos que <code>MigrationLock.TTL</code> (1 hora por defecto) se consideran obsoletos. <code>ApplyOptions.SkipLock</code> permite desactivarlo en scripts controlados.</p>

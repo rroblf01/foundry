@@ -23,6 +23,12 @@ type ApplyOptions struct {
 	App         string
 	SkipLock    bool
 	LockTTL     time.Duration
+	// LockWait bounds how long to wait for another migration process to
+	// release the migration lock. Zero fails immediately with ErrLocked.
+	LockWait time.Duration
+	// StatementTimeout applies SET LOCAL statement_timeout for PostgreSQL
+	// atomic migrations. Zero leaves the server default unchanged.
+	StatementTimeout time.Duration
 }
 
 // AppliedMigration reports one migration handled by a run.
@@ -51,7 +57,7 @@ func ApplyWithOptions(ctx context.Context, connection db.DB, all []*Migration, o
 		return nil, err
 	}
 	if !options.SkipLock {
-		lock := &MigrationLock{DB: connection, TTL: options.LockTTL}
+		lock := &MigrationLock{DB: connection, TTL: options.LockTTL, Wait: options.LockWait}
 		release, err := lock.Acquire(ctx)
 		if err != nil {
 			return nil, err
@@ -133,7 +139,7 @@ func ApplyWithOptions(ctx context.Context, connection db.DB, all []*Migration, o
 				return nil, fmt.Errorf("migrations: squashed migration %s is partially applied", key)
 			}
 		}
-		if err := applyMigration(ctx, connection, migration, state); err != nil {
+		if err := applyMigration(ctx, connection, migration, options, state); err != nil {
 			return nil, err
 		}
 		if err := record(ctx, connection, migration.App, migration.Name); err != nil {
@@ -145,8 +151,36 @@ func ApplyWithOptions(ctx context.Context, connection db.DB, all []*Migration, o
 	return newlyApplied, nil
 }
 
-func applyMigration(ctx context.Context, connection db.DB, migration *Migration, state *State) error {
+func operationsRequireNonAtomic(operations []Operation) bool {
+	for _, operation := range operations {
+		switch typed := operation.(type) {
+		case CreateIndex:
+			if typed.Concurrently {
+				return true
+			}
+		case AddIndex:
+			if typed.Index.Concurrently {
+				return true
+			}
+		case CreateModel:
+			for _, index := range typed.Indexes {
+				if index.Concurrently {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+func applyMigration(ctx context.Context, connection db.DB, migration *Migration, options ApplyOptions, state *State) error {
 	atomic := migration.Atomic == nil || *migration.Atomic
+	if operationsRequireNonAtomic(migration.Operations) {
+		if migration.Atomic != nil && *migration.Atomic {
+			return fmt.Errorf("%s.%s: migration uses CONCURRENTLY and must run non-atomically", migration.App, migration.Name)
+		}
+		atomic = false
+	}
 	var tx db.Tx
 	if atomic {
 		opened, err := connection.Begin(ctx)
@@ -154,6 +188,12 @@ func applyMigration(ctx context.Context, connection db.DB, migration *Migration,
 			return err
 		}
 		tx = opened
+		if options.StatementTimeout > 0 && strings.EqualFold(connection.Dialect().Name(), "postgres") {
+			if _, err := tx.Exec(ctx, fmt.Sprintf("SET LOCAL statement_timeout = '%dms'", options.StatementTimeout.Milliseconds())); err != nil {
+				_ = tx.Rollback(ctx)
+				return fmt.Errorf("migrations: set statement timeout: %w", err)
+			}
+		}
 	} else {
 		tx = directTx{DB: connection}
 	}
@@ -693,6 +733,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 	case CreateIndex:
 		return applyCreateIndex(ctx, tx, isSQLite, op.Table, IndexDef{
 			Name: op.Name, Fields: op.Fields, Unique: op.Unique, Using: op.Using, OpClasses: op.OpClasses,
+			Concurrently: op.Concurrently,
 		})
 
 	case DeleteIndex:
@@ -1522,7 +1563,7 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 				}
 				indexSQL, _, err := query.Compile(connection.Dialect(), &query.CreateIndex{
 					Name: index.Name, Table: op.Table, Columns: index.Fields, Unique: index.Unique,
-					Using: index.Using, OpClasses: index.OpClasses,
+					Using: index.Using, OpClasses: index.OpClasses, Concurrently: index.Concurrently,
 				})
 				if err != nil {
 					return nil, err
@@ -1549,7 +1590,7 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 			} else {
 				indexSQL, _, err := query.Compile(connection.Dialect(), &query.CreateIndex{
 					Name: op.Name, Table: op.Table, Columns: op.Fields, Unique: op.Unique,
-					Using: op.Using, OpClasses: op.OpClasses,
+					Using: op.Using, OpClasses: op.OpClasses, Concurrently: op.Concurrently,
 				})
 				if err != nil {
 					return nil, err
@@ -1644,7 +1685,7 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 			}
 			sql, _, err := query.Compile(connection.Dialect(), &query.CreateIndex{
 				Name: op.Index.Name, Table: model.Table, Columns: op.Index.Fields, Unique: op.Index.Unique,
-				Using: op.Index.Using, OpClasses: op.Index.OpClasses,
+				Using: op.Index.Using, OpClasses: op.Index.OpClasses, Concurrently: op.Index.Concurrently,
 			})
 			if err != nil {
 				return nil, err
@@ -1753,6 +1794,9 @@ type sqliteIndexer interface {
 }
 
 func applyCreateIndex(ctx context.Context, tx db.Tx, isSQLite bool, table string, index IndexDef) error {
+	if index.Concurrently && !strings.EqualFold(tx.Dialect().Name(), "postgres") {
+		return fmt.Errorf("migrations: CONCURRENTLY indexes are only supported on PostgreSQL")
+	}
 	if isSQLite {
 		if index.Using != "" || len(index.OpClasses) > 0 {
 			return fmt.Errorf("migrations: SQLite does not support index method %q or operator classes", index.Using)
@@ -1763,12 +1807,13 @@ func applyCreateIndex(ctx context.Context, tx db.Tx, isSQLite bool, table string
 		return fmt.Errorf("migrations: SQLite index support is unavailable")
 	}
 	return execStatement(ctx, tx, &query.CreateIndex{
-		Name:      index.Name,
-		Table:     table,
-		Columns:   index.Fields,
-		Unique:    index.Unique,
-		Using:     index.Using,
-		OpClasses: index.OpClasses,
+		Name:         index.Name,
+		Table:        table,
+		Columns:      index.Fields,
+		Unique:       index.Unique,
+		Using:        index.Using,
+		OpClasses:    index.OpClasses,
+		Concurrently: index.Concurrently,
 	})
 }
 

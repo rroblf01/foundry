@@ -16,6 +16,7 @@ import (
 
 	"github.com/rroblf01/foundry/v3/conf"
 	"github.com/rroblf01/foundry/v3/internal/cli"
+	"github.com/rroblf01/foundry/v3/internal/runtimeutil"
 	"github.com/rroblf01/foundry/v3/middleware"
 	"github.com/rroblf01/foundry/v3/web"
 )
@@ -111,6 +112,7 @@ func runServe(ctx context.Context, env *cli.Env, args []string) error {
 	if env.Settings.RootHandler == nil {
 		return errors.New("serve: Settings.RootHandler is not set")
 	}
+	runtimeutil.ApplyCgroupMemoryLimit()
 	return serveProduction(ctx, env.Settings, ProductionOptions{
 		Addr:                *addr,
 		CertFile:            *cert,

@@ -2633,6 +2633,34 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#foundry-v3180-benchmarks-and-allocation-gates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Foundry v3.18.0 benchmarks and allocation gates
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Foundry v3.18.0 benchmarks and allocation gates">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#btrady-upgrade-v3170-v3180-same-binary-and-database" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Btrady upgrade v3.17.0 → v3.18.0 (same binary and database)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2722,6 +2750,81 @@
 <li><code>TestCustomTypeDecoderDoesNotAliasReadBuffer</code> verifies custom decoders receive an owned copy, preventing the next message from overwriting returned values.</li>
 <li><code>TestGZipPoolSizeIsBounded</code> verifies the configurable writer pool bound and concurrent compressed responses. A bounded default of 8 writers retains at most a small fraction of the ~45.7 MiB heap needed by 64 concurrent writers.</li>
 </ul>
+<h2 id="foundry-v3180-benchmarks-and-allocation-gates">Foundry v3.18.0 benchmarks and allocation gates<a class="headerlink" href="#foundry-v3180-benchmarks-and-allocation-gates" title="Permanent link">&para;</a></h2>
+<p>The v3.18.0 work added reproducible microbenchmarks in <code>benchmarks/</code>:</p>
+<ul>
+<li><code>templates_test.go</code>: list/detail templates with loops, includes, filters,
+  escaping and promoted fields;</li>
+<li><code>middleware_test.go</code>: anonymous GET with/without cookies, CSRF, sessions,
+  RequestState and cookies;</li>
+<li><code>orm_bench_test.go</code>: <code>auth.User</code> and Btrady-like <code>Listing</code> queries with
+  <code>SelectRelated</code> and <code>Only</code>, cached scan plans and batch loading;</li>
+<li><code>cache_test.go</code>: locmem, tiered L1/L2 hits and invalidation;</li>
+<li><code>alloc_test.go</code> (<code>TestAllocationBudgets</code>): allocation regression limits for
+  the hot paths.</li>
+</ul>
+<p>Run them with:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./benchmarks<span class="w"> </span>-bench<span class="w"> </span>.<span class="w"> </span>-benchmem<span class="w"> </span>-count<span class="o">=</span><span class="m">1</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./benchmarks<span class="w"> </span>-run<span class="w"> </span>TestAllocationBudgets<span class="w"> </span>-count<span class="o">=</span><span class="m">1</span>
+</code></pre></div>
+<h3 id="btrady-upgrade-v3170-v3180-same-binary-and-database">Btrady upgrade v3.17.0 → v3.18.0 (same binary and database)<a class="headerlink" href="#btrady-upgrade-v3170-v3180-same-binary-and-database" title="Permanent link">&para;</a></h3>
+<p>Local loopback benchmark against the same PostgreSQL 17 database with ~2,000
+active listings, <code>wrk</code> 6 s per endpoint, <code>GOGC=75</code>, medians of 3 runs:</p>
+<table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th style="text-align: right;">v3.17.0</th>
+<th style="text-align: right;">v3.18.0</th>
+<th style="text-align: right;">Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /mercado/</code></td>
+<td style="text-align: right;">89,981 req/s</td>
+<td style="text-align: right;">92,381 req/s</td>
+<td style="text-align: right;">+2.7%</td>
+</tr>
+<tr>
+<td><code>GET /</code></td>
+<td style="text-align: right;">93,408 req/s</td>
+<td style="text-align: right;">94,770 req/s</td>
+<td style="text-align: right;">+1.5%</td>
+</tr>
+<tr>
+<td><code>GET /mercado/?q=...</code></td>
+<td style="text-align: right;">89,583 req/s</td>
+<td style="text-align: right;">90,247 req/s</td>
+<td style="text-align: right;">+0.7%</td>
+</tr>
+<tr>
+<td><code>GET /mercado/2/</code></td>
+<td style="text-align: right;">104,580 req/s</td>
+<td style="text-align: right;">108,173 req/s</td>
+<td style="text-align: right;">+3.4%</td>
+</tr>
+<tr>
+<td><code>GET /mercado/</code> gzip</td>
+<td style="text-align: right;">55,893 req/s</td>
+<td style="text-align: right;">56,183 req/s</td>
+<td style="text-align: right;">+0.5%</td>
+</tr>
+<tr>
+<td><code>GET /cuenta/</code> authenticated</td>
+<td style="text-align: right;">37,750 req/s</td>
+<td style="text-align: right;">36,858 req/s</td>
+<td style="text-align: right;">-2.4%</td>
+</tr>
+</tbody>
+</table>
+<p>Sustained catalog memory (3 runs, 6 s load): average RSS 44.4 → 43.7 MiB
+(-1.5%), sampled peak 47.2 → 46.2 MiB (-2.2%), VmHWM 48.1 → 47.2 MiB
+(-1.8%). Idle RSS remained ~35–36 MiB.</p>
+<p>The modest hot-route improvement is expected because Btrady already caches
+anonymous and authenticated HTML locally and uses flat card fields; the
+v3.18 gains are larger on uncached template/middleware/form paths and dynamic
+pages.</p>
 
 
 

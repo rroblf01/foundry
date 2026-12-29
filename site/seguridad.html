@@ -1287,6 +1287,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#revocacion-global-de-sesiones" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revocación global de sesiones
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#contrasenas-mfa-y-oauth2oidc" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1669,6 +1680,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#revocacion-global-de-sesiones" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revocación global de sesiones
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#contrasenas-mfa-y-oauth2oidc" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1807,14 +1829,26 @@
 <li>Logout es solo <code>POST</code>.</li>
 <li>Limita cookies a HTTPS en producción y rota <code>SecretKey</code> de forma controlada.</li>
 </ul>
+<h2 id="revocacion-global-de-sesiones">Revocación global de sesiones<a class="headerlink" href="#revocacion-global-de-sesiones" title="Permanent link">&para;</a></h2>
+<p>Además de la invalidación por cambio de contraseña (<code>SessionAuthHash</code>) y
+<code>SessionStore</code>, puedes activar versiones de sesión por usuario en una caché
+compartida para invalidar todas las sesiones (incluidas cookies firmadas) en
+todas las réplicas:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nx">auth</span><span class="p">.</span><span class="nx">SessionVersioning</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">NewCacheSessionVersionStore</span><span class="p">(</span><span class="nx">sharedCache</span><span class="p">)</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">RevokeUserSessions</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">ID</span><span class="p">)</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nx">err</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">RevokeSession</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">sessionStore</span><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="p">)</span>
+</code></pre></div>
+<p>El login guarda la versión actual y cada petición autenticada la compara; al
+incrementarla, todas las sesiones del usuario dejan de ser válidas de inmediato.
+Usa una caché compartida (Redis/base de datos), no <code>LocMemCache</code> por proceso.</p>
 <h2 id="contrasenas-mfa-y-oauth2oidc">Contraseñas, MFA y OAuth2/OIDC<a class="headerlink" href="#contrasenas-mfa-y-oauth2oidc" title="Permanent link">&para;</a></h2>
-<div class="highlight"><span class="filename">main.go</span><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">SetDefaultAlgorithm</span><span class="p">(</span><span class="nx">auth</span><span class="p">.</span><span class="nx">Argon2Algorithm</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="p">}</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nx">hash</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">HashPassword</span><span class="p">(</span><span class="s">"mi contraseña"</span><span class="p">)</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="k">if</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">NeedsRehash</span><span class="p">(</span><span class="nx">hash</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span><span class="c1">// Rehash y guarda al iniciar sesión</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="p">}</span>
+<div class="highlight"><span class="filename">main.go</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">SetDefaultAlgorithm</span><span class="p">(</span><span class="nx">auth</span><span class="p">.</span><span class="nx">Argon2Algorithm</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">    </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="p">}</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="nx">hash</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">HashPassword</span><span class="p">(</span><span class="s">"mi contraseña"</span><span class="p">)</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="k">if</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">NeedsRehash</span><span class="p">(</span><span class="nx">hash</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="c1">// Rehash y guarda al iniciar sesión</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="p">}</span>
 </code></pre></div>
 <p>Algoritmos: PBKDF2-SHA256, Argon2id, scrypt y bcrypt. TOTP con <code>auth.GenerateTOTPSecret()</code> y <code>auth.DefaultTOTP(secret).Verify(code, now)</code>. OAuth2/OIDC con <code>oauth.Discover</code>, PKCE (<code>oauth.RandomCodeVerifier</code>/<code>oauth.CodeChallengeS256</code>) y <code>provider.VerifyIDToken(ctx, rawToken, nonce)</code>, que valida firma, <code>iss</code>/<code>aud</code>/<code>exp</code> y <code>nonce</code>. Añade <code>LoginRateLimit</code> y <code>PasswordResetRateLimit</code> en <code>settings.go</code>.</p>
 <p>Valida siempre <code>state</code> y <code>nonce</code> en el callback OAuth y usa allow-list de URLs de redirección.</p>
@@ -1833,11 +1867,11 @@
 <li>En JSON API usa serializers explícitos (no expongas campos internos); los campos <code>readOnly</code> no se escriben desde el cliente.</li>
 </ul>
 <h2 id="subidas-de-archivos">Subidas de archivos<a class="headerlink" href="#subidas-de-archivos" title="Permanent link">&para;</a></h2>
-<div class="highlight"><span class="filename">blog/views.go</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">form</span><span class="p">.</span><span class="nx">BindStreamingRequest</span><span class="p">(</span><span class="nx">r</span><span class="p">.</span><span class="nx">Request</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">    </span><span class="nx">web</span><span class="p">.</span><span class="nx">BadRequest</span><span class="p">(</span><span class="nx">w</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="s">"No se pudo leer el archivo"</span><span class="p">)</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="k">return</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="p">}</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="k">defer</span><span class="w"> </span><span class="nx">form</span><span class="p">.</span><span class="nx">Close</span><span class="p">()</span>
+<div class="highlight"><span class="filename">blog/views.go</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">form</span><span class="p">.</span><span class="nx">BindStreamingRequest</span><span class="p">(</span><span class="nx">r</span><span class="p">.</span><span class="nx">Request</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="nx">web</span><span class="p">.</span><span class="nx">BadRequest</span><span class="p">(</span><span class="nx">w</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="s">"No se pudo leer el archivo"</span><span class="p">)</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="k">return</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="p">}</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="k">defer</span><span class="w"> </span><span class="nx">form</span><span class="p">.</span><span class="nx">Close</span><span class="p">()</span>
 </code></pre></div>
 <p><code>Form.BindStreamingRequest</code> guarda partes grandes en temporales y <code>Close</code> las libera; <code>files.StreamToStorage</code> escribe directo a <code>files.Storage</code>. Valida tamaño con <code>MaxFileSize</code>/<code>MaxBodyBytes</code>, restringe extensiones y sirve archivos privados con autorización (no como estáticos públicos). En <code>serve</code>, <code>--max-body-bytes</code> limita el cuerpo total; en desarrollo usa límites explícitos.</p>
 <h2 id="tiempo-real-websocket-y-sse">Tiempo real: WebSocket y SSE<a class="headerlink" href="#tiempo-real-websocket-y-sse" title="Permanent link">&para;</a></h2>
@@ -1855,9 +1889,9 @@
 <li><code>SwaggerUIHandler</code> sirve assets embebidos, sin CDN ni scripts inline, HTML escapado y <code>nosniff</code>. <code>SwaggerUIOptions.Enabled</code> está desactivado por defecto; si la documentación no debe ser pública, protégela con middleware o no montes la ruta.</li>
 </ul>
 <h2 id="auditoria-y-checklist-de-despliegue">Auditoría y checklist de despliegue<a class="headerlink" href="#auditoria-y-checklist-de-despliegue" title="Permanent link">&para;</a></h2>
-<div class="highlight"><span class="filename">main.go</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nx">auditLog</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">audit</span><span class="p">.</span><span class="nx">NewLog</span><span class="p">(</span><span class="nx">connection</span><span class="p">)</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">auditLog</span><span class="p">.</span><span class="nx">Install</span><span class="p">(</span><span class="nx">ctx</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">audit</span><span class="p">.</span><span class="nx">Middleware</span><span class="p">(</span><span class="nx">auditLog</span><span class="p">,</span><span class="w"> </span><span class="nx">audit</span><span class="p">.</span><span class="nx">MiddlewareOptions</span><span class="p">{})(</span><span class="nx">handler</span><span class="p">)</span>
+<div class="highlight"><span class="filename">main.go</span><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nx">auditLog</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">audit</span><span class="p">.</span><span class="nx">NewLog</span><span class="p">(</span><span class="nx">connection</span><span class="p">)</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">auditLog</span><span class="p">.</span><span class="nx">Install</span><span class="p">(</span><span class="nx">ctx</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">audit</span><span class="p">.</span><span class="nx">Middleware</span><span class="p">(</span><span class="nx">auditLog</span><span class="p">,</span><span class="w"> </span><span class="nx">audit</span><span class="p">.</span><span class="nx">MiddlewareOptions</span><span class="p">{})(</span><span class="nx">handler</span><span class="p">)</span>
 </code></pre></div>
 <p>Antes de publicar:</p>
 <ul>

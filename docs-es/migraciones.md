@@ -94,6 +94,13 @@ go run . migrate --fake-initial
 - `--fake` marca las operaciones como aplicadas en `foundry_migrations` sin ejecutar DDL/DML. No se combina con `--plan`, `--lint`, `--unapply` ni `--rollback`.
 - `--fake-initial` solo hace fake de migraciones `initial` si todas las tablas `CreateModel` ya existen; en SQLite consulta `sqlite_master`, en PostgreSQL/MySQL `information_schema.tables`.
 
+## Migraciones online y sin bloqueo prolongado
+
+- En PostgreSQL, `migrations.CreateIndex{..., Concurrently: true}` (o `AddIndex` con `Index.Concurrently`) emite `CREATE INDEX CONCURRENTLY`. Las migraciones con índices concurrentes se ejecutan automáticamente fuera de transacción; marcar `Atomic: true` en esas migraciones provoca error. SQLite/MySQL rechazan `Concurrently`.
+- `migrate --lock-timeout=10s` espera hasta ese tiempo por `foundry_migration_lock` en lugar de fallar de inmediato con `ErrLocked`.
+- `migrate --statement-timeout=30s` aplica `SET LOCAL statement_timeout` en migraciones atómicas de PostgreSQL.
+- `migrations.BatchedBackfill(ctx, connection, tabla, clavePrimaria, tamañoLote, fn)` recorre claves enteras en lotes con transacciones independientes y llama a `fn(ctx, tx, ids)` para cada lote; mantén las actualizaciones idempotentes y usa el patrón expand/contract (añadir columna nueva, escribir en ambas, backfill por lotes, imponer restricciones y retirar la antigua en otra migración).
+
 ## Bloqueo, rollback y optimización
 
 Cada ejecución no-plan adquiere una fila en `foundry_migration_lock`. Un segundo proceso recibe `migrations.ErrLocked`; los locks más viejos que `MigrationLock.TTL` (1 hora por defecto) se consideran obsoletos. `ApplyOptions.SkipLock` permite desactivarlo en scripts controlados.

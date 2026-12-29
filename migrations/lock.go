@@ -18,8 +18,9 @@ var ErrLocked = errors.New("migrations: another migration is in progress")
 // MigrationLock guards a migration run across processes using a database row.
 // Locks older than TTL are treated as stale and replaced.
 type MigrationLock struct {
-	DB  db.DB
-	TTL time.Duration
+	DB   db.DB
+	TTL  time.Duration
+	Wait time.Duration
 }
 
 func newOwner() string {
@@ -58,21 +59,44 @@ func (l *MigrationLock) Acquire(ctx context.Context) (func(), error) {
 		ttl = time.Hour
 	}
 	owner := newOwner()
-	now := time.Now().UTC()
-	cutoff := now.Add(-ttl).Format(time.RFC3339Nano)
 	dialect := l.DB.Dialect()
 	table := dialect.QuoteIdent("foundry_migration_lock")
-	if _, err := l.DB.Exec(ctx, fmt.Sprintf(`DELETE FROM %s WHERE id = 1 AND acquired_at < %s`,
-		table, dialect.Placeholder(1)), cutoff); err != nil {
+	deleteStale := func() error {
+		cutoff := time.Now().UTC().Add(-ttl).Format(time.RFC3339Nano)
+		_, err := l.DB.Exec(ctx, fmt.Sprintf(`DELETE FROM %s WHERE id = 1 AND acquired_at < %s`,
+			table, dialect.Placeholder(1)), cutoff)
+		return err
+	}
+	if err := deleteStale(); err != nil {
 		return nil, err
 	}
 	insert := fmt.Sprintf(`INSERT INTO %s (id, owner, acquired_at) VALUES (1, %s, %s)`,
 		table, dialect.Placeholder(1), dialect.Placeholder(2))
-	if _, err := l.DB.Exec(ctx, insert, owner, now.Format(time.RFC3339Nano)); err != nil {
-		// Another process may have released the lock between the delete and
-		// insert; one retry handles that race.
-		if _, retryErr := l.DB.Exec(ctx, insert, owner, now.Format(time.RFC3339Nano)); retryErr != nil {
+	deadline := time.Now().Add(l.Wait)
+	for {
+		if _, err := l.DB.Exec(ctx, insert, owner, time.Now().UTC().Format(time.RFC3339Nano)); err == nil {
+			break
+		}
+		if l.Wait <= 0 || !time.Now().Before(deadline) {
 			return nil, ErrLocked
+		}
+		// Another process may have released the lock between attempts; retry
+		// after deleting a stale row as well as waiting for a live owner.
+		sleep := 25 * time.Millisecond
+		if remaining := time.Until(deadline); remaining < sleep {
+			sleep = remaining
+		}
+		if sleep > 0 {
+			timer := time.NewTimer(sleep)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return nil, ctx.Err()
+			case <-timer.C:
+			}
+		}
+		if err := deleteStale(); err != nil {
+			return nil, err
 		}
 	}
 	release := func() {

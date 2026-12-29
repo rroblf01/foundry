@@ -208,6 +208,9 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 		_, err = io.WriteString(w, escapeHTML(prefix+name))
 		return err
 
+	case cacheNode:
+		return state.engine.renderCacheNode(typed, state, ctx, w)
+
 	case customTagNode:
 		args := make([]any, len(typed.args))
 		for i, arg := range typed.args {

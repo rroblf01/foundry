@@ -42,6 +42,13 @@ redirects and related headers.
 
 ## 2. Serving
 
+When `foundry serve` runs in a container with a finite cgroup v2 (`memory.max`)
+or v1 (`memory.limit_in_bytes`) limit, it automatically sets the Go soft memory
+limit (`debug.SetMemoryLimit`) to 90% of that limit. The setting is skipped when
+`GOMEMLIMIT` or `GOGC` is set explicitly, when the runtime already has a soft
+limit, or when the cgroup has no finite limit. Set `GOMEMLIMIT` to opt out or
+tune the value manually.
+
 Use the production server instead of `runserver`:
 
 ```sh

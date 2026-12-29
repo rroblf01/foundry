@@ -1834,6 +1834,7 @@
 </code></pre></div>
 <p><code>check --deploy</code> comprueba SecretKey, Debug, HSTS, cookies seguras, redirección SSL y cabeceras. Mantén los secretos en variables de entorno o un gestor de secretos.</p>
 <h2 id="2-servidor-y-proxy-inverso">2. Servidor y proxy inverso<a class="headerlink" href="#2-servidor-y-proxy-inverso" title="Permanent link">&para;</a></h2>
+<p>Cuando <code>foundry serve</code> se ejecuta en un contenedor con límite cgroup v2 (<code>memory.max</code>) o v1 (<code>memory.limit_in_bytes</code>) finito, configura automáticamente el límite suave de memoria de Go (<code>debug.SetMemoryLimit</code>) al 90% del límite del contenedor. Se omite si <code>GOMEMLIMIT</code> o <code>GOGC</code> están definidos explícitamente, si el runtime ya tiene un límite suave o si el cgroup no tiene límite finito. Define <code>GOMEMLIMIT</code> para desactivarlo o ajustarlo manualmente.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>foundry<span class="w"> </span>serve<span class="w"> </span>--addr<span class="w"> </span>:8443<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>--tls-cert<span class="w"> </span>/etc/tls/fullchain.pem<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span>--tls-key<span class="w"> </span>/etc/tls/key.pem

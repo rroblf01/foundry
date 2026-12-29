@@ -30,10 +30,16 @@ This folder tracks the performance work planned from the profiling of Btrady aga
 | F8 Real-time/jobs | Presence, SSE replay, singleton leases, graceful drain | `channels/`, `jobs/`, `web/drain.go` | Done |
 | F9 Observability | Query observer, slow/N+1 middleware, cache/pool metrics, template stats | `db/observer.go`, `middleware/query.go`, `observability/` | Done |
 | F10 Benchmarks | Stable microbenchmarks and allocation budgets | `benchmarks/` | Done |
+| Post-v3.18 Templates | `{% cache %}` fragment cache tag with tags/invalidation/singleflight | `templates/cache.go` | Done |
+| Post-v3.18 ORM | Keyset cursor pagination `PageByCursor` | `orm/cursor.go` | Done |
+| Post-v3.18 ORM | Request-scoped `Loader[T]` identity map and batching | `orm/loader.go` | Done |
+| Post-v3.18 Runtime | Automatic cgroup memory limit in `serve` | `internal/runtimeutil/memory.go` | Done |
+| Post-v3.18 Auth | Session versioning and revocation helpers | `contrib/auth/session_version.go` | Done |
+| Post-v3.18 Migrations | Concurrent indexes, lock wait, statement timeout, batched backfill | `migrations/` | Done |
 
 ## Documents
 
-- [Overview and original F1–F10 designs](README.md)
+- [Overview and original F1–F10 designs](https://github.com/rroblf01/foundry/blob/main/docs/improvements/README.md)
 - [PostgreSQL driver](postgresql-driver.md)
 - [PostgreSQL pooling, PgBouncer and read replicas](postgresql-scaling.md)
 - [ORM scanning, batching and projections](orm.md)

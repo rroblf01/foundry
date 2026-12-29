@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/rroblf01/foundry/v3/apps"
 	"github.com/rroblf01/foundry/v3/internal/cli"
@@ -23,7 +24,7 @@ func init() {
 	})
 	cli.Register(cli.Command{
 		Name:    "migrate",
-		Usage:   "migrate [app]",
+		Usage:   "migrate [app] [--lock-timeout=5s] [--statement-timeout=30s]",
 		Summary: "Apply pending database migrations.",
 		Run:     runMigrate,
 	})
@@ -261,6 +262,8 @@ func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
 	lintApps := []string{}
 	unapplyApp := ""
 	rollback := 0
+	lockTimeout := time.Duration(0)
+	statementTimeout := time.Duration(0)
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch {
@@ -296,6 +299,22 @@ func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
 				return fmt.Errorf("invalid --rollback value %q", arg)
 			}
 			rollback = value
+		case arg == "--lock-timeout":
+			return fmt.Errorf("migrate: --lock-timeout requires a value")
+		case strings.HasPrefix(arg, "--lock-timeout="):
+			value, err := time.ParseDuration(strings.TrimPrefix(arg, "--lock-timeout="))
+			if err != nil || value < 0 {
+				return fmt.Errorf("invalid --lock-timeout value %q", arg)
+			}
+			lockTimeout = value
+		case arg == "--statement-timeout":
+			return fmt.Errorf("migrate: --statement-timeout requires a value")
+		case strings.HasPrefix(arg, "--statement-timeout="):
+			value, err := time.ParseDuration(strings.TrimPrefix(arg, "--statement-timeout="))
+			if err != nil || value < 0 {
+				return fmt.Errorf("invalid --statement-timeout value %q", arg)
+			}
+			statementTimeout = value
 		case strings.HasPrefix(arg, "-"):
 			return fmt.Errorf("unknown migrate argument %q", arg)
 		case lint:
@@ -400,6 +419,7 @@ func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
 	}
 	newly, err := ApplyWithOptions(ctx, connection, All(), ApplyOptions{
 		Fake: fake, FakeInitial: fakeInitial, App: targetApp,
+		LockWait: lockTimeout, StatementTimeout: statementTimeout,
 	})
 	if err != nil {
 		return err

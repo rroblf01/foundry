@@ -55,6 +55,13 @@ Every non-plan migration run acquires a row in `foundry_migration_lock`.
 The lock is created automatically and works on SQLite, PostgreSQL and
 MySQL/MariaDB.
 
+### Online and zero-downtime helpers
+
+- PostgreSQL indexes can use `migrations.CreateIndex{..., Concurrently: true}` (or `AddIndex` with `Index.Concurrently`), which emits `CREATE INDEX CONCURRENTLY`. Migrations containing concurrent indexes run outside a transaction automatically; explicitly setting `Atomic: true` on such a migration is rejected. SQLite/MySQL reject `Concurrently`.
+- `migrate --lock-timeout=10s` sets `ApplyOptions.LockWait` so a migration run waits for another holder to release `foundry_migration_lock` instead of failing immediately with `ErrLocked`.
+- `migrate --statement-timeout=30s` sets `ApplyOptions.StatementTimeout` for PostgreSQL atomic migrations (`SET LOCAL statement_timeout`).
+- `migrations.BatchedBackfill(ctx, connection, table, primaryKey, batchSize, fn)` iterates integer primary keys in committed batches and invokes `fn(ctx, tx, ids)` per batch, keeping locks short for online backfills. Use idempotent updates and a separate deploy step; combine with the expand/contract pattern: add nullable/new columns, deploy code writing both, backfill in batches, then enforce constraints and remove old columns in a later migration.
+
 ## 4. Optimizing one migration
 
 ```sh

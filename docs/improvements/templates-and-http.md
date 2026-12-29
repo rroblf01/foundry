@@ -59,7 +59,7 @@ A non-pooled fallback is still used if the level is invalid, preserving the unco
 - `csrf.ProtectWithExempt` no longer generates a token or writes
   `Set-Cookie: csrftoken` on safe GET/HEAD requests unless a token is actually
   requested by a handler or `{% csrf_token %}` template tag.
-- Token exposure uses `csrf.TokenProvider` / `TemplateTokenValue`: the cookie
+- Token exposure uses `csrf.Token` / `TemplateTokenValue`: the cookie
   is committed through a lazy response writer before headers are sent, and
   streaming/Hijacker/Pusher/ReaderFrom interfaces are preserved.
 - Requests that do not touch CSRF emit no `Set-Cookie` or `Vary: Cookie`, so

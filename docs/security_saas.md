@@ -98,6 +98,27 @@ introspection (`FetchLDAPSchema`). Social OAuth/OIDC login is provided by
 `auth.GoogleProvider`, `auth.GitHubProvider`, `auth.NewOIDCSocialProvider` and
 `auth.SocialLoginHandlers`.
 
+### Global session revocation
+
+`contrib/auth` already invalidates sessions after password changes through
+`SessionAuthHash`, and `SessionStore` can delete stored sessions for a user.
+For stateless signed-cookie sessions or cache-backed stores across replicas,
+enable optional per-user session versioning backed by a shared cache:
+
+```go
+auth.SessionVersioning = auth.NewCacheSessionVersionStore(sharedCache)
+// Password resets and explicit revocations increment the version:
+err := auth.RevokeUserSessions(ctx, user.ID)
+// Revoke one stored server-side session:
+err = auth.RevokeSession(ctx, sessionStore, sessionID)
+```
+
+Login stores the current version in the session and every authenticated
+request compares it; bumping the version immediately invalidates every session
+for that user on all instances reading the same cache. `SetSessionVersioning`
+returns a restore function for tests. Use a shared Redis/database cache and
+never a per-process `LocMemCache` for multi-instance deployments.
+
 ## 4. Object permissions
 
 ```go

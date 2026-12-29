@@ -21,8 +21,8 @@ type Presence interface {
 Three implementations:
 
 - `NewInMemoryPresence()`: single-instance rooms with expiry cleanup;
-- `NewRedisPresence(client)`: TTL keys per member plus prefix counters,
-  supports multiple application nodes;
+- `NewRedisPresence(client)`: sorted sets scored by expiry plus Redis Lua
+  cleanup and `SCAN` prefix counts, supports multiple application nodes;
 - `NewPostgresPresence(connection)` / `DBPresence`: SQL table with expiry
   timestamps and `Install(ctx)` for schema creation (also usable with SQL DB
   drivers where supported).

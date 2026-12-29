@@ -113,6 +113,29 @@ Lookups disponibles: `exact`, `iexact`, `contains`/`icontains`, `startswith`/`is
 
 Un modelo puede heredar de otro modelo concreto incrustándolo como campo anónimo. La tabla hija guarda la columna de enlace `<parent>_ptr_id` como clave primaria y `REFERENCES parent(id) ON DELETE CASCADE`, más sus propios campos; las consultas hacen JOIN automático con la tabla padre, guardar/borrar actualiza ambas filas y las migraciones crean primero la tabla padre y después la hija. El padre debe tener una clave primaria de una sola columna; las relaciones M2M heredadas se consultan desde el modelo padre.
 
+## 3.2 Paginación por cursor (keyset) y DataLoader
+
+`PageByCursor(ctx, limit, cursor)` evita `OFFSET` profundos comparando las columnas ordenadas con la última fila de la página anterior y devuelve `(items, nextCursor, error)`:
+
+```go
+items, next, err := foundry.Objects[Producto]().Filter("Activo", true).
+    OrderBy("-Creado", "ID").PageByCursor(ctx, 24, "")
+```
+
+Los campos de orden deben ser columnas escalares no nulas y estar seleccionadas; si falta la clave primaria se añade ascendente para desempatar. No admite `Distinct`, agrupación, operaciones de conjunto ni `Offset`; el cursor es opaco y valida la firma del orden.
+
+Para evitar consultas repetidas en una petición, `orm.NewLoader[T]()` ofrece un mapa de identidad con singleflight y lotes por clave primaria simple:
+
+```go
+loader := orm.NewLoader[Producto]()
+producto, err := loader.Load(ctx, 42)              // nil, nil si no existe
+productos, err := loader.LoadMany(ctx, []any{1, 2, 3}) // una consulta IN
+_ = loader.Prime(producto)
+_ = loader.Invalidate(42)
+```
+
+Crea un loader por petición y descártalo al terminar; los punteros devueltos se comparten dentro de esa petición y no se invalidan solos ante cambios en base de datos.
+
 ## 4. Transacciones y escritura
 
 ```go

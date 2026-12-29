@@ -2959,6 +2959,12 @@ are excluded from the compiled artifact:</p>
 <p>The deploy checks cover secret keys, debug mode, HSTS, secure cookies, SSL
 redirects and related headers.</p>
 <h2 id="2-serving">2. Serving<a class="headerlink" href="#2-serving" title="Permanent link">&para;</a></h2>
+<p>When <code>foundry serve</code> runs in a container with a finite cgroup v2 (<code>memory.max</code>)
+or v1 (<code>memory.limit_in_bytes</code>) limit, it automatically sets the Go soft memory
+limit (<code>debug.SetMemoryLimit</code>) to 90% of that limit. The setting is skipped when
+<code>GOMEMLIMIT</code> or <code>GOGC</code> is set explicitly, when the runtime already has a soft
+limit, or when the cgroup has no finite limit. Set <code>GOMEMLIMIT</code> to opt out or
+tune the value manually.</p>
 <p>Use the production server instead of <code>runserver</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>foundry<span class="w"> </span>serve<span class="w"> </span>--addr<span class="w"> </span>:8443<span class="w"> </span>--tls-cert<span class="w"> </span>/etc/tls/fullchain.pem<span class="w"> </span>--tls-key<span class="w"> </span>/etc/tls/key.pem
 </code></pre></div>

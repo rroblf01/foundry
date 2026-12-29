@@ -60,6 +60,23 @@ En clientes API que no usan cookies de navegador, autentica con `Authorization: 
 - Logout es solo `POST`.
 - Limita cookies a HTTPS en producción y rota `SecretKey` de forma controlada.
 
+## Revocación global de sesiones
+
+Además de la invalidación por cambio de contraseña (`SessionAuthHash`) y
+`SessionStore`, puedes activar versiones de sesión por usuario en una caché
+compartida para invalidar todas las sesiones (incluidas cookies firmadas) en
+todas las réplicas:
+
+```go
+auth.SessionVersioning = auth.NewCacheSessionVersionStore(sharedCache)
+err := auth.RevokeUserSessions(ctx, user.ID)
+err = auth.RevokeSession(ctx, sessionStore, sessionID)
+```
+
+El login guarda la versión actual y cada petición autenticada la compara; al
+incrementarla, todas las sesiones del usuario dejan de ser válidas de inmediato.
+Usa una caché compartida (Redis/base de datos), no `LocMemCache` por proceso.
+
 ## Contraseñas, MFA y OAuth2/OIDC
 
 ```go title="main.go"

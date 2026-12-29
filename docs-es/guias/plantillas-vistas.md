@@ -74,6 +74,27 @@ engine.ContextProcessors = []templates.ContextProcessor{
 
 Un `{% load %}` desconocido o un miembro inexistente falla al parsear; las librerías cargadas solo afectan a la plantilla que las importa.
 
+### Caché de fragmentos de plantilla
+
+Si configuras `Engine.FragmentCache`, la etiqueta `{% cache clave timeout [tags...] %}` guarda el HTML renderizado del bloque. `clave` y `timeout` son expresiones (el timeout acepta segundos numéricos o una duración como `"5m"`) y las etiquetas opcionales permiten invalidar grupos de fragmentos. Si `FragmentCache` es nil la etiqueta está desactivada y el bloque se renderiza normal.
+
+```go
+engine.FragmentCache = cache.NewLocMemCache("")
+// O caché por niveles con L1 acotado y Redis L2:
+engine.FragmentCache = cache.NewTieredCache(
+    cache.NewLocMemCache(""), cache.NewRedisCache("127.0.0.1:6379"),
+)
+engine.FragmentCachePrefix = "tienda" // por defecto "foundry:template"
+```
+
+```html
+{% cache "tarjeta:"|add:producto.ID 300 "productos" %}
+  <article><h2>{{ producto.Titulo }}</h2><p>{{ producto.Precio }}</p></article>
+{% endcache %}
+```
+
+El HTML cacheado se inserta sin volver a escaparse; varios fallos concurrentes de la misma clave se agrupan con singleflight local. Invalida por etiqueta con `engine.InvalidateFragmentTag(ctx, "productos")`. Con `TieredCache` y `SubscribeInvalidation`, las claves eliminadas se propagan entre instancias. El TTL debe ser positivo.
+
 ## 3. Vistas genéricas y paginación
 
 ```go

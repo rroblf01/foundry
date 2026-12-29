@@ -607,6 +607,12 @@ func (c *compiler) createIndexStmt(b *strings.Builder, s *CreateIndex) error {
 		b.WriteString("UNIQUE ")
 	}
 	b.WriteString("INDEX ")
+	if s.Concurrently {
+		if !strings.EqualFold(c.dialect.Name(), "postgres") {
+			return fmt.Errorf("query: CONCURRENTLY indexes are only supported on PostgreSQL")
+		}
+		b.WriteString("CONCURRENTLY ")
+	}
 	if s.IfNotExists {
 		b.WriteString("IF NOT EXISTS ")
 	}

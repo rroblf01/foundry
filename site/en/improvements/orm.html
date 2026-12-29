@@ -2717,6 +2717,67 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#implemented-in-v3180" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implemented in v3.18.0
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Implemented in v3.18.0">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cached-scan-plans-and-fast-joined-row-attach" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cached scan plans and fast joined-row attach
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#orm-level-batching-and-projections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ORM-level batching and projections
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#readwrite-routing-helpers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read/write routing helpers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verification_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verification
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#future-work" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2775,9 +2836,48 @@
 <p><code>PrefetchRelated</code> validates and deduplicates targets, runs independent relations concurrently with a concurrency cap of four, and batches many-to-many loading into two queries (join links + targets) instead of one query per owner. <code>PrefetchReverse[Child](ctx, parents, relatedName)</code> loads reverse-FK children for an entire parent slice in one query and groups them by parent integer primary key.</p>
 <h3 id="retry-and-concurrency-helpers">Retry and concurrency helpers<a class="headerlink" href="#retry-and-concurrency-helpers" title="Permanent link">&para;</a></h3>
 <p><code>AtomicRetry</code> / <code>AtomicRetryPolicy</code> retry a whole top-level transaction on PostgreSQL serialization/deadlock codes, MySQL deadlock/lock-timeout codes and common SQLite lock errors, with capped exponential backoff and context cancellation. Nested calls stay inside the caller's transaction. <code>Filter("Relation__in", values)</code> is also supported for direct foreign-key membership.</p>
+<h2 id="implemented-in-v3180">Implemented in v3.18.0<a class="headerlink" href="#implemented-in-v3180" title="Permanent link">&para;</a></h2>
+<h3 id="cached-scan-plans-and-fast-joined-row-attach">Cached scan plans and fast joined-row attach<a class="headerlink" href="#cached-scan-plans-and-fast-joined-row-attach" title="Permanent link">&para;</a></h3>
+<p><code>ModelMeta</code> caches a <code>ScanPlan</code> per model/field selection containing field
+offsets, destination kinds, column mapping and decoder choice, so hot queries
+do not rebuild reflection metadata per row. Joined rows from <code>SelectRelated</code>
+attach related models directly through the fast path when all columns are
+supported scalars/FKs/pointers, with the generic reducer as fallback for JSON,
+custom types, composite keys and unsupported shapes.</p>
+<h3 id="orm-level-batching-and-projections">ORM-level batching and projections<a class="headerlink" href="#orm-level-batching-and-projections" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>orm.Batch(ctx, items...)</code> pipelines multiple <code>NewBatchQuery[T](qs)</code>
+  operations over PostgreSQL <code>QueryBatch</code> on one connection and scans results
+  into each item; SQLite and unsupported engines fall back to sequential
+  execution with identical results.</li>
+<li><code>orm.Pluck[V](ctx, qs, column)</code> extracts a single typed column without
+  loading full models (projection helper for lists/IDs/<code>IN</code> lookups).</li>
+<li><code>QuerySet.Only</code>/<code>Defer</code> projections work with the cached scanner and batch
+  API; errors from any batch item are propagated after draining the connection
+  safely.</li>
+</ul>
+<h3 id="readwrite-routing-helpers">Read/write routing helpers<a class="headerlink" href="#readwrite-routing-helpers" title="Permanent link">&para;</a></h3>
+<p>Router integration now includes <code>ReadDatabaseForContext</code>,
+<code>QuerySet.RoutedContext</code>, <code>WithPrimaryRead</code>, <code>AtomicOn</code> and <code>AtomicWrite</code>
+(see <a href="postgresql-scaling.html">postgresql-scaling.md</a>). These make read replica
+routing and transaction pinning explicit without changing existing queryset
+semantics.</p>
+<h3 id="verification_1">Verification<a class="headerlink" href="#verification_1" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>orm</code> scan/join/batch tests cover fast plans, fallback types, projection
+  columns and batch error draining.</li>
+<li>PostgreSQL integration tests exercise <code>Batch</code> pipelining and
+  <code>ReadAfterWrite</code>/replica fallback.</li>
+<li><code>benchmarks/orm_bench_test.go</code> compares <code>auth.User</code> and <code>Listing</code>
+  <code>SelectRelated</code>+<code>Only</code> scans and enforces allocation budgets.</li>
+</ul>
 <h2 id="future-work">Future work<a class="headerlink" href="#future-work" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Reusable scan plans</strong>: cache field offsets, destination kinds and column indexes per model/field set to reduce reflection work even on the generic fallback.</li>
+<li><strong>Keyset/cursor pagination</strong> (<code>After</code>/cursor helpers) to avoid deep <code>OFFSET</code>
+  costs; see <a href="future-work.html">future-work.md</a>.</li>
+<li><strong>Request-scoped DataLoader / identity map</strong> for automatic query coalescing.</li>
+<li><strong>Server-side cursors</strong> and binary parameter encoding are tracked in
+  <a href="postgresql-driver.html">postgresql-driver.md</a>.</li>
 </ul>
 
 

@@ -44,6 +44,9 @@ func LoginWithBackend(w http.ResponseWriter, r *web.Request, user *User, backend
 	session.Set(SessionKey, UserIDString(user.ID))
 	session.Set(SessionHashKey, SessionAuthHash(user))
 	session.Set(SessionBackendKey, backend)
+	if err := writeSessionVersion(r.Context(), session, user.ID); err != nil {
+		return err
+	}
 	return sendAuthSignal(&UserLoggedIn, user, map[string]any{
 		"request": r.Request, "backend": backend,
 	})
@@ -92,6 +95,9 @@ func loadUser(r *http.Request) *User {
 	}
 	hash, ok := session.Get(SessionHashKey)
 	if !ok || !equalSessionHash(toString(hash), SessionAuthHash(user)) {
+		return nil
+	}
+	if !checkSessionVersion(r.Context(), session, user.ID) {
 		return nil
 	}
 	return user

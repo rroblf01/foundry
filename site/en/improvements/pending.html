@@ -2611,8 +2611,9 @@
 
 <h1 id="performance-backlog">Performance backlog<a class="headerlink" href="#performance-backlog" title="Permanent link">&para;</a></h1>
 <p>Every item identified by the Btrady/PostgreSQL profiling pass is implemented
-and covered by tests. Detailed designs, acceptance criteria and proposed order
-for the remaining work are in <a href="https://github.com/rroblf01/foundry/blob/main/docs/improvements/README.md"><code>README.md</code></a>.</p>
+in v3.18.0 and covered by tests. Original designs are preserved in
+<a href="https://github.com/rroblf01/foundry/blob/main/docs/improvements/README.md"><code>README.md</code></a>; optional post-v3.18 ideas are in
+<a href="future-work.html"><code>future-work.md</code></a>.</p>
 <table>
 <thead>
 <tr>
@@ -2662,8 +2663,8 @@ for the remaining work are in <a href="https://github.com/rroblf01/foundry/blob/
 <tr>
 <td>P1</td>
 <td>Compiled template closures / pooled render state</td>
-<td>Done (state pool)</td>
-<td><code>templates/template.go</code>; closure compilation remains an optional future idea</td>
+<td>Done</td>
+<td><code>templates/expr.go</code>, <code>templates/template.go</code></td>
 </tr>
 <tr>
 <td>P1</td>

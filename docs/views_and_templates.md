@@ -174,6 +174,34 @@ engine.RegisterFilter("shout", func(value any, args []any) (any, error) {
 Tag results are HTML-escaped unless wrapped in `templates.SafeString`.
 Unknown tags still fail at parse time.
 
+### Fragment cache tag
+
+When `Engine.FragmentCache` is configured, `{% cache key timeout [tags...] %}` caches the rendered block output. `key` and `timeout` are expressions: timeout accepts numeric seconds or a duration string such as `"5m"`, and optional tag expressions associate the cached key with tags for invalidation. The tag is disabled when `FragmentCache` is nil.
+
+```go
+engine := templates.New("templates")
+engine.FragmentCache = cache.NewLocMemCache("")
+// Or a tiered cache with bounded L1 and Redis L2 + invalidation:
+engine.FragmentCache = cache.NewTieredCache(
+    cache.NewLocMemCache(""), cache.NewRedisCache("127.0.0.1:6379"),
+)
+engine.FragmentCachePrefix = "shop" // defaults to "foundry:template"
+```
+
+```html
+{% cache "product-card:"|add:product.ID 300 "products" "product:"|add:product.ID %}
+  <article><h2>{{ product.Title }}</h2><p>{{ product.Price }}</p></article>
+{% endcache %}
+```
+
+Cached HTML is stored as a string and inserted without double-escaping. Concurrent misses for the same key are coalesced by local singleflight. Invalidate tag groups explicitly:
+
+```go
+err := engine.InvalidateFragmentTag(ctx, "products")
+```
+
+Tag indexes and keys are namespaced by `FragmentCachePrefix`; using `TieredCache` with `SubscribeInvalidation` propagates key deletions across instances. TTLs must be positive.
+
 ## 6. Additional built-in tags and filters
 
 Tags: `{% now "Y" %}`, `{% firstof a b "fallback" %}`, `{% cycle "a" "b" %}`,

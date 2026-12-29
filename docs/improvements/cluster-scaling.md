@@ -86,3 +86,48 @@ memory.
 This file is an integration guide; the low-level APIs are documented in
 [cache.md](cache.md), [postgresql-scaling.md](postgresql-scaling.md),
 [realtime-jobs.md](realtime-jobs.md) and [observability.md](observability.md).
+
+## Minimal wiring example
+
+The following helper connects the v3.18 primitives using one Redis client and
+one database pool. Keep it in application setup (or a small app package); the
+framework intentionally does not hide topology choices in a global singleton.
+
+```go
+redisClient, _ := redis.NewClient(redis.Options{Addr: "127.0.0.1:6379"})
+redisCache := cache.NewRedisCache("127.0.0.1:6379")
+defer redisCache.Close()
+
+l1 := cache.NewLocMemCache("app")
+l1.MaxBytes = 64 << 20
+tiered := cache.NewTieredCache(l1, redisCache)
+tiered.InvalidationClient = redisClient
+tiered.InvalidationChannel = "myapp:cache:invalidate"
+stopInvalidation, _ := tiered.SubscribeInvalidation(ctx)
+defer stopInvalidation()
+
+cacheStore := sessions.NewCacheStore(tiered)
+sessionManager := sessions.NewManager(cacheStore)
+auth.SessionStore = cacheStore
+defer auth.SetSessionVersioning(auth.NewCacheSessionVersionStore(tiered))()
+auth.SessionVersioning = auth.NewCacheSessionVersionStore(tiered)
+
+hub := channels.NewHub()
+defer hub.Close()
+detachBroker, _ := hub.Connect(ctx, channels.NewRedisBroker(redisClient), "myapp")
+defer detachBroker()
+presence := channels.NewRedisPresence(redisClient)
+_ = presence // pass to handlers that manage peer rooms
+
+drain := foundry.NewDrain()
+drain.OnStart(func() {
+    hub.Close()
+    // release rooms, stop background producers and flush OTLP buffers here
+})
+root.Handle("/readyz", web.Adapt(foundry.ReadinessHandlerWithDrain(checks, drain)))
+settings.Drain = drain
+```
+
+Add `settings.Middleware` with your normal security/session/CSRF/auth chain and
+mount `observability.Exporter` as usual. The `OnStart` hook runs before
+`server.Shutdown`; do not block it waiting for requests to finish.

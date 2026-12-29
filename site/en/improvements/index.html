@@ -2807,16 +2807,58 @@
 <td><code>benchmarks/</code></td>
 <td>Done</td>
 </tr>
+<tr>
+<td>Post-v3.18 Templates</td>
+<td><code>{% cache %}</code> fragment cache tag with tags/invalidation/singleflight</td>
+<td><code>templates/cache.go</code></td>
+<td>Done</td>
+</tr>
+<tr>
+<td>Post-v3.18 ORM</td>
+<td>Keyset cursor pagination <code>PageByCursor</code></td>
+<td><code>orm/cursor.go</code></td>
+<td>Done</td>
+</tr>
+<tr>
+<td>Post-v3.18 ORM</td>
+<td>Request-scoped <code>Loader[T]</code> identity map and batching</td>
+<td><code>orm/loader.go</code></td>
+<td>Done</td>
+</tr>
+<tr>
+<td>Post-v3.18 Runtime</td>
+<td>Automatic cgroup memory limit in <code>serve</code></td>
+<td><code>internal/runtimeutil/memory.go</code></td>
+<td>Done</td>
+</tr>
+<tr>
+<td>Post-v3.18 Auth</td>
+<td>Session versioning and revocation helpers</td>
+<td><code>contrib/auth/session_version.go</code></td>
+<td>Done</td>
+</tr>
+<tr>
+<td>Post-v3.18 Migrations</td>
+<td>Concurrent indexes, lock wait, statement timeout, batched backfill</td>
+<td><code>migrations/</code></td>
+<td>Done</td>
+</tr>
 </tbody>
 </table>
 <h2 id="documents">Documents<a class="headerlink" href="#documents" title="Permanent link">&para;</a></h2>
 <ul>
+<li><a href="https://github.com/rroblf01/foundry/blob/main/docs/improvements/README.md">Overview and original F1–F10 designs</a></li>
 <li><a href="postgresql-driver.html">PostgreSQL driver</a></li>
-<li><a href="orm.html">ORM scanning and query execution</a></li>
-<li><a href="templates-and-http.html">Templates and HTTP middleware</a></li>
+<li><a href="postgresql-scaling.html">PostgreSQL pooling, PgBouncer and read replicas</a></li>
+<li><a href="orm.html">ORM scanning, batching and projections</a></li>
+<li><a href="templates-and-http.html">Templates, CSRF and HTTP middleware</a></li>
+<li><a href="cache.html">Cache: byte budgets, tiered L1/L2 and invalidation</a></li>
+<li><a href="realtime-jobs.html">Real-time presence, SSE replay, singleton jobs and drain</a></li>
+<li><a href="observability.html">Observability: query observer, slow/N+1 and OTLP metrics</a></li>
+<li><a href="cluster-scaling.html">Scaling an application with v3.18.0</a></li>
 <li><a href="benchmarks.html">Benchmarks and verification</a></li>
-<li><a href="pending.html">Pending backlog</a></li>
-<li><a href="https://github.com/rroblf01/foundry/blob/main/docs/improvements/README.md">Remaining Foundry work (detailed)</a></li>
+<li><a href="future-work.html">Optional next-generation work</a></li>
+<li><a href="pending.html">Completed backlog checklist</a></li>
 </ul>
 <h2 id="principles">Principles<a class="headerlink" href="#principles" title="Permanent link">&para;</a></h2>
 <ol>

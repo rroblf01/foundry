@@ -72,7 +72,36 @@ items, total, err := orm.Objects[Post]().Filter("Published", true).
     OrderBy("-Created", "-ID").Paginate(ctx, 2, 24)
 ```
 
-## 3.2 Prefetching and retries
+### 3.2 Keyset cursor pagination
+
+`PageByCursor(ctx, limit, cursor)` avoids deep `OFFSET` scans by comparing the ordered columns with the last row of the previous page. It returns `(items, nextCursor, error)`; `nextCursor` is empty on the final page.
+
+```go
+items, next, err := orm.Objects[Post]().Filter("Published", true).
+    OrderBy("-Created", "ID").PageByCursor(ctx, 24, "")
+// Next request: same queryset ordering, pass next.
+more, next, err := orm.Objects[Post]().Filter("Published", true).
+    OrderBy("-Created", "ID").PageByCursor(ctx, 24, next)
+```
+
+Ordering fields must be selected, non-null scalar columns (relations, JSON, nullable fields, distinct, grouping, set operations and offsets are rejected with `ImproperlyConfigured`). If the primary key is not already in `OrderBy`, it is appended ascending to make the order deterministic. The cursor is opaque and validates the ordering signature. Avoid exposing it as a security credential; validate any user-supplied pagination parameters before passing them.
+
+### 3.3 Request-scoped loader
+
+`orm.NewLoader[T]()` creates a per-request identity map with singleflight and batching by primary key (single-column PKs; composite PKs return an error):
+
+```go
+loader := orm.NewLoader[User]()
+loader.BatchWindow = 2 * time.Millisecond // zero defaults to 1ms; negative disables delay
+user, err := loader.Load(ctx, 42)          // nil, nil when missing
+users, err := loader.LoadMany(ctx, []any{1, 2, 3}) // one IN query, missing ids omitted
+_ = loader.Prime(existingUser)
+_ = loader.Invalidate(42)
+```
+
+Create and discard one loader per request or unit of work; it retains pointers only for its lifetime and does not invalidate on database changes. `LoadMany` batches distinct missing keys into one query and returns a map keyed by the supplied id values. Returned pointers are shared identity-map values, so treat them as read-only within the request.
+
+### 3.4 Prefetching and retries
 
 - `PrefetchRelated("Author", "Tags")` runs independent relations concurrently
   (bounded to four) and batches M2M loading into two queries.

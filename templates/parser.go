@@ -157,6 +157,14 @@ type regroupNode struct {
 	line      int
 }
 
+type cacheNode struct {
+	key     expr
+	timeout expr
+	tags    []expr
+	body    []node
+	line    int
+}
+
 type templateParser struct {
 	tokens []token
 	pos    int
@@ -532,6 +540,38 @@ func (p *templateParser) parseTag(name, rest string, line int) ([]node, error) {
 			return nil, err
 		}
 		return []node{regroup}, nil
+	case "cache":
+		words, err := splitWords(rest)
+		if err != nil {
+			return nil, fmt.Errorf("line %d: %w", line, err)
+		}
+		if len(words) < 2 {
+			return nil, fmt.Errorf("line %d: cache needs key and timeout", line)
+		}
+		key, err := parseFilteredValue(words[0])
+		if err != nil {
+			return nil, fmt.Errorf("line %d: %w", line, err)
+		}
+		timeout, err := parseFilteredValue(words[1])
+		if err != nil {
+			return nil, fmt.Errorf("line %d: %w", line, err)
+		}
+		tags := make([]expr, 0, len(words)-2)
+		for _, word := range words[2:] {
+			tag, err := parseFilteredValue(word)
+			if err != nil {
+				return nil, fmt.Errorf("line %d: %w", line, err)
+			}
+			tags = append(tags, tag)
+		}
+		body, stop, err := p.parseNodes(map[string]bool{"endcache": true})
+		if err != nil {
+			return nil, err
+		}
+		if stop != "endcache" {
+			return nil, fmt.Errorf("line %d: missing endcache", line)
+		}
+		return []node{cacheNode{key: key, timeout: timeout, tags: tags, body: body, line: line}}, nil
 	case "url":
 		return p.parseURL(rest, line)
 	case "csrf_token":

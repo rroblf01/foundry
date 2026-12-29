@@ -2673,6 +2673,67 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#implemented-in-v3180" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implemented in v3.18.0
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Implemented in v3.18.0">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#compiled-template-expressions-and-cached-access-plans" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compiled template expressions and cached access plans
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lazy-csrf-and-minimal-vary-headers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lazy CSRF and minimal Vary headers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lower-allocation-request-pipeline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lower-allocation request pipeline
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verification_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verification
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#future-work" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2732,12 +2793,65 @@
 <li>New <code>TestGZipPoolIsConcurrentSafe</code> runs compressed responses concurrently and verifies every payload decompresses correctly.</li>
 <li>Template tests and benchmarks pass; the existing template benchmark remains allocation-stable.</li>
 </ul>
+<h2 id="implemented-in-v3180">Implemented in v3.18.0<a class="headerlink" href="#implemented-in-v3180" title="Permanent link">&para;</a></h2>
+<h3 id="compiled-template-expressions-and-cached-access-plans">Compiled template expressions and cached access plans<a class="headerlink" href="#compiled-template-expressions-and-cached-access-plans" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Template expressions are compiled to closures at parse time instead of
+  dispatching through <code>renderNode</code> switches on every render.</li>
+<li>Field access plans are cached by <code>(reflect.Type, path segment)</code> and include
+  promoted fields such as embedded <code>Model.ID</code>; rendering uses
+  <code>FieldByIndex</code> with the precomputed chain instead of repeated
+  <code>FieldByName</code>/<code>FieldByNameFunc</code> reflection lookups.</li>
+<li>Loop frames and loop-variable maps are pooled and reused; the render state
+  pool clears overrides, cycles and ifchanged maps between renders.</li>
+<li>Scalar values (strings, integers, booleans, times) are written through
+  typed fast paths without unnecessary boxing through <code>interface{}</code>.</li>
+<li><code>Engine.EnableTemplateStats(true)</code> records per-template render count,
+  duration and allocations for profiling (<code>Engine.Stats()</code> /
+  <code>ResetTemplateStats()</code>).</li>
+</ul>
+<h3 id="lazy-csrf-and-minimal-vary-headers">Lazy CSRF and minimal <code>Vary</code> headers<a class="headerlink" href="#lazy-csrf-and-minimal-vary-headers" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>csrf.ProtectWithExempt</code> no longer generates a token or writes
+  <code>Set-Cookie: csrftoken</code> on safe GET/HEAD requests unless a token is actually
+  requested by a handler or <code>{% csrf_token %}</code> template tag.</li>
+<li>Token exposure uses <code>csrf.Token</code> / <code>TemplateTokenValue</code>: the cookie
+  is committed through a lazy response writer before headers are sent, and
+  streaming/Hijacker/Pusher/ReaderFrom interfaces are preserved.</li>
+<li>Requests that do not touch CSRF emit no <code>Set-Cookie</code> or <code>Vary: Cookie</code>, so
+  anonymous pages without forms are eligible for shared response caches.</li>
+<li>Signed-cookie sessions only add <code>Vary: Cookie</code> when the session is actually
+  decoded/used; anonymous pages avoid session work entirely.</li>
+</ul>
+<h3 id="lower-allocation-request-pipeline">Lower-allocation request pipeline<a class="headerlink" href="#lower-allocation-request-pipeline" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>web.RequestState</code> stores middleware values once per request
+  (<code>Get</code>/<code>Set</code>/<code>Delete</code>, <code>EnsureState</code>, <code>WithRequestState</code>) instead of
+  chaining <code>context.WithValue</code> + <code>r.WithContext</code> in every layer.</li>
+<li>Sessions, CSRF, messages, authentication and request tracing reuse the
+  shared request state where possible.</li>
+<li>The router pools response recorders/context maps; middleware avoids
+  <code>Header.Clone</code> on the common path and only allocates buffers when a handler
+  writes.</li>
+<li>All middleware wrappers preserve <code>Flusher</code>, <code>Hijacker</code>, <code>Pusher</code>,
+  <code>ReaderFrom</code> and <code>Unwrap</code> capabilities for SSE, WebSocket, gzip and sendfile.</li>
+</ul>
+<h3 id="verification_1">Verification<a class="headerlink" href="#verification_1" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Template unit tests and the new template microbenchmarks cover promoted
+  fields, nested lists, includes, filters and autoescaping.</li>
+<li><code>csrf</code> tests cover lazy cookie emission, form token validation, exempt
+  routes and streaming responses.</li>
+<li>Middleware benchmarks in <code>benchmarks/middleware_test.go</code> cover anonymous GET
+  with and without cookies; <code>TestAllocationBudgets</code> guards regressions.</li>
+<li>Full SQLite/PostgreSQL suites and Btrady E2E with axe pass in CI.</li>
+</ul>
 <h2 id="future-work">Future work<a class="headerlink" href="#future-work" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Compiled template renderers</strong>: compile nodes into closures or a compact bytecode to reduce <code>renderNode</code> switches and reflection.</li>
-<li><strong>Pre-resolved filter functions</strong>: embed non-custom filter functions/indices in the AST; keep support for filters added at render time.</li>
-<li><strong>Context/loop map pools</strong>: reuse context maps and loop variable maps across requests in addition to the render state pool.</li>
-<li><strong>Brotli encoding</strong>: serve existing <code>.br</code> assets; generating brotli would require an in-tree encoder (stdlib only has gzip).</li>
+<li><strong>Template-to-Go code generation / typed contexts</strong> and other optional
+  follow-ups are listed in <a href="future-work.html">future-work.md</a>.</li>
+<li><strong>Brotli encoding</strong>: serve existing <code>.br</code> assets; generating brotli would
+  require an in-tree encoder (stdlib only has gzip).</li>
 </ul>
 
 

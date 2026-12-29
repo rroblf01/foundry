@@ -55,6 +55,8 @@ go run . collectstatic --hashed --precompress
 
 ## 2. Servidor y proxy inverso
 
+Cuando `foundry serve` se ejecuta en un contenedor con límite cgroup v2 (`memory.max`) o v1 (`memory.limit_in_bytes`) finito, configura automáticamente el límite suave de memoria de Go (`debug.SetMemoryLimit`) al 90% del límite del contenedor. Se omite si `GOMEMLIMIT` o `GOGC` están definidos explícitamente, si el runtime ya tiene un límite suave o si el cgroup no tiene límite finito. Define `GOMEMLIMIT` para desactivarlo o ajustarlo manualmente.
+
 ```bash
 foundry serve --addr :8443 \
   --tls-cert /etc/tls/fullchain.pem \

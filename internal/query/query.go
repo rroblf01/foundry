@@ -174,11 +174,12 @@ type DropTable struct {
 
 // CreateIndex creates an index.
 type CreateIndex struct {
-	Name        string
-	Table       string
-	Columns     []string
-	Unique      bool
-	IfNotExists bool
+	Name         string
+	Table        string
+	Columns      []string
+	Unique       bool
+	IfNotExists  bool
+	Concurrently bool
 	// Using selects the index method (for example "gin" or "gist").
 	Using string
 	// OpClasses optionally names the operator class for each column.

@@ -54,7 +54,7 @@ extends the existing `orm.Router` interface with:
 Transaction helpers:
 
 - `AtomicOn(ctx, alias, fn)` runs a transaction on an explicit database alias;
-- `AtomicWrite(ctx, fn)` always uses the write/primary alias for writes;
+- `AtomicWrite(ctx, model, fn)` resolves the write/primary alias for the model;
 - existing `Routed`, `CreateRouted`, `SaveRouted`, `DeleteRouted` use the
   registered router for the current context.
 
@@ -77,6 +77,5 @@ fresh, err := orm.Objects[market.Listing]().RoutedContext(orm.WithPrimaryRead(ct
 - `orm/router_test.go`: replica selection, health fallback, read-after-write
   window and `WithPrimaryRead`.
 - `orm/atomic` tests cover `AtomicOn`/`AtomicWrite`.
-- Integration tests run against PostgreSQL 17 with `TEST_POSTGRES_DSN` or
-  libpq-style configuration; PgBouncer mode is covered by prepared-statement
-  protocol tests.
+- Integration tests run against PostgreSQL 17 with `TEST_DATABASE_URL`;
+  PgBouncer mode is covered by prepared-statement protocol tests.

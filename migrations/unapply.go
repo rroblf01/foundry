@@ -189,7 +189,7 @@ func inverseOperations(operation Operation, before, after *State) ([]Operation, 
 		}
 		for _, index := range model.Indexes {
 			if index.Name == op.Name {
-				return []Operation{CreateIndex{Table: op.Table, Name: index.Name, Fields: index.Fields, Unique: index.Unique}}, nil
+				return []Operation{CreateIndex{Table: op.Table, Name: index.Name, Fields: index.Fields, Unique: index.Unique, Using: index.Using, OpClasses: index.OpClasses, Concurrently: index.Concurrently}}, nil
 			}
 		}
 		return nil, fmt.Errorf("migrations: index %s does not exist", op.Name)

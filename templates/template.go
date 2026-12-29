@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/rroblf01/foundry/v3/apps"
+	"github.com/rroblf01/foundry/v3/cache"
 )
 
 // D is a template context.
@@ -49,6 +50,13 @@ type Engine struct {
 	// wins over processor output when keys collide.
 	ContextProcessors []ContextProcessor
 
+	// FragmentCache enables the {% cache key timeout [tags...] %} block tag.
+	// Nil disables fragment caching and renders the block normally.
+	FragmentCache cache.Cache
+	// FragmentCachePrefix namespaces fragment keys and tags. It defaults to
+	// "foundry:template".
+	FragmentCachePrefix string
+
 	mu         sync.RWMutex
 	cache      map[string]*Template
 	tags       map[string]TagFunc
@@ -59,6 +67,9 @@ type Engine struct {
 	statsEnabled atomic.Bool
 	statsMu      sync.Mutex
 	stats        map[string]TemplateStats
+
+	fragmentMu      sync.Mutex
+	fragmentFlights map[string]*fragmentFlight
 }
 
 // TemplateStats summarises renders of one template while stats are enabled.

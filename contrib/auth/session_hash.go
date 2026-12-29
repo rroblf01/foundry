@@ -52,6 +52,11 @@ type userSessionStore interface {
 }
 
 func invalidateUserSessions(ctx context.Context, userID int64) error {
+	if store := SessionVersioning; store != nil {
+		if _, err := store.IncrementSessionVersion(ctx, userID); err != nil {
+			return err
+		}
+	}
 	if SessionStore == nil {
 		return nil
 	}
