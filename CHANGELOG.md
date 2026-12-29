@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Templates: add `blocktranslate`, named date formats and the `escapeseq`, `iriencode`, `random` and `unordered_list` filters; `slice`, `slugify`, `floatformat`, `urlize`, `truncatechars`, `truncatewords` and time rendering now behave as in Django.
 - ORM: add `orm.FullClean` (Django's `full_clean`) and `orm.Display` (`get_FOO_display`).
 - ORM: a relation tag that starts with `on_delete=` no longer panics; the `ForeignKey` type is inferred, matching the README example.
 - ORM: filter across reverse relations (`posts__title`), chain date transforms (`created__year__gte`), use `pk` as a lookup, pass querysets or `ValuesQuery` to `__in`, and add `orm.Exists`. SQLite `Update`/`Delete` now work with filters that need subqueries.

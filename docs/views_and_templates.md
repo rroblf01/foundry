@@ -276,3 +276,13 @@ urls.Path("publish/", auth.StaffMemberRequired(web.RequirePOST(publish)))
 adds `LoginRequired`, `PermissionRequired`, `UserPassesTest` and
 `StaffMemberRequired`. Behind the authentication middleware templates receive
 `user`: `{% if user.is_authenticated %}{{ user }}{% endif %}`.
+
+## Django template parity notes
+
+- `{% blocktranslate %}` (alias `blocktrans`) supports `with`, `count` /
+  `{% plural %}`, `trimmed` and `asvar`; message ids use `%(name)s`
+  placeholders. Set `Engine.Translate` and `Engine.TranslatePlural`.
+- Time values render with the locale's `DATETIME_FORMAT`; `date` and `time`
+  accept format names such as `"SHORT_DATE_FORMAT"`.
+- `slice` accepts negative bounds, and `escapeseq`, `iriencode`, `random` and
+  `unordered_list` are available.

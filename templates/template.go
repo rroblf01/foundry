@@ -40,6 +40,9 @@ type Engine struct {
 	// Translate localizes {% trans %} tags and the trans filter. When nil,
 	// message ids are rendered unchanged.
 	Translate func(msgid string) string
+	// TranslatePlural localizes {% blocktranslate count %} blocks. When nil, the
+	// plural form is used for any count other than one.
+	TranslatePlural func(msgid, plural string, n int) string
 
 	// StaticURL prefixes {% static "path" %}. It defaults to "/static/".
 	StaticURL string

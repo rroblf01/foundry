@@ -347,3 +347,13 @@ autores.FilterQ(orm.Exists(posts.Filter("Author", orm.OuterRef{Column: "id"})))
 `orm.FullClean(ctx, &post)` equivale a `full_clean` (campos obligatorios,
 `choices`, `max_length`, validadores y el método `Validate`). `Save` no lo llama.
 `orm.Display(&post, "Status")` equivale a `get_status_display`.
+
+### Plantillas como en Django
+
+- `{% blocktranslate %}` (o `blocktrans`) admite `with`, `count` /
+  `{% plural %}`, `trimmed` y `asvar`. Se traduce con `Engine.Translate` y
+  `Engine.TranslatePlural`.
+- Las fechas se muestran con el `DATETIME_FORMAT` del idioma; `date` y `time`
+  aceptan nombres como `"SHORT_DATE_FORMAT"`.
+- `slice` admite límites negativos, y existen `escapeseq`, `iriencode`,
+  `random` y `unordered_list`.

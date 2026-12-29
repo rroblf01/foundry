@@ -615,6 +615,8 @@ func (p *templateParser) parseTag(name, rest string, line int) ([]node, error) {
 		return p.parseURL(rest, line)
 	case "csrf_token":
 		return []node{csrfNode{line: line}}, nil
+	case "blocktranslate", "blocktrans":
+		return p.parseBlockTranslate(name, rest, line)
 	case "trans", "translate":
 		value, err := parseValue(rest)
 		if err != nil {
@@ -798,7 +800,7 @@ func nodesUseVariable(nodes []node, name string) bool {
 			if nodesUseVariable(typed.body, name) {
 				return true
 			}
-		case includeNode, customTagNode:
+		case includeNode, customTagNode, blockTranslateNode:
 			// An included template or custom tag receives the loop context.
 			return true
 		case withNode:
@@ -881,7 +883,7 @@ func nodesSetContext(nodes []node) bool {
 			if typed.name != "" {
 				return true
 			}
-		case regroupNode, asNode:
+		case regroupNode, asNode, blockTranslateNode:
 			return true
 		case *ifNode:
 			for _, branch := range typed.branches {

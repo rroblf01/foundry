@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"math/rand/v2"
 	"net/url"
 	"reflect"
 	"regexp"
@@ -108,10 +109,8 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 		if limit <= 0 || len(runes) <= limit {
 			return string(runes), nil
 		}
-		if limit <= 3 {
-			return string(runes[:limit]), nil
-		}
-		return string(runes[:limit-3]) + "...", nil
+		// As in Django, the ellipsis counts towards the limit.
+		return string(runes[:limit-1]) + "…", nil
 	case "truncatewords":
 		if len(args) == 0 {
 			return text(), nil
@@ -121,7 +120,7 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 		if limit <= 0 || len(words) <= limit {
 			return strings.Join(words, " "), nil
 		}
-		return strings.Join(words[:limit], " ") + " ...", nil
+		return strings.Join(words[:limit], " ") + " …", nil
 	case "wordcount":
 		return len(strings.Fields(text())), nil
 	case "add":
@@ -166,7 +165,7 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 		if len(args) > 0 {
 			pattern = fmt.Sprint(args[0])
 		}
-		return formats.DateFormat(stamp, pattern, formats.DefaultLocale()), nil
+		return formats.DateFormat(stamp, namedFormat(pattern), formats.DefaultLocale()), nil
 	case "time":
 		stamp, ok := asTime(value)
 		if !ok {
@@ -176,7 +175,7 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 		if len(args) > 0 {
 			pattern = fmt.Sprint(args[0])
 		}
-		return formats.TimeFormat(stamp, pattern, formats.DefaultLocale()), nil
+		return formats.TimeFormat(stamp, namedFormat(pattern), formats.DefaultLocale()), nil
 	case "localtime":
 		stamp, ok := asTime(value)
 		if !ok {
@@ -188,15 +187,20 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 		if !ok {
 			return "", nil
 		}
-		if len(args) == 0 {
-			rounded := math.Round(numberValue*10) / 10
-			return strconv.FormatFloat(rounded, 'f', -1, 64), nil
+		// A negative precision, -1 by default, drops a zero fraction.
+		precision := -1
+		if len(args) > 0 {
+			precision, _ = strconv.Atoi(fmt.Sprint(args[0]))
 		}
-		precision, _ := strconv.Atoi(fmt.Sprint(args[0]))
+		digits := precision
 		if precision < 0 {
-			return strconv.FormatFloat(numberValue, 'f', -1, 64), nil
+			digits = -precision
 		}
-		return strconv.FormatFloat(numberValue, 'f', precision, 64), nil
+		out := strconv.FormatFloat(numberValue, 'f', digits, 64)
+		if whole, fraction, found := strings.Cut(out, "."); precision < 0 && found && strings.Trim(fraction, "0") == "" {
+			out = whole
+		}
+		return out, nil
 	case "urlencode":
 		return url.QueryEscape(text()), nil
 	case "cut":
@@ -330,22 +334,32 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 			out[i] = safeString(fmt.Sprint(item))
 		}
 		return out, nil
-	case "slice":
-		start, end := 0, -1
-		if len(args) > 0 {
-			parts := strings.SplitN(fmt.Sprint(args[0]), ":", 2)
-			if len(parts) == 2 {
-				if parts[0] != "" {
-					start, _ = strconv.Atoi(parts[0])
-				}
-				if parts[1] != "" {
-					end, _ = strconv.Atoi(parts[1])
-				}
-			} else {
-				end, _ = strconv.Atoi(parts[0])
+	case "escapeseq":
+		items := listValues(value)
+		out := make([]any, len(items))
+		for i, item := range items {
+			if safe, ok := item.(safeString); ok {
+				out[i] = safe
+				continue
 			}
+			out[i] = safeString(escapeHTML(fmt.Sprint(item)))
 		}
-		return sliceValue(value, start, end), nil
+		return out, nil
+	case "iriencode":
+		return iriEncode(text()), nil
+	case "random":
+		items := listValues(value)
+		if len(items) == 0 {
+			return nil, nil
+		}
+		return items[rand.IntN(len(items))], nil
+	case "unordered_list":
+		return safeString(unorderedList(listValues(value), 1)), nil
+	case "slice":
+		if len(args) == 0 {
+			return value, nil
+		}
+		return sliceValue(value, fmt.Sprint(args[0])), nil
 	case "slugify":
 		return slugify(text()), nil
 	case "stringformat":
@@ -626,7 +640,28 @@ func listValues(value any) []any {
 	return out
 }
 
-func sliceValue(value any, start, end int) any {
+// sliceBounds applies Python slice rules ("2:", ":-1", "-2:", "3") to a
+// sequence of the given length.
+func sliceBounds(spec string, length int) (int, int) {
+	first, second, ranged := strings.Cut(spec, ":")
+	if !ranged {
+		first, second = "", first
+	}
+	bound := func(text string, fallback int) int {
+		index, err := strconv.Atoi(strings.TrimSpace(text))
+		if err != nil {
+			return fallback
+		}
+		if index < 0 {
+			index += length
+		}
+		return min(max(index, 0), length)
+	}
+	start, end := bound(first, 0), bound(second, length)
+	return min(start, end), end
+}
+
+func sliceValue(value any, spec string) any {
 	rv := reflect.ValueOf(value)
 	for rv.IsValid() && (rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Interface) {
 		if rv.IsNil() {
@@ -634,58 +669,60 @@ func sliceValue(value any, start, end int) any {
 		}
 		rv = rv.Elem()
 	}
-	if !rv.IsValid() || (rv.Kind() != reflect.Slice && rv.Kind() != reflect.Array) {
-		if text, ok := value.(string); ok {
-			runes := []rune(text)
-			if start < 0 {
-				start = 0
-			}
-			if end < 0 || end > len(runes) {
-				end = len(runes)
-			}
-			if start > end {
-				return ""
-			}
-			return string(runes[start:end])
+	switch {
+	case rv.IsValid() && rv.Kind() == reflect.String:
+		runes := []rune(rv.String())
+		start, end := sliceBounds(spec, len(runes))
+		return string(runes[start:end])
+	case rv.IsValid() && (rv.Kind() == reflect.Slice || rv.Kind() == reflect.Array):
+		start, end := sliceBounds(spec, rv.Len())
+		out := make([]any, 0, end-start)
+		for i := start; i < end; i++ {
+			out = append(out, rv.Index(i).Interface())
 		}
-		return value
+		return out
 	}
-	length := rv.Len()
-	if start < 0 {
-		start = 0
-	}
-	if end < 0 || end > length {
-		end = length
-	}
-	if start > length {
-		start = length
-	}
-	if start > end {
-		start = end
-	}
-	out := make([]any, 0, end-start)
-	for i := start; i < end; i++ {
-		out = append(out, rv.Index(i).Interface())
-	}
-	return out
+	return value
 }
 
-func slugify(text string) string {
-	var builder strings.Builder
-	lastDash := false
-	for _, r := range strings.ToLower(text) {
-		switch {
-		case unicode.IsLetter(r) || unicode.IsDigit(r):
-			builder.WriteRune(r)
-			lastDash = false
-		case unicode.IsSpace(r) || r == '-' || r == '_' || unicode.IsPunct(r):
-			if !lastDash && builder.Len() > 0 {
-				builder.WriteByte('-')
-				lastDash = true
-			}
+// accentFolds maps accented Latin letters to ASCII, standing in for the NFKD
+// decomposition Django relies on.
+var accentFolds = func() map[rune]rune {
+	folds := make(map[rune]rune)
+	for base, accented := range map[rune]string{
+		'a': "àáâãäåāăą", 'c': "çćĉċč", 'd': "ď", 'e': "èéêëēĕėęě", 'g': "ĝğġģ",
+		'h': "ĥ", 'i': "ìíîïĩīĭį", 'j': "ĵ", 'k': "ķ", 'l': "ĺļľ", 'n': "ñńņň",
+		'o': "òóôõöōŏő", 'r': "ŕŗř", 's': "śŝşš", 't': "ţť", 'u': "ùúûüũūŭůűų",
+		'w': "ŵ", 'y': "ýÿŷ", 'z': "źżž",
+	} {
+		for _, r := range accented {
+			folds[r] = base
 		}
 	}
-	return strings.Trim(builder.String(), "-")
+	return folds
+}()
+
+// slugify follows Django: ASCII letters, digits and underscores are kept, runs
+// of spaces and hyphens become one hyphen and everything else is dropped.
+func slugify(text string) string {
+	var builder strings.Builder
+	dash := false
+	for _, r := range strings.ToLower(text) {
+		if folded, ok := accentFolds[r]; ok {
+			r = folded
+		}
+		switch {
+		case r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '_':
+			if dash && builder.Len() > 0 {
+				builder.WriteByte('-')
+			}
+			dash = false
+			builder.WriteRune(r)
+		case unicode.IsSpace(r) || r == '-':
+			dash = true
+		}
+	}
+	return strings.Trim(builder.String(), "-_")
 }
 
 func stripTags(text string) string {
@@ -820,17 +857,35 @@ func truncateHTML(text string, limit int, words bool) string {
 	return out.String()
 }
 
-var urlizePattern = regexp.MustCompile(`(https?://[^\s<]+)`)
+var urlizePattern = regexp.MustCompile(`(?i)\b(?:https?://|www\.)[^\s<>"']+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+`)
 
+// urlize links web addresses and e-mail addresses in plain text, leaving
+// trailing punctuation outside the link.
 func urlize(text string, limit int) string {
-	escaped := escapeHTML(text)
-	return urlizePattern.ReplaceAllStringFunc(escaped, func(match string) string {
-		label := match
-		if limit > 0 && len(label) > limit {
-			label = label[:limit] + "…"
+	var out strings.Builder
+	last := 0
+	for _, span := range urlizePattern.FindAllStringIndex(text, -1) {
+		match := strings.TrimRight(text[span[0]:span[1]], ".,:;!?")
+		for strings.HasSuffix(match, ")") && strings.Count(match, "(") < strings.Count(match, ")") {
+			match = strings.TrimRight(match[:len(match)-1], ".,:;!?")
 		}
-		return `<a href="` + match + `">` + escapeHTML(label) + `</a>`
-	})
+		href := match
+		switch lower := strings.ToLower(match); {
+		case strings.HasPrefix(lower, "www."):
+			href = "http://" + match
+		case !strings.Contains(lower, "://"):
+			href = "mailto:" + match
+		}
+		label := []rune(match)
+		if limit > 0 && len(label) > limit {
+			label = append(label[:limit-1], '…')
+		}
+		out.WriteString(escapeHTML(text[last:span[0]]))
+		out.WriteString(`<a href="` + escapeHTML(href) + `">` + escapeHTML(string(label)) + `</a>`)
+		last = span[0] + len(match)
+	}
+	out.WriteString(escapeHTML(text[last:]))
+	return out.String()
 }
 
 func wordWrap(text string, width int) string {
@@ -862,4 +917,65 @@ func phone2numeric(text string) string {
 		}
 	}
 	return builder.String()
+}
+
+// namedFormat expands Django's format names, such as SHORT_DATE_FORMAT.
+func namedFormat(pattern string) string {
+	format := formats.ForLocale(formats.DefaultLocale())
+	switch pattern {
+	case "DATE_FORMAT":
+		return format.Date
+	case "TIME_FORMAT":
+		return format.Time
+	case "DATETIME_FORMAT":
+		return format.DateTime
+	case "SHORT_DATE_FORMAT":
+		return format.ShortDate
+	case "SHORT_DATETIME_FORMAT":
+		return format.ShortDateTime
+	}
+	return pattern
+}
+
+// iriEncode percent-encodes the bytes that are not allowed in an IRI, keeping
+// reserved characters and existing escapes.
+func iriEncode(text string) string {
+	const keep = "/#%[]=:;$&()+,!?@'~*-._"
+	var out strings.Builder
+	for _, c := range []byte(text) {
+		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || strings.IndexByte(keep, c) >= 0 {
+			out.WriteByte(c)
+			continue
+		}
+		fmt.Fprintf(&out, "%%%02X", c)
+	}
+	return out.String()
+}
+
+// unorderedList renders nested lists as <li> items; a list following an item
+// becomes its sublist.
+func unorderedList(items []any, depth int) string {
+	indent := strings.Repeat("\t", depth)
+	var lines []string
+	for i := 0; i < len(items); i++ {
+		if isSequence(items[i]) {
+			continue
+		}
+		var content string
+		if safe, ok := items[i].(safeString); ok {
+			content = string(safe)
+		} else {
+			content = escapeHTML(fmt.Sprint(items[i]))
+		}
+		if i+1 < len(items) && isSequence(items[i+1]) {
+			content += "\n" + indent + "<ul>\n" + unorderedList(listValues(items[i+1]), depth+1) + "\n" + indent + "</ul>\n" + indent
+		}
+		lines = append(lines, indent+"<li>"+content+"</li>")
+	}
+	return strings.Join(lines, "\n")
+}
+
+func isSequence(value any) bool {
+	kind := reflect.ValueOf(value).Kind()
+	return kind == reflect.Slice || kind == reflect.Array
 }

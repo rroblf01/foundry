@@ -12,7 +12,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/rroblf01/foundry/v3/formats"
@@ -169,6 +168,9 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 		err := renderNodes(typed.body, state, ctx, w)
 		state.autoescape = previous
 		return err
+
+	case blockTranslateNode:
+		return renderBlockTranslate(typed, state, ctx, w)
 
 	case asNode:
 		var buffer bytes.Buffer
@@ -437,6 +439,15 @@ func evalCondition(condition expr, state *renderState, ctx *context) (bool, erro
 	return truthy(value), nil
 }
 
+// displayTime renders a time the way Django does, with the locale's
+// DATETIME_FORMAT. The zero time renders as nothing.
+func displayTime(value time.Time) string {
+	if value.IsZero() {
+		return ""
+	}
+	return formats.DateTimeFormat(value, "", formats.DefaultLocale())
+}
+
 func writeValue(w io.Writer, value any, autoescape bool) error {
 	if value == nil {
 		return nil
@@ -480,21 +491,11 @@ func writeValue(w io.Writer, value any, autoescape bool) error {
 		text = strconv.FormatFloat(float64(typed), 'g', -1, 32)
 	case float64:
 		text = strconv.FormatFloat(typed, 'g', -1, 64)
-	case *time.Time:
-		if typed == nil {
-			return nil
-		}
-		text = typed.String()
 	case time.Time:
-		if cached, ok := timeStringCache.Load(typed); ok {
-			text = cached.(string)
-		} else {
-			text = typed.String()
-			if timeStringCacheSize.Add(1) <= maxTimeStringCache {
-				timeStringCache.Store(typed, text)
-			} else {
-				timeStringCacheSize.Add(-1)
-			}
+		text = displayTime(typed)
+	case *time.Time:
+		if typed != nil {
+			text = displayTime(*typed)
 		}
 	default:
 		text = fmt.Sprint(value)
@@ -505,13 +506,6 @@ func writeValue(w io.Writer, value any, autoescape bool) error {
 	_, err := io.WriteString(w, text)
 	return err
 }
-
-var (
-	timeStringCache     sync.Map // time.Time -> string
-	timeStringCacheSize atomic.Int64
-)
-
-const maxTimeStringCache = 4096
 
 var htmlEscaper = strings.NewReplacer(
 	"&", "&amp;",
