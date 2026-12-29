@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 type node interface{}
@@ -86,9 +87,10 @@ type asNode struct {
 }
 
 type urlNode struct {
-	name expr
-	args []expr
-	line int
+	name   expr
+	args   []expr
+	line   int
+	kwargs []keyValue
 }
 
 type csrfNode struct{ line int }
@@ -985,6 +987,16 @@ func (p *templateParser) parseWith(rest string, line int) (node, error) {
 	return with, nil
 }
 
+// isIdentifier reports whether text can name a keyword argument.
+func isIdentifier(text string) bool {
+	for i, r := range text {
+		if r != '_' && !unicode.IsLetter(r) && (i == 0 || !unicode.IsDigit(r)) {
+			return false
+		}
+	}
+	return text != ""
+}
+
 func (p *templateParser) parseURL(rest string, line int) ([]node, error) {
 	words, err := splitWords(rest)
 	if err != nil || len(words) == 0 {
@@ -996,11 +1008,22 @@ func (p *templateParser) parseURL(rest string, line int) ([]node, error) {
 	}
 	url := urlNode{name: name, line: line}
 	for _, word := range words[1:] {
+		if key, value, ok := strings.Cut(word, "="); ok && isIdentifier(key) {
+			arg, err := parseFilteredValue(value)
+			if err != nil {
+				return nil, fmt.Errorf("line %d: %w", line, err)
+			}
+			url.kwargs = append(url.kwargs, keyValue{key: key, value: arg})
+			continue
+		}
 		arg, err := parseValue(word)
 		if err != nil {
 			return nil, fmt.Errorf("line %d: %w", line, err)
 		}
 		url.args = append(url.args, arg)
+	}
+	if len(url.args) > 0 && len(url.kwargs) > 0 {
+		return nil, fmt.Errorf("line %d: url cannot mix positional and keyword arguments", line)
 	}
 	return []node{url}, nil
 }

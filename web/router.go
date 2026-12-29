@@ -21,6 +21,36 @@ var converterPatterns = map[string]string{
 	"path": `.+`,
 }
 
+// Kwargs passes arguments to Reverse by name, like Django's kwargs:
+//
+//	router.Reverse("post", web.Kwargs{"pk": 1})
+type Kwargs = map[string]any
+
+var converterMu sync.RWMutex
+
+// RegisterConverter adds a path converter, like Django's register_converter.
+// pattern is a regular expression matching the whole parameter. Register
+// converters before declaring the routes that use them.
+func RegisterConverter(kind, pattern string) error {
+	if kind == "" || strings.ContainsAny(kind, "<>:/") {
+		return fmt.Errorf("web: invalid converter name %q", kind)
+	}
+	if _, err := regexp.Compile("^(?:" + pattern + ")$"); err != nil {
+		return fmt.Errorf("web: converter %q: %w", kind, err)
+	}
+	converterMu.Lock()
+	defer converterMu.Unlock()
+	converterPatterns[kind] = pattern
+	return nil
+}
+
+func converterPattern(kind string) (string, bool) {
+	converterMu.RLock()
+	defer converterMu.RUnlock()
+	pattern, ok := converterPatterns[kind]
+	return pattern, ok
+}
+
 var uuidConverterRegex = regexp.MustCompile("^" + converterPatterns["uuid"] + "$")
 
 type pathSegment struct {
@@ -80,6 +110,23 @@ func joinPatterns(prefix, pattern string) string {
 		return "/" + strings.TrimPrefix(pattern, "/")
 	}
 	return strings.TrimSuffix(prefix, "/") + "/" + strings.TrimPrefix(pattern, "/")
+}
+
+// Namespace returns a copy of the router whose route names are prefixed with
+// "name:", like Django's application namespaces:
+//
+//	web.Include("blog/", blogURLs).Namespace("blog") // Reverse("blog:index")
+func (r *Router) Namespace(name string) *Router {
+	router := &Router{byName: make(map[string]*Route)}
+	for _, route := range r.routes {
+		clone := *route
+		if clone.Name != "" {
+			clone.Name = name + ":" + clone.Name
+			router.byName[clone.Name] = &clone
+		}
+		router.routes = append(router.routes, &clone)
+	}
+	return router
 }
 
 // Router dispatches requests to routes.
@@ -177,7 +224,7 @@ func compilePattern(pattern string) ([]pathSegment, *regexp.Regexp, error) {
 		if name == "" {
 			return nil, nil, fmt.Errorf("web: converter without a name in %q", pattern)
 		}
-		expression, ok := converterPatterns[kind]
+		expression, ok := converterPattern(kind)
 		if !ok {
 			return nil, nil, fmt.Errorf("web: unknown converter %q", kind)
 		}
@@ -212,13 +259,11 @@ func (r *Router) ServeHTTP(w http.ResponseWriter, request *http.Request) {
 			continue
 		}
 		params := make(map[string]string, len(route.segments))
-		group := 1
 		for _, segment := range route.segments {
 			if segment.name == "" {
 				continue
 			}
-			params[segment.name] = matches[group]
-			group++
+			params[segment.name] = matches[route.regex.SubexpIndex(segment.name)]
 		}
 		found := &Request{Request: request, Params: params}
 		if r.applyViewHooks(recorder, request, route, params) {
@@ -271,11 +316,30 @@ func (r *Router) notFound() Handler {
 	return NotFound
 }
 
-// Reverse builds a URL from a route name and positional converter arguments.
+// Reverse builds a URL from a route name and its converter arguments, given
+// either in order or as a single Kwargs.
 func (r *Router) Reverse(name string, args ...any) (string, error) {
 	route, ok := r.byName[name]
 	if !ok {
 		return "", fmt.Errorf("web: no route named %q", name)
+	}
+	if len(args) == 1 {
+		if kwargs, ok := args[0].(Kwargs); ok {
+			args = nil
+			for _, segment := range route.segments {
+				if segment.name == "" {
+					continue
+				}
+				value, ok := kwargs[segment.name]
+				if !ok {
+					return "", fmt.Errorf("web: route %q needs argument %q", name, segment.name)
+				}
+				args = append(args, value)
+			}
+			if len(args) != len(kwargs) {
+				return "", fmt.Errorf("web: route %q got unknown keyword arguments", name)
+			}
+		}
 	}
 	argIndex := 0
 	var builder strings.Builder
@@ -339,7 +403,14 @@ func formatConverter(kind string, value any) (string, error) {
 		}
 		return strings.Join(parts, "/"), nil
 	default:
-		return url.PathEscape(valueString(value)), nil
+		text := valueString(value)
+		if kind != "str" {
+			pattern, _ := converterPattern(kind)
+			if matched, err := regexp.MatchString("^(?:"+pattern+")$", text); err != nil || !matched {
+				return "", fmt.Errorf("%q does not match converter %q", text, kind)
+			}
+		}
+		return url.PathEscape(text), nil
 	}
 }
 

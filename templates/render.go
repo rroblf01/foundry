@@ -200,6 +200,17 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 			}
 			args[i] = value
 		}
+		if len(typed.kwargs) > 0 {
+			kwargs := make(map[string]any, len(typed.kwargs))
+			for _, pair := range typed.kwargs {
+				value, err := eval(pair.value, state, ctx)
+				if err != nil {
+					return fmt.Errorf("line %d: %w", typed.line, err)
+				}
+				kwargs[pair.key] = value
+			}
+			args = []any{kwargs}
+		}
 		url, err := state.engine.URLResolver(name, args...)
 		if err != nil {
 			return fmt.Errorf("line %d: %w", typed.line, err)

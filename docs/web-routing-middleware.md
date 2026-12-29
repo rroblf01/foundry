@@ -195,3 +195,13 @@ go run . serve --addr :8080 --static-max-age 24h
 ```
 
 Use `{% static "css/app.css" %}` in templates and, for cache-busting, run `collectstatic --hashed` and load the manifest into `engine.StaticManifest`.
+
+## Namespaces, keyword arguments and custom converters
+
+```go
+web.RegisterConverter("year", `(19|20)[0-9]{2}`)
+router := web.Patterns(web.Include("blog/", blogURLs).Namespace("blog"))
+router.Reverse("blog:post", web.Kwargs{"year": 2024, "pk": 7})
+```
+
+In templates: `{% url "blog:post" year=2024 pk=post.ID %}`.

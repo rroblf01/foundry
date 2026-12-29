@@ -333,6 +333,14 @@ func Include(prefix string, patterns ...web.Pattern) *Router {
 	return web.Include(prefix, patterns...)
 }
 
+// Kwargs passes arguments to Reverse by name.
+type Kwargs = web.Kwargs
+
+// RegisterConverter adds a path converter, like Django's register_converter.
+func RegisterConverter(kind, pattern string) error {
+	return web.RegisterConverter(kind, pattern)
+}
+
 // Configure validates the settings and installs them as the active
 // configuration. Main and Execute call it automatically.
 func Configure(s Settings) error {
