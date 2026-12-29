@@ -336,3 +336,21 @@ matrix (PostgreSQL, MySQL/MariaDB, PostGIS, S3Mock/MinIO, SMTP/OIDC/SAML/LDAP,
 Redis/Memcached) runs in GitHub Actions jobs. It is a separate Node tool, so
 the Go module stays dependency-free. Visual, screen-reader and zoom checks that still need a human
 remain a manual pre-release step; see `docs/browser_accessibility.md`.
+
+## Assertions
+
+```go
+response, _ := client.Get("/posts/")
+response.AssertContains(t, "First post")    // also checks for status 200
+response.AssertNotContains(t, "Draft")
+
+response, _ = client.Get("/old/")
+response.AssertRedirects(t, "/posts/")
+
+testcase.AssertNumQueries(t, ctx, 2, func(ctx context.Context) {
+    _, _ = orm.Objects[Post]().PrefetchRelated("Tags").All(ctx)
+})
+```
+
+`AssertNumQueries` counts only queries run with the context passed to the
+function.
