@@ -297,6 +297,13 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 		}
 		return writeValue(w, value, state.autoescape)
 
+	case resetCycleNode:
+		delete(state.cycles, typed.cycle)
+		return nil
+
+	case queryStringNode:
+		return renderQueryString(typed, state, ctx, w)
+
 	case widthRatioNode:
 		value, err := eval(typed.value, state, ctx)
 		if err != nil {

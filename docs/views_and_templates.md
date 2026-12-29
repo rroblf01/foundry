@@ -294,3 +294,6 @@ name (`post_list`, `post`) and accept functions that add context, like
 `get_context_data`. Messages are consumed only when a template reads
 `messages`. `auth.LoginRedirectURL` and `auth.LogoutRedirectURL` mirror
 Django's settings, and login rotates the CSRF token.
+
+`{% querystring page=2 %}`, `{% resetcycle %}` and `{% get_static_prefix %}`
+work as in Django.

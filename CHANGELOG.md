@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Templates: add `querystring`, `resetcycle` and `get_static_prefix`; `join` keeps `safeseq` items safe and `linebreaks` does not re-escape safe input.
+- Templates: fix `forloop` and `{% cycle ... as %}` being ignored when only used inside `{% if %}`.
 - ORM: add `OrderBy("?")`, `QuerySet.Reverse` and `M2M.Set`.
 - Views and auth: generic views also expose model-named context variables and `ListView`/`DetailView` take extra context; messages are only consumed when displayed; add `auth.LoginRedirectURL`/`LogoutRedirectURL`; login now rotates the CSRF token.
 - Forms: required widgets now carry the HTML `required` attribute (not in formsets; see `Form.OmitRequiredAttribute`). Fixed parsing of `datetime-local` values with seconds, booleans such as `True`, `NaN`/`Inf` floats and malformed e-mail addresses; password inputs now keep their attributes.

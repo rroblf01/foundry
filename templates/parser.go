@@ -176,9 +176,12 @@ type cacheNode struct {
 }
 
 type templateParser struct {
-	tokens []token
-	pos    int
-	t      *Template
+	// cycles records the {% cycle %} tags seen so far for resetcycle.
+	lastCycle   *cycleNode
+	namedCycles map[string]*cycleNode
+	tokens      []token
+	pos         int
+	t           *Template
 }
 
 func parseSource(engine *Engine, name, source string) (*Template, error) {
@@ -369,6 +372,7 @@ func (p *templateParser) parseLoad(rest string, line int) ([]node, error) {
 var asTags = map[string]bool{
 	"url": true, "firstof": true, "now": true, "widthratio": true,
 	"trans": true, "translate": true, "static": true,
+	"querystring": true, "get_static_prefix": true,
 }
 
 // builtinLibraries are Django libraries whose tags are always available here.
@@ -482,7 +486,43 @@ func (p *templateParser) parseTag(name, rest string, line int) ([]node, error) {
 		if err != nil {
 			return nil, err
 		}
+		p.lastCycle = cycle
+		if cycle.name != "" {
+			if p.namedCycles == nil {
+				p.namedCycles = make(map[string]*cycleNode)
+			}
+			p.namedCycles[cycle.name] = cycle
+		}
 		return []node{cycle}, nil
+	case "resetcycle":
+		target := p.lastCycle
+		if name := strings.TrimSpace(rest); name != "" {
+			target = p.namedCycles[name]
+		}
+		if target == nil {
+			return nil, fmt.Errorf("line %d: resetcycle has no matching cycle", line)
+		}
+		return []node{resetCycleNode{cycle: target}}, nil
+	case "get_static_prefix":
+		return []node{staticNode{value: compileExpr(literalExpr{value: ""}), line: line}}, nil
+	case "querystring":
+		words, err := splitWords(rest)
+		if err != nil {
+			return nil, fmt.Errorf("line %d: %w", line, err)
+		}
+		query := queryStringNode{line: line}
+		for _, word := range words {
+			key, value, ok := strings.Cut(word, "=")
+			if !ok || key == "" {
+				return nil, fmt.Errorf("line %d: querystring expects name=value, got %q", line, word)
+			}
+			parsed, err := parseFilteredValue(value)
+			if err != nil {
+				return nil, fmt.Errorf("line %d: %w", line, err)
+			}
+			query.values = append(query.values, keyValue{key: key, value: parsed})
+		}
+		return []node{query}, nil
 	case "widthratio":
 		words, err := splitWords(rest)
 		if err != nil || len(words) != 3 {
@@ -785,7 +825,7 @@ func nodesUseVariable(nodes []node, name string) bool {
 			if exprUsesVariable(typed.value, name) || filterCallsUseVariable(typed.filters, name) {
 				return true
 			}
-		case *ifNode:
+		case ifNode:
 			for _, branch := range typed.branches {
 				if exprUsesVariable(branch.cond, name) || nodesUseVariable(branch.body, name) {
 					return true
@@ -825,6 +865,13 @@ func nodesUseVariable(nodes []node, name string) bool {
 				if exprUsesVariable(arg, name) {
 					return true
 				}
+			}
+			if keyValuesUseVariable(typed.kwargs, name) {
+				return true
+			}
+		case queryStringNode:
+			if keyValuesUseVariable(typed.values, name) {
+				return true
 			}
 		case transNode:
 			if exprUsesVariable(typed.value, name) {
@@ -887,7 +934,7 @@ func nodesSetContext(nodes []node) bool {
 			}
 		case regroupNode, asNode, blockTranslateNode:
 			return true
-		case *ifNode:
+		case ifNode:
 			for _, branch := range typed.branches {
 				if nodesSetContext(branch.body) {
 					return true

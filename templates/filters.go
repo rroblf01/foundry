@@ -95,6 +95,19 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 		if len(args) > 0 {
 			separator = fmt.Sprint(args[0])
 		}
+		// With items already marked safe (safeseq, escapeseq) the result is
+		// safe too and only the other items are escaped.
+		if items := listValues(value); hasSafe(items) {
+			parts := make([]string, len(items))
+			for i, item := range items {
+				if safe, ok := item.(safeString); ok {
+					parts[i] = string(safe)
+				} else {
+					parts[i] = escapeHTML(fmt.Sprint(item))
+				}
+			}
+			return safeString(strings.Join(parts, escapeHTML(separator))), nil
+		}
 		return joinValue(value, separator), nil
 	case "first":
 		return elementAt(value, 0), nil
@@ -155,7 +168,7 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 		}
 		return no, nil
 	case "linebreaksbr":
-		return safeString(strings.ReplaceAll(escapeHTML(text()), "\n", "<br>")), nil
+		return safeString(strings.ReplaceAll(escapeUnlessSafe(value, text()), "\n", "<br>")), nil
 	case "date":
 		stamp, ok := asTime(value)
 		if !ok {
@@ -301,7 +314,7 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 		encoded = []byte(strings.ReplaceAll(strings.ReplaceAll(string(encoded), "<", "\\u003c"), ">", "\\u003e"))
 		return safeString(`<script id="` + escapeHTML(elementID) + `" type="application/json">` + string(encoded) + `</script>`), nil
 	case "linebreaks":
-		escaped := escapeHTML(text())
+		escaped := escapeUnlessSafe(value, text())
 		paragraphs := regexp.MustCompile(`\r?\n\s*\r?\n`).Split(escaped, -1)
 		for i := range paragraphs {
 			paragraphs[i] = "<p>" + strings.ReplaceAll(paragraphs[i], "\n", "<br>") + "</p>"
@@ -978,4 +991,21 @@ func unorderedList(items []any, depth int) string {
 func isSequence(value any) bool {
 	kind := reflect.ValueOf(value).Kind()
 	return kind == reflect.Slice || kind == reflect.Array
+}
+
+func hasSafe(items []any) bool {
+	for _, item := range items {
+		if _, ok := item.(safeString); ok {
+			return true
+		}
+	}
+	return false
+}
+
+// escapeUnlessSafe escapes text unless the filtered value is marked safe.
+func escapeUnlessSafe(value any, text string) string {
+	if _, safe := value.(safeString); safe {
+		return text
+	}
+	return escapeHTML(text)
 }

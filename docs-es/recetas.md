@@ -381,3 +381,6 @@ ajustes de Django, y el login renueva el token CSRF.
 
 `OrderBy("?")` baraja las filas, `Reverse()` invierte el orden y
 `post.Tags.Set(ctx, a, b)` sustituye una relación muchos a muchos, como `set()`.
+
+`{% querystring page=2 %}`, `{% resetcycle %}` y `{% get_static_prefix %}`
+funcionan como en Django.
