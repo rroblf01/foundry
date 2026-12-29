@@ -132,6 +132,32 @@ func (s *Session) Values() map[string]any {
 	return out
 }
 
+// expiryKey holds the per-session lifetime in seconds set by SetExpiry.
+const expiryKey = "_session_expiry"
+
+// SetExpiry overrides the manager's MaxAge for this session, like Django's
+// set_expiry. Zero makes the cookie expire when the browser closes (the stored
+// data still lasts MaxAge); a negative value restores the default.
+func (s *Session) SetExpiry(age time.Duration) {
+	if age < 0 {
+		s.Delete(expiryKey)
+		return
+	}
+	s.Set(expiryKey, int64(age/time.Second))
+}
+
+// expiry returns the lifetime stored in values. Numbers decoded from JSON
+// arrive as float64.
+func expiry(values map[string]any) (time.Duration, bool) {
+	switch seconds := values[expiryKey].(type) {
+	case int64:
+		return time.Duration(seconds) * time.Second, true
+	case float64:
+		return time.Duration(seconds) * time.Second, true
+	}
+	return 0, false
+}
+
 // Empty reports whether the session has no values.
 func (s *Session) Empty() bool {
 	s.ensureLoaded()
@@ -420,7 +446,7 @@ func (m *Manager) save(headers http.Header, r *http.Request, session *Session) e
 		if err != nil {
 			return err
 		}
-		m.appendCookie(headers, encoded)
+		m.appendCookie(headers, encoded, m.cookieAge(session.values))
 		session.previousKey = ""
 		return nil
 	}
@@ -438,7 +464,7 @@ func (m *Manager) save(headers http.Header, r *http.Request, session *Session) e
 	if err := m.Store.Save(r.Context(), session.key, session.values); err != nil {
 		return err
 	}
-	m.appendCookie(headers, session.key)
+	m.appendCookie(headers, session.key, m.cookieAge(session.values))
 	if session.previousKey != "" && session.previousKey != session.key {
 		if err := m.Store.Delete(r.Context(), session.previousKey); err != nil {
 			return err
@@ -459,7 +485,14 @@ func addVaryCookie(header http.Header) {
 	header.Add("Vary", "Cookie")
 }
 
-func (m *Manager) appendCookie(headers http.Header, value string) {
+func (m *Manager) cookieAge(values map[string]any) time.Duration {
+	if age, ok := expiry(values); ok {
+		return age
+	}
+	return m.MaxAge
+}
+
+func (m *Manager) appendCookie(headers http.Header, value string, age time.Duration) {
 	addVaryCookie(headers)
 	cookie := &http.Cookie{
 		Name:     m.CookieName,
@@ -468,7 +501,7 @@ func (m *Manager) appendCookie(headers http.Header, value string) {
 		HttpOnly: true,
 		Secure:   m.Secure,
 		SameSite: http.SameSiteLaxMode,
-		MaxAge:   int(m.MaxAge.Seconds()),
+		MaxAge:   int(age.Seconds()),
 	}
 	headers.Add("Set-Cookie", cookie.String())
 }
@@ -574,7 +607,11 @@ func (s *DBStore) Save(ctx context.Context, key string, values map[string]any) e
 	if err != nil {
 		return err
 	}
-	expires := time.Now().Add(s.MaxAge)
+	age := s.MaxAge
+	if custom, ok := expiry(values); ok && custom > 0 {
+		age = custom
+	}
+	expires := time.Now().Add(age)
 	record, err := orm.Objects[sessionRecord]().Filter("SessionKey", key).First(ctx)
 	if err == nil {
 		record.Data = string(encoded)

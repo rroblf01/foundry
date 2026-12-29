@@ -236,3 +236,14 @@ token, err := signer.Dumps(map[string]int{"user": 7})
 var data map[string]int
 err = signer.Loads(token, 24*time.Hour, &data)  // signing.ErrExpired / ErrBadSignature
 ```
+
+## Mail to staff, flush and session expiry
+
+- `email.MailAdmins(ctx, subject, text)` and `email.MailManagers` use
+  `Settings.Admins`, `Managers`, `ServerEmail` and `EmailSubjectPrefix`.
+- `go run . sendtestemail you@example.com` (or `--admins`) checks the mail
+  settings; the command is available when the project imports `email`.
+- `go run . flush` deletes all rows of the installed models and keeps the
+  schema. Pass `--no-input` to skip the confirmation.
+- `session.SetExpiry(d)` overrides the session lifetime; `0` ends it with the
+  browser and a negative value restores the default.

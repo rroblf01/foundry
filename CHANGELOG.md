@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add the `flush` and `sendtestemail` commands, `email.MailAdmins`/`MailManagers` with `Settings.Admins`, and `Session.SetExpiry`.
 - URLs: add namespaces (`Router.Namespace`), keyword arguments in `Reverse` and `{% url %}`, and `RegisterConverter`.
 - Templates: add `blocktranslate`, named date formats and the `escapeseq`, `iriencode`, `random` and `unordered_list` filters; `slice`, `slugify`, `floatformat`, `urlize`, `truncatechars`, `truncatewords` and time rendering now behave as in Django.
 - ORM: add `orm.FullClean` (Django's `full_clean`) and `orm.Display` (`get_FOO_display`).

@@ -357,3 +357,14 @@ autores.FilterQ(orm.Exists(posts.Filter("Author", orm.OuterRef{Column: "id"})))
   aceptan nombres como `"SHORT_DATE_FORMAT"`.
 - `slice` admite límites negativos, y existen `escapeseq`, `iriencode`,
   `random` y `unordered_list`.
+
+### Correo a administradores, flush y caducidad de sesión
+
+- `email.MailAdmins(ctx, asunto, texto)` y `email.MailManagers` usan
+  `Settings.Admins`, `Managers`, `ServerEmail` y `EmailSubjectPrefix`.
+- `go run . sendtestemail tu@ejemplo.com` (o `--admins`) prueba la
+  configuración de correo; existe cuando el proyecto importa `email`.
+- `go run . flush` borra todas las filas de los modelos instalados y conserva el
+  esquema. Con `--no-input` no pide confirmación.
+- `session.SetExpiry(d)` cambia la duración de la sesión; `0` la termina al
+  cerrar el navegador y un valor negativo restaura la duración por defecto.

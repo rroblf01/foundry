@@ -357,6 +357,15 @@ type Settings struct {
 	// EmailFailSilently suppresses email delivery errors.
 	EmailFailSilently bool
 
+	// Admins and Managers receive email.MailAdmins and email.MailManagers.
+	Admins   []string
+	Managers []string
+	// ServerEmail is the sender of those messages; it defaults to
+	// DefaultFromEmail.
+	ServerEmail string
+	// EmailSubjectPrefix starts their subjects. It defaults to "[Foundry] ".
+	EmailSubjectPrefix string
+
 	// AuthenticationBackends lists registered backend names, tried in order.
 	// An empty list selects foundry.auth.ModelBackend.
 	AuthenticationBackends []string
