@@ -21,8 +21,11 @@ type ApplyOptions struct {
 	Fake        bool
 	FakeInitial bool
 	App         string
-	SkipLock    bool
-	LockTTL     time.Duration
+	// Target limits the run to one migration ("app.name") and its
+	// dependencies. It takes precedence over App.
+	Target   string
+	SkipLock bool
+	LockTTL  time.Duration
 	// LockWait bounds how long to wait for another migration process to
 	// release the migration lock. Zero fails immediately with ErrLocked.
 	LockWait time.Duration
@@ -83,8 +86,13 @@ func ApplyWithOptions(ctx context.Context, connection db.DB, all []*Migration, o
 		return nil, err
 	}
 	var selected map[string]bool
-	if options.App != "" {
-		selected = appMigrationClosure(all, options.App)
+	switch {
+	case options.Target != "":
+		selected = migrationClosure(all, func(m *Migration) bool {
+			return migrationKey(m.App, m.Name) == options.Target
+		})
+	case options.App != "":
+		selected = migrationClosure(all, func(m *Migration) bool { return m.App == options.App })
 	}
 
 	for _, migration := range ordered {
@@ -95,7 +103,7 @@ func ApplyWithOptions(ctx context.Context, connection db.DB, all []*Migration, o
 			}
 			continue
 		}
-		if options.App != "" && !selected[key] {
+		if selected != nil && !selected[key] {
 			continue
 		}
 		faked := options.Fake
@@ -287,7 +295,8 @@ func checkMigrationConflicts(all []*Migration) error {
 	return nil
 }
 
-func appMigrationClosure(all []*Migration, app string) map[string]bool {
+// migrationClosure selects the wanted migrations and everything they depend on.
+func migrationClosure(all []*Migration, wanted func(*Migration) bool) map[string]bool {
 	byKey := make(map[string]*Migration, len(all))
 	aliases := make(map[string]string)
 	firstByApp := make(map[string]string)
@@ -325,7 +334,7 @@ func appMigrationClosure(all []*Migration, app string) map[string]bool {
 		}
 	}
 	for _, migration := range all {
-		if migration.App == app {
+		if wanted(migration) {
 			include(migration)
 		}
 	}

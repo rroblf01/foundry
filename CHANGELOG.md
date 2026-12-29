@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Migrations: `migrate <app> <migration|zero>` moves an app forwards or backwards to a migration, reverting dependents (`migrations.MigrateTo`).
 - Templates/auth: `{{ user }}` is available in templates behind the authentication middleware (`templates.RegisterContextProcessor`, `auth.ContextProcessor`), with `User.IsAuthenticated`/`IsAnonymous`/`GetFullName`/`String`.
 - Views: add `web.RequireMethods`/`RequireGET`/`RequirePOST`/`RequireSafe`, `CacheControl`, `NeverCache`, `VaryOnHeaders`, `VaryOnCookie`, `auth.UserPassesTest` and `auth.StaffMemberRequired`.
 - Forms: add `Form.CleanField` (Django's `clean_<field>`) and `Form.Clean`; ModelForms now validate slug, URL, UUID and positive integer fields.

@@ -24,7 +24,7 @@ func init() {
 	})
 	cli.Register(cli.Command{
 		Name:    "migrate",
-		Usage:   "migrate [app] [--lock-timeout=5s] [--statement-timeout=30s]",
+		Usage:   "migrate [app] [migration|zero] [--fake] [--lock-timeout=5s] [--statement-timeout=30s]",
 		Summary: "Apply pending database migrations.",
 		Run:     runMigrate,
 	})
@@ -259,6 +259,7 @@ func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
 	fake := false
 	fakeInitial := false
 	targetApp := ""
+	targetName := ""
 	lintApps := []string{}
 	unapplyApp := ""
 	rollback := 0
@@ -321,9 +322,14 @@ func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
 			lintApps = append(lintApps, arg)
 		case targetApp == "":
 			targetApp = arg
+		case targetName == "":
+			targetName = arg
 		default:
-			return fmt.Errorf("migrate accepts at most one application label, got %q", arg)
+			return fmt.Errorf("migrate accepts an application label and a migration name, got extra %q", arg)
 		}
+	}
+	if targetName != "" && (plan || unapplyApp != "" || rollback > 0) {
+		return fmt.Errorf("migrate: a migration name cannot be combined with --plan, --unapply or --rollback")
 	}
 	if fake || fakeInitial {
 		if plan || lint || unapplyApp != "" || rollback > 0 {
@@ -417,11 +423,24 @@ func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
 		}
 		return nil
 	}
-	newly, err := ApplyWithOptions(ctx, connection, All(), ApplyOptions{
+	options := ApplyOptions{
 		Fake: fake, FakeInitial: fakeInitial, App: targetApp,
 		LockWait: lockTimeout, StatementTimeout: statementTimeout,
-	})
-	if err != nil {
+	}
+	var newly []AppliedMigration
+	if targetName != "" {
+		var unapplied []string
+		newly, unapplied, err = MigrateTo(ctx, connection, All(), targetApp, targetName, options)
+		for _, name := range unapplied {
+			fmt.Fprintf(env.Out, "Unapplied %s\n", name)
+		}
+		if err != nil {
+			return err
+		}
+		if len(unapplied) > 0 {
+			return nil
+		}
+	} else if newly, err = ApplyWithOptions(ctx, connection, All(), options); err != nil {
 		return err
 	}
 	if len(newly) == 0 {

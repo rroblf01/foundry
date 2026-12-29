@@ -90,3 +90,14 @@ migrations.
 - MySQL/MariaDB use `BIGINT AUTO_INCREMENT` recorder IDs and `DATETIME(6)`
   timestamps; `migrate --fake-initial` works via `information_schema`.
 - All DDL operations run inside a transaction unless `Atomic` is false.
+
+## Migrating to a specific migration
+
+As in Django, name a migration (a unique prefix is enough) or `zero`:
+
+```sh
+go run . migrate blog 0002   # apply up to 0002, or revert everything after it
+go run . migrate blog zero   # revert the whole app
+```
+
+Migrations of other apps that depend on a reverted one are reverted first.
