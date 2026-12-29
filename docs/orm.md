@@ -283,3 +283,9 @@ relations are not supported.
 (non-blank) values, `choices`, `max_length`, field validators, the model's
 `Validate` hook and `unique_for_*`, returning `*errs.ValidationError`. `Save`
 does not call it. `orm.Display(&post, "Status")` is `get_status_display`.
+
+## Random order, reverse and `set()`
+
+`OrderBy("?")` shuffles rows, `Reverse()` flips the ordering and
+`post.Tags.Set(ctx, a, b)` replaces a many-to-many relation, like Django's
+`set()`.

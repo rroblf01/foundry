@@ -676,6 +676,13 @@ func (c *compiler) identList(b *strings.Builder, names []string) {
 
 func (c *compiler) expr(b *strings.Builder, expr Expr) error {
 	switch e := expr.(type) {
+	case Random:
+		if strings.EqualFold(c.dialect.Name(), "mysql") {
+			b.WriteString("RAND()")
+		} else {
+			b.WriteString("RANDOM()")
+		}
+		return nil
 	case OuterColumn:
 		b.WriteString(c.quote(e.Name))
 		return nil

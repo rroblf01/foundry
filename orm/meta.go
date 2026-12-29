@@ -1000,6 +1000,10 @@ func (m *ModelMeta) localField(name string) (*Field, error) {
 func (m *ModelMeta) OrderTerms(names []string) ([]query.Order, error) {
 	terms := make([]query.Order, 0, len(names))
 	for _, name := range names {
+		if strings.TrimSpace(name) == "?" {
+			terms = append(terms, query.Order{Expr: query.Random{}})
+			continue
+		}
 		desc, nullsFirst, nullsLast, fieldName := parseOrderTerm(name)
 		name = fieldName
 		field := m.FieldFor(name)

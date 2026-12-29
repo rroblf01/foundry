@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"math/rand/v2"
 	"slices"
 	"sort"
 	"strconv"
@@ -1632,6 +1633,8 @@ func (e *selectEngine) eval(expr query.Expr, row evalRow) (any, error) {
 			return nil, err
 		}
 		return castValue(typed.Type, value), nil
+	case query.Random:
+		return rand.Int64(), nil
 	case query.Func:
 		return e.scalarFunc(typed, row)
 	case query.DateAdd:

@@ -376,3 +376,8 @@ del modelo (`post_list`, `post`) y admiten funciones que añaden contexto, como
 `get_context_data`. Los mensajes solo se consumen cuando la plantilla lee
 `messages`. `auth.LoginRedirectURL` y `auth.LogoutRedirectURL` equivalen a los
 ajustes de Django, y el login renueva el token CSRF.
+
+### Orden aleatorio, `reverse()` y `set()`
+
+`OrderBy("?")` baraja las filas, `Reverse()` invierte el orden y
+`post.Tags.Set(ctx, a, b)` sustituye una relación muchos a muchos, como `set()`.

@@ -127,6 +127,50 @@ func (m *M2M[T]) Add(ctx context.Context, related ...*T) error {
 	return m.changed(ctx, "post_add", ids)
 }
 
+// Set makes the given objects the whole relation, like Django's set(): missing
+// links are added and the others removed.
+func (m *M2M[T]) Set(ctx context.Context, related ...*T) error {
+	if err := m.ready(); err != nil {
+		return err
+	}
+	targetMeta, err := metaFor[T]()
+	if err != nil {
+		return err
+	}
+	if err := targetMeta.requireSingleIntPK("many-to-many relations"); err != nil {
+		return err
+	}
+	wanted := make(map[int64]bool, len(related))
+	for _, item := range related {
+		if item == nil || targetMeta.pkValueInt64(reflect.ValueOf(item).Elem()) == 0 {
+			return errs.ImproperlyConfigured("foundry: save the related objects before setting them")
+		}
+		wanted[targetMeta.pkValueInt64(reflect.ValueOf(item).Elem())] = true
+	}
+	return Atomic(ctx, func(ctx context.Context) error {
+		m.Values = nil
+		current, err := m.All(ctx)
+		if err != nil {
+			return err
+		}
+		var stale []*T
+		for i := range current {
+			if !wanted[targetMeta.pkValueInt64(reflect.ValueOf(&current[i]).Elem())] {
+				stale = append(stale, &current[i])
+			}
+		}
+		if len(stale) > 0 {
+			if err := m.Remove(ctx, stale...); err != nil {
+				return err
+			}
+		}
+		if len(related) > 0 {
+			return m.Add(ctx, related...)
+		}
+		return nil
+	})
+}
+
 // Remove unlinks the given objects from this owner.
 func (m *M2M[T]) Remove(ctx context.Context, related ...*T) error {
 	if err := m.ready(); err != nil {

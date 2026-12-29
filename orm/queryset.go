@@ -187,6 +187,10 @@ func (qs *QuerySet[T]) FilterQ(q *QExpr) *QuerySet[T] {
 	return next
 }
 
+// Reverse flips the current ordering, including the model's default one, like
+// Django's reverse(). Unordered querysets are ordered by descending primary key.
+func (qs *QuerySet[T]) Reverse() *QuerySet[T] { return qs.reversed() }
+
 // OrderBy overrides the ordering. Prefix a name with "-" for descending:
 //
 //	OrderBy("-created", "title")
@@ -463,6 +467,7 @@ func (qs *QuerySet[T]) reversed() *QuerySet[T] {
 		ordering := appendCopy([]query.Order(nil), next.ordering...)
 		for i := range ordering {
 			ordering[i].Desc = !ordering[i].Desc
+			ordering[i].NullsFirst, ordering[i].NullsLast = ordering[i].NullsLast, ordering[i].NullsFirst
 		}
 		next.ordering = ordering
 		return next
@@ -471,6 +476,7 @@ func (qs *QuerySet[T]) reversed() *QuerySet[T] {
 	if len(terms) > 0 {
 		for i := range terms {
 			terms[i].Desc = !terms[i].Desc
+			terms[i].NullsFirst, terms[i].NullsLast = terms[i].NullsLast, terms[i].NullsFirst
 		}
 		next.ordering = terms
 		next.orderingSet = true

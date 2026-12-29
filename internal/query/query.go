@@ -248,6 +248,11 @@ type Value struct {
 }
 
 // Raw is trusted SQL emitted verbatim. It must never contain user input; the
+// Random orders rows randomly.
+type Random struct{}
+
+func (Random) exprNode() {}
+
 // ORM uses it for constructs such as CURRENT_TIMESTAMP.
 type Raw struct {
 	SQL string
