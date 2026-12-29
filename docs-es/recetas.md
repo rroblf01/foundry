@@ -341,3 +341,9 @@ posts.Filter("author__in", autores.Filter("active", true))
 autores.Filter("pk__in", posts.ValuesQuery("Author"))
 autores.FilterQ(orm.Exists(posts.Filter("Author", orm.OuterRef{Column: "id"})))
 ```
+
+### Validar modelos
+
+`orm.FullClean(ctx, &post)` equivale a `full_clean` (campos obligatorios,
+`choices`, `max_length`, validadores y el método `Validate`). `Save` no lo llama.
+`orm.Display(&post, "Status")` equivale a `get_status_display`.

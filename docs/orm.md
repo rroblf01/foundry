@@ -276,3 +276,10 @@ Without a `related_name` a reverse relation is named after the model in lower
 case. Each condition on a multi-valued relation is matched independently, like
 chained `filter()` calls in Django. Ordering and aggregating across reverse
 relations are not supported.
+
+## Model validation
+
+`orm.FullClean(ctx, &post)` is Django's `full_clean`: it checks required
+(non-blank) values, `choices`, `max_length`, field validators, the model's
+`Validate` hook and `unique_for_*`, returning `*errs.ValidationError`. `Save`
+does not call it. `orm.Display(&post, "Status")` is `get_status_display`.
