@@ -965,12 +965,35 @@ func (m *ModelMeta) FieldFor(name string) *Field {
 
 // Column returns the query column of a field.
 func (m *ModelMeta) Column(name string) (query.Column, error) {
-	f := m.FieldFor(strings.SplitN(name, "__", 2)[0])
-	if f == nil {
-		return query.Column{}, errs.ImproperlyConfigured(
-			"foundry: %s has no field %q", m.GoType.Name(), name)
+	f, err := m.localField(name)
+	if err != nil {
+		return query.Column{}, err
 	}
 	return query.Column{Name: f.Column}, nil
+}
+
+// localField resolves a name that must map to a column of this model. A path
+// such as "Author__ID" is accepted because the foreign key column already holds
+// that value; any other relation traversal is rejected instead of silently
+// reading the key.
+func (m *ModelMeta) localField(name string) (*Field, error) {
+	head, rest, traversal := strings.Cut(name, "__")
+	field := m.FieldFor(head)
+	if field == nil {
+		return nil, errs.ImproperlyConfigured("foundry: %s has no field %q", m.GoType.Name(), name)
+	}
+	if !traversal {
+		return field, nil
+	}
+	if field.Relation == ForeignKey || field.Relation == OneToOne {
+		if target, err := metaForType(field.Target); err == nil && len(target.PK) == 1 {
+			if rest == "pk" || target.FieldFor(rest) == target.PK[0] {
+				return field, nil
+			}
+		}
+	}
+	return nil, errs.ImproperlyConfigured(
+		"foundry: %s: %q traverses a relation, which is not supported here", m.GoType.Name(), name)
 }
 
 // OrderTerms resolves ordering names such as "-created" into IR terms.

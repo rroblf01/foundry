@@ -85,11 +85,29 @@ func TestSQLiteThreeValuedNullFilteringAndCountFilter(t *testing.T) {
 	if err := Create(ctx, bob); err != nil {
 		t.Fatal(err)
 	}
+	// The engine follows SQL three-valued logic for a plain NOT...
+	var matched int
+	connection, err := database(ctx, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := connection.Query(ctx, `SELECT name FROM `+Objects[sqAuthor]().meta.Table+` WHERE NOT (age = 25)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rows.Next() {
+		matched++
+	}
+	rows.Close()
+	if matched != 1 {
+		t.Fatalf("NOT over a NULL row matched %d rows", matched)
+	}
+	// ...while Exclude keeps the NULL row, like Django.
 	excluded, err := Objects[sqAuthor]().Exclude("Age", 25).All(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(excluded) != 1 || excluded[0].Name != "Alice" {
+	if len(excluded) != 2 {
 		t.Fatalf("Exclude with NULL row = %+v", excluded)
 	}
 

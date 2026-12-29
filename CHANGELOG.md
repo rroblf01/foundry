@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- ORM: `Exclude` and negated `Q` keep rows with NULL in the tested column, as Django does.
+- ORM: `Values`, `GroupBy`, `Only`, `F` and similar now reject relation paths such as `Author__Name` instead of silently using the foreign key.
 - Forms: model choice selects, and ModelForm/admin choice selects without a default, now start with a blank `---------` option as in Django, so an optional relation no longer submits the first row; textareas get `maxlength`. New `forms.EmptyLabel` option.
 - Templates (security): `truncatechars_html`/`truncatewords_html` no longer emit untrusted input unescaped; they now keep and close HTML tags like Django.
 - ORM: `Update`/`Delete` now reject querysets with `Limit`/`Offset` instead of silently writing every matching row, and `Count` respects the slice, as in Django.

@@ -143,8 +143,30 @@ func (qs *QuerySet[T]) Exclude(pairs ...any) *QuerySet[T] {
 		next.err = err
 		return next
 	}
-	next.conditions = appendCopy(next.conditions, next.meta.qualify(query.Not{Expr: andAll(exprs)}))
+	if len(exprs) == 0 {
+		return next
+	}
+	next.conditions = appendCopy(next.conditions, next.meta.qualify(next.meta.negate(andAll(exprs))))
 	return next
+}
+
+// negate inverts a condition. As in Django, rows holding NULL in a tested column
+// survive an exclusion, so SQL's "unknown" is read as false when a nullable
+// column takes part.
+func (m *ModelMeta) negate(expr query.Expr) query.Expr {
+	columns, nullable := 0, false
+	// qualifyResolve doubles as a visitor of the unqualified columns.
+	qualifyResolve(expr, func(name string) string {
+		columns++
+		if field := m.byColumn[name]; field == nil || field.Null {
+			nullable = true
+		}
+		return ""
+	})
+	if columns > 0 && !nullable {
+		return query.Not{Expr: expr}
+	}
+	return query.Not{Expr: query.Func{Name: "COALESCE", Args: []query.Expr{expr, query.Value{V: false}}}}
 }
 
 // FilterQ adds a Q expression.
@@ -895,9 +917,9 @@ func (m *ModelMeta) fieldsByName(names []string) ([]*Field, error) {
 	}
 	fields := make([]*Field, 0, len(names))
 	for _, name := range names {
-		field := m.FieldFor(strings.SplitN(name, "__", 2)[0])
-		if field == nil {
-			return nil, errs.ImproperlyConfigured("foundry: %s has no field %q", m.GoType.Name(), name)
+		field, err := m.localField(name)
+		if err != nil {
+			return nil, err
 		}
 		fields = append(fields, field)
 	}

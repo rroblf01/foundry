@@ -111,7 +111,7 @@ func (q *QExpr) build(meta *ModelMeta) (query.Expr, error) {
 		}
 	}
 	if q.negated {
-		result = query.Not{Expr: result}
+		result = meta.negate(result)
 	}
 	return result, nil
 }
