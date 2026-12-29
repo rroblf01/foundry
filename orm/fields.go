@@ -106,7 +106,13 @@ func parseTag(tag string) (fieldOptions, error) {
 	if opts.typ == "" {
 		return opts, errs.ImproperlyConfigured("empty field type in tag %q", tag)
 	}
-	for _, part := range parts[1:] {
+	options := parts[1:]
+	// on_delete only makes sense on a relation, so the type may be omitted as
+	// in `foundry:"on_delete=CASCADE,related_name=posts"`.
+	if strings.HasPrefix(opts.typ, "on_delete=") {
+		opts.typ, options = ForeignKey, parts
+	}
+	for _, part := range options {
 		part = strings.TrimSpace(part)
 		if part == "" {
 			continue
