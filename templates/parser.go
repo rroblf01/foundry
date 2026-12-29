@@ -41,6 +41,7 @@ type forNode struct {
 	line        int
 	usesForloop bool
 	needsClear  bool
+	reversed    bool
 }
 
 type blockNode struct {
@@ -76,6 +77,12 @@ type autoescapeNode struct {
 	on   bool
 	body []node
 	line int
+}
+
+// asNode stores the output of its body in a context variable.
+type asNode struct {
+	name string
+	body []node
 }
 
 type urlNode struct {
@@ -132,9 +139,10 @@ type templateTagNode struct {
 }
 
 type ifChangedNode struct {
-	values []expr
-	body   []node
-	line   int
+	values   []expr
+	body     []node
+	elseBody []node
+	line     int
 }
 
 type filterBlockNode struct {
@@ -340,6 +348,9 @@ func (p *templateParser) parseLoad(rest string, line int) ([]node, error) {
 	for _, name := range words {
 		library, ok := p.t.engine.library(name)
 		if !ok {
+			if builtinLibraries[name] {
+				continue
+			}
 			return nil, fmt.Errorf("line %d: unknown template library %q", line, name)
 		}
 		for tag, fn := range library.Tags {
@@ -352,7 +363,28 @@ func (p *templateParser) parseLoad(rest string, line int) ([]node, error) {
 	return nil, nil
 }
 
+// asTags are the tags whose output can be captured with "as name".
+var asTags = map[string]bool{
+	"url": true, "firstof": true, "now": true, "widthratio": true,
+	"trans": true, "translate": true, "static": true,
+}
+
+// builtinLibraries are Django libraries whose tags are always available here.
+var builtinLibraries = map[string]bool{
+	"static": true, "i18n": true, "tz": true, "l10n": true, "cache": true,
+}
+
 func (p *templateParser) parseTag(name, rest string, line int) ([]node, error) {
+	if asTags[name] {
+		words, err := splitWords(rest)
+		if n := len(words); err == nil && n >= 3 && words[n-2] == "as" {
+			inner, err := p.parseTag(name, strings.Join(words[:n-2], " "), line)
+			if err != nil {
+				return nil, err
+			}
+			return []node{asNode{name: words[n-1], body: inner}}, nil
+		}
+	}
 	switch name {
 	case "if":
 		return p.parseIf(rest, line)
@@ -491,14 +523,21 @@ func (p *templateParser) parseTag(name, rest string, line int) ([]node, error) {
 			}
 			values[i] = value
 		}
-		body, stop, err := p.parseNodes(map[string]bool{"endifchanged": true})
+		body, stop, err := p.parseNodes(map[string]bool{"else": true, "endifchanged": true})
 		if err != nil {
 			return nil, err
+		}
+		var elseBody []node
+		if stop == "else" {
+			elseBody, stop, err = p.parseNodes(map[string]bool{"endifchanged": true})
+			if err != nil {
+				return nil, err
+			}
 		}
 		if stop != "endifchanged" {
 			return nil, fmt.Errorf("line %d: missing endifchanged", line)
 		}
-		return []node{&ifChangedNode{values: values, body: body, line: line}}, nil
+		return []node{&ifChangedNode{values: values, body: body, elseBody: elseBody, line: line}}, nil
 	case "filter":
 		value, filters, err := parseVariable("x|" + rest)
 		if err != nil || len(filters) == 0 {
@@ -669,6 +708,10 @@ func (p *templateParser) parseFor(rest string, line int) ([]node, error) {
 		}
 		names = append(names, name)
 	}
+	reversed := false
+	if trimmed, ok := strings.CutSuffix(sequencePart, " reversed"); ok {
+		sequencePart, reversed = strings.TrimSpace(trimmed), true
+	}
 	sequence, err := parseFilteredValue(sequencePart)
 	if err != nil {
 		return nil, fmt.Errorf("line %d: %w", line, err)
@@ -688,7 +731,7 @@ func (p *templateParser) parseFor(rest string, line int) ([]node, error) {
 		return nil, fmt.Errorf("line %d: missing endfor", line)
 	}
 	return []node{forNode{
-		names: names, seq: sequence, body: body, empty: emptyBody, line: line,
+		names: names, seq: sequence, reversed: reversed, body: body, empty: emptyBody, line: line,
 		usesForloop: nodesUseVariable(body, "forloop"),
 		needsClear:  len(names) > 1 || nodesSetContext(body),
 	}}, nil
@@ -809,6 +852,10 @@ func nodesUseVariable(nodes []node, name string) bool {
 					return true
 				}
 			}
+			if nodesUseVariable(typed.body, name) || nodesUseVariable(typed.elseBody, name) {
+				return true
+			}
+		case asNode:
 			if nodesUseVariable(typed.body, name) {
 				return true
 			}
@@ -834,7 +881,7 @@ func nodesSetContext(nodes []node) bool {
 			if typed.name != "" {
 				return true
 			}
-		case regroupNode:
+		case regroupNode, asNode:
 			return true
 		case *ifNode:
 			for _, branch := range typed.branches {
@@ -858,7 +905,7 @@ func nodesSetContext(nodes []node) bool {
 				return true
 			}
 		case *ifChangedNode:
-			if nodesSetContext(typed.body) {
+			if nodesSetContext(typed.body) || nodesSetContext(typed.elseBody) {
 				return true
 			}
 		case filterBlockNode:
@@ -911,6 +958,9 @@ func (p *templateParser) parseWith(rest string, line int) (node, error) {
 		return nil, fmt.Errorf("line %d: with needs assignments", line)
 	}
 	with := withNode{line: line}
+	if len(words) == 3 && words[1] == "as" {
+		words = []string{words[2] + "=" + words[0]}
+	}
 	for _, word := range words {
 		key, value, ok := strings.Cut(word, "=")
 		if !ok {

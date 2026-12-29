@@ -2,11 +2,13 @@ package templates
 
 import (
 	"bytes"
+	"cmp"
 	"fmt"
 	"io"
 	"math"
 	"reflect"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -54,6 +56,7 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 		if err != nil {
 			return fmt.Errorf("line %d: %w", typed.line, err)
 		}
+		sequence = iterable(sequence)
 		length := sequenceLen(sequence)
 		if length == 0 {
 			return renderNodes(typed.empty, state, ctx, w)
@@ -80,10 +83,14 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 		loopCtx := ctx.child(loopData)
 		for index := 0; index < length; index++ {
 			var element any
-			if index < sequenceValue.Len() {
-				element = sequenceValue.Index(index).Interface()
+			position := index
+			if typed.reversed {
+				position = length - 1 - index
+			}
+			if position < sequenceValue.Len() {
+				element = sequenceValue.Index(position).Interface()
 			} else {
-				element = sequenceAt(sequence, index)
+				element = sequenceAt(sequence, position)
 			}
 			if typed.needsClear {
 				clear(loopData)
@@ -162,6 +169,14 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 		err := renderNodes(typed.body, state, ctx, w)
 		state.autoescape = previous
 		return err
+
+	case asNode:
+		var buffer bytes.Buffer
+		if err := renderNodes(typed.body, state, ctx, &buffer); err != nil {
+			return err
+		}
+		ctx.set(typed.name, safeString(buffer.String()))
+		return nil
 
 	case urlNode:
 		nameValue, err := eval(typed.name, state, ctx)
@@ -320,7 +335,7 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 			state.ifchanged = make(map[*ifChangedNode]string)
 		}
 		if previous, ok := state.ifchanged[typed]; ok && previous == output {
-			return nil
+			return renderNodes(typed.elseBody, state, ctx, w)
 		}
 		state.ifchanged[typed] = output
 		if len(typed.values) == 0 {
@@ -544,6 +559,65 @@ func releaseLoopFrame(frame *loopFrame) {
 		clear(frame.forloop)
 	}
 	loopFramePool.Put(frame)
+}
+
+// iterable turns maps and strings into slices the loop can index: a map yields
+// its sorted keys, as iterating a dict does, and a string yields characters.
+func iterable(value any) any {
+	rv := reflect.ValueOf(value)
+	for rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Interface {
+		rv = rv.Elem()
+	}
+	switch rv.Kind() {
+	case reflect.Map:
+		keys := sortedMapKeys(rv)
+		out := make([]any, len(keys))
+		for i, key := range keys {
+			out[i] = key.Interface()
+		}
+		return out
+	case reflect.String:
+		var out []string
+		for _, char := range rv.String() {
+			out = append(out, string(char))
+		}
+		return out
+	}
+	return value
+}
+
+func sortedMapKeys(rv reflect.Value) []reflect.Value {
+	keys := rv.MapKeys()
+	slices.SortFunc(keys, func(a, b reflect.Value) int {
+		switch {
+		case a.CanInt():
+			return cmp.Compare(a.Int(), b.Int())
+		case a.CanUint():
+			return cmp.Compare(a.Uint(), b.Uint())
+		}
+		return strings.Compare(fmt.Sprint(a.Interface()), fmt.Sprint(b.Interface()))
+	})
+	return keys
+}
+
+// mapView implements the dict methods items, keys and values.
+func mapView(rv reflect.Value, name string) any {
+	if name != "items" && name != "keys" && name != "values" {
+		return nil
+	}
+	keys := sortedMapKeys(rv)
+	out := make([]any, len(keys))
+	for i, key := range keys {
+		switch name {
+		case "items":
+			out[i] = []any{key.Interface(), rv.MapIndex(key).Interface()}
+		case "keys":
+			out[i] = key.Interface()
+		default:
+			out[i] = rv.MapIndex(key).Interface()
+		}
+	}
+	return out
 }
 
 func sequenceLen(value any) int {

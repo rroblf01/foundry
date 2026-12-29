@@ -277,8 +277,11 @@ func lexArgs(input string) ([]argToken, error) {
 				return nil, fmt.Errorf("templates: unterminated string")
 			}
 			tokens = append(tokens, argToken{kind: argString, text: b.String(), value: b.String()})
-		case c >= '0' && c <= '9':
+		case c >= '0' && c <= '9' || c == '-' && i+1 < len(input) && input[i+1] >= '0' && input[i+1] <= '9' && !endsValue(tokens):
 			start := i
+			if c == '-' {
+				i++
+			}
 			for i < len(input) && (input[i] >= '0' && input[i] <= '9' || input[i] == '.') {
 				i++
 			}
@@ -312,7 +315,7 @@ func lexArgs(input string) ([]argToken, error) {
 				tokens = append(tokens, argToken{kind: argPunct, text: two})
 				i += 2
 			default:
-				if strings.ContainsRune("()<>|=,:", rune(c)) {
+				if strings.ContainsRune("()<>|=,:+-", rune(c)) {
 					tokens = append(tokens, argToken{kind: argPunct, text: string(c)})
 					i++
 					continue
@@ -323,6 +326,25 @@ func lexArgs(input string) ([]argToken, error) {
 	}
 	tokens = append(tokens, argToken{kind: argEOF})
 	return tokens, nil
+}
+
+// endsValue reports whether the last token completes an operand, in which case
+// a following "-" is a subtraction rather than a sign.
+func endsValue(tokens []argToken) bool {
+	if len(tokens) == 0 {
+		return false
+	}
+	last := tokens[len(tokens)-1]
+	return last.kind == argIdent && !isOperatorWord(last.text) ||
+		last.kind == argNumber || last.kind == argString || last.text == ")"
+}
+
+func isOperatorWord(word string) bool {
+	switch strings.ToLower(word) {
+	case "and", "or", "not", "in", "is":
+		return true
+	}
+	return false
 }
 
 func isNameStart(c byte) bool {
@@ -493,7 +515,45 @@ func (p *exprParser) additive() (expr, error) {
 	return left, nil
 }
 
+func (p *exprParser) punct(text string) bool {
+	tok := p.current()
+	if tok.kind != argPunct || tok.text != text {
+		return false
+	}
+	p.advance()
+	return true
+}
+
+// primary parses an operand with its filters, so that conditions such as
+// "items|length > 2" work.
 func (p *exprParser) primary() (expr, error) {
+	value, err := p.operand()
+	if err != nil {
+		return nil, err
+	}
+	var filters []filterCall
+	for p.punct("|") {
+		name := p.advance()
+		if name.kind != argIdent {
+			return nil, fmt.Errorf("templates: expected a filter name after |")
+		}
+		call := filterCall{name: name.text, lower: strings.ToLower(name.text)}
+		if p.punct(":") {
+			arg, err := p.operand()
+			if err != nil {
+				return nil, err
+			}
+			call.args = append(call.args, arg)
+		}
+		filters = append(filters, call)
+	}
+	if len(filters) == 0 {
+		return value, nil
+	}
+	return filteredExpr{value: value, filters: filters}, nil
+}
+
+func (p *exprParser) operand() (expr, error) {
 	tok := p.current()
 	switch tok.kind {
 	case argString:
@@ -504,6 +564,13 @@ func (p *exprParser) primary() (expr, error) {
 		return literalExpr{value: tok.value}, nil
 	case argIdent:
 		p.advance()
+		if tok.text == "_" && p.punct("(") {
+			text := p.advance()
+			if text.kind != argString || !p.punct(")") {
+				return nil, fmt.Errorf("templates: _() needs a string literal")
+			}
+			return filteredExpr{value: literalExpr{value: text.value}, filters: []filterCall{{name: "trans", lower: "trans"}}}, nil
+		}
 		lower := strings.ToLower(tok.text)
 		switch lower {
 		case "true":
@@ -689,7 +756,7 @@ func access(value any, segment string) any {
 				return found.Interface()
 			}
 		}
-		return nil
+		return mapView(rv, segment)
 	case reflect.Slice, reflect.Array:
 		if index, err := strconv.Atoi(segment); err == nil && index >= 0 && index < rv.Len() {
 			return rv.Index(index).Interface()
@@ -725,6 +792,38 @@ type accessPlan struct {
 
 var accessPlans sync.Map // accessCacheKey -> *accessPlan
 
+// looseAccess resolves Django spellings such as "has_next" or "title" to the
+// exported Go member (HasNext, Title), ignoring case and underscores.
+func looseAccess(t reflect.Type, name string, plan *accessPlan) {
+	if name == "" || name[0] < 'a' || name[0] > 'z' {
+		return
+	}
+	wanted := strings.ReplaceAll(name, "_", "")
+	structType := t
+	if structType.Kind() == reflect.Pointer {
+		structType = structType.Elem()
+	}
+	if structType.Kind() == reflect.Struct {
+		for _, field := range reflect.VisibleFields(structType) {
+			if field.IsExported() && !field.Anonymous && strings.EqualFold(field.Name, wanted) {
+				// Through a pointer, leave the field to the dereferenced value.
+				if t.Kind() == reflect.Struct {
+					plan.hasField = true
+					plan.fieldIndex = append([]int(nil), field.Index...)
+				}
+				return
+			}
+		}
+	}
+	for i := 0; i < t.NumMethod(); i++ {
+		if method := t.Method(i); method.Type.NumIn() == 1 && strings.EqualFold(method.Name, wanted) {
+			plan.hasMethod = true
+			plan.methodIndex = i
+			return
+		}
+	}
+}
+
 func accessPlanFor(t reflect.Type, name string) *accessPlan {
 	key := accessCacheKey{typ: t, name: name}
 	if cached, ok := accessPlans.Load(key); ok {
@@ -751,6 +850,9 @@ func accessPlanFor(t reflect.Type, name string) *accessPlan {
 			}
 			break
 		}
+	}
+	if !plan.hasField && !plan.hasMethod {
+		looseAccess(t, name, plan)
 	}
 	actual, _ := accessPlans.LoadOrStore(key, plan)
 	return actual.(*accessPlan)

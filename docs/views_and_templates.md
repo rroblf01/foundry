@@ -236,3 +236,12 @@ The humanize filters (`intcomma`, `intword`, `ordinal`, `apnumber`,
 Changelists with actions render a header checkbox (`#action-toggle`) and a
 dependency-free script that selects or clears every row and shows the
 indeterminate state.
+
+## Django-compatible syntax
+
+Attributes may be written as in Django: `{{ post.title }}` and
+`{{ page.has_next }}` resolve `Title` and `HasNext`. Filters work inside
+`{% if %}` (`{% if posts|length > 2 %}`), maps support `.items`, `.keys` and
+`.values` in deterministic key order, `{% for %}` accepts `reversed`, and
+`url`, `firstof`, `now`, `widthratio`, `trans` and `static` accept `as name`.
+`{% url %}` takes positional arguments only.
