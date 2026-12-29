@@ -738,7 +738,24 @@ func (op RenameModel) apply(state *State) error {
 	}
 	delete(state.Models, op.From)
 	model.Name = op.To
-	if op.NewTable != "" {
+	if op.NewTable != "" && op.NewTable != model.Table {
+		// Foreign keys follow a renamed table in the database.
+		others := []*ModelState{model}
+		for _, other := range state.Models {
+			others = append(others, other)
+		}
+		for _, other := range others {
+			for i := range other.Fields {
+				if other.Fields[i].TargetTable == model.Table {
+					other.Fields[i].TargetTable = op.NewTable
+				}
+			}
+			for i := range other.ManyToMany {
+				if other.ManyToMany[i].TargetTable == model.Table {
+					other.ManyToMany[i].TargetTable = op.NewTable
+				}
+			}
+		}
 		model.Table = op.NewTable
 	}
 	state.Models[op.To] = model

@@ -141,3 +141,17 @@ go run . migrate blog zero   # revierte toda la aplicación
 
 Las migraciones de otras aplicaciones que dependan de una revertida se revierten
 antes.
+
+## Renombrar campos y modelos
+
+Si desaparece un campo o modelo y aparece otro idéntico, `makemigrations`
+pregunta si lo has renombrado, como Django, y genera `RenameField` o
+`RenameModel` para conservar los datos. Sin terminal asume que **no**, avisa y
+puedes confirmarlo a mano:
+
+```sh
+go run . makemigrations --rename Post.Title:Headline --rename Article:Story
+```
+
+Renombra un modelo y sus campos en dos ejecuciones separadas. Las tablas
+intermedias de un modelo renombrado se vuelven a crear vacías.

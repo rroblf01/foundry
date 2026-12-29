@@ -101,3 +101,17 @@ go run . migrate blog zero   # revert the whole app
 ```
 
 Migrations of other apps that depend on a reverted one are reverted first.
+
+## Renaming fields and models
+
+When a field or model disappears and an identical one appears, `makemigrations`
+asks whether it was renamed, as Django does, and generates `RenameField` or
+`RenameModel` so the data is kept. Without a terminal it assumes **no**, prints a
+warning and you can confirm explicitly:
+
+```sh
+go run . makemigrations --rename Post.Title:Headline --rename Article:Story
+```
+
+Rename a model and its fields in two separate runs. Join tables of a renamed
+model are recreated empty.

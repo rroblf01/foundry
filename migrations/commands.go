@@ -3,6 +3,7 @@ package migrations
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
@@ -18,7 +19,7 @@ import (
 func init() {
 	cli.Register(cli.Command{
 		Name:    "makemigrations",
-		Usage:   "makemigrations [app ...]",
+		Usage:   "makemigrations [app ...] [--rename Model.old:new] [--no-input]",
 		Summary: "Create migration files from model changes.",
 		Run:     runMakeMigrations,
 	})
@@ -118,7 +119,11 @@ func runMakeMigrations(ctx context.Context, env *cli.Env, args []string) error {
 			if err != nil {
 				return err
 			}
-			plan.operations = Detect(models, state)
+			renames, state, err := confirmRenames(env, options, models, state)
+			if err != nil {
+				return err
+			}
+			plan.operations = append(renames, Detect(models, state)...)
 			if len(plan.operations) == 0 {
 				fmt.Fprintf(env.Out, "No changes detected in %s\n", app.Label)
 				continue
@@ -204,6 +209,8 @@ type makeMigrationsOptions struct {
 	squash     bool
 	noOptimize bool
 	check      bool
+	noInput    bool
+	renames    []string
 	name       string
 }
 
@@ -224,6 +231,16 @@ func parseMakeMigrations(args []string) (makeMigrationsOptions, error) {
 			options.noOptimize = true
 		case arg == "--check":
 			options.check = true
+		case arg == "--no-input" || arg == "--noinput":
+			options.noInput = true
+		case arg == "--rename":
+			if i+1 >= len(args) {
+				return options, fmt.Errorf("--rename needs Model.old:new or OldModel:NewModel")
+			}
+			i++
+			options.renames = append(options.renames, args[i])
+		case strings.HasPrefix(arg, "--rename="):
+			options.renames = append(options.renames, strings.TrimPrefix(arg, "--rename="))
 		case arg == "--name" || arg == "-n":
 			if i+1 >= len(args) {
 				return options, fmt.Errorf("%s needs a value", arg)
@@ -251,6 +268,105 @@ func parseMakeMigrations(args []string) (makeMigrationsOptions, error) {
 		return options, fmt.Errorf("--empty/--run-python, --merge and --squash are mutually exclusive")
 	}
 	return options, nil
+}
+
+// confirmRenames turns likely renames into RenameModel/RenameField operations.
+// Each one needs confirmation, either with --rename or interactively, because
+// the alternative drops and recreates the column or table.
+func confirmRenames(env *cli.Env, options makeMigrationsOptions, models []orm.SchemaModel, state *State) ([]Operation, *State, error) {
+	var accepted []Operation
+	ask := newPrompter(env, options)
+	used := make(map[string]bool)
+
+	var modelRenames []Operation
+	for _, candidate := range DetectModelRenames(models, state) {
+		from, to := "model "+candidate.From, "model "+candidate.To
+		if used[from] || used[to] {
+			continue
+		}
+		if ask.confirm(candidate.From+":"+candidate.To, fmt.Sprintf("Did you rename model %s to %s?", candidate.From, candidate.To)) {
+			used[from], used[to] = true, true
+			modelRenames = append(modelRenames, candidate)
+			if len(state.Models[candidate.From].ManyToMany) > 0 {
+				fmt.Fprintf(env.Out, "Warning: the join tables of %s are recreated empty; copy their rows with RunSQL if you need them.\n", candidate.From)
+			}
+		}
+	}
+	state, err := WithRenames(state, modelRenames)
+	if err != nil {
+		return nil, nil, err
+	}
+	accepted = append(accepted, modelRenames...)
+
+	var fieldRenames []Operation
+	for _, candidate := range DetectFieldRenames(models, state) {
+		from, to := candidate.Model+".-"+candidate.From, candidate.Model+".+"+candidate.To
+		if used[from] || used[to] {
+			continue
+		}
+		key := candidate.Model + "." + candidate.From + ":" + candidate.To
+		if ask.confirm(key, fmt.Sprintf("Did you rename %s.%s to %s.%s?", candidate.Model, candidate.From, candidate.Model, candidate.To)) {
+			used[from], used[to] = true, true
+			fieldRenames = append(fieldRenames, candidate)
+		}
+	}
+	state, err = WithRenames(state, fieldRenames)
+	if err != nil {
+		return nil, nil, err
+	}
+	return append(accepted, fieldRenames...), state, nil
+}
+
+type prompter struct {
+	env         *cli.Env
+	explicit    map[string]bool
+	interactive bool
+}
+
+func newPrompter(env *cli.Env, options makeMigrationsOptions) *prompter {
+	p := &prompter{env: env, explicit: make(map[string]bool, len(options.renames))}
+	for _, rename := range options.renames {
+		p.explicit[rename] = true
+	}
+	p.interactive = env.In != nil && !options.noInput && !options.check
+	if file, ok := env.In.(*os.File); ok {
+		info, err := file.Stat()
+		p.interactive = p.interactive && err == nil && info.Mode()&os.ModeCharDevice != 0
+	}
+	return p
+}
+
+func (p *prompter) confirm(key, question string) bool {
+	if p.explicit[key] {
+		return true
+	}
+	if !p.interactive {
+		fmt.Fprintf(p.env.Out, "Warning: %s Assuming no, which discards the old data; pass --rename %s to keep it.\n", question, key)
+		return false
+	}
+	fmt.Fprintf(p.env.Out, "%s [y/N] ", question)
+	answer := strings.ToLower(readLine(p.env.In))
+	return answer == "y" || answer == "yes"
+}
+
+// readLine reads one line without buffering past it, so later questions still
+// find their answers.
+func readLine(in io.Reader) string {
+	var line []byte
+	buffer := make([]byte, 1)
+	for {
+		n, err := in.Read(buffer)
+		if n == 1 {
+			if buffer[0] == '\n' {
+				break
+			}
+			line = append(line, buffer[0])
+		}
+		if err != nil {
+			break
+		}
+	}
+	return strings.TrimSpace(string(line))
 }
 
 func runMigrate(ctx context.Context, env *cli.Env, args []string) error {

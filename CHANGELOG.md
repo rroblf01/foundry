@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Migrations: `makemigrations` detects renamed fields and models and, once confirmed (interactively or with `--rename`), keeps their data instead of dropping and recreating them.
 - Add the `signing` package, the counterpart of `django.core.signing`: `Sign`/`Unsign`, timestamped values with expiry, `Dumps`/`Loads`, key rotation and `RandomSecretKey`.
 - Testing: add `Response.AssertContains`/`AssertNotContains`/`AssertStatus`/`AssertRedirects` and `testcase.AssertNumQueries`.
 - Migrations: `migrate <app> <migration|zero>` moves an app forwards or backwards to a migration, reverting dependents (`migrations.MigrateTo`).
