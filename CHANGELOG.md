@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Forms: add `Form.CleanField` (Django's `clean_<field>`) and `Form.Clean`; ModelForms now validate slug, URL, UUID and positive integer fields.
 - Templates: accept common Django syntax that failed or rendered nothing: `{% load static i18n tz l10n cache %}`, filters inside `{% if %}`, negative literals, `_("...")`, `{% for ... reversed %}`, loops over maps (`.items`/`.keys`/`.values`) and strings, `as name` on `url`/`firstof`/`now`/`widthratio`/`trans`/`static`, `{% with x as y %}`, `{% ifchanged %}...{% else %}` and snake_case attribute access (`page.has_next`).
 - CSRF (security): unsafe requests carrying an `Origin` header must match the request host or `Settings.CSRFTrustedOrigins` (Django's `CSRF_TRUSTED_ORIGINS`). Deployments whose proxy rewrites `Host` need to list their public origin.
 - Messages: adding a message no longer overwrites unread ones, and `Get` includes messages added during the same request.

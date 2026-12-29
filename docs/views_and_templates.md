@@ -245,3 +245,22 @@ Attributes may be written as in Django: `{{ post.title }}` and
 `.values` in deterministic key order, `{% for %}` accepts `reversed`, and
 `url`, `firstof`, `now`, `widthratio`, `trans` and `static` accept `as name`.
 `{% url %}` takes positional arguments only.
+
+## Custom form validation
+
+`CleanField` is Django's `clean_<field>` and `Clean` is `clean()`. Both work on
+plain forms and ModelForms; with `CreateView`/`UpdateView`, register them in the
+`Form` factory.
+
+```go
+form.CleanField("title", func(value any) (any, error) {
+    return strings.TrimSpace(value.(string)), nil
+})
+form.Clean(func(f *forms.Form) error {
+    data := f.CleanedData()
+    if data["password"] != data["confirm"] {
+        return errors.New("The passwords do not match.")
+    }
+    return nil
+})
+```

@@ -883,6 +883,37 @@ type Form struct {
 	ctx       context.Context
 	bound     bool
 	validated bool
+
+	cleanFields map[string][]func(any) (any, error)
+	cleaners    []func(*Form) error
+}
+
+// CleanField registers Django's clean_<field>: fn runs after the field has been
+// validated, may replace the cleaned value and rejects it by returning an error.
+func (f *Form) CleanField(name string, fn func(value any) (any, error)) *Form {
+	if f.cleanFields == nil {
+		f.cleanFields = make(map[string][]func(any) (any, error))
+	}
+	f.cleanFields[name] = append(f.cleanFields[name], fn)
+	f.validated = false
+	return f
+}
+
+// Clean registers Django's clean(): fn runs after every field, for validation
+// that involves several of them. A returned error is a non-field error; use
+// AddFieldError to blame a field. Only valid fields appear in CleanedData.
+//
+//	form.Clean(func(f *forms.Form) error {
+//		data := f.CleanedData()
+//		if data["password"] != data["confirm"] {
+//			return errors.New("The passwords do not match.")
+//		}
+//		return nil
+//	})
+func (f *Form) Clean(fn func(*Form) error) *Form {
+	f.cleaners = append(f.cleaners, fn)
+	f.validated = false
+	return f
 }
 
 // New creates a form.
@@ -1101,11 +1132,26 @@ func (f *Form) validate() {
 				}
 			}
 		}
+		if message == "" {
+			for _, clean := range f.cleanFields[field.Name] {
+				cleaned, err := clean(value)
+				if err != nil {
+					message = err.Error()
+					break
+				}
+				value = cleaned
+			}
+		}
 		if message != "" {
 			f.errors[field.Name] = append(f.errors[field.Name], message)
 			continue
 		}
 		f.cleaned[field.Name] = value
+	}
+	for _, clean := range f.cleaners {
+		if err := clean(f); err != nil {
+			f.errors[""] = append(f.errors[""], err.Error())
+		}
 	}
 }
 
@@ -1134,6 +1180,7 @@ func (f *Form) AddError(message string) {
 func (f *Form) AddFieldError(field, message string) {
 	f.requireValidation()
 	f.errors[field] = append(f.errors[field], message)
+	delete(f.cleaned, field)
 }
 
 func (f *Form) requireValidation() {

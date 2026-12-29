@@ -4,8 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"path"
 	"reflect"
+	"regexp"
+	"strings"
 
 	"github.com/rroblf01/foundry/v3/db"
 	"github.com/rroblf01/foundry/v3/errs"
@@ -191,7 +194,57 @@ func formFieldFor(schema orm.SchemaField) *Field {
 	}
 	field.Required = required
 	field.MaxLength = schema.MaxLength
+	if validator := formatValidator(schema.Type); validator != nil {
+		field.Validators = append(field.Validators, validator)
+	}
 	return field
+}
+
+var (
+	slugPattern = regexp.MustCompile(`^[-a-zA-Z0-9_]+$`)
+	uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}$`)
+)
+
+// formatValidator enforces the format implied by a model field type. Empty
+// values are left to the Required check.
+func formatValidator(fieldType string) Validator {
+	text := func(valid func(string) bool, message string) Validator {
+		return func(value any) error {
+			if s, ok := value.(string); ok && s != "" && !valid(s) {
+				return errors.New(message)
+			}
+			return nil
+		}
+	}
+	switch fieldType {
+	case "SlugField":
+		return text(slugPattern.MatchString, "Enter a valid slug consisting of letters, numbers, underscores or hyphens.")
+	case "UUIDField":
+		return text(uuidPattern.MatchString, "Enter a valid UUID.")
+	case "URLField":
+		return text(validURL, "Enter a valid URL.")
+	case "PositiveIntegerField", "PositiveBigIntegerField", "PositiveSmallIntegerField":
+		return func(value any) error {
+			number := reflect.ValueOf(value)
+			if number.CanInt() && number.Int() < 0 {
+				return errors.New("Ensure this value is greater than or equal to 0.")
+			}
+			return nil
+		}
+	}
+	return nil
+}
+
+func validURL(value string) bool {
+	parsed, err := url.ParseRequestURI(value)
+	if err != nil || parsed.Host == "" {
+		return false
+	}
+	switch strings.ToLower(parsed.Scheme) {
+	case "http", "https", "ftp", "ftps":
+		return true
+	}
+	return false
 }
 
 // Schema returns the model schema used to build the form.
