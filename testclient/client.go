@@ -450,7 +450,10 @@ func (c *Client) resolve(path string, query []url.Values) (*url.URL, error) {
 			return nil, err
 		}
 		relative := strings.TrimPrefix(path, "/")
+		relative, fragment, _ := strings.Cut(relative, "#")
+		relative, rawQuery, _ := strings.Cut(relative, "?")
 		target = baseURL.ResolveReference(&url.URL{Path: relative})
+		target.RawQuery, target.Fragment = rawQuery, fragment
 	}
 	if len(query) > 0 {
 		values := target.Query()

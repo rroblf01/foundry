@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Messages: adding a message no longer overwrites unread ones, and `Get` includes messages added during the same request.
+- Test client: a query string or fragment written in the path is no longer escaped into the path.
 - SQLite: support `SAVEPOINT`/`RELEASE`/`ROLLBACK TO`, so nested `Atomic` blocks work on the default database, and make each statement inside a transaction atomic.
 - ORM: add `orm.OnCommit`/`foundry.OnCommit` (Django's `transaction.on_commit`); callbacks of a rolled-back savepoint are discarded.
 - Signals: `QuerySet.Delete` now sends `pre_delete`/`post_delete` for each row when receivers are connected, and `M2MChanged` is actually sent by `Add`/`Remove`/`Clear`.

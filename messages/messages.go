@@ -103,13 +103,16 @@ func Add(r *http.Request, level, text string) {
 	current.outbox = append(current.outbox, Message{Level: level, Text: text})
 }
 
-// Get returns the messages queued for this request.
+// Get returns the pending messages, including those added during this request,
+// and marks them as shown.
 func Get(r *http.Request) []Message {
 	current := currentHolder(r)
 	if current == nil {
 		return nil
 	}
 	current.load()
+	current.display = append(current.display, current.outbox...)
+	current.outbox = current.outbox[:0]
 	return append([]Message(nil), current.display...)
 }
 
@@ -123,7 +126,14 @@ func Middleware(next http.Handler) http.Handler {
 		state.Set(messagesKey, current)
 		defer func() {
 			if len(current.outbox) > 0 && session != nil {
-				session.Set(sessionKey, append([]Message(nil), current.outbox...))
+				// Keep earlier messages that nobody has read yet.
+				var pending []Message
+				if !current.loaded {
+					if raw, ok := session.Get(sessionKey); ok {
+						pending = decode(raw)
+					}
+				}
+				session.Set(sessionKey, append(pending, current.outbox...))
 			}
 			state.Delete(messagesKey)
 			releaseHolder(current)
