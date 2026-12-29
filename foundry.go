@@ -262,6 +262,10 @@ func AtomicWrite(ctx context.Context, model string, fn func(context.Context) err
 	return orm.AtomicWrite(ctx, model, fn)
 }
 
+// OnCommit runs fn once the outermost Atomic block commits, immediately when
+// there is no transaction.
+func OnCommit(ctx context.Context, fn func()) { orm.OnCommit(ctx, fn) }
+
 // InAtomic reports whether the context carries an active transaction.
 func InAtomic(ctx context.Context) bool {
 	return orm.InAtomic(ctx)

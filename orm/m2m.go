@@ -7,6 +7,7 @@ import (
 
 	"github.com/rroblf01/foundry/v3/errs"
 	"github.com/rroblf01/foundry/v3/internal/query"
+	"github.com/rroblf01/foundry/v3/signals"
 )
 
 // M2M is a many-to-many relation. The join table is managed automatically and
@@ -64,6 +65,17 @@ func (m *M2M[T]) All(ctx context.Context) ([]T, error) {
 	return append([]T(nil), out...), nil
 }
 
+// changed sends M2MChanged. The sender is the join table name; kwargs carry
+// "action", "owner_id", "pk_set" and "context".
+func (m *M2M[T]) changed(ctx context.Context, action string, ids []int64) error {
+	if signals.M2MChanged.ReceiverCount() == 0 {
+		return nil
+	}
+	return firstSignalsError(signals.M2MChanged.Send(m.field.Through, map[string]any{
+		"context": ctx, "action": action, "owner_id": m.ownerID, "pk_set": append([]int64(nil), ids...),
+	}))
+}
+
 // Add links the related objects to this owner, ignoring duplicates.
 func (m *M2M[T]) Add(ctx context.Context, related ...*T) error {
 	if err := m.ready(); err != nil {
@@ -77,6 +89,7 @@ func (m *M2M[T]) Add(ctx context.Context, related ...*T) error {
 	if err != nil {
 		return err
 	}
+	ids := make([]int64, 0, len(related))
 	for _, item := range related {
 		if item == nil {
 			return errs.ImproperlyConfigured("foundry: cannot add a nil relation")
@@ -88,6 +101,12 @@ func (m *M2M[T]) Add(ctx context.Context, related ...*T) error {
 		if targetID == 0 {
 			return errs.ImproperlyConfigured("foundry: save the related object before adding it")
 		}
+		ids = append(ids, targetID)
+	}
+	if err := m.changed(ctx, "pre_add", ids); err != nil {
+		return err
+	}
+	for _, targetID := range ids {
 		statement := &query.Insert{
 			Table:   query.Table{Name: m.field.Through},
 			Columns: []string{m.field.OwnerColumn, m.field.TargetColumn},
@@ -105,7 +124,7 @@ func (m *M2M[T]) Add(ctx context.Context, related ...*T) error {
 		}
 	}
 	m.Values = nil
-	return nil
+	return m.changed(ctx, "post_add", ids)
 }
 
 // Remove unlinks the given objects from this owner.
@@ -121,6 +140,7 @@ func (m *M2M[T]) Remove(ctx context.Context, related ...*T) error {
 	if err != nil {
 		return err
 	}
+	ids := make([]int64, 0, len(related))
 	for _, item := range related {
 		if item == nil {
 			continue
@@ -128,7 +148,12 @@ func (m *M2M[T]) Remove(ctx context.Context, related ...*T) error {
 		if err := targetMeta.requireSingleIntPK("many-to-many relations"); err != nil {
 			return err
 		}
-		targetID := targetMeta.pkValueInt64(reflect.ValueOf(item).Elem())
+		ids = append(ids, targetMeta.pkValueInt64(reflect.ValueOf(item).Elem()))
+	}
+	if err := m.changed(ctx, "pre_remove", ids); err != nil {
+		return err
+	}
+	for _, targetID := range ids {
 		statement := &query.Delete{
 			Table: query.Table{Name: m.field.Through},
 			Where: query.And{Exprs: []query.Expr{
@@ -145,12 +170,15 @@ func (m *M2M[T]) Remove(ctx context.Context, related ...*T) error {
 		}
 	}
 	m.Values = nil
-	return nil
+	return m.changed(ctx, "post_remove", ids)
 }
 
 // Clear removes every link for this owner.
 func (m *M2M[T]) Clear(ctx context.Context) error {
 	if err := m.ready(); err != nil {
+		return err
+	}
+	if err := m.changed(ctx, "pre_clear", nil); err != nil {
 		return err
 	}
 	connection, err := database(ctx, "")
@@ -173,7 +201,7 @@ func (m *M2M[T]) Clear(ctx context.Context) error {
 		return err
 	}
 	m.Values = nil
-	return nil
+	return m.changed(ctx, "post_clear", nil)
 }
 
 // m2mLoad queries the join table and returns the related rows as reflect

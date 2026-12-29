@@ -11,6 +11,7 @@ import (
 	"github.com/rroblf01/foundry/v3/db"
 	"github.com/rroblf01/foundry/v3/errs"
 	"github.com/rroblf01/foundry/v3/internal/query"
+	"github.com/rroblf01/foundry/v3/signals"
 )
 
 // QuerySet is a lazy query over a model, the counterpart of Django's
@@ -773,6 +774,48 @@ func (qs *QuerySet[T]) Delete(ctx context.Context) (int64, error) {
 		}
 		return deleted, nil
 	}
+	if signals.PreDelete.ReceiverCount() > 0 || signals.PostDelete.ReceiverCount() > 0 {
+		return qs.deleteWithSignals(ctx)
+	}
+	return qs.bulkDelete(ctx)
+}
+
+// deleteWithSignals loads the rows first so receivers see every object, as
+// Django's QuerySet.delete does. Rows removed by database cascades send nothing.
+func (qs *QuerySet[T]) deleteWithSignals(ctx context.Context) (int64, error) {
+	var deleted int64
+	err := AtomicOn(ctx, qs.alias, func(ctx context.Context) error {
+		all := qs.Clone()
+		all.only, all.selectRelated, all.prefetchNames = nil, nil, nil
+		items, err := all.All(ctx)
+		if err != nil || len(items) == 0 {
+			return err
+		}
+		send := func(signal *signals.Signal) error {
+			for i := range items {
+				if err := sendSignal(signal, reflect.ValueOf(&items[i]).Elem(), map[string]any{
+					"context": ctx, "using": qs.alias,
+				}); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+		if err := send(&signals.PreDelete); err != nil {
+			return err
+		}
+		if deleted, err = qs.bulkDelete(ctx); err != nil {
+			return err
+		}
+		return send(&signals.PostDelete)
+	})
+	if err != nil {
+		return 0, err
+	}
+	return deleted, nil
+}
+
+func (qs *QuerySet[T]) bulkDelete(ctx context.Context) (int64, error) {
 	connection, err := database(ctx, qs.alias)
 	if err != nil {
 		return 0, err

@@ -3,6 +3,7 @@ package orm
 import (
 	"context"
 	"fmt"
+	"sync"
 	"sync/atomic"
 
 	"github.com/rroblf01/foundry/v3/db"
@@ -49,7 +50,8 @@ func AtomicOn(ctx context.Context, alias string, fn func(ctx context.Context) er
 	if err != nil {
 		return fmt.Errorf("foundry: begin transaction: %w", err)
 	}
-	txCtx := contextWithTx(ctx, txConn{Tx: tx, dialect: connection.Dialect()})
+	hooks := &commitHooks{}
+	txCtx := context.WithValue(contextWithTx(ctx, txConn{Tx: tx, dialect: connection.Dialect()}), commitHooksKey{}, hooks)
 
 	defer func() {
 		if recovered := recover(); recovered != nil {
@@ -64,7 +66,9 @@ func AtomicOn(ctx context.Context, alias string, fn func(ctx context.Context) er
 		}
 		if commitErr := tx.Commit(ctx); commitErr != nil {
 			err = fmt.Errorf("foundry: commit transaction: %w", commitErr)
+			return
 		}
+		hooks.run()
 	}()
 
 	err = fn(txCtx)
@@ -76,13 +80,18 @@ func atomicNested(ctx context.Context, tx conn, fn func(ctx context.Context) err
 	if _, err := tx.Exec(ctx, "SAVEPOINT "+name); err != nil {
 		return fmt.Errorf("foundry: create savepoint: %w", err)
 	}
+	// Callbacks queued inside this savepoint are dropped if it rolls back.
+	hooks, _ := ctx.Value(commitHooksKey{}).(*commitHooks)
+	mark := hooks.len()
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			_, _ = tx.Exec(context.Background(), "ROLLBACK TO SAVEPOINT "+name)
+			hooks.truncate(mark)
 			panic(recovered)
 		}
 		if err != nil {
 			_, _ = tx.Exec(context.Background(), "ROLLBACK TO SAVEPOINT "+name)
+			hooks.truncate(mark)
 		}
 	}()
 	if err := fn(ctx); err != nil {
@@ -92,6 +101,71 @@ func atomicNested(ctx context.Context, tx conn, fn func(ctx context.Context) err
 		return fmt.Errorf("foundry: release savepoint: %w", err)
 	}
 	return nil
+}
+
+// OnCommit runs fn after the outermost Atomic block commits, like Django's
+// transaction.on_commit. Callbacks registered inside a block that rolls back are
+// discarded. Outside Atomic, including under a transaction attached with WithTx,
+// fn runs immediately.
+//
+//	orm.OnCommit(ctx, func() { sendWelcomeEmail(user) })
+func OnCommit(ctx context.Context, fn func()) {
+	if fn == nil {
+		return
+	}
+	if hooks, ok := ctx.Value(commitHooksKey{}).(*commitHooks); ok {
+		if hooks.add(fn) {
+			return
+		}
+	}
+	fn()
+}
+
+type commitHooksKey struct{}
+
+type commitHooks struct {
+	mu    sync.Mutex
+	funcs []func()
+	done  bool
+}
+
+// add queues fn, reporting false once the transaction has already committed.
+func (h *commitHooks) add(fn func()) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.done {
+		return false
+	}
+	h.funcs = append(h.funcs, fn)
+	return true
+}
+
+func (h *commitHooks) len() int {
+	if h == nil {
+		return 0
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return len(h.funcs)
+}
+
+func (h *commitHooks) truncate(n int) {
+	if h == nil {
+		return
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.funcs = h.funcs[:min(n, len(h.funcs))]
+}
+
+func (h *commitHooks) run() {
+	h.mu.Lock()
+	funcs := h.funcs
+	h.funcs, h.done = nil, true
+	h.mu.Unlock()
+	for _, fn := range funcs {
+		fn()
+	}
 }
 
 // WithTx attaches tx to ctx so ORM calls run on that transaction. It is used

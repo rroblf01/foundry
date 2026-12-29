@@ -249,3 +249,15 @@ call. Cancelled or expired contexts return `context.Canceled` /
 `context.DeadlineExceeded` from ORM and driver operations instead of executing
 in the background. See [Concurrency and cancellation](concurrency.md) for the
 full model.
+
+## Transaction callbacks and signals
+
+`orm.OnCommit(ctx, fn)` runs `fn` after the outermost `Atomic` block commits and
+drops it if the block (or its savepoint) rolls back. Outside a transaction it
+runs immediately.
+
+`QuerySet.Delete` sends `signals.PreDelete`/`PostDelete` for every row when a
+receiver is connected; rows removed by database cascades send nothing. `M2M.Add`,
+`Remove` and `Clear` send `signals.M2MChanged` with `action` (`pre_add`,
+`post_add`, `pre_remove`, `post_remove`, `pre_clear`, `post_clear`), `owner_id`
+and `pk_set`; the sender is the join table name.

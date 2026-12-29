@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- SQLite: support `SAVEPOINT`/`RELEASE`/`ROLLBACK TO`, so nested `Atomic` blocks work on the default database, and make each statement inside a transaction atomic.
+- ORM: add `orm.OnCommit`/`foundry.OnCommit` (Django's `transaction.on_commit`); callbacks of a rolled-back savepoint are discarded.
+- Signals: `QuerySet.Delete` now sends `pre_delete`/`post_delete` for each row when receivers are connected, and `M2MChanged` is actually sent by `Add`/`Remove`/`Clear`.
 - ORM: `Exclude` and negated `Q` keep rows with NULL in the tested column, as Django does.
 - ORM: `Values`, `GroupBy`, `Only`, `F` and similar now reject relation paths such as `Author__Name` instead of silently using the foreign key.
 - Forms: model choice selects, and ModelForm/admin choice selects without a default, now start with a blank `---------` option as in Django, so an optional relation no longer submits the first row; textareas get `maxlength`. New `forms.EmptyLabel` option.
