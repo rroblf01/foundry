@@ -8,11 +8,13 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"math"
 	"net"
 	"net/http"
 	"net/url"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -438,12 +440,12 @@ func (f *Field) cleanWithContext(ctx context.Context, raw []string, uploads ...*
 			return nil, ""
 		}
 		number, err := strconv.ParseFloat(trimmed, 64)
-		if err != nil {
+		if err != nil || math.IsNaN(number) || math.IsInf(number, 0) {
 			return nil, translate(ctx, "Enter a number.")
 		}
 		return number, ""
 	case TypeBoolean:
-		checked := trimmed == "on" || trimmed == "true" || trimmed == "1" || trimmed == "yes"
+		checked := isChecked(trimmed)
 		if f.Required && !checked {
 			return nil, translate(ctx, "This field is required.")
 		}
@@ -503,6 +505,7 @@ func (f *Field) cleanWithContext(ctx context.Context, raw []string, uploads ...*
 		}
 		layouts := []string{
 			"2006-01-02T15:04",
+			"2006-01-02T15:04:05",
 			"2006-01-02 15:04:05",
 			"2006-01-02 15:04",
 			time.RFC3339,
@@ -863,13 +866,21 @@ func reflectValueField(item any, name string) reflect.Value {
 	return value.FieldByName(name)
 }
 
-func emailPattern(value string) bool {
-	at := strings.LastIndexByte(value, '@')
-	if at <= 0 || at == len(value)-1 {
-		return false
+// isChecked reads a submitted checkbox value, ignoring case.
+func isChecked(value string) bool {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "on", "true", "1", "yes":
+		return true
 	}
-	domain := value[at+1:]
-	return strings.Contains(domain, ".") && !strings.ContainsAny(value, " \t\n")
+	return false
+}
+
+var emailRegexp = regexp.MustCompile(`^[^@\s<>(),;:"\[\]\\]+@(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?\.)+[\p{L}\p{N}-]{2,}$`)
+
+func emailPattern(value string) bool {
+	local, _, _ := strings.Cut(value, "@")
+	return emailRegexp.MatchString(value) && !strings.HasPrefix(local, ".") &&
+		!strings.HasSuffix(local, ".") && !strings.Contains(local, "..")
 }
 
 // Form is a bound or unbound collection of fields.
@@ -886,6 +897,11 @@ type Form struct {
 
 	cleanFields map[string][]func(any) (any, error)
 	cleaners    []func(*Form) error
+
+	// OmitRequiredAttribute stops widgets from getting the HTML required
+	// attribute, like Django's use_required_attribute=False. Formsets set it so
+	// that empty extra rows can be submitted.
+	OmitRequiredAttribute bool
 }
 
 // CleanField registers Django's clean_<field>: fn runs after the field has been
@@ -1281,7 +1297,7 @@ func (f *Form) boundField(field *Field) BoundField {
 		labelID = f.htmlID(field.Name + "_date")
 		widget = f.splitDateTimeInputs(field)
 	} else {
-		widget = renderWidget(field, f.Values(field.Name), name, id, f.ctx)
+		widget = renderWidget(f.requiredWidget(field), f.Values(field.Name), name, id, f.ctx)
 	}
 	errors := append([]string(nil), f.errors[field.Name]...)
 	values := f.Values(field.Name)
@@ -1476,7 +1492,7 @@ func (f *Form) fieldDiv(field *Field, classes string) string {
 	if field.SplitDateTime && field.Widget == nil {
 		builder.WriteString(f.splitDateTimeInputs(field))
 	} else {
-		builder.WriteString(renderWidget(field, f.Values(field.Name), name, id, f.ctx))
+		builder.WriteString(renderWidget(f.requiredWidget(field), f.Values(field.Name), name, id, f.ctx))
 	}
 	if field.Help != "" {
 		fmt.Fprintf(&builder, `<p class="help">%s</p>`, html.EscapeString(field.Help))
@@ -1617,6 +1633,25 @@ func renderAttrs(field *Field) string {
 	return builder.String()
 }
 
+// requiredWidget returns the field to render, adding the required attribute
+// when the browser can enforce it.
+func (f *Form) requiredWidget(field *Field) *Field {
+	if f.OmitRequiredAttribute || !field.Required || field.Disabled {
+		return field
+	}
+	// A file input cannot be prefilled, so requiring it would force a new
+	// upload when editing.
+	if (field.Type == TypeFile || field.Type == TypeImage) && field.Initial != nil {
+		return field
+	}
+	clone := *field
+	clone.Attrs = map[string]string{"required": "required"}
+	for key, value := range field.Attrs {
+		clone.Attrs[key] = value
+	}
+	return &clone
+}
+
 func renderWidget(field *Field, values []string, name, id string, ctx context.Context) string {
 	if field.Widget != nil {
 		return field.Widget(ctx, values, name, id)
@@ -1669,7 +1704,7 @@ func renderWidget(field *Field, values []string, name, id string, ctx context.Co
 		return fmt.Sprintf(`<textarea id="%s" name="%s" rows="10" cols="40"%s%s>%s</textarea>`, id, name, limit, renderAttrs(field), escaped)
 	case TypeBoolean:
 		checked := ""
-		if value == "on" || value == "true" || value == "1" || value == "yes" {
+		if isChecked(value) {
 			checked = " checked"
 		}
 		return fmt.Sprintf(`<input type="checkbox" id="%s" name="%s"%s%s>`, id, name, checked, renderAttrs(field))

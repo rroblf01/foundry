@@ -67,6 +67,7 @@ func (fs *FormSet) newForm(index int) *Form {
 	if form == nil {
 		form = New()
 	}
+	form.OmitRequiredAttribute = true
 	form.SetPrefix(fs.formPrefix(index))
 	return form
 }

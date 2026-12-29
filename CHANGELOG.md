@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Forms: required widgets now carry the HTML `required` attribute (not in formsets; see `Form.OmitRequiredAttribute`). Fixed parsing of `datetime-local` values with seconds, booleans such as `True`, `NaN`/`Inf` floats and malformed e-mail addresses; password inputs now keep their attributes.
 - Add the `flush` and `sendtestemail` commands, `email.MailAdmins`/`MailManagers` with `Settings.Admins`, and `Session.SetExpiry`.
 - URLs: add namespaces (`Router.Namespace`), keyword arguments in `Reverse` and `{% url %}`, and `RegisterConverter`.
 - Templates: add `blocktranslate`, named date formats and the `escapeseq`, `iriencode`, `random` and `unordered_list` filters; `slice`, `slugify`, `floatformat`, `urlize`, `truncatechars`, `truncatewords` and time rendering now behave as in Django.
