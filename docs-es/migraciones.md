@@ -129,3 +129,15 @@ go run . migrate
 ```
 
 En producción haz backup antes de migraciones destructivas y ejecuta las migraciones como paso de release separado del arranque de réplicas. Para bases existentes sin migraciones, usa `inspectdb` y `--fake-initial` con revisión manual.
+
+## Migrar hasta una migración concreta
+
+Como en Django, indica una migración (basta un prefijo único) o `zero`:
+
+```sh
+go run . migrate blog 0002   # aplica hasta 0002 o revierte lo posterior
+go run . migrate blog zero   # revierte toda la aplicación
+```
+
+Las migraciones de otras aplicaciones que dependan de una revertida se revierten
+antes.

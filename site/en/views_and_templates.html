@@ -1859,6 +1859,39 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#django-compatible-syntax" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Django-compatible syntax
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#custom-form-validation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Custom form validation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#view-decorators-and-the-current-user" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        View decorators and the current user
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2880,6 +2913,39 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#django-compatible-syntax" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Django-compatible syntax
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#custom-form-validation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Custom form validation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#view-decorators-and-the-current-user" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        View decorators and the current user
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3080,6 +3146,36 @@ Unknown tags still fail at parse time.</p>
 <p>Changelists with actions render a header checkbox (<code>#action-toggle</code>) and a
 dependency-free script that selects or clears every row and shows the
 indeterminate state.</p>
+<h2 id="django-compatible-syntax">Django-compatible syntax<a class="headerlink" href="#django-compatible-syntax" title="Permanent link">&para;</a></h2>
+<p>Attributes may be written as in Django: <code>{{ post.title }}</code> and
+<code>{{ page.has_next }}</code> resolve <code>Title</code> and <code>HasNext</code>. Filters work inside
+<code>{% if %}</code> (<code>{% if posts|length &gt; 2 %}</code>), maps support <code>.items</code>, <code>.keys</code> and
+<code>.values</code> in deterministic key order, <code>{% for %}</code> accepts <code>reversed</code>, and
+<code>url</code>, <code>firstof</code>, <code>now</code>, <code>widthratio</code>, <code>trans</code> and <code>static</code> accept <code>as name</code>.
+<code>{% url %}</code> takes positional arguments only.</p>
+<h2 id="custom-form-validation">Custom form validation<a class="headerlink" href="#custom-form-validation" title="Permanent link">&para;</a></h2>
+<p><code>CleanField</code> is Django's <code>clean_&lt;field&gt;</code> and <code>Clean</code> is <code>clean()</code>. Both work on
+plain forms and ModelForms; with <code>CreateView</code>/<code>UpdateView</code>, register them in the
+<code>Form</code> factory.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nx">form</span><span class="p">.</span><span class="nx">CleanField</span><span class="p">(</span><span class="s">"title"</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">value</span><span class="w"> </span><span class="kt">any</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">any</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">strings</span><span class="p">.</span><span class="nx">TrimSpace</span><span class="p">(</span><span class="nx">value</span><span class="p">.(</span><span class="kt">string</span><span class="p">)),</span><span class="w"> </span><span class="kc">nil</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="p">})</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="nx">form</span><span class="p">.</span><span class="nx">Clean</span><span class="p">(</span><span class="kd">func</span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><span class="nx">forms</span><span class="p">.</span><span class="nx">Form</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="w">    </span><span class="nx">data</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">f</span><span class="p">.</span><span class="nx">CleanedData</span><span class="p">()</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">data</span><span class="p">[</span><span class="s">"password"</span><span class="p">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nx">data</span><span class="p">[</span><span class="s">"confirm"</span><span class="p">]</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">errors</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="s">"The passwords do not match."</span><span class="p">)</span>
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span>
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="p">})</span>
+</code></pre></div>
+<h2 id="view-decorators-and-the-current-user">View decorators and the current user<a class="headerlink" href="#view-decorators-and-the-current-user" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nx">urls</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"publish/"</span><span class="p">,</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">StaffMemberRequired</span><span class="p">(</span><span class="nx">web</span><span class="p">.</span><span class="nx">RequirePOST</span><span class="p">(</span><span class="nx">publish</span><span class="p">)))</span>
+</code></pre></div>
+<p><code>web</code> provides <code>RequireMethods</code>, <code>RequireGET</code>, <code>RequirePOST</code>, <code>RequireSafe</code>,
+<code>CacheControl</code>, <code>NeverCache</code>, <code>VaryOnHeaders</code> and <code>VaryOnCookie</code>; <code>contrib/auth</code>
+adds <code>LoginRequired</code>, <code>PermissionRequired</code>, <code>UserPassesTest</code> and
+<code>StaffMemberRequired</code>. Behind the authentication middleware templates receive
+<code>user</code>: <code>{% if user.is_authenticated %}{{ user }}{% endif %}</code>.</p>
 
 
 

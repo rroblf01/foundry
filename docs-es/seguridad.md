@@ -152,3 +152,22 @@ Antes de publicar:
 - `LoginRateLimit` y `PasswordResetRateLimit` activos; contraseñas con Argon2id/scrypt.
 - Permisos negativos probados, CSRF y XSS verificados, `orm.Raw` sin interpolación.
 - Backups y plan de rollback de base de datos; secretos en variables de entorno o gestor de secretos.
+
+## Origen de las peticiones (CSRF)
+
+Las peticiones no seguras con cabecera `Origin` deben venir del mismo host. Los
+demás orígenes se declaran en `Settings.CSRFTrustedOrigins`
+(`https://app.example.com`, `https://*.example.com`), por ejemplo cuando un proxy
+reescribe `Host`.
+
+## Firmar valores
+
+`signing` equivale a `django.core.signing`: los valores no se pueden alterar,
+pero tampoco van cifrados.
+
+```go
+signer := signing.New("baja")
+token, err := signer.Dumps(map[string]int{"usuario": 7})
+var datos map[string]int
+err = signer.Loads(token, 24*time.Hour, &datos)
+```

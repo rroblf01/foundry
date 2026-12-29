@@ -286,3 +286,48 @@ _, _ = singleton.Run(ctx, func(ctx context.Context, lease jobs.Lease) error {
 - `jobs.Singleton` con `jobs.NewRedisLeaseStore` o `jobs.NewDBLeaseStore` mantiene un solo worker activo y expone `FencingToken`/cancelación de contexto; ver [Servicios de aplicación](guias/servicios.md).
 - Apagado ordenado: `foundry.NewDrain` + `foundry.ReadinessHandlerWithDrain` (503 durante el drenado); pasa `Drain` en `ProductionOptions` y observa `web.DrainDone(ctx)` en los streams. Ver [Despliegue y observabilidad](guias/despliegue.md).
 - Diagnóstico de consultas: `orm.SetQueryObserver`/`foundry.SetQueryObserver` para `QueryEvent` y `middleware.SlowQuery` para consultas lentas, N+1 y `Explain` opcional. Usa `QuerySet.PageByCursor` para paginación keyset profunda y `orm.NewLoader[T]` por petición para identidad y lotes; ver [Modelos y ORM](guias/modelos-orm.md).
+
+## Equivalencias habituales de Django
+
+### Validación de formularios (`clean_<campo>` y `clean`)
+
+```go
+form.CleanField("title", func(value any) (any, error) {
+    return strings.TrimSpace(value.(string)), nil
+})
+form.Clean(func(f *forms.Form) error {
+    data := f.CleanedData()
+    if data["password"] != data["confirm"] {
+        return errors.New("Las contraseñas no coinciden.")
+    }
+    return nil
+})
+```
+
+### `transaction.on_commit`
+
+```go
+orm.OnCommit(ctx, func() { enviarCorreo(usuario) })
+```
+
+Se ejecuta tras confirmar el bloque `Atomic` exterior y se descarta si se
+deshace.
+
+### Plantillas
+
+Funcionan `{% load static %}`, filtros dentro de `{% if %}`,
+`{% for x in lista reversed %}`, `dict.items`, `{% url "inicio" as enlace %}`,
+`{{ page.has_next }}` y `{{ user }}` (con el middleware de autenticación).
+
+### Decoradores de vistas
+
+`web.RequireGET`, `web.RequirePOST`, `web.NeverCache`, `web.VaryOnCookie`,
+`auth.LoginRequired`, `auth.UserPassesTest` y `auth.StaffMemberRequired`.
+
+### Aserciones de tests
+
+```go
+response.AssertContains(t, "Primer post")
+response.AssertRedirects(t, "/posts/")
+testcase.AssertNumQueries(t, ctx, 2, func(ctx context.Context) { /* consultas */ })
+```

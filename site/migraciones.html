@@ -1293,6 +1293,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#migrar-hasta-una-migracion-concreta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Migrar hasta una migración concreta
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1687,6 +1698,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#migrar-hasta-una-migracion-concreta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Migrar hasta una migración concreta
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1806,6 +1828,13 @@
 <a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate
 </code></pre></div>
 <p>En producción haz backup antes de migraciones destructivas y ejecuta las migraciones como paso de release separado del arranque de réplicas. Para bases existentes sin migraciones, usa <code>inspectdb</code> y <code>--fake-initial</code> con revisión manual.</p>
+<h2 id="migrar-hasta-una-migracion-concreta">Migrar hasta una migración concreta<a class="headerlink" href="#migrar-hasta-una-migracion-concreta" title="Permanent link">&para;</a></h2>
+<p>Como en Django, indica una migración (basta un prefijo único) o <code>zero</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate<span class="w"> </span>blog<span class="w"> </span><span class="m">0002</span><span class="w">   </span><span class="c1"># aplica hasta 0002 o revierte lo posterior</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate<span class="w"> </span>blog<span class="w"> </span>zero<span class="w">   </span><span class="c1"># revierte toda la aplicación</span>
+</code></pre></div>
+<p>Las migraciones de otras aplicaciones que dependan de una revertida se revierten
+antes.</p>
 
 
 

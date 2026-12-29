@@ -1960,6 +1960,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#signing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Signing
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2858,6 +2869,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#signing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Signing
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3050,6 +3072,14 @@ and <code>unicode61</code>/<code>ascii</code>/<code>porter</code> tokenizers (wi
 are not. For tables without an FTS5 table, <code>search.PortableRanked[T]</code>
 filters with <code>icontains</code> and orders matches with <code>search.Rank</code>; <code>search.Rank</code>
 can also reorder an already-loaded slice without another query.</p>
+<h2 id="signing">Signing<a class="headerlink" href="#signing" title="Permanent link">&para;</a></h2>
+<p><code>signing</code> is Django's <code>django.core.signing</code>: values are tamper-proof, not
+encrypted. Use a different salt per purpose.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nx">signer</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">signing</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="s">"unsubscribe"</span><span class="p">)</span><span class="w">            </span><span class="c1">// uses Settings.SecretKey</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="nx">token</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">signer</span><span class="p">.</span><span class="nx">Dumps</span><span class="p">(</span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">int</span><span class="p">{</span><span class="s">"user"</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="p">})</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="kd">var</span><span class="w"> </span><span class="nx">data</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">int</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="nx">err</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">signer</span><span class="p">.</span><span class="nx">Loads</span><span class="p">(</span><span class="nx">token</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="o">*</span><span class="nx">time</span><span class="p">.</span><span class="nx">Hour</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">data</span><span class="p">)</span><span class="w">  </span><span class="c1">// signing.ErrExpired / ErrBadSignature</span>
+</code></pre></div>
 
 
 

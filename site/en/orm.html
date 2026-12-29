@@ -1875,6 +1875,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#transaction-callbacks-and-signals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Transaction callbacks and signals
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3024,6 +3035,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#transaction-callbacks-and-signals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Transaction callbacks and signals
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3231,6 +3253,15 @@ call. Cancelled or expired contexts return <code>context.Canceled</code> /
 <code>context.DeadlineExceeded</code> from ORM and driver operations instead of executing
 in the background. See <a href="concurrency.html">Concurrency and cancellation</a> for the
 full model.</p>
+<h2 id="transaction-callbacks-and-signals">Transaction callbacks and signals<a class="headerlink" href="#transaction-callbacks-and-signals" title="Permanent link">&para;</a></h2>
+<p><code>orm.OnCommit(ctx, fn)</code> runs <code>fn</code> after the outermost <code>Atomic</code> block commits and
+drops it if the block (or its savepoint) rolls back. Outside a transaction it
+runs immediately.</p>
+<p><code>QuerySet.Delete</code> sends <code>signals.PreDelete</code>/<code>PostDelete</code> for every row when a
+receiver is connected; rows removed by database cascades send nothing. <code>M2M.Add</code>,
+<code>Remove</code> and <code>Clear</code> send <code>signals.M2MChanged</code> with <code>action</code> (<code>pre_add</code>,
+<code>post_add</code>, <code>pre_remove</code>, <code>post_remove</code>, <code>pre_clear</code>, <code>post_clear</code>), <code>owner_id</code>
+and <code>pk_set</code>; the sender is the join table name.</p>
 
 
 

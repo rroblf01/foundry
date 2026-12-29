@@ -1803,6 +1803,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#migrating-to-a-specific-migration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Migrating to a specific migration
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2824,6 +2835,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#migrating-to-a-specific-migration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Migrating to a specific migration
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2912,6 +2934,12 @@ migrations.</p>
   timestamps; <code>migrate --fake-initial</code> works via <code>information_schema</code>.</li>
 <li>All DDL operations run inside a transaction unless <code>Atomic</code> is false.</li>
 </ul>
+<h2 id="migrating-to-a-specific-migration">Migrating to a specific migration<a class="headerlink" href="#migrating-to-a-specific-migration" title="Permanent link">&para;</a></h2>
+<p>As in Django, name a migration (a unique prefix is enough) or <code>zero</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate<span class="w"> </span>blog<span class="w"> </span><span class="m">0002</span><span class="w">   </span><span class="c1"># apply up to 0002, or revert everything after it</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate<span class="w"> </span>blog<span class="w"> </span>zero<span class="w">   </span><span class="c1"># revert the whole app</span>
+</code></pre></div>
+<p>Migrations of other apps that depend on a reverted one are reverted first.</p>
 
 
 

@@ -2938,6 +2938,10 @@
 <p>It includes <code>X-Content-Type-Options: nosniff</code>, <code>X-Frame-Options</code>, <code>Referrer-Policy</code>, optional HSTS, SSL redirect and CSP with a per-request nonce (<code>middleware.CSPNonce(r)</code>). Behind a reverse proxy, forward <code>Host</code>, <code>X-Forwarded-Proto</code> and <code>X-Forwarded-For</code> and use <code>--rate-limit-trust-proxy</code> only if the proxy is trusted.</p>
 <h2 id="csrf">CSRF<a class="headerlink" href="#csrf" title="Permanent link">&para;</a></h2>
 <p>The <code>middleware.CSRF</code> middleware uses double cookie (<code>csrftoken</code>) + a token sent in <code>X-CSRFToken</code> or in the <code>csrfmiddlewaretoken</code> field (URL-encoded forms and <code>multipart/form-data</code>). Safe methods (<code>GET</code>, <code>HEAD</code>, <code>OPTIONS</code>, <code>TRACE</code>) are not blocked; the rest require a matching token.</p>
+<p>Unsafe requests that carry an <code>Origin</code> header must also come from the request
+host. List other origins in <code>Settings.CSRFTrustedOrigins</code>
+(<code>https://app.example.com</code>, <code>https://*.example.com</code>), for example when a proxy
+rewrites <code>Host</code>.</p>
 <div class="highlight"><span class="filename">templates/form.html</span><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>{% extends "base.html" %}
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>{% block content %}
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="p">&lt;</span><span class="nt">form</span> <span class="na">method</span><span class="o">=</span><span class="s">"post"</span> <span class="na">enctype</span><span class="o">=</span><span class="s">"multipart/form-data"</span><span class="p">&gt;</span>

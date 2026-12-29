@@ -1376,6 +1376,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#origen-de-las-peticiones-csrf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Origen de las peticiones (CSRF)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#firmar-valores" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Firmar valores
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1797,6 +1819,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#origen-de-las-peticiones-csrf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Origen de las peticiones (CSRF)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#firmar-valores" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Firmar valores
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1935,6 +1979,19 @@ compartida (Redis/base de datos), no <code>LocMemCache</code> por proceso.</p>
 <li>Permisos negativos probados, CSRF y XSS verificados, <code>orm.Raw</code> sin interpolación.</li>
 <li>Backups y plan de rollback de base de datos; secretos en variables de entorno o gestor de secretos.</li>
 </ul>
+<h2 id="origen-de-las-peticiones-csrf">Origen de las peticiones (CSRF)<a class="headerlink" href="#origen-de-las-peticiones-csrf" title="Permanent link">&para;</a></h2>
+<p>Las peticiones no seguras con cabecera <code>Origin</code> deben venir del mismo host. Los
+demás orígenes se declaran en <code>Settings.CSRFTrustedOrigins</code>
+(<code>https://app.example.com</code>, <code>https://*.example.com</code>), por ejemplo cuando un proxy
+reescribe <code>Host</code>.</p>
+<h2 id="firmar-valores">Firmar valores<a class="headerlink" href="#firmar-valores" title="Permanent link">&para;</a></h2>
+<p><code>signing</code> equivale a <code>django.core.signing</code>: los valores no se pueden alterar,
+pero tampoco van cifrados.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">signer</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">signing</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="s">"baja"</span><span class="p">)</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nx">token</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">signer</span><span class="p">.</span><span class="nx">Dumps</span><span class="p">(</span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">int</span><span class="p">{</span><span class="s">"usuario"</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="p">})</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="kd">var</span><span class="w"> </span><span class="nx">datos</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">int</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="nx">err</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">signer</span><span class="p">.</span><span class="nx">Loads</span><span class="p">(</span><span class="nx">token</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="o">*</span><span class="nx">time</span><span class="p">.</span><span class="nx">Hour</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">datos</span><span class="p">)</span>
+</code></pre></div>
 
 
 

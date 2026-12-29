@@ -1438,6 +1438,78 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#equivalencias-habituales-de-django" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Equivalencias habituales de Django
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Equivalencias habituales de Django">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#validacion-de-formularios-clean_campo-y-clean" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Validación de formularios (clean_&lt;campo&gt; y clean)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#transactionon_commit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        transaction.on_commit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#plantillas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plantillas
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decoradores-de-vistas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decoradores de vistas
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aserciones-de-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Aserciones de tests
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1753,6 +1825,78 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#equivalencias-habituales-de-django" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Equivalencias habituales de Django
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Equivalencias habituales de Django">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#validacion-de-formularios-clean_campo-y-clean" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Validación de formularios (clean_&lt;campo&gt; y clean)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#transactionon_commit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        transaction.on_commit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#plantillas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plantillas
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decoradores-de-vistas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decoradores de vistas
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aserciones-de-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Aserciones de tests
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2006,6 +2150,36 @@
 <li>Apagado ordenado: <code>foundry.NewDrain</code> + <code>foundry.ReadinessHandlerWithDrain</code> (503 durante el drenado); pasa <code>Drain</code> en <code>ProductionOptions</code> y observa <code>web.DrainDone(ctx)</code> en los streams. Ver <a href="guias/despliegue.html">Despliegue y observabilidad</a>.</li>
 <li>Diagnóstico de consultas: <code>orm.SetQueryObserver</code>/<code>foundry.SetQueryObserver</code> para <code>QueryEvent</code> y <code>middleware.SlowQuery</code> para consultas lentas, N+1 y <code>Explain</code> opcional. Usa <code>QuerySet.PageByCursor</code> para paginación keyset profunda y <code>orm.NewLoader[T]</code> por petición para identidad y lotes; ver <a href="guias/modelos-orm.html">Modelos y ORM</a>.</li>
 </ul>
+<h2 id="equivalencias-habituales-de-django">Equivalencias habituales de Django<a class="headerlink" href="#equivalencias-habituales-de-django" title="Permanent link">&para;</a></h2>
+<h3 id="validacion-de-formularios-clean_campo-y-clean">Validación de formularios (<code>clean_&lt;campo&gt;</code> y <code>clean</code>)<a class="headerlink" href="#validacion-de-formularios-clean_campo-y-clean" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nx">form</span><span class="p">.</span><span class="nx">CleanField</span><span class="p">(</span><span class="s">"title"</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">value</span><span class="w"> </span><span class="kt">any</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">any</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">strings</span><span class="p">.</span><span class="nx">TrimSpace</span><span class="p">(</span><span class="nx">value</span><span class="p">.(</span><span class="kt">string</span><span class="p">)),</span><span class="w"> </span><span class="kc">nil</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="p">})</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="nx">form</span><span class="p">.</span><span class="nx">Clean</span><span class="p">(</span><span class="kd">func</span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><span class="nx">forms</span><span class="p">.</span><span class="nx">Form</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">    </span><span class="nx">data</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">f</span><span class="p">.</span><span class="nx">CleanedData</span><span class="p">()</span>
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">data</span><span class="p">[</span><span class="s">"password"</span><span class="p">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nx">data</span><span class="p">[</span><span class="s">"confirm"</span><span class="p">]</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">errors</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="s">"Las contraseñas no coinciden."</span><span class="p">)</span>
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span>
+<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="p">})</span>
+</code></pre></div>
+<h3 id="transactionon_commit"><code>transaction.on_commit</code><a class="headerlink" href="#transactionon_commit" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nx">orm</span><span class="p">.</span><span class="nx">OnCommit</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">enviarCorreo</span><span class="p">(</span><span class="nx">usuario</span><span class="p">)</span><span class="w"> </span><span class="p">})</span>
+</code></pre></div>
+<p>Se ejecuta tras confirmar el bloque <code>Atomic</code> exterior y se descarta si se
+deshace.</p>
+<h3 id="plantillas">Plantillas<a class="headerlink" href="#plantillas" title="Permanent link">&para;</a></h3>
+<p>Funcionan <code>{% load static %}</code>, filtros dentro de <code>{% if %}</code>,
+<code>{% for x in lista reversed %}</code>, <code>dict.items</code>, <code>{% url "inicio" as enlace %}</code>,
+<code>{{ page.has_next }}</code> y <code>{{ user }}</code> (con el middleware de autenticación).</p>
+<h3 id="decoradores-de-vistas">Decoradores de vistas<a class="headerlink" href="#decoradores-de-vistas" title="Permanent link">&para;</a></h3>
+<p><code>web.RequireGET</code>, <code>web.RequirePOST</code>, <code>web.NeverCache</code>, <code>web.VaryOnCookie</code>,
+<code>auth.LoginRequired</code>, <code>auth.UserPassesTest</code> y <code>auth.StaffMemberRequired</code>.</p>
+<h3 id="aserciones-de-tests">Aserciones de tests<a class="headerlink" href="#aserciones-de-tests" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nx">response</span><span class="p">.</span><span class="nx">AssertContains</span><span class="p">(</span><span class="nx">t</span><span class="p">,</span><span class="w"> </span><span class="s">"Primer post"</span><span class="p">)</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="nx">response</span><span class="p">.</span><span class="nx">AssertRedirects</span><span class="p">(</span><span class="nx">t</span><span class="p">,</span><span class="w"> </span><span class="s">"/posts/"</span><span class="p">)</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="nx">testcase</span><span class="p">.</span><span class="nx">AssertNumQueries</span><span class="p">(</span><span class="nx">t</span><span class="p">,</span><span class="w"> </span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* consultas */</span><span class="w"> </span><span class="p">})</span>
+</code></pre></div>
 
 
 
