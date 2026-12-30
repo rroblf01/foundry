@@ -79,3 +79,17 @@ func TestPostgresBrokerListensAgain(t *testing.T) {
 	}
 	deliversAfter(t, broker, received, "after")
 }
+
+func TestReplayAfterRestartSendsEverything(t *testing.T) {
+	before := NewReplayBuffer(8)
+	last := before.Add("room", "e", nil, time.Now())
+	time.Sleep(2 * time.Millisecond)
+	// The restarted process has already published more events than the old one.
+	after := NewReplayBuffer(8)
+	for range 3 {
+		after.Add("room", "e", nil, time.Now())
+	}
+	if got := after.Since("room", after.resumeFrom(last)); len(got) != 3 {
+		t.Fatalf("replayed %d events, want 3", len(got))
+	}
+}

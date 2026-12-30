@@ -102,8 +102,9 @@ func SubdomainResolver(baseDomain string, lookup func(context.Context, string) (
 type MiddlewareOptions struct {
 	Resolver Resolver
 	Required bool
-	// ErrorHandler writes the response when a required tenant is missing.
-	// It defaults to HTTP 400.
+	// ErrorHandler writes the response when a required tenant is missing or
+	// the Resolver fails. It defaults to HTTP 400 for a missing tenant and to
+	// HTTP 500, without the error text, for a failure.
 	ErrorHandler func(http.ResponseWriter, *http.Request, error)
 }
 
@@ -117,13 +118,22 @@ func Middleware(options MiddlewareOptions) func(http.Handler) http.Handler {
 				tenant, err = options.Resolver(r)
 			}
 			if err != nil || (options.Required && tenant == nil) {
+				status := http.StatusInternalServerError
 				if err == nil {
 					err = ErrTenantRequired
+				}
+				if errors.Is(err, ErrTenantRequired) {
+					status = http.StatusBadRequest
 				}
 				if options.ErrorHandler != nil {
 					options.ErrorHandler(w, r, err)
 				} else {
-					http.Error(w, err.Error(), http.StatusBadRequest)
+					message := err.Error()
+					if status == http.StatusInternalServerError {
+						// Lookup errors can reveal database details.
+						message = http.StatusText(status)
+					}
+					http.Error(w, message, status)
 				}
 				return
 			}
@@ -136,7 +146,8 @@ func Middleware(options MiddlewareOptions) func(http.Handler) http.Handler {
 }
 
 // Scope filters qs by the current tenant id on field. Without a tenant it
-// returns qs unchanged, so callers can decide whether to require one.
+// returns qs unchanged, so callers can decide whether to require one. Use
+// ScopeStrict where that would expose the rows of every tenant.
 func Scope[T any](ctx context.Context, qs *orm.QuerySet[T], field string) *orm.QuerySet[T] {
 	if qs == nil {
 		return nil
@@ -145,4 +156,15 @@ func Scope[T any](ctx context.Context, qs *orm.QuerySet[T], field string) *orm.Q
 		return qs.Filter(field, tenant.ID)
 	}
 	return qs
+}
+
+// ScopeStrict is like Scope but matches no rows without a tenant.
+func ScopeStrict[T any](ctx context.Context, qs *orm.QuerySet[T], field string) *orm.QuerySet[T] {
+	if qs == nil {
+		return nil
+	}
+	if _, ok := FromContext(ctx); !ok {
+		return qs.None()
+	}
+	return Scope(ctx, qs, field)
 }

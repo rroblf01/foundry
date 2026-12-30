@@ -33,7 +33,7 @@ func TestListOrdersAndFiltersByInstant(t *testing.T) {
 func TestMiddlewareRecordsAfterClientDisconnects(t *testing.T) {
 	log := testLog(t)
 	ctx, cancel := context.WithCancel(context.Background())
-	handler := Middleware(log, MiddlewareOptions{IgnoreForwardedFor: true, OnError: func(err error) { t.Error(err) }})(
+	handler := Middleware(log, MiddlewareOptions{OnError: func(err error) { t.Error(err) }})(
 		http.HandlerFunc(func(http.ResponseWriter, *http.Request) { cancel() }))
 	request := httptest.NewRequest(http.MethodDelete, "/users/1", nil).WithContext(ctx)
 	request.Header.Set("X-Forwarded-For", "203.0.113.9")

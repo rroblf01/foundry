@@ -6,17 +6,17 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/rroblf01/foundry/v3/db"
+	"github.com/rroblf01/foundry/v3/internal/stamps"
 	"github.com/rroblf01/foundry/v3/web"
 )
 
-// timeLayout is fixed-width so that stored timestamps sort and compare as
-// strings in chronological order.
-const timeLayout = "2006-01-02T15:04:05.000000000Z07:00"
+const timeLayout = stamps.Layout
 
 // recordTimeout bounds how long the middleware waits to store an entry.
 const recordTimeout = 5 * time.Second
@@ -116,6 +116,9 @@ func (l *Log) Install(ctx context.Context) error {
 				return fmt.Errorf("audit: install: %w", err)
 			}
 		}
+	}
+	if err := stamps.Widen(ctx, l.DB, l.table(), "id", "created_at"); err != nil {
+		return fmt.Errorf("audit: install: %w", err)
 	}
 	return nil
 }
@@ -249,9 +252,13 @@ type MiddlewareOptions struct {
 	Object func(*http.Request) (string, string)
 	// Skip ignores a request. GET, HEAD and OPTIONS are always skipped.
 	Skip func(*http.Request) bool
-	// IgnoreForwardedFor records the connection address instead of the
-	// X-Forwarded-For header. Set it unless a trusted proxy sets that header,
-	// because clients can send any value.
+	// TrustForwardedFor records the first X-Forwarded-For address instead of
+	// the connection address. Set it only behind a proxy that replaces that
+	// header, because clients can send any value.
+	TrustForwardedFor bool
+	// IgnoreForwardedFor has no effect.
+	//
+	// Deprecated: the header is ignored unless TrustForwardedFor is set.
 	IgnoreForwardedFor bool
 	// OnError receives recording failures. Requests are never aborted.
 	OnError func(error)
@@ -272,7 +279,7 @@ func Middleware(log *Log, options MiddlewareOptions) web.Middleware {
 			next.ServeHTTP(w, r)
 			entry := Entry{
 				Action:    r.Method,
-				IP:        remoteIP(r, !options.IgnoreForwardedFor),
+				IP:        remoteIP(r, options.TrustForwardedFor),
 				UserAgent: r.UserAgent(),
 			}
 			if options.Action != nil {
@@ -313,9 +320,8 @@ func remoteIP(r *http.Request, trustForwarded bool) string {
 	if forwarded := r.Header.Get("X-Forwarded-For"); trustForwarded && forwarded != "" {
 		return strings.TrimSpace(strings.Split(forwarded, ",")[0])
 	}
-	host := r.RemoteAddr
-	if index := strings.LastIndex(host, ":"); index > 0 {
-		return host[:index]
+	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+		return host
 	}
-	return host
+	return r.RemoteAddr
 }

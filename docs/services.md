@@ -265,5 +265,7 @@ err = signer.Loads(token, 24*time.Hour, &data)  // signing.ErrExpired / ErrBadSi
 - Job schedules need an interval of at least one second.
 - A worker whose claim expired does not record its result; `OnError` receives
   `jobs.ErrClaimLost`.
-- The audit middleware takes the client address from `X-Forwarded-For`. Set
-  `MiddlewareOptions.IgnoreForwardedFor` unless a proxy you control sets it.
+- The audit middleware records the connection address. Behind a proxy that
+  replaces `X-Forwarded-For`, set `MiddlewareOptions.TrustForwardedFor`.
+- `tenancy.Scope` leaves the query unfiltered when there is no tenant;
+  `tenancy.ScopeStrict` matches nothing instead.

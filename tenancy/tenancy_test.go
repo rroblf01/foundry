@@ -2,9 +2,11 @@ package tenancy
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/rroblf01/foundry/v3/db/sqlite"
@@ -107,7 +109,27 @@ func TestScope(t *testing.T) {
 	if err != nil || len(items) != 3 {
 		t.Fatalf("unscoped = %+v, %v", items, err)
 	}
+	items, err = ScopeStrict(ctx, orm.Objects[tenantDoc](), "TenantID").All(ctx)
+	if err != nil || len(items) != 0 {
+		t.Fatalf("strict without tenant = %+v, %v", items, err)
+	}
+	items, err = ScopeStrict(WithTenant(ctx, &Tenant{ID: 2}), orm.Objects[tenantDoc](), "TenantID").All(ctx)
+	if err != nil || len(items) != 1 {
+		t.Fatalf("strict = %+v, %v", items, err)
+	}
 	if Scope[*tenantDoc](ctx, nil, "TenantID") != nil {
 		t.Fatal("nil queryset not preserved")
+	}
+}
+
+func TestMiddlewareHidesResolverErrors(t *testing.T) {
+	resolver := Resolver(func(*http.Request) (*Tenant, error) {
+		return nil, errors.New("pq: password authentication failed")
+	})
+	handler := Middleware(MiddlewareOptions{Resolver: resolver})(http.NotFoundHandler())
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
+	if recorder.Code != http.StatusInternalServerError || strings.Contains(recorder.Body.String(), "password") {
+		t.Fatalf("response = %d %q", recorder.Code, recorder.Body.String())
 	}
 }

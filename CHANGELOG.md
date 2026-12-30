@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Breaking:** the audit middleware records the connection address; `X-Forwarded-For` is only used with `MiddlewareOptions.TrustForwardedFor`.
+- Tenancy: resolver failures answer 500 without the error text, and `ScopeStrict` matches no rows without a tenant.
+- SSE: a client reconnecting after a server restart receives every retained event. Event IDs no longer start at 1.
+- Jobs and audit: `Install` rewrites timestamps stored by earlier releases so that they sort correctly.
+
 - Redis and PostgreSQL: channel brokers and `Pool.Listen` subscribe again after a lost connection instead of going silent; pooled Redis connections closed by the server are replaced; `Client.Subscribe` returns once the subscription is confirmed; a cancelled `PubSub.Receive` no longer corrupts the stream; `Lock.Unlock` can be retried after an error.
 
 ### Important

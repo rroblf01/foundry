@@ -70,6 +70,7 @@ func TestRecordAndList(t *testing.T) {
 func TestMiddleware(t *testing.T) {
 	log := testLog(t)
 	options := MiddlewareOptions{
+		TrustForwardedFor: true,
 		Actor: func(r *http.Request) (int64, string) {
 			return 7, r.Header.Get("X-Actor")
 		},

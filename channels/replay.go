@@ -22,14 +22,16 @@ type ReplayEvent struct {
 // ReplayBuffer keeps the most recent events per room for SSE Last-Event-ID
 // reconnects. It is safe for concurrent publish and replay snapshots.
 //
-// IDs count up from 1. Once its Hub is connected to a broker they are built
-// from the clock and a random buffer identifier instead, so that instances do
-// not issue the same ID.
+// IDs count up from the creation time of the buffer, so those of an earlier
+// process are recognised as such. Once its Hub is connected to a broker they
+// are built from the clock and a random buffer identifier instead, so that
+// instances do not issue the same ID. A zero ReplayBuffer counts from 1.
 type ReplayBuffer struct {
 	Size int
 
 	mu    sync.Mutex
 	seq   uint64
+	first uint64 // the ID preceding the first one a standalone buffer issues
 	rooms map[string][]ReplayEvent
 
 	shared bool
@@ -41,7 +43,8 @@ func NewReplayBuffer(size int) *ReplayBuffer {
 	if size <= 0 {
 		size = 256
 	}
-	return &ReplayBuffer{Size: size, rooms: make(map[string][]ReplayEvent)}
+	first := uint64(time.Now().UnixMilli()) << replayNodeBits
+	return &ReplayBuffer{Size: size, seq: first, first: first, rooms: make(map[string][]ReplayEvent)}
 }
 
 func (b *ReplayBuffer) size() int {
@@ -81,12 +84,13 @@ func (b *ReplayBuffer) nextIDLocked() uint64 {
 	return id
 }
 
-// resumeFrom returns the ID to replay after. A standalone buffer that never
-// issued lastID was restarted, so everything it retains is new to the client.
+// resumeFrom returns the ID to replay after. When a standalone buffer never
+// issued lastID, the process was restarted, so everything it retains is new to
+// the client.
 func (b *ReplayBuffer) resumeFrom(lastID uint64) uint64 {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if !b.shared && lastID > b.seq {
+	if !b.shared && (lastID > b.seq || lastID < b.first) {
 		return 0
 	}
 	return lastID

@@ -3,9 +3,11 @@ package channels
 import (
 	"bufio"
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -109,8 +111,10 @@ func TestReplayBufferAndSSELastEventID(t *testing.T) {
 	for i := 1; i <= 4; i++ {
 		hub.Publish("room", "update", []byte(strings.Repeat("x", i)))
 	}
-	since := buffer.Since("room", 1)
-	if len(since) != 3 || since[0].ID != 2 || since[1].ID != 3 || since[2].ID != 4 {
+	// Only the last three of the four events are retained.
+	since := buffer.Since("room", buffer.first+1)
+	id := func(n uint64) string { return fmt.Sprintf("id: %d\n", buffer.first+n) }
+	if len(since) != 3 || since[0].ID != buffer.first+2 || since[2].ID != buffer.first+4 {
 		t.Fatalf("replay since 1 = %+v", since)
 	}
 	handler := SSE(SSEOptions{
@@ -126,7 +130,7 @@ func TestReplayBufferAndSSELastEventID(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	request, _ := http.NewRequestWithContext(ctx, http.MethodGet, server.URL, nil)
-	request.Header.Set("Last-Event-ID", "2")
+	request.Header.Set("Last-Event-ID", strconv.FormatUint(buffer.first+2, 10))
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {
 		t.Fatal(err)
@@ -142,13 +146,13 @@ func TestReplayBufferAndSSELastEventID(t *testing.T) {
 		lines = append(lines, strings.TrimRight(line, "\r\n"))
 	}
 	body := strings.Join(lines, "\n")
-	if strings.Contains(body, "id: 1\n") || strings.Contains(body, "id: 2\n") {
+	if strings.Contains(body, id(1)) || strings.Contains(body, id(2)) {
 		t.Fatalf("replayed events at or before Last-Event-ID: %q", body)
 	}
-	if !strings.Contains(body, "id: 3\n") || !strings.Contains(body, "id: 4\n") {
+	if !strings.Contains(body, id(3)) || !strings.Contains(body, id(4)) {
 		t.Fatalf("missing replayed ids: %q", body)
 	}
-	if strings.Index(body, "id: 3") > strings.Index(body, "id: 4") {
+	if strings.Index(body, id(3)) > strings.Index(body, id(4)) {
 		t.Fatalf("replayed events out of order: %q", body)
 	}
 	cancel()

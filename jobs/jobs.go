@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/rroblf01/foundry/v3/db"
+	"github.com/rroblf01/foundry/v3/internal/stamps"
 )
 
 // Status is the lifecycle state of a job.
@@ -162,6 +163,17 @@ func (q *Queue) Install(ctx context.Context) error {
 	}
 	if _, err := q.DB.Exec(ctx, index); err != nil {
 		if dialectName != "mysql" || !isDuplicateIndexError(err) {
+			return fmt.Errorf("jobs: install: %w", err)
+		}
+	}
+	for _, stamp := range []struct{ table, key, column string }{
+		{q.table(), "id", "run_at"},
+		{q.table(), "id", "created_at"},
+		{q.table(), "id", "updated_at"},
+		{q.scheduleTable(), "name", "next_run"},
+		{q.scheduleTable(), "name", "last_run"},
+	} {
+		if err := stamps.Widen(ctx, q.DB, stamp.table, stamp.key, stamp.column); err != nil {
 			return fmt.Errorf("jobs: install: %w", err)
 		}
 	}
@@ -695,9 +707,7 @@ func placeholders(dialect db.Dialect, start, count int) string {
 	return strings.Join(marks, ", ")
 }
 
-// timeLayout is fixed-width so that stored timestamps sort and compare as
-// strings in chronological order.
-const timeLayout = "2006-01-02T15:04:05.000000000Z07:00"
+const timeLayout = stamps.Layout
 
 func formatTime(t time.Time) string { return t.UTC().Format(timeLayout) }
 
