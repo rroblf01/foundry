@@ -299,6 +299,12 @@ adds `LoginRequired`, `PermissionRequired`, `UserPassesTest` and
 
 ## Generic view context and messages
 
+Messages print as `{{ message }}` and expose `message.tags` (extra tags plus
+level, set with `messages.Add(r, level, text, "extra")`) and
+`message.level_tag`. A page supports `{% for x in page_obj %}`,
+`page_obj.has_previous` and `has_other_pages`; `Paginator.GetPage(raw)` clamps
+invalid numbers and `ElidedPageRange` yields 0 for each omitted run.
+
 `ListView` and `DetailView` expose `object_list`/`object` also under the model
 name (`post_list`, `post`) and accept functions that add context, like
 `get_context_data`. Messages are consumed only when a template reads

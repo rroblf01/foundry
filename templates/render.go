@@ -680,7 +680,14 @@ func releaseLoopFrame(frame *loopFrame) {
 
 // iterable turns maps and strings into slices the loop can index: a map yields
 // its sorted keys, as iterating a dict does, and a string yields characters.
+// sequencer is implemented by values, such as a page of results, that
+// templates loop over directly.
+type sequencer interface{ TemplateItems() []any }
+
 func iterable(value any) any {
+	if items, ok := value.(sequencer); ok {
+		return items.TemplateItems()
+	}
 	rv := reflect.ValueOf(value)
 	for rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Interface {
 		rv = rv.Elem()

@@ -4,7 +4,9 @@ import (
 	"errors"
 	"math"
 	"net/http"
+	"reflect"
 	"strconv"
+	"strings"
 
 	"github.com/rroblf01/foundry/v3/orm"
 	"github.com/rroblf01/foundry/v3/templates"
@@ -63,6 +65,43 @@ func (p *Paginator) Page(number int) (*Page, error) {
 	return page, nil
 }
 
+// GetPage is the forgiving form of Page, like Django's get_page: an invalid
+// number gives the first page and one out of range the last.
+func (p *Paginator) GetPage(raw string) *Page {
+	number, err := strconv.Atoi(strings.TrimSpace(raw))
+	if err != nil {
+		number = 1
+	}
+	last := max(p.NumPages, 1)
+	if number < 1 || number > last {
+		number = last
+	}
+	page, _ := p.Page(number)
+	return page
+}
+
+// ElidedPageRange returns the page numbers around number, onEachSide of it and
+// onEnds at both ends, with 0 marking each omitted run.
+func (p *Paginator) ElidedPageRange(number, onEachSide, onEnds int) []int {
+	var pages []int
+	previous := 0
+	for page := 1; page <= p.NumPages; page++ {
+		near := page >= number-onEachSide && page <= number+onEachSide
+		if !near && page > onEnds && page <= p.NumPages-onEnds {
+			continue
+		}
+		switch {
+		case page == previous+2:
+			pages = append(pages, page-1)
+		case page > previous+2:
+			pages = append(pages, 0)
+		}
+		pages = append(pages, page)
+		previous = page
+	}
+	return pages
+}
+
 // PageRange returns the page numbers, useful for navigation templates.
 func (p *Paginator) PageRange() []int {
 	pages := make([]int, p.NumPages)
@@ -81,6 +120,28 @@ type Page struct {
 	HasPrev    bool
 	StartIndex int
 	EndIndex   int
+}
+
+// HasPrevious reports whether there is a page before this one.
+func (p *Page) HasPrevious() bool { return p.HasPrev }
+
+// HasOtherPages reports whether there is more than one page.
+func (p *Page) HasOtherPages() bool { return p.HasPrev || p.HasNext }
+
+// ObjectList returns the items of the page.
+func (p *Page) ObjectList() any { return p.Items }
+
+// TemplateItems lets templates write {% for item in page_obj %}.
+func (p *Page) TemplateItems() []any {
+	value := reflect.ValueOf(p.Items)
+	if value.Kind() != reflect.Slice && value.Kind() != reflect.Array {
+		return nil
+	}
+	items := make([]any, value.Len())
+	for i := range items {
+		items[i] = value.Index(i).Interface()
+	}
+	return items
 }
 
 // NextPageNumber returns the next page, or the current one on the last page.

@@ -532,6 +532,9 @@ func valueLength(value any) int {
 	if value == nil {
 		return 0
 	}
+	if items, ok := value.(sequencer); ok {
+		return len(items.TemplateItems())
+	}
 	rv := reflect.ValueOf(value)
 	for rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Interface {
 		if rv.IsNil() {

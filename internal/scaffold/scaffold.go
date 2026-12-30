@@ -428,7 +428,7 @@ const projectBaseTemplate = `<!DOCTYPE html>
     <form method="post" action="/accounts/logout/" style="display:inline">{% csrf_token %}<button type="submit">Log out</button></form>
   {% else %}<a href="/accounts/login/">Log in</a>{% endif %}
 </nav>
-{% for message in messages %}<div class="message {{ message.Level }}">{{ message.Text }}</div>{% endfor %}
+{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}
 <main>{% block content %}{% endblock %}</main>
 <footer>Powered by Foundry</footer>
 </body>

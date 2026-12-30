@@ -4,6 +4,7 @@ package messages
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 	"sync"
 
 	"github.com/rroblf01/foundry/v3/sessions"
@@ -23,6 +24,23 @@ const (
 type Message struct {
 	Level string `json:"level"`
 	Text  string `json:"text"`
+	// ExtraTags are added to Tags, for example CSS classes.
+	ExtraTags string `json:"extra_tags,omitempty"`
+}
+
+// String returns the text, so {{ message }} prints it.
+func (m Message) String() string { return m.Text }
+
+// Message returns the text ({{ message.message }}).
+func (m Message) Message() string { return m.Text }
+
+// LevelTag is the level name ({{ message.level_tag }}).
+func (m Message) LevelTag() string { return m.Level }
+
+// Tags joins the extra tags and the level, as used for CSS classes
+// ({{ message.tags }}).
+func (m Message) Tags() string {
+	return strings.TrimSpace(m.ExtraTags + " " + m.Level)
 }
 
 const sessionKey = "_messages"
@@ -94,13 +112,13 @@ func (h *holder) load() {
 	}
 }
 
-// Add queues a message for the next request.
-func Add(r *http.Request, level, text string) {
+// Add queues a message for the next request. extraTags are optional.
+func Add(r *http.Request, level, text string, extraTags ...string) {
 	current := currentHolder(r)
 	if current == nil {
 		return
 	}
-	current.outbox = append(current.outbox, Message{Level: level, Text: text})
+	current.outbox = append(current.outbox, Message{Level: level, Text: text, ExtraTags: strings.Join(extraTags, " ")})
 }
 
 // Get returns the pending messages, including those added during this request,

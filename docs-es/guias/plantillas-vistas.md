@@ -163,6 +163,12 @@ plantillas accesibles que extienden `base.html`. `Context`, `Fetch` y
 `SuccessURL` personalizan las vistas, y `foundry startapp <app> --crud` genera
 el CRUD completo y lo conecta en proyectos creados con `startproject`.
 
+Los mensajes se escriben con `{{ message }}` y tienen `message.tags` (etiquetas
+extra más el nivel, con `messages.Add(r, nivel, texto, "extra")`) y
+`message.level_tag`. Una página admite `{% for x in page_obj %}`,
+`page_obj.has_previous` y `has_other_pages`; `Paginator.GetPage(texto)` ajusta
+los números no válidos y `ElidedPageRange` devuelve 0 en cada tramo omitido.
+
 ## 4. Archivos estáticos y HTML generado
 
 ```html

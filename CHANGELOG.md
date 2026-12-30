@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Messages: `{{ message }}`, `{{ message.tags }}`, `{{ message.level_tag }}` and extra tags (`messages.Add(r, level, text, "css-class")`).
+- Pagination: `Paginator.GetPage` and `ElidedPageRange`; `{% for x in page_obj %}`, `page_obj.has_previous`, `has_other_pages` and `object_list` work in templates.
 - Templates: `{% trans %}`, `{% blocktranslate %}` and `_()` use the i18n catalogs in the request's language without any wiring (`Engine.Translate`/`TranslatePlural` still take precedence). Add `context` and `noop`, `{% language %}`, `{% localize %}`, `{% localtime %}`, `{% timezone %}`, `{% get_current_language %}`, `{% get_current_timezone %}`, the `localize`, `unlocalize`, `utc` and `timezone` filters, and `{% load humanize %}`.
 - Templates (behaviour change, as in Django): `date`, `time` and `floatformat` use the request's language and time zone, and accept `YEAR_MONTH_FORMAT` and `MONTH_DAY_FORMAT`.
 - `makemessages` now extracts `{% blocktranslate %}` (only `{% blocktrans %}` was found) and `_("...")`, with the same message ids the engine looks up.
