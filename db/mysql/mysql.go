@@ -19,6 +19,7 @@ import (
 	"io"
 	"net"
 	"net/url"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -1066,6 +1067,14 @@ func quoteValue(value any) string {
 	case time.Time:
 		return "'" + typed.UTC().Format("2006-01-02 15:04:05.999999") + "'"
 	default:
+		// Defined types such as time.Duration or an enumeration are stored as
+		// their underlying value, not as what their String method prints.
+		switch kind := reflect.ValueOf(value); kind.Kind() {
+		case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+			return strconv.FormatInt(kind.Int(), 10)
+		case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+			return strconv.FormatUint(kind.Uint(), 10)
+		}
 		return "'" + escapeString(fmt.Sprint(value)) + "'"
 	}
 }

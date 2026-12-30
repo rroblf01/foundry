@@ -1438,7 +1438,7 @@ func (e *selectEngine) eval(expr query.Expr, row evalRow) (any, error) {
 		if blob, ok := spatialiteParamValue(typed.V); ok {
 			return blob, nil
 		}
-		return typed.V, nil
+		return plainArgs([]any{typed.V})[0], nil
 	case query.Star:
 		return nil, fmt.Errorf("%w: star outside an aggregate", ErrNotSupported)
 	case query.Bin:

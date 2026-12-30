@@ -765,6 +765,7 @@ func (p *sqlParser) sqlExprToQuery(expr sqlExpr, args []any) (query.Expr, error)
 
 // parseSelectSQL parses a raw SELECT statement against args.
 func parseSelectSQL(sql string, args []any) (*query.Select, error) {
+	args = plainArgs(args)
 	tokens, err := lexSQL(sql)
 	if err != nil {
 		return nil, err

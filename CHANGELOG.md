@@ -32,6 +32,7 @@
 - The `diffsettings` (secrets masked) and `findstatic` management commands.
 - Generated columns (`generated=` tag), Django's `GeneratedField`, on SQLite, PostgreSQL, MySQL and MariaDB; the built-in SQLite engine now computes them.
 - `BulkCreate` assigns the right primary keys on MySQL and MariaDB.
+- `DurationField` and other defined integer types are stored correctly on SQLite, MySQL and MariaDB.
 
 ### Fixed
 

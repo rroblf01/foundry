@@ -11,6 +11,7 @@ import (
 )
 
 func (db *DB) execute(query string, args []any) (foundrydb.Result, error) {
+	args = plainArgs(args)
 	parsed, err := parseSQL(query)
 	if err != nil {
 		return foundrydb.Result{}, err
