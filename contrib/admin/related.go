@@ -8,29 +8,16 @@ import (
 	"github.com/rroblf01/foundry/v3/orm"
 )
 
-// relationLabels loads the labels for list_select_related columns. Every
-// relation is fetched with a single query for all visible rows.
+// relationLabels loads the String() of the objects referenced by the foreign
+// key columns in display, like Django's changelist. Every relation is fetched
+// with a single query for all visible rows. ListSelectRelated only affects
+// which columns the list query selects.
 func (admin *ModelAdmin) relationLabels(ctx context.Context, rows []map[string]any, display []string) (map[string]map[int64]string, error) {
-	if len(admin.Options.ListSelectRelated) == 0 {
-		return nil, nil
-	}
-	displayed := make(map[string]bool, len(display))
-	for _, name := range display {
-		displayed[name] = true
-	}
-	byName := make(map[string]orm.SchemaField, len(admin.Schema.Fields))
-	for _, field := range admin.Schema.Fields {
-		byName[field.Name] = field
-	}
 	labels := make(map[string]map[int64]string)
-	for _, name := range admin.Options.ListSelectRelated {
-		if !displayed[name] {
+	for _, name := range display {
+		field, ok := admin.Field(name)
+		if !ok || field.TargetTable == "" || labels[name] != nil || admin.isSensitive(name) {
 			continue
-		}
-		field := byName[name]
-		target := operationForTable(field.TargetTable)
-		if target == nil {
-			return nil, fmt.Errorf("admin: no model registered for table %q", field.TargetTable)
 		}
 		ids := make([]int64, 0, len(rows))
 		seen := make(map[int64]bool, len(rows))
@@ -45,21 +32,41 @@ func (admin *ModelAdmin) relationLabels(ctx context.Context, rows []map[string]a
 		if len(ids) == 0 {
 			continue
 		}
-		items, err := target.NewQuery().Filter(primaryKeyName(target.Schema)+"__in", ids).All(ctx)
+		// Unregistered and composite-key targets keep showing the raw key.
+		target := operationForTable(field.TargetTable)
+		if target == nil || len(target.Schema.PrimaryKey) > 1 {
+			continue
+		}
+		pk := primaryKeyName(target.Schema)
+		items, err := target.NewQuery().Filter(pk+"__in", ids).All(ctx)
 		if err != nil {
 			return nil, err
 		}
 		values := make(map[int64]string, len(items))
 		for _, item := range items {
-			id := relatedPK(item, primaryKeyName(target.Schema))
-			if id == 0 {
-				continue
+			if id := relatedPK(item, pk); id != 0 {
+				values[id] = relatedLabel(target, item)
 			}
-			values[id] = relatedLabel(target, item)
 		}
 		labels[name] = values
 	}
 	return labels, nil
+}
+
+// readonlyValue replaces a foreign key with the related object's label.
+func (admin *ModelAdmin) readonlyValue(ctx context.Context, name string, value any) (any, error) {
+	id := toInt64(value)
+	if id <= 0 {
+		return value, nil
+	}
+	labels, err := admin.relationLabels(ctx, []map[string]any{{name: value}}, []string{name})
+	if err != nil {
+		return nil, err
+	}
+	if label, ok := labels[name][id]; ok {
+		return label, nil
+	}
+	return value, nil
 }
 
 func operationForTable(table string) *orm.Ops {

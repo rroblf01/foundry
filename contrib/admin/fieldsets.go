@@ -183,6 +183,9 @@ func (admin *ModelAdmin) renderField(form Form, loader *readonlyLoader, field Fi
 		if err != nil {
 			return "", err
 		}
+		if value, err = admin.readonlyValue(loader.ctx, field.Name, value); err != nil {
+			return "", err
+		}
 		rendered = admin.readonlyField(field, value)
 	}
 	if field.Description != "" {

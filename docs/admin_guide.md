@@ -100,7 +100,8 @@ admin.RegisterWith[Project](admin.DefaultSite, admin.Options{
 - `ListPerPage`, `ListMaxShowAll` and `ShowFullResultCount` control
   pagination and counting.
 - `EmptyValueDisplay` replaces the default `-` for empty values.
-- `ListSelectRelated` loads related labels in one query per relation.
+- Foreign key columns show the related object's `String()`, loaded with one query
+  per relation. `ListSelectRelated` adds relations to the list query.
 - `DateHierarchy` enables year/month/day navigation.
 
 ### Change form

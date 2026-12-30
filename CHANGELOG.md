@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Admin: foreign key columns and read-only foreign keys show the related object's `String()` without `ListSelectRelated`.
 - Admin: add `VerboseNamePlural` (model `Meta` and `admin.Options`); the admin now honours `Meta.VerboseName`, shows plurals in lists and navigation, uses the object's `String()` in history, and reports "The post “Title” was added successfully.".
 - Admin: add `VerboseNamePlural` (model `Meta` and `admin.Options`); the admin now honours `Meta.VerboseName`, shows plurals in lists and navigation, uses the object's `String()` in history, and reports "The post “Title” was added successfully.".
 - Migrations: generated files put one field per line and are no longer marked `DO NOT EDIT`; fixed invalid Go being generated for indexes with `Using`, `OpClasses` or `Concurrently`.

@@ -79,9 +79,9 @@ type Options struct {
 	// ListEditable lists changelist columns edited in place. Every name must
 	// also appear in ListDisplay and cannot be the first column.
 	ListEditable []string
-	// ListSelectRelated lists foreign keys whose changelist columns display
-	// the related object's label instead of the raw key. Related rows are
-	// loaded in one query per relation, not per row.
+	// ListSelectRelated lists foreign keys to load with the changelist query.
+	// Foreign key columns always display the related object's String(), loaded
+	// in one query per relation, not per row.
 	ListSelectRelated []string
 	// DateHierarchy names a DateField/DateTimeField used for year/month/day
 	// navigation in the changelist.
