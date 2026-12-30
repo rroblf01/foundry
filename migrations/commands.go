@@ -19,7 +19,7 @@ import (
 func init() {
 	cli.Register(cli.Command{
 		Name:    "makemigrations",
-		Usage:   "makemigrations [app ...] [--rename Model.old:new] [--no-input]",
+		Usage:   "makemigrations [app ...] [--rename Model.old:new] [--no-input] [--check] [--dry-run]",
 		Summary: "Create migration files from model changes.",
 		Run:     runMakeMigrations,
 	})
@@ -181,6 +181,11 @@ func runMakeMigrations(ctx context.Context, env *cli.Env, args []string) error {
 			pending++
 			continue
 		}
+		if options.dryRun {
+			fmt.Fprintf(env.Out, "Would create %s:\n%s", path, source)
+			created++
+			continue
+		}
 		path, err = WriteFile(plan.app.Path, plan.name+".go", source)
 		if err != nil {
 			return err
@@ -209,6 +214,7 @@ type makeMigrationsOptions struct {
 	squash     bool
 	noOptimize bool
 	check      bool
+	dryRun     bool
 	noInput    bool
 	renames    []string
 	name       string
@@ -231,6 +237,8 @@ func parseMakeMigrations(args []string) (makeMigrationsOptions, error) {
 			options.noOptimize = true
 		case arg == "--check":
 			options.check = true
+		case arg == "--dry-run":
+			options.dryRun = true
 		case arg == "--no-input" || arg == "--noinput":
 			options.noInput = true
 		case arg == "--rename":
@@ -754,16 +762,15 @@ func runSQLMigrate(ctx context.Context, env *cli.Env, args []string) error {
 	if len(args) != 2 {
 		return fmt.Errorf("usage: sqlmigrate <app> <name>")
 	}
-	var target *Migration
-	for _, migration := range All() {
-		if migration.App == args[0] && migration.Name == args[1] {
-			target = migration
-			break
-		}
+	all := All()
+	index, err := findTarget(all, args[0], args[1])
+	if err != nil {
+		return err
 	}
-	if target == nil {
-		return fmt.Errorf("migration %s.%s not found", args[0], args[1])
+	if index < 0 {
+		return fmt.Errorf("migrations: sqlmigrate needs a migration, not %q", args[1])
 	}
+	target := all[index]
 	connection, err := orm.Connection(ctx, "default")
 	if err != nil {
 		return err

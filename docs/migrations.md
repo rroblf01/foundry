@@ -17,7 +17,9 @@ go run . migrate --lint
 - `makemigrations --empty/--merge/--squash/--check/--run-python/--name`.
 - `migrate --plan`, `--unapply <app>`, `--rollback N`, `--lint`.
 - `showmigrations --plan/--graph`.
-- `sqlmigrate <app> <name>` prints SQL without applying it.
+- `sqlmigrate <app> <name>` prints SQL without applying it; a unique prefix
+  such as `0002` is enough.
+- `makemigrations --dry-run` prints the files without writing them.
 
 ## 2. Faking migrations
 
