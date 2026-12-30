@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Important
+
+- The built-in SQLite engine wrote integers between 2^31 and 2^47 (millisecond timestamps, large identifiers, `DurationField`) with the wrong record type, leaving the row unreadable. Rows written by earlier versions with such values stay damaged: restore them from a backup.
+
 ### Security
 
 - SAML claims are read only from the assertion's own statements; content injected inside the signature could impersonate any user.

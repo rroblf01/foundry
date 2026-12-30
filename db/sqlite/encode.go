@@ -151,8 +151,12 @@ func encodeInt(value int64) (uint64, []byte, error) {
 	default:
 		size = 8
 	}
+	// Serial types 1 to 4 match the size; 5 holds six bytes and 6 eight.
 	serial := uint64(size)
-	if size == 8 {
+	switch size {
+	case 6:
+		serial = 5
+	case 8:
 		serial = 6
 	}
 	body := make([]byte, size)
