@@ -259,14 +259,19 @@ func (q *Queue) Reserve(ctx context.Context, limit int) ([]Job, error) {
 	if _, err := q.RecoverStale(ctx, q.lease()); err != nil {
 		return nil, err
 	}
+	reserve := q.reserveSQLite
 	switch strings.ToLower(q.DB.Dialect().Name()) {
 	case "postgres":
-		return q.reservePostgres(ctx, limit)
+		reserve = q.reservePostgres
 	case "mysql":
-		return q.reserveMySQL(ctx, limit)
-	default:
-		return q.reserveSQLite(ctx, limit)
+		reserve = q.reserveMySQL
 	}
+	var jobs []Job
+	err := retryTransient(ctx, func() (err error) {
+		jobs, err = reserve(ctx, limit)
+		return err
+	})
+	return jobs, err
 }
 
 func (q *Queue) reserveMySQL(ctx context.Context, limit int) ([]Job, error) {
@@ -598,7 +603,11 @@ func (q *Queue) updateStatus(ctx context.Context, id int64, status Status, messa
 	}
 	statement := fmt.Sprintf(`UPDATE %s SET %s WHERE %s`,
 		dialect.QuoteIdent(q.table()), strings.Join(sets, ", "), strings.Join(where, " AND "))
-	result, err := q.DB.Exec(ctx, statement, args...)
+	var result db.Result
+	err := retryTransient(ctx, func() (err error) {
+		result, err = q.DB.Exec(ctx, statement, args...)
+		return err
+	})
 	if err != nil {
 		return false, fmt.Errorf("jobs: update status: %w", err)
 	}

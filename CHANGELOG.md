@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Jobs: reserving a job and recording its result are retried after a deadlock, which MySQL and MariaDB could report under concurrent workers.
+
+
 - ORM: `OrderBy`, `Values`, `ValuesList` and `Pluck` follow relations (`author__name`) and accept `pk`.
 - ORM: `BulkCreate` accepts `BulkOptions` (`BatchSize`, `IgnoreConflicts`, `UpdateFields`/`UniqueFields` upsert) and batches large inputs; the native SQLite engine supports `INSERT ... ON CONFLICT`. Explicit primary keys are no longer overwritten.
 - ORM/migrations: declare multi-column foreign keys with `orm.Constraint{Fields, To, ToFields, OnDelete}` (`migrations.ForeignKeyConstraint`).
