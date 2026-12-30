@@ -605,6 +605,17 @@ func changelist(w http.ResponseWriter, r *web.Request) {
 			renderActionPreview(w, r, admin, user, action, selected, preview)
 			return
 		}
+		if action.Name == "delete_selected" {
+			plan, err := admin.planDeletion(r.Context(), selected)
+			if err != nil {
+				web.ServerError(w, r, err)
+				return
+			}
+			if len(plan.protected) > 0 {
+				renderProtected(w, r, user, admin, plan, "Cannot delete "+admin.VerboseNamePlural)
+				return
+			}
+		}
 		if len(selected) > 0 && action.RequiresConfirmation && r.PostFormValue("confirm") != "yes" {
 			renderActionConfirmation(w, r, admin, user, action, selected)
 			return
@@ -1205,6 +1216,15 @@ func deleteView(w http.ResponseWriter, r *web.Request) {
 		web.PermissionDenied(w, r)
 		return
 	}
+	plan, err := admin.planDeletion(r.Context(), []int64{id})
+	if err != nil {
+		web.ServerError(w, r, err)
+		return
+	}
+	if len(plan.protected) > 0 {
+		renderProtected(w, r, user, admin, plan, "Cannot delete "+admin.VerboseName)
+		return
+	}
 	if r.Method == http.MethodPost {
 		label := objectDisplay(admin, object, id)
 		err := orm.Atomic(r.Context(), func(ctx context.Context) error {
@@ -1239,6 +1259,7 @@ func deleteView(w http.ResponseWriter, r *web.Request) {
 	}
 	var builder strings.Builder
 	fmt.Fprintf(&builder, `<div class="module delete-confirmation"><p>Are you sure you want to delete <strong>%s</strong>?</p>`, html.EscapeString(objectDisplay(admin, object, id)))
+	plan.writeSummary(&builder)
 	fmt.Fprintf(&builder, `<form method="post">%s<button class="button danger" type="submit">%s</button>`,
 		csrfField(r), html.EscapeString(siteText(r.Context(), "Delete")))
 	if optionBool(admin.Options.ShowClose, true) {
@@ -1585,6 +1606,14 @@ func renderActionConfirmation(w http.ResponseWriter, r *web.Request, admin *Mode
 		fmt.Fprintf(&builder, `<li>%s</li>`, html.EscapeString(objectLabel(r.Context(), admin, id)))
 	}
 	builder.WriteString(`</ul>`)
+	if action.Name == "delete_selected" {
+		plan, err := admin.planDeletion(r.Context(), ids)
+		if err != nil {
+			web.ServerError(w, r, err)
+			return
+		}
+		plan.writeSummary(&builder)
+	}
 	if action.Preview != nil {
 		if preview, err := action.Preview(r.Context(), ids); err == nil && preview != "" {
 			fmt.Fprintf(&builder, `<pre class="preview">%s</pre>`, html.EscapeString(preview))

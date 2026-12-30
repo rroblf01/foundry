@@ -34,6 +34,8 @@ admin.Register[Post](admin.Options{
 
 El registro valida campos y relaciones al arrancar. El comando `go run . check` ejecuta más de 80 checks `admin.E*` y detecta configuraciones problemáticas.
 
+Al borrar (desde el formulario o con "Delete selected"), la confirmación lista lo que arrastrará un `CASCADE`, y las referencias `PROTECT`/`RESTRICT` impiden el borrado mostrando qué objetos lo bloquean.
+
 ## 2. Changelist: filtros, orden y columnas calculadas
 
 ```go

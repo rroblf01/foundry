@@ -47,6 +47,12 @@ history entries and success messages use the object's `String()` method.
 Registering validates field names and relation types. Invalid options fail at
 startup; the `check` command also reports configuration problems.
 
+### Deleting
+
+As in Django, the confirmation page (and "Delete selected") lists what a
+`CASCADE` will remove, and refuses to delete objects referenced through
+`PROTECT` or `RESTRICT`.
+
 ### Changelist
 
 - `ListDisplay` selects and orders columns.
