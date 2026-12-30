@@ -179,6 +179,9 @@ engine.RegisterFilter("shout", func(value any, args []any) (any, error) {
 Tag results are HTML-escaped unless wrapped in `templates.SafeString`.
 Unknown tags still fail at parse time.
 
+`name=value` arguments reach the function as a final `templates.Kwargs`, and
+`{% badge "new" as html %}` stores the result instead of writing it.
+
 ### Fragment cache tag
 
 When `Engine.FragmentCache` is configured, `{% cache key timeout [tags...] %}` caches the rendered block output. `key` and `timeout` are expressions: timeout accepts numeric seconds or a duration string such as `"5m"`, and optional tag expressions associate the cached key with tags for invalidation. The tag is disabled when `FragmentCache` is nil.
@@ -295,5 +298,12 @@ name (`post_list`, `post`) and accept functions that add context, like
 `messages`. `auth.LoginRedirectURL` and `auth.LogoutRedirectURL` mirror
 Django's settings, and login rotates the CSRF token.
 
-`{% querystring page=2 %}`, `{% resetcycle %}` and `{% get_static_prefix %}`
-work as in Django.
+`{% querystring page=2 %}`, `{% resetcycle %}`, `{% get_static_prefix %}` and
+`{% get_media_prefix %}` (`Engine.MediaURL`) work as in Django.
+
+`{% partialdef name [inline] %}` declares a fragment rendered with
+`{% partial name %}`; `Render` and `{% include %}` also accept
+`"page.html#name"`. As in Django, `{% cycle ... as name %}` prints its value
+unless `silent`, `{% cycle name %}` advances it, `{% url ... as name %}` leaves
+the name empty for an unknown route, `urlencode` keeps `/` and writes `%20`, and
+a zero `time.Time` renders as nothing.

@@ -44,6 +44,9 @@ type Engine struct {
 	// plural form is used for any count other than one.
 	TranslatePlural func(msgid, plural string, n int) string
 
+	// MediaURL is what {% get_media_prefix %} writes. It defaults to "/media/".
+	MediaURL string
+
 	// StaticURL prefixes {% static "path" %}. It defaults to "/static/".
 	StaticURL string
 	// StaticManifest maps original static paths to hashed names.
@@ -94,6 +97,10 @@ type Library struct {
 // arguments and a snapshot of the render context. The returned string is
 // escaped unless it is wrapped in SafeString.
 type TagFunc func(args []any, data D) (any, error)
+
+// Kwargs holds the name=value arguments of a custom tag. When a tag is used
+// with any, it is passed as the last element of args.
+type Kwargs map[string]any
 
 // FilterFunc implements a custom |name filter. It receives the input value
 // and the evaluated filter arguments.
@@ -211,6 +218,8 @@ type Template struct {
 	extends string
 	tags    map[string]TagFunc
 	filters map[string]FilterFunc
+	// partials are the {% partialdef %} bodies by name.
+	partials map[string][]node
 }
 
 // Name returns the template name.
@@ -280,8 +289,23 @@ func (e *Engine) Parse(name, source string) (*Template, error) {
 	return template, nil
 }
 
-// Load reads a template from disk and caches it.
+// Load reads a template from disk and caches it. A name such as
+// "list.html#row" loads only the partial "row" of list.html.
 func (e *Engine) Load(name string) (*Template, error) {
+	if base, partial, ok := strings.Cut(name, "#"); ok {
+		template, err := e.Load(base)
+		if err != nil {
+			return nil, err
+		}
+		body, ok := template.partials[partial]
+		if !ok {
+			return nil, fmt.Errorf("templates: template %q has no partial %q", base, partial)
+		}
+		return &Template{
+			engine: e, name: name, nodes: body,
+			tags: template.tags, filters: template.filters, partials: template.partials,
+		}, nil
+	}
 	name = filepath.Clean(strings.TrimPrefix(name, "/"))
 	if name == ".." || strings.HasPrefix(name, ".."+string(filepath.Separator)) {
 		return nil, fmt.Errorf("templates: invalid template name %q", name)
@@ -391,6 +415,7 @@ func (e *Engine) acquireRenderState() *renderState {
 		state.autoescape = true
 		state.filters = nil
 		state.overrides = nil
+		state.partials, state.inherited, state.partialDepth = nil, nil, 0
 		if state.frames != nil {
 			clear(state.frames)
 			state.frames = state.frames[:0]
@@ -414,6 +439,7 @@ func (e *Engine) releaseRenderState(state *renderState) {
 	state.observe = nil
 	state.filters = nil
 	state.overrides = nil
+	state.partials, state.inherited = nil, nil
 	if state.frames != nil {
 		clear(state.frames)
 		state.frames = state.frames[:0]
@@ -428,9 +454,22 @@ func (e *Engine) releaseRenderState(state *renderState) {
 }
 
 func (t *Template) render(state *renderState, ctx *context, w io.Writer) error {
-	previousFilters := state.filters
+	previousFilters, previousPartials := state.filters, state.partials
 	state.filters = t.filters
-	defer func() { state.filters = previousFilters }()
+	// Partials of an extending template win over those of its parents.
+	state.partials = t.partials
+	if len(state.inherited) > 0 {
+		merged := make(map[string][]node, len(t.partials)+len(state.inherited))
+		for name, body := range t.partials {
+			merged[name] = body
+		}
+		for name, body := range state.inherited {
+			merged[name] = body
+		}
+		state.partials = merged
+		state.inherited = nil
+	}
+	defer func() { state.filters, state.partials = previousFilters, previousPartials }()
 	if state.observe != nil {
 		state.observe(t.name)
 	}
@@ -444,6 +483,7 @@ func (t *Template) render(state *renderState, ctx *context, w io.Writer) error {
 		if err != nil {
 			return fmt.Errorf("%s: %w", t.name, err)
 		}
+		state.inherited = state.partials
 		return parent.render(state, ctx, w)
 	}
 	for _, item := range t.nodes {
@@ -525,6 +565,10 @@ type renderState struct {
 	cycles     map[*cycleNode]int
 	ifchanged  map[*ifChangedNode]string
 	observe    func(string)
+	partials   map[string][]node
+	// inherited carries the partials of extending templates to the parent.
+	inherited    map[string][]node
+	partialDepth int
 }
 
 func cloneOverrides(input map[string][]*blockNode) map[string][]*blockNode {

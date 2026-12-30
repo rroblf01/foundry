@@ -213,9 +213,32 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 		}
 		url, err := state.engine.URLResolver(name, args...)
 		if err != nil {
+			if typed.silent {
+				return nil
+			}
 			return fmt.Errorf("line %d: %w", typed.line, err)
 		}
 		return writeValue(w, url, state.autoescape)
+
+	case mediaPrefixNode:
+		prefix := state.engine.MediaURL
+		if prefix == "" {
+			prefix = "/media/"
+		}
+		_, err := io.WriteString(w, escapeHTML(strings.TrimSuffix(prefix, "/")+"/"))
+		return err
+
+	case partialNode:
+		body, ok := state.partials[typed.name]
+		if !ok {
+			return fmt.Errorf("line %d: unknown partial %q", typed.line, typed.name)
+		}
+		if state.partialDepth >= maxPartialDepth {
+			return fmt.Errorf("line %d: partial %q recurses", typed.line, typed.name)
+		}
+		state.partialDepth++
+		defer func() { state.partialDepth-- }()
+		return renderNodes(body, state, ctx, w)
 
 	case staticNode:
 		value, err := eval(typed.value, state, ctx)
@@ -248,9 +271,24 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 			}
 			args[i] = value
 		}
+		if len(typed.kwargs) > 0 {
+			kwargs := make(Kwargs, len(typed.kwargs))
+			for _, pair := range typed.kwargs {
+				value, err := eval(pair.value, state, ctx)
+				if err != nil {
+					return fmt.Errorf("line %d: %w", typed.line, err)
+				}
+				kwargs[pair.key] = value
+			}
+			args = append(args, kwargs)
+		}
 		output, err := typed.fn(args, ctx.flatten())
 		if err != nil {
 			return fmt.Errorf("line %d: %w", typed.line, err)
+		}
+		if typed.assign != "" {
+			ctx.set(typed.assign, output)
+			return nil
 		}
 		return writeValue(w, output, state.autoescape)
 
@@ -292,7 +330,7 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 		if typed.name != "" {
 			ctx.set(typed.name, value)
 		}
-		if typed.silent || typed.name != "" {
+		if typed.silent {
 			return nil
 		}
 		return writeValue(w, value, state.autoescape)
@@ -466,8 +504,17 @@ func displayTime(value time.Time) string {
 	return formats.DateTimeFormat(value, "", formats.DefaultLocale())
 }
 
+type mediaPrefixNode struct{}
+
+// maxPartialDepth stops partials that include themselves.
+const maxPartialDepth = 100
+
 func writeValue(w io.Writer, value any, autoescape bool) error {
 	if value == nil {
+		return nil
+	}
+	// A zero time is Go's missing date; Django renders None dates as nothing.
+	if stamp, ok := value.(time.Time); ok && stamp.IsZero() {
 		return nil
 	}
 	text := ""

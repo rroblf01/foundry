@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Templates: add `{% partialdef %}`/`{% partial %}` (and `"page.html#name"`), `{% get_media_prefix %}`, and `name=value` arguments (`templates.Kwargs`) and `as name` for custom tags.
+- Templates (behaviour change, as in Django): `{% cycle ... as name %}` prints its value unless `silent` and `{% cycle name %}` advances it; `urlencode` keeps `/` and writes `%20` instead of `+`; `{% url ... as name %}` no longer fails on an unknown route; a zero `time.Time` renders as nothing.
+- Templates: fix `forloop` inside `{% cache %}`, `floatformat` with `g`/`u`, `add` with numeric strings and lists, `yesno` with two choices and no value, `stringformat:"d"` with floats, `first`/`last`/`random` on strings and `pluralize` on lists.
+
 - Auth: `HasPerm` and `HasObjectPermission` deny deactivated users, superusers included. A `User` built in code needs `IsActive: true`.
 
 - Auth: add `Group.String()` and `User.HasPerms`.

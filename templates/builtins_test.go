@@ -33,7 +33,7 @@ func TestNewBuiltinTags(t *testing.T) {
 	if got := render(`{% for item in items %}{% cycle "odd" "even" %};{% endfor %}`, D{"items": []int{1, 2, 3}}); got != "odd;even;odd;" {
 		t.Fatalf("cycle = %q", got)
 	}
-	if got := render(`{% for item in items %}{% cycle "a" "b" as row %}{{ row }}{% endfor %}`, D{"items": []int{1, 2, 3}}); got != "aba" {
+	if got := render(`{% for item in items %}{% cycle "a" "b" as row %}{{ row }}{% endfor %}`, D{"items": []int{1, 2, 3}}); got != "aabbaa" {
 		t.Fatalf("cycle as = %q", got)
 	}
 	if got := render(`{% widthratio 3 4 100 %}`, nil); got != "75" {

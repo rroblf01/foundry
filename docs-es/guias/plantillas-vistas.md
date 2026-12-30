@@ -98,6 +98,21 @@ engine.FragmentCachePrefix = "tienda" // por defecto "foundry:template"
 
 El HTML cacheado se inserta sin volver a escaparse; varios fallos concurrentes de la misma clave se agrupan con singleflight local. Invalida por etiqueta con `engine.InvalidateFragmentTag(ctx, "productos")`. Con `TieredCache` y `SubscribeInvalidation`, las claves eliminadas se propagan entre instancias. El TTL debe ser positivo.
 
+### Etiquetas propias, parciales y compatibilidad
+
+Los argumentos `nombre=valor` de una etiqueta propia llegan como un último
+argumento `templates.Kwargs`, y `{% badge "nuevo" as html %}` guarda el
+resultado en lugar de escribirlo.
+
+`{% partialdef nombre [inline] %}` declara un fragmento que se pinta con
+`{% partial nombre %}`; `Render` e `{% include %}` aceptan también
+`"pagina.html#nombre"`. `{% get_media_prefix %}` escribe `Engine.MediaURL`.
+
+Como en Django, `{% cycle ... as nombre %}` escribe su valor salvo con
+`silent`, `{% cycle nombre %}` lo avanza, `{% url ... as nombre %}` deja la
+variable vacía si la ruta no existe, `urlencode` conserva `/` y escribe `%20`,
+y un `time.Time` a cero no muestra nada.
+
 ## 3. Vistas genéricas y paginación
 
 ```go

@@ -91,6 +91,7 @@ type urlNode struct {
 	args   []expr
 	line   int
 	kwargs []keyValue
+	silent bool
 }
 
 type csrfNode struct{ line int }
@@ -105,10 +106,17 @@ type staticNode struct {
 	line  int
 }
 
-type customTagNode struct {
-	fn   TagFunc
-	args []expr
+type partialNode struct {
+	name string
 	line int
+}
+
+type customTagNode struct {
+	fn     TagFunc
+	args   []expr
+	line   int
+	kwargs []keyValue
+	assign string
 }
 
 type nowNode struct {
@@ -259,6 +267,12 @@ func (p *templateParser) parseCycle(rest string, line int) (*cycleNode, error) {
 	if err != nil {
 		return nil, fmt.Errorf("line %d: %w", line, err)
 	}
+	// {% cycle name %} advances the cycle declared "as name".
+	if len(words) == 1 {
+		if named := p.namedCycles[words[0]]; named != nil {
+			return named, nil
+		}
+	}
 	cycle := cycleNode{line: line}
 	for i := 0; i < len(words); i++ {
 		switch {
@@ -296,20 +310,62 @@ func (p *templateParser) parseRegroup(rest string, line int) (node, error) {
 	return regroupNode{sequence: sequence, attribute: words[2], name: words[4], line: line}, nil
 }
 
+// customTagNode parses the arguments of a custom tag. name=value arguments
+// reach the function as a final Kwargs and "as name" stores the result.
 func (p *templateParser) customTagNode(fn TagFunc, rest string, line int) ([]node, error) {
 	words, err := splitWords(rest)
 	if err != nil {
 		return nil, fmt.Errorf("line %d: %w", line, err)
 	}
-	args := make([]expr, len(words))
-	for i, word := range words {
-		value, err := parseValue(word)
+	result := customTagNode{fn: fn, line: line}
+	if n := len(words); n >= 2 && words[n-2] == "as" && isIdentifier(words[n-1]) {
+		result.assign, words = words[n-1], words[:n-2]
+	}
+	for _, word := range words {
+		key, raw, keyword := strings.Cut(word, "=")
+		keyword = keyword && isIdentifier(key)
+		if !keyword {
+			raw = word
+		}
+		value, err := parseFilteredValue(raw)
 		if err != nil {
 			return nil, fmt.Errorf("line %d: %w", line, err)
 		}
-		args[i] = value
+		if keyword {
+			result.kwargs = append(result.kwargs, keyValue{key: key, value: value})
+			continue
+		}
+		result.args = append(result.args, value)
 	}
-	return []node{customTagNode{fn: fn, args: args, line: line}}, nil
+	return []node{result}, nil
+}
+
+// parsePartialDef handles {% partialdef name [inline] %}: the body is rendered
+// by {% partial name %}, and also in place when inline.
+func (p *templateParser) parsePartialDef(rest string, line int) ([]node, error) {
+	words, err := splitWords(rest)
+	if err != nil || len(words) == 0 || len(words) > 2 || (len(words) == 2 && words[1] != "inline") {
+		return nil, fmt.Errorf("line %d: partialdef syntax is partialdef name [inline]", line)
+	}
+	name := words[0]
+	body, stop, err := p.parseNodes(map[string]bool{"endpartialdef": true})
+	if err != nil {
+		return nil, err
+	}
+	if stop != "endpartialdef" && stop != "endpartialdef "+name {
+		return nil, fmt.Errorf("line %d: missing endpartialdef", line)
+	}
+	if _, exists := p.t.partials[name]; exists {
+		return nil, fmt.Errorf("line %d: partial %q is already defined", line, name)
+	}
+	if p.t.partials == nil {
+		p.t.partials = make(map[string][]node)
+	}
+	p.t.partials[name] = body
+	if len(words) == 2 {
+		return []node{partialNode{name: name, line: line}}, nil
+	}
+	return []node{}, nil
 }
 
 func (p *templateParser) parseLoad(rest string, line int) ([]node, error) {
@@ -387,6 +443,14 @@ func (p *templateParser) parseTag(name, rest string, line int) ([]node, error) {
 			inner, err := p.parseTag(name, strings.Join(words[:n-2], " "), line)
 			if err != nil {
 				return nil, err
+			}
+			// As in Django, {% url ... as name %} leaves the name empty
+			// instead of failing when the route does not exist.
+			if len(inner) == 1 {
+				if route, ok := inner[0].(urlNode); ok {
+					route.silent = true
+					inner[0] = route
+				}
 			}
 			return []node{asNode{name: words[n-1], body: inner}}, nil
 		}
@@ -505,6 +569,16 @@ func (p *templateParser) parseTag(name, rest string, line int) ([]node, error) {
 		return []node{resetCycleNode{cycle: target}}, nil
 	case "get_static_prefix":
 		return []node{staticNode{value: compileExpr(literalExpr{value: ""}), line: line}}, nil
+	case "get_media_prefix":
+		return []node{mediaPrefixNode{}}, nil
+	case "partialdef":
+		return p.parsePartialDef(rest, line)
+	case "partial":
+		words, err := splitWords(rest)
+		if err != nil || len(words) != 1 {
+			return nil, fmt.Errorf("line %d: partial needs one name", line)
+		}
+		return []node{partialNode{name: words[0], line: line}}, nil
 	case "querystring":
 		words, err := splitWords(rest)
 		if err != nil {
@@ -682,19 +756,7 @@ func (p *templateParser) parseTag(name, rest string, line int) ([]node, error) {
 			return p.customTagNode(fn, rest, line)
 		}
 		if fn, ok := p.t.engine.customTag(name); ok {
-			words, err := splitWords(rest)
-			if err != nil {
-				return nil, fmt.Errorf("line %d: %w", line, err)
-			}
-			args := make([]expr, len(words))
-			for i, word := range words {
-				value, err := parseValue(word)
-				if err != nil {
-					return nil, fmt.Errorf("line %d: %w", line, err)
-				}
-				args[i] = value
-			}
-			return []node{customTagNode{fn: fn, args: args, line: line}}, nil
+			return p.customTagNode(fn, rest, line)
 		}
 		return nil, fmt.Errorf("line %d: unknown tag %q", line, name)
 	}
@@ -842,9 +904,13 @@ func nodesUseVariable(nodes []node, name string) bool {
 			if nodesUseVariable(typed.body, name) {
 				return true
 			}
-		case includeNode, customTagNode, blockTranslateNode:
-			// An included template or custom tag receives the loop context.
+		case includeNode, customTagNode, blockTranslateNode, partialNode:
+			// An included template, partial or custom tag receives the loop context.
 			return true
+		case cacheNode:
+			if exprUsesVariable(typed.key, name) || nodesUseVariable(typed.body, name) {
+				return true
+			}
 		case withNode:
 			if keyValuesUseVariable(typed.pairs, name) || nodesUseVariable(typed.body, name) {
 				return true
@@ -932,8 +998,16 @@ func nodesSetContext(nodes []node) bool {
 			if typed.name != "" {
 				return true
 			}
-		case regroupNode, asNode, blockTranslateNode:
+		case regroupNode, asNode, blockTranslateNode, partialNode:
 			return true
+		case customTagNode:
+			if typed.assign != "" {
+				return true
+			}
+		case cacheNode:
+			if nodesSetContext(typed.body) {
+				return true
+			}
 		case ifNode:
 			for _, branch := range typed.branches {
 				if nodesSetContext(branch.body) {

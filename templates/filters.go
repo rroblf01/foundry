@@ -110,9 +110,9 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 		}
 		return joinValue(value, separator), nil
 	case "first":
-		return elementAt(value, 0), nil
+		return elementAt(stringItems(value), 0), nil
 	case "last":
-		return elementAt(value, -1), nil
+		return elementAt(stringItems(value), -1), nil
 	case "truncatechars":
 		if len(args) == 0 {
 			return text(), nil
@@ -140,12 +140,15 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 		if len(args) == 0 {
 			return value, nil
 		}
-		left, ok1 := number(value)
-		right, ok2 := number(args[0])
+		left, ok1 := addend(value)
+		right, ok2 := addend(args[0])
 		if ok1 && ok2 {
-			return int64(left) + int64(right), nil
+			return left + right, nil
 		}
-		return fmt.Sprint(text(), args[0]), nil
+		if isSequence(value) && isSequence(args[0]) {
+			return append(listValues(value), listValues(args[0])...), nil
+		}
+		return text() + fmt.Sprint(args[0]), nil
 	case "yesno":
 		yes, no, maybe := "yes", "no", "maybe"
 		if len(args) > 0 {
@@ -160,7 +163,8 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 				maybe = parts[2]
 			}
 		}
-		if value == nil {
+		// With only two choices None counts as "no".
+		if value == nil && (len(args) == 0 || strings.Count(fmt.Sprint(args[0]), ",") >= 2) {
 			return maybe, nil
 		}
 		if truthy(value) {
@@ -171,7 +175,7 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 		return safeString(strings.ReplaceAll(escapeUnlessSafe(value, text()), "\n", "<br>")), nil
 	case "date":
 		stamp, ok := asTime(value)
-		if !ok {
+		if !ok || stamp.IsZero() {
 			return "", nil
 		}
 		pattern := ""
@@ -181,7 +185,7 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 		return formats.DateFormat(stamp, namedFormat(pattern), formats.DefaultLocale()), nil
 	case "time":
 		stamp, ok := asTime(value)
-		if !ok {
+		if !ok || stamp.IsZero() {
 			return "", nil
 		}
 		pattern := ""
@@ -198,12 +202,22 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 	case "floatformat":
 		numberValue, ok := number(value)
 		if !ok {
-			return "", nil
+			parsed, err := strconv.ParseFloat(strings.TrimSpace(text()), 64)
+			if err != nil {
+				return "", nil
+			}
+			numberValue = parsed
 		}
-		// A negative precision, -1 by default, drops a zero fraction.
-		precision := -1
+		// A negative precision, -1 by default, drops a zero fraction. The
+		// "g" suffix groups thousands and "u" disables localization.
+		precision, grouping := -1, false
 		if len(args) > 0 {
-			precision, _ = strconv.Atoi(fmt.Sprint(args[0]))
+			argument := fmt.Sprint(args[0])
+			number := strings.TrimRight(argument, "gu")
+			grouping = strings.Contains(argument[len(number):], "g")
+			if parsed, err := strconv.Atoi(number); err == nil {
+				precision = parsed
+			}
 		}
 		digits := precision
 		if precision < 0 {
@@ -213,15 +227,33 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 		if whole, fraction, found := strings.Cut(out, "."); precision < 0 && found && strings.Trim(fraction, "0") == "" {
 			out = whole
 		}
+		if grouping {
+			decimals := 0
+			if _, fraction, found := strings.Cut(out, "."); found {
+				decimals = len(fraction)
+			}
+			if rounded, err := strconv.ParseFloat(out, 64); err == nil {
+				return formats.NumberFormat(rounded, decimals, true, formats.DefaultLocale()), nil
+			}
+		}
 		return out, nil
 	case "urlencode":
-		return url.QueryEscape(text()), nil
+		// As in Django, "/" is kept unless the argument says otherwise and a
+		// space is %20, so the result is also usable in a path.
+		safe := "/"
+		if len(args) > 0 {
+			safe = fmt.Sprint(args[0])
+		}
+		return urlEncode(text(), safe), nil
 	case "cut":
 		if len(args) == 0 {
 			return text(), nil
 		}
 		return strings.ReplaceAll(text(), fmt.Sprint(args[0]), ""), nil
 	case "pluralize":
+		if rv := reflect.Indirect(reflect.ValueOf(value)); rv.IsValid() && (rv.Kind() == reflect.Slice || rv.Kind() == reflect.Array || rv.Kind() == reflect.Map) {
+			value = rv.Len()
+		}
 		suffix := "s"
 		if len(args) > 0 {
 			suffix = fmt.Sprint(args[0])
@@ -361,7 +393,7 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 	case "iriencode":
 		return iriEncode(text()), nil
 	case "random":
-		items := listValues(value)
+		items := listValues(stringItems(value))
 		if len(items) == 0 {
 			return nil, nil
 		}
@@ -385,6 +417,10 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 			if strings.Contains(format, "%(") {
 				format = "%s"
 			}
+		}
+		// Integer verbs accept the floats that JSON and aggregates produce.
+		if n, ok := value.(float64); ok && strings.HasSuffix(format, "d") && n == math.Trunc(n) {
+			return fmt.Sprintf(format, int64(n)), nil
 		}
 		return fmt.Sprintf(format, value), nil
 	case "striptags":
@@ -525,6 +561,39 @@ func elementAt(value any, index int) any {
 		return rv.Index(index).Interface()
 	}
 	return nil
+}
+
+// stringItems turns a string into its characters, so that first, last and
+// random treat it as the sequence it is in Django.
+func stringItems(value any) any {
+	rv := reflect.ValueOf(value)
+	if rv.Kind() != reflect.String {
+		return value
+	}
+	return iterable(value)
+}
+
+// addend converts a value for the add filter: numbers are truncated to
+// integers and strings must hold an integer.
+func addend(value any) (int64, bool) {
+	if n, ok := number(value); ok {
+		return int64(n), true
+	}
+	if rv := reflect.ValueOf(value); rv.Kind() == reflect.String {
+		n, err := strconv.ParseInt(strings.TrimSpace(rv.String()), 10, 64)
+		return n, err == nil
+	}
+	return 0, false
+}
+
+func urlEncode(text, safe string) string {
+	encoded := strings.ReplaceAll(url.QueryEscape(text), "+", "%20")
+	for _, c := range []byte(safe) {
+		if c != '%' {
+			encoded = strings.ReplaceAll(encoded, fmt.Sprintf("%%%02X", c), string([]byte{c}))
+		}
+	}
+	return encoded
 }
 
 func numberIsOne(value any) bool {

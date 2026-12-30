@@ -89,7 +89,7 @@ func TestFilters(t *testing.T) {
 		{`{{ none|yesno:"yes,no,maybe" }}`, "maybe"},
 		{"{{ \"a\nb\"|linebreaksbr }}", "a<br>b"},
 		{`{{ 3.14159|floatformat:2 }}`, "3.14"},
-		{`{{ "a b"|urlencode }}`, "a+b"},
+		{`{{ "a b"|urlencode }}`, "a%20b"},
 		{`{{ "abcabc"|cut:"b" }}`, "acac"},
 		{`{{ "one two"|wordcount }}`, "2"},
 		{`{{ 2|pluralize }}`, "s"},
