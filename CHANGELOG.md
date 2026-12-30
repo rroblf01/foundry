@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Redis and PostgreSQL: channel brokers and `Pool.Listen` subscribe again after a lost connection instead of going silent; pooled Redis connections closed by the server are replaced; `Client.Subscribe` returns once the subscription is confirmed; a cancelled `PubSub.Receive` no longer corrupts the stream; `Lock.Unlock` can be retried after an error.
+
 ### Important
 
 - The built-in SQLite engine wrote integers between 2^31 and 2^47 (millisecond timestamps, large identifiers, `DurationField`) with the wrong record type, leaving the row unreadable. Rows written by earlier versions with such values stay damaged: restore them from a backup.

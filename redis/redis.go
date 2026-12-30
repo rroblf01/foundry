@@ -264,6 +264,11 @@ func (c *Client) Close() error {
 		return nil
 	}
 	close(c.closedCh)
+	c.drain()
+	return nil
+}
+
+func (c *Client) drain() {
 	for {
 		select {
 		case connection := <-c.idle:
@@ -272,7 +277,7 @@ func (c *Client) Close() error {
 				<-c.slots
 			}
 		default:
-			return nil
+			return
 		}
 	}
 }
@@ -305,10 +310,33 @@ func (c *Client) Stats() Stats {
 }
 
 type redisConn struct {
-	nc     net.Conn
-	br     *bufio.Reader
-	bw     *bufio.Writer
-	broken bool
+	nc       net.Conn
+	br       *bufio.Reader
+	bw       *bufio.Writer
+	broken   bool
+	lastUsed time.Time
+}
+
+// idleCheckAfter is how long a pooled connection rests before it is probed
+// again for having been closed by the server.
+const idleCheckAfter = time.Second
+
+// alive reports whether an idle connection is still usable. A server that
+// restarted or timed the client out has closed it, so the probe reads EOF
+// instead of timing out.
+func (c *redisConn) alive() bool {
+	if time.Since(c.lastUsed) < idleCheckAfter {
+		return true
+	}
+	if c.br.Buffered() > 0 {
+		return false
+	}
+	if err := c.nc.SetReadDeadline(time.Now().Add(time.Millisecond)); err != nil {
+		return false
+	}
+	_, err := c.br.Peek(1)
+	var timeout net.Error
+	return errors.As(err, &timeout) && timeout.Timeout()
 }
 
 func (c *redisConn) close() error {
@@ -319,7 +347,20 @@ func (c *redisConn) close() error {
 	return c.nc.Close()
 }
 
+// acquire returns a healthy connection, discarding pooled ones that the server
+// has closed.
 func (c *Client) acquire(ctx context.Context) (*redisConn, error) {
+	for {
+		connection, err := c.take(ctx)
+		if err != nil || connection.lastUsed.IsZero() || connection.alive() {
+			return connection, err
+		}
+		_ = connection.close()
+		<-c.slots
+	}
+}
+
+func (c *Client) take(ctx context.Context) (*redisConn, error) {
 	if c == nil || c.closed.Load() {
 		return nil, ErrClosed
 	}
@@ -403,8 +444,13 @@ func (c *Client) release(connection *redisConn) {
 		<-c.slots
 		return
 	}
+	connection.lastUsed = time.Now()
 	select {
 	case c.idle <- connection:
+		// Close may have drained the pool before this connection arrived.
+		if c.closed.Load() {
+			c.drain()
+		}
 	default:
 		_ = connection.close()
 		<-c.slots
@@ -770,9 +816,10 @@ type Lock struct {
 	client *Client
 	key    string
 	token  string
-	ttl    time.Duration
-	once   sync.Once
-	held   atomic.Bool
+
+	mu   sync.Mutex
+	ttl  time.Duration
+	held bool
 }
 
 // TryLock attempts to acquire key with SET NX PX. ttl defaults to 30 seconds.
@@ -799,35 +846,30 @@ func (c *Client) TryLock(ctx context.Context, key string, ttl time.Duration) (*L
 	if text, ok := reply.(string); !ok || text != "OK" {
 		return nil, false, fmt.Errorf("redis: unexpected SET NX reply %v", reply)
 	}
-	lock := &Lock{client: c, key: key, token: token, ttl: ttl}
-	lock.held.Store(true)
+	lock := &Lock{client: c, key: key, token: token, ttl: ttl, held: true}
 	return lock, true, nil
 }
 
 // Unlock releases the lock only if this instance still owns the token. It is
-// idempotent after a successful release.
+// idempotent after a successful release and can be retried after an error.
 func (l *Lock) Unlock(ctx context.Context) (bool, error) {
 	if l == nil || l.client == nil {
 		return false, nil
 	}
-	var released bool
-	var err error
-	l.once.Do(func() {
-		if !l.held.Load() {
-			return
-		}
-		reply, runErr := unlockScript.Run(ctx, l.client, []string{l.key}, l.token)
-		if runErr != nil {
-			err = runErr
-			return
-		}
-		count, _ := reply.(int64)
-		released = count > 0
-		if released {
-			l.held.Store(false)
-		}
-	})
-	return released, err
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if !l.held {
+		return false, nil
+	}
+	reply, err := unlockScript.Run(ctx, l.client, []string{l.key}, l.token)
+	if err != nil {
+		return false, err
+	}
+	// A zero count means the lock expired or has a new owner: nothing is left
+	// to release either way.
+	l.held = false
+	count, _ := reply.(int64)
+	return count > 0, nil
 }
 
 // Extend renews the lock expiry if this instance still owns it.
@@ -835,6 +877,8 @@ func (l *Lock) Extend(ctx context.Context, ttl time.Duration) (bool, error) {
 	if l == nil || l.client == nil {
 		return false, nil
 	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
 	if ttl <= 0 {
 		ttl = l.ttl
 	}

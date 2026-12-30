@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
-	"sync"
+	"time"
 
 	"github.com/rroblf01/foundry/v3/redis"
 )
@@ -45,7 +45,8 @@ func (b *RedisBroker) Publish(ctx context.Context, topic string, payload []byte)
 }
 
 // Subscribe listens for broker messages until the returned cancel function is
-// called or ctx is canceled.
+// called or ctx is canceled. It subscribes again after losing the connection;
+// messages published in between are lost.
 func (b *RedisBroker) Subscribe(ctx context.Context, topic string, handler func(payload []byte)) (func(), error) {
 	if b == nil || b.Client == nil {
 		return nil, errors.New("channels: RedisBroker needs a Client")
@@ -56,23 +57,43 @@ func (b *RedisBroker) Subscribe(ctx context.Context, topic string, handler func(
 	if handler == nil {
 		return nil, errors.New("channels: broker handler is nil")
 	}
-	subscription, err := b.Client.Subscribe(ctx, b.channelName(topic))
+	name := b.channelName(topic)
+	subscription, err := b.Client.Subscribe(ctx, name)
 	if err != nil {
 		return nil, err
 	}
-	var once sync.Once
-	cancel := func() {
-		once.Do(func() { _ = subscription.Close() })
-	}
+	ctx, stop := context.WithCancel(ctx)
 	go func() {
-		defer subscription.Close()
 		for {
 			message, err := subscription.Receive(ctx)
-			if err != nil {
+			if err == nil {
+				handler(message.Payload)
+				continue
+			}
+			_ = subscription.Close()
+			if subscription = b.resubscribe(ctx, name); subscription == nil {
 				return
 			}
-			handler(message.Payload)
 		}
 	}()
-	return cancel, nil
+	return stop, nil
+}
+
+// resubscribe retries with backoff until it succeeds, ctx ends or the client
+// is closed, in which cases it returns nil.
+func (b *RedisBroker) resubscribe(ctx context.Context, channel string) *redis.PubSub {
+	for delay := 100 * time.Millisecond; ; delay = min(delay*2, 5*time.Second) {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-time.After(delay):
+		}
+		subscription, err := b.Client.Subscribe(ctx, channel)
+		if err == nil {
+			return subscription
+		}
+		if errors.Is(err, redis.ErrClosed) {
+			return nil
+		}
+	}
 }

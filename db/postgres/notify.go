@@ -2,9 +2,10 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
-	"sync"
+	"time"
 )
 
 // Notify sends a NOTIFY message on channel.
@@ -18,7 +19,8 @@ func (p *Pool) Notify(ctx context.Context, channel, payload string) error {
 
 // Listen subscribes to a channel on a dedicated connection. The handler runs
 // for each notification until the returned cancel function is called or ctx is
-// canceled.
+// canceled. A lost connection is opened again; notifications sent in between
+// are lost.
 func (p *Pool) Listen(ctx context.Context, channel string, handler func(payload string)) (func(), error) {
 	if strings.TrimSpace(channel) == "" {
 		return nil, fmt.Errorf("postgres: LISTEN channel is empty")
@@ -26,6 +28,38 @@ func (p *Pool) Listen(ctx context.Context, channel string, handler func(payload 
 	if handler == nil {
 		return nil, fmt.Errorf("postgres: LISTEN handler is nil")
 	}
+	c, err := p.listenConn(ctx, channel)
+	if err != nil {
+		return nil, err
+	}
+	ctx, stop := context.WithCancel(ctx)
+	go func() {
+		for c != nil {
+			// Closing the connection is what interrupts the blocking read.
+			current := c
+			closed := context.AfterFunc(ctx, func() { current.nc.Close() })
+			for {
+				messageType, body, err := current.readMessage()
+				if err != nil {
+					break
+				}
+				if messageType == msgNotification {
+					if payload, ok := parseNotification(body); ok {
+						handler(payload)
+					}
+				}
+			}
+			closed()
+			current.close()
+			<-p.slots
+			c = p.relisten(ctx, channel)
+		}
+	}()
+	return stop, nil
+}
+
+// listenConn takes a pool slot for a connection subscribed to channel.
+func (p *Pool) listenConn(ctx context.Context, channel string) (*conn, error) {
 	c, err := p.acquire(ctx)
 	if err != nil {
 		return nil, err
@@ -35,43 +69,26 @@ func (p *Pool) Listen(ctx context.Context, channel string, handler func(payload 
 		<-p.slots
 		return nil, err
 	}
-	var once sync.Once
-	done := make(chan struct{})
-	cancel := func() {
-		once.Do(func() {
-			close(done)
-			c.close()
-			select {
-			case <-p.slots:
-			default:
-			}
-		})
-	}
-	go func() {
+	return c, nil
+}
+
+// relisten retries with backoff until it succeeds, ctx ends or the pool is
+// closed, in which cases it returns nil.
+func (p *Pool) relisten(ctx context.Context, channel string) *conn {
+	for delay := 100 * time.Millisecond; ; delay = min(delay*2, 5*time.Second) {
 		select {
 		case <-ctx.Done():
-			cancel()
-		case <-done:
+			return nil
+		case <-time.After(delay):
 		}
-	}()
-	go func() {
-		for {
-			messageType, body, err := c.readMessage()
-			if err != nil {
-				return
-			}
-			switch messageType {
-			case msgNotification:
-				payload, ok := parseNotification(body)
-				if ok {
-					handler(payload)
-				}
-			case msgErrorResponse:
-				_ = parseErrorResponse(body)
-			}
+		c, err := p.listenConn(ctx, channel)
+		if err == nil {
+			return c
 		}
-	}()
-	return cancel, nil
+		if errors.Is(err, ErrClosed) {
+			return nil
+		}
+	}
 }
 
 func quoteNotifyChannel(channel string) string {

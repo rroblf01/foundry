@@ -24,8 +24,9 @@ type PubSub struct {
 	closeOnce sync.Once
 }
 
-// Subscribe opens a dedicated connection and subscribes to channels. Subscribe
-// acknowledgements are consumed by Receive automatically.
+// Subscribe opens a dedicated connection and subscribes to channels. It returns
+// once the server has confirmed every subscription, so messages published
+// afterwards are delivered.
 func (c *Client) Subscribe(ctx context.Context, channels ...string) (*PubSub, error) {
 	if c == nil || c.closed.Load() {
 		return nil, ErrClosed
@@ -50,6 +51,14 @@ func (c *Client) Subscribe(ctx context.Context, channels ...string) (*PubSub, er
 	command, err = encodeCommand(args)
 	if err == nil {
 		err = connection.write(ctx, c.opts, command)
+	}
+	// Each channel is acknowledged separately.
+	for i := 0; err == nil && i < len(channels); i++ {
+		var reply any
+		reply, err = connection.read(ctx, c.opts)
+		if protocolError, ok := reply.(*Error); err == nil && ok {
+			err = protocolError
+		}
 	}
 	if err != nil {
 		_ = connection.close()
@@ -157,10 +166,25 @@ func (ps *PubSub) read(ctx context.Context) (any, error) {
 			}
 		}()
 	}
-	value, err := readValue(ps.conn.br)
+	// Peek consumes nothing, so a cancelled wait leaves the stream intact.
+	_, err := ps.conn.br.Peek(1)
 	close(done)
 	if watcherDone != nil {
 		<-watcherDone
+	}
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	var value any
+	if err == nil {
+		// A message has started to arrive: finish reading it.
+		var limit time.Time
+		if timeout := ps.client.opts.ReadTimeout; timeout > 0 {
+			limit = time.Now().Add(timeout)
+		}
+		if err = ps.conn.nc.SetReadDeadline(limit); err == nil {
+			value, err = readValue(ps.conn.br)
+		}
 	}
 	if ctx.Err() != nil {
 		return nil, ctx.Err()
