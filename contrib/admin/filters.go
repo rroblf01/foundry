@@ -280,7 +280,7 @@ func (admin *ModelAdmin) resolveFilters(ctx context.Context) ([]filterSpec, erro
 			return nil, err
 		}
 		specs = append(specs, filterSpec{
-			filter:   Filter{Name: name, Title: name},
+			filter:   Filter{Name: name, Title: admin.LabelForField(name)},
 			field:    field,
 			hasField: true,
 			choices:  choices,
@@ -295,7 +295,7 @@ func (admin *ModelAdmin) resolveFilters(ctx context.Context) ([]filterSpec, erro
 		}
 		seen[custom.Name] = true
 		if custom.Title == "" {
-			custom.Title = custom.Name
+			custom.Title = admin.LabelForField(custom.Name)
 		}
 		spec := filterSpec{filter: custom, custom: true, input: custom.Input}
 		if custom.Field != "" {
@@ -332,7 +332,7 @@ func (admin *ModelAdmin) resolveFilters(ctx context.Context) ([]filterSpec, erro
 
 func (admin *ModelAdmin) renderFilter(ctx context.Context, name, current string) string {
 	spec := filterSpec{
-		filter:  Filter{Name: name, Title: name},
+		filter:  Filter{Name: name, Title: admin.LabelForField(name)},
 		choices: admin.filterChoices(ctx, name),
 	}
 	if field, ok := admin.Field(name); ok {
@@ -353,7 +353,7 @@ func (admin *ModelAdmin) renderFilterSpec(ctx context.Context, spec filterSpec, 
 	}
 	label := spec.filter.Title
 	if label == "" {
-		label = spec.filter.Name
+		label = admin.LabelForField(spec.filter.Name)
 	}
 	name := spec.filter.Name
 	prefix := `<label class="filter-field"><span class="filter-label">` + html.EscapeString(label) + `</span>`

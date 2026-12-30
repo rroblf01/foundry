@@ -225,10 +225,7 @@ func writeNonFieldErrors(builder *strings.Builder, form Form) {
 
 func (admin *ModelAdmin) readonlyField(field Field, value any) string {
 	text := admin.displayColumn(field.Name, value)
-	label := field.Name
-	if schemaField, ok := admin.Field(field.Name); ok && schemaField.VerboseName != "" {
-		label = schemaField.VerboseName
-	}
+	label := admin.LabelForField(field.Name)
 	var builder strings.Builder
 	builder.WriteString(`<div class="form-row readonly`)
 	if field.Classes != "" {

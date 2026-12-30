@@ -1,13 +1,17 @@
 package admin
 
-import "context"
+import (
+	"context"
+
+	"github.com/rroblf01/foundry/v3/forms"
+)
 
 // LabelForField returns the verbose label for a field.
 func (admin *ModelAdmin) LabelForField(name string) string {
 	if field, ok := admin.Field(name); ok && field.VerboseName != "" {
-		return field.VerboseName
+		return capFirst(field.VerboseName)
 	}
-	return name
+	return forms.LabelFromName(name)
 }
 
 // DisplayForField renders a value using the configured display function or

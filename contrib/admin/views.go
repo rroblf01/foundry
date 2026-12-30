@@ -833,11 +833,9 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 		sortable[name] = true
 	}
 	for i, name := range display {
-		label := name
-		if custom := admin.Options.DisplayLabels[name]; custom != "" {
-			label = custom
-		} else if field, ok := schemaFields[name]; ok && field.VerboseName != "" {
-			label = field.VerboseName
+		label := admin.Options.DisplayLabels[name]
+		if label == "" {
+			label = admin.LabelForField(name)
 		}
 		if len(sortable) > 0 && !sortable[name] {
 			fmt.Fprintf(&builder, `<th scope="col">%s</th>`, html.EscapeString(label))
@@ -1495,6 +1493,12 @@ func copyValues(values url.Values) url.Values {
 }
 
 func (admin *ModelAdmin) displayFieldValue(name string, value any) string {
+	// SQLite and MySQL return booleans as integers.
+	if number, ok := value.(int64); ok && (number == 0 || number == 1) {
+		if field, found := admin.Field(name); found && field.Type == "BooleanField" {
+			return displayValue(number == 1)
+		}
+	}
 	if stamp, ok := value.(time.Time); ok {
 		if field, ok := admin.Field(name); ok {
 			switch field.Type {

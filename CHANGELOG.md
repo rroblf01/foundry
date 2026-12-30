@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Admin and ModelForm: default labels are humanised like Django (`FirstName` → "First name"), and boolean columns show Yes/No on SQLite and MySQL instead of 1/0.
 - runserver: with `Debug`, serve static files straight from `StaticFilesDirs` and app `static/` directories (no `collectstatic` needed).
 - startproject: generated projects show "Log in" to anonymous visitors again (the navigation treated them as logged in) and use `middleware.Common` (APPEND_SLASH); `middleware.Common` no longer buffers flushed or hijacked responses.
 - Admin: add `admin.RegisterAuth()`, Django-style Users and Groups admin (password confirmation on add, optional new password on change, group/permission selectors limited to superusers); `startproject` enables it. Forms gain `Form.AddField`.

@@ -61,10 +61,7 @@ func NewModelForm[T any](include ...string) (*ModelForm[T], error) {
 			continue
 		}
 		required := !schemaField.Null && !schemaField.Blank && !schemaField.HasDefault
-		label := schemaField.VerboseName
-		if label == "" {
-			label = schemaField.Name
-		}
+		label := fieldLabel(schemaField.VerboseName, schemaField.Name)
 		options := []Option{Label(label)}
 		if schemaField.HelpText != "" {
 			options = append(options, Help(schemaField.HelpText))
@@ -107,7 +104,7 @@ func NewModelForm[T any](include ...string) (*ModelForm[T], error) {
 		if target == nil {
 			return nil, errs.ImproperlyConfigured("forms: no model for many-to-many %s.%s", schema.Name, relation.Name)
 		}
-		field := ModelMultipleChoiceField(relation.Name, target, Label(relation.Name))
+		field := ModelMultipleChoiceField(relation.Name, target, Label(LabelFromName(relation.Name)))
 		fields = append(fields, field)
 		m2m[relation.Name] = true
 		m2mTargets[relation.Name] = target
@@ -128,10 +125,7 @@ func formFieldFor(schema orm.SchemaField) *Field {
 	if !schema.Editable {
 		return nil
 	}
-	label := schema.VerboseName
-	if label == "" {
-		label = schema.Name
-	}
+	label := fieldLabel(schema.VerboseName, schema.Name)
 	options := []Option{Label(label)}
 	if schema.HelpText != "" {
 		options = append(options, Help(schema.HelpText))
