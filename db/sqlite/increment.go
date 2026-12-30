@@ -690,6 +690,22 @@ func (db *DB) indexInteriorEntries(pageNum uint32, page []byte) ([]indexInterior
 	return entries, rightMost, nil
 }
 
+// indexSplitPoint picks the cell that moves up when a page of at least three
+// cells overflows. Halving by bytes rather than by count keeps both sides
+// within a page when key sizes differ widely.
+func indexSplitPoint(cells [][]byte) int {
+	total := 0
+	for _, cell := range cells {
+		total += len(cell) + 2
+	}
+	m, before := 0, 0
+	for m < len(cells)-2 && (m == 0 || 2*(before+len(cells[m])+2) <= total) {
+		before += len(cells[m]) + 2
+		m++
+	}
+	return m
+}
+
 func indexRawWithChild(raw []byte, child uint32) []byte {
 	out := append([]byte(nil), raw...)
 	put32(out[0:4], child)
@@ -766,6 +782,10 @@ func (db *DB) searchIndex(root uint32, key []any) (*indexSearchResult, error) {
 			entries, rightMost, err := db.indexInteriorEntries(pageNum, page)
 			if err != nil {
 				return nil, err
+			}
+			// Older versions could leave such a page; rebuilding repairs it.
+			if len(entries) == 0 {
+				return nil, errIncrementalFallback
 			}
 			pos := sort.Search(len(entries), func(i int) bool { return compareIndexKeys(entries[i].key, key) >= 0 })
 			if pos < len(entries) {
@@ -846,7 +866,7 @@ func (db *DB) insertIndexRec(pageNum uint32, isRoot bool, key []any, payload []b
 		if len(entries) < 3 {
 			return nil, errIncrementalFallback
 		}
-		m := len(entries) / 2
+		m := indexSplitPoint(raws)
 		promoted := entries[m]
 		left := entries[:m]
 		right := entries[m+1:]
@@ -957,11 +977,10 @@ func (db *DB) insertIndexRec(pageNum uint32, isRoot bool, key []any, payload []b
 			}
 			return nil, nil
 		}
-		n := len(entries)
-		if n < 2 {
+		if len(entries) < 3 {
 			return nil, errIncrementalFallback
 		}
-		m := n / 2
+		m := indexSplitPoint(raws)
 		promoted := entries[m]
 		left := entries[:m]
 		leftRightMost := entries[m].child

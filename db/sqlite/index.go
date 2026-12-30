@@ -350,6 +350,10 @@ func (db *DB) buildIndex(info indexInfo, rows []tableRow, oldPages map[uint32]bo
 		return compareIndexKeys(entries[i].key, entries[j].key) < 0
 	})
 
+	// The tree is loaded bottom up. Index interior cells are entries of their
+	// own, so every page break moves one entry to the level above. No page may
+	// end up without cells; a full page holds at least three, so the last one
+	// can always borrow from its neighbour.
 	type buildNode struct {
 		page     uint32
 		entries  []indexEntry
@@ -357,93 +361,59 @@ func (db *DB) buildIndex(info indexInfo, rows []tableRow, oldPages map[uint32]bo
 		cells    []indexEntry
 	}
 	var level []*buildNode
-	if len(entries) == 0 {
+	var separators []indexEntry // separators[i] sorts between level[i] and level[i+1]
+	for i := 0; ; {
 		page, err := db.allocatePage()
 		if err != nil {
 			return err
 		}
-		b := newPageBuilder(db.p.h.PageSize, db.p.h.Reserved, 0, pageLeafIndex)
-		if err := db.writePage(page, b.finish(0)); err != nil {
-			return err
+		builder := newPageBuilder(db.p.h.PageSize, db.p.h.Reserved, 0, pageLeafIndex)
+		start := i
+		for i < len(entries) && builder.reserve(db.indexCellSize(0, len(entries[i].payload))) {
+			i++
 		}
-		level = []*buildNode{{page: page}}
-	} else {
-		for i := 0; i < len(entries); {
-			page, err := db.allocatePage()
-			if err != nil {
-				return err
-			}
-			builder := newPageBuilder(db.p.h.PageSize, db.p.h.Reserved, 0, pageLeafIndex)
-			start := i
-			for i < len(entries) {
-				size := db.indexCellSize(0, len(entries[i].payload))
-				if !builder.reserve(size) {
-					break
-				}
-				i++
-			}
-			if i == start {
-				return fmt.Errorf("sqlite: index entry is too large")
-			}
-			level = append(level, &buildNode{page: page, entries: entries[start:i]})
+		node := &buildNode{page: page, entries: entries[start:i]}
+		level = append(level, node)
+		if i == len(entries) {
+			break
 		}
-	}
-	var peekMax func(*buildNode) (indexEntry, bool)
-	peekMax = func(node *buildNode) (indexEntry, bool) {
-		if len(node.children) == 0 {
-			if len(node.entries) == 0 {
-				return indexEntry{}, false
-			}
-			return node.entries[len(node.entries)-1], true
+		if i == start {
+			return fmt.Errorf("sqlite: index entry is too large")
 		}
-		return peekMax(node.children[len(node.children)-1])
-	}
-	var popMax func(*buildNode) (indexEntry, bool)
-	popMax = func(node *buildNode) (indexEntry, bool) {
-		if len(node.children) == 0 {
-			if len(node.entries) == 0 {
-				return indexEntry{}, false
-			}
-			entry := node.entries[len(node.entries)-1]
-			node.entries = node.entries[:len(node.entries)-1]
-			return entry, true
+		if i == len(entries)-1 {
+			// Keep the last entry for the next leaf.
+			i--
+			node.entries = entries[start:i]
 		}
-		return popMax(node.children[len(node.children)-1])
+		separators = append(separators, entries[i])
+		i++
 	}
 	for len(level) > 1 {
 		var next []*buildNode
+		var promoted []indexEntry
 		for i := 0; i < len(level); {
 			builder := newPageBuilder(db.p.h.PageSize, db.p.h.Reserved, 0, pageInteriorIndex)
-			group := []*buildNode{level[i]}
 			j := i + 1
-			for j < len(level) {
-				entry, ok := peekMax(group[len(group)-1])
-				if !ok {
-					break
-				}
-				size := db.indexCellSize(4, len(entry.payload))
-				if !builder.reserve(size) {
-					break
-				}
-				group = append(group, level[j])
+			for j < len(level) && builder.reserve(db.indexCellSize(4, len(separators[j-1].payload))) {
 				j++
+			}
+			if j == len(level)-1 {
+				j--
+			}
+			if j-i < 2 {
+				return fmt.Errorf("sqlite: index entry is too large")
 			}
 			page, err := db.allocatePage()
 			if err != nil {
 				return err
 			}
-			cells := make([]indexEntry, 0, len(group)-1)
-			for k := 0; k < len(group)-1; k++ {
-				entry, ok := popMax(group[k])
-				if !ok {
-					return fmt.Errorf("sqlite: empty index child during split")
-				}
-				cells = append(cells, entry)
+			next = append(next, &buildNode{page: page, children: level[i:j], cells: separators[i : j-1]})
+			if j < len(level) {
+				promoted = append(promoted, separators[j-1])
 			}
-			next = append(next, &buildNode{page: page, children: group, cells: cells})
 			i = j
 		}
-		level = next
+		level, separators = next, promoted
 	}
 	var writeNode func(*buildNode) error
 	writeNode = func(node *buildNode) error {
