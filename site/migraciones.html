@@ -1865,7 +1865,11 @@ puedes confirmarlo a mano:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>makemigrations<span class="w"> </span>--rename<span class="w"> </span>Post.Title:Headline<span class="w"> </span>--rename<span class="w"> </span>Article:Story
 </code></pre></div>
 <p>Renombra un modelo y sus campos en dos ejecuciones separadas. Las tablas
-intermedias de un modelo renombrado se vuelven a crear vacías.</p>
+intermedias implícitas se renombran con el modelo (<code>AlterJoinTable</code>), así que se
+conservan los enlaces many-to-many.</p>
+<p>Después de <code>migrate</code> (y de <code>flush</code>) se crean los content types y los permisos
+add/change/delete/view de todos los modelos, como en Django. <code>flush</code> conserva el
+historial de migraciones.</p>
 
 
 

@@ -1898,7 +1898,7 @@
 <p>En clientes API que no usan cookies de navegador, autentica con <code>Authorization: Bearer</code> y decide si el endpoint de API debe quedar exento de CSRF o no; con cookies, mantén CSRF activo. No desactives CSRF en formularios de sesión.</p>
 <h2 id="sesiones-y-cookies">Sesiones y cookies<a class="headerlink" href="#sesiones-y-cookies" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Sesiones en cookie firmadas o en base de datos (<code>sessions.NewCookieManager(secret)</code>, <code>sessions.NewDBStore(ctx, conn)</code>), con <code>HttpOnly</code>, <code>SameSite=Lax</code> y <code>Secure</code> cuando <code>SessionCookieSecure=true</code>.</li>
+<li>Sesiones en cookie firmadas o en base de datos (<code>sessions.NewCookieManager(secret)</code>, <code>sessions.NewDBStore(ctx, conn)</code>), con <code>HttpOnly</code>, <code>SameSite=Lax</code> y <code>Secure</code> cuando <code>SessionCookieSecure=true</code>. La cookie firmada incluye su caducidad, por lo que deja de aceptarse tras <code>SessionCookieAge</code> (o <code>SetExpiry</code>) aunque un cliente la conserve.</li>
 <li>Cambiar o resetear contraseñas invalida sesiones existentes mediante hash de autenticación.</li>
 <li>Logout es solo <code>POST</code>.</li>
 <li>Limita cookies a HTTPS en producción y rota <code>SecretKey</code> de forma controlada.</li>

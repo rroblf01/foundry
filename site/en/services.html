@@ -1982,6 +1982,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#logging-server-errors-and-session-cookie-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Logging, server errors and session cookie settings
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2902,6 +2913,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#logging-server-errors-and-session-cookie-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Logging, server errors and session cookie settings
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3112,6 +3134,16 @@ encrypted. Use a different salt per purpose.</p>
   schema. Pass <code>--no-input</code> to skip the confirmation.</li>
 <li><code>session.SetExpiry(d)</code> overrides the session lifetime; <code>0</code> ends it with the
   browser and a negative value restores the default.</li>
+</ul>
+<h2 id="logging-server-errors-and-session-cookie-settings">Logging, server errors and session cookie settings<a class="headerlink" href="#logging-server-errors-and-session-cookie-settings" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Server errors (<code>ServerError</code>, panics) are logged with <code>slog</code>; add your own
+  observer with <code>web.OnServerError</code>. When the project imports <code>email</code>, <code>Debug</code>
+  is off and <code>Settings.Admins</code> is set, they are also mailed to the admins.</li>
+<li><code>LogLevel</code>, <code>LogFormat</code> (<code>text</code>/<code>json</code>) or <code>Logger</code> configure the logger.</li>
+<li><code>SessionCookieName</code>, <code>SessionCookieAge</code>, <code>SessionCookieDomain</code>,
+  <code>SessionCookiePath</code>, <code>SessionCookieSameSite</code>, <code>SessionExpireAtBrowserClose</code>
+  and <code>SessionSaveEveryRequest</code> mirror Django's settings.</li>
 </ul>
 
 

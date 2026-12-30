@@ -2961,7 +2961,7 @@ rewrites <code>Host</code>.</p>
 <p>In API clients that do not use browser cookies, authenticate with <code>Authorization: Bearer</code> and decide whether the API endpoint should be exempt from CSRF; with cookies, keep CSRF enabled. Do not disable CSRF on session-backed forms.</p>
 <h2 id="sessions-and-cookies">Sessions and cookies<a class="headerlink" href="#sessions-and-cookies" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Sessions in signed cookies or in the database (<code>sessions.NewCookieManager(secret)</code>, <code>sessions.NewDBStore(ctx, conn)</code>), with <code>HttpOnly</code>, <code>SameSite=Lax</code> and <code>Secure</code> when <code>SessionCookieSecure=true</code>.</li>
+<li>Sessions in signed cookies or in the database (<code>sessions.NewCookieManager(secret)</code>, <code>sessions.NewDBStore(ctx, conn)</code>), with <code>HttpOnly</code>, <code>SameSite=Lax</code> and <code>Secure</code> when <code>SessionCookieSecure=true</code>. The signed cookie carries its expiry, so it stops being accepted after <code>SessionCookieAge</code> (or <code>SetExpiry</code>) even if a client keeps it.</li>
 <li>Changing or resetting passwords invalidates existing sessions through the authentication hash.</li>
 <li>Logout is <code>POST</code> only.</li>
 <li>Restrict cookies to HTTPS in production and rotate <code>SecretKey</code> in a controlled way.</li>

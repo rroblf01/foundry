@@ -2969,8 +2969,12 @@ asks whether it was renamed, as Django does, and generates <code>RenameField</co
 warning and you can confirm explicitly:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>makemigrations<span class="w"> </span>--rename<span class="w"> </span>Post.Title:Headline<span class="w"> </span>--rename<span class="w"> </span>Article:Story
 </code></pre></div>
-<p>Rename a model and its fields in two separate runs. Join tables of a renamed
-model are recreated empty.</p>
+<p>Rename a model and its fields in two separate runs. The implicit join tables
+involved are renamed with the model (<code>AlterJoinTable</code>), so many-to-many links
+are kept.</p>
+<p>After a forward <code>migrate</code> (and after <code>flush</code>) the content types and the
+add/change/delete/view permissions of every model are created, as Django does.
+<code>flush</code> keeps the migration history.</p>
 
 
 
