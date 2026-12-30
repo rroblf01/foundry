@@ -128,6 +128,11 @@ Todos los comandos de proyecto se ejecutan con `go run . <comando>` (o con el bi
 | `dumpdata` / `loaddata` | Exporta e importa fixtures. | `--format=json|xml|yaml` (autodetección al cargar), claves naturales, M2M y transacciones. |
 | `inspectdb` | Genera modelos Go a partir de una base SQLite existente. | Útil para adoptar esquemas existentes. |
 | `dbshell` | Abre `sqlite3`, `psql` o `mysql` contra la base configurada. | Usa las credenciales de `settings.go`. |
+| `flush [--no-input]` | Borra todos los datos, conservando esquema, historial de migraciones y permisos. | Pide confirmación. |
+| `diffsettings` | Muestra la configuración en uso con los secretos ocultos. | Para depurar. |
+| `sendtestemail direccion` | Envía un correo de prueba con el backend configurado. | Comprueba SMTP. |
+| `findstatic nombre` | Muestra qué archivo sirve una ruta estática. | `--first` se detiene en el primero. |
+| `startapp nombre [--crud]` | Crea una app desde dentro del proyecto. | Igual que `foundry startapp`. |
 | `clearsessions` | Elimina sesiones caducadas de la base de datos. | Programable por cron. |
 | `sqlsequencereset` | Genera SQL para reiniciar secuencias PostgreSQL. | Para fixtures que fijan PKs. |
 | `remove_stale_contenttypes` | Elimina content types y permisos de modelos borrados. | `--noinput` para CI. |

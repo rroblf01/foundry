@@ -30,6 +30,11 @@ go run . testserver --fixture=posts.json
 go run . inspectdb [--database=default] [--table=NAME]
 go run . dbshell [--database=default]
 go run . clearsessions
+go run . flush
+go run . diffsettings
+go run . sendtestemail you@example.com
+go run . findstatic css/site.css
+go run . startapp shop
 go run . sqlsequencereset
 go run . remove_stale_contenttypes [--noinput]
 go run . makemessages --locale=es,en

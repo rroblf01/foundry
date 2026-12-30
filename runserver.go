@@ -15,6 +15,7 @@ import (
 	"github.com/rroblf01/foundry/v3/contrib/staticfiles"
 	"github.com/rroblf01/foundry/v3/fixtures"
 	"github.com/rroblf01/foundry/v3/internal/cli"
+	"github.com/rroblf01/foundry/v3/internal/scaffold"
 	"github.com/rroblf01/foundry/v3/middleware"
 	"github.com/rroblf01/foundry/v3/web"
 )
@@ -27,11 +28,51 @@ func init() {
 		Run:     runServer,
 	})
 	cli.Register(cli.Command{
+		Name:    "startapp",
+		Usage:   "startapp name [--crud]",
+		Summary: "Create an application in this project.",
+		Run:     runStartApp,
+	})
+	cli.Register(cli.Command{
 		Name:    "testserver",
 		Usage:   "testserver [addr:port] [--fixture=FILE ...]",
 		Summary: "Load fixtures and start a development server for manual testing.",
 		Run:     runTestServer,
 	})
+}
+
+// runStartApp is "foundry startapp" run from the project directory, like
+// manage.py startapp.
+func runStartApp(_ context.Context, env *cli.Env, args []string) error {
+	options := scaffold.AppOptions{ProjectDir: "."}
+	for _, arg := range args {
+		switch {
+		case arg == "--crud":
+			options.CRUD = true
+		case strings.HasPrefix(arg, "-"):
+			return fmt.Errorf("startapp: unknown argument %q", arg)
+		case options.Name == "":
+			options.Name = arg
+		default:
+			return errors.New("usage: startapp name [--crud]")
+		}
+	}
+	if options.Name == "" {
+		return errors.New("usage: startapp name [--crud]")
+	}
+	module, err := scaffold.ModulePath(options.ProjectDir)
+	if err != nil {
+		return err
+	}
+	options.Module = module
+	if err := scaffold.StartApp(options); err != nil {
+		return err
+	}
+	fmt.Fprintf(env.Out, "Application %s created.\n", options.Name)
+	if !options.CRUD {
+		fmt.Fprintf(env.Out, "Add %q to Settings.InstalledApps, import it and include its URLs.\n", module+"/"+options.Name)
+	}
+	return nil
 }
 
 // runTestServer loads JSON fixtures and then serves like runserver. It is

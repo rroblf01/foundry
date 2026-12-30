@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- CLI: `startapp` also works as a project command (`go run . startapp name`); the migration history table no longer gets model permissions.
 - Migrations: add `makemigrations --dry-run`; `sqlmigrate` accepts a unique name prefix.
 - Admin and ModelForm: default labels are humanised like Django (`FirstName` → "First name"), and boolean columns show Yes/No on SQLite and MySQL instead of 1/0.
 - runserver: with `Debug`, serve static files straight from `StaticFilesDirs` and app `static/` directories (no `collectstatic` needed).

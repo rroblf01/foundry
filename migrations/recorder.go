@@ -19,7 +19,7 @@ type appliedRecord struct {
 }
 
 func (appliedRecord) Meta() orm.Meta {
-	return orm.Meta{TableName: "foundry_migrations"}
+	return orm.Meta{TableName: "foundry_migrations", DefaultPermissions: []string{}}
 }
 
 func init() {

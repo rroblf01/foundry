@@ -429,7 +429,7 @@ InstalledApps: []string{
 
 ## 16. CLI, shell y herramientas de calidad
 
-Los comandos del proyecto se ejecutan con `go run . <comando>`: `check`, `migrate`, `makemigrations`, `showmigrations`, `sqlmigrate`, `optimizemigration`, `shell`, `runserver`, `serve`, `collectstatic`, `createsuperuser`, `testserver`, `dumpdata`/`loaddata`, `inspectdb`, `sqlsequencereset`, `remove_stale_contenttypes`, `makemessages`/`compilemessages`, etc. `startproject` y `startapp` pertenecen al binario generador `foundry` (`cmd/foundry`), no al proyecto generado.
+Los comandos del proyecto se ejecutan con `go run . <comando>`: `check`, `migrate`, `makemigrations`, `showmigrations`, `sqlmigrate`, `optimizemigration`, `shell`, `runserver`, `serve`, `collectstatic`, `createsuperuser`, `testserver`, `dumpdata`/`loaddata`, `inspectdb`, `sqlsequencereset`, `remove_stale_contenttypes`, `makemessages`/`compilemessages`, etc. `startproject` pertenece al binario generador `foundry` (`cmd/foundry`); `startapp` está disponible en ambos.
 
 La calidad se valida con `go vet`, `go test -race ./...`, cobertura mínima del 68 %, fuzzers continuos de SQLite y binding de formularios, benchmarks (incluido admin con un millón de filas) y pruebas de integración reales para PostgreSQL 16, PostGIS 16, MariaDB 11 y MySQL 8.
 
