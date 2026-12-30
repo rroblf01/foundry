@@ -16,6 +16,7 @@
 ### Added
 
 - Django test tools: `AssertTemplateUsed`/`AssertTemplateNotUsed`, `AssertInHTML`, `AssertJSON`, `testclient.AssertHTMLEqual`/`AssertJSONEqual`, `testcase.AssertFormError`, `testcase.OverrideSettings` and `testcase.CaptureOnCommitCallbacks`.
+- The `diffsettings` (secrets masked) and `findstatic` management commands.
 - Generated columns (`generated=` tag), Django's `GeneratedField`, on SQLite, PostgreSQL, MySQL and MariaDB; the built-in SQLite engine now computes them.
 - `BulkCreate` assigns the right primary keys on MySQL and MariaDB.
 
