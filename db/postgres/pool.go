@@ -474,7 +474,16 @@ func (t *tx) finish(ctx context.Context, statement string) error {
 		return errors.New("postgres: transaction already finished")
 	}
 	t.done = true
+	// PostgreSQL answers COMMIT of a failed transaction with a silent
+	// ROLLBACK; report it instead of claiming the data was saved.
+	aborted := statement == "COMMIT" && t.conn.txState == 'E'
+	if aborted {
+		statement = "ROLLBACK"
+	}
 	_, err := t.conn.exec(ctx, statement)
+	if err == nil && aborted {
+		err = errors.New("postgres: transaction rolled back because an earlier statement failed")
+	}
 	t.pool.release(t.conn)
 	t.conn = nil
 	return err

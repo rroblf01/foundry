@@ -34,7 +34,7 @@ func (qs *QuerySet[T]) GetOrCreate(ctx context.Context, defaults map[string]any,
 	if err := qs.meta.applyValues(value, lookupValues); err != nil {
 		return nil, false, err
 	}
-	if err := qs.Create(ctx, model); err != nil {
+	if err := savepoint(ctx, func(ctx context.Context) error { return qs.Create(ctx, model) }); err != nil {
 		// A concurrent request may have created the row between Get and
 		// Create; retry the read when the conflict is a unique violation.
 		if errors.Is(err, errs.ErrIntegrity) {
@@ -76,7 +76,7 @@ func (qs *QuerySet[T]) UpdateOrCreate(ctx context.Context, defaults map[string]a
 	if err := qs.meta.applyValues(value, lookupValues); err != nil {
 		return nil, false, err
 	}
-	if err := qs.Create(ctx, model); err != nil {
+	if err := savepoint(ctx, func(ctx context.Context) error { return qs.Create(ctx, model) }); err != nil {
 		if errors.Is(err, errs.ErrIntegrity) {
 			if existing, getErr := qs.Get(ctx, pairs...); getErr == nil {
 				return existing, false, nil

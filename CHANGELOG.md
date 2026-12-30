@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fix (PostgreSQL): a handled duplicate in `M2M.Add`, `GetOrCreate` or `UpdateOrCreate` inside a transaction no longer aborts it, and `Commit` of an aborted transaction now returns an error instead of silently discarding the data.
 - Templates: add `querystring`, `resetcycle` and `get_static_prefix`; `join` keeps `safeseq` items safe and `linebreaks` does not re-escape safe input.
 - Templates: fix `forloop` and `{% cycle ... as %}` being ignored when only used inside `{% if %}`.
 - ORM: add `OrderBy("?")`, `QuerySet.Reverse` and `M2M.Set`.

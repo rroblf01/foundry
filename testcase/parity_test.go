@@ -1,0 +1,297 @@
+package testcase_test
+
+// The parity tests run the Django-like features against every configured
+// database: SQLite always, PostgreSQL with TEST_DATABASE_URL and MySQL/MariaDB
+// with TEST_MYSQL_URL.
+
+import (
+	"context"
+	"errors"
+	"io"
+	"os"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/rroblf01/foundry/v3/errs"
+	"github.com/rroblf01/foundry/v3/internal/cli"
+	"github.com/rroblf01/foundry/v3/migrations"
+	"github.com/rroblf01/foundry/v3/orm"
+	"github.com/rroblf01/foundry/v3/testcase"
+)
+
+type parityLabel struct {
+	orm.Model
+	Name string `foundry:"CharField,max_length=20"`
+}
+
+type parityWriter struct {
+	orm.Model
+	Name string `foundry:"CharField,max_length=20"`
+	Nick string `foundry:"CharField,max_length=20,null,blank"`
+}
+
+type parityStory struct {
+	orm.Model
+	Title     string               `foundry:"CharField,max_length=20"`
+	Writer    orm.FK[parityWriter] `foundry:"ForeignKey,on_delete=CASCADE,related_name=stories"`
+	Published time.Time            `foundry:"DateTimeField"`
+	Labels    orm.M2M[parityLabel] `foundry:"ManyToMany,related_name=stories"`
+}
+
+func parityModels(t *testing.T) []orm.SchemaModel {
+	orm.Register[parityLabel]()
+	orm.Register[parityWriter]()
+	orm.Register[parityStory]()
+	label, err1 := orm.SchemaFor[parityLabel]()
+	writer, err2 := orm.SchemaFor[parityWriter]()
+	story, err3 := orm.SchemaFor[parityStory]()
+	if err := errors.Join(err1, err2, err3); err != nil {
+		t.Fatal(err)
+	}
+	return []orm.SchemaModel{label, writer, story}
+}
+
+// backends lists the databases available in this run.
+func backends() map[string][]testcase.Option {
+	out := map[string][]testcase.Option{"sqlite": nil}
+	if dsn := os.Getenv("TEST_DATABASE_URL"); dsn != "" {
+		out["postgres"] = []testcase.Option{testcase.WithPostgres(dsn)}
+	}
+	if dsn := os.Getenv("TEST_MYSQL_URL"); dsn != "" {
+		out["mysql"] = []testcase.Option{testcase.WithMySQL(dsn), testcase.WithMySQLAdmin(os.Getenv("TEST_MYSQL_ADMIN_URL"))}
+	}
+	return out
+}
+
+func forEachBackend(t *testing.T, run func(*testing.T, *testcase.Environment), extra ...testcase.Option) {
+	t.Helper()
+	for name, options := range backends() {
+		t.Run(name, func(t *testing.T) {
+			run(t, testcase.New(t, append(slices.Clone(options), extra...)...))
+		})
+	}
+}
+
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestParityORM(t *testing.T) {
+	models := parityModels(t)
+	forEachBackend(t, func(t *testing.T, env *testcase.Environment) {
+		ctx := env.Ctx
+		writers := orm.Objects[parityWriter]()
+		stories := orm.Objects[parityStory]()
+		people := []*parityWriter{{Name: "ana", Nick: "a"}, {Name: "bob", Nick: "b"}, {Name: "eva"}}
+		for _, writer := range people {
+			must(t, orm.Create(ctx, writer))
+		}
+		labels := []*parityLabel{{Name: "go"}, {Name: "sql"}}
+		for _, label := range labels {
+			must(t, orm.Create(ctx, label))
+		}
+		var first *parityStory
+		for i, item := range []struct {
+			title        string
+			writer, year int
+		}{{"first", 0, 2023}, {"second", 0, 2025}, {"third", 1, 2025}} {
+			story := &parityStory{Title: item.title, Published: time.Date(item.year, time.Month(i+1), 10, 12, 0, 0, 0, time.UTC)}
+			must(t, story.Writer.Set(people[item.writer]))
+			must(t, orm.Create(ctx, story))
+			if i == 0 {
+				first = story
+			}
+		}
+		loaded, err := stories.Get(ctx, "ID", first.ID)
+		must(t, err)
+		for _, wanted := range [][]*parityLabel{{labels[0], labels[1]}, {labels[1]}, {labels[0]}} {
+			must(t, loaded.Labels.Set(ctx, wanted...))
+			got, err := loaded.Labels.All(ctx)
+			must(t, err)
+			if len(got) != len(wanted) {
+				t.Fatalf("Set: %v, want %d", got, len(wanted))
+			}
+		}
+
+		// A handled duplicate must not abort the surrounding transaction.
+		must(t, orm.Atomic(ctx, func(ctx context.Context) error {
+			if err := loaded.Labels.Add(ctx, labels[0]); err != nil {
+				return err
+			}
+			return orm.Create(ctx, &parityLabel{Name: "after duplicate"})
+		}))
+		if n, err := orm.Objects[parityLabel]().Count(ctx); err != nil || n != 3 {
+			t.Errorf("after duplicate add in a transaction: %d, %v", n, err)
+		}
+
+		names := func(label string, qs *orm.QuerySet[parityWriter], want ...string) {
+			t.Helper()
+			items, err := qs.OrderBy("Name").All(ctx)
+			if err != nil {
+				t.Errorf("%s: %v", label, err)
+				return
+			}
+			got := []string{}
+			for _, item := range items {
+				got = append(got, item.Name)
+			}
+			if !slices.Equal(got, want) {
+				t.Errorf("%s: %v, want %v", label, got, want)
+			}
+		}
+		cutoff := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
+		names("reverse fk", writers.Filter("stories__Title", "third"), "bob")
+		names("reverse exclude", writers.Exclude("stories__Title", "third"), "ana", "eva")
+		names("reverse isnull", writers.Filter("stories__isnull", true), "eva")
+		names("reverse m2m", writers.Filter("stories__Labels__Name", "go"), "ana")
+		names("reverse transform", writers.Filter("stories__Published__year__lt", 2024), "ana")
+		names("subquery", writers.Filter("pk__in", stories.Filter("Title", "third").ValuesQuery("Writer")), "bob")
+		names("exists", writers.FilterQ(orm.Exists(stories.Filter("Writer", orm.OuterRef{Column: "id"}))), "ana", "bob")
+		names("not exists", writers.FilterQ(orm.Exists(stories.Filter("Writer", orm.OuterRef{Column: "id"})).Not()), "eva")
+		names("exclude keeps null", writers.Exclude("Nick", "a"), "bob", "eva")
+		for label, tc := range map[string]struct {
+			qs   *orm.QuerySet[parityStory]
+			want int64
+		}{
+			"year":    {stories.Filter("Published__year__gte", 2025), 2},
+			"month":   {stories.Filter("Published__month__range", []int{2, 3}), 2},
+			"date":    {stories.Filter("Published__date__lt", cutoff), 1},
+			"fk in":   {stories.Filter("Writer__in", writers.Filter("Name", "ana")), 2},
+			"sliced":  {stories.OrderBy("ID").Limit(2), 2},
+			"forward": {stories.Filter("Writer__stories__Title", "first"), 2},
+		} {
+			if got, err := tc.qs.Count(ctx); err != nil || got != tc.want {
+				t.Errorf("%s: %d, %v; want %d", label, got, err, tc.want)
+			}
+		}
+		if _, err := stories.Limit(1).Delete(ctx); err == nil {
+			t.Error("sliced delete accepted")
+		}
+
+		shuffled, err := writers.OrderBy("?").All(ctx)
+		if err != nil || len(shuffled) != 3 {
+			t.Errorf("random: %v, %v", shuffled, err)
+		}
+		reversed, err := writers.OrderBy("Name").Reverse().All(ctx)
+		if err != nil || len(reversed) != 3 || reversed[0].Name != "eva" {
+			t.Errorf("reverse: %v, %v", reversed, err)
+		}
+
+		var committed []string
+		boom := errors.New("boom")
+		must(t, orm.Atomic(ctx, func(ctx context.Context) error {
+			orm.OnCommit(ctx, func() { committed = append(committed, "outer") })
+			err := orm.Atomic(ctx, func(ctx context.Context) error {
+				orm.OnCommit(ctx, func() { committed = append(committed, "inner") })
+				must(t, orm.Create(ctx, &parityWriter{Name: "tmp"}))
+				return boom
+			})
+			if !errors.Is(err, boom) {
+				t.Errorf("inner atomic: %v", err)
+			}
+			return nil
+		}))
+		if !slices.Equal(committed, []string{"outer"}) {
+			t.Errorf("on commit = %v", committed)
+		}
+		names("savepoint rollback", writers, "ana", "bob", "eva")
+
+		// PostgreSQL discards a transaction with a failed statement; the
+		// commit must say so instead of reporting success.
+		err = orm.Atomic(ctx, func(ctx context.Context) error {
+			_, _ = orm.RawExec(ctx, "SELECT * FROM parity_missing_table")
+			return nil
+		})
+		if failed := err != nil; failed != (env.DB.Dialect().Name() == "postgres") {
+			t.Errorf("commit after a failed statement: %v", err)
+		}
+
+		var invalid *errs.ValidationError
+		if err := orm.FullClean(ctx, &parityWriter{}); !errors.As(err, &invalid) {
+			t.Errorf("FullClean: %v", err)
+		}
+
+		if n, err := writers.Filter("stories__Title", "third").Update(ctx, "Name", "bobby"); err != nil || n != 1 {
+			t.Errorf("update through reverse filter: %d, %v", n, err)
+		}
+		if n, err := writers.FilterQ(orm.Exists(stories.Filter("Writer", orm.OuterRef{Column: "id"})).Not()).Delete(ctx); err != nil || n != 1 {
+			t.Errorf("delete through exists: %d, %v", n, err)
+		}
+
+		flush, ok := cli.Lookup("flush")
+		if !ok {
+			t.Fatal("flush is not registered")
+		}
+		must(t, flush.Run(ctx, &cli.Env{Out: io.Discard, Err: io.Discard}, []string{"--no-input"}))
+		if n, err := writers.Count(ctx); err != nil || n != 0 {
+			t.Errorf("after flush: %d, %v", n, err)
+		}
+	}, testcase.WithModels(models...))
+}
+
+func TestParityRenameAndMigrateZero(t *testing.T) {
+	text := func(name, column string) orm.SchemaField {
+		return orm.SchemaField{Name: name, Column: column, Type: "CharField", SQLType: "VARCHAR(20)", MaxLength: 20, Editable: true}
+	}
+	id := orm.SchemaField{Name: "ID", Column: "id", Type: "BigAutoField", SQLType: "bigserial", PrimaryKey: true, Auto: true}
+	before := []orm.SchemaModel{{Name: "Parrot", Table: "parity_parrot", AppLabel: "parity", Fields: []orm.SchemaField{id, text("Color", "color")}}}
+	after := []orm.SchemaModel{{Name: "Bird", Table: "parity_bird", AppLabel: "parity", Fields: []orm.SchemaField{id, text("Colour", "colour")}}}
+
+	forEachBackend(t, func(t *testing.T, env *testcase.Environment) {
+		ctx := env.Ctx
+		initial := &migrations.Migration{App: "parity", Name: "0001_initial", Operations: migrations.Detect(before, migrations.NewState())}
+		_, err := migrations.Apply(ctx, env.DB, []*migrations.Migration{initial})
+		must(t, err)
+		_, err = env.DB.Exec(ctx, "INSERT INTO parity_parrot (color) VALUES ('red')")
+		must(t, err)
+
+		// Rename the model first, then its field, as makemigrations asks.
+		state, err := migrations.StateFrom([]*migrations.Migration{initial})
+		must(t, err)
+		same := []orm.SchemaModel{after[0]}
+		same[0].Fields = before[0].Fields
+		models := migrations.DetectModelRenames(same, state)
+		if len(models) != 1 {
+			t.Fatalf("model renames = %v", models)
+		}
+		renames := []migrations.Operation{models[0]}
+		state, err = migrations.WithRenames(state, renames)
+		must(t, err)
+		fields := migrations.DetectFieldRenames(after, state)
+		if len(fields) != 1 {
+			t.Fatalf("field renames = %v", fields)
+		}
+		renames = append(renames, fields[0])
+		second := &migrations.Migration{
+			App: "parity", Name: "0002_rename", Operations: renames,
+			Dependencies: []migrations.Dependency{{App: "parity", Name: "0001_initial"}},
+		}
+		all := []*migrations.Migration{initial, second}
+		_, err = migrations.Apply(ctx, env.DB, all)
+		must(t, err)
+
+		rows, err := env.DB.Query(ctx, "SELECT colour FROM parity_bird")
+		must(t, err)
+		var colour string
+		for rows.Next() {
+			must(t, rows.Scan(&colour))
+		}
+		must(t, errors.Join(rows.Err(), rows.Close()))
+		if colour != "red" {
+			t.Errorf("colour = %q", colour)
+		}
+
+		_, unapplied, err := migrations.MigrateTo(ctx, env.DB, all, "parity", migrations.Zero, migrations.ApplyOptions{})
+		must(t, err)
+		if len(unapplied) != 2 {
+			t.Errorf("unapplied = %v", unapplied)
+		}
+		if _, err := env.DB.Exec(ctx, "SELECT 1 FROM parity_bird"); err == nil {
+			t.Error("table still exists after migrate zero")
+		}
+	}, testcase.WithoutSchema())
+}

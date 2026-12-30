@@ -119,7 +119,15 @@ func (m *M2M[T]) Add(ctx context.Context, related ...*T) error {
 		if err != nil {
 			return err
 		}
-		if _, err := connection.Exec(ctx, sql, args...); err != nil && !errors.Is(err, errs.ErrIntegrity) {
+		err = savepoint(ctx, func(ctx context.Context) error {
+			connection, err := database(ctx, "")
+			if err != nil {
+				return err
+			}
+			_, err = connection.Exec(ctx, sql, args...)
+			return err
+		})
+		if err != nil && !errors.Is(err, errs.ErrIntegrity) {
 			return err
 		}
 	}

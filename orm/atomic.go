@@ -103,6 +103,16 @@ func atomicNested(ctx context.Context, tx conn, fn func(ctx context.Context) err
 	return nil
 }
 
+// savepoint runs fn inside a savepoint when a transaction is open, so that a
+// constraint violation the caller handles does not abort the whole transaction
+// (PostgreSQL rejects every later statement otherwise).
+func savepoint(ctx context.Context, fn func(ctx context.Context) error) error {
+	if tx, ok := txFromContext(ctx); ok {
+		return atomicNested(ctx, tx, fn)
+	}
+	return fn(ctx)
+}
+
 // OnCommit runs fn after the outermost Atomic block commits, like Django's
 // transaction.on_commit. Callbacks registered inside a block that rolls back are
 // discarded. Outside Atomic, including under a transaction attached with WithTx,
