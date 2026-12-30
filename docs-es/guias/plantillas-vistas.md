@@ -155,6 +155,7 @@ el CRUD completo y lo conecta en proyectos creados con `startproject`.
 ```
 
 ```bash
+# En producción; con Debug, runserver sirve StaticFilesDirs y app/static directamente.
 go run . collectstatic
 # Opcional: copias con hash + staticfiles.json
 go run . collectstatic --hashed

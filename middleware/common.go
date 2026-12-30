@@ -1,7 +1,9 @@
 package middleware
 
 import (
+	"bufio"
 	"bytes"
+	"net"
 	"net/http"
 	"strings"
 )
@@ -126,6 +128,24 @@ func (b *bufferedHTTPResponse) startPassthrough() {
 		_, _ = b.ResponseWriter.Write(b.body.Bytes())
 		b.body.Reset()
 	}
+}
+
+// Flush switches to passthrough so streaming responses are not held back.
+func (b *bufferedHTTPResponse) Flush() {
+	b.startPassthrough()
+	if flusher, ok := b.ResponseWriter.(http.Flusher); ok {
+		flusher.Flush()
+	}
+}
+
+// Hijack hands the connection to protocols such as WebSocket.
+func (b *bufferedHTTPResponse) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	conn, rw, err := http.NewResponseController(b.ResponseWriter).Hijack()
+	if err == nil {
+		// Nothing more may be written to the hijacked connection.
+		b.passthrough = true
+	}
+	return conn, rw, err
 }
 
 func requestScheme(r *http.Request) string {

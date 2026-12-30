@@ -336,6 +336,7 @@ var Settings = foundry.Settings{
 
 	Middleware: []foundry.Middleware{
 		middleware.Security{},
+		middleware.Common{}, // redirects /admin to /admin/, like APPEND_SLASH
 		middleware.Session{Manager: sessionManager},
 		middleware.CSRF{},
 		middleware.Messages{},
@@ -423,7 +424,7 @@ const projectBaseTemplate = `<!DOCTYPE html>
   <strong><a href="/blog/">Blog</a></strong>
   <a href="/admin/">Admin</a>
   <span style="flex:1"></span>
-  {% if user %}<span class="muted">{{ user.Username }}</span>
+  {% if user.IsAuthenticated %}<span class="muted">{{ user.Username }}</span>
     <form method="post" action="/accounts/logout/" style="display:inline">{% csrf_token %}<button type="submit">Log out</button></form>
   {% else %}<a href="/accounts/login/">Log in</a>{% endif %}
 </nav>

@@ -12,8 +12,10 @@ import (
 	"time"
 
 	"github.com/rroblf01/foundry/v3/conf"
+	"github.com/rroblf01/foundry/v3/contrib/staticfiles"
 	"github.com/rroblf01/foundry/v3/fixtures"
 	"github.com/rroblf01/foundry/v3/internal/cli"
+	"github.com/rroblf01/foundry/v3/middleware"
 	"github.com/rroblf01/foundry/v3/web"
 )
 
@@ -93,7 +95,39 @@ func buildHandler(settings *conf.Settings) http.Handler {
 	}
 	handler = web.WithRequestState(handler)
 	if settings.Debug {
-		return mountStatic(settings, handler, 0)
+		return mountDevStatic(settings, handler)
 	}
 	return handler
+}
+
+// mountDevStatic is Django's DEBUG static handling: files are served straight
+// from StaticFilesDirs and each application's static directory, without
+// running collectstatic. Other paths under StaticURL fall back to StaticRoot.
+func mountDevStatic(settings *conf.Settings, app http.Handler) http.Handler {
+	prefix := settings.StaticURL
+	if prefix == "" {
+		prefix = "/static/"
+	}
+	// An absolute StaticURL points at another server.
+	if !strings.HasPrefix(prefix, "/") || !strings.HasSuffix(prefix, "/") || prefix == "/" {
+		return mountStatic(settings, app, 0)
+	}
+	fallback := mountStatic(settings, app, 0)
+	found := allowedHostsHandler(settings, middleware.SecurityFromSettings().Process(
+		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			source, ok := staticfiles.Find(settings, strings.TrimPrefix(r.URL.Path, prefix))
+			if !ok {
+				fallback.ServeHTTP(w, r)
+				return
+			}
+			w.Header().Set("Cache-Control", "no-cache")
+			http.ServeFile(w, r, source)
+		})))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, prefix) && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+			found.ServeHTTP(w, r)
+			return
+		}
+		fallback.ServeHTTP(w, r)
+	})
 }

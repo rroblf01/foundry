@@ -3,6 +3,9 @@
 `contrib/staticfiles` discovers static files, collects them into
 `Settings.StaticRoot` and can produce content-addressed copies plus a manifest.
 
+With `Debug` enabled, `runserver` serves files straight from `StaticFilesDirs` and
+each app's `static/` directory, so `collectstatic` is only needed for production.
+
 ## 1. Collect
 
 ```go

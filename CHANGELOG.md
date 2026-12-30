@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- runserver: with `Debug`, serve static files straight from `StaticFilesDirs` and app `static/` directories (no `collectstatic` needed).
+- startproject: generated projects show "Log in" to anonymous visitors again (the navigation treated them as logged in) and use `middleware.Common` (APPEND_SLASH); `middleware.Common` no longer buffers flushed or hijacked responses.
 - Admin: add `admin.RegisterAuth()`, Django-style Users and Groups admin (password confirmation on add, optional new password on change, group/permission selectors limited to superusers); `startproject` enables it. Forms gain `Form.AddField`.
 - Admin: delete confirmations (single object and "Delete selected") list cascaded objects with counts, and `PROTECT`/`RESTRICT` references show a "Cannot delete" page instead of a server error.
 - Admin: foreign key columns and read-only foreign keys show the related object's `String()` without `ListSelectRelated`.
