@@ -757,7 +757,10 @@ func access(value any, segment string) any {
 		if rv.Kind() == reflect.Pointer {
 			plan := accessPlanFor(rv.Type(), segment)
 			if plan.hasMethod {
-				return callCachedMethod(rv, plan.methodIndex)
+				return markSafe(value, plan.goName, callCachedMethod(rv, plan.methodIndex))
+			}
+			if rv.Elem().Kind() == reflect.Struct && !accessPlanFor(rv.Elem().Type(), segment).found() {
+				return attribute(rv, segment)
 			}
 		}
 		rv = rv.Elem()
@@ -790,14 +793,14 @@ func access(value any, segment string) any {
 		plan := accessPlanFor(rv.Type(), segment)
 		if plan.hasField {
 			if field, ok := fieldByIndexSafe(rv, plan.fieldIndex); ok && field.CanInterface() {
-				return field.Interface()
+				return markSafe(value, plan.goName, field.Interface())
 			}
 			return nil
 		}
 		if plan.hasMethod {
-			return callCachedMethod(rv, plan.methodIndex)
+			return markSafe(value, plan.goName, callCachedMethod(rv, plan.methodIndex))
 		}
-		return nil
+		return attribute(rv, segment)
 	}
 	return nil
 }
@@ -807,7 +810,12 @@ type accessCacheKey struct {
 	name string
 }
 
+func (p *accessPlan) found() bool { return p.hasField || p.hasMethod }
+
 type accessPlan struct {
+	// goName is the name of the field or method that was found.
+	goName string
+
 	fieldIndex  []int
 	hasField    bool
 	methodIndex int
@@ -832,7 +840,7 @@ func looseAccess(t reflect.Type, name string, plan *accessPlan) {
 			if field.IsExported() && !field.Anonymous && strings.EqualFold(field.Name, wanted) {
 				// Through a pointer, leave the field to the dereferenced value.
 				if t.Kind() == reflect.Struct {
-					plan.hasField = true
+					plan.hasField, plan.goName = true, field.Name
 					plan.fieldIndex = append([]int(nil), field.Index...)
 				}
 				return
@@ -842,7 +850,7 @@ func looseAccess(t reflect.Type, name string, plan *accessPlan) {
 	for i := 0; i < t.NumMethod(); i++ {
 		if method := t.Method(i); method.Type.NumIn() == 1 && strings.EqualFold(method.Name, wanted) {
 			plan.hasMethod = true
-			plan.methodIndex = i
+			plan.methodIndex, plan.goName = i, method.Name
 			return
 		}
 	}
@@ -856,7 +864,7 @@ func accessPlanFor(t reflect.Type, name string) *accessPlan {
 	plan := &accessPlan{}
 	if t.Kind() == reflect.Struct {
 		if field, found := t.FieldByName(name); found && field.PkgPath == "" {
-			plan.hasField = true
+			plan.hasField, plan.goName = true, field.Name
 			plan.fieldIndex = append([]int(nil), field.Index...)
 		}
 	}
@@ -870,7 +878,7 @@ func accessPlanFor(t reflect.Type, name string) *accessPlan {
 			// zero-argument method.
 			if method.Type.NumIn() == 1 {
 				plan.hasMethod = true
-				plan.methodIndex = i
+				plan.methodIndex, plan.goName = i, method.Name
 			}
 			break
 		}

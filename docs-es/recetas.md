@@ -130,6 +130,16 @@ func Subir(w http.ResponseWriter, r *web.Request) {
 
 El token CSRF se valida también en multipart; para archivos muy grandes usa `BindStreamingRequest` y `defer form.Close()`.
 
+### Más campos y formularios en plantillas
+
+Hay campos `URL`, `Slug`, `UUID`, `Decimal`, `JSON`, `MultipleChoiceField` y
+`Hidden`; los widgets `RadioSelect()`, `CheckboxSelectMultiple()`, `Textarea()`,
+`HiddenInput()` y `PasswordInput()`; y el paquete `validators` con los
+validadores de Django. Un `Clean` puede devolver `*errs.ValidationError` para
+asignar mensajes a campos. En plantillas no hace falta `|safe`: `{{ form }}`,
+`{{ form.as_p }}`, `{% for field in form %}{{ field.label_tag }}{{ field }}{% endfor %}`
+y `{{ form.email }}`.
+
 ## 4. Trabajos en segundo plano
 
 **Archivos:** `main.go`, `jobs.go`, `settings.go`.

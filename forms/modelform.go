@@ -2,6 +2,7 @@ package forms
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -171,6 +172,8 @@ func formFieldFor(schema orm.SchemaField) *Field {
 		field = Time(name, options...)
 	case "DurationField":
 		field = Duration(name, options...)
+	case "JSONField":
+		field = JSON(name, options...)
 	case "GenericIPAddressField", "IPAddressField":
 		field = IP(name, options...)
 	case "FileField":
@@ -340,6 +343,14 @@ func (f *ModelForm[T]) Save(ctx context.Context, model *T) error {
 			if _, err := strconv.ParseFloat(raw, 64); err == nil {
 				cleaned = raw
 			}
+		}
+		if raw, ok := cleaned.(json.RawMessage); ok && target.Kind() != reflect.String &&
+			!(target.Kind() == reflect.Slice && target.Type().Elem().Kind() == reflect.Uint8) {
+			target.SetZero()
+			if err := json.Unmarshal(raw, target.Addr().Interface()); err != nil {
+				return fmt.Errorf("forms: assign %s: %w", name, err)
+			}
+			continue
 		}
 		if err := db.AssignOne(target.Addr().Interface(), cleaned); err != nil {
 			return fmt.Errorf("forms: assign %s: %w", name, err)
@@ -624,9 +635,5 @@ func isStringField(kind reflect.Type) bool {
 
 // submitted reports whether the request carried the field.
 func (f *ModelForm[T]) submitted(name string) bool {
-	if _, ok := f.values[name]; ok {
-		return true
-	}
-	_, ok := f.values[name+"_date"]
-	return ok
+	return f.lookup(f.values, name) != nil || f.lookup(f.values, name+"_date") != nil
 }

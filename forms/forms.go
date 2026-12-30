@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -124,6 +125,12 @@ type Field struct {
 	MinHeight int
 	MaxWidth  int
 	MaxHeight int
+	// Input overrides the kind of widget: InputHidden, InputTextarea,
+	// InputPassword, InputRadio or InputCheckbox.
+	Input string
+	// MaxDigits and DecimalPlaces limit Decimal fields.
+	MaxDigits     int
+	DecimalPlaces int
 }
 
 // Media lists stylesheet and script URLs used by widgets.
@@ -462,6 +469,8 @@ func (f *Field) cleanWithContext(ctx context.Context, raw []string, uploads ...*
 			return nil, translate(ctx, "Enter a valid date.")
 		}
 		return value, ""
+	case TypeURL, TypeSlug, TypeUUID, TypeDecimal, TypeJSON, TypeMultipleChoice:
+		return f.cleanExtra(ctx, raw, trimmed)
 	case TypeDuration:
 		if trimmed == "" {
 			if f.Required {
@@ -617,6 +626,10 @@ func (f *Field) initialValues() []string {
 		}
 	}
 	switch f.Type {
+	case TypeJSON:
+		if text, ok := jsonText(initial); ok {
+			return []string{text}
+		}
 	case TypeBoolean:
 		value := false
 		switch typed := initial.(type) {
@@ -1162,14 +1175,20 @@ func (f *Form) validate() {
 		var value any
 		var message string
 		if field.SplitDateTime && !field.Disabled {
-			value, message = field.cleanSplitDateTime(f.ctx, f.values[field.Name+"_date"], f.values[field.Name+"_time"])
+			value, message = field.cleanSplitDateTime(f.ctx, f.lookup(f.values, field.Name+"_date"), f.lookup(f.values, field.Name+"_time"))
 		} else {
-			value, message = field.cleanWithContext(f.ctx, f.values[field.Name], f.uploaded[field.Name]...)
+			uploads := f.uploaded[field.Name]
+			if f.prefix != "" {
+				if found, ok := f.uploaded[f.prefix+"-"+field.Name]; ok {
+					uploads = found
+				}
+			}
+			value, message = field.cleanWithContext(f.ctx, f.lookup(f.values, field.Name), uploads...)
 		}
 		if message == "" {
 			for _, validator := range field.Validators {
 				if err := validator(value); err != nil {
-					message = err.Error()
+					message = errorMessage(f.ctx, err)
 					break
 				}
 			}
@@ -1178,7 +1197,7 @@ func (f *Form) validate() {
 			for _, clean := range f.cleanFields[field.Name] {
 				cleaned, err := clean(value)
 				if err != nil {
-					message = err.Error()
+					message = errorMessage(f.ctx, err)
 					break
 				}
 				value = cleaned
@@ -1192,7 +1211,7 @@ func (f *Form) validate() {
 	}
 	for _, clean := range f.cleaners {
 		if err := clean(f); err != nil {
-			f.errors[""] = append(f.errors[""], err.Error())
+			f.addCleanError(err)
 		}
 	}
 }
@@ -1251,7 +1270,7 @@ func (f *Form) Value(name string) string {
 		return ""
 	}
 	if f.bound {
-		if values, ok := f.values[name]; ok && len(values) > 0 {
+		if values := f.lookup(f.values, name); len(values) > 0 {
 			return values[0]
 		}
 	}
@@ -1267,7 +1286,7 @@ func (f *Form) Values(name string) []string {
 		return field.initialValues()
 	}
 	if f.bound {
-		return append([]string(nil), f.values[name]...)
+		return append([]string(nil), f.lookup(f.values, name)...)
 	}
 	if field := f.field(name); field != nil {
 		return field.initialValues()
@@ -1303,6 +1322,7 @@ type BoundField struct {
 	Errors     []string
 	HasErrors  bool
 	Widget     string
+	IsHidden   bool
 }
 
 // BoundFields returns every field as a BoundField for template rendering.
@@ -1347,6 +1367,7 @@ func (f *Form) boundField(field *Field) BoundField {
 		Errors:     errors,
 		HasErrors:  len(errors) > 0,
 		Widget:     widget,
+		IsHidden:   field.Input == InputHidden,
 	}
 }
 
@@ -1375,6 +1396,10 @@ func (f *Form) AsP() string {
 	builder.WriteString(f.NonFieldErrors())
 	for _, field := range f.fields {
 		bound := f.boundField(field)
+		if bound.IsHidden {
+			builder.WriteString(bound.Widget)
+			continue
+		}
 		builder.WriteString(`<p class="form-row`)
 		if bound.Disabled {
 			builder.WriteString(` disabled`)
@@ -1396,6 +1421,10 @@ func (f *Form) AsUl() string {
 	}
 	for _, field := range f.fields {
 		bound := f.boundField(field)
+		if bound.IsHidden {
+			builder.WriteString(bound.Widget)
+			continue
+		}
 		builder.WriteString(`<li class="form-row`)
 		if bound.Disabled {
 			builder.WriteString(` disabled`)
@@ -1419,6 +1448,10 @@ func (f *Form) AsTable() string {
 	}
 	for _, field := range f.fields {
 		bound := f.boundField(field)
+		if bound.IsHidden {
+			builder.WriteString(bound.Widget)
+			continue
+		}
 		builder.WriteString(`<tr class="form-row`)
 		if bound.Disabled {
 			builder.WriteString(` disabled`)
@@ -1501,6 +1534,9 @@ func (f *Form) FieldDivWith(name, classes string) (string, bool) {
 }
 
 func (f *Form) fieldDiv(field *Field, classes string) string {
+	if field.Input == InputHidden {
+		return f.boundField(field).Widget
+	}
 	var builder strings.Builder
 	builder.WriteString(`<div class="form-row`)
 	if classes != "" {
@@ -1562,10 +1598,10 @@ func (f *Form) splitDateTimeInputs(field *Field) string {
 	timeID := f.htmlID(field.Name + "_time")
 	dateValue, timeValue := "", ""
 	if f.bound {
-		if values := f.values[field.Name+"_date"]; len(values) > 0 {
+		if values := f.lookup(f.values, field.Name+"_date"); len(values) > 0 {
 			dateValue = values[0]
 		}
-		if values := f.values[field.Name+"_time"]; len(values) > 0 {
+		if values := f.lookup(f.values, field.Name+"_time"); len(values) > 0 {
 			timeValue = values[0]
 		}
 	} else if stamp, ok := initialTime(field.Initial); ok {
@@ -1599,22 +1635,33 @@ func (f *Form) HasChanged(name string) bool {
 	if field == nil || field.Disabled {
 		return false
 	}
-	submitted := ""
-	if values := f.values[name]; len(values) > 0 {
-		submitted = values[0]
+	if field.Type == TypeFile || field.Type == TypeImage {
+		return len(f.uploaded[name]) > 0 || len(f.uploaded[f.htmlName(name)]) > 0
 	}
-	if field.Type == TypeBoolean {
-		initial := false
-		switch typed := field.Initial.(type) {
-		case bool:
-			initial = typed
-		case string:
-			initial = typed == "on" || typed == "true" || typed == "1"
+	if field.SplitDateTime {
+		initial := ""
+		if stamp, ok := initialTime(field.Initial); ok {
+			initial = stamp.Format("2006-01-02 15:04:05")
 		}
-		current := submitted == "on" || submitted == "true" || submitted == "1"
-		return initial != current
+		current := strings.TrimSpace(first(f.lookup(f.values, name+"_date")) + " " + first(f.lookup(f.values, name+"_time")))
+		return initial != current && initial != current+":00"
 	}
-	return fmt.Sprint(field.Initial) != submitted
+	submitted := f.lookup(f.values, name)
+	initial := field.initialValues()
+	if field.Type == TypeBoolean {
+		truth := func(values []string) bool {
+			value := first(values)
+			return value == "on" || value == "true" || value == "1" || value == "yes"
+		}
+		return truth(initial) != truth(submitted)
+	}
+	if field.Type == TypeMultipleChoice || field.Type == TypeModelMultiple {
+		a, b := append([]string(nil), initial...), append([]string(nil), submitted...)
+		sort.Strings(a)
+		sort.Strings(b)
+		return strings.Join(a, "\x00") != strings.Join(b, "\x00")
+	}
+	return first(initial) != first(submitted)
 }
 
 // Changed reports which bound fields differ from their initial values.
@@ -1687,6 +1734,24 @@ func renderWidget(field *Field, values []string, name, id string, ctx context.Co
 		value = values[0]
 	}
 	escaped := html.EscapeString(value)
+	switch field.Input {
+	case InputHidden:
+		return hiddenInput(values, name, id)
+	case InputTextarea:
+		return fmt.Sprintf(`<textarea id="%s" name="%s" rows="10" cols="40"%s>%s</textarea>`, id, name, renderAttrs(field), escaped)
+	case InputPassword:
+		return fmt.Sprintf(`<input type="password" id="%s" name="%s"%s>`, id, name, renderAttrs(field))
+	case InputRadio, InputCheckbox:
+		choices := field.Choices
+		if field.Model != nil {
+			choices = field.modelOptions(ctx)
+		}
+		kind := "radio"
+		if field.Input == InputCheckbox {
+			kind = "checkbox"
+		}
+		return renderChoiceInputs(field, choices, values, name, id, kind)
+	}
 	switch field.Type {
 	case TypeModelChoice, TypeModelMultiple:
 		options := field.modelOptions(ctx)
@@ -1734,15 +1799,21 @@ func renderWidget(field *Field, values []string, name, id string, ctx context.Co
 			checked = " checked"
 		}
 		return fmt.Sprintf(`<input type="checkbox" id="%s" name="%s"%s%s>`, id, name, checked, renderAttrs(field))
-	case TypeChoice:
+	case TypeJSON:
+		return fmt.Sprintf(`<textarea id="%s" name="%s" rows="10" cols="40"%s>%s</textarea>`, id, name, renderAttrs(field), escaped)
+	case TypeChoice, TypeMultipleChoice:
 		var builder strings.Builder
-		fmt.Fprintf(&builder, `<select id="%s" name="%s"%s>`, id, name, renderAttrs(field))
-		if field.EmptyLabel != "" {
+		multiple := ""
+		if field.Type == TypeMultipleChoice {
+			multiple = selectMultiple
+		}
+		fmt.Fprintf(&builder, `<select id="%s" name="%s"%s%s>`, id, name, multiple, renderAttrs(field))
+		if field.EmptyLabel != "" && multiple == "" {
 			builder.WriteString(blankOption(field.EmptyLabel, field.Choices))
 		}
 		for _, choice := range field.Choices {
 			selected := ""
-			if choice.Value == value {
+			if choice.Value == value || (multiple != "" && slices.Contains(values, choice.Value)) {
 				selected = " selected"
 			}
 			fmt.Fprintf(&builder, `<option value="%s"%s>%s</option>`,
@@ -1771,6 +1842,10 @@ func renderWidget(field *Field, values []string, name, id string, ctx context.Co
 		inputType = "text"
 	case TypeIP:
 		inputType = "text"
+	case TypeURL:
+		inputType = "url"
+	case TypeDecimal:
+		inputType = "number"
 	}
 	step := ""
 	if field.Type == TypeFloat {
@@ -1779,6 +1854,12 @@ func renderWidget(field *Field, values []string, name, id string, ctx context.Co
 	// Browsers reject seconds unless the step allows them.
 	if field.Type == TypeTime || field.Type == TypeDateTime && len(escaped) > len("2006-01-02T15:04") {
 		step = ` step="1"`
+	}
+	if field.Type == TypeDecimal {
+		step = ` step="any"`
+		if field.DecimalPlaces > 0 {
+			step = ` step="0.` + strings.Repeat("0", field.DecimalPlaces-1) + `1"`
+		}
 	}
 	maxLength := ""
 	if field.MaxLength > 0 {

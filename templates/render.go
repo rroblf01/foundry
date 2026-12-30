@@ -580,6 +580,12 @@ func writeValue(w io.Writer, value any, autoescape bool) error {
 	case safeString:
 		_, err := io.WriteString(w, string(typed))
 		return err
+	case HTMLer:
+		if rv := reflect.ValueOf(typed); rv.Kind() == reflect.Pointer && rv.IsNil() {
+			return nil
+		}
+		_, err := io.WriteString(w, typed.TemplateHTML())
+		return err
 	case string:
 		text = typed
 	case []byte:

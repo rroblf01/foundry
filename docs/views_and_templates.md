@@ -97,6 +97,27 @@ var Archive = views.ArchiveIndexView(views.ArchiveIndexViewOptions[Post]{
 and `Day` fields plus `Time`, so templates can render `{{ d.Month }}` as a
 number.
 
+### Forms: fields and templates
+
+Besides `Char`, `Email`, `Integer`, `Date`, `ChoiceField`, model choices and
+files there are `URL`, `Slug`, `UUID`, `Decimal(name, maxDigits, places)`,
+`JSON`, `MultipleChoiceField` and `Hidden`. Widgets are chosen with
+`HiddenInput()`, `Textarea()`, `PasswordInput()`, `RadioSelect()` and
+`CheckboxSelectMultiple()`; `MinValue`/`MaxValue` bound numbers. A `Clean` hook
+may return an `*errs.ValidationError` to attach messages to fields.
+
+The `validators` package has Django's validators (`Email`, `URL`, `Slug`,
+`UUID`, `Regex`, `MinValue`, `MaxLength`, `Decimal`, `FileExtension`, ...),
+usable in `forms.Validators(...)` and in a model's `Meta.Validators`.
+
+In templates forms need no `|safe`:
+
+```django
+{{ form }} {{ form.as_p }} {{ form.media }}
+{% for field in form %}{{ field.label_tag }}{{ field }}{{ field.help_text }}{% endfor %}
+{{ form.email.label_tag }}{{ form.email }}
+```
+
 ## 2. Pagination
 
 ```go
