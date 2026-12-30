@@ -25,13 +25,15 @@ type QuerySet[T any] struct {
 	joinSeq     int
 	ordering    []query.Order
 	orderingSet bool
-	limit       *int64
-	offset      int64
-	empty       bool
-	distinct    bool
-	only        []*Field
-	alias       string
-	err         error
+	// orderJoins serve orderings on related fields.
+	orderJoins pathJoins
+	limit      *int64
+	offset     int64
+	empty      bool
+	distinct   bool
+	only       []*Field
+	alias      string
+	err        error
 
 	selectRelated   []string
 	prefetchNames   []string
@@ -229,10 +231,20 @@ func (qs *QuerySet[T]) OrderBy(names ...string) *QuerySet[T] {
 		return next
 	}
 	terms := make([]query.Order, 0, len(names))
+	joins := pathJoins{prefix: "fo"}
 	for _, name := range names {
 		desc, nullsFirst, nullsLast, plain := parseOrderTerm(name)
 		if expr, found := next.annotationFor(plain); found {
 			terms = append(terms, query.Order{Expr: expr, Desc: desc, NullsFirst: nullsFirst, NullsLast: nullsLast})
+			continue
+		}
+		if strings.Contains(plain, "__") {
+			column, _, err := next.meta.resolvePath(plain, &joins)
+			if err != nil {
+				next.err = err
+				return next
+			}
+			terms = append(terms, query.Order{Expr: column, Desc: desc, NullsFirst: nullsFirst, NullsLast: nullsLast})
 			continue
 		}
 		term, err := next.meta.OrderTerms([]string{name})
@@ -244,6 +256,15 @@ func (qs *QuerySet[T]) OrderBy(names ...string) *QuerySet[T] {
 	}
 	next.ordering = terms
 	next.orderingSet = true
+	next.orderJoins = joins
+	return next
+}
+
+// withoutOrderJoins drops the joins made for the ordering, which would repeat
+// rows in counts and aggregates.
+func (qs *QuerySet[T]) withoutOrderJoins() *QuerySet[T] {
+	next := qs.Clone()
+	next.orderJoins = pathJoins{}
 	return next
 }
 
@@ -592,7 +613,7 @@ func (qs *QuerySet[T]) Count(ctx context.Context) (int64, error) {
 			Distinct: true,
 		}
 	}
-	statement := qs.selectStatement(nil)
+	statement := qs.withoutOrderJoins().selectStatement(nil)
 	statement.Columns = []query.SelectColumn{{Expr: count}}
 	statement.OrderBy = nil
 	statement.Limit = nil
@@ -678,15 +699,15 @@ func (qs *QuerySet[T]) Exists(ctx context.Context) (bool, error) {
 
 // Values returns rows as maps keyed by column name.
 func (qs *QuerySet[T]) Values(ctx context.Context, names ...string) ([]map[string]any, error) {
-	fields, rows, err := qs.valueRows(ctx, names)
+	keys, rows, err := qs.valueRows(ctx, names)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]map[string]any, 0, len(rows))
 	for _, values := range rows {
-		record := make(map[string]any, len(fields))
-		for i, field := range fields {
-			record[field.Column] = values[i]
+		record := make(map[string]any, len(keys))
+		for i, key := range keys {
+			record[key] = values[i]
 		}
 		out = append(out, record)
 	}
@@ -699,11 +720,50 @@ func (qs *QuerySet[T]) ValuesList(ctx context.Context, names ...string) ([][]any
 	return rows, err
 }
 
-func (qs *QuerySet[T]) valueRows(ctx context.Context, names []string) ([]*Field, [][]any, error) {
+// valueColumns resolves projected names, which may follow relations
+// ("author__name"). Own columns are keyed by column name, related ones and
+// "pk" by the requested name.
+func (qs *QuerySet[T]) valueColumns(names []string) ([]string, []*Field, []query.SelectColumn, []query.Join, error) {
+	if len(names) == 0 {
+		for _, field := range qs.meta.Fields {
+			names = append(names, field.GoName)
+		}
+	}
+	// Joins made for the ordering are reused, so ordering by a to-many
+	// relation and projecting it see the same rows.
+	joins := qs.orderJoins.clone()
+	joins.prefix = "fo"
+	ordered := len(joins.joins)
+	fields := make([]*Field, 0, len(names))
+	keys := make([]string, 0, len(names))
+	columns := make([]query.SelectColumn, 0, len(names))
+	for _, name := range names {
+		if field, err := qs.meta.localField(name); err == nil {
+			table := field.Table
+			if table == "" {
+				table = qs.meta.Table
+			}
+			keys = append(keys, field.Column)
+			fields = append(fields, field)
+			columns = append(columns, query.SelectColumn{Expr: query.Column{Table: table, Name: field.Column}})
+			continue
+		}
+		column, field, err := qs.meta.resolvePath(name, &joins)
+		if err != nil {
+			return nil, nil, nil, nil, err
+		}
+		keys = append(keys, name)
+		fields = append(fields, field)
+		columns = append(columns, query.SelectColumn{Expr: column})
+	}
+	return keys, fields, columns, joins.joins[ordered:], nil
+}
+
+func (qs *QuerySet[T]) valueRows(ctx context.Context, names []string) ([]string, [][]any, error) {
 	if qs.err != nil {
 		return nil, nil, qs.err
 	}
-	fields, err := qs.meta.fieldsByName(names)
+	keys, fields, columns, joins, err := qs.valueColumns(names)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -711,7 +771,9 @@ func (qs *QuerySet[T]) valueRows(ctx context.Context, names []string) ([]*Field,
 	if err != nil {
 		return nil, nil, err
 	}
-	statement := qs.selectStatement(fields)
+	statement := qs.selectStatement(nil)
+	statement.Columns = columns
+	statement.Joins = append(statement.Joins, joins...)
 	result, err := runSelect(ctx, connection, statement)
 	if err != nil {
 		return nil, nil, err
@@ -736,7 +798,7 @@ func (qs *QuerySet[T]) valueRows(ctx context.Context, names []string) ([]*Field,
 	if err := result.Err(); err != nil {
 		return nil, nil, err
 	}
-	return fields, rows, nil
+	return keys, rows, nil
 }
 
 // typedValue gives booleans and times the same Go type on every backend:
@@ -1024,6 +1086,7 @@ func (qs *QuerySet[T]) writeCondition(ctx context.Context, connection conn) (que
 func (qs *QuerySet[T]) selectStatement(fields []*Field) *query.Select {
 	joins := append([]query.Join(nil), qs.joins...)
 	joins = append(joins, qs.meta.ancestorJoins()...)
+	joins = append(joins, qs.orderJoins.joins...)
 	statement := &query.Select{
 		Distinct:        qs.distinct,
 		From:            query.Table{Name: qs.meta.Table},

@@ -82,6 +82,8 @@ Opciones de tag: `max_length`, `max_digits`, `decimal_places`, `null`, `blank`, 
 
 En `Indexes`, un campo con prefijo `-` se indexa en orden descendente y `Condition` (SQL sobre nombres de columna) crea un índice parcial. Una restricción única con `Condition` equivale al `UniqueConstraint(condition=...)` de Django. Funciona en PostgreSQL y SQLite; MySQL no tiene índices parciales (se indexan todas las filas y la unicidad condicional se rechaza).
 
+`OrderBy`, `Values`, `ValuesList` y `Pluck` atraviesan relaciones (`OrderBy("-Author__Name")`, `Values(ctx, "Title", "Author__Name")`) y aceptan `pk`.
+
 Las expresiones `F` se anidan (`F("Price").Sub(F("Discount")).Mul(2)`) y admiten `Add`, `Sub`, `Mul`, `Div` y `Mod`; `QuerySet.Contains(ctx, objeto)` equivale a `contains()` de Django.
 
 Para una clave foránea compuesta, declara una restricción con `Fields`, `To` (modelo o tabla), `ToFields` (por defecto, la clave primaria del destino) y `OnDelete`: `{Name: "line_order", Fields: []string{"TenantID", "OrderNumber"}, To: "Order", ToFields: []string{"TenantID", "Number"}, OnDelete: "CASCADE"}`. Las columnas referenciadas deben ser clave primaria o únicas. La aplica la base de datos (PostgreSQL, MySQL y SQLite), así que las filas borradas en cascada no envían señales.

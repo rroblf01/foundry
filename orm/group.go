@@ -164,6 +164,9 @@ func (qs *QuerySet[T]) Annotate(ctx context.Context, aggregates ...Agg) ([]map[s
 		}
 		return []map[string]any{record}, nil
 	}
+	if len(qs.orderJoins.joins) > 0 {
+		return nil, errs.ImproperlyConfigured("foundry: a grouped query cannot be ordered by a related field")
+	}
 	connection, err := database(ctx, qs.alias)
 	if err != nil {
 		return nil, err

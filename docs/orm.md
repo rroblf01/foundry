@@ -276,6 +276,18 @@ found, err := foundry.Objects[Product]().Filter("Active", true).Contains(ctx, pr
 `Add`, `Sub`, `Mul`, `Div` and `Mod` are available. Dividing two integers
 truncates on PostgreSQL and SQLite; MySQL returns a decimal.
 
+## Ordering and values across relations
+
+```go
+books := foundry.Objects[Book]().OrderBy("-Author__Name", "pk")
+rows, err := books.Values(ctx, "Title", "Author__Name")   // rows[0]["Author__Name"]
+```
+
+`OrderBy`, `Values`, `ValuesList` and `Pluck` follow forward and reverse
+relations with LEFT JOINs. As in Django, going through a to-many relation
+returns one row per related object; `Count` ignores the ordering. `pk` works
+there too. `Meta.Ordering` and grouped queries are limited to own fields.
+
 ## Indexes and constraints
 
 ```go

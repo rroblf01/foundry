@@ -73,7 +73,7 @@ func (qs *QuerySet[T]) Aggregate(ctx context.Context, aggregates ...Agg) (map[st
 		aliases = append(aliases, alias)
 	}
 
-	statement := qs.selectStatement(nil)
+	statement := qs.withoutOrderJoins().selectStatement(nil)
 	statement.Columns = columns
 	statement.OrderBy = nil
 	statement.Limit = nil

@@ -1083,6 +1083,9 @@ func (m *ModelMeta) OrderTerms(names []string) ([]query.Order, error) {
 		desc, nullsFirst, nullsLast, fieldName := parseOrderTerm(name)
 		name = fieldName
 		field := m.FieldFor(name)
+		if field == nil && name == "pk" && len(m.PK) == 1 {
+			field = m.PK[0]
+		}
 		if field == nil {
 			return nil, errs.ImproperlyConfigured(
 				"foundry: %s has no field %q in Ordering", m.GoType.Name(), name)
