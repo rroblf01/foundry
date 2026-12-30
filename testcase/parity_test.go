@@ -319,3 +319,74 @@ func TestParityRenameAndMigrateZero(t *testing.T) {
 		}
 	}, testcase.WithoutSchema())
 }
+
+type parityCategory struct {
+	orm.Model
+	Name   string                 `foundry:"CharField,max_length=20"`
+	Parent orm.FK[parityCategory] `foundry:"ForeignKey,null,blank,on_delete=SET_NULL,related_name=children"`
+}
+
+func TestParitySelfRelationsAndReverseNulls(t *testing.T) {
+	orm.Register[parityCategory]()
+	category, err := orm.SchemaFor[parityCategory]()
+	must(t, err)
+	models := append(parityModels(t), category)
+	forEachBackend(t, func(t *testing.T, env *testcase.Environment) {
+		ctx := env.Ctx
+		categories := orm.Objects[parityCategory]()
+		root := &parityCategory{Name: "root"}
+		must(t, orm.Create(ctx, root))
+		kid := &parityCategory{Name: "kid"}
+		must(t, kid.Parent.Set(root))
+		must(t, orm.Create(ctx, kid))
+		count := func(label string, qs *orm.QuerySet[parityCategory], want int64) {
+			t.Helper()
+			if n, err := qs.Count(ctx); err != nil || n != want {
+				t.Errorf("%s: %d, %v; want %d", label, n, err, want)
+			}
+		}
+		children := orm.Exists(categories.Filter("Parent", orm.OuterRef{Column: "id"}))
+		count("self exists", categories.FilterQ(children), 1)
+		annotated := categories.Alias("n", orm.AggregateOf("children", orm.CountAgg("")))
+		count("self aggregate", annotated.Filter("n__gt", 0), 1)
+		count("reverse none", categories.Filter("children", nil), 1)
+		count("reverse field isnull", categories.Filter("children__Name__isnull", true), 1)
+		for label, qs := range map[string]*orm.QuerySet[parityCategory]{
+			"alias in":    annotated.Filter("n__in", []int{99}),
+			"alias range": annotated.Filter("n__range", []int{98, 99}),
+		} {
+			if n, err := qs.Delete(ctx); err != nil || n != 0 {
+				t.Errorf("delete by %s: %d, %v", label, n, err)
+			}
+			if _, err := qs.Update(ctx, "Name", "x"); err != nil {
+				t.Errorf("update by %s: %v", label, err)
+			}
+		}
+		if n, err := categories.Filter("children__Name", "kid").Update(ctx, "Name", "top"); err != nil || n != 1 {
+			t.Errorf("update through a self relation: %d, %v", n, err)
+		}
+		if n, err := categories.FilterQ(children).Delete(ctx); err != nil || n != 1 {
+			t.Errorf("delete through self exists: %d, %v", n, err)
+		}
+
+		writer := &parityWriter{Name: "ana"}
+		must(t, orm.Create(ctx, writer))
+		story := &parityStory{Title: "one", Published: time.Date(2024, 12, 30, 12, 0, 0, 0, time.UTC)}
+		must(t, story.Writer.Set(writer))
+		must(t, orm.Create(ctx, story))
+		// Monday 30 December 2024 belongs to ISO week 1 of 2025.
+		for lookup, value := range map[string]int{
+			"Published__week_day": 2, "Published__day_of_year": 365,
+			"Published__iso_year": 2025, "Published__week": 1,
+		} {
+			if n, err := orm.Objects[parityStory]().Filter(lookup, value).Count(ctx); err != nil || n != 1 {
+				t.Errorf("%s=%d: %d, %v", lookup, value, n, err)
+			}
+		}
+		people, err := orm.Objects[parityWriter]().PrefetchWith(
+			orm.Prefetch("stories", orm.Objects[parityStory]().Only("title"), "Recent")).All(ctx)
+		if err != nil || len(people) != 1 || len(people[0].Recent) != 1 {
+			t.Errorf("prefetch with Only: %+v, %v", people, err)
+		}
+	}, testcase.WithModels(models...))
+}

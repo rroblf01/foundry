@@ -620,20 +620,25 @@ func (e *selectEngine) tableRows(table query.Table) ([]evalRow, []Column, error)
 		}
 		row := newEvalRowWithCapacity(mapCapacity, 3)
 		row.tableName = table.Name
+		if table.Alias != "" {
+			row.tableName = table.Alias
+		}
 		for i := range columns {
 			if i >= len(values) {
 				continue
 			}
 			value := values[i]
 			row.values[names[i]] = value
-			if table.Name != "" {
+			// As in SQL, an alias hides the table name, so that a correlated
+			// reference reaches the outer query on self relations.
+			if table.Name != "" && table.Alias == "" {
 				row.values[qualified[i]] = value
 			}
 			if table.Alias != "" {
 				row.values[qualifiedAlias[i]] = value
 			}
 		}
-		if table.Name != "" {
+		if table.Name != "" && table.Alias == "" {
 			row.rowids[tableName] = item.rowid
 		}
 		if table.Alias != "" {
@@ -753,7 +758,7 @@ func materializeTable(table query.Table, names []string, data [][]any) []evalRow
 				continue
 			}
 			row.values[keys[i]] = values[i]
-			if table.Name != "" {
+			if table.Name != "" && table.Alias == "" {
 				row.values[qualified[i]] = values[i]
 			}
 			if table.Alias != "" {
@@ -761,7 +766,7 @@ func materializeTable(table query.Table, names []string, data [][]any) []evalRow
 			}
 		}
 		rowid := int64(index + 1)
-		if table.Name != "" {
+		if table.Name != "" && table.Alias == "" {
 			row.rowids[tableName] = rowid
 		}
 		if table.Alias != "" {
@@ -935,9 +940,10 @@ func emptyJoinRow(table query.Table, columns []Column) evalRow {
 	row := newEvalRow()
 	for _, column := range columns {
 		name := strings.ToLower(column.Name)
-		row.set(table.Name+"."+name, nil)
 		if table.Alias != "" {
 			row.set(table.Alias+"."+name, nil)
+		} else {
+			row.set(table.Name+"."+name, nil)
 		}
 	}
 	return row

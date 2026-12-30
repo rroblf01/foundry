@@ -900,9 +900,10 @@ func (qs *QuerySet[T]) Create(ctx context.Context, model *T) error {
 // the aliases only exist inside a SELECT, so the write uses a primary-key
 // subquery instead.
 func (qs *QuerySet[T]) writeCondition(ctx context.Context, connection conn) (query.Expr, error) {
-	// The native SQLite engine cannot evaluate subqueries while writing, so
-	// those conditions are resolved to keys first, like joins.
-	if len(qs.joins) == 0 && (!strings.EqualFold(connection.Dialect().Name(), "sqlite") || !hasSubquery(andAll(qs.conditions))) {
+	// The native SQLite engine cannot evaluate subqueries while writing, and
+	// MySQL rejects those that read the written table (error 1093), so such
+	// conditions are resolved to keys first, like joins.
+	if len(qs.joins) == 0 && (strings.EqualFold(connection.Dialect().Name(), "postgres") || !hasSubquery(andAll(qs.conditions))) {
 		return andAll(qs.conditions), nil
 	}
 	if len(qs.meta.PK) != 1 {

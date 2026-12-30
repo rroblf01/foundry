@@ -3,6 +3,7 @@ package orm
 import (
 	"context"
 	"reflect"
+	"slices"
 
 	"github.com/rroblf01/foundry/v3/errs"
 	"github.com/rroblf01/foundry/v3/internal/query"
@@ -12,7 +13,7 @@ import (
 type PrefetchSpec struct {
 	relation string
 	toAttr   string
-	run      func(ctx context.Context, meta *ModelMeta, parents []reflect.Value) error
+	run      func(ctx context.Context, alias string, meta *ModelMeta, parents []reflect.Value) error
 }
 
 // Prefetch loads a reverse or many-to-many relation with its own queryset into
@@ -34,8 +35,13 @@ func Prefetch[R any](relation string, queryset *QuerySet[R], toAttr string) Pref
 		queryset = Objects[R]()
 	}
 	spec := PrefetchSpec{relation: relation, toAttr: toAttr}
-	spec.run = func(ctx context.Context, meta *ModelMeta, parents []reflect.Value) error {
-		return prefetchInto(ctx, meta, parents, relation, toAttr, queryset)
+	spec.run = func(ctx context.Context, alias string, meta *ModelMeta, parents []reflect.Value) error {
+		scoped := queryset
+		// Related rows come from the parents' database unless told otherwise.
+		if scoped.alias == "" && alias != "" {
+			scoped = scoped.Using(alias)
+		}
+		return prefetchInto(ctx, meta, parents, relation, toAttr, scoped)
 	}
 	return spec
 }
@@ -59,7 +65,7 @@ func (qs *QuerySet[T]) runPrefetches(ctx context.Context, items []T) error {
 		if spec.run == nil {
 			return errs.ImproperlyConfigured("foundry: build prefetches with orm.Prefetch")
 		}
-		if err := spec.run(ctx, qs.meta, parents); err != nil {
+		if err := spec.run(ctx, qs.alias, qs.meta, parents); err != nil {
 			return err
 		}
 	}
@@ -170,6 +176,22 @@ func prefetchInto[R any](ctx context.Context, meta *ModelMeta, parents []reflect
 		scoped = queryset.Filter("pk__in", targets)
 	} else {
 		scoped = queryset.Filter(link.GoName+"__in", ids)
+	}
+
+	// Only() and Defer() must not drop the columns that link the rows back.
+	if len(scoped.only) > 0 {
+		needed := append([]*Field(nil), related.PK...)
+		if link != nil {
+			needed = append(needed, link)
+		}
+		fields := scoped.only
+		for _, field := range needed {
+			if !slices.Contains(fields, field) {
+				fields = appendCopy(fields, field)
+			}
+		}
+		scoped = scoped.Clone()
+		scoped.only = fields
 	}
 
 	found, err := scoped.All(ctx)

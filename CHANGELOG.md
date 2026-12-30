@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Fixed
+
+- Self-referencing relations: `Exists`, `Subquery` and `AggregateOf` compared the inner rows with themselves; the SQLite engine now also lets a table alias hide the table name.
+- `Filter(reverse, nil)` and `Filter("relation__field__isnull", true)` now match rows without related objects, as in Django.
+- `Update`/`Delete` filtered by an annotation with `__in` or `__range` (SQLite), and through a self relation (MySQL error 1093).
+- `PrefetchWith` follows the parent queryset's database and no longer loses rows when the prefetch queryset uses `Only()`.
+- `__week`, `__week_day`, `__day_of_year` and `__iso_year` on MySQL and MariaDB.
+- Custom template tags receive the pending messages instead of the internal lazy value. `templates.Lazy` is now a struct with `Get` and `Peek`; `messages.Peek` is new.
+
+
 - `migrate` and `flush` now create the content types and model permissions (`migrations.RegisterPostMigrate`); `flush` keeps the migration history.
 - Fix: `migrate` now creates the admin history table; the admin index of a new project answered with a 500 error.
 - Fix: server errors and recovered panics are now logged; previously `ServerError` discarded the error. Admins receive them by e-mail when `Debug` is off.

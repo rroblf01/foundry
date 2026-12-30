@@ -154,6 +154,10 @@ func (m *ModelMeta) reverseCondition(name string, rest []string, value any) (que
 	statement.Columns = []query.SelectColumn{{Expr: link}}
 	conditions := []query.Expr{query.IsNull{Expr: link, Not: true}}
 	negated := false
+	// As in Django, filter(books=None) means "has no books".
+	if value == nil && (len(rest) == 0 || len(rest) == 1 && rest[0] == "exact") {
+		rest, value = []string{"isnull"}, true
+	}
 	switch {
 	case len(rest) == 1 && rest[0] == "isnull":
 		flag, ok := value.(bool)
@@ -176,7 +180,15 @@ func (m *ModelMeta) reverseCondition(name string, rest []string, value any) (que
 		conditions = append(conditions, qualify(inner, child.Table))
 	}
 	statement.Where = andAll(conditions)
-	return query.InSubquery{Expr: pk, Query: statement, Not: negated}, true, nil
+	matching := query.InSubquery{Expr: pk, Query: statement, Not: negated}
+	// Django's outer join also matches the rows without any related object
+	// when asked for a NULL field of the relation.
+	if flag, ok := value.(bool); ok && flag && len(rest) > 1 && rest[len(rest)-1] == "isnull" {
+		all := *statement
+		all.Where = conditions[0]
+		return query.Or{Exprs: []query.Expr{matching, query.InSubquery{Expr: pk, Query: &all, Not: true}}}, true, nil
+	}
+	return matching, true, nil
 }
 
 // hasSubquery reports whether a condition embeds a SELECT.
@@ -200,10 +212,29 @@ func hasSubquery(expr query.Expr) bool {
 		return anyOf(e.Expr)
 	case query.Cmp:
 		return anyOf(e.Left, e.Right)
+	case query.Bin:
+		return anyOf(e.Left, e.Right)
 	case query.IsNull:
 		return anyOf(e.Expr)
+	case query.In:
+		return anyOf(e.Expr) || anyOf(e.Values...)
+	case query.Between:
+		return anyOf(e.Expr, e.Low, e.High)
+	case query.Like:
+		return anyOf(e.Expr, e.Pattern)
 	case query.Func:
-		return anyOf(e.Args...)
+		return anyOf(e.Args...) || anyOf(e.Filter)
+	case query.Cast:
+		return anyOf(e.Expr)
+	case query.Extract:
+		return anyOf(e.Expr)
+	case query.Case:
+		for _, when := range e.Whens {
+			if anyOf(when.When, when.Then) {
+				return true
+			}
+		}
+		return anyOf(e.Else)
 	}
 	return false
 }
@@ -287,6 +318,7 @@ func Exists[T any](qs *QuerySet[T]) *QExpr {
 		statement.ForUpdate = false
 		one := int64(1)
 		statement.Limit = &one
+		aliasSelfReference(statement, outer.Table)
 		statement.Where = bindOuter(statement.Where, outer.Table)
 		return query.IsNull{Expr: query.ScalarSubquery{Query: statement}, Not: true}, nil
 	}}

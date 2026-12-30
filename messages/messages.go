@@ -116,6 +116,16 @@ func Get(r *http.Request) []Message {
 	return append([]Message(nil), current.display...)
 }
 
+// Peek returns the pending messages without consuming them.
+func Peek(r *http.Request) []Message {
+	current := currentHolder(r)
+	if current == nil {
+		return nil
+	}
+	current.load()
+	return append(append([]Message(nil), current.display...), current.outbox...)
+}
+
 // Middleware moves messages between the session and the request. Reading and
 // writing session messages is deferred until Get or Add is used.
 func Middleware(next http.Handler) http.Handler {

@@ -82,7 +82,11 @@ func (e *selectEngine) newStreamedTable(table query.Table) (*streamedTable, erro
 		mapCapacity += len(columns)
 	}
 	stream.row = newEvalRowWithCapacity(mapCapacity, 3)
+	// As in SQL, an alias hides the table name.
 	stream.row.tableName = table.Name
+	if table.Alias != "" {
+		stream.row.tableName = table.Alias
+	}
 	return stream, nil
 }
 
@@ -96,14 +100,14 @@ func (s *streamedTable) fill(rowid int64, values []any) evalRow {
 			value = values[i]
 		}
 		s.row.values[s.names[i]] = value
-		if s.table.Name != "" {
+		if s.table.Name != "" && s.table.Alias == "" {
 			s.row.values[s.qualified[i]] = value
 		}
 		if s.table.Alias != "" {
 			s.row.values[s.qualifiedAlias[i]] = value
 		}
 	}
-	if s.table.Name != "" {
+	if s.table.Name != "" && s.table.Alias == "" {
 		s.row.rowids[s.tableName] = rowid
 	}
 	if s.table.Alias != "" {

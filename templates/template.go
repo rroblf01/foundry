@@ -441,8 +441,13 @@ func (t *Template) render(state *renderState, ctx *context, w io.Writer) error {
 	return nil
 }
 
-// Lazy is a context value computed only when a template reads it.
-type Lazy func() any
+// Lazy is a context value computed only when a template reads it, through Get.
+// Custom tags receive the whole context, so they are given Peek, which must not
+// have side effects (Get is used when Peek is nil).
+type Lazy struct {
+	Get  func() any
+	Peek func() any
+}
 
 type context struct {
 	data   map[string]any
@@ -453,7 +458,7 @@ func (c *context) get(name string) (any, bool) {
 	for current := c; current != nil; current = current.parent {
 		if value, ok := current.data[name]; ok {
 			if lazy, ok := value.(Lazy); ok {
-				return lazy(), true
+				return lazy.Get(), true
 			}
 			return value, true
 		}
@@ -480,6 +485,13 @@ func (c *context) flatten() D {
 	out := make(D)
 	for i := len(chain) - 1; i >= 0; i-- {
 		for key, value := range chain[i].data {
+			if lazy, ok := value.(Lazy); ok {
+				if lazy.Peek != nil {
+					value = lazy.Peek()
+				} else {
+					value = lazy.Get()
+				}
+			}
 			out[key] = value
 		}
 	}

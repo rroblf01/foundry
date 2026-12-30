@@ -923,6 +923,28 @@ func (c *compiler) expr(b *strings.Builder, expr Expr) error {
 		b.WriteString(")")
 		return nil
 	case Extract:
+		if strings.EqualFold(c.dialect.Name(), "mysql") {
+			// ISO weeks (mode 3) and the parts EXTRACT does not know.
+			before, after := "", ""
+			switch strings.ToUpper(e.Part) {
+			case "DOW":
+				before, after = "(DAYOFWEEK(", ") - 1)"
+			case "DOY":
+				before, after = "DAYOFYEAR(", ")"
+			case "ISOYEAR":
+				before, after = "(YEARWEEK(", ", 3) DIV 100)"
+			case "WEEK":
+				before, after = "WEEK(", ", 3)"
+			}
+			if before != "" {
+				b.WriteString(before)
+				if err := c.expr(b, e.Expr); err != nil {
+					return err
+				}
+				b.WriteString(after)
+				return nil
+			}
+		}
 		b.WriteString("EXTRACT(")
 		b.WriteString(e.Part)
 		b.WriteString(" FROM ")

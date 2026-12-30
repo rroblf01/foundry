@@ -55,6 +55,7 @@ func (s Subquery[T]) buildExpr(outer *ModelMeta) (query.Expr, error) {
 		statement.Limit = &limit
 	}
 	statement.Distinct = false
+	aliasSelfReference(statement, outer.Table)
 	statement.Where = bindOuter(statement.Where, outer.Table)
 	return query.ScalarSubquery{Query: statement}, nil
 }
