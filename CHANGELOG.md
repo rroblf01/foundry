@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Cache: the file cache locks across processes on Windows too.
+
 - **Breaking:** the audit middleware records the connection address; `X-Forwarded-For` is only used with `MiddlewareOptions.TrustForwardedFor`.
 - Tenancy: resolver failures answer 500 without the error text, and `ScopeStrict` matches no rows without a tenant.
 - SSE: a client reconnecting after a server restart receives every retained event. Event IDs no longer start at 1.
