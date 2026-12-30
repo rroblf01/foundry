@@ -25,6 +25,7 @@ func MigrateTo(ctx context.Context, connection db.DB, all []*Migration, app, tar
 	if err != nil {
 		return nil, nil, err
 	}
+	markSquashed(all, applied)
 	ordered, err := orderMigrations(all, applied)
 	if err != nil {
 		return nil, nil, err
@@ -123,10 +124,45 @@ func unapplyAfter(ctx context.Context, connection db.DB, ordered []*Migration, a
 				return names, err
 			}
 		}
-		if err := unrecord(ctx, connection, migration.App, migration.Name); err != nil {
+		if err := unrecordMigration(ctx, connection, migration); err != nil {
 			return names, err
 		}
 		names = append(names, key)
 	}
 	return names, nil
+}
+
+// markSquashed counts a squashed migration as applied when everything it
+// replaces is, even before "migrate" has recorded it.
+func markSquashed(all []*Migration, applied map[string]bool) {
+	for _, migration := range all {
+		if len(migration.Replaces) == 0 {
+			continue
+		}
+		complete := true
+		for _, replaced := range migration.Replaces {
+			complete = complete && applied[replaced]
+		}
+		if complete {
+			applied[migrationKey(migration.App, migration.Name)] = true
+		}
+	}
+}
+
+// unrecordMigration forgets a reverted migration together with the ones it
+// replaces; otherwise the next run would consider it applied.
+func unrecordMigration(ctx context.Context, connection db.DB, migration *Migration) error {
+	if err := unrecord(ctx, connection, migration.App, migration.Name); err != nil {
+		return err
+	}
+	for _, replaced := range migration.Replaces {
+		app, name, ok := strings.Cut(replaced, ".")
+		if !ok {
+			continue
+		}
+		if err := unrecord(ctx, connection, app, name); err != nil {
+			return err
+		}
+	}
+	return nil
 }

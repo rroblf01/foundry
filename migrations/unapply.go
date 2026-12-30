@@ -19,6 +19,7 @@ func Unapply(ctx context.Context, connection db.DB, all []*Migration, app string
 	if err != nil {
 		return "", err
 	}
+	markSquashed(all, applied)
 	ordered, err := orderMigrations(all, applied)
 	if err != nil {
 		return "", err
@@ -46,7 +47,7 @@ func Unapply(ctx context.Context, connection db.DB, all []*Migration, app string
 	if err := unapplyMigration(ctx, connection, target, snapshots[key]); err != nil {
 		return "", err
 	}
-	if err := unrecord(ctx, connection, target.App, target.Name); err != nil {
+	if err := unrecordMigration(ctx, connection, target); err != nil {
 		return "", err
 	}
 	return key, nil

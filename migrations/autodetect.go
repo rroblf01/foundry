@@ -3,6 +3,7 @@ package migrations
 import (
 	"math/big"
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -77,11 +78,26 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 	sort.Slice(altered, func(i, j int) bool { return altered[i].Name < altered[j].Name })
 
 	added = orderAddedModels(added)
+	pendingTables := make(map[string]bool, len(added))
 	for _, model := range added {
+		pendingTables[model.Table] = true
+	}
+	// Foreign keys that close a cycle are added once every table exists.
+	var deferred []Operation
+	for _, model := range added {
+		delete(pendingTables, model.Table)
+		fields := fieldsFromSchema(model)
+		fields = slices.DeleteFunc(fields, func(field FieldDef) bool {
+			if !pendingTables[field.TargetTable] || field.PrimaryKey || partOfKey(model, field.Column) {
+				return false
+			}
+			deferred = append(deferred, AddField{Model: model.Name, Field: field})
+			return true
+		})
 		operations = append(operations, CreateModel{
 			Name:           model.Name,
 			Table:          model.Table,
-			Fields:         fieldsFromSchema(model),
+			Fields:         fields,
 			PrimaryKey:     append([]string(nil), model.PrimaryKey...),
 			UniqueTogether: append([][]string(nil), model.UniqueTogether...),
 			Indexes:        indexDefs(model.Indexes),
@@ -99,6 +115,7 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 			operations = append(operations, AlterModelOptions{Model: model.Name, Options: options})
 		}
 	}
+	operations = append(operations, deferred...)
 	for _, model := range renamed {
 		operations = append(operations, RenameModel{
 			From:     model.Name,
@@ -194,6 +211,21 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 		operations = append(operations, DeleteModel{Name: model.Name})
 	}
 	return operations
+}
+
+// partOfKey reports whether the table definition itself needs the column.
+func partOfKey(model orm.SchemaModel, column string) bool {
+	for _, group := range model.UniqueTogether {
+		if slices.Contains(group, column) {
+			return true
+		}
+	}
+	for _, index := range model.Indexes {
+		if slices.Contains(index.Fields, column) {
+			return true
+		}
+	}
+	return len(model.Constraints) > 0 || slices.Contains(model.PrimaryKey, column)
 }
 
 func primaryColumnsFromSchema(model orm.SchemaModel) []string {

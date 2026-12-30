@@ -3,6 +3,7 @@ package migrations
 import (
 	"context"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"reflect"
 	"strconv"
@@ -862,6 +863,12 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 		if alterer != nil {
 			return alterer.DropColumn(ctx, model.Table, field.Column)
 		}
+		// MySQL refuses to drop a column that still has its foreign key.
+		if isMySQL && field.TargetTable != "" {
+			if err := dropMySQLForeignKeys(ctx, tx, model.Table, field.Column); err != nil {
+				return err
+			}
+		}
 		return execStatement(ctx, tx, &query.DropColumn{Table: model.Table, Name: field.Column})
 
 	case AlterField:
@@ -966,6 +973,33 @@ func execStatement(ctx context.Context, tx db.Tx, statement query.Statement) err
 func execSQL(ctx context.Context, tx db.Tx, statement string) error {
 	_, err := tx.Exec(ctx, statement)
 	return err
+}
+
+func dropMySQLForeignKeys(ctx context.Context, tx db.Tx, table, column string) error {
+	rows, err := tx.Query(ctx, "SELECT CONSTRAINT_NAME FROM information_schema.KEY_COLUMN_USAGE "+
+		"WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? AND REFERENCED_TABLE_NAME IS NOT NULL",
+		table, column)
+	if err != nil {
+		return err
+	}
+	var names []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return errors.Join(err, rows.Close())
+		}
+		names = append(names, name)
+	}
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return err
+	}
+	quote := tx.Dialect().QuoteIdent
+	for _, name := range names {
+		if err := execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s DROP FOREIGN KEY %s", quote(table), quote(name))); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func alterMySQLField(ctx context.Context, tx db.Tx, table string, old, current FieldDef) error {
@@ -1686,6 +1720,11 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 			field, err := fieldByName(model, op.Field)
 			if err != nil {
 				return nil, err
+			}
+			if connection.Dialect().Name() == "mysql" && field.TargetTable != "" {
+				out = append(out, fmt.Sprintf("ALTER TABLE %s DROP FOREIGN KEY %s",
+					connection.Dialect().QuoteIdent(model.Table),
+					connection.Dialect().QuoteIdent(foreignKeyConstraintName(model.Table, field.Column))))
 			}
 			sql, _, err := query.Compile(connection.Dialect(), &query.DropColumn{Table: model.Table, Name: field.Column})
 			if err != nil {
