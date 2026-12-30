@@ -3,11 +3,13 @@ package admin
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/rroblf01/foundry/v3/contrib/auth"
 	"github.com/rroblf01/foundry/v3/errs"
 	"github.com/rroblf01/foundry/v3/forms"
+	"github.com/rroblf01/foundry/v3/orm"
 )
 
 // editorKey carries the staff user performing an admin request.
@@ -34,6 +36,10 @@ func RegisterAuthOn(site *AdminSite) error {
 			SearchFields:     []string{"Name"},
 			Ordering:         []string{"Name"},
 			FilterHorizontal: []string{"Permissions"},
+			FormfieldForManyToMany: func(_ context.Context, _ any, _ orm.SchemaField, field *forms.Field) {
+				field.LabelFunc = permissionLabel
+				field.Required = false
+			},
 		})
 	}
 	return nil
@@ -52,6 +58,18 @@ func userAdminOptions() Options {
 			return newUserForm(editor, existing)
 		},
 	}
+}
+
+// permissionLabel tells apart permissions of models that share a name, like
+// Django's "app | model | name".
+func permissionLabel(item any) string {
+	switch permission := item.(type) {
+	case *auth.Permission:
+		return permission.AppLabel + " | " + permission.Name
+	case auth.Permission:
+		return permission.AppLabel + " | " + permission.Name
+	}
+	return fmt.Sprint(item)
 }
 
 // userForm is a ModelForm for users that never exposes the password hash: the
@@ -82,7 +100,7 @@ func newUserForm(editor, existing *auth.User) (Form, error) {
 			continue
 		}
 		if field.Name == "UserPermissions" {
-			field.Label = "User permissions"
+			field.LabelFunc = permissionLabel
 		}
 		field.Required = false
 		relation := field

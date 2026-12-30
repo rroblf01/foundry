@@ -58,6 +58,14 @@ func TestRegisterAuthManagesUsers(t *testing.T) {
 	if err := orm.Create(ctx, group); err != nil {
 		t.Fatal(err)
 	}
+	permission := &auth.Permission{AppLabel: "blog", Codename: "add_post", Name: "Can add post"}
+	if err := orm.Create(ctx, permission); err != nil {
+		t.Fatal(err)
+	}
+	groupPage := do(handler, http.MethodGet, "/admin/auth/group/add/", cookie, nil).Body.String()
+	if !strings.Contains(groupPage, "blog | Can add post") {
+		t.Error("group form does not label permissions with their app")
+	}
 	change := "/admin/auth/user/" + strconv.FormatInt(user.ID, 10) + "/change/"
 	page := do(handler, http.MethodGet, change, cookie, nil).Body.String()
 	if strings.Contains(page, user.Password) {
