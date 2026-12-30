@@ -579,8 +579,25 @@ func (f *Field) cleanDisabled(ctx context.Context) (any, string) {
 	return copy.cleanWithContext(ctx, f.initialValues())
 }
 
+// derefInitial reads through the pointers that nullable model fields use, so
+// that a form shows the value rather than its address. A nil pointer is no
+// value. Pointers to other structs (related objects) are kept.
+func derefInitial(initial any) any {
+	value := reflect.ValueOf(initial)
+	if value.Kind() != reflect.Pointer {
+		return initial
+	}
+	if value.IsNil() {
+		return nil
+	}
+	if element := value.Elem(); element.Kind() != reflect.Struct || element.Type() == reflect.TypeOf(time.Time{}) {
+		return derefInitial(element.Interface())
+	}
+	return initial
+}
+
 func (f *Field) initialValues() []string {
-	initial := f.Initial
+	initial := derefInitial(f.Initial)
 	if initial == nil {
 		return nil
 	}
@@ -618,6 +635,11 @@ func (f *Field) initialValues() []string {
 		}
 	case TypeDateTime:
 		if value, ok := initialTime(initial); ok {
+			// Seconds are only spelled out when there are any, so that saving
+			// an untouched form does not drop them.
+			if value.Second() != 0 {
+				return []string{value.Format("2006-01-02T15:04:05")}
+			}
 			return []string{value.Format("2006-01-02T15:04")}
 		}
 	case TypeTime:
@@ -1750,7 +1772,8 @@ func renderWidget(field *Field, values []string, name, id string, ctx context.Co
 	if field.Type == TypeFloat {
 		step = ` step="any"`
 	}
-	if field.Type == TypeTime {
+	// Browsers reject seconds unless the step allows them.
+	if field.Type == TypeTime || field.Type == TypeDateTime && len(escaped) > len("2006-01-02T15:04") {
 		step = ` step="1"`
 	}
 	maxLength := ""

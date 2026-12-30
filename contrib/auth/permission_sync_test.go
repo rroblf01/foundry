@@ -100,3 +100,38 @@ func TestSignalTriggeredPermissionSyncPostgres(t *testing.T) {
 	}
 	assertSignalPermissions(t, ctx)
 }
+
+// Saving must not run DDL inside the caller's transaction: MySQL would commit it.
+func TestPermissionSyncStaysOutOfTransactions(t *testing.T) {
+	connection, ctx := setup(t)
+	ConnectPermissionSync()
+	if _, err := connection.Exec(ctx, `CREATE TABLE IF NOT EXISTS signal_sync_items (
+		id INTEGER PRIMARY KEY, name TEXT NOT NULL
+	)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := connection.Exec(ctx, `DELETE FROM auth_content_type WHERE app_label = 'signalsync'`); err != nil {
+		t.Fatal(err)
+	}
+	count := func() int64 {
+		n, err := orm.Objects[ContentType]().Filter("AppLabel", "signalsync").Count(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if err := orm.Atomic(ctx, func(ctx context.Context) error {
+		return orm.Create(ctx, &signalSyncItem{Name: "inside"})
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(); n != 0 {
+		t.Fatalf("synchronised inside a transaction: %d content types", n)
+	}
+	if err := orm.Create(ctx, &signalSyncItem{Name: "outside"}); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(); n != 1 {
+		t.Fatalf("content types = %d, want 1", n)
+	}
+}

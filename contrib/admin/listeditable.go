@@ -184,6 +184,7 @@ func listEditableInput(id int64, name string, field orm.SchemaField, value strin
 		inputType = "date"
 	case "DateTimeField":
 		inputType = "datetime-local"
+		return `<input type="` + inputType + `" step="1" name="` + html.EscapeString(inputName) + `" value="` + html.EscapeString(value) + `">`
 	case "TimeField":
 		inputType = "time"
 		return `<input type="` + inputType + `" step="1" name="` + html.EscapeString(inputName) + `" value="` + html.EscapeString(value) + `">`

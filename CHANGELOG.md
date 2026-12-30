@@ -9,6 +9,9 @@
 - `Update`/`Delete` filtered by an annotation with `__in` or `__range` (SQLite), and through a self relation (MySQL error 1093).
 - `PrefetchWith` follows the parent queryset's database and no longer loses rows when the prefetch queryset uses `Only()`.
 - `__week`, `__week_day`, `__day_of_year` and `__iso_year` on MySQL and MariaDB.
+- Forms and admin: nullable pointer fields show their value instead of a memory address; boolean model fields are no longer required; saving an untouched form keeps seconds and the digits of string decimal fields.
+- MySQL/MariaDB report matched rows, so saving an unchanged object no longer fails with "object does not exist".
+- After `auth.Install`, saving a model no longer runs `CREATE TABLE` and a full permission sync on every save (on MySQL it committed the open transaction).
 - Migrations: models that reference each other can now be migrated on PostgreSQL and MySQL; reverting a squashed migration also forgets the ones it replaces (the next `migrate` used to skip creating its tables); MySQL can drop foreign key columns.
 - `flush` empties self-referencing tables on MySQL/MariaDB and mutually referencing tables on SQLite.
 - `Values`/`ValuesList` return `bool` and `time.Time` for boolean and date/time fields on every backend, and the MySQL driver returns numbers and dates with their Go types instead of bytes. This fixes admin change links pointing to id 0 on MySQL/MariaDB, and the admin list on SQLite and MySQL showing booleans as `1`/`0` (with `list_editable`, unchecked boxes were shown checked and saved as true).

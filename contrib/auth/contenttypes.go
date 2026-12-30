@@ -45,37 +45,45 @@ func syncPermissions(ctx context.Context, connection orm.DatabaseHandle) error {
 		return err
 	}
 	for _, ops := range orm.Operations() {
-		appLabel := ops.AppLabel
-		modelName := strings.ToLower(ops.Name)
-		if appLabel == "" || modelName == "" {
-			continue
+		if err := syncModelPermissions(ctx, ops); err != nil {
+			return err
 		}
-		if _, err := orm.Objects[ContentType]().Filter("AppLabel", appLabel).Filter("ModelName", modelName).First(ctx); err != nil {
+	}
+	return nil
+}
+
+// syncModelPermissions creates the content type and permissions of one model.
+func syncModelPermissions(ctx context.Context, ops *orm.Ops) error {
+	appLabel := ops.AppLabel
+	modelName := strings.ToLower(ops.Name)
+	if appLabel == "" || modelName == "" {
+		return nil
+	}
+	if _, err := orm.Objects[ContentType]().Filter("AppLabel", appLabel).Filter("ModelName", modelName).First(ctx); err != nil {
+		if !isNotFound(err) {
+			return err
+		}
+		if err := orm.Create(ctx, &ContentType{AppLabel: appLabel, ModelName: modelName}); err != nil {
+			return fmt.Errorf("auth: create content type %s.%s: %w", appLabel, modelName, err)
+		}
+	}
+	for _, action := range []string{"add", "change", "delete", "view"} {
+		codename := action + "_" + modelName
+		name := "Can " + action + " " + modelName
+		existing, err := orm.Objects[Permission]().Filter("AppLabel", appLabel).Filter("Codename", codename).First(ctx)
+		if err != nil {
 			if !isNotFound(err) {
 				return err
 			}
-			if err := orm.Create(ctx, &ContentType{AppLabel: appLabel, ModelName: modelName}); err != nil {
-				return fmt.Errorf("auth: create content type %s.%s: %w", appLabel, modelName, err)
+			if err := orm.Create(ctx, &Permission{AppLabel: appLabel, Codename: codename, Name: name}); err != nil {
+				return fmt.Errorf("auth: create permission %s: %w", codename, err)
 			}
+			continue
 		}
-		for _, action := range []string{"add", "change", "delete", "view"} {
-			codename := action + "_" + modelName
-			name := "Can " + action + " " + modelName
-			existing, err := orm.Objects[Permission]().Filter("AppLabel", appLabel).Filter("Codename", codename).First(ctx)
-			if err != nil {
-				if !isNotFound(err) {
-					return err
-				}
-				if err := orm.Create(ctx, &Permission{AppLabel: appLabel, Codename: codename, Name: name}); err != nil {
-					return fmt.Errorf("auth: create permission %s: %w", codename, err)
-				}
-				continue
-			}
-			if existing.Name != name {
-				existing.Name = name
-				if err := orm.Save(ctx, existing); err != nil {
-					return err
-				}
+		if existing.Name != name {
+			existing.Name = name
+			if err := orm.Save(ctx, existing); err != nil {
+				return err
 			}
 		}
 	}

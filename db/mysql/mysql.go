@@ -379,6 +379,7 @@ type conn struct {
 
 const (
 	clientLongPassword     = 0x00000001
+	clientFoundRows        = 0x00000002
 	clientSSL              = 0x00000800
 	clientLongFlag         = 0x00000004
 	clientConnectWithDB    = 0x00000008
@@ -408,7 +409,9 @@ func (c *conn) handshake(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	capabilities := uint32(clientLongPassword | clientLongFlag | clientProtocol41 | clientTransactions |
+	// Report matched rather than changed rows, as PostgreSQL and SQLite do (and
+	// Django asks MySQL to): saving an unchanged object is not a missing one.
+	capabilities := uint32(clientLongPassword | clientFoundRows | clientLongFlag | clientProtocol41 | clientTransactions |
 		clientSecureConnection | clientMultiResults | clientPluginAuth)
 	if c.cfg.Database != "" {
 		capabilities |= clientConnectWithDB

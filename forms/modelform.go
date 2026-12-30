@@ -8,6 +8,7 @@ import (
 	"path"
 	"reflect"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/rroblf01/foundry/v3/db"
@@ -192,7 +193,8 @@ func formFieldFor(schema orm.SchemaField) *Field {
 	default:
 		return nil
 	}
-	field.Required = required
+	// As in Django, an unchecked box is a valid false, not a missing value.
+	field.Required = required && schema.Type != "BooleanField"
 	field.MaxLength = schema.MaxLength
 	if validator := formatValidator(schema.Type); validator != nil {
 		field.Validators = append(field.Validators, validator)
@@ -274,6 +276,14 @@ func (f *ModelForm[T]) Save(ctx context.Context, model *T) error {
 	if storage == nil {
 		storage = files.DefaultStorage
 	}
+	// A decimal kept in a string field takes the submitted digits: going
+	// through float64 would lose precision and trailing zeros.
+	decimals := make(map[string]bool)
+	for _, field := range f.schema.Fields {
+		if field.Type == "DecimalField" {
+			decimals[field.Name] = true
+		}
+	}
 	value := reflect.ValueOf(model).Elem()
 	for name, cleaned := range f.CleanedData() {
 		if f.m2mFields[name] || cleaned == nil {
@@ -310,6 +320,12 @@ func (f *ModelForm[T]) Save(ctx context.Context, model *T) error {
 		target := value.FieldByName(name)
 		if !target.IsValid() || !target.CanSet() {
 			continue
+		}
+		if decimals[name] && isStringField(target.Type()) {
+			raw := strings.TrimSpace(f.Value(name))
+			if _, err := strconv.ParseFloat(raw, 64); err == nil {
+				cleaned = raw
+			}
 		}
 		if err := db.AssignOne(target.Addr().Interface(), cleaned); err != nil {
 			return fmt.Errorf("forms: assign %s: %w", name, err)
@@ -351,7 +367,7 @@ func (f *ModelForm[T]) SetInitialModel(ctx context.Context, model any) error {
 		}
 		target := value.FieldByName(schemaField.Name)
 		if target.IsValid() {
-			f.field(schemaField.Name).Initial = target.Interface()
+			f.field(schemaField.Name).Initial = derefInitial(target.Interface())
 		}
 	}
 	for name := range f.relationTargets {
@@ -567,4 +583,11 @@ func assignRelationObject(target reflect.Value, object any, ops *orm.Ops) error 
 		stored.Set(reflect.ValueOf(key))
 	}
 	return nil
+}
+
+func isStringField(kind reflect.Type) bool {
+	if kind.Kind() == reflect.Pointer {
+		kind = kind.Elem()
+	}
+	return kind.Kind() == reflect.String
 }

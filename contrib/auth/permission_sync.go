@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"reflect"
 	"sync"
 
 	"github.com/rroblf01/foundry/v3/orm"
@@ -33,6 +34,9 @@ func DisconnectPermissionSync() {
 	if permissionSyncDisconnect != nil {
 		permissionSyncDisconnect()
 		permissionSyncDisconnect = nil
+		permissionSyncRunMu.Lock()
+		clear(permissionSynced)
+		permissionSyncRunMu.Unlock()
 	}
 }
 
@@ -49,7 +53,43 @@ func syncPermissionsOnSave(sender any, kwargs map[string]any) error {
 	if ctx == nil {
 		ctx = context.Background()
 	}
+	// Never inside a transaction: MySQL commits it on any CREATE TABLE.
+	// "migrate" and Install already cover the models known by then.
+	if orm.InAtomic(ctx) {
+		return nil
+	}
+	saved := reflect.TypeOf(sender)
+	if !reflect.TypeOf(connection).Comparable() {
+		return nil
+	}
+	key := syncedModel{connection, saved}
 	permissionSyncRunMu.Lock()
 	defer permissionSyncRunMu.Unlock()
-	return syncPermissions(orm.WithDatabase(ctx, connection), connection)
+	if permissionSynced[key] {
+		return nil
+	}
+	for _, ops := range orm.Operations() {
+		if ops.NewModel == nil || reflect.TypeOf(ops.NewModel()) != saved {
+			continue
+		}
+		ctx = orm.WithDatabase(ctx, connection)
+		if err := installTables(ctx, connection); err != nil {
+			return err
+		}
+		if err := syncModelPermissions(ctx, ops); err != nil {
+			return err
+		}
+		permissionSynced[key] = true
+	}
+	return nil
 }
+
+// syncedModel remembers, per connection, the models whose permissions exist, so
+// that only the first save of each one pays for the check.
+type syncedModel struct {
+	connection orm.DatabaseHandle
+	model      reflect.Type
+}
+
+// permissionSynced is guarded by permissionSyncRunMu.
+var permissionSynced = map[syncedModel]bool{}
