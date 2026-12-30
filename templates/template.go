@@ -346,16 +346,24 @@ func (e *Engine) RenderRequest(w io.Writer, name string, data D, req *http.Reque
 		}
 		data = merged
 	}
-	return e.Render(w, name, data)
+	template, err := e.Load(name)
+	if err != nil {
+		return err
+	}
+	return template.renderObserved(w, data, renderObserver(req))
 }
 
 // Render writes the template with the given context.
 func (t *Template) Render(w io.Writer, data D) error {
+	return t.renderObserved(w, data, nil)
+}
+
+func (t *Template) renderObserved(w io.Writer, data D, observe func(string)) error {
 	if t.engine != nil && t.engine.statsEnabled.Load() {
 		var before runtime.MemStats
 		runtime.ReadMemStats(&before)
 		start := time.Now()
-		err := t.renderWithState(w, data)
+		err := t.renderWithState(w, data, observe)
 		duration := time.Since(start)
 		var after runtime.MemStats
 		runtime.ReadMemStats(&after)
@@ -366,11 +374,12 @@ func (t *Template) Render(w io.Writer, data D) error {
 		t.engine.recordTemplateStats(t.name, duration, allocs)
 		return err
 	}
-	return t.renderWithState(w, data)
+	return t.renderWithState(w, data, observe)
 }
 
-func (t *Template) renderWithState(w io.Writer, data D) error {
+func (t *Template) renderWithState(w io.Writer, data D, observe func(string)) error {
 	state := t.engine.acquireRenderState()
+	state.observe = observe
 	defer t.engine.releaseRenderState(state)
 	return t.render(state, &context{data: data}, w)
 }
@@ -402,6 +411,7 @@ func (e *Engine) releaseRenderState(state *renderState) {
 		return
 	}
 	state.engine = nil
+	state.observe = nil
 	state.filters = nil
 	state.overrides = nil
 	if state.frames != nil {
@@ -421,6 +431,9 @@ func (t *Template) render(state *renderState, ctx *context, w io.Writer) error {
 	previousFilters := state.filters
 	state.filters = t.filters
 	defer func() { state.filters = previousFilters }()
+	if state.observe != nil {
+		state.observe(t.name)
+	}
 	if t.extends != "" {
 		overrides := cloneOverrides(state.overrides)
 		for name, block := range t.blocks {
@@ -511,6 +524,7 @@ type renderState struct {
 	frames     []blockFrame
 	cycles     map[*cycleNode]int
 	ifchanged  map[*ifChangedNode]string
+	observe    func(string)
 }
 
 func cloneOverrides(input map[string][]*blockNode) map[string][]*blockNode {

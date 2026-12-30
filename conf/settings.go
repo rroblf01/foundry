@@ -27,6 +27,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"reflect"
 	"sort"
 	"strconv"
 	"strings"
@@ -662,6 +663,49 @@ func Get() *Settings {
 		panic(errs.ImproperlyConfigured("settings are not configured; call foundry.Configure or foundry.Execute first"))
 	}
 	return s
+}
+
+// Override applies change to a copy of the active settings, installs it and
+// returns the function that puts the previous settings back. Slices and maps
+// held directly by Settings are copied first, so change may modify them. It
+// serves tests (see testcase.OverrideSettings); values that components read
+// when they were built are not affected.
+func Override(change func(*Settings)) (restore func(), err error) {
+	previous := current.Load()
+	var next Settings
+	if previous != nil {
+		next = *previous
+	}
+	fields := reflect.ValueOf(&next).Elem()
+	for i := range fields.NumField() {
+		field := fields.Field(i)
+		if !field.CanSet() {
+			continue
+		}
+		switch {
+		case field.Kind() == reflect.Slice && !field.IsNil():
+			field.Set(reflect.AppendSlice(reflect.MakeSlice(field.Type(), 0, field.Len()), field))
+		case field.Kind() == reflect.Map && !field.IsNil():
+			clone := reflect.MakeMapWithSize(field.Type(), field.Len())
+			for entries := field.MapRange(); entries.Next(); {
+				clone.SetMapIndex(entries.Key(), entries.Value())
+			}
+			field.Set(clone)
+		}
+	}
+	change(&next)
+	// Without settings there is nothing to complete or validate them against.
+	if previous == nil {
+		current.Store(&next)
+	} else if err := Configure(next); err != nil {
+		return nil, err
+	}
+	return func() {
+		current.Store(previous)
+		if previous != nil {
+			configureLogging(previous)
+		}
+	}, nil
 }
 
 // Reset clears the active settings. It exists for tests and must not be used

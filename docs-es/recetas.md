@@ -330,6 +330,13 @@ Funcionan `{% load static %}`, filtros dentro de `{% if %}`,
 response.AssertContains(t, "Primer post")
 response.AssertRedirects(t, "/posts/")
 testcase.AssertNumQueries(t, ctx, 2, func(ctx context.Context) { /* consultas */ })
+
+response.AssertTemplateUsed(t, "posts/list.html")
+response.AssertInHTML(t, `<h1>Posts</h1>`)
+response.AssertJSON(t, `{"count": 1}`)
+testcase.AssertFormError(t, form, "title", "This field is required.")
+testcase.OverrideSettings(t, func(s *conf.Settings) { s.Debug = true })
+testcase.CaptureOnCommitCallbacks(t, ctx, true, func(ctx context.Context) { /* código con OnCommit */ })
 ```
 
 ### Relaciones, partes de fecha y subconsultas en filtros

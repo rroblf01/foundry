@@ -3,6 +3,7 @@ package testclient
 import (
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 )
 
@@ -69,5 +70,22 @@ func (r *Response) AssertRedirects(t TB, target string) {
 	}
 	if got != target {
 		t.Errorf("redirected to %q, want %q", got, target)
+	}
+}
+
+// AssertTemplateUsed checks that rendering the response used the template,
+// directly or through {% extends %} and {% include %}.
+func (r *Response) AssertTemplateUsed(t TB, name string) {
+	t.Helper()
+	if !slices.Contains(r.Templates, name) {
+		t.Errorf("template %q was not used; rendered: %v", name, r.Templates)
+	}
+}
+
+// AssertTemplateNotUsed checks that the template played no part in the response.
+func (r *Response) AssertTemplateNotUsed(t TB, name string) {
+	t.Helper()
+	if slices.Contains(r.Templates, name) {
+		t.Errorf("template %q was used", name)
 	}
 }

@@ -27,7 +27,9 @@ func TestRedirectsCarryNewCookiesAndKeepMethod(t *testing.T) {
 	client := New(handler)
 	client.FollowRedirects = true
 	client.SetCookie(&http.Cookie{Name: "who", Value: "old", Path: "/"})
-	for path, want := range map[string]string{"/login/": "GET new ", "/temporary/": "POST new a=1"} {
+	// The login runs first: the second request reuses its cookie.
+	for _, step := range [][2]string{{"/login/", "GET new "}, {"/temporary/", "POST new a=1"}} {
+		path, want := step[0], step[1]
 		response, err := client.Post(path, url.Values{"a": {"1"}})
 		if err != nil || response.Text() != want {
 			t.Errorf("%s = %q, %v; want %q", path, response.Text(), err, want)

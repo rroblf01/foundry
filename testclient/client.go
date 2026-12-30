@@ -13,11 +13,13 @@ import (
 	"net/http/cookiejar"
 	"net/url"
 	"strings"
+	"sync"
 
 	"github.com/rroblf01/foundry/v3/conf"
 	"github.com/rroblf01/foundry/v3/contrib/auth"
 	"github.com/rroblf01/foundry/v3/csrf"
 	"github.com/rroblf01/foundry/v3/sessions"
+	"github.com/rroblf01/foundry/v3/templates"
 )
 
 // ErrInvalidCredentials is returned by Login when authentication fails.
@@ -78,6 +80,10 @@ func New(handler http.Handler) *Client {
 type Response struct {
 	*http.Response
 	Body []byte
+
+	// Templates names the templates rendered for the request that produced
+	// this response, in order.
+	Templates []string
 }
 
 // Text returns the response body as a string.
@@ -241,8 +247,17 @@ func (c *Client) Do(request *http.Request) (*Response, error) {
 func (c *Client) execute(request *http.Request) (*Response, error) {
 	for redirects := 0; ; redirects++ {
 		recorder := newRecorder()
-		c.Handler.ServeHTTP(recorder, request)
+		var mu sync.Mutex
+		var rendered []string
+		c.Handler.ServeHTTP(recorder, request.WithContext(templates.WithRenderObserver(request.Context(), func(name string) {
+			mu.Lock()
+			rendered = append(rendered, name)
+			mu.Unlock()
+		})))
 		response := recorder.response()
+		mu.Lock()
+		response.Templates = append([]string(nil), rendered...)
+		mu.Unlock()
 		response.Request = request
 		if c.Jar != nil {
 			c.Jar.SetCookies(request.URL, response.Cookies())

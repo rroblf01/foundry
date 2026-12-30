@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Django test tools: `AssertTemplateUsed`/`AssertTemplateNotUsed`, `AssertInHTML`, `AssertJSON`, `testclient.AssertHTMLEqual`/`AssertJSONEqual`, `testcase.AssertFormError`, `testcase.OverrideSettings` and `testcase.CaptureOnCommitCallbacks`.
+
 ### Fixed
 
 - The test client now sends cookies set by a redirecting response to the next page, and repeats the method and body on 307 and 308 redirects, as browsers and Django do.

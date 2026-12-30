@@ -68,6 +68,9 @@ func AtomicOn(ctx context.Context, alias string, fn func(ctx context.Context) er
 			err = fmt.Errorf("foundry: commit transaction: %w", commitErr)
 			return
 		}
+		if capture, ok := ctx.Value(captureKey{}).(*commitHooks); ok && capture.takeFrom(hooks) {
+			return
+		}
 		hooks.run()
 	}()
 
@@ -131,7 +134,39 @@ func OnCommit(ctx context.Context, fn func()) {
 	fn()
 }
 
+// CaptureOnCommit returns a context that holds back the OnCommit callbacks
+// registered under it, and a function that hands over the ones waiting so far.
+// Callbacks of blocks that roll back are discarded as usual. It serves tests;
+// see testcase.CaptureOnCommitCallbacks.
+func CaptureOnCommit(ctx context.Context) (context.Context, func() []func()) {
+	capture := &commitHooks{}
+	ctx = context.WithValue(ctx, captureKey{}, capture)
+	return context.WithValue(ctx, commitHooksKey{}, capture), capture.take
+}
+
 type commitHooksKey struct{}
+
+type captureKey struct{}
+
+func (h *commitHooks) take() []func() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	funcs := h.funcs
+	h.funcs = nil
+	return funcs
+}
+
+// takeFrom moves the callbacks of a committed block into h.
+func (h *commitHooks) takeFrom(committed *commitHooks) bool {
+	committed.mu.Lock()
+	funcs := committed.funcs
+	committed.funcs, committed.done = nil, true
+	committed.mu.Unlock()
+	for _, fn := range funcs {
+		h.add(fn)
+	}
+	return true
+}
 
 type commitHooks struct {
 	mu    sync.Mutex

@@ -354,3 +354,24 @@ testcase.AssertNumQueries(t, ctx, 2, func(ctx context.Context) {
 
 `AssertNumQueries` counts only queries run with the context passed to the
 function.
+
+The rest of Django's test assertions:
+
+```go
+response.AssertTemplateUsed(t, "posts/list.html") // also parents and includes
+response.AssertTemplateNotUsed(t, "admin/base.html")
+response.AssertInHTML(t, `<h1>Posts</h1>`)
+response.AssertJSON(t, `{"count": 1}`)
+testclient.AssertHTMLEqual(t, got, want)
+
+testcase.AssertFormError(t, form, "title", "This field is required.")
+testcase.OverrideSettings(t, func(s *conf.Settings) { s.Debug = true })
+testcase.CaptureOnCommitCallbacks(t, ctx, true, func(ctx context.Context) {
+    // code that calls orm.OnCommit
+})
+```
+
+`AssertTemplateUsed` sees templates rendered with `views.Render` or
+`Engine.RenderRequest` for the request. `OverrideSettings` is global, so it
+does not belong in parallel tests, and components that read a setting when they
+were built keep their value.
