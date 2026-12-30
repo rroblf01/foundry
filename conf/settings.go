@@ -24,6 +24,7 @@ package conf
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"sort"
@@ -366,6 +367,27 @@ type Settings struct {
 	// EmailSubjectPrefix starts their subjects. It defaults to "[Foundry] ".
 	EmailSubjectPrefix string
 
+	// LogLevel ("debug", "info", "warn" or "error") and LogFormat ("text" or
+	// "json") configure the default slog logger, a small form of Django's
+	// LOGGING. Logger replaces it altogether. With all three empty the
+	// process logger is left alone.
+	LogLevel  string
+	LogFormat string
+	Logger    *slog.Logger
+
+	// SessionCookieName defaults to "sessionid" and SessionCookieAge to the
+	// manager's MaxAge (30 days).
+	SessionCookieName   string
+	SessionCookieAge    time.Duration
+	SessionCookieDomain string
+	SessionCookiePath   string
+	// SessionCookieSameSite is "Lax" (default), "Strict" or "None".
+	SessionCookieSameSite string
+	// SessionExpireAtBrowserClose issues cookies without a lifetime.
+	SessionExpireAtBrowserClose bool
+	// SessionSaveEveryRequest renews the expiry on every request.
+	SessionSaveEveryRequest bool
+
 	// AuthenticationBackends lists registered backend names, tried in order.
 	// An empty list selects foundry.auth.ModelBackend.
 	AuthenticationBackends []string
@@ -456,6 +478,26 @@ func (s *Settings) Normalize() error {
 	}
 	if !s.Debug && len(s.SecretKey) < 32 {
 		return errs.ImproperlyConfigured("SecretKey must be at least 32 characters long when Debug is false")
+	}
+
+	switch strings.ToLower(s.LogLevel) {
+	case "", "debug", "info", "warn", "warning", "error":
+	default:
+		return errs.ImproperlyConfigured("LogLevel %q is not debug, info, warn or error", s.LogLevel)
+	}
+	switch strings.ToLower(s.LogFormat) {
+	case "", "text", "json":
+	default:
+		return errs.ImproperlyConfigured("LogFormat %q is not text or json", s.LogFormat)
+	}
+	switch strings.ToLower(s.SessionCookieSameSite) {
+	case "", "lax", "strict":
+	case "none":
+		if !s.SessionCookieSecure {
+			return errs.ImproperlyConfigured("SessionCookieSameSite None needs SessionCookieSecure")
+		}
+	default:
+		return errs.ImproperlyConfigured("SessionCookieSameSite %q is not Lax, Strict or None", s.SessionCookieSameSite)
 	}
 
 	if len(s.Databases) == 0 {
@@ -596,6 +638,7 @@ func Configure(s Settings) error {
 		return err
 	}
 	current.Store(&s)
+	configureLogging(&s)
 	return nil
 }
 

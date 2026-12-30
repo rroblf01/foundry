@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix: server errors and recovered panics are now logged; previously `ServerError` discarded the error. Admins receive them by e-mail when `Debug` is off.
+- Settings: add `LogLevel`, `LogFormat`, `Logger` and the session cookie settings; `SessionCookieSecure` now also applies to managers created before `Configure`.
 - ORM: add `Alias`/`Annotated` with `AggregateOf` relation aggregates, and `orm.Prefetch` with a custom queryset and target field for reverse and many-to-many relations.
 - Fix (PostgreSQL): a handled duplicate in `M2M.Add`, `GetOrCreate` or `UpdateOrCreate` inside a transaction no longer aborts it, and `Commit` of an aborted transaction now returns an error instead of silently discarding the data.
 - Templates: add `querystring`, `resetcycle` and `get_static_prefix`; `join` keeps `safeseq` items safe and `linebreaks` does not re-escape safe input.

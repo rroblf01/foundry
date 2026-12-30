@@ -247,3 +247,13 @@ err = signer.Loads(token, 24*time.Hour, &data)  // signing.ErrExpired / ErrBadSi
   schema. Pass `--no-input` to skip the confirmation.
 - `session.SetExpiry(d)` overrides the session lifetime; `0` ends it with the
   browser and a negative value restores the default.
+
+## Logging, server errors and session cookie settings
+
+- Server errors (`ServerError`, panics) are logged with `slog`; add your own
+  observer with `web.OnServerError`. When the project imports `email`, `Debug`
+  is off and `Settings.Admins` is set, they are also mailed to the admins.
+- `LogLevel`, `LogFormat` (`text`/`json`) or `Logger` configure the logger.
+- `SessionCookieName`, `SessionCookieAge`, `SessionCookieDomain`,
+  `SessionCookiePath`, `SessionCookieSameSite`, `SessionExpireAtBrowserClose`
+  and `SessionSaveEveryRequest` mirror Django's settings.

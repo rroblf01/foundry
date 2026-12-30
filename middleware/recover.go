@@ -1,6 +1,11 @@
 package middleware
 
-import "net/http"
+import (
+	"fmt"
+	"net/http"
+
+	"github.com/rroblf01/foundry/v3/web"
+)
 
 // Recoverer converts panics into 500 responses.
 type Recoverer struct {
@@ -16,6 +21,9 @@ func (m Recoverer) Process(next http.Handler) http.Handler {
 			if recovered := recover(); recovered != nil {
 				if m.Log != nil {
 					m.Log(r, recovered)
+				}
+				if recovered != http.ErrAbortHandler {
+					web.ReportServerError(r, fmt.Errorf("panic: %v", recovered))
 				}
 				if m.Handler != nil {
 					m.Handler(w, r, recovered)

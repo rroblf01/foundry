@@ -195,8 +195,8 @@ type Manager struct {
 func NewManager(store Store) *Manager {
 	manager := &Manager{
 		Store:      store,
-		CookieName: "sessionid",
-		MaxAge:     30 * 24 * time.Hour,
+		CookieName: defaultCookieName,
+		MaxAge:     defaultMaxAge,
 	}
 	if settings, ok := conf.Lookup(); ok {
 		manager.Secure = settings.SessionCookieSecure
@@ -207,8 +207,8 @@ func NewManager(store Store) *Manager {
 // NewCookieManager returns a signed-cookie session manager.
 func NewCookieManager(secret string) *Manager {
 	manager := &Manager{
-		CookieName: "sessionid",
-		MaxAge:     30 * 24 * time.Hour,
+		CookieName: defaultCookieName,
+		MaxAge:     defaultMaxAge,
 		codec:      &cookieCodec{secret: []byte(secret)},
 	}
 	if settings, ok := conf.Lookup(); ok {
@@ -232,7 +232,7 @@ func (m *Manager) Middleware(next http.Handler) http.Handler {
 			http.Error(w, "session: "+err.Error(), http.StatusInternalServerError)
 			return
 		}
-		_, cookieErr := r.Cookie(m.CookieName)
+		_, cookieErr := r.Cookie(m.cookieName())
 		incomingCookie := cookieErr == nil
 		state, request := web.EnsureState(r)
 		state.Set(sessionKey, session)
@@ -260,6 +260,7 @@ func (m *Manager) Middleware(next http.Handler) http.Handler {
 			addVaryCookie(proxy.header)
 		}
 		if err := m.save(proxy.header, r, session); err != nil {
+			web.ReportServerError(r, fmt.Errorf("sessions: save: %w", err))
 			proxy.flush(w)
 			releaseResponseProxy(proxy)
 			return
@@ -405,7 +406,7 @@ func (p *responseProxy) flush(w http.ResponseWriter) {
 
 func (m *Manager) load(r *http.Request) (*Session, error) {
 	if m.codec != nil {
-		cookie, err := r.Cookie(m.CookieName)
+		cookie, err := r.Cookie(m.cookieName())
 		if err != nil || cookie.Value == "" {
 			return &Session{isNew: true, loaded: true}, nil
 		}
@@ -415,7 +416,7 @@ func (m *Manager) load(r *http.Request) (*Session, error) {
 			cookieValue: cookie.Value,
 		}, nil
 	}
-	cookie, err := r.Cookie(m.CookieName)
+	cookie, err := r.Cookie(m.cookieName())
 	if err != nil || cookie.Value == "" {
 		key, err := newKey()
 		if err != nil {
@@ -438,7 +439,7 @@ func (m *Manager) load(r *http.Request) (*Session, error) {
 }
 
 func (m *Manager) save(headers http.Header, r *http.Request, session *Session) error {
-	if !session.modified {
+	if !session.modified && !m.renews(session) {
 		return nil
 	}
 	if m.codec != nil {
@@ -485,37 +486,80 @@ func addVaryCookie(header http.Header) {
 	header.Add("Vary", "Cookie")
 }
 
+const (
+	defaultCookieName = "sessionid"
+	defaultMaxAge     = 30 * 24 * time.Hour
+)
+
+// The cookie settings are read per request, not when the manager is built:
+// managers are often package variables created before Configure runs. A value
+// set on the manager wins over the setting.
+
+func (m *Manager) cookieName() string {
+	if settings, ok := conf.Lookup(); ok && settings.SessionCookieName != "" && m.CookieName == defaultCookieName {
+		return settings.SessionCookieName
+	}
+	return m.CookieName
+}
+
 func (m *Manager) cookieAge(values map[string]any) time.Duration {
 	if age, ok := expiry(values); ok {
 		return age
 	}
+	if settings, ok := conf.Lookup(); ok {
+		if settings.SessionExpireAtBrowserClose {
+			return 0
+		}
+		if settings.SessionCookieAge > 0 && m.MaxAge == defaultMaxAge {
+			return settings.SessionCookieAge
+		}
+	}
 	return m.MaxAge
 }
 
-func (m *Manager) appendCookie(headers http.Header, value string, age time.Duration) {
-	addVaryCookie(headers)
+// renews reports whether an unchanged session is saved again to push its
+// expiry forward.
+func (m *Manager) renews(session *Session) bool {
+	settings, ok := conf.Lookup()
+	return ok && settings.SessionSaveEveryRequest && !session.isNew && !session.Empty()
+}
+
+// baseCookie carries the attributes shared by setting and clearing the cookie.
+func (m *Manager) baseCookie() *http.Cookie {
 	cookie := &http.Cookie{
-		Name:     m.CookieName,
-		Value:    value,
+		Name:     m.cookieName(),
 		Path:     "/",
 		HttpOnly: true,
 		Secure:   m.Secure,
 		SameSite: http.SameSiteLaxMode,
-		MaxAge:   int(age.Seconds()),
 	}
+	if settings, ok := conf.Lookup(); ok {
+		cookie.Secure = m.Secure || settings.SessionCookieSecure
+		cookie.Domain = settings.SessionCookieDomain
+		if settings.SessionCookiePath != "" {
+			cookie.Path = settings.SessionCookiePath
+		}
+		switch strings.ToLower(settings.SessionCookieSameSite) {
+		case "strict":
+			cookie.SameSite = http.SameSiteStrictMode
+		case "none":
+			cookie.SameSite = http.SameSiteNoneMode
+		}
+	}
+	return cookie
+}
+
+func (m *Manager) appendCookie(headers http.Header, value string, age time.Duration) {
+	addVaryCookie(headers)
+	cookie := m.baseCookie()
+	cookie.Value, cookie.MaxAge = value, int(age.Seconds())
 	headers.Add("Set-Cookie", cookie.String())
 }
 
 func (m *Manager) appendClearCookie(headers http.Header) {
 	addVaryCookie(headers)
-	cookie := &http.Cookie{
-		Name:     m.CookieName,
-		Value:    "",
-		Path:     "/",
-		MaxAge:   -1,
-		Expires:  time.Unix(0, 0),
-		HttpOnly: true,
-	}
+	cookie := m.baseCookie()
+	cookie.MaxAge, cookie.Expires = -1, time.Unix(0, 0)
 	headers.Add("Set-Cookie", cookie.String())
 }
 
@@ -539,7 +583,7 @@ type DBStore struct {
 
 // NewDBStore creates the session table when needed.
 func NewDBStore(ctx context.Context, conn db.DB) (*DBStore, error) {
-	store := &DBStore{conn: conn, MaxAge: 30 * 24 * time.Hour}
+	store := &DBStore{conn: conn, MaxAge: defaultMaxAge}
 	idType := "BIGSERIAL PRIMARY KEY"
 	expiryType := "TIMESTAMPTZ"
 	if strings.EqualFold(conn.Dialect().Name(), "sqlite") {
@@ -608,6 +652,9 @@ func (s *DBStore) Save(ctx context.Context, key string, values map[string]any) e
 		return err
 	}
 	age := s.MaxAge
+	if settings, ok := conf.Lookup(); ok && settings.SessionCookieAge > 0 && age == defaultMaxAge {
+		age = settings.SessionCookieAge
+	}
 	if custom, ok := expiry(values); ok && custom > 0 {
 		age = custom
 	}

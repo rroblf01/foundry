@@ -296,6 +296,10 @@ func (r *Router) applyViewHooks(w http.ResponseWriter, request *http.Request, ro
 func (r *Router) call(w http.ResponseWriter, recorder *responseRecorder, request *Request, handler Handler) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
+			// Aborting a response on purpose is not an error.
+			if recovered != http.ErrAbortHandler {
+				ReportServerError(request.Request, fmt.Errorf("panic: %v", recovered))
+			}
 			if recorder.wrote {
 				return
 			}

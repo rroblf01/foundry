@@ -401,3 +401,13 @@ autores, err := orm.Objects[Autor]().PrefetchWith(
 `Alias` debe ir antes del `Filter`, `Exclude` u `OrderBy` que lo use (las
 expresiones `Q` no ven los alias). El campo de destino es un slice declarado con
 `foundry:"-"`.
+
+### Logs, errores del servidor y cookie de sesión
+
+- Los errores del servidor (`ServerError`, panics) se registran con `slog`; con
+  `web.OnServerError` se pueden observar. Si el proyecto importa `email`,
+  `Debug` está desactivado y hay `Settings.Admins`, también se envían por correo.
+- `LogLevel`, `LogFormat` (`text`/`json`) o `Logger` configuran el log.
+- `SessionCookieName`, `SessionCookieAge`, `SessionCookieDomain`,
+  `SessionCookiePath`, `SessionCookieSameSite`, `SessionExpireAtBrowserClose` y
+  `SessionSaveEveryRequest` equivalen a los ajustes de Django.

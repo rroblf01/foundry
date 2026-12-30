@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/rroblf01/foundry/v3/conf"
 	"github.com/rroblf01/foundry/v3/contrib/auth"
 	"github.com/rroblf01/foundry/v3/csrf"
 	"github.com/rroblf01/foundry/v3/sessions"
@@ -66,7 +67,7 @@ func New(handler http.Handler) *Client {
 		Handler:           handler,
 		BaseURL:           "http://testserver",
 		CSRFPath:          "/",
-		SessionCookieName: "sessionid",
+		SessionCookieName: sessionCookieName(),
 		Jar:               jar,
 		Headers:           make(http.Header),
 		maxRedirects:      10,
@@ -487,4 +488,12 @@ func isRedirect(status int) bool {
 		return true
 	}
 	return false
+}
+
+// sessionCookieName follows Settings.SessionCookieName.
+func sessionCookieName() string {
+	if settings, ok := conf.Lookup(); ok && settings.SessionCookieName != "" {
+		return settings.SessionCookieName
+	}
+	return "sessionid"
 }

@@ -66,6 +66,7 @@ func ServerError(w http.ResponseWriter, r *Request, err error) {
 			"The server is temporarily busy. Please retry shortly.", "", false)
 		return
 	}
+	ReportServerError(rawRequest(r), err)
 	writeErrorPage(w, r, http.StatusInternalServerError, "Server Error",
 		"An internal error occurred.", "", false)
 }
