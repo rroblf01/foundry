@@ -42,7 +42,17 @@ type ResizeOptions struct {
 	Format string
 	// Quality is the JPEG quality (1-100). Zero defaults to 85.
 	Quality int
+	// MaxPixels bounds the width times height of both the source and the
+	// result, so that a small file cannot exhaust memory. Zero defaults to
+	// DefaultMaxImagePixels; a negative value removes the limit.
+	MaxPixels int64
 }
+
+// DefaultMaxImagePixels is the image size Resize accepts by default.
+const DefaultMaxImagePixels = 50_000_000
+
+// ErrImageTooLarge is returned by Resize for images over the pixel limit.
+var ErrImageTooLarge = errors.New("files: image exceeds the pixel limit")
 
 // ResizeImage resizes content preserving aspect ratio inside a width x height
 // box.
@@ -67,6 +77,20 @@ func Resize(content []byte, options ResizeOptions) ([]byte, string, error) {
 	}
 	if options.Width < 0 || options.Height < 0 {
 		return nil, "", errors.New("files: resize dimensions cannot be negative")
+	}
+	maxPixels := options.MaxPixels
+	if maxPixels == 0 {
+		maxPixels = DefaultMaxImagePixels
+	}
+	tooLarge := func(width, height int) bool {
+		return maxPixels > 0 && width > 0 && height > 0 && int64(width) > maxPixels/int64(height)
+	}
+	config, _, err := imageConfig(content)
+	if err != nil {
+		return nil, "", fmt.Errorf("files: decode image: %w", err)
+	}
+	if tooLarge(config.Width, config.Height) {
+		return nil, "", ErrImageTooLarge
 	}
 	source, format, err := image.Decode(bytes.NewReader(content))
 	if err != nil {
@@ -123,6 +147,9 @@ func Resize(content []byte, options ResizeOptions) ([]byte, string, error) {
 	}
 	if dstH < 1 {
 		dstH = 1
+	}
+	if tooLarge(dstW, dstH) {
+		return nil, "", ErrImageTooLarge
 	}
 	output := image.NewNRGBA(image.Rect(0, 0, dstW, dstH))
 	scaleX := cropW / float64(dstW)

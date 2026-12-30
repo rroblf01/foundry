@@ -54,6 +54,9 @@ func TestSerializerNestedWritesAndRollback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := serializer.AllowNested("author", NestedWrite{Create: true, Update: true, Fields: []string{"name"}}); err != nil {
+		t.Fatal(err)
+	}
 	post, err := serializer.Save(ctx, map[string]any{
 		"title":  "Nested",
 		"author": map[string]any{"name": "Grace"},
@@ -145,6 +148,9 @@ func TestSerializerManyToManyAndNestedTags(t *testing.T) {
 	}
 	if !hasTags {
 		t.Fatalf("fields = %+v", serializer.Fields())
+	}
+	if err := serializer.AllowNested("tags", NestedWrite{Create: true, Update: true, Fields: []string{"name"}}); err != nil {
+		t.Fatal(err)
 	}
 	article, err := serializer.Save(ctx, map[string]any{
 		"title": "Nested tags",

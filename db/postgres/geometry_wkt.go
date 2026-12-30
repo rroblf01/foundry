@@ -3,6 +3,7 @@ package postgres
 import (
 	"encoding/binary"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -17,51 +18,90 @@ func (g Geometry) EWKT() string {
 	return body
 }
 
-// WKT renders the geometry in well-known text.
+// maxGeometryDepth bounds the nesting of collections in every geometry
+// decoder, which recurse and would otherwise overflow the stack.
+const maxGeometryDepth = 32
+
+var errGeometryTooDeep = errors.New("postgres: geometry collection nesting is too deep")
+
+var wktNames = map[string]string{
+	"Point": "POINT", "LineString": "LINESTRING", "Polygon": "POLYGON",
+	"MultiPoint": "MULTIPOINT", "MultiLineString": "MULTILINESTRING",
+	"MultiPolygon": "MULTIPOLYGON", "GeometryCollection": "GEOMETRYCOLLECTION",
+}
+
+// WKT renders the geometry in well-known text. Z and M coordinates follow the
+// PostGIS extended form: POINT(x y z), POINTM(x y m) and POINT(x y z m).
 func (g Geometry) WKT() string {
+	name, ok := wktNames[g.Kind]
+	if !ok {
+		return ""
+	}
+	body := g.wktBody()
+	if body == "" {
+		return name + " EMPTY"
+	}
+	if g.HasM && !g.HasZ {
+		name += "M"
+	}
+	return name + body
+}
+
+// wktBody renders the parenthesised part, or "" for an empty geometry.
+func (g Geometry) wktBody() string {
 	formatPoint := func(point Point) string {
-		return formatCoordinate(point.X) + " " + formatCoordinate(point.Y)
+		text := formatCoordinate(point.X) + " " + formatCoordinate(point.Y)
+		if g.HasZ {
+			text += " " + formatCoordinate(point.Z)
+		}
+		if g.HasM {
+			text += " " + formatCoordinate(point.M)
+		}
+		return text
 	}
 	formatPoints := func(points []Point) string {
 		values := make([]string, len(points))
 		for i, point := range points {
 			values[i] = formatPoint(point)
 		}
-		return strings.Join(values, ", ")
+		return "(" + strings.Join(values, ", ") + ")"
 	}
 	switch g.Kind {
 	case "Point":
 		if len(g.Points) == 0 || len(g.Points[0]) == 0 {
-			return "POINT EMPTY"
+			return ""
 		}
-		return "POINT(" + formatPoint(g.Points[0][0]) + ")"
+		return "(" + formatPoint(g.Points[0][0]) + ")"
 	case "LineString":
 		if len(g.Points) == 0 {
-			return "LINESTRING EMPTY"
+			return ""
 		}
-		return "LINESTRING(" + formatPoints(g.Points[0]) + ")"
+		return formatPoints(g.Points[0])
 	case "Polygon":
 		if len(g.Points) == 0 {
-			return "POLYGON EMPTY"
+			return ""
 		}
 		rings := make([]string, len(g.Points))
 		for i, ring := range g.Points {
-			rings[i] = "(" + formatPoints(ring) + ")"
+			rings[i] = formatPoints(ring)
 		}
-		return "POLYGON(" + strings.Join(rings, ", ") + ")"
+		return "(" + strings.Join(rings, ", ") + ")"
 	case "MultiPoint", "MultiLineString", "MultiPolygon", "GeometryCollection":
-		names := map[string]string{"MultiPoint": "MULTIPOINT", "MultiLineString": "MULTILINESTRING", "MultiPolygon": "MULTIPOLYGON", "GeometryCollection": "GEOMETRYCOLLECTION"}
 		if len(g.Parts) == 0 {
-			return names[g.Kind] + " EMPTY"
+			return ""
 		}
 		parts := make([]string, len(g.Parts))
 		for i, part := range g.Parts {
-			parts[i] = part.WKT()
+			// Only collections name the type of their members.
+			if g.Kind == "GeometryCollection" {
+				parts[i] = part.WKT()
+			} else if parts[i] = part.wktBody(); parts[i] == "" {
+				parts[i] = "EMPTY"
+			}
 		}
-		return names[g.Kind] + "(" + strings.Join(parts, ", ") + ")"
-	default:
-		return ""
+		return "(" + strings.Join(parts, ", ") + ")"
 	}
+	return ""
 }
 
 func formatCoordinate(value float64) string {
@@ -75,9 +115,13 @@ func ParseWKT(text string) (Geometry, error) {
 		return Geometry{}, fmt.Errorf("postgres: empty geometry")
 	}
 	if data, err := hex.DecodeString(text); err == nil {
-		if geometry, _, parseErr := parseGeometryAt(data, 0); parseErr == nil {
+		geometry, _, parseErr := parseGeometryAt(data, 0)
+		if parseErr == nil {
 			geometry.EWKB = data
 			return geometry, nil
+		}
+		if errors.Is(parseErr, errGeometryTooDeep) {
+			return Geometry{}, parseErr
 		}
 	}
 	srid := int32(0)
@@ -93,52 +137,155 @@ func ParseWKT(text string) (Geometry, error) {
 		srid = int32(parsed)
 		text = strings.TrimSpace(text[index+1:])
 	}
+	geometry, err := parseWKTGeometry(text, 0)
+	if err != nil {
+		return Geometry{}, err
+	}
+	geometry.SRID = srid
+	return geometry, nil
+}
+
+// wktDimensions tracks the coordinates of one geometry, declared by a Z, M or
+// ZM suffix or else taken from its first point.
+type wktDimensions struct {
+	count      int
+	hasZ, hasM bool
+}
+
+func parseWKTGeometry(text string, depth int) (Geometry, error) {
+	if depth > maxGeometryDepth {
+		return Geometry{}, errGeometryTooDeep
+	}
+	text = strings.TrimSpace(text)
 	upper := strings.ToUpper(text)
-	geometry := Geometry{SRID: srid}
-	switch {
-	case strings.HasPrefix(upper, "POINT"):
-		geometry.Kind = "Point"
-		rest := strings.TrimSpace(text[len("POINT"):])
-		if strings.EqualFold(rest, "EMPTY") {
+	var geometry Geometry
+	var rest string
+	for kind, name := range wktNames {
+		if strings.HasPrefix(upper, name) {
+			geometry.Kind = kind
+			rest = strings.TrimSpace(text[len(name):])
 			break
 		}
-		points, err := parseWKTGroup(rest)
-		if err != nil {
-			return Geometry{}, err
+	}
+	if geometry.Kind == "" {
+		if len(text) > 64 {
+			text = text[:64] + "..."
 		}
-		if len(points) != 1 {
-			return Geometry{}, fmt.Errorf("postgres: POINT needs one coordinate")
-		}
-		geometry.Points = [][]Point{{points[0]}}
-	case strings.HasPrefix(upper, "LINESTRING"):
-		geometry.Kind = "LineString"
-		rest := strings.TrimSpace(text[len("LINESTRING"):])
-		if strings.EqualFold(rest, "EMPTY") {
-			break
-		}
-		points, err := parseWKTGroup(rest)
-		if err != nil {
-			return Geometry{}, err
-		}
-		geometry.Points = [][]Point{points}
-	case strings.HasPrefix(upper, "POLYGON"):
-		geometry.Kind = "Polygon"
-		rest := strings.TrimSpace(text[len("POLYGON"):])
-		if strings.EqualFold(rest, "EMPTY") {
-			break
-		}
-		rings, err := parseWKTRings(rest)
-		if err != nil {
-			return Geometry{}, err
-		}
-		geometry.Points = rings
-	default:
 		return Geometry{}, fmt.Errorf("postgres: unsupported WKT geometry %q", text)
+	}
+	dims := &wktDimensions{}
+	for _, suffix := range []string{"ZM", "Z", "M"} {
+		if len(rest) >= len(suffix) && strings.EqualFold(rest[:len(suffix)], suffix) {
+			dims.hasZ = strings.Contains(suffix, "Z")
+			dims.hasM = strings.Contains(suffix, "M")
+			dims.count = 2 + len(suffix)
+			rest = strings.TrimSpace(rest[len(suffix):])
+			break
+		}
+	}
+	if !strings.EqualFold(rest, "EMPTY") {
+		if err := parseWKTBody(&geometry, rest, dims, depth); err != nil {
+			return Geometry{}, err
+		}
+	}
+	geometry.HasZ, geometry.HasM = dims.hasZ, dims.hasM
+	for i := range geometry.Parts {
+		if geometry.Kind != "GeometryCollection" {
+			geometry.Parts[i].HasZ, geometry.Parts[i].HasM = dims.hasZ, dims.hasM
+		} else {
+			geometry.HasZ = geometry.HasZ || geometry.Parts[i].HasZ
+			geometry.HasM = geometry.HasM || geometry.Parts[i].HasM
+		}
 	}
 	return geometry, nil
 }
 
-func parseWKTGroup(text string) ([]Point, error) {
+func parseWKTBody(geometry *Geometry, text string, dims *wktDimensions, depth int) error {
+	switch geometry.Kind {
+	case "Point":
+		points, err := parseWKTGroup(text, dims)
+		if err != nil {
+			return err
+		}
+		if len(points) != 1 {
+			return fmt.Errorf("postgres: POINT needs one coordinate")
+		}
+		geometry.Points = [][]Point{{points[0]}}
+	case "LineString":
+		points, err := parseWKTGroup(text, dims)
+		if err != nil {
+			return err
+		}
+		geometry.Points = [][]Point{points}
+	case "Polygon":
+		rings, err := parseWKTRings(text, dims)
+		if err != nil {
+			return err
+		}
+		geometry.Points = rings
+	default:
+		items, err := splitWKTList(text)
+		if err != nil {
+			return err
+		}
+		member := strings.TrimPrefix(geometry.Kind, "Multi")
+		for _, item := range items {
+			if geometry.Kind == "GeometryCollection" {
+				part, err := parseWKTGeometry(item, depth+1)
+				if err != nil {
+					return err
+				}
+				geometry.Parts = append(geometry.Parts, part)
+				continue
+			}
+			part := Geometry{Kind: member}
+			if !strings.EqualFold(item, "EMPTY") {
+				// MULTIPOINT members may omit their parentheses.
+				if member == "Point" && !strings.HasPrefix(item, "(") {
+					item = "(" + item + ")"
+				}
+				if err := parseWKTBody(&part, item, dims, depth+1); err != nil {
+					return err
+				}
+			}
+			geometry.Parts = append(geometry.Parts, part)
+		}
+	}
+	return nil
+}
+
+// splitWKTList splits "(a, b)" at the commas outside nested parentheses.
+func splitWKTList(text string) ([]string, error) {
+	text = strings.TrimSpace(text)
+	if !strings.HasPrefix(text, "(") || !strings.HasSuffix(text, ")") {
+		return nil, fmt.Errorf("postgres: malformed WKT list")
+	}
+	body := text[1 : len(text)-1]
+	var items []string
+	level, start := 0, 0
+	for i := 0; i < len(body); i++ {
+		switch body[i] {
+		case '(':
+			level++
+		case ')':
+			level--
+			if level < 0 {
+				return nil, fmt.Errorf("postgres: unbalanced WKT parentheses")
+			}
+		case ',':
+			if level == 0 {
+				items = append(items, strings.TrimSpace(body[start:i]))
+				start = i + 1
+			}
+		}
+	}
+	if level != 0 {
+		return nil, fmt.Errorf("postgres: unbalanced WKT parentheses")
+	}
+	return append(items, strings.TrimSpace(body[start:])), nil
+}
+
+func parseWKTGroup(text string, dims *wktDimensions) ([]Point, error) {
 	text = strings.TrimSpace(text)
 	if !strings.HasPrefix(text, "(") || !strings.HasSuffix(text, ")") {
 		return nil, fmt.Errorf("postgres: malformed WKT coordinate group")
@@ -151,97 +298,77 @@ func parseWKTGroup(text string) ([]Point, error) {
 	points := make([]Point, 0, len(parts))
 	for _, part := range parts {
 		fields := strings.Fields(part)
-		if len(fields) < 2 || len(fields) > 3 {
+		if len(fields) < 2 || len(fields) > 4 || dims.count != 0 && len(fields) != dims.count {
 			return nil, fmt.Errorf("postgres: malformed WKT point %q", part)
 		}
-		x, err := strconv.ParseFloat(fields[0], 64)
-		if err != nil {
-			return nil, fmt.Errorf("postgres: invalid WKT x: %w", err)
+		if dims.count == 0 {
+			dims.count = len(fields)
+			dims.hasZ, dims.hasM = len(fields) > 2, len(fields) > 3
 		}
-		y, err := strconv.ParseFloat(fields[1], 64)
-		if err != nil {
-			return nil, fmt.Errorf("postgres: invalid WKT y: %w", err)
-		}
-		point := Point{X: x, Y: y}
-		if len(fields) >= 3 {
-			z, err := strconv.ParseFloat(fields[2], 64)
+		var values [4]float64
+		for i, field := range fields {
+			value, err := strconv.ParseFloat(field, 64)
 			if err != nil {
-				return nil, fmt.Errorf("postgres: invalid WKT z: %w", err)
+				return nil, fmt.Errorf("postgres: invalid WKT coordinate: %w", err)
 			}
-			point.Z = z
+			values[i] = value
+		}
+		point := Point{X: values[0], Y: values[1]}
+		next := 2
+		if dims.hasZ {
+			point.Z = values[next]
+			next++
+		}
+		if dims.hasM {
+			point.M = values[next]
 		}
 		points = append(points, point)
 	}
 	return points, nil
 }
 
-func parseWKTRings(text string) ([][]Point, error) {
-	text = strings.TrimSpace(text)
-	if !strings.HasPrefix(text, "(") || !strings.HasSuffix(text, ")") {
-		return nil, fmt.Errorf("postgres: malformed WKT polygon")
+func parseWKTRings(text string, dims *wktDimensions) ([][]Point, error) {
+	items, err := splitWKTList(text)
+	if err != nil {
+		return nil, fmt.Errorf("postgres: malformed WKT polygon: %w", err)
 	}
-	body := strings.TrimSpace(text[1 : len(text)-1])
-	if body == "" {
-		return nil, fmt.Errorf("postgres: malformed WKT polygon")
-	}
-	var rings [][]Point
-	for i := 0; ; {
-		for i < len(body) && (body[i] == ' ' || body[i] == '\t' || body[i] == '\n' || body[i] == '\r') {
-			i++
-		}
-		if i >= len(body) || body[i] != '(' {
-			return nil, fmt.Errorf("postgres: malformed WKT polygon ring")
-		}
-		start := i
-		depth := 0
-		for i < len(body) {
-			switch body[i] {
-			case '(':
-				depth++
-			case ')':
-				depth--
-				if depth == 0 {
-					i++
-					goto ringDone
-				}
-			}
-			i++
-		}
-	ringDone:
-		if depth != 0 {
-			return nil, fmt.Errorf("postgres: malformed WKT polygon ring")
-		}
-		points, err := parseWKTGroup(body[start:i])
+	rings := make([][]Point, 0, len(items))
+	for _, item := range items {
+		points, err := parseWKTGroup(item, dims)
 		if err != nil {
 			return nil, err
 		}
 		rings = append(rings, points)
-		for i < len(body) && (body[i] == ' ' || body[i] == '\t' || body[i] == '\n' || body[i] == '\r') {
-			i++
-		}
-		if i >= len(body) {
-			break
-		}
-		if body[i] != ',' {
-			return nil, fmt.Errorf("postgres: malformed WKT polygon ring separator")
-		}
-		i++
 	}
 	return rings, nil
 }
 
-// SetDatabaseValue implements database scanning for geometry columns.
 // SQLGeometry returns WKT and SRID for SQL backends that construct geometry
-// values with a function (MySQL ST_GeomFromText).
+// values with a function (MySQL ST_GeomFromText). Those functions take two
+// dimensions only, so Z and M are left out.
 func (g Geometry) SQLGeometry() (string, int32) {
 	if g.Kind == "" && len(g.EWKB) > 0 {
 		if parsed, _, err := parseGeometryAt(g.EWKB, 0); err == nil {
-			return parsed.WKT(), g.SRID
+			return parsed.flatten().WKT(), g.SRID
 		}
 	}
-	return g.WKT(), g.SRID
+	return g.flatten().WKT(), g.SRID
 }
 
+// flatten returns the geometry without Z and M.
+func (g Geometry) flatten() Geometry {
+	g.HasZ, g.HasM = false, false
+	if len(g.Parts) > 0 {
+		parts := make([]Geometry, len(g.Parts))
+		for i, part := range g.Parts {
+			parts[i] = part.flatten()
+		}
+		g.Parts = parts
+	}
+	return g
+}
+
+// SetDatabaseValue implements database scanning for geometry columns.
 func (g *Geometry) SetDatabaseValue(src any) error {
 	if g == nil {
 		return fmt.Errorf("postgres: nil geometry destination")

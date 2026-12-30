@@ -4,6 +4,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -52,6 +53,8 @@ type Serializer[T any] struct {
 	byName  map[string]orm.SchemaField
 	jsonOf  map[string]string
 	include map[string]bool
+	// nested holds the relations opted into nested writes, by Go field name.
+	nested map[string]NestedWrite
 }
 
 // NewSerializer creates a serializer. With no field names it exposes every
@@ -193,23 +196,27 @@ func (s *Serializer[T]) serializeM2M(ctx context.Context, value reflect.Value, f
 }
 
 // Save validates input and creates or updates a model. When existing is not
-// nil the form is loaded with its initial values; partial skips required
-// checks for fields that are absent and copies the current value instead.
+// nil only the fields present in input are validated and written; every other
+// field keeps its value, whether the request is a PUT or a PATCH. Fields that
+// are not part of the serializer are never written.
 func (s *Serializer[T]) Save(ctx context.Context, input map[string]any, existing *T, _ bool) (*T, error) {
 	return s.SaveWithFiles(ctx, input, nil, existing)
 }
 
 // SaveWithFiles is Save with uploaded files bound to FileField/ImageField
 // fields. uploaded maps field names to files parsed from a multipart request.
-// Nested JSON objects for ForeignKey/OneToOne fields create (or update, when
-// they include a primary key) the related row in the same transaction.
+//
+// A JSON object sent for a relation is accepted only when the relation is part
+// of the serializer. An object holding nothing but the primary key refers to an
+// existing row; creating or updating the related row requires AllowNested. The
+// nested rows are written in the same transaction as the parent.
 func (s *Serializer[T]) SaveWithFiles(ctx context.Context, input map[string]any, uploaded map[string][]*files.UploadedFile, existing *T) (*T, error) {
 	if !hasNestedRelations(input, s.schema) {
 		return s.saveWithFiles(ctx, input, uploaded, existing)
 	}
 	var result *T
 	err := orm.Atomic(ctx, func(txCtx context.Context) error {
-		resolved, err := resolveNestedInput(txCtx, input, s.schema, 0)
+		resolved, err := resolveNestedInput(txCtx, input, s.schema, s.nestedRules(), 0)
 		if err != nil {
 			return err
 		}
@@ -219,8 +226,53 @@ func (s *Serializer[T]) SaveWithFiles(ctx context.Context, input map[string]any,
 	return result, err
 }
 
+// writableField reports whether clients may set field.
+func writableField(field orm.SchemaField) bool {
+	return !field.PrimaryKey && !field.Auto && !field.AutoNow && !field.AutoNowAdd && field.Editable
+}
+
+// formFields returns the model fields the form must bind for one write: the
+// writable serializer fields, limited on updates to those the request sends.
+// On create it also lists the required fields the serializer leaves out, so
+// that they are reported instead of being stored empty.
+func (s *Serializer[T]) formFields(input map[string]any, uploaded map[string][]*files.UploadedFile, creating bool) []string {
+	withUpload := make(map[string]bool, len(uploaded))
+	for name := range uploaded {
+		if field, ok := s.byName[normalize(name)]; ok {
+			withUpload[field.Name] = true
+		}
+	}
+	names := make([]string, 0, len(s.fields))
+	exposed := make(map[string]bool, len(s.fields))
+	for _, field := range s.fields {
+		exposed[field.Name] = true
+		if !writableField(field) {
+			continue
+		}
+		if !creating && !withUpload[field.Name] {
+			if _, ok := lookupInput(input, field.Name, s.jsonOf[field.Name]); !ok {
+				continue
+			}
+		}
+		names = append(names, field.Name)
+	}
+	if creating {
+		for _, field := range s.schema.Fields {
+			if exposed[field.Name] || !writableField(field) || field.Null || field.Blank || field.HasDefault || field.Type == "BooleanField" {
+				continue
+			}
+			names = append(names, field.Name)
+		}
+	}
+	if len(names) == 0 {
+		// An empty include list means "every field" to NewModelForm.
+		names = append(names, "")
+	}
+	return names
+}
+
 func (s *Serializer[T]) saveWithFiles(ctx context.Context, input map[string]any, uploaded map[string][]*files.UploadedFile, existing *T) (*T, error) {
-	form, err := forms.NewModelForm[T]()
+	form, err := forms.NewModelForm[T](s.formFields(input, uploaded, existing == nil)...)
 	if err != nil {
 		return nil, err
 	}
@@ -231,29 +283,37 @@ func (s *Serializer[T]) saveWithFiles(ctx context.Context, input map[string]any,
 			return nil, err
 		}
 	}
+	model := existing
+	if model == nil {
+		model = new(T)
+	}
 	values := make(url.Values)
+	// documents are the structured fields the form layer has no widget for.
+	var documents []func()
+	documentErrors := make(map[string][]string)
 	for _, field := range s.fields {
-		if field.PrimaryKey || field.Auto || field.AutoNow || field.AutoNowAdd || !field.Editable {
+		if !writableField(field) {
 			continue
 		}
 		jsonName := s.jsonOf[field.Name]
 		raw, ok := lookupInput(input, field.Name, jsonName)
-		compositeRelation := (field.Type == "ForeignKey" || field.Type == "OneToOne") && len(field.TargetColumns) > 1
 		if !ok {
-			// PUT and PATCH both treat absent fields as unchanged.
-			if existing != nil {
-				if field.Type == "FileField" || field.Type == "ImageField" {
-					continue
-				}
-				if compositeRelation {
-					values[field.Name] = []string{formRelationKey(reflect.ValueOf(existing).Elem(), field)}
-				} else {
-					values[field.Name] = []string{unchangedInput(reflect.ValueOf(existing).Elem(), field)}
-				}
-				continue
-			}
 			continue
 		}
+		if isDocumentType(field.Type) {
+			target := reflect.ValueOf(model).Elem().FieldByName(field.Name)
+			if !target.IsValid() || !target.CanSet() {
+				continue
+			}
+			decoded, err := decodeDocument(target.Type(), raw)
+			if err != nil {
+				documentErrors[jsonName] = []string{"Enter a valid value."}
+				continue
+			}
+			documents = append(documents, func() { target.Set(decoded) })
+			continue
+		}
+		compositeRelation := (field.Type == "ForeignKey" || field.Type == "OneToOne") && len(field.TargetColumns) > 1
 		if compositeRelation {
 			if raw == nil || raw == "" {
 				values[field.Name] = []string{""}
@@ -297,21 +357,85 @@ func (s *Serializer[T]) saveWithFiles(ctx context.Context, input map[string]any,
 		}
 		form.BindFiles(filesByName)
 	}
-	if !form.IsValid() {
-		return nil, &ValidationError{Errors: form.Errors()}
+	if !form.IsValid() || len(documentErrors) > 0 {
+		failures := make(map[string][]string)
+		for name, messages := range form.Errors() {
+			failures[name] = messages
+		}
+		for name, messages := range documentErrors {
+			failures[name] = messages
+		}
+		return nil, &ValidationError{Errors: failures}
 	}
-	model := existing
-	if model == nil {
-		model = new(T)
+	for _, assign := range documents {
+		assign()
 	}
 	if err := form.Save(ctx, model); err != nil {
 		var validation *errs.ValidationError
 		if errors.As(err, &validation) {
-			return nil, &ValidationError{Errors: form.Errors()}
+			// Model validation can reject a field the form did not bind.
+			if failures := form.Errors(); len(failures) > 0 {
+				return nil, &ValidationError{Errors: failures}
+			}
+			return nil, fromModelValidation(validation)
 		}
 		return nil, err
 	}
 	return model, nil
+}
+
+func fromModelValidation(validation *errs.ValidationError) *ValidationError {
+	converted := &ValidationError{Errors: map[string][]string{}}
+	for field, messages := range validation.FieldMessages() {
+		converted.Errors[field] = append(converted.Errors[field], messages...)
+	}
+	for _, message := range validation.Messages() {
+		converted.Errors["non_field_errors"] = append(converted.Errors["non_field_errors"], message)
+	}
+	return converted
+}
+
+func isDocumentType(kind string) bool {
+	switch kind {
+	case "JSONField", "ArrayField", "HStoreField":
+		return true
+	}
+	return false
+}
+
+// decodeDocument converts a request value to the Go type of a JSON, array or
+// hstore field. Text, as sent by forms, is parsed as JSON unless the field
+// stores text.
+func decodeDocument(typ reflect.Type, raw any) (reflect.Value, error) {
+	if raw == nil {
+		return reflect.Zero(typ), nil
+	}
+	if text, ok := raw.(string); ok {
+		switch {
+		case typ.Kind() == reflect.String:
+			return reflect.ValueOf(text).Convert(typ), nil
+		case typ.Kind() == reflect.Interface:
+		case text == "":
+			return reflect.Zero(typ), nil
+		default:
+			raw = json.RawMessage(text)
+		}
+	}
+	encoded, err := json.Marshal(raw)
+	if err != nil {
+		return reflect.Value{}, err
+	}
+	switch {
+	case typ.Kind() == reflect.String:
+		return reflect.ValueOf(string(encoded)).Convert(typ), nil
+	case typ.Kind() == reflect.Slice && typ.Elem().Kind() == reflect.Uint8:
+		return reflect.ValueOf(encoded).Convert(typ), nil
+	}
+	target := reflect.New(typ)
+	if err := json.Unmarshal(encoded, target.Interface()); err != nil {
+		return reflect.Value{}, err
+	}
+	return target.Elem(), nil
 }
 
 func lookupInput(input map[string]any, names ...string) (any, bool) {
@@ -383,9 +507,8 @@ func scalarString(value any) string {
 	}
 }
 
-// unchangedInput writes a stored value the way the form parses it, for the
-// fields a request leaves out.
-func unchangedInput(value reflect.Value, field orm.SchemaField) string {
+// cursorValue writes a stored value the way filters parse it.
+func cursorValue(value reflect.Value, field orm.SchemaField) string {
 	stored := value.FieldByName(field.Name)
 	for stored.IsValid() && stored.Kind() == reflect.Pointer {
 		stored = stored.Elem()
@@ -403,28 +526,6 @@ func unchangedInput(value reflect.Value, field orm.SchemaField) string {
 		}
 	}
 	return scalarString(serializeValue(value, field))
-}
-
-func formRelationKey(value reflect.Value, field orm.SchemaField) string {
-	fieldValue := value.FieldByName(field.Name)
-	if !fieldValue.IsValid() {
-		return ""
-	}
-	if keys := fieldValue.FieldByName("Keys"); keys.IsValid() && keys.Kind() == reflect.Slice && keys.Len() > 0 {
-		out := make([]any, keys.Len())
-		for i := range out {
-			out[i] = keys.Index(i).Interface()
-		}
-		if encoded, err := orm.EncodeRelationKey(out); err == nil {
-			return encoded
-		}
-	}
-	if key := fieldValue.FieldByName("Key"); key.IsValid() && key.Kind() == reflect.Interface && !key.IsNil() {
-		if text, ok := key.Interface().(string); ok {
-			return text
-		}
-	}
-	return ""
 }
 
 func serializeValue(value reflect.Value, field orm.SchemaField) any {

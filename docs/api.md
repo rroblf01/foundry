@@ -24,12 +24,19 @@ payload := serializer.Serialize(model)
 - Foreign keys serialize as their target primary key; send the key back to
   update them.
 - Many-to-many fields serialize as a list of related primary keys and accept a
-  list of IDs or nested objects.
-- Nested relation writes: send an object for a `ForeignKey`/`OneToOne` field
-  instead of an ID to create the related row in the same transaction. Include
-  its primary key plus fields to update it; `{"id": 3}` reuses an existing row.
-  Nested objects for M2M lists work the same way. Failures roll back the whole
-  write.
+  list of IDs. `{"id": 3}` is accepted as another way to send a key.
+- Nested relation writes are off until you allow them, per relation and field:
+
+  ```go
+  err := serializer.AllowNested("owner", api.NestedWrite{
+      Create: true, Update: true,
+      Fields: []string{"name", "email"},
+      Authorize: func(ctx context.Context, existing any) error { return nil },
+  })
+  ```
+
+  Objects may then create or update the related row in the same transaction,
+  setting only those fields; other keys are rejected.
 - `SaveWithFiles(ctx, input, uploaded, existing)` binds multipart files;
   `SerializeWithContext`/`SerializeManyWithContext` use the request context
   for M2M lookups.

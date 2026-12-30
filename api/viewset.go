@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"reflect"
 	"strconv"
 	"strings"
 
@@ -105,6 +106,9 @@ func (v *ViewSet[T]) Collection() web.Handler {
 		if !v.checkThrottle(w, r, principal) {
 			return
 		}
+		if !v.checkFormat(w, r) {
+			return
+		}
 		switch r.Method {
 		case http.MethodGet, http.MethodHead:
 			v.list(w, r)
@@ -135,6 +139,9 @@ func (v *ViewSet[T]) Detail() web.Handler {
 		if !v.checkThrottle(w, r, principal) {
 			return
 		}
+		if !v.checkFormat(w, r) {
+			return
+		}
 		switch r.Method {
 		case http.MethodGet, http.MethodHead:
 			v.retrieve(w, r)
@@ -153,13 +160,34 @@ func (v *ViewSet[T]) authenticate(w http.ResponseWriter, r *web.Request) (*Princ
 	if v.Authenticator == nil {
 		return nil, true
 	}
+	if retry, blocked := v.Throttle.authBlocked(r); blocked {
+		v.writeThrottled(w, r, retry)
+		return nil, false
+	}
 	principal, err := v.Authenticator.Authenticate(r.Request)
 	if err != nil {
+		v.Throttle.recordAuthFailure(r)
 		v.writeUnauthorized(w, r)
 		return nil, false
 	}
 	r.Request = r.Request.WithContext(ContextWithPrincipal(r.Context(), principal))
 	return principal, true
+}
+
+// checkFormat rejects an unusable ?format= or Accept header before anything is
+// read or written.
+func (v *ViewSet[T]) checkFormat(w http.ResponseWriter, r *web.Request) bool {
+	options := v.renderOptions()
+	format, err := negotiateFormat(r, options.renderers)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"detail": err.Error()})
+		return false
+	}
+	if format == FormatHTML && options.disableHTML {
+		writeJSON(w, http.StatusNotAcceptable, map[string]any{"detail": "Browsable API is disabled."})
+		return false
+	}
+	return true
 }
 
 func (v *ViewSet[T]) allowed(r *web.Request, principal *Principal) bool {
@@ -290,7 +318,6 @@ func (v *ViewSet[T]) listCursor(w http.ResponseWriter, r *web.Request, qs *orm.Q
 		return
 	}
 	fieldInfo, _ := v.Serializer.byName[normalize(canonical)]
-	jsonName := fieldJSONName(fieldInfo.Name)
 	qs = qs.OrderBy(canonical)
 	if raw := strings.TrimSpace(r.URL.Query().Get("cursor")); raw != "" {
 		token, err := decodeCursor(raw)
@@ -313,8 +340,8 @@ func (v *ViewSet[T]) listCursor(w http.ResponseWriter, r *web.Request, qs *orm.Q
 	var next any
 	if len(items) > perPage {
 		items = items[:perPage]
-		last := v.Serializer.SerializeWithContext(r.Context(), &items[len(items)-1])
-		token := encodeCursor(canonical, scalarString(last[jsonName]))
+		last := reflect.ValueOf(&items[len(items)-1]).Elem()
+		token := encodeCursor(canonical, cursorValue(last, fieldInfo))
 		query := r.URL.Query()
 		query.Del("page")
 		query.Set("cursor", token)
@@ -349,6 +376,7 @@ func (v *ViewSet[T]) limitBody(w http.ResponseWriter, r *web.Request) {
 func (v *ViewSet[T]) create(w http.ResponseWriter, r *web.Request) {
 	v.limitBody(w, r)
 	input, uploaded, err := decodeRequest(r)
+	defer releaseRequest(r, uploaded)
 	if err != nil {
 		v.writeDecodeError(w, r, err)
 		return
@@ -369,6 +397,7 @@ func (v *ViewSet[T]) update(w http.ResponseWriter, r *web.Request) {
 	}
 	v.limitBody(w, r)
 	input, uploaded, err := decodeRequest(r)
+	defer releaseRequest(r, uploaded)
 	if err != nil {
 		v.writeDecodeError(w, r, err)
 		return
@@ -474,6 +503,9 @@ func (v *ViewSet[T]) applyFilters(qs *orm.QuerySet[T], r *web.Request) (*orm.Que
 		}
 		raw, ok := query[name]
 		if !ok {
+			raw, ok = query[fieldJSONName(name)]
+		}
+		if !ok {
 			raw, ok = query[strings.ToLower(name)]
 		}
 		if !ok || len(raw) == 0 {
@@ -532,6 +564,7 @@ func isIntegerType(kind string) bool {
 
 func decodeJSON(r *web.Request) (map[string]any, error) {
 	decoder := json.NewDecoder(r.Body)
+	decoder.UseNumber()
 	var input map[string]any
 	if err := decoder.Decode(&input); err != nil {
 		return nil, fmt.Errorf("invalid JSON body: %w", err)
@@ -539,7 +572,49 @@ func decodeJSON(r *web.Request) (map[string]any, error) {
 	if input == nil {
 		return nil, errors.New("JSON body must be an object")
 	}
+	normalizeNumbers(input)
 	return input, nil
+}
+
+// normalizeNumbers replaces json.Number values: integers become int64 (or stay
+// as their digits when they do not fit) and other numbers float64.
+func normalizeNumbers(value any) any {
+	switch typed := value.(type) {
+	case map[string]any:
+		for key, item := range typed {
+			typed[key] = normalizeNumbers(item)
+		}
+	case []any:
+		for i, item := range typed {
+			typed[i] = normalizeNumbers(item)
+		}
+	case json.Number:
+		text := typed.String()
+		if !strings.ContainsAny(text, ".eE") {
+			if integer, err := typed.Int64(); err == nil {
+				return integer
+			}
+			return text
+		}
+		if number, err := typed.Float64(); err == nil {
+			return number
+		}
+		return text
+	}
+	return value
+}
+
+// releaseRequest removes the temporary files of a multipart request. net/http
+// only does so for the request it created, not for copies made by WithContext.
+func releaseRequest(r *web.Request, uploaded map[string][]*files.UploadedFile) {
+	for _, list := range uploaded {
+		for _, file := range list {
+			_ = file.Close()
+		}
+	}
+	if r.MultipartForm != nil {
+		_ = r.MultipartForm.RemoveAll()
+	}
 }
 
 func (v *ViewSet[T]) writeDecodeError(w http.ResponseWriter, r *web.Request, err error) {

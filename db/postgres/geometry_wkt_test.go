@@ -57,7 +57,7 @@ func TestGeometryWKTAndEWKTFormatting(t *testing.T) {
 		t.Fatalf("collection WKT = %q", got)
 	}
 	multi := Geometry{Kind: "MultiPoint", Parts: []Geometry{point}}
-	if got := multi.WKT(); got != "MULTIPOINT(POINT(1 2.5))" {
+	if got := multi.WKT(); got != "MULTIPOINT((1 2.5))" {
 		t.Fatalf("multipoint WKT = %q", got)
 	}
 }

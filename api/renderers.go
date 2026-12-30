@@ -510,6 +510,7 @@ func decodeFormatRequest(r *web.Request) (map[string]any, bool, error) {
 }
 
 type genericXMLNode struct {
+	key      string // the name attribute
 	name     string
 	text     string
 	children []*genericXMLNode
@@ -533,6 +534,11 @@ func decodeXMLObject(data []byte) (map[string]any, error) {
 				return nil, errors.New("invalid XML body: nesting too deep")
 			}
 			node := &genericXMLNode{name: typed.Name.Local}
+			for _, attribute := range typed.Attr {
+				if attribute.Name.Local == "name" {
+					node.key = attribute.Value
+				}
+			}
 			if len(stack) > 0 {
 				parent := stack[len(stack)-1]
 				parent.children = append(parent.children, node)
@@ -565,29 +571,8 @@ func decodeXMLObject(data []byte) (map[string]any, error) {
 
 func xmlNodeValue(node *genericXMLNode) any {
 	if len(node.children) == 0 {
-		text := strings.TrimSpace(node.text)
-		if text == "" {
-			return ""
-		}
-		if text == "true" {
-			return true
-		}
-		if text == "false" {
-			return false
-		}
-		if number, err := strconv.ParseInt(text, 10, 64); err == nil {
-			return number
-		}
-		if number, err := strconv.ParseFloat(text, 64); err == nil && strings.ContainsAny(text, ".eE") {
-			return number
-		}
-		if strings.HasPrefix(text, "[") || strings.HasPrefix(text, "{") {
-			var parsed any
-			if err := json.Unmarshal([]byte(text), &parsed); err == nil {
-				return parsed
-			}
-		}
-		return text
+		// Leaves stay text: the field being written decides how to read them.
+		return strings.TrimSpace(node.text)
 	}
 	out := make(map[string]any)
 	for _, child := range node.children {
@@ -603,10 +588,12 @@ func xmlNodeValue(node *genericXMLNode) any {
 		out[child.name] = childValue
 	}
 	// Django-style <field name="title">value</field> lists.
-	if len(node.children) > 0 && node.children[0].name == "field" {
-		fields := make(map[string]any)
+	if node.children[0].name == "field" && node.children[0].key != "" {
+		fields := make(map[string]any, len(node.children))
 		for _, child := range node.children {
-			_ = child
+			if child.name == "field" && child.key != "" {
+				fields[child.key] = xmlNodeValue(child)
+			}
 		}
 		return fields
 	}

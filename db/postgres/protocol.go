@@ -1078,6 +1078,13 @@ func decodeGeometry(text string) (Geometry, error) {
 }
 
 func parseGeometryAt(data []byte, offset int) (Geometry, int, error) {
+	return parseNestedGeometry(data, offset, 0)
+}
+
+func parseNestedGeometry(data []byte, offset, depth int) (Geometry, int, error) {
+	if depth > maxGeometryDepth {
+		return Geometry{}, 0, errGeometryTooDeep
+	}
 	start := offset
 	if len(data) < offset+5 {
 		return Geometry{}, 0, fmt.Errorf("postgres: geometry is too short")
@@ -1208,7 +1215,7 @@ func parseGeometryAt(data []byte, offset int) (Geometry, int, error) {
 			geometry.Kind = "GeometryCollection"
 		}
 		for i := 0; i < count; i++ {
-			part, next, err := parseGeometryAt(data, offset)
+			part, next, err := parseNestedGeometry(data, offset, depth+1)
 			if err != nil {
 				return Geometry{}, 0, err
 			}

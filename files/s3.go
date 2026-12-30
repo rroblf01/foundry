@@ -127,6 +127,10 @@ func (s *S3Storage) Save(name string, content io.Reader) (string, error) {
 	request.Body = temp
 	if statErr == nil {
 		request.ContentLength = size.Size()
+		if size.Size() == 0 {
+			// A zero length with a body is sent chunked, which S3 rejects.
+			request.Body = http.NoBody
+		}
 	}
 	if contentType != "" {
 		request.Header.Set("Content-Type", contentType)
@@ -199,7 +203,7 @@ func (s *S3Storage) URL(name string) string {
 		return ""
 	}
 	if s.BaseURL != "" {
-		return strings.TrimSuffix(s.BaseURL, "/") + "/" + key
+		return strings.TrimSuffix(s.BaseURL, "/") + "/" + awsEscapePath(key)
 	}
 	objectURL, err := s.objectURL(key)
 	if err != nil {
@@ -257,7 +261,7 @@ func (s *S3Storage) PresignedURL(method, name string, expires time.Duration) (st
 	if s.SessionToken != "" {
 		query.Set("X-Amz-Security-Token", s.SessionToken)
 	}
-	canonicalQuery := query.Encode()
+	canonicalQuery := awsQuery(query)
 	canonicalURI := target.EscapedPath()
 	if canonicalURI == "" {
 		canonicalURI = "/"
@@ -274,7 +278,7 @@ func (s *S3Storage) PresignedURL(method, name string, expires time.Duration) (st
 	signingKey = hmacSHA256(signingKey, []byte("aws4_request"))
 	signature := hex.EncodeToString(hmacSHA256(signingKey, []byte(stringToSign)))
 	query.Set("X-Amz-Signature", signature)
-	target.RawQuery = query.Encode()
+	target.RawQuery = awsQuery(query)
 	return target.String(), nil
 }
 
@@ -438,7 +442,21 @@ func (s *S3Storage) uploadMultipart(key string, content io.ReadSeeker, size int6
 	}
 	completeRequest.ContentLength = int64(len(payload))
 	completeRequest.Header.Set("Content-Type", "application/xml")
-	if _, err := s.doResponse(completeRequest); err != nil {
+	completeResponse, err := s.doResponse(completeRequest)
+	if err != nil {
+		abort()
+		return "", err
+	}
+	// S3 may report a failed completion in the body of a 200 response.
+	completeBody, err := io.ReadAll(io.LimitReader(completeResponse.Body, 1<<20))
+	completeResponse.Body.Close()
+	if err == nil {
+		var outcome struct{ XMLName xml.Name }
+		if xml.Unmarshal(completeBody, &outcome) == nil && outcome.XMLName.Local == "Error" {
+			err = fmt.Errorf("files: S3 complete multipart upload failed: %s", strings.TrimSpace(string(completeBody)))
+		}
+	}
+	if err != nil {
 		abort()
 		return "", err
 	}
@@ -457,17 +475,43 @@ func (s *S3Storage) objectKey(name string) (string, error) {
 	return CleanName(name)
 }
 
-func (s *S3Storage) availableName(name string) (string, error) {
-	if !s.Exists(s.key(name)) {
-		return name, nil
+// taken reports whether key exists. Only a 404 means it is free: treating any
+// other failure that way would overwrite the stored object.
+func (s *S3Storage) taken(key string) (bool, error) {
+	request, err := s.request(http.MethodHead, key, emptySHA256)
+	if err != nil {
+		return false, err
 	}
+	response, err := s.client().Do(request)
+	if err != nil {
+		return false, err
+	}
+	defer response.Body.Close()
+	switch {
+	case response.StatusCode == http.StatusNotFound:
+		return false, nil
+	case response.StatusCode >= 200 && response.StatusCode < 300:
+		return true, nil
+	case response.StatusCode == http.StatusForbidden:
+		return false, fmt.Errorf("files: S3 HEAD %q: %s (checking for a free name needs s3:ListBucket)", key, response.Status)
+	default:
+		return false, fmt.Errorf("files: S3 HEAD %q: %s", key, response.Status)
+	}
+}
+
+func (s *S3Storage) availableName(name string) (string, error) {
 	extension := path.Ext(name)
 	base := strings.TrimSuffix(name, extension)
+	candidate := name
 	for attempt := 0; attempt < 100; attempt++ {
-		candidate := fmt.Sprintf("%s_%d%s", base, time.Now().UnixNano()+int64(attempt), extension)
-		if !s.Exists(s.key(candidate)) {
+		taken, err := s.taken(s.key(candidate))
+		if err != nil {
+			return "", err
+		}
+		if !taken {
 			return candidate, nil
 		}
+		candidate = fmt.Sprintf("%s_%d%s", base, time.Now().UnixNano()+int64(attempt), extension)
 	}
 	return "", errors.New("files: could not find an available S3 key")
 }
@@ -489,7 +533,7 @@ func (s *S3Storage) objectURL(key string) (*url.URL, error) {
 			return nil, err
 		}
 		base.Path = "/" + strings.TrimPrefix(path.Join(base.Path, s.Bucket, key), "/")
-		base.RawPath = ""
+		base.RawPath = awsEscapePath(base.Path)
 		return base, nil
 	}
 	region := s.Region
@@ -497,9 +541,10 @@ func (s *S3Storage) objectURL(key string) (*url.URL, error) {
 		region = "us-east-1"
 	}
 	return &url.URL{
-		Scheme: "https",
-		Host:   s.Bucket + ".s3." + region + ".amazonaws.com",
-		Path:   "/" + key,
+		Scheme:  "https",
+		Host:    s.Bucket + ".s3." + region + ".amazonaws.com",
+		Path:    "/" + key,
+		RawPath: awsEscapePath("/" + key),
 	}, nil
 }
 
@@ -513,7 +558,7 @@ func (s *S3Storage) signedRequest(method, key string, query url.Values, payloadH
 		return nil, err
 	}
 	if len(query) > 0 {
-		target.RawQuery = query.Encode()
+		target.RawQuery = awsQuery(query)
 	}
 	request, err := http.NewRequest(method, target.String(), body)
 	if err != nil {
@@ -593,6 +638,29 @@ func (s *S3Storage) doResponse(request *http.Request) (*http.Response, error) {
 		return nil, s3Error(request.Method, response)
 	}
 	return response, nil
+}
+
+// awsEscapePath encodes a path as Signature Version 4 requires: everything but
+// unreserved characters and the separator, which is stricter than net/url.
+func awsEscapePath(value string) string {
+	const hexDigits = "0123456789ABCDEF"
+	var builder strings.Builder
+	for i := 0; i < len(value); i++ {
+		c := value[i]
+		switch {
+		case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c >= '0' && c <= '9',
+			c == '-', c == '_', c == '.', c == '~', c == '/':
+			builder.WriteByte(c)
+		default:
+			builder.Write([]byte{'%', hexDigits[c>>4], hexDigits[c&15]})
+		}
+	}
+	return builder.String()
+}
+
+// awsQuery encodes a query with spaces as %20 rather than "+".
+func awsQuery(query url.Values) string {
+	return strings.ReplaceAll(query.Encode(), "+", "%20")
 }
 
 func s3Error(method string, response *http.Response) error {

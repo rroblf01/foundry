@@ -101,13 +101,17 @@ func (t *Throttle) Allow(r *web.Request, principal *Principal) (bool, time.Durat
 	return t.allowMemory(key, scope, window, now)
 }
 
-func (t *Throttle) allowCache(r *web.Request, key, scope string, window time.Duration, now time.Time) (bool, time.Duration, error) {
-	start := now.Truncate(window)
+func (t *Throttle) cacheKey(key, scope string, start time.Time) string {
 	prefix := t.Prefix
 	if prefix == "" {
 		prefix = "api:throttle"
 	}
-	cacheKey := prefix + ":" + scope + ":" + key + ":" + strconv.FormatInt(start.UnixNano(), 10)
+	return prefix + ":" + scope + ":" + key + ":" + strconv.FormatInt(start.UnixNano(), 10)
+}
+
+func (t *Throttle) allowCache(r *web.Request, key, scope string, window time.Duration, now time.Time) (bool, time.Duration, error) {
+	start := now.Truncate(window)
+	cacheKey := t.cacheKey(key, scope, start)
 	ctx := context.Background()
 	if r != nil {
 		ctx = r.Context()
@@ -174,6 +178,11 @@ func (v *ViewSet[T]) checkThrottle(w http.ResponseWriter, r *web.Request, princi
 	if allowed {
 		return true
 	}
+	v.writeThrottled(w, r, retry)
+	return false
+}
+
+func (v *ViewSet[T]) writeThrottled(w http.ResponseWriter, r *web.Request, retry time.Duration) {
 	seconds := int(retry.Seconds())
 	if seconds < 1 {
 		seconds = 1
@@ -183,7 +192,55 @@ func (v *ViewSet[T]) checkThrottle(w http.ResponseWriter, r *web.Request, princi
 	writeViewAPI(w, r, &options, http.StatusTooManyRequests, map[string]any{
 		"detail": "Request was throttled.",
 	})
-	return false
+}
+
+// Failed authentications are counted per client address, apart from the
+// request quota, so credentials cannot be guessed without limit.
+
+func (t *Throttle) authScope() string {
+	if t.Scope == "" {
+		return "default:auth"
+	}
+	return t.Scope + ":auth"
+}
+
+// authBlocked reports whether the client has used up its failed attempts.
+func (t *Throttle) authBlocked(r *web.Request) (time.Duration, bool) {
+	if t == nil || t.Limit <= 0 {
+		return 0, false
+	}
+	now := t.now()
+	window := t.window()
+	key := t.key(r, nil)
+	if t.Cache != nil {
+		start := now.Truncate(window)
+		count, err := cache.IncrementWindow(r.Context(), t.Cache, t.cacheKey(key, t.authScope(), start), 0, window+time.Second)
+		if err == nil {
+			return window - now.Sub(start), count >= int64(t.Limit)
+		}
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	entry := t.windows[t.authScope()+"\x1f"+key]
+	if entry == nil || now.Sub(entry.start) >= window {
+		return 0, false
+	}
+	return window - now.Sub(entry.start), entry.count >= t.Limit
+}
+
+func (t *Throttle) recordAuthFailure(r *web.Request) {
+	if t == nil || t.Limit <= 0 {
+		return
+	}
+	now := t.now()
+	window := t.window()
+	key := t.key(r, nil)
+	if t.Cache != nil {
+		if _, _, err := t.allowCache(r, key, t.authScope(), window, now); err == nil {
+			return
+		}
+	}
+	t.allowMemory(key, t.authScope(), window, now)
 }
 
 // helper for tests and callers that need to clear in-memory counters.

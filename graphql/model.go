@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"reflect"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/rroblf01/foundry/v3/orm"
@@ -130,17 +131,46 @@ func modelFieldValue(source any, goName string, field orm.SchemaField) any {
 	if rv.Kind() != reflect.Struct {
 		return nil
 	}
-	fieldValue := rv.FieldByName(goName)
+	fieldValue := indirect(rv.FieldByName(goName))
 	if !fieldValue.IsValid() {
 		return nil
 	}
 	if field.Type == "ForeignKey" || field.Type == "OneToOne" {
-		id := fieldValue.FieldByName("ID")
-		if id.IsValid() {
-			return id.Interface()
+		return relationKey(fieldValue)
+	}
+	if moment, ok := fieldValue.Interface().(time.Time); ok {
+		switch field.Type {
+		case "DateField":
+			return moment.Format("2006-01-02")
+		case "TimeField":
+			return moment.Format("15:04:05")
 		}
+		return moment.Format(time.RFC3339Nano)
 	}
 	return fieldValue.Interface()
+}
+
+// relationKey returns the primary key a relation points at, or nil when unset.
+func relationKey(relation reflect.Value) any {
+	if relation.Kind() != reflect.Struct {
+		return relation.Interface()
+	}
+	if keys := relation.FieldByName("Keys"); keys.IsValid() && keys.Kind() == reflect.Slice && keys.Len() > 0 {
+		parts := make([]any, keys.Len())
+		for i := range parts {
+			parts[i] = keys.Index(i).Interface()
+		}
+		if encoded, err := orm.EncodeRelationKey(parts); err == nil {
+			return encoded
+		}
+	}
+	if key := relation.FieldByName("Key"); key.IsValid() && key.Kind() == reflect.Interface && !key.IsNil() {
+		return key.Interface()
+	}
+	if id := relation.FieldByName("ID"); id.IsValid() && !id.IsZero() {
+		return id.Interface()
+	}
+	return nil
 }
 
 func modelManyToManyIDs(ctx context.Context, source any, goName string, target *orm.Ops) (any, error) {
@@ -156,6 +186,12 @@ func modelManyToManyIDs(ctx context.Context, source any, goName string, target *
 	}
 	if rv.Kind() != reflect.Struct {
 		return []any{}, nil
+	}
+	if !rv.CanAddr() {
+		// List items arrive by value; the relation methods need an address.
+		addressable := reflect.New(rv.Type()).Elem()
+		addressable.Set(rv)
+		rv = addressable
 	}
 	fieldValue := rv.FieldByName(goName)
 	if !fieldValue.IsValid() || !fieldValue.CanAddr() {

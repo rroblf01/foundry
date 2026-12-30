@@ -54,15 +54,148 @@ func containsNestedMap(raw any) bool {
 	return false
 }
 
-// resolveNestedInput creates or updates nested ForeignKey/OneToOne objects
-// and replaces their JSON objects with primary key values for the form.
-func resolveNestedInput(ctx context.Context, input map[string]any, schema orm.SchemaModel, depth int) (map[string]any, error) {
+// NestedWrite opts one relation into nested object writes.
+type NestedWrite struct {
+	// Create allows an object without a primary key to insert a related row.
+	Create bool
+	// Update allows an object with a primary key and other values to modify
+	// that row. Any primary key is accepted unless Authorize rejects it.
+	Update bool
+	// Fields lists the related-model fields a nested object may set, as Go or
+	// JSON names. Any other key is rejected.
+	Fields []string
+	// Authorize runs before a related row is written, with the stored row on
+	// update and nil on create. Returning an error rejects the request.
+	Authorize func(ctx context.Context, existing any) error
+	// Nested opts relations of the related model into nested writes. The
+	// relation name must also appear in Fields.
+	Nested map[string]NestedWrite
+}
+
+// AllowNested lets requests create or update the rows behind relation, a
+// ForeignKey, OneToOne or many-to-many field of the serializer. Call it while
+// setting the serializer up: it is not safe for use during requests.
+//
+// Nested writes do not run the permissions or querysets of the related model's
+// own ViewSet; use write.Authorize to restrict which rows may change.
+func (s *Serializer[T]) AllowNested(relation string, write NestedWrite) error {
+	field, ok := s.byName[normalize(relation)]
+	if !ok || !isRelationType(field.Type) || !s.exposes(field.Name) || !writableField(field) {
+		return fmt.Errorf("api: %q is not a writable relation of the %s serializer", relation, s.schema.Name)
+	}
+	checked, err := checkNestedWrite(field.TargetTable, write)
+	if err != nil {
+		return fmt.Errorf("api: nested %q: %w", relation, err)
+	}
+	if s.nested == nil {
+		s.nested = make(map[string]NestedWrite)
+	}
+	s.nested[field.Name] = checked
+	return nil
+}
+
+func isRelationType(kind string) bool {
+	return kind == "ForeignKey" || kind == "OneToOne" || kind == "ManyToMany"
+}
+
+func (s *Serializer[T]) exposes(goName string) bool {
+	for _, field := range s.fields {
+		if field.Name == goName {
+			return true
+		}
+	}
+	return false
+}
+
+// checkNestedWrite validates write against the related model and keys its
+// Fields and Nested entries by Go name.
+func checkNestedWrite(table string, write NestedWrite) (NestedWrite, error) {
+	target := operationsByTable(table)
+	if target == nil {
+		return write, errors.New("related model is not registered")
+	}
+	find := func(name string) (orm.SchemaField, bool) {
+		for _, field := range target.Schema.Fields {
+			if normalize(name) == normalize(field.Name) || normalize(name) == normalize(fieldJSONName(field.Name)) {
+				return field, true
+			}
+		}
+		return orm.SchemaField{}, false
+	}
+	names := make([]string, 0, len(write.Fields))
+	allowed := make(map[string]bool, len(write.Fields))
+	for _, name := range write.Fields {
+		field, ok := find(name)
+		if !ok || !writableField(field) || field.Type == "FileField" || field.Type == "ImageField" {
+			return write, fmt.Errorf("field %q cannot be written through a nested object", name)
+		}
+		names = append(names, field.Name)
+		allowed[field.Name] = true
+	}
+	children := make(map[string]NestedWrite, len(write.Nested))
+	for name, child := range write.Nested {
+		field, ok := find(name)
+		if !ok || !allowed[field.Name] || (field.Type != "ForeignKey" && field.Type != "OneToOne") {
+			return write, fmt.Errorf("nested relation %q must be a ForeignKey or OneToOne listed in Fields", name)
+		}
+		checked, err := checkNestedWrite(field.TargetTable, child)
+		if err != nil {
+			return write, fmt.Errorf("nested %q: %w", name, err)
+		}
+		children[field.Name] = checked
+	}
+	write.Fields = names
+	write.Nested = children
+	return write, nil
+}
+
+// nestedRule says whether a relation accepts objects. A nil write accepts only
+// references by primary key.
+type nestedRule struct{ write *NestedWrite }
+
+func (s *Serializer[T]) nestedRules() map[string]nestedRule {
+	rules := make(map[string]nestedRule)
+	for _, field := range s.fields {
+		if !isRelationType(field.Type) || !writableField(field) {
+			continue
+		}
+		rule := nestedRule{}
+		if write, ok := s.nested[field.Name]; ok {
+			rule.write = &write
+		}
+		rules[field.Name] = rule
+	}
+	return rules
+}
+
+func nestedError(field, message string) error {
+	return &ValidationError{Errors: map[string][]string{field: {message}}}
+}
+
+// resolveNestedInput writes the nested objects allowed by rules and replaces
+// them with primary key values for the form.
+func resolveNestedInput(ctx context.Context, input map[string]any, schema orm.SchemaModel, rules map[string]nestedRule, depth int) (map[string]any, error) {
 	if depth > maxNestedDepth {
 		return nil, errors.New("nested writes are too deep")
 	}
 	output := make(map[string]any, len(input))
 	for key, value := range input {
 		output[key] = value
+	}
+	resolve := func(name, table string, nested map[string]any) (any, error) {
+		rule, ok := rules[name]
+		if !ok {
+			return nil, nestedError(fieldJSONName(name), "This relation cannot be written.")
+		}
+		target := operationsByTable(table)
+		if target == nil {
+			return nil, nestedError(fieldJSONName(name), "related model is not registered")
+		}
+		pk, err := saveNestedMap(ctx, target, nested, rule.write, depth+1)
+		if err != nil {
+			return nil, wrapNestedError(fieldJSONName(name), err)
+		}
+		return pk, nil
 	}
 	for _, field := range schema.Fields {
 		if field.Type != "ForeignKey" && field.Type != "OneToOne" {
@@ -76,31 +209,16 @@ func resolveNestedInput(ctx context.Context, input map[string]any, schema orm.Sc
 		if !ok {
 			continue
 		}
-		target := operationsByTable(field.TargetTable)
-		if target == nil {
-			return nil, &ValidationError{Errors: map[string][]string{
-				fieldJSONName(field.Name): {"related model is not registered"},
-			}}
-		}
-		pk, err := saveNestedMap(ctx, target, nested, depth+1)
+		pk, err := resolve(field.Name, field.TargetTable, nested)
 		if err != nil {
-			return nil, wrapNestedError(fieldJSONName(field.Name), err)
+			return nil, err
 		}
 		output[key] = pk
 	}
 	for _, relation := range schema.ManyToMany {
 		key, raw, ok := lookupNestedInput(output, relation.Name, fieldJSONName(relation.Name))
-		if !ok {
+		if !ok || !containsNestedMap(raw) {
 			continue
-		}
-		if !containsNestedMap(raw) {
-			continue
-		}
-		target := operationsByTable(relation.TargetTable)
-		if target == nil {
-			return nil, &ValidationError{Errors: map[string][]string{
-				fieldJSONName(relation.Name): {"related model is not registered"},
-			}}
 		}
 		var items []any
 		switch typed := raw.(type) {
@@ -116,9 +234,9 @@ func resolveNestedInput(ctx context.Context, input map[string]any, schema orm.Sc
 				resolved = append(resolved, item)
 				continue
 			}
-			pk, err := saveNestedMap(ctx, target, nested, depth+1)
+			pk, err := resolve(relation.Name, relation.TargetTable, nested)
 			if err != nil {
-				return nil, wrapNestedError(fieldJSONName(relation.Name), err)
+				return nil, err
 			}
 			resolved = append(resolved, pk)
 		}
@@ -175,37 +293,59 @@ func primaryKeyField(schema orm.SchemaModel) (orm.SchemaField, error) {
 	return found[0], nil
 }
 
-func saveNestedMap(ctx context.Context, ops *orm.Ops, input map[string]any, depth int) (any, error) {
+func saveNestedMap(ctx context.Context, ops *orm.Ops, input map[string]any, write *NestedWrite, depth int) (any, error) {
 	pkField, err := primaryKeyField(ops.Schema)
 	if err != nil {
 		return nil, err
 	}
-	idKey, idRaw, hasID := lookupNestedInput(input, pkField.Name, fieldJSONName(pkField.Name), "id", "pk")
+	_, idRaw, hasID := lookupNestedInput(input, pkField.Name, fieldJSONName(pkField.Name), "id", "pk")
+	meaningful := 0
+	for key := range input {
+		if !isIDKey(key, pkField.Name) {
+			meaningful++
+		}
+	}
+	if hasID && meaningful == 0 {
+		switch idRaw.(type) {
+		case map[string]any, []any:
+			return nil, errors.New("invalid primary key")
+		}
+		return idRaw, nil
+	}
+	switch {
+	case write == nil:
+		return nil, errors.New("nested writes are not allowed for this relation")
+	case hasID && !write.Update:
+		return nil, errors.New("updating related objects is not allowed")
+	case !hasID && !write.Create:
+		return nil, errors.New("creating related objects is not allowed")
+	}
+	allowed := make(map[string]bool, len(write.Fields)*2)
+	for _, name := range write.Fields {
+		allowed[normalize(name)] = true
+		allowed[normalize(fieldJSONName(name))] = true
+	}
+	for key := range input {
+		if !isIDKey(key, pkField.Name) && !allowed[normalize(key)] {
+			return nil, fmt.Errorf("field %q cannot be set through a nested object", key)
+		}
+	}
+	var existing any
 	if hasID {
-		meaningful := 0
-		for key := range input {
-			if !isIDKey(key, pkField.Name) {
-				meaningful++
-			}
-		}
-		if meaningful == 0 {
-			return idRaw, nil
-		}
-		existing, err := findNestedExisting(ctx, ops, pkField, idRaw)
+		existing, err = findNestedExisting(ctx, ops, pkField, idRaw)
 		if err != nil {
 			return nil, err
 		}
 		if existing == nil {
 			return nil, fmt.Errorf("related %s with id %v does not exist", ops.Name, idRaw)
 		}
-		_ = idKey
-		saved, err := saveNestedModel(ctx, ops, input, existing, depth)
-		if err != nil {
+	}
+	if write.Authorize != nil {
+		if err := write.Authorize(ctx, existing); err != nil {
 			return nil, err
 		}
-		return nestedPrimaryKey(saved, pkField), nil
 	}
-	saved, err := saveNestedModel(ctx, ops, input, nil, depth)
+	saved, err := saveNestedModel(ctx, ops, input, existing, write, depth)
 	if err != nil {
 		return nil, err
 	}
@@ -233,8 +373,18 @@ func findNestedExisting(ctx context.Context, ops *orm.Ops, pkField orm.SchemaFie
 	return items[0], nil
 }
 
-func saveNestedModel(ctx context.Context, ops *orm.Ops, input map[string]any, existing any, depth int) (any, error) {
-	resolved, err := resolveNestedInput(ctx, input, ops.Schema, depth)
+func saveNestedModel(ctx context.Context, ops *orm.Ops, input map[string]any, existing any, write *NestedWrite, depth int) (any, error) {
+	rules := make(map[string]nestedRule, len(write.Fields))
+	writable := make(map[string]bool, len(write.Fields))
+	for _, name := range write.Fields {
+		writable[name] = true
+		rule := nestedRule{}
+		if child, ok := write.Nested[name]; ok {
+			rule.write = &child
+		}
+		rules[name] = rule
+	}
+	resolved, err := resolveNestedInput(ctx, input, ops.Schema, rules, depth)
 	if err != nil {
 		return nil, err
 	}
@@ -248,7 +398,7 @@ func saveNestedModel(ctx context.Context, ops *orm.Ops, input map[string]any, ex
 	}
 	value = value.Elem()
 	for _, field := range ops.Schema.Fields {
-		if field.PrimaryKey || field.Auto || field.AutoNow || field.AutoNowAdd || !field.Editable {
+		if !writableField(field) || !writable[field.Name] {
 			continue
 		}
 		_, raw, ok := lookupNestedInput(resolved, field.Name, fieldJSONName(field.Name))
@@ -265,8 +415,12 @@ func saveNestedModel(ctx context.Context, ops *orm.Ops, input map[string]any, ex
 			}
 			continue
 		}
-		if field.Type == "FileField" || field.Type == "ImageField" {
-			// Nested objects are JSON-only; upload files to the parent endpoint.
+		if isDocumentType(field.Type) {
+			decoded, err := decodeDocument(target.Type(), raw)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", fieldJSONName(field.Name), err)
+			}
+			target.Set(decoded)
 			continue
 		}
 		if err := db.AssignOne(target.Addr().Interface(), raw); err != nil {
@@ -276,14 +430,7 @@ func saveNestedModel(ctx context.Context, ops *orm.Ops, input map[string]any, ex
 	if err := orm.Validate(ctx, model); err != nil {
 		var validation *errs.ValidationError
 		if errors.As(err, &validation) {
-			apiValidation := &ValidationError{Errors: map[string][]string{}}
-			for field, messages := range validation.FieldMessages() {
-				apiValidation.Errors[field] = append(apiValidation.Errors[field], messages...)
-			}
-			for _, message := range validation.Messages() {
-				apiValidation.Errors["non_field_errors"] = append(apiValidation.Errors["non_field_errors"], message)
-			}
-			return nil, apiValidation
+			return nil, fromModelValidation(validation)
 		}
 		return nil, err
 	}

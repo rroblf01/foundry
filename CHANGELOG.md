@@ -8,6 +8,9 @@
 
 ### Security
 
+- API: nested writes are opt-in per relation and field (`Serializer.AllowNested`); they could modify any related column. Restricted serializers no longer erase excluded fields or many-to-many links, failed authentications are throttled and multipart temporary files are removed.
+- GraphQL: query cost, errors and value nesting are bounded and fragment cycles rejected; mutations require a POST with a content type a browser cannot send cross-site unasked.
+- Deeply nested geometries no longer crash the process; image resizing has a pixel limit; S3 no longer overwrites objects when the existence check fails.
 - SAML claims are read only from the assertion's own statements; content injected inside the signature could impersonate any user.
 - `__iexact` lookups treat `%` and `_` literally. They allowed signing in as another account through social, SAML, LDAP or `EmailBackend` logins.
 - Social login requires a verified email address (`AllowUnverifiedEmail` opts out).
@@ -25,6 +28,13 @@
 - Channels: SSE no longer drops events under concurrent publishing, across instances or after a restart; fixed Redis presence expiry, `CountPrefix` on SQLite and WebSocket disconnects on non-JSON data.
 - Search: fixed `MySQLRanked` arguments and the ranking of nullable text fields.
 - Audit: correct time ordering and filtering, entries survive client disconnects, `Install` works on MySQL, and `IgnoreForwardedFor` stops trusting `X-Forwarded-For`.
+
+### Fixed (api, graphql, files, gis)
+
+- API: PATCH with many-to-many values; JSON, array and hstore fields; large integers; XML text and `<field name>` lists; filters by JSON name; cursor pagination without the key field; no write happens before a `?format=` error.
+- GraphQL: field merging, directives on fragment spreads, null propagation, argument defaults, surrogate pairs and `ModelObject` values.
+- Files: S3 signing of reserved characters, failed multipart completion, empty uploads, concurrent saves, empty in-memory files and URL escaping.
+- GIS: WKT Z/M coordinates and Multi* geometries round-trip.
 
 ### Added
 

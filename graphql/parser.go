@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf16"
 )
 
 type tokenKind int
@@ -100,8 +101,18 @@ func (l *lexer) next() (token, error) {
 					if err != nil {
 						return token{}, &ParseError{Message: "invalid unicode escape", Position: l.pos}
 					}
-					builder.WriteRune(rune(code))
 					l.pos += 4
+					r := rune(code)
+					// Characters beyond the BMP arrive as a surrogate pair.
+					if utf16.IsSurrogate(r) && l.pos+6 <= len(l.input) && l.input[l.pos] == '\\' && l.input[l.pos+1] == 'u' {
+						if low, err := strconv.ParseUint(l.input[l.pos+2:l.pos+6], 16, 32); err == nil {
+							if pair := utf16.DecodeRune(r, rune(low)); pair != unicode.ReplacementChar {
+								r = pair
+								l.pos += 6
+							}
+						}
+					}
+					builder.WriteRune(r)
 				default:
 					builder.WriteByte(escaped)
 				}
@@ -158,9 +169,10 @@ func isNameContinue(r rune) bool {
 }
 
 type parser struct {
-	tokens []token
-	pos    int
-	depth  int
+	tokens     []token
+	pos        int
+	depth      int
+	valueDepth int
 }
 
 const maxGraphQLDepth = 64
@@ -237,7 +249,9 @@ type fragment struct {
 type selection struct {
 	field    *fieldSelection
 	fragment string
-	inline   *inlineFragment
+	// directives belong to the named fragment spread.
+	directives []directive
+	inline     *inlineFragment
 }
 
 type fieldSelection struct {
@@ -405,7 +419,20 @@ func (p *parser) parseVariableDefinitions() ([]variableDef, error) {
 	}
 }
 
+// enterValue bounds the recursion of nested list and object literals and types.
+func (p *parser) enterValue() error {
+	if p.valueDepth >= maxGraphQLDepth {
+		return &ParseError{Message: "value nesting too deep", Position: p.peek().pos}
+	}
+	p.valueDepth++
+	return nil
+}
+
 func (p *parser) parseType() (Type, error) {
+	if err := p.enterValue(); err != nil {
+		return nil, err
+	}
+	defer func() { p.valueDepth-- }()
 	var base Type
 	if p.peek().kind == tokenPunct && p.peek().text == "[" {
 		p.next()
@@ -470,10 +497,11 @@ func (p *parser) parseSelectionSet() ([]selection, error) {
 			p.next()
 			if p.peek().kind == tokenName && p.peek().text != "on" {
 				name, _ := p.expectName()
-				if err := p.skipDirectives(); err != nil {
+				directives, err := p.parseDirectives()
+				if err != nil {
 					return nil, err
 				}
-				out = append(out, selection{fragment: name})
+				out = append(out, selection{fragment: name, directives: directives})
 				continue
 			}
 			cond := ""
@@ -593,6 +621,10 @@ func (p *parser) skipDirectives() error {
 }
 
 func (p *parser) parseValue() (value, error) {
+	if err := p.enterValue(); err != nil {
+		return value{}, err
+	}
+	defer func() { p.valueDepth-- }()
 	tok := p.next()
 	switch tok.kind {
 	case tokenPunct:

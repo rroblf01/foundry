@@ -117,10 +117,37 @@ func (s *Schema) serveHTTPWithOptions(w http.ResponseWriter, r *http.Request, op
 		writeGraphQLError(w, http.StatusBadRequest, ErrNoQuery.Error())
 		return
 	}
+	// A page on another site can send these content types, or none, without the
+	// browser asking first, so they must not change anything either.
+	if r.Method == http.MethodPost && !preflighted(r.Header.Get("Content-Type")) && isMutation(query, operationName) {
+		writeGraphQLError(w, http.StatusUnsupportedMediaType, "Mutations require Content-Type application/json or application/graphql.")
+		return
+	}
+	if r.Method == http.MethodGet && isMutation(query, operationName) {
+		// GET is exempt from CSRF protection and must not change anything.
+		w.Header().Set("Allow", "POST")
+		writeGraphQLError(w, http.StatusMethodNotAllowed, "Mutations require a POST request.")
+		return
+	}
 	result := s.Execute(r.Context(), query, variables, operationName)
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
 	_ = json.NewEncoder(w).Encode(result)
+}
+
+// isMutation reports whether the operation Execute would run is a mutation.
+// Documents that do not parse are left for Execute to report.
+func isMutation(document, operationName string) bool {
+	operations, _, err := parseDocument(document)
+	if err != nil {
+		return false
+	}
+	for _, op := range operations {
+		if operationName == "" || op.name == operationName {
+			return op.kind == "mutation"
+		}
+	}
+	return false
 }
 
 func writeGraphQLError(w http.ResponseWriter, status int, message string) {
@@ -133,3 +160,15 @@ func writeGraphQLError(w http.ResponseWriter, status int, message string) {
 func (s *Schema) AsWebHandler() web.Handler { return s.Handler() }
 
 var _ = errors.New
+
+// preflighted reports whether a browser only sends this content type to another
+// origin after a CORS preflight.
+func preflighted(contentType string) bool {
+	media, _, _ := strings.Cut(strings.ToLower(contentType), ";")
+	media = strings.TrimSpace(media)
+	switch media {
+	case "", "text/plain", "application/x-www-form-urlencoded", "multipart/form-data":
+		return false
+	}
+	return true
+}

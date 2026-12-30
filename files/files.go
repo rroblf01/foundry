@@ -9,6 +9,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
@@ -299,20 +300,9 @@ func (s *FileSystemStorage) Save(name string, content io.Reader) (string, error)
 	if s.Location == "" {
 		return "", errors.New("files: storage Location is required")
 	}
-	available, err := s.availableName(clean)
+	available, target, file, err := s.create(clean)
 	if err != nil {
 		return "", err
-	}
-	target, err := s.Path(available)
-	if err != nil {
-		return "", err
-	}
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-		return "", fmt.Errorf("files: create directory: %w", err)
-	}
-	file, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, s.fileMode())
-	if err != nil {
-		return "", fmt.Errorf("files: create %q: %w", available, err)
 	}
 	if _, err := io.Copy(file, content); err != nil {
 		file.Close()
@@ -367,7 +357,7 @@ func (s *FileSystemStorage) URL(name string) string {
 	if name == "" {
 		return ""
 	}
-	name = strings.TrimPrefix(path.Clean("/"+name), "/")
+	name = escapeName(name)
 	if s.BaseURL == "" {
 		return "/" + name
 	}
@@ -390,19 +380,38 @@ func (s *FileSystemStorage) fileMode() os.FileMode {
 	return s.Mode
 }
 
-func (s *FileSystemStorage) availableName(name string) (string, error) {
-	if !s.Exists(name) {
-		return name, nil
-	}
+// create opens a new file under name, or under a suffixed variant when the
+// name is taken, including by a concurrent writer.
+func (s *FileSystemStorage) create(name string) (string, string, *os.File, error) {
 	extension := path.Ext(name)
 	base := strings.TrimSuffix(name, extension)
 	for attempt := 0; attempt < 100; attempt++ {
-		candidate := fmt.Sprintf("%s_%d%s", base, time.Now().UnixNano()+int64(attempt), extension)
-		if !s.Exists(candidate) {
-			return candidate, nil
+		candidate := name
+		if attempt > 0 || s.Exists(name) {
+			candidate = fmt.Sprintf("%s_%d%s", base, time.Now().UnixNano()+int64(attempt), extension)
 		}
+		target, err := s.Path(candidate)
+		if err != nil {
+			return "", "", nil, err
+		}
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+			return "", "", nil, fmt.Errorf("files: create directory: %w", err)
+		}
+		file, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, s.fileMode())
+		if errors.Is(err, os.ErrExist) {
+			continue
+		}
+		if err != nil {
+			return "", "", nil, fmt.Errorf("files: create %q: %w", candidate, err)
+		}
+		return candidate, target, file, nil
 	}
-	return "", errors.New("files: could not find an available name")
+	return "", "", nil, errors.New("files: could not find an available name")
+}
+
+// escapeName percent-encodes a storage name for use as a URL path.
+func escapeName(name string) string {
+	return (&url.URL{Path: strings.TrimPrefix(path.Clean("/"+name), "/")}).EscapedPath()
 }
 
 // InMemoryStorage keeps files in memory. It is useful for tests.
@@ -436,7 +445,10 @@ func (s *InMemoryStorage) Save(name string, content io.Reader) (string, error) {
 	available := clean
 	extension := path.Ext(clean)
 	base := strings.TrimSuffix(clean, extension)
-	for attempt := 0; s.files[available] != nil; attempt++ {
+	for attempt := 0; ; attempt++ {
+		if _, taken := s.files[available]; !taken {
+			break
+		}
 		available = fmt.Sprintf("%s_%d%s", base, time.Now().UnixNano()+int64(attempt), extension)
 	}
 	s.files[available] = append([]byte(nil), data...)
@@ -488,9 +500,9 @@ func (s *InMemoryStorage) URL(name string) string {
 		return ""
 	}
 	if s.BaseURL == "" {
-		return "/" + strings.TrimPrefix(path.Clean("/"+name), "/")
+		return "/" + escapeName(name)
 	}
-	return strings.TrimSuffix(s.BaseURL, "/") + "/" + strings.TrimPrefix(path.Clean("/"+name), "/")
+	return strings.TrimSuffix(s.BaseURL, "/") + "/" + escapeName(name)
 }
 
 // CleanName normalizes a storage name and rejects traversal.

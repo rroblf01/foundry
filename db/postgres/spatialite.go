@@ -96,7 +96,7 @@ func SpatiaLiteDecode(data []byte) (Geometry, error) {
 		return Geometry{}, fmt.Errorf("postgres: missing SpatiaLite end marker")
 	}
 	end := len(data) - 1
-	geometry, next, err := decodeSpatiaLiteClass(data, offset, end, order, class)
+	geometry, next, err := decodeSpatiaLiteClass(data, offset, end, order, class, 0)
 	if err != nil {
 		return Geometry{}, err
 	}
@@ -275,7 +275,10 @@ func encodeSpatiaLiteBody(g Geometry, class int) ([]byte, error) {
 	return nil, fmt.Errorf("postgres: unsupported SpatiaLite class %d", class)
 }
 
-func decodeSpatiaLiteClass(data []byte, offset, end int, order binary.ByteOrder, class int) (Geometry, int, error) {
+func decodeSpatiaLiteClass(data []byte, offset, end int, order binary.ByteOrder, class, depth int) (Geometry, int, error) {
+	if depth > maxGeometryDepth {
+		return Geometry{}, offset, errGeometryTooDeep
+	}
 	base, hasZ, hasM, ok := splitSpatiaLiteClass(class)
 	if !ok {
 		return Geometry{}, offset, fmt.Errorf("postgres: unsupported SpatiaLite geometry class %d", class)
@@ -390,7 +393,7 @@ func decodeSpatiaLiteClass(data []byte, offset, end int, order binary.ByteOrder,
 			}
 			partClass := int(order.Uint32(data[offset:]))
 			offset += 4
-			part, next, err := decodeSpatiaLiteClass(data, offset, end, order, partClass)
+			part, next, err := decodeSpatiaLiteClass(data, offset, end, order, partClass, depth+1)
 			if err != nil {
 				return Geometry{}, offset, err
 			}
