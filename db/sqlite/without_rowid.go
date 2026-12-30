@@ -6,6 +6,13 @@ import (
 )
 
 func (db *DB) writeRows(table string, rows []tableRow) error {
+	if columns, err := db.Columns(table); err == nil && hasGenerated(columns) {
+		for i := range rows {
+			if err := computeGenerated(table, columns, rows[i].rowid, rows[i].values); err != nil {
+				return err
+			}
+		}
+	}
 	if db.withoutRowID(table) {
 		return db.rebuildWithoutRowID(table, rows)
 	}

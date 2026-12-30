@@ -36,6 +36,8 @@ type FieldDef struct {
 	TargetColumn  string
 	TargetColumns []string
 	OnDelete      string
+	// Generated is the expression of a column computed by the database.
+	Generated string
 }
 
 // ModelState is the in-memory schema of one model while migrations are

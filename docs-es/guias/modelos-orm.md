@@ -242,3 +242,16 @@ err = orm.AtomicRetry(ctx, func(ctx context.Context) error { /* ... */ })
 `ForEach` recorre por bloques y `AtomicRetry` reintenta transacciones ante
 fallos de serialización o bloqueos mutuos. `PrefetchReverse[Comentario](ctx, libros, "comentarios")`
 carga relaciones inversas en lote.
+
+## Columnas generadas
+
+Como el `GeneratedField` de Django, la opción `generated=` hace que la base de
+datos calcule una columna a partir de otras:
+
+```go
+Total int `foundry:"IntegerField,generated=price * qty"`
+```
+
+La expresión es SQL sobre nombres de columna. La columna se almacena, es de solo
+lectura y se vuelve a leer tras `Create`, `Save` y `BulkCreate`. Las migraciones
+la reemplazan cuando cambia la expresión.

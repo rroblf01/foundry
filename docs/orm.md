@@ -284,6 +284,26 @@ relations are not supported.
 `Validate` hook and `unique_for_*`, returning `*errs.ValidationError`. `Save`
 does not call it. `orm.Display(&post, "Status")` is `get_status_display`.
 
+## Generated columns
+
+Like Django's `GeneratedField`, a `generated=` tag makes the database compute a
+column from the others:
+
+```go
+type Line struct {
+    orm.Model
+    ID    int64 `foundry:"BigAutoField,primary_key"`
+    Price int   `foundry:"IntegerField"`
+    Qty   int   `foundry:"IntegerField"`
+    Total int   `foundry:"IntegerField,generated=price * qty"`
+}
+```
+
+The expression is SQL over column names, so keep to what your databases share.
+The column is stored (not virtual), read-only and reloaded after `Create`,
+`Save` and `BulkCreate`. Migrations replace it when the expression changes.
+`QuerySet.Update` changes it in the database but not in objects already loaded.
+
 ## Random order, reverse and `set()`
 
 `OrderBy("?")` shuffles rows, `Reverse()` flips the ordering and

@@ -74,8 +74,11 @@ func (qs *QuerySet[T]) BulkCreate(ctx context.Context, models []T) error {
 			return err
 		}
 		if auto != nil {
-			last := outcome.LastInsertID
-			first := last - int64(len(models)) + 1
+			// SQLite reports the last id of a multi-row insert, MySQL the first.
+			first := outcome.LastInsertID - int64(len(models)) + 1
+			if connection.Dialect().Name() == "mysql" {
+				first = outcome.LastInsertID
+			}
 			for i := range models {
 				value := reflect.ValueOf(&models[i]).Elem()
 				_ = qs.meta.setPKInt64(value, first+int64(i))
@@ -84,6 +87,14 @@ func (qs *QuerySet[T]) BulkCreate(ctx context.Context, models []T) error {
 		} else {
 			for i := range models {
 				qs.meta.attach(reflect.ValueOf(&models[i]).Elem())
+			}
+		}
+		for i := range models {
+			if auto == nil && len(qs.meta.PK) == 0 {
+				break
+			}
+			if err := qs.meta.refreshGenerated(ctx, connection, reflect.ValueOf(&models[i]).Elem()); err != nil {
+				return err
 			}
 		}
 		return nil
@@ -119,6 +130,14 @@ func (qs *QuerySet[T]) BulkCreate(ctx context.Context, models []T) error {
 	}
 	if index != len(models) {
 		return fmt.Errorf("foundry: bulk create returned %d ids for %d models", index, len(models))
+	}
+	if err := result.Close(); err != nil {
+		return err
+	}
+	for i := range models {
+		if err := qs.meta.refreshGenerated(ctx, connection, reflect.ValueOf(&models[i]).Elem()); err != nil {
+			return err
+		}
 	}
 	return nil
 }

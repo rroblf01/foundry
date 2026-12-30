@@ -566,6 +566,9 @@ func (c *compiler) columnDef(b *strings.Builder, column ColumnDef) error {
 	b.WriteString(c.quote(column.Name))
 	b.WriteString(" ")
 	b.WriteString(NormalizeColumnType(column.Type, column.References))
+	if column.Generated != "" {
+		b.WriteString(" GENERATED ALWAYS AS (" + column.Generated + ") STORED")
+	}
 	if column.AutoIncrement && strings.EqualFold(c.dialect.Name(), "mysql") {
 		b.WriteString(" AUTO_INCREMENT")
 	}

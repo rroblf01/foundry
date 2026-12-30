@@ -364,7 +364,7 @@ func parseColumns(createSQL string) ([]Column, error) {
 		if strings.Contains(upper, "PRIMARY KEY") {
 			column.PrimaryKey = true
 		}
-		column.NotNull, column.Unique, column.DefaultSQL = columnOptions(rest)
+		column.NotNull, column.Unique, column.DefaultSQL = columnOptions(withoutGenerated(rest))
 		column.References = parseReferenceSQL(rest)
 		column.Checks = columnChecks(rest)
 		column.Collate = columnCollate(rest)

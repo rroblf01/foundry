@@ -503,6 +503,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 				AutoIncrement: field.Auto,
 				Unique:        field.Unique,
 				Default:       defaultExpr(dialectName, field),
+				Generated:     field.Generated,
 			}
 			if field.TargetTable != "" && field.TargetColumn != "" && len(field.TargetColumns) == 0 {
 				def.References = &query.Reference{
@@ -809,8 +810,12 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 			return err
 		}
 		if alterer != nil {
+			columnType := fieldColumnType(dialectName, op.Field)
+			if op.Field.Generated != "" {
+				columnType += " GENERATED ALWAYS AS (" + op.Field.Generated + ") STORED"
+			}
 			if err := alterer.AddColumn(ctx, model.Table, op.Field.Column,
-				fieldColumnType(dialectName, op.Field), fieldDefault(op.Field)); err != nil {
+				columnType, fieldDefault(op.Field)); err != nil {
 				return err
 			}
 			if !op.Field.Null && !op.Field.PrimaryKey {
@@ -836,11 +841,12 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 			return nil
 		}
 		def := query.ColumnDef{
-			Name:    op.Field.Column,
-			Type:    fieldColumnType(dialectName, op.Field),
-			NotNull: !op.Field.Null && !op.Field.PrimaryKey,
-			Unique:  op.Field.Unique,
-			Default: defaultExpr(dialectName, op.Field),
+			Name:      op.Field.Column,
+			Type:      fieldColumnType(dialectName, op.Field),
+			NotNull:   !op.Field.Null && !op.Field.PrimaryKey,
+			Unique:    op.Field.Unique,
+			Default:   defaultExpr(dialectName, op.Field),
+			Generated: op.Field.Generated,
 		}
 		if op.Field.TargetTable != "" && op.Field.TargetColumn != "" && len(op.Field.TargetColumns) == 0 {
 			def.References = &query.Reference{
@@ -1610,6 +1616,7 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 					AutoIncrement: field.Auto,
 					Unique:        field.Unique,
 					Default:       defaultExpr(dialectName, field),
+					Generated:     field.Generated,
 				}
 				if field.TargetTable != "" && field.TargetColumn != "" && len(field.TargetColumns) == 0 {
 					def.References = &query.Reference{
@@ -1691,11 +1698,12 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 				return nil, err
 			}
 			def := query.ColumnDef{
-				Name:    op.Field.Column,
-				Type:    fieldColumnType(dialectName, op.Field),
-				NotNull: !op.Field.Null && !op.Field.PrimaryKey,
-				Unique:  op.Field.Unique,
-				Default: defaultExpr(dialectName, op.Field),
+				Name:      op.Field.Column,
+				Type:      fieldColumnType(dialectName, op.Field),
+				NotNull:   !op.Field.Null && !op.Field.PrimaryKey,
+				Unique:    op.Field.Unique,
+				Default:   defaultExpr(dialectName, op.Field),
+				Generated: op.Field.Generated,
 			}
 			if op.Field.TargetTable != "" && op.Field.TargetColumn != "" && len(op.Field.TargetColumns) == 0 {
 				def.References = &query.Reference{

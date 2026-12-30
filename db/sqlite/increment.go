@@ -1288,6 +1288,9 @@ func indexUniqueSignature(key []any, columns int) string {
 }
 
 func (db *DB) tryIncrementalInsert(table string, columns []Column, ipk int, columnNames []string, tuples [][]any) (int64, bool, error) {
+	if hasGenerated(columns) {
+		return 0, false, nil
+	}
 	if len(tuples) == 0 || len(tuples) > 8 || db.withoutRowID(table) || db.isFTS5Table(table) {
 		return 0, false, nil
 	}
@@ -1700,6 +1703,9 @@ func (db *DB) applyIncrementalUpdate(table string, columns []Column, row matched
 }
 
 func (db *DB) tryIncrementalUpdate(table string, columns []Column, sets []assignment, where func(int64, []any) (bool, error), args []any) (int64, bool, error) {
+	if hasGenerated(columns) {
+		return 0, false, nil
+	}
 	ready, err := db.incrementalTableReady(table, columns)
 	if !ready || err != nil {
 		return 0, false, err
@@ -1744,6 +1750,9 @@ func (db *DB) tryIncrementalUpdate(table string, columns []Column, sets []assign
 }
 
 func (db *DB) tryIncrementalUpdateByRowid(table string, columns []Column, rowid int64, sets []assignment, args []any) (int64, bool, error) {
+	if hasGenerated(columns) {
+		return 0, false, nil
+	}
 	if err := db.ensureUniqueIndexes(table); err != nil {
 		return 0, false, err
 	}

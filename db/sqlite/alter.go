@@ -226,6 +226,10 @@ func (db *DB) addColumn(table, name, declType string, defaultValue any) error {
 	if defaultValue != nil {
 		column.DefaultSQL = formatDefaultSQL(defaultValue)
 	}
+	if clause := columnGenerated(declType); clause != "" {
+		column.DeclType = columnDeclType(withoutGenerated(declType))
+		column.GeneratedSQL = clause
+	}
 	columns = append(columns, column)
 	rows, err := db.loadRawRows(table)
 	if err != nil {
@@ -233,6 +237,9 @@ func (db *DB) addColumn(table, name, declType string, defaultValue any) error {
 	}
 	for i := range rows {
 		rows[i].values = append(rows[i].values, defaultValue)
+		if err := computeGenerated(table, columns, rows[i].rowid, rows[i].values); err != nil {
+			return err
+		}
 	}
 	root, err := db.tableRoot(table)
 	if err != nil {
@@ -321,6 +328,11 @@ func (db *DB) renameColumn(table, from, to string) error {
 		recreate = append(recreate, index)
 	}
 	columns[index].Name = to
+	for i := range columns {
+		if columns[i].GeneratedSQL != "" {
+			columns[i].GeneratedSQL = renameInExpression(columns[i].GeneratedSQL, from, to)
+		}
+	}
 	primaryKey := db.primaryKeyColumns(table)
 	for i, candidate := range primaryKey {
 		if strings.EqualFold(candidate, from) {

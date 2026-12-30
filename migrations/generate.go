@@ -399,6 +399,9 @@ func fieldLiteral(field FieldDef) string {
 	if field.HasDefault {
 		parts = append(parts, "HasDefault: true", "Default: "+valueLiteral(field.Default))
 	}
+	if field.Generated != "" {
+		parts = append(parts, fmt.Sprintf("Generated: %q", field.Generated))
+	}
 	if field.AutoNowAdd {
 		parts = append(parts, "AutoNowAdd: true")
 	}

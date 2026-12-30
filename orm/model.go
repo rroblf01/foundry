@@ -250,6 +250,9 @@ func (m *ModelMeta) insertValue(ctx context.Context, value reflect.Value, alias 
 		}
 	}
 	m.attach(value)
+	if err := m.refreshGenerated(ctx, connection, value); err != nil {
+		return err
+	}
 	if err := callAfterSave(ctx, value); err != nil {
 		return err
 	}
@@ -310,6 +313,9 @@ func (m *ModelMeta) updateValue(ctx context.Context, value reflect.Value, alias 
 		return fmt.Errorf("%w: %s with %s", errs.ErrDoesNotExist, m.GoType.Name(), m.pkDescription(keys))
 	}
 	m.attach(value)
+	if err := m.refreshGenerated(ctx, connection, value); err != nil {
+		return err
+	}
 	if err := callAfterSave(ctx, value); err != nil {
 		return err
 	}
@@ -493,7 +499,7 @@ func (m *ModelMeta) prepareUpdate(value reflect.Value) error {
 func (m *ModelMeta) validate(value reflect.Value) error {
 	var validation *errs.ValidationError
 	for _, field := range m.Fields {
-		if field.PrimaryKey {
+		if field.PrimaryKey || field.Generated != "" {
 			continue
 		}
 		target := fieldAt(value, field.Index)
@@ -535,6 +541,9 @@ func (m *ModelMeta) columnValues(value reflect.Value, forUpdate bool) ([]string,
 	columns := make([]string, 0, len(m.Fields))
 	values := make([]query.Expr, 0, len(m.Fields))
 	for _, field := range m.Fields {
+		if field.Generated != "" {
+			continue
+		}
 		if field.PrimaryKey {
 			if forUpdate {
 				continue

@@ -155,6 +155,8 @@ type ColumnDef struct {
 	Unique        bool
 	Default       Expr
 	References    *Reference
+	// Generated makes a STORED column computed from this SQL expression.
+	Generated string
 }
 
 // CreateTable creates a table.

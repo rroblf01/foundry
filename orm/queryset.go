@@ -1052,6 +1052,9 @@ func (m *ModelMeta) assignment(name string, value any) (query.Assignment, error)
 	if field.PrimaryKey {
 		return query.Assignment{}, errs.ImproperlyConfigured("foundry: cannot update the primary key")
 	}
+	if field.Generated != "" {
+		return query.Assignment{}, errs.ImproperlyConfigured("foundry: %s is a generated column", field.GoName)
+	}
 	switch typed := value.(type) {
 	case *FExpr:
 		expr, err := typed.build(m)

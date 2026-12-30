@@ -33,6 +33,7 @@ func FieldFromSchema(field orm.SchemaField) FieldDef {
 		TargetColumn:  field.TargetColumn,
 		TargetColumns: append([]string(nil), field.TargetColumns...),
 		OnDelete:      field.OnDelete,
+		Generated:     field.Generated,
 	}
 }
 
@@ -411,6 +412,10 @@ func fieldDiff(old *ModelState, current orm.SchemaModel) []Operation {
 		oldByName[field.Name] = field
 	}
 
+	// Generated columns depend on the others: they are dropped before the rest
+	// changes and added after it. A changed expression is a drop and an add, as
+	// no database can alter it in place.
+	var dropGenerated, addGenerated []Operation
 	for _, field := range current.Fields {
 		if field.Inherited {
 			continue
@@ -418,7 +423,16 @@ func fieldDiff(old *ModelState, current orm.SchemaModel) []Operation {
 		def := FieldFromSchema(field)
 		previous, ok := oldByName[field.Name]
 		if !ok {
-			operations = append(operations, AddField{Model: current.Name, Field: def})
+			if def.Generated != "" {
+				addGenerated = append(addGenerated, AddField{Model: current.Name, Field: def})
+			} else {
+				operations = append(operations, AddField{Model: current.Name, Field: def})
+			}
+			continue
+		}
+		if (previous.Generated != "" || def.Generated != "") && !sameField(previous, def) {
+			dropGenerated = append(dropGenerated, RemoveField{Model: current.Name, Field: field.Name})
+			addGenerated = append(addGenerated, AddField{Model: current.Name, Field: def})
 			continue
 		}
 		if !sameField(previous, def) {
@@ -430,9 +444,16 @@ func fieldDiff(old *ModelState, current orm.SchemaModel) []Operation {
 			if field.Column == "_order" && current.OrderWithRespectTo != "" {
 				continue
 			}
-			operations = append(operations, RemoveField{Model: current.Name, Field: field.Name})
+			removal := RemoveField{Model: current.Name, Field: field.Name}
+			if field.Generated != "" {
+				dropGenerated = append(dropGenerated, removal)
+				continue
+			}
+			operations = append(operations, removal)
 		}
 	}
+	operations = append(dropGenerated, operations...)
+	operations = append(operations, addGenerated...)
 	return operations
 }
 
@@ -459,7 +480,8 @@ func sameField(a, b FieldDef) bool {
 		a.TargetTable == b.TargetTable &&
 		a.TargetColumn == b.TargetColumn &&
 		reflect.DeepEqual(a.TargetColumns, b.TargetColumns) &&
-		a.OnDelete == b.OnDelete
+		a.OnDelete == b.OnDelete &&
+		a.Generated == b.Generated
 }
 
 // sameDefault compares default values regardless of the concrete Go type used

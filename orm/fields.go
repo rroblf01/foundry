@@ -61,6 +61,7 @@ type Choice struct {
 
 // fieldOptions is the parsed content of a foundry struct tag.
 type fieldOptions struct {
+	generated      string
 	typ            string
 	choices        []Choice
 	verboseName    string
@@ -99,6 +100,26 @@ type fieldOptions struct {
 	maxHeight      int
 }
 
+// balanced reports whether every parenthesis and quote of expression closes.
+func balanced(expression string) bool {
+	depth, quote := 0, byte(0)
+	for i := 0; i < len(expression); i++ {
+		switch c := expression[i]; {
+		case quote != 0:
+			if c == quote {
+				quote = 0
+			}
+		case c == '\'' || c == '"':
+			quote = c
+		case c == '(':
+			depth++
+		case c == ')':
+			depth--
+		}
+	}
+	return depth == 0 && quote == 0
+}
+
 func parseTag(tag string) (fieldOptions, error) {
 	opts := fieldOptions{editable: true, srid: 4326}
 	parts := strings.Split(tag, ",")
@@ -112,8 +133,16 @@ func parseTag(tag string) (fieldOptions, error) {
 	if strings.HasPrefix(opts.typ, "on_delete=") {
 		opts.typ, options = ForeignKey, parts
 	}
-	for _, part := range options {
-		part = strings.TrimSpace(part)
+	for index := 0; index < len(options); index++ {
+		part := strings.TrimSpace(options[index])
+		// The expression of a generated column may hold commas inside its
+		// parentheses or quotes.
+		if strings.HasPrefix(part, "generated=") {
+			for !balanced(part) && index+1 < len(options) {
+				index++
+				part += "," + options[index]
+			}
+		}
 		if part == "" {
 			continue
 		}
@@ -121,6 +150,11 @@ func parseTag(tag string) (fieldOptions, error) {
 		key = strings.TrimSpace(key)
 		value = strings.TrimSpace(value)
 		switch key {
+		case "generated":
+			if !hasValue || value == "" || !balanced(value) {
+				return opts, errs.ImproperlyConfigured("generated needs an SQL expression")
+			}
+			opts.generated = value
 		case "max_length":
 			n, err := strconv.Atoi(value)
 			if err != nil || n < 1 {

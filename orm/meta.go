@@ -129,6 +129,10 @@ type Field struct {
 	MaxLength  int
 	IndexDB    bool
 
+	// Generated is the SQL expression of a column the database computes, like
+	// Django's GeneratedField. Such a field is read-only.
+	Generated string
+
 	Choices        []Choice
 	VerboseName    string
 	HelpText       string
@@ -741,6 +745,15 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 		}
 		if field.Column == "" {
 			field.Column = snakeCase(structField.Name)
+		}
+		if opts.generated != "" {
+			if opts.primaryKey || opts.hasDefault || opts.autoNow || opts.autoNowAdd {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: %s.%s: a generated column takes no primary_key, default or auto_now",
+					t.Name(), structField.Name)
+			}
+			field.Generated = opts.generated
+			field.Editable, field.Blank, field.Null = false, true, true
 		}
 		if _, exists := meta.byColumn[field.Column]; exists {
 			return nil, errs.ImproperlyConfigured(

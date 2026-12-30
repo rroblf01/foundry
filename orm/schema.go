@@ -32,6 +32,7 @@ type SchemaField struct {
 	UniqueForDate  string
 	UniqueForMonth string
 	UniqueForYear  string
+	Generated      string
 	UploadTo       string
 	Extensions     []string
 	MaxFileSize    int64
@@ -211,6 +212,7 @@ func schemaFieldFromWithPK(field *Field, composite bool) SchemaField {
 		UniqueForDate:  field.UniqueForDate,
 		UniqueForMonth: field.UniqueForMonth,
 		UniqueForYear:  field.UniqueForYear,
+		Generated:      field.Generated,
 		UploadTo:       field.UploadTo,
 		Extensions:     append([]string(nil), field.Extensions...),
 		MaxFileSize:    field.MaxFileSize,

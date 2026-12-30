@@ -681,7 +681,8 @@ func (p *sqlParser) createTable() (any, error) {
 		}
 		column.References = referenceFromTokens(constraintTokens)
 		constraintText := tokensText(constraintTokens)
-		column.NotNull, column.Unique, column.DefaultSQL = columnOptions(constraintText)
+		column.NotNull, column.Unique, column.DefaultSQL = columnOptions(withoutGenerated(constraintText))
+		column.GeneratedSQL = columnGenerated(constraintText)
 		column.Checks = columnChecks(constraintText)
 		statement.columns = append(statement.columns, column)
 	}

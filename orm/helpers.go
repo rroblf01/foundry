@@ -139,7 +139,7 @@ func (qs *QuerySet[T]) BulkUpdate(ctx context.Context, models []T, fields ...str
 	names := append([]string(nil), fields...)
 	if len(names) == 0 {
 		for _, field := range qs.meta.Fields {
-			if !field.PrimaryKey {
+			if !field.PrimaryKey && field.Generated == "" {
 				names = append(names, field.GoName)
 			}
 		}

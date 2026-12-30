@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/rroblf01/foundry/v3/errs"
@@ -38,6 +39,11 @@ func (m *ModelMeta) uniqueConstraints() []uniqueConstraint {
 			constraints = append(constraints, uniqueConstraint{fields: fields})
 		}
 	}
+	// The value of a generated column is unknown before the row is written; the
+	// database enforces those constraints.
+	constraints = slices.DeleteFunc(constraints, func(c uniqueConstraint) bool {
+		return slices.ContainsFunc(c.fields, func(f *Field) bool { return f.Generated != "" })
+	})
 	return constraints
 }
 

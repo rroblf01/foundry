@@ -50,6 +50,23 @@ func (db *DB) insertRows(table string, columnNames []string, tuples [][]any) (in
 		values := make([]any, len(columns))
 		provided := make([]bool, len(columns))
 		if len(columnNames) == 0 {
+			// Without a column list, generated columns take no value.
+			if hasGenerated(columns) {
+				expanded := make([]any, 0, len(columns))
+				next := 0
+				for _, column := range columns {
+					if column.GeneratedSQL == "" && next < len(tuple) {
+						expanded = append(expanded, tuple[next])
+						next++
+					} else {
+						expanded = append(expanded, nil)
+					}
+				}
+				if next != len(tuple) {
+					return 0, fmt.Errorf("sqlite: table %s got too many values", table)
+				}
+				tuple = expanded
+			}
 			for i := range provided {
 				provided[i] = true
 			}
@@ -65,6 +82,9 @@ func (db *DB) insertRows(table string, columnNames []string, tuples [][]any) (in
 				index, ok := indexByName[strings.ToLower(name)]
 				if !ok {
 					return 0, fmt.Errorf("%w: column %s", ErrNoSuchTable, name)
+				}
+				if columns[index].GeneratedSQL != "" {
+					return 0, errGeneratedWrite(table, columns[index].Name)
 				}
 				values[index] = tuple[i]
 				provided[index] = true
@@ -97,6 +117,9 @@ func (db *DB) insertRows(table string, columnNames []string, tuples [][]any) (in
 			maxRowid = rowid
 		}
 		lastRowid = rowid
+		if err := computeGenerated(table, columns, rowid, values); err != nil {
+			return 0, err
+		}
 		effective := effectiveValues(values, ipk, rowid)
 		if err := db.validateRowConstraints(table, columns, effective); err != nil {
 			return 0, err
@@ -132,6 +155,9 @@ func (db *DB) updateRows(table string, sets []assignment, where func(rowid int64
 	}
 	ipk := findIntPrimaryKey(columns)
 	for _, set := range sets {
+		if set.column >= 0 && set.column < len(columns) && columns[set.column].GeneratedSQL != "" {
+			return 0, errGeneratedWrite(table, columns[set.column].Name)
+		}
 		if set.column == ipk {
 			return 0, fmt.Errorf("%w: cannot update INTEGER PRIMARY KEY", ErrConstraint)
 		}
@@ -173,6 +199,14 @@ func (db *DB) updateRows(table string, sets []assignment, where func(rowid int64
 			}
 			rows[i].values[set.column] = value
 			changed[set.column] = true
+		}
+		if err := computeGenerated(table, columns, rows[i].rowid, rows[i].values); err != nil {
+			return 0, err
+		}
+		for index, column := range columns {
+			if column.GeneratedSQL != "" {
+				changed[index] = true
+			}
 		}
 		if err := db.validateRowConstraints(table, columns, effectiveValues(rows[i].values, ipk, rows[i].rowid)); err != nil {
 			return 0, err
