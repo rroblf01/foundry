@@ -86,14 +86,17 @@ func Path(pattern string, handler Handler, name ...string) *Route {
 
 func (r *Route) patterns() []*Route { return []*Route{r} }
 
-// Include mounts a set of patterns under a prefix.
+// Include mounts a set of patterns under a prefix. Like Patterns, it panics on
+// an invalid pattern.
 func Include(prefix string, patterns ...Pattern) *Router {
 	router := &Router{}
 	for _, pattern := range patterns {
 		for _, route := range pattern.patterns() {
 			clone := *route
 			clone.Pattern = joinPatterns(prefix, route.Pattern)
-			router.addRoute(&clone)
+			if err := router.addRoute(&clone); err != nil {
+				panic(err)
+			}
 		}
 	}
 	return router
@@ -127,6 +130,27 @@ func (r *Router) Namespace(name string) *Router {
 		router.routes = append(router.routes, &clone)
 	}
 	return router
+}
+
+// Resolve returns the route that serves path and its captured parameters, like
+// django.urls.resolve.
+func (r *Router) Resolve(path string) (*Route, map[string]string, bool) {
+	for _, route := range r.routes {
+		if matches := route.regex.FindStringSubmatch(path); matches != nil {
+			return route, route.params(matches), true
+		}
+	}
+	return nil, nil, false
+}
+
+func (route *Route) params(matches []string) map[string]string {
+	params := make(map[string]string, len(route.segments))
+	for _, segment := range route.segments {
+		if segment.name != "" {
+			params[segment.name] = matches[route.regex.SubexpIndex(segment.name)]
+		}
+	}
+	return params
 }
 
 // Router dispatches requests to routes.
@@ -258,14 +282,8 @@ func (r *Router) ServeHTTP(w http.ResponseWriter, request *http.Request) {
 		if matches == nil {
 			continue
 		}
-		params := make(map[string]string, len(route.segments))
-		for _, segment := range route.segments {
-			if segment.name == "" {
-				continue
-			}
-			params[segment.name] = matches[route.regex.SubexpIndex(segment.name)]
-		}
-		found := &Request{Request: request, Params: params}
+		params := route.params(matches)
+		found := &Request{Request: request, Params: params, URLName: route.Name}
 		if r.applyViewHooks(recorder, request, route, params) {
 			return
 		}

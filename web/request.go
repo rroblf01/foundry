@@ -14,6 +14,10 @@ type Request struct {
 
 	// Params holds the path parameters extracted from the URL pattern.
 	Params map[string]string
+
+	// URLName is the name of the matched route, with its namespace, like
+	// request.resolver_match.view_name. It is empty for unnamed routes.
+	URLName string
 }
 
 // Param returns a path parameter.

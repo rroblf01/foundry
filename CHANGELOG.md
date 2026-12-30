@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Routing: add `Router.Resolve` and `Request.URLName`. `web.Include` now panics on an invalid pattern, as `Patterns` does, instead of dropping the route.
 - Forms: add `URL`, `Slug`, `UUID`, `Decimal`, `JSON`, `MultipleChoiceField` and `Hidden` fields; radio, checkbox, textarea, password and hidden widgets; `MinValue`/`MaxValue`; and a `validators` package with Django's validators. Forms render in templates without `|safe` (`{{ form }}`, `{{ form.as_p }}`, `{% for field in form %}`, `{{ form.email }}`). A `Clean` hook returning an `*errs.ValidationError` attaches its messages to the fields.
 - Forms: `JSONField`s were left out of model forms; `SetPrefix` was ignored when reading submitted data; `HasChanged` reported untouched fields without initial value, dates and lists as changed.
 - Messages: `{{ message }}`, `{{ message.tags }}`, `{{ message.level_tag }}` and extra tags (`messages.Add(r, level, text, "css-class")`).

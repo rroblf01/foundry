@@ -205,3 +205,6 @@ router.Reverse("blog:post", web.Kwargs{"year": 2024, "pk": 7})
 ```
 
 In templates: `{% url "blog:post" year=2024 pk=post.ID %}`.
+
+`router.Resolve(path)` returns the matching route and its parameters, and a
+handler reads the matched name from `request.URLName`.
