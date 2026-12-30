@@ -89,6 +89,10 @@ type Constraint struct {
 	Name   string
 	Check  string
 	Fields []string
+	// Condition restricts a unique constraint to the rows matching this SQL
+	// expression, like Django's UniqueConstraint(condition=Q(...)). It is
+	// written by the developer and must not contain user input.
+	Condition string
 }
 
 // Permission describes a custom permission.
@@ -105,11 +109,19 @@ type Index struct {
 	// Name overrides the generated index name.
 	Name string
 
-	// Fields are Go field names.
+	// Fields are Go field names; a "-" prefix indexes it in descending order.
 	Fields []string
 
 	// Unique makes the index unique.
 	Unique bool
+
+	// Condition makes a partial index over the rows matching this SQL
+	// expression (PostgreSQL and SQLite). It must not contain user input.
+	Condition string
+
+	// Descending lists the columns indexed in descending order. It is filled
+	// from the "-" prefixes of Fields.
+	Descending []string
 }
 
 // Field is the metadata of one database column.
@@ -867,22 +879,29 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 				"foundry: %s declares an index without fields", t.Name())
 		}
 		columns := make([]string, 0, len(index.Fields))
+		var descending []string
 		for _, name := range index.Fields {
+			name, desc := strings.CutPrefix(name, "-")
 			field := meta.FieldFor(name)
 			if field == nil {
 				return nil, errs.ImproperlyConfigured(
 					"foundry: %s has no field %q in Meta.Indexes", t.Name(), name)
 			}
 			columns = append(columns, field.Column)
+			if desc {
+				descending = append(descending, field.Column)
+			}
 		}
 		indexName := index.Name
 		if indexName == "" {
 			indexName = defaultIndexName(meta.Table, columns, index.Unique)
 		}
 		meta.Indexes = append(meta.Indexes, Index{
-			Name:   indexName,
-			Fields: columns,
-			Unique: index.Unique,
+			Name:       indexName,
+			Fields:     columns,
+			Unique:     index.Unique,
+			Condition:  index.Condition,
+			Descending: descending,
 		})
 	}
 	for _, field := range meta.Fields {
@@ -921,7 +940,11 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 		if constraint.Name == "" {
 			return nil, errs.ImproperlyConfigured("foundry: %s declares a constraint without a name", t.Name())
 		}
-		converted := Constraint{Name: constraint.Name, Check: constraint.Check}
+		converted := Constraint{Name: constraint.Name, Check: constraint.Check, Condition: constraint.Condition}
+		if constraint.Condition != "" && len(constraint.Fields) == 0 {
+			return nil, errs.ImproperlyConfigured(
+				"foundry: constraint %s on %s has a Condition without Fields", constraint.Name, t.Name())
+		}
 		if constraint.Check == "" {
 			if len(constraint.Fields) == 0 {
 				return nil, errs.ImproperlyConfigured(

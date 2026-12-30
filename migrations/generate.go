@@ -321,18 +321,9 @@ func operationLiteral(operation Operation) (string, error) {
 		return fmt.Sprintf("migrations.RenameField{Model: %q, From: %q, To: %q, NewColumn: %q}",
 			op.Model, op.From, op.To, op.NewColumn), nil
 	case CreateIndex:
-		body := fmt.Sprintf("migrations.CreateIndex{Table: %q, Name: %q, Fields: %s, Unique: %t}",
-			op.Table, op.Name, stringList(op.Fields), op.Unique)
-		if op.Using != "" {
-			body += fmt.Sprintf(", Using: %q", op.Using)
-		}
-		if len(op.OpClasses) > 0 {
-			body += ", OpClasses: " + stringList(op.OpClasses)
-		}
-		if op.Concurrently {
-			body += ", Concurrently: true"
-		}
-		return body, nil
+		return fmt.Sprintf("migrations.CreateIndex{Table: %q, Name: %q, Fields: %s, Unique: %t",
+			op.Table, op.Name, stringList(op.Fields), op.Unique) +
+			indexOptions(op.Using, op.OpClasses, op.Concurrently, op.Condition, op.Descending) + "}", nil
 	case DeleteIndex:
 		return fmt.Sprintf("migrations.DeleteIndex{Table: %q, Name: %q}", op.Table, op.Name), nil
 	case RunSQL:
@@ -357,18 +348,30 @@ func operationListLiteral(operations []Operation) (string, error) {
 }
 
 func indexDefLiteral(index IndexDef) string {
-	body := fmt.Sprintf("migrations.IndexDef{Name: %q, Fields: %s, Unique: %t",
-		index.Name, stringList(index.Fields), index.Unique)
-	if index.Using != "" {
-		body += fmt.Sprintf(", Using: %q", index.Using)
+	return fmt.Sprintf("migrations.IndexDef{Name: %q, Fields: %s, Unique: %t",
+		index.Name, stringList(index.Fields), index.Unique) +
+		indexOptions(index.Using, index.OpClasses, index.Concurrently, index.Condition, index.Descending) + "}"
+}
+
+// indexOptions renders the optional fields shared by index literals.
+func indexOptions(using string, opClasses []string, concurrently bool, condition string, descending []string) string {
+	var out string
+	if using != "" {
+		out += fmt.Sprintf(", Using: %q", using)
 	}
-	if len(index.OpClasses) > 0 {
-		body += ", OpClasses: " + stringList(index.OpClasses)
+	if len(opClasses) > 0 {
+		out += ", OpClasses: " + stringList(opClasses)
 	}
-	if index.Concurrently {
-		body += ", Concurrently: true"
+	if concurrently {
+		out += ", Concurrently: true"
 	}
-	return body + "}"
+	if condition != "" {
+		out += fmt.Sprintf(", Condition: %q", condition)
+	}
+	if len(descending) > 0 {
+		out += ", Descending: " + stringList(descending)
+	}
+	return out
 }
 
 func constraintLiteral(constraint Constraint) (string, error) {
@@ -376,7 +379,8 @@ func constraintLiteral(constraint Constraint) (string, error) {
 	case CheckConstraint:
 		return fmt.Sprintf("migrations.CheckConstraint{Name: %q, Check: %q}", value.Name, value.Check), nil
 	case UniqueConstraint:
-		return fmt.Sprintf("migrations.UniqueConstraint{Name: %q, Fields: %s}", value.Name, stringList(value.Fields)), nil
+		return fmt.Sprintf("migrations.UniqueConstraint{Name: %q, Fields: %s", value.Name, stringList(value.Fields)) +
+			indexOptions("", nil, false, value.Condition, nil) + "}", nil
 	}
 	return "", fmt.Errorf("migrations: cannot generate constraint %T", constraint)
 }

@@ -36,7 +36,11 @@ func (db *DB) execute(query string, args []any) (foundrydb.Result, error) {
 		return foundrydb.Result{}, nil
 
 	case *createIndexStmt:
-		if err := db.createIndex(statement.table, statement.name, statement.columns, statement.unique); err != nil {
+		where := ""
+		if statement.partial {
+			where = indexWhere(query)
+		}
+		if err := db.createPartialIndex(statement.table, statement.name, statement.columns, statement.unique, where); err != nil {
 			if statement.ifNotExists && errors.Is(err, ErrTableExists) {
 				return foundrydb.Result{}, nil
 			}

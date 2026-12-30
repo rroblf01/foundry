@@ -78,6 +78,8 @@ type IndexDef struct {
 	Using        string
 	OpClasses    []string
 	Concurrently bool
+	Condition    string
+	Descending   []string
 }
 
 // State is the schema reconstructed from a set of migrations.
@@ -261,6 +263,8 @@ type CreateIndex struct {
 	Using        string
 	OpClasses    []string
 	Concurrently bool
+	Condition    string
+	Descending   []string
 }
 
 func (op CreateIndex) Describe() string { return "CreateIndex " + op.Name }
@@ -282,6 +286,8 @@ func (op CreateIndex) apply(state *State) error {
 		Using:        op.Using,
 		OpClasses:    append([]string(nil), op.OpClasses...),
 		Concurrently: op.Concurrently,
+		Condition:    op.Condition,
+		Descending:   append([]string(nil), op.Descending...),
 	})
 	return nil
 }
@@ -454,6 +460,8 @@ func (op AddIndex) apply(state *State) error {
 		Using:        op.Index.Using,
 		OpClasses:    append([]string(nil), op.Index.OpClasses...),
 		Concurrently: op.Index.Concurrently,
+		Condition:    op.Index.Condition,
+		Descending:   append([]string(nil), op.Index.Descending...),
 	})
 	return nil
 }
@@ -619,6 +627,9 @@ func (c CheckConstraint) ConstraintName() string { return c.Name }
 type UniqueConstraint struct {
 	Name   string
 	Fields []string
+	// Condition makes the constraint apply only to matching rows, as a
+	// partial unique index (PostgreSQL and SQLite).
+	Condition string
 }
 
 // ConstraintName implements Constraint.
@@ -630,6 +641,8 @@ type ConstraintDef struct {
 	Type   string
 	Check  string
 	Fields []string
+	// Condition is the SQL condition of a partial unique constraint.
+	Condition string
 }
 
 // AddConstraint adds a check or unique constraint.
@@ -664,7 +677,7 @@ func (op AddConstraint) apply(state *State) error {
 		if len(constraint.Fields) == 0 {
 			return fmt.Errorf("migrations: unique constraint %s has no fields", constraint.Name)
 		}
-		definition = ConstraintDef{Name: constraint.Name, Type: "unique", Fields: append([]string(nil), constraint.Fields...)}
+		definition = ConstraintDef{Name: constraint.Name, Type: "unique", Fields: append([]string(nil), constraint.Fields...), Condition: constraint.Condition}
 	default:
 		return fmt.Errorf("migrations: unsupported constraint %T", op.Constraint)
 	}
@@ -852,10 +865,34 @@ func (op RenameField) apply(state *State) error {
 					}
 				}
 			}
+			if column := model.Fields[i].Column; column != oldColumn {
+				renameColumnReferences(model, oldColumn, column)
+			}
 			return nil
 		}
 	}
 	return fmt.Errorf("migrations: field %s.%s does not exist", op.Model, op.From)
+}
+
+// renameColumnReferences follows a renamed column in indexes and unique
+// constraints, as the database does.
+func renameColumnReferences(model *ModelState, from, to string) {
+	renamed := func(columns []string) []string {
+		out := append([]string(nil), columns...)
+		for i := range out {
+			if out[i] == from {
+				out[i] = to
+			}
+		}
+		return out
+	}
+	for i := range model.Indexes {
+		model.Indexes[i].Fields = renamed(model.Indexes[i].Fields)
+		model.Indexes[i].Descending = renamed(model.Indexes[i].Descending)
+	}
+	for i := range model.Constraints {
+		model.Constraints[i].Fields = renamed(model.Constraints[i].Fields)
+	}
 }
 
 // RunPython runs a Go function inside the migration transaction. Backward

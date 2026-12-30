@@ -321,6 +321,7 @@ type createIndexStmt struct {
 	columns     []string
 	unique      bool
 	ifNotExists bool
+	partial     bool
 }
 
 type dropIndexStmt struct {

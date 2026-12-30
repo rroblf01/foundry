@@ -2,6 +2,7 @@ package query
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -591,6 +592,11 @@ func (c *compiler) createIndexStmt(b *strings.Builder, s *CreateIndex) error {
 	if len(s.Columns) == 0 {
 		return fmt.Errorf("query: index without columns")
 	}
+	isMySQL := strings.EqualFold(c.dialect.Name(), "mysql")
+	if isMySQL && s.Where != "" && s.Unique {
+		// Indexing every row would reject rows the constraint allows.
+		return fmt.Errorf("query: MySQL does not support conditional unique index %s", s.Name)
+	}
 	b.WriteString("CREATE ")
 	if s.Unique {
 		b.WriteString("UNIQUE ")
@@ -628,8 +634,16 @@ func (c *compiler) createIndexStmt(b *strings.Builder, s *CreateIndex) error {
 			b.WriteString(" ")
 			b.WriteString(s.OpClasses[i])
 		}
+		if slices.Contains(s.Descending, column) {
+			b.WriteString(" DESC")
+		}
 	}
 	b.WriteString(")")
+	// MySQL has no partial indexes; a plain index is only a performance hint.
+	if s.Where != "" && !isMySQL {
+		b.WriteString(" WHERE ")
+		b.WriteString(s.Where)
+	}
 	return nil
 }
 

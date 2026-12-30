@@ -90,7 +90,11 @@ func (p *sqlParser) createIndex(unique bool) (any, error) {
 		}
 	}
 	if p.acceptKeyword("WHERE") {
-		return nil, fmt.Errorf("%w: partial indexes", ErrNotSupported)
+		// The condition text is kept from the statement; validate it here.
+		if _, err := p.expression(); err != nil {
+			return nil, err
+		}
+		statement.partial = true
 	}
 	if p.current().kind != tokEOF && !p.isPunct(";") {
 		return nil, fmt.Errorf("%w: CREATE INDEX clause %q", ErrNotSupported, p.current().text)

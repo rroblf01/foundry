@@ -17,6 +17,9 @@ type indexInfo struct {
 	Root    uint32
 	Columns []string
 	Unique  bool
+	// Where is the condition of a partial index and filter its parsed form.
+	Where  string
+	filter sqlExpr
 }
 
 // CreateIndex builds a real SQLite index B-tree over existing rows.
@@ -71,6 +74,10 @@ func (tx *Tx) DropIndexIfExists(ctx context.Context, name string) error {
 }
 
 func (db *DB) createIndex(table, name string, columns []string, unique bool) error {
+	return db.createPartialIndex(table, name, columns, unique, "")
+}
+
+func (db *DB) createPartialIndex(table, name string, columns []string, unique bool, where string) error {
 	if _, exists := db.Table(table); !exists {
 		return fmt.Errorf("%w: %s", ErrNoSuchTable, table)
 	}
@@ -98,7 +105,8 @@ func (db *DB) createIndex(table, name string, columns []string, unique bool) err
 			existingTable, _ := row.values[2].(string)
 			existingSQL, _ := row.values[4].(string)
 			existingColumns, existingUnique := parseIndexSQL(existingSQL)
-			if existingTable == table && existingUnique == unique && equalColumnNames(existingColumns, columns) {
+			if existingTable == table && existingUnique == unique && equalColumnNames(existingColumns, columns) &&
+				indexWhere(existingSQL) == where {
 				return nil
 			}
 			return fmt.Errorf("%w: %s already exists", ErrTableExists, name)
@@ -112,11 +120,18 @@ func (db *DB) createIndex(table, name string, columns []string, unique bool) err
 	if err != nil {
 		return err
 	}
-	info := indexInfo{Name: name, Table: table, Root: root, Columns: columns, Unique: unique}
+	sql := indexSQL(name, table, columns, unique)
+	if where != "" {
+		sql += " WHERE " + where
+	}
+	info, err := newIndexInfo(name, table, root, sql)
+	if err != nil {
+		return err
+	}
+	info.Columns = columns
 	if err := db.buildIndex(info, rows, nil); err != nil {
 		return err
 	}
-	sql := indexSQL(name, table, columns, unique)
 	var maxRowid int64
 	for _, row := range schema {
 		if row.rowid > maxRowid {
@@ -233,16 +248,31 @@ func (db *DB) indexesFor(table string) ([]indexInfo, error) {
 		}
 		name, _ := row.values[1].(string)
 		root, _ := row.values[3].(int64)
-		columns, unique := parseIndexSQL(sql)
-		out = append(out, indexInfo{Name: name, Table: table, Root: uint32(root), Columns: columns, Unique: unique})
+		info, err := newIndexInfo(name, table, uint32(root), sql)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, info)
 	}
 	return out, nil
 }
 
 func parseIndexSQL(sql string) ([]string, bool) {
-	unique := strings.Contains(strings.ToUpper(sql), "UNIQUE")
 	open := strings.IndexByte(sql, '(')
-	closeIndex := strings.LastIndexByte(sql, ')')
+	unique := strings.Contains(strings.ToUpper(sql[:max(open, 0)]), "UNIQUE")
+	closeIndex := -1
+	depth := 0
+	for i := max(open, 0); i < len(sql) && closeIndex < 0; i++ {
+		switch sql[i] {
+		case '(':
+			depth++
+		case ')':
+			depth--
+			if depth == 0 {
+				closeIndex = i
+			}
+		}
+	}
 	if open < 0 || closeIndex <= open {
 		return nil, unique
 	}
@@ -302,6 +332,11 @@ func (db *DB) buildIndex(info indexInfo, rows []tableRow, oldPages map[uint32]bo
 	seen := make(map[string]struct{}, len(rows))
 	for _, row := range rows {
 		values := effectiveValues(row.values, ipk, row.rowid)
+		if covered, err := info.covers(columns, values); err != nil {
+			return err
+		} else if !covered {
+			continue
+		}
 		key := make([]any, 0, len(positions)+1)
 		uniqueKey := make([]string, 0, len(positions))
 		hasNull := false

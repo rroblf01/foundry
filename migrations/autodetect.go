@@ -538,9 +538,11 @@ func indexDefs(indexes []orm.SchemaIndex) []IndexDef {
 	out := make([]IndexDef, 0, len(indexes))
 	for _, index := range indexes {
 		out = append(out, IndexDef{
-			Name:   index.Name,
-			Fields: append([]string(nil), index.Fields...),
-			Unique: index.Unique,
+			Name:       index.Name,
+			Fields:     append([]string(nil), index.Fields...),
+			Unique:     index.Unique,
+			Condition:  index.Condition,
+			Descending: append([]string(nil), index.Descending...),
 		})
 	}
 	return out
@@ -573,28 +575,32 @@ func indexDiff(old *ModelState, current orm.SchemaModel) []Operation {
 		oldIndex, inOld := oldByName[name]
 		switch {
 		case inCurrent && !inOld:
-			operations = append(operations, CreateIndex{
-				Table: current.Table, Name: name,
-				Fields: append([]string(nil), currentIndex.Fields...), Unique: currentIndex.Unique,
-			})
+			operations = append(operations, createIndexOp(current.Table, currentIndex))
 		case !inCurrent && inOld:
 			operations = append(operations, DeleteIndex{Table: current.Table, Name: name})
 		case inCurrent && inOld:
 			if !sameIndex(oldIndex, currentIndex) {
 				operations = append(operations,
 					DeleteIndex{Table: current.Table, Name: name},
-					CreateIndex{
-						Table: current.Table, Name: name,
-						Fields: append([]string(nil), currentIndex.Fields...), Unique: currentIndex.Unique,
-					})
+					createIndexOp(current.Table, currentIndex))
 			}
 		}
 	}
 	return operations
 }
 
+func createIndexOp(table string, index orm.SchemaIndex) CreateIndex {
+	return CreateIndex{
+		Table: table, Name: index.Name, Unique: index.Unique,
+		Fields:     append([]string(nil), index.Fields...),
+		Condition:  index.Condition,
+		Descending: append([]string(nil), index.Descending...),
+	}
+}
+
 func sameIndex(a IndexDef, b orm.SchemaIndex) bool {
-	if a.Unique != b.Unique || len(a.Fields) != len(b.Fields) {
+	if a.Unique != b.Unique || len(a.Fields) != len(b.Fields) ||
+		a.Condition != b.Condition || !slices.Equal(a.Descending, b.Descending) {
 		return false
 	}
 	for i := range a.Fields {
@@ -609,7 +615,7 @@ func constraintFromSchema(constraint orm.Constraint) Constraint {
 	if constraint.Check != "" {
 		return CheckConstraint{Name: constraint.Name, Check: constraint.Check}
 	}
-	return UniqueConstraint{Name: constraint.Name, Fields: append([]string(nil), constraint.Fields...)}
+	return UniqueConstraint{Name: constraint.Name, Fields: append([]string(nil), constraint.Fields...), Condition: constraint.Condition}
 }
 
 func constraintDiff(old *ModelState, current orm.SchemaModel) []Operation {
@@ -644,7 +650,7 @@ func sameConstraint(existing ConstraintDef, constraint Constraint) bool {
 	case CheckConstraint:
 		return existing.Type == "check" && existing.Check == typed.Check
 	case UniqueConstraint:
-		return existing.Type == "unique" && reflect.DeepEqual(existing.Fields, typed.Fields)
+		return existing.Type == "unique" && reflect.DeepEqual(existing.Fields, typed.Fields) && existing.Condition == typed.Condition
 	}
 	return false
 }

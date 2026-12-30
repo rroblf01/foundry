@@ -80,6 +80,8 @@ Opciones de tag: `max_length`, `max_digits`, `decimal_places`, `null`, `blank`, 
 
 `Meta()` acepta `TableName`, `Ordering`, `VerboseName`, `AppLabel`, `UniqueTogether`, `Indexes`, `PrimaryKey`, `NaturalKey`, `Validators`, `Constraints`, `GetLatestBy`, `Permissions`, `DefaultPermissions`, `OrderWithRespectTo` y `Managed`.
 
+En `Indexes`, un campo con prefijo `-` se indexa en orden descendente y `Condition` (SQL sobre nombres de columna) crea un índice parcial. Una restricción única con `Condition` equivale al `UniqueConstraint(condition=...)` de Django. Funciona en PostgreSQL y SQLite; MySQL no tiene índices parciales (se indexan todas las filas y la unicidad condicional se rechaza).
+
 Las expresiones `F` se anidan (`F("Price").Sub(F("Discount")).Mul(2)`) y admiten `Add`, `Sub`, `Mul`, `Div` y `Mod`; `QuerySet.Contains(ctx, objeto)` equivale a `contains()` de Django.
 
 ## Lookups y QuerySet

@@ -238,6 +238,30 @@ found, err := foundry.Objects[Product]().Filter("Active", true).Contains(ctx, pr
 `Add`, `Sub`, `Mul`, `Div` and `Mod` are available. Dividing two integers
 truncates on PostgreSQL and SQLite; MySQL returns a decimal.
 
+## Indexes and constraints
+
+```go
+func (Subscription) Meta() orm.Meta {
+    return orm.Meta{
+        Indexes: []orm.Index{
+            // "-" sorts that column descending.
+            {Fields: []string{"-CreatedAt"}},
+            // Partial index: only the rows matching the SQL condition.
+            {Name: "sub_open", Fields: []string{"Owner"}, Condition: "cancelled = false"},
+        },
+        Constraints: []orm.Constraint{
+            // Conditional UniqueConstraint: one active plan per owner.
+            {Name: "one_active_plan", Fields: []string{"Owner"}, Condition: "state = 'active'"},
+        },
+    }
+}
+```
+
+`Condition` is raw SQL using column names (Django's `condition=Q(...)`). It works
+on PostgreSQL and SQLite. MySQL has no partial indexes: a plain conditional index
+covers every row, and a conditional unique constraint is rejected. Expression
+indexes are not supported.
+
 ## 7.1 SQLite FTS5 tables
 
 The SQLite engine supports a native FTS5 virtual-table subset for full-text

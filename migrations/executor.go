@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -710,6 +711,11 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 		}
 		switch constraint := op.Constraint.(type) {
 		case UniqueConstraint:
+			if constraint.Condition != "" {
+				return applyCreateIndex(ctx, tx, isSQLite, model.Table, IndexDef{
+					Name: constraint.Name, Fields: constraint.Fields, Unique: true, Condition: constraint.Condition,
+				})
+			}
 			if alterer != nil {
 				indexer, ok := tx.(sqliteIndexer)
 				if !ok {
@@ -734,6 +740,11 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 		model, err := modelByName(state, op.Model)
 		if err != nil {
 			return err
+		}
+		if slices.ContainsFunc(model.Constraints, func(c ConstraintDef) bool {
+			return c.Name == op.Name && c.Condition != ""
+		}) {
+			return applyDropIndex(ctx, tx, isSQLite, model.Table, op.Name)
 		}
 		if alterer != nil {
 			return alterer.RemoveConstraint(ctx, model.Table, op.Name)
@@ -782,7 +793,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 	case CreateIndex:
 		return applyCreateIndex(ctx, tx, isSQLite, op.Table, IndexDef{
 			Name: op.Name, Fields: op.Fields, Unique: op.Unique, Using: op.Using, OpClasses: op.OpClasses,
-			Concurrently: op.Concurrently,
+			Concurrently: op.Concurrently, Condition: op.Condition, Descending: op.Descending,
 		})
 
 	case DeleteIndex:
@@ -1649,10 +1660,7 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 					out = append(out, "-- CreateIndex "+index.Name)
 					continue
 				}
-				indexSQL, _, err := query.Compile(connection.Dialect(), &query.CreateIndex{
-					Name: index.Name, Table: op.Table, Columns: index.Fields, Unique: index.Unique,
-					Using: index.Using, OpClasses: index.OpClasses, Concurrently: index.Concurrently,
-				})
+				indexSQL, _, err := query.Compile(connection.Dialect(), createIndexStatement(op.Table, index))
 				if err != nil {
 					return nil, err
 				}
@@ -1676,10 +1684,10 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 			if isSQLite {
 				out = append(out, "-- CreateIndex "+op.Name)
 			} else {
-				indexSQL, _, err := query.Compile(connection.Dialect(), &query.CreateIndex{
-					Name: op.Name, Table: op.Table, Columns: op.Fields, Unique: op.Unique,
-					Using: op.Using, OpClasses: op.OpClasses, Concurrently: op.Concurrently,
-				})
+				indexSQL, _, err := query.Compile(connection.Dialect(), createIndexStatement(op.Table, IndexDef{
+					Name: op.Name, Fields: op.Fields, Unique: op.Unique, Using: op.Using, OpClasses: op.OpClasses,
+					Concurrently: op.Concurrently, Condition: op.Condition, Descending: op.Descending,
+				}))
 				if err != nil {
 					return nil, err
 				}
@@ -1797,10 +1805,7 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 			if err != nil {
 				return nil, err
 			}
-			sql, _, err := query.Compile(connection.Dialect(), &query.CreateIndex{
-				Name: op.Index.Name, Table: model.Table, Columns: op.Index.Fields, Unique: op.Index.Unique,
-				Using: op.Index.Using, OpClasses: op.Index.OpClasses, Concurrently: op.Index.Concurrently,
-			})
+			sql, _, err := query.Compile(connection.Dialect(), createIndexStatement(model.Table, op.Index))
 			if err != nil {
 				return nil, err
 			}
@@ -1915,12 +1920,26 @@ func applyCreateIndex(ctx context.Context, tx db.Tx, isSQLite bool, table string
 		if index.Using != "" || len(index.OpClasses) > 0 {
 			return fmt.Errorf("migrations: SQLite does not support index method %q or operator classes", index.Using)
 		}
+		if index.Condition != "" {
+			if indexer, ok := tx.(sqlitePartialIndexer); ok {
+				return indexer.CreatePartialIndex(ctx, table, index.Name, index.Fields, index.Unique, index.Condition)
+			}
+			return fmt.Errorf("migrations: SQLite partial index support is unavailable")
+		}
 		if indexer, ok := tx.(sqliteIndexer); ok {
 			return indexer.CreateIndex(ctx, table, index.Name, index.Fields, index.Unique)
 		}
 		return fmt.Errorf("migrations: SQLite index support is unavailable")
 	}
-	return execStatement(ctx, tx, &query.CreateIndex{
+	return execStatement(ctx, tx, createIndexStatement(table, index))
+}
+
+type sqlitePartialIndexer interface {
+	CreatePartialIndex(ctx context.Context, table, name string, columns []string, unique bool, where string) error
+}
+
+func createIndexStatement(table string, index IndexDef) *query.CreateIndex {
+	return &query.CreateIndex{
 		Name:         index.Name,
 		Table:        table,
 		Columns:      index.Fields,
@@ -1928,7 +1947,9 @@ func applyCreateIndex(ctx context.Context, tx db.Tx, isSQLite bool, table string
 		Using:        index.Using,
 		OpClasses:    index.OpClasses,
 		Concurrently: index.Concurrently,
-	})
+		Where:        index.Condition,
+		Descending:   index.Descending,
+	}
 }
 
 func orderWithRespectToIndex(table, parentColumn string) string {

@@ -310,7 +310,7 @@ func (db *DB) renameColumn(table, from, to string) error {
 	}
 	var recreate []indexInfo
 	for _, index := range indexes {
-		if !containsColumn(index.Columns, from) {
+		if !containsColumn(index.Columns, from) && index.Where == replaceIdentifier(index.Where, from, to) {
 			continue
 		}
 		if err := db.dropIndex(index.Name); err != nil {
@@ -325,6 +325,7 @@ func (db *DB) renameColumn(table, from, to string) error {
 			}
 		}
 		index.Columns = updated
+		index.Where = replaceIdentifier(index.Where, from, to)
 		recreate = append(recreate, index)
 	}
 	columns[index].Name = to
@@ -343,7 +344,7 @@ func (db *DB) renameColumn(table, from, to string) error {
 		return err
 	}
 	for _, index := range recreate {
-		if err := db.createIndex(table, index.Name, index.Columns, index.Unique); err != nil {
+		if err := db.createPartialIndex(table, index.Name, index.Columns, index.Unique, index.Where); err != nil {
 			return err
 		}
 	}
@@ -578,7 +579,8 @@ func (db *DB) dropIndexesUsingColumn(table, column string) error {
 		return err
 	}
 	for _, index := range indexes {
-		if containsColumn(index.Columns, column) {
+		// A partial index also depends on the columns of its condition.
+		if containsColumn(index.Columns, column) || index.Where != replaceIdentifier(index.Where, column, "?") {
 			if err := db.dropIndex(index.Name); err != nil {
 				return err
 			}

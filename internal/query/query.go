@@ -186,6 +186,10 @@ type CreateIndex struct {
 	Using string
 	// OpClasses optionally names the operator class for each column.
 	OpClasses []string
+	// Descending lists the columns sorted in descending order.
+	Descending []string
+	// Where is the trusted SQL condition of a partial index.
+	Where string
 }
 
 // DropIndex drops an index.

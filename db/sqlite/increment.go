@@ -1387,6 +1387,11 @@ func (db *DB) tryIncrementalInsert(table string, columns []Column, ipk int, colu
 		effective := effectiveValues(values, ipk, rowid)
 		row := preparedInsertRow{rowid: rowid, cell: cell, indexes: make([]preparedIndexInsert, 0, len(indexes))}
 		for indexPosition, info := range indexes {
+			if covered, err := info.covers(columns, effective); err != nil {
+				return 0, true, err
+			} else if !covered {
+				continue
+			}
 			key, indexPayload, _, err := db.indexRowEntry(info, columns, rowid, effective)
 			if err != nil {
 				if errors.Is(err, errIncrementalFallback) {
@@ -1651,6 +1656,17 @@ func (db *DB) applyIncrementalUpdate(table string, columns []Column, row matched
 	}
 	var changes []indexChange
 	for _, info := range indexes {
+		wasCovered, err := info.covers(columns, row.effective)
+		if err != nil {
+			return 0, true, err
+		}
+		isCovered, err := info.covers(columns, newEffective)
+		if err != nil {
+			return 0, true, err
+		}
+		if !wasCovered && !isCovered {
+			continue
+		}
 		oldKey, _, _, err := db.indexRowEntry(info, columns, row.rowid, row.effective)
 		if err != nil {
 			if errors.Is(err, errIncrementalFallback) {
@@ -1665,20 +1681,28 @@ func (db *DB) applyIncrementalUpdate(table string, columns []Column, row matched
 			}
 			return 0, false, err
 		}
-		if indexKeyEqual(oldKey, newKey) {
+		if wasCovered && isCovered && indexKeyEqual(oldKey, newKey) {
 			continue
 		}
-		if err := db.preflightIndexDelete(info, oldKey); err != nil {
-			if errors.Is(err, errIncrementalFallback) {
-				return 0, false, nil
+		if wasCovered {
+			if err := db.preflightIndexDelete(info, oldKey); err != nil {
+				if errors.Is(err, errIncrementalFallback) {
+					return 0, false, nil
+				}
+				return 0, false, err
 			}
-			return 0, false, err
+		} else {
+			oldKey = nil
 		}
-		if err := db.preflightIndexInsert(info, newKey, newCellRaw, row.rowid); err != nil {
-			if errors.Is(err, errIncrementalFallback) {
-				return 0, false, nil
+		if isCovered {
+			if err := db.preflightIndexInsert(info, newKey, newCellRaw, row.rowid); err != nil {
+				if errors.Is(err, errIncrementalFallback) {
+					return 0, false, nil
+				}
+				return 0, false, err
 			}
-			return 0, false, err
+		} else {
+			newKey = nil
 		}
 		changes = append(changes, indexChange{info: info, oldKey: oldKey, newKey: newKey, newPayload: newPayload})
 	}
@@ -1689,11 +1713,15 @@ func (db *DB) applyIncrementalUpdate(table string, columns []Column, row matched
 		return 0, true, err
 	}
 	for _, change := range changes {
-		if err := db.deleteIndexEntryIncremental(change.info, change.oldKey); err != nil {
-			return 0, true, err
+		if change.oldKey != nil {
+			if err := db.deleteIndexEntryIncremental(change.info, change.oldKey); err != nil {
+				return 0, true, err
+			}
 		}
-		if err := db.insertIndexEntryIncremental(change.info, change.newKey, change.newPayload); err != nil {
-			return 0, true, err
+		if change.newKey != nil {
+			if err := db.insertIndexEntryIncremental(change.info, change.newKey, change.newPayload); err != nil {
+				return 0, true, err
+			}
 		}
 	}
 	if err := db.ftsRebuild(table); err != nil {
@@ -1797,6 +1825,11 @@ func (db *DB) applyIncrementalDelete(table string, columns []Column, rowid int64
 	oldKeys := make([][]any, 0, len(indexes))
 	actualIndexes := make([]indexInfo, 0, len(indexes))
 	for _, info := range indexes {
+		if covered, err := info.covers(columns, effective); err != nil {
+			return 0, true, err
+		} else if !covered {
+			continue
+		}
 		key, _, _, err := db.indexRowEntry(info, columns, rowid, effective)
 		if err != nil {
 			if errors.Is(err, errIncrementalFallback) {
