@@ -189,9 +189,8 @@ func (db *DB) renameIndex(from, to string) error {
 		}
 		table, _ := values[2].(string)
 		sql, _ := values[4].(string)
-		columns, unique := parseIndexSQL(sql)
 		values[1] = to
-		values[4] = indexSQL(to, table, columns, unique)
+		values[4] = rewriteIndexSQL(to, table, sql)
 		rows[i].values = values
 		found = true
 		break
@@ -282,7 +281,14 @@ func (db *DB) dropColumn(table, name string) error {
 	}
 	// Publish the new column layout before rebuilding indexes so index column
 	// positions match the shortened records.
-	if err := db.setTableSQL(table, db.tableSQL(table, columns, kept)); err != nil {
+	var constraints []string
+	for _, definition := range db.tableConstraints(table) {
+		if key, ok := parseTableForeignKey(definition); ok && containsColumn(key.Columns, name) {
+			continue
+		}
+		constraints = append(constraints, definition)
+	}
+	if err := db.setTableSQL(table, db.buildTableSQLWithSuffix(table, columns, kept, constraints)); err != nil {
 		return err
 	}
 	root, err := db.tableRoot(table)
@@ -340,7 +346,19 @@ func (db *DB) renameColumn(table, from, to string) error {
 			primaryKey[i] = to
 		}
 	}
-	if err := db.setTableSQL(table, db.tableSQL(table, columns, primaryKey)); err != nil {
+	constraints, _ := renameForeignKeyColumn(db.tableConstraints(table), table, from, to, true)
+	if err := db.setTableSQL(table, db.buildTableSQLWithSuffix(table, columns, primaryKey, constraints)); err != nil {
+		return err
+	}
+	if err := db.rewriteReferencingKeys(table, func(key *tableForeignKey) bool {
+		changed := false
+		for i, name := range key.RefColumns {
+			if strings.EqualFold(key.Table, table) && strings.EqualFold(name, from) {
+				key.RefColumns[i], changed = to, true
+			}
+		}
+		return changed
+	}); err != nil {
 		return err
 	}
 	for _, index := range recreate {
@@ -363,6 +381,17 @@ func (db *DB) renameTable(table, to string) error {
 	if err != nil {
 		return err
 	}
+	constraints := append([]string(nil), db.tableConstraints(table)...)
+	for i, definition := range constraints {
+		if key, ok := parseTableForeignKey(definition); ok && strings.EqualFold(key.Table, table) {
+			key.Table = to
+			constraints[i] = key.definition()
+		}
+	}
+	renamedSQL := buildTableSQLMode(to, columns, db.primaryKeyColumns(table), constraints, db.withoutRowID(table))
+	if db.withoutRowID(table) {
+		renamedSQL += " WITHOUT ROWID"
+	}
 	found := false
 	for i := range rows {
 		values := rows[i].values
@@ -373,10 +402,13 @@ func (db *DB) renameTable(table, to string) error {
 		tblName, _ := values[2].(string)
 		if tblName == table {
 			values[2] = to
+			if sql, ok := values[4].(string); ok && values[0] == "index" && sql != "" {
+				values[4] = rewriteIndexSQL(name, to, sql)
+			}
 		}
 		if name == table {
 			values[1] = to
-			values[4] = db.tableSQL(to, columns, db.primaryKeyColumns(table))
+			values[4] = renamedSQL
 			found = true
 		}
 		rows[i].values = values
@@ -388,7 +420,16 @@ func (db *DB) renameTable(table, to string) error {
 		return err
 	}
 	db.hdr.schemaCookie++
-	return db.reloadSchema()
+	if err := db.reloadSchema(); err != nil {
+		return err
+	}
+	return db.rewriteReferencingKeys(to, func(key *tableForeignKey) bool {
+		if !strings.EqualFold(key.Table, table) {
+			return false
+		}
+		key.Table = to
+		return true
+	})
 }
 
 func (db *DB) alterColumnOptions(table, column, declType string, notNull bool, defaultSQL string) error {

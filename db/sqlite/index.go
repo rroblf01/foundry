@@ -179,6 +179,20 @@ func indexSQL(name, table string, columns []string, unique bool) string {
 	return prefix + quoteIdent(name) + " ON " + quoteIdent(table) + " (" + strings.Join(quoted, ", ") + ")"
 }
 
+// rewriteIndexSQL renames an index or its table, keeping the column list and
+// any WHERE condition as written.
+func rewriteIndexSQL(name, table, sql string) string {
+	open := strings.IndexByte(sql, '(')
+	if open < 0 {
+		return sql
+	}
+	prefix := "CREATE INDEX "
+	if strings.Contains(asciiUpper(sql[:open]), "UNIQUE") {
+		prefix = "CREATE UNIQUE INDEX "
+	}
+	return prefix + quoteIdent(name) + " ON " + quoteIdent(table) + " " + sql[open:]
+}
+
 func (db *DB) dropIndex(name string) error {
 	schema, err := db.schemaRows()
 	if err != nil {

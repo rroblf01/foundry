@@ -333,11 +333,21 @@ func tableDefinitions(sql string) []string {
 	return splitTopLevel(sql[open+1 : closeIndex])
 }
 
+// isKeptTableConstraint reports whether an upper-cased table constraint is one
+// the engine enforces from the stored SQL: CHECK and FOREIGN KEY.
+func isKeptTableConstraint(upper string) bool {
+	if strings.HasPrefix(upper, "CHECK") || strings.HasPrefix(upper, "FOREIGN") {
+		return true
+	}
+	return strings.HasPrefix(upper, "CONSTRAINT") &&
+		(strings.Contains(upper, " CHECK") || strings.Contains(upper, " FOREIGN"))
+}
+
 func tableChecks(sql string) []string {
 	var checks []string
 	for _, definition := range tableDefinitions(sql) {
-		upper := strings.ToUpper(strings.TrimSpace(definition))
-		if strings.HasPrefix(upper, "CHECK") || strings.HasPrefix(upper, "CONSTRAINT") && strings.Contains(upper, " CHECK") {
+		upper := asciiUpper(strings.TrimSpace(definition))
+		if isKeptTableConstraint(upper) {
 			checks = append(checks, strings.TrimSpace(definition))
 		}
 	}

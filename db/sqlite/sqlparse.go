@@ -603,11 +603,11 @@ func (p *sqlParser) createTable() (any, error) {
 			}
 			continue
 		}
-		if tok.kind == tokIdent && constraintKeywords[strings.ToUpper(tok.text)] {
+		if tok.kind == tokIdent && (constraintKeywords[strings.ToUpper(tok.text)] || strings.EqualFold(tok.text, "FOREIGN")) {
 			constraintTokens := p.collectUntilColumnEnd()
 			definition := strings.TrimSpace(tokensText(constraintTokens))
 			upper := asciiUpper(definition)
-			if strings.HasPrefix(upper, "CHECK") || (strings.HasPrefix(upper, "CONSTRAINT") && strings.Contains(upper, " CHECK")) {
+			if isKeptTableConstraint(upper) {
 				statement.checks = append(statement.checks, definition)
 			}
 			continue

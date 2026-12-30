@@ -306,6 +306,9 @@ func (db *DB) applyDeleteReferences(parent string, parentColumns []Column, delet
 	if depth > 32 {
 		return fmt.Errorf("%w: foreign key cascade is too deep", ErrConstraint)
 	}
+	if err := db.applyDeleteForeignKeys(parent, parentColumns, deleted, depth); err != nil {
+		return err
+	}
 	parentIPK := findIntPrimaryKey(parentColumns)
 	deletedRowIDs := make(map[int64]struct{}, len(deleted))
 	for _, row := range deleted {
@@ -651,7 +654,7 @@ func (db *DB) validateReferencesWithRows(table string, columns []Column, values 
 				ErrConstraint, table, column.Name, parent.Name, key)
 		}
 	}
-	return nil
+	return db.validateTableForeignKeys(table, columns, values, only, pending)
 }
 
 func (db *DB) validateRowConstraints(table string, columns []Column, values []any) error {
@@ -753,6 +756,9 @@ type parentUpdate struct {
 func (db *DB) cascadeUpdates(table string, parentColumns []Column, updates []parentUpdate, selfRows []tableRow) error {
 	if len(updates) == 0 {
 		return nil
+	}
+	if err := db.cascadeForeignKeyUpdates(table, parentColumns, updates, selfRows); err != nil {
+		return err
 	}
 	for _, entry := range db.Tables() {
 		childTable := entry.Name

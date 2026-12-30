@@ -1294,6 +1294,9 @@ func (db *DB) tryIncrementalInsert(table string, columns []Column, ipk int, colu
 	if len(tuples) == 0 || len(tuples) > 8 || db.withoutRowID(table) || db.isFTS5Table(table) {
 		return 0, false, nil
 	}
+	if len(db.tableForeignKeys(table)) > 0 {
+		return 0, false, nil
+	}
 	for _, column := range columns {
 		if column.References != nil {
 			return 0, false, nil
@@ -1443,6 +1446,13 @@ func (db *DB) tryIncrementalInsert(table string, columns []Column, ipk int, colu
 
 func (db *DB) tableHasIncomingReferences(table string) (bool, error) {
 	for _, entry := range db.Tables() {
+		for _, key := range db.tableForeignKeys(entry.Name) {
+			if strings.EqualFold(key.Table, table) {
+				return true, nil
+			}
+		}
+	}
+	for _, entry := range db.Tables() {
 		if strings.EqualFold(entry.Name, table) {
 			continue
 		}
@@ -1496,7 +1506,7 @@ func (db *DB) preflightTableDelete(root uint32, rowid int64) error {
 }
 
 func (db *DB) incrementalTableReady(table string, columns []Column) (bool, error) {
-	if db.withoutRowID(table) || db.isFTS5Table(table) {
+	if db.withoutRowID(table) || db.isFTS5Table(table) || len(db.tableForeignKeys(table)) > 0 {
 		return false, nil
 	}
 	for _, column := range columns {
