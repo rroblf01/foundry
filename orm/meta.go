@@ -83,8 +83,9 @@ type Meta struct {
 	ProxyOf string
 }
 
-// Constraint is a check or unique database constraint. Fields contain Go field
-// names in Meta and column names in ModelMeta/SchemaModel.
+// Constraint is a check, unique or multi-column foreign key database
+// constraint. Fields contain Go field names in Meta and column names in
+// ModelMeta/SchemaModel.
 type Constraint struct {
 	Name   string
 	Check  string
@@ -93,6 +94,16 @@ type Constraint struct {
 	// expression, like Django's UniqueConstraint(condition=Q(...)). It is
 	// written by the developer and must not contain user input.
 	Condition string
+
+	// To makes Fields a (composite) foreign key referencing another model,
+	// given by name ("Order"), or a table name that no model declares.
+	To string
+	// ToFields are the referenced fields, matching Fields one to one. They
+	// default to the primary key of To.
+	ToFields []string
+	// OnDelete is CASCADE, PROTECT, RESTRICT, SET_NULL or DO_NOTHING
+	// (default).
+	OnDelete string
 }
 
 // Permission describes a custom permission.
@@ -940,7 +951,30 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 		if constraint.Name == "" {
 			return nil, errs.ImproperlyConfigured("foundry: %s declares a constraint without a name", t.Name())
 		}
-		converted := Constraint{Name: constraint.Name, Check: constraint.Check, Condition: constraint.Condition}
+		converted := Constraint{
+			Name: constraint.Name, Check: constraint.Check, Condition: constraint.Condition,
+			To: constraint.To, ToFields: append([]string(nil), constraint.ToFields...), OnDelete: constraint.OnDelete,
+		}
+		if constraint.To != "" {
+			if constraint.Check != "" || constraint.Condition != "" || len(constraint.Fields) == 0 {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: foreign key constraint %s on %s needs Fields and no Check or Condition", constraint.Name, t.Name())
+			}
+			if len(constraint.ToFields) > 0 && len(constraint.ToFields) != len(constraint.Fields) {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: constraint %s on %s has %d Fields but %d ToFields",
+					constraint.Name, t.Name(), len(constraint.Fields), len(constraint.ToFields))
+			}
+			switch query.NormalizeOnDelete(constraint.OnDelete) {
+			case "", "CASCADE", "RESTRICT", "SET NULL", "NO ACTION":
+			default:
+				return nil, errs.ImproperlyConfigured(
+					"foundry: constraint %s on %s has unsupported OnDelete %q", constraint.Name, t.Name(), constraint.OnDelete)
+			}
+		} else if len(constraint.ToFields) > 0 || constraint.OnDelete != "" {
+			return nil, errs.ImproperlyConfigured(
+				"foundry: constraint %s on %s sets ToFields or OnDelete without To", constraint.Name, t.Name())
+		}
 		if constraint.Condition != "" && len(constraint.Fields) == 0 {
 			return nil, errs.ImproperlyConfigured(
 				"foundry: constraint %s on %s has a Condition without Fields", constraint.Name, t.Name())

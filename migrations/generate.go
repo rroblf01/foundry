@@ -376,6 +376,13 @@ func indexOptions(using string, opClasses []string, concurrently bool, condition
 
 func constraintLiteral(constraint Constraint) (string, error) {
 	switch value := constraint.(type) {
+	case ForeignKeyConstraint:
+		literal := fmt.Sprintf("migrations.ForeignKeyConstraint{Name: %q, Fields: %s, ToTable: %q, ToColumns: %s",
+			value.Name, stringList(value.Fields), value.ToTable, stringList(value.ToColumns))
+		if value.OnDelete != "" {
+			literal += fmt.Sprintf(", OnDelete: %q", value.OnDelete)
+		}
+		return literal + "}", nil
 	case CheckConstraint:
 		return fmt.Sprintf("migrations.CheckConstraint{Name: %q, Check: %q}", value.Name, value.Check), nil
 	case UniqueConstraint:

@@ -220,8 +220,28 @@ key tuple (also exposed as `FK.Keys`); `FK.Get`, `Filter("Relation", target)`,
 `Filter("Relation", []any{"a", 1})`, `SelectRelated`, `PrefetchRelated`,
 `Related`, `ModelForm`/admin choices, API serializer arrays and migration
 metadata all understand the encoded tuple. The physical column remains a
-single canonical text key; nested joins through a composite relation and
-SQL-level composite FK constraints are not generated.
+single canonical text key; nested joins through a composite relation are not
+generated and that text column has no database constraint.
+
+For a database-enforced multi-column foreign key, keep the key parts as ordinary
+fields and declare a constraint:
+
+```go
+func (OrderLine) Meta() orm.Meta {
+    return orm.Meta{Constraints: []orm.Constraint{{
+        Name:     "line_order",
+        Fields:   []string{"TenantID", "OrderNumber"},
+        To:       "Order",                        // or "app.Order", or a table name
+        ToFields: []string{"TenantID", "Number"}, // defaults to Order's primary key
+        OnDelete: "CASCADE",
+    }}}
+}
+```
+
+The referenced columns must be the primary key or be covered by
+`UniqueTogether`/a unique constraint, and have matching types. It works on
+PostgreSQL, MySQL and SQLite; `OnDelete` is applied by the database, so no
+delete signals are sent for cascaded rows. It does not add a `FK[T]` accessor.
 
 ## Expressions and membership
 

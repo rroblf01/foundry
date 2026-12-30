@@ -256,6 +256,12 @@ func inverseOperations(operation Operation, before, after *State) ([]Operation, 
 			if constraint.Type == "check" {
 				return []Operation{AddConstraint{Model: op.Model, Constraint: CheckConstraint{Name: constraint.Name, Check: constraint.Check}}}, nil
 			}
+			if constraint.Type == "foreignkey" {
+				return []Operation{AddConstraint{Model: op.Model, Constraint: ForeignKeyConstraint{
+					Name: constraint.Name, Fields: constraint.Fields, ToTable: constraint.ToTable,
+					ToColumns: constraint.ToColumns, OnDelete: constraint.OnDelete,
+				}}}, nil
+			}
 			return []Operation{AddConstraint{Model: op.Model, Constraint: UniqueConstraint{Name: constraint.Name, Fields: constraint.Fields, Condition: constraint.Condition}}}, nil
 		}
 		return nil, fmt.Errorf("migrations: constraint %s.%s does not exist", op.Model, op.Name)

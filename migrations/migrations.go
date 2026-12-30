@@ -530,6 +530,7 @@ func (op AlterModelTable) apply(state *State) error {
 	if strings.TrimSpace(op.Table) == "" {
 		return fmt.Errorf("migrations: AlterModelTable %s has no table", op.Model)
 	}
+	renameReferencedTable(state, model.Table, op.Table)
 	model.Table = op.Table
 	return nil
 }
@@ -635,6 +636,18 @@ type UniqueConstraint struct {
 // ConstraintName implements Constraint.
 func (c UniqueConstraint) ConstraintName() string { return c.Name }
 
+// ForeignKeyConstraint adds a foreign key over one or more columns.
+type ForeignKeyConstraint struct {
+	Name      string
+	Fields    []string
+	ToTable   string
+	ToColumns []string
+	OnDelete  string
+}
+
+// ConstraintName implements Constraint.
+func (c ForeignKeyConstraint) ConstraintName() string { return c.Name }
+
 // ConstraintDef is the serialised state of a constraint.
 type ConstraintDef struct {
 	Name   string
@@ -643,9 +656,13 @@ type ConstraintDef struct {
 	Fields []string
 	// Condition is the SQL condition of a partial unique constraint.
 	Condition string
+	// ToTable, ToColumns and OnDelete describe a foreign key.
+	ToTable   string
+	ToColumns []string
+	OnDelete  string
 }
 
-// AddConstraint adds a check or unique constraint.
+// AddConstraint adds a check, unique or foreign key constraint.
 type AddConstraint struct {
 	Model      string
 	Constraint Constraint
@@ -678,6 +695,14 @@ func (op AddConstraint) apply(state *State) error {
 			return fmt.Errorf("migrations: unique constraint %s has no fields", constraint.Name)
 		}
 		definition = ConstraintDef{Name: constraint.Name, Type: "unique", Fields: append([]string(nil), constraint.Fields...), Condition: constraint.Condition}
+	case ForeignKeyConstraint:
+		if len(constraint.Fields) == 0 || constraint.ToTable == "" || len(constraint.Fields) != len(constraint.ToColumns) {
+			return fmt.Errorf("migrations: foreign key constraint %s is incomplete", constraint.Name)
+		}
+		definition = ConstraintDef{
+			Name: constraint.Name, Type: "foreignkey", Fields: append([]string(nil), constraint.Fields...),
+			ToTable: constraint.ToTable, ToColumns: append([]string(nil), constraint.ToColumns...), OnDelete: constraint.OnDelete,
+		}
 	default:
 		return fmt.Errorf("migrations: unsupported constraint %T", op.Constraint)
 	}
@@ -814,6 +839,11 @@ func (op RenameModel) apply(state *State) error {
 					other.Fields[i].TargetTable = op.NewTable
 				}
 			}
+			for i := range other.Constraints {
+				if other.Constraints[i].ToTable == model.Table {
+					other.Constraints[i].ToTable = op.NewTable
+				}
+			}
 			for i := range other.ManyToMany {
 				if other.ManyToMany[i].TargetTable == model.Table {
 					other.ManyToMany[i].TargetTable = op.NewTable
@@ -867,6 +897,7 @@ func (op RenameField) apply(state *State) error {
 			}
 			if column := model.Fields[i].Column; column != oldColumn {
 				renameColumnReferences(model, oldColumn, column)
+				renameReferencedColumn(state, model.Table, oldColumn, column)
 			}
 			return nil
 		}
@@ -876,6 +907,36 @@ func (op RenameField) apply(state *State) error {
 
 // renameColumnReferences follows a renamed column in indexes and unique
 // constraints, as the database does.
+// renameReferencedTable follows a table rename in foreign key constraints.
+func renameReferencedTable(state *State, from, to string) {
+	for _, model := range state.Models {
+		for i := range model.Constraints {
+			if model.Constraints[i].ToTable == from {
+				model.Constraints[i].ToTable = to
+			}
+		}
+	}
+}
+
+// renameReferencedColumn follows a column rename in foreign keys pointing at
+// table.
+func renameReferencedColumn(state *State, table, from, to string) {
+	for _, model := range state.Models {
+		for i, constraint := range model.Constraints {
+			if constraint.ToTable != table {
+				continue
+			}
+			columns := append([]string(nil), constraint.ToColumns...)
+			for j := range columns {
+				if columns[j] == from {
+					columns[j] = to
+				}
+			}
+			model.Constraints[i].ToColumns = columns
+		}
+	}
+}
+
 func renameColumnReferences(model *ModelState, from, to string) {
 	renamed := func(columns []string) []string {
 		out := append([]string(nil), columns...)

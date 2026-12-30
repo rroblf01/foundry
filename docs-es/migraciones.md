@@ -47,7 +47,7 @@ Revisa siempre los archivos generados antes de commitearlos: el autodetector es 
 Además de `CreateModel`, `DeleteModel`, `AddField`, `AlterField`, `RemoveField`, `RenameModel`/`RenameField` y `AlterModelTable`/`AlterModelOptions`, Foundry incluye:
 
 - `AlterUniqueTogether`, `AlterPrimaryKey`, `AlterOrderWithRespectTo`.
-- `AddIndex`, `RemoveIndex`, `RenameIndex`, `AddConstraint`/`RemoveConstraint` con `CheckConstraint` y `UniqueConstraint`.
+- `AddIndex`, `RemoveIndex`, `RenameIndex`, `AddConstraint`/`RemoveConstraint` con `CheckConstraint`, `UniqueConstraint` y `ForeignKeyConstraint` (clave foránea de una o varias columnas).
 - `SeparateDatabaseAndState` para separar DDL de estado.
 - `RunPython` con `Forward`, `Backward`, `Elidable` y `Hints map[string]any`; `migrations.Noop` es una función que no hace nada y puede usarse como `Backward`.
 - `RunSQL` con `SQL` y `ReverseSQL`. `Migration.Atomic` (puntero a `bool`) controla si la migración se ejecuta en una transacción; por defecto es atómica.

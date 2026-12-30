@@ -78,6 +78,8 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 	sort.Slice(renamed, func(i, j int) bool { return renamed[i].Name < renamed[j].Name })
 	sort.Slice(altered, func(i, j int) bool { return altered[i].Name < altered[j].Name })
 
+	// Foreign key constraints run last, once every table and column exists.
+	var foreignKeys []Operation
 	added = orderAddedModels(added)
 	pendingTables := make(map[string]bool, len(added))
 	for _, model := range added {
@@ -109,7 +111,12 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 		}
 		if !model.Unmanaged {
 			for _, constraint := range model.Constraints {
-				operations = append(operations, AddConstraint{Model: model.Name, Constraint: constraintFromSchema(constraint)})
+				add := AddConstraint{Model: model.Name, Constraint: constraintFromSchema(constraint)}
+				if constraint.To != "" {
+					foreignKeys = append(foreignKeys, add)
+					continue
+				}
+				operations = append(operations, add)
 			}
 		}
 		if options := modelOptions(model); len(options) > 0 {
@@ -151,12 +158,21 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 		if model.OrderWithRespectTo != "" && old.OrderWithRespectTo != model.OrderWithRespectTo {
 			operations = append(operations, AlterOrderWithRespectTo{Model: model.Name, OrderWithRespectTo: model.OrderWithRespectTo})
 		}
-		operations = append(operations, constraintDiff(old, model)...)
+		for _, operation := range constraintDiff(old, model) {
+			if add, ok := operation.(AddConstraint); ok {
+				if _, isForeignKey := add.Constraint.(ForeignKeyConstraint); isForeignKey {
+					foreignKeys = append(foreignKeys, add)
+					continue
+				}
+			}
+			operations = append(operations, operation)
+		}
 		options := modelOptions(model)
 		if (len(options) > 0 || len(old.Options) > 0) && !reflect.DeepEqual(old.Options, options) {
 			operations = append(operations, AlterModelOptions{Model: model.Name, Options: options})
 		}
 	}
+	operations = append(operations, foreignKeys...)
 	// Many-to-many join tables are separate operations so they can be created
 	// after both referenced models exist and detected when relations change.
 	joinModels := append([]orm.SchemaModel(nil), current...)
@@ -612,6 +628,12 @@ func sameIndex(a IndexDef, b orm.SchemaIndex) bool {
 }
 
 func constraintFromSchema(constraint orm.Constraint) Constraint {
+	if constraint.To != "" {
+		return ForeignKeyConstraint{
+			Name: constraint.Name, Fields: append([]string(nil), constraint.Fields...), ToTable: constraint.To,
+			ToColumns: append([]string(nil), constraint.ToFields...), OnDelete: query.NormalizeOnDelete(constraint.OnDelete),
+		}
+	}
 	if constraint.Check != "" {
 		return CheckConstraint{Name: constraint.Name, Check: constraint.Check}
 	}
@@ -651,6 +673,10 @@ func sameConstraint(existing ConstraintDef, constraint Constraint) bool {
 		return existing.Type == "check" && existing.Check == typed.Check
 	case UniqueConstraint:
 		return existing.Type == "unique" && reflect.DeepEqual(existing.Fields, typed.Fields) && existing.Condition == typed.Condition
+	case ForeignKeyConstraint:
+		return existing.Type == "foreignkey" && reflect.DeepEqual(existing.Fields, typed.Fields) &&
+			existing.ToTable == typed.ToTable && reflect.DeepEqual(existing.ToColumns, typed.ToColumns) &&
+			existing.OnDelete == typed.OnDelete
 	}
 	return false
 }

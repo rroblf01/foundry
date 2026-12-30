@@ -421,6 +421,7 @@ type sqliteAlterer interface {
 	AlterPrimaryKey(ctx context.Context, table string, columns []string) error
 	AddCheckConstraint(ctx context.Context, table, name, check string) error
 	RemoveConstraint(ctx context.Context, table, name string) error
+	AddForeignKey(ctx context.Context, table, name string, columns []string, refTable string, refColumns []string, onDelete string) error
 	RenameIndex(ctx context.Context, from, to string) error
 }
 
@@ -732,6 +733,12 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 			}
 			return execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s CHECK (%s)",
 				tx.Dialect().QuoteIdent(model.Table), tx.Dialect().QuoteIdent(constraint.Name), constraint.Check))
+		case ForeignKeyConstraint:
+			if alterer != nil {
+				return alterer.AddForeignKey(ctx, model.Table, constraint.Name, constraint.Fields,
+					constraint.ToTable, constraint.ToColumns, query.NormalizeOnDelete(constraint.OnDelete))
+			}
+			return execSQL(ctx, tx, addForeignKeySQL(tx.Dialect(), model.Table, constraint))
 		default:
 			return fmt.Errorf("migrations: unsupported constraint %T", op.Constraint)
 		}
@@ -750,6 +757,12 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 			return alterer.RemoveConstraint(ctx, model.Table, op.Name)
 		}
 		if isMySQL {
+			if slices.ContainsFunc(model.Constraints, func(c ConstraintDef) bool {
+				return c.Name == op.Name && c.Type == "foreignkey"
+			}) {
+				return execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s DROP FOREIGN KEY %s",
+					tx.Dialect().QuoteIdent(model.Table), tx.Dialect().QuoteIdent(op.Name)))
+			}
 			kind := "check"
 			for _, constraint := range model.Constraints {
 				if constraint.Name == op.Name && constraint.Type == "unique" {
@@ -1328,6 +1341,23 @@ func dropSQLiteIndex(ctx context.Context, tx db.Tx, name string) error {
 		return dropper.DropIndex(ctx, name)
 	}
 	return nil
+}
+
+func addForeignKeySQL(dialect db.Dialect, table string, constraint ForeignKeyConstraint) string {
+	quoted := func(columns []string) string {
+		out := make([]string, len(columns))
+		for i, column := range columns {
+			out[i] = dialect.QuoteIdent(column)
+		}
+		return strings.Join(out, ", ")
+	}
+	statement := fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s FOREIGN KEY (%s) REFERENCES %s (%s)",
+		dialect.QuoteIdent(table), dialect.QuoteIdent(constraint.Name), quoted(constraint.Fields),
+		dialect.QuoteIdent(constraint.ToTable), quoted(constraint.ToColumns))
+	if action := query.NormalizeOnDelete(constraint.OnDelete); action != "" {
+		statement += " ON DELETE " + action
+	}
+	return statement
 }
 
 func quotedList(tx db.Tx, columns []string) string {

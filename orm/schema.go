@@ -2,6 +2,7 @@ package orm
 
 import (
 	"context"
+	"strings"
 
 	"github.com/rroblf01/foundry/v3/apps"
 	"github.com/rroblf01/foundry/v3/db"
@@ -127,7 +128,7 @@ func schemaFromMeta(meta *ModelMeta) SchemaModel {
 		AppLabel:              meta.AppLabel,
 		UniqueTogether:        append([][]string(nil), meta.UniqueTogether...),
 		Indexes:               schemaIndexes(meta.Indexes),
-		Constraints:           append([]Constraint(nil), meta.Constraints...),
+		Constraints:           schemaConstraints(meta.Constraints),
 		GetLatestBy:           meta.GetLatestBy,
 		Permissions:           append([]Permission(nil), meta.Permissions...),
 		DefaultPermissions:    append([]string(nil), meta.DefaultPermissions...),
@@ -167,6 +168,39 @@ func schemaFromMeta(meta *ModelMeta) SchemaModel {
 	}
 	model.ManyToMany = schemaM2M(meta)
 	return model
+}
+
+// schemaConstraints resolves foreign key targets, which may be registered
+// after the model that declares them, into table and column names.
+func schemaConstraints(constraints []Constraint) []Constraint {
+	out := append([]Constraint(nil), constraints...)
+	for i := range out {
+		if out[i].To == "" {
+			continue
+		}
+		label, name, qualified := strings.Cut(out[i].To, ".")
+		if !qualified {
+			label, name = "", out[i].To
+		}
+		target := modelMetaByName(name)
+		if target == nil || qualified && target.AppLabel != label {
+			continue
+		}
+		out[i].To = target.Table
+		if len(out[i].ToFields) == 0 {
+			out[i].ToFields = target.pkColumns()
+			continue
+		}
+		columns := make([]string, len(out[i].ToFields))
+		for j, fieldName := range out[i].ToFields {
+			columns[j] = fieldName
+			if field := target.FieldFor(fieldName); field != nil {
+				columns[j] = field.Column
+			}
+		}
+		out[i].ToFields = columns
+	}
+	return out
 }
 
 func schemaM2M(meta *ModelMeta) []SchemaM2M {
