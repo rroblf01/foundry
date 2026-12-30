@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Auth: add `Group.String()` and `User.HasPerms`.
 - Contrib: `migrate` now creates the tables of `sites`, `redirects`, `flatpages`, `contenttypes` and the admin history when those packages are imported; before, the first three had no way to be created and new projects needed `installadmin`. Add `migrations.CreateModelTables`/`RegisterModelPrerequisite`.
 - Admin: add `TypedHooks.Columns` (computed columns that receive the object), `BeforeSave`/`AfterSave`/`BeforeDelete` (`save_model`, `delete_model`), `admin.RequestUser(ctx)` and preserved changelist filters after add/change/delete; `forms.ModelForm` gains `BeforeSave`.
 - CLI: `startapp` also works as a project command (`go run . startapp name`); the migration history table no longer gets model permissions.
