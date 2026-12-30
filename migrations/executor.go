@@ -546,6 +546,37 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 		}
 		return execStatement(ctx, tx, &query.DropTable{Name: op.Table})
 
+	case AlterJoinTable:
+		if isPrerequisiteTable(op.From) {
+			return nil
+		}
+		renames, err := joinTableRenames(state, op)
+		if err != nil {
+			return err
+		}
+		if op.From != op.JoinTable.Table {
+			if alterer != nil {
+				err = alterer.RenameTable(ctx, op.From, op.JoinTable.Table)
+			} else {
+				err = execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s RENAME TO %s",
+					tx.Dialect().QuoteIdent(op.From), tx.Dialect().QuoteIdent(op.JoinTable.Table)))
+			}
+			if err != nil {
+				return err
+			}
+		}
+		for _, rename := range renames {
+			if alterer != nil {
+				err = alterer.RenameColumn(ctx, rename.Table, rename.From, rename.To)
+			} else {
+				err = execStatement(ctx, tx, &rename)
+			}
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+
 	case AlterUniqueTogether:
 		model, err := modelByName(state, op.Model)
 		if err != nil {
@@ -1661,6 +1692,26 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 				return nil, err
 			}
 			out = append(out, sql)
+		case AlterJoinTable:
+			if isSQLite {
+				out = append(out, "-- "+op.Describe())
+				break
+			}
+			renames, err := joinTableRenames(state, op)
+			if err != nil {
+				return nil, err
+			}
+			if op.From != op.JoinTable.Table {
+				out = append(out, fmt.Sprintf("ALTER TABLE %s RENAME TO %s",
+					connection.Dialect().QuoteIdent(op.From), connection.Dialect().QuoteIdent(op.JoinTable.Table)))
+			}
+			for _, rename := range renames {
+				sql, _, err := query.Compile(connection.Dialect(), &rename)
+				if err != nil {
+					return nil, err
+				}
+				out = append(out, sql)
+			}
 		case RenameField:
 			if isSQLite {
 				out = append(out, "-- "+op.Describe())
@@ -1854,6 +1905,10 @@ func initialTablesExist(ctx context.Context, connection db.DB, migration *Migrat
 		case CreateModel:
 			if typed.Table != "" && !typed.Unmanaged && !isPrerequisiteTable(typed.Table) {
 				tables = append(tables, typed.Table)
+			}
+		case AlterJoinTable:
+			if !isPrerequisiteTable(typed.JoinTable.Table) {
+				tables = append(tables, typed.JoinTable.Table)
 			}
 		case CreateJoinTable:
 			if typed.JoinTable.Table != "" && !isPrerequisiteTable(typed.JoinTable.Table) {

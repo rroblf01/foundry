@@ -113,8 +113,9 @@ warning and you can confirm explicitly:
 go run . makemigrations --rename Post.Title:Headline --rename Article:Story
 ```
 
-Rename a model and its fields in two separate runs. Join tables of a renamed
-model are recreated empty.
+Rename a model and its fields in two separate runs. The implicit join tables
+involved are renamed with the model (`AlterJoinTable`), so many-to-many links
+are kept.
 
 After a forward `migrate` (and after `flush`) the content types and the
 add/change/delete/view permissions of every model are created, as Django does.

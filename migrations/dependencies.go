@@ -54,6 +54,8 @@ func inferCrossAppDependencies(app string, operations []Operation, tableApps map
 			addTable(typed.Field.TargetTable)
 		case AlterField:
 			addTable(typed.Field.TargetTable)
+		case AlterJoinTable:
+			addTable(typed.JoinTable.TargetTable)
 		case CreateJoinTable:
 			addTable(typed.JoinTable.OwnerTable)
 			addTable(typed.JoinTable.TargetTable)

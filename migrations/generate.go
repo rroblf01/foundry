@@ -255,6 +255,9 @@ func operationLiteral(operation Operation) (string, error) {
 	case CreateJoinTable:
 		return fmt.Sprintf("migrations.CreateJoinTable{Model: %q, JoinTable: %s}",
 			op.Model, joinTableLiteral(op.JoinTable)), nil
+	case AlterJoinTable:
+		return fmt.Sprintf("migrations.AlterJoinTable{Model: %q, From: %q, JoinTable: %s}",
+			op.Model, op.From, joinTableLiteral(op.JoinTable)), nil
 	case DeleteJoinTable:
 		return fmt.Sprintf("migrations.DeleteJoinTable{Model: %q, Table: %q}", op.Model, op.Table), nil
 	case AddField:

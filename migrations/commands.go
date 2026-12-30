@@ -287,9 +287,6 @@ func confirmRenames(env *cli.Env, options makeMigrationsOptions, models []orm.Sc
 		if ask.confirm(candidate.From+":"+candidate.To, fmt.Sprintf("Did you rename model %s to %s?", candidate.From, candidate.To)) {
 			used[from], used[to] = true, true
 			modelRenames = append(modelRenames, candidate)
-			if len(state.Models[candidate.From].ManyToMany) > 0 {
-				fmt.Fprintf(env.Out, "Warning: the join tables of %s are recreated empty; copy their rows with RunSQL if you need them.\n", candidate.From)
-			}
 		}
 	}
 	state, err := WithRenames(state, modelRenames)

@@ -151,6 +151,16 @@ func inverseOperations(operation Operation, before, after *State) ([]Operation, 
 		return []Operation{AlterField{Model: op.Model, Field: field}}, nil
 	case RenameIndex:
 		return []Operation{RenameIndex{Model: op.Model, OldName: op.NewName, NewName: op.OldName}}, nil
+	case AlterJoinTable:
+		model, err := modelByName(before, op.Model)
+		if err != nil {
+			return nil, err
+		}
+		old, ok := findJoinTable(model.ManyToMany, op.From)
+		if !ok {
+			return nil, fmt.Errorf("migrations: join table %s does not exist", op.From)
+		}
+		return []Operation{AlterJoinTable{Model: op.Model, From: op.JoinTable.Table, JoinTable: old}}, nil
 	case RenameModel:
 		model, err := modelByName(before, op.From)
 		if err != nil {

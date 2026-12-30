@@ -155,7 +155,18 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 			oldByTable[def.Table] = def
 		}
 		desiredByTable := make(map[string]JoinTableDef, len(desired))
+		// A relation whose models are the same but whose table or column names
+		// changed (a confirmed model rename) is renamed, keeping its rows.
+		renamedFrom := make(map[string]bool)
 		for _, def := range desired {
+			for _, existing := range previous {
+				if existing.Name == def.Name && existing != def && renamedJoinTable(existing, def) {
+					operations = append(operations, AlterJoinTable{Model: model.Name, From: existing.Table, JoinTable: def})
+					renamedFrom[existing.Table] = true
+					delete(oldByTable, existing.Table)
+					oldByTable[def.Table] = def
+				}
+			}
 			desiredByTable[def.Table] = def
 			if existing, ok := oldByTable[def.Table]; ok && sameJoinTable(existing, def) {
 				continue
@@ -166,7 +177,7 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 			operations = append(operations, CreateJoinTable{Model: model.Name, JoinTable: def})
 		}
 		for _, def := range previous {
-			if _, ok := desiredByTable[def.Table]; !ok {
+			if _, ok := desiredByTable[def.Table]; !ok && !renamedFrom[def.Table] {
 				operations = append(operations, DeleteJoinTable{Model: model.Name, Table: def.Table})
 			}
 		}
@@ -289,6 +300,13 @@ func primarySchemaField(model orm.SchemaModel) orm.SchemaField {
 }
 
 func sameJoinTable(a, b JoinTableDef) bool {
+	return a == b
+}
+
+// renamedJoinTable reports whether b links the same models as a, so that only
+// names differ.
+func renamedJoinTable(a, b JoinTableDef) bool {
+	a.Table, a.OwnerColumn, a.TargetColumn = b.Table, b.OwnerColumn, b.TargetColumn
 	return a == b
 }
 

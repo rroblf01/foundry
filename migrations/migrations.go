@@ -5,6 +5,7 @@ package migrations
 import (
 	"context"
 	"fmt"
+	"github.com/rroblf01/foundry/v3/internal/query"
 	"sort"
 	"strings"
 	"sync"
@@ -199,6 +200,54 @@ func (op DeleteJoinTable) apply(state *State) error {
 	}
 	model.ManyToMany = filtered
 	return nil
+}
+
+// AlterJoinTable renames an implicit join table and its columns, keeping the
+// links. From is the current table name.
+type AlterJoinTable struct {
+	Model     string
+	From      string
+	JoinTable JoinTableDef
+}
+
+func (op AlterJoinTable) Describe() string {
+	return "AlterJoinTable " + op.From + " -> " + op.JoinTable.Table
+}
+
+func (op AlterJoinTable) apply(state *State) error {
+	model, err := modelByName(state, op.Model)
+	if err != nil {
+		return err
+	}
+	for i := range model.ManyToMany {
+		if model.ManyToMany[i].Table == op.From {
+			model.ManyToMany[i] = op.JoinTable
+			return nil
+		}
+	}
+	return fmt.Errorf("migrations: AlterJoinTable %s: join table %s does not exist", op.Model, op.From)
+}
+
+// joinTableRenames lists the column renames AlterJoinTable needs, after the
+// table itself has been renamed.
+func joinTableRenames(state *State, op AlterJoinTable) ([]query.RenameColumn, error) {
+	model, err := modelByName(state, op.Model)
+	if err != nil {
+		return nil, err
+	}
+	for _, old := range model.ManyToMany {
+		if old.Table != op.From {
+			continue
+		}
+		var renames []query.RenameColumn
+		for _, column := range [][2]string{{old.OwnerColumn, op.JoinTable.OwnerColumn}, {old.TargetColumn, op.JoinTable.TargetColumn}} {
+			if column[0] != column[1] {
+				renames = append(renames, query.RenameColumn{Table: op.JoinTable.Table, From: column[0], To: column[1]})
+			}
+		}
+		return renames, nil
+	}
+	return nil, fmt.Errorf("migrations: AlterJoinTable %s: join table %s does not exist", op.Model, op.From)
 }
 
 // CreateIndex adds an index to an existing table.
@@ -753,6 +802,9 @@ func (op RenameModel) apply(state *State) error {
 			for i := range other.ManyToMany {
 				if other.ManyToMany[i].TargetTable == model.Table {
 					other.ManyToMany[i].TargetTable = op.NewTable
+				}
+				if other.ManyToMany[i].OwnerTable == model.Table {
+					other.ManyToMany[i].OwnerTable = op.NewTable
 				}
 			}
 		}

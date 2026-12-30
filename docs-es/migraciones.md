@@ -154,7 +154,8 @@ go run . makemigrations --rename Post.Title:Headline --rename Article:Story
 ```
 
 Renombra un modelo y sus campos en dos ejecuciones separadas. Las tablas
-intermedias de un modelo renombrado se vuelven a crear vacías.
+intermedias implícitas se renombran con el modelo (`AlterJoinTable`), así que se
+conservan los enlaces many-to-many.
 
 Después de `migrate` (y de `flush`) se crean los content types y los permisos
 add/change/delete/view de todos los modelos, como en Django. `flush` conserva el

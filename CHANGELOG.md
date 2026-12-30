@@ -9,6 +9,7 @@
 - `Update`/`Delete` filtered by an annotation with `__in` or `__range` (SQLite), and through a self relation (MySQL error 1093).
 - `PrefetchWith` follows the parent queryset's database and no longer loses rows when the prefetch queryset uses `Only()`.
 - `__week`, `__week_day`, `__day_of_year` and `__iso_year` on MySQL and MariaDB.
+- Migrations: renaming a model no longer deletes many-to-many links; the implicit join tables and their columns are renamed (new `AlterJoinTable` operation).
 - Sessions: `SetExpiry` and `SessionCookieAge` are now enforced by `CacheStore`, and signed cookie sessions carry their own expiry so a copied cookie stops working. Cookie sessions issued by earlier versions are rejected once, so those users log in again.
 - Custom template tags receive the pending messages instead of the internal lazy value. `templates.Lazy` is now a struct with `Get` and `Peek`; `messages.Peek` is new.
 

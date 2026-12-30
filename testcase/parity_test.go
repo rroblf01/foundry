@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -389,4 +390,81 @@ func TestParitySelfRelationsAndReverseNulls(t *testing.T) {
 			t.Errorf("prefetch with Only: %+v, %v", people, err)
 		}
 	}, testcase.WithModels(models...))
+}
+
+func TestParityModelRenameKeepsManyToMany(t *testing.T) {
+	id := orm.SchemaField{Name: "ID", Column: "id", Type: "BigAutoField", SQLType: "bigserial", PrimaryKey: true, Auto: true}
+	schema := func(post, tag string) []orm.SchemaModel {
+		owner, target := "ren_"+strings.ToLower(post), "ren_"+strings.ToLower(tag)
+		return []orm.SchemaModel{
+			{Name: tag, Table: target, AppLabel: "ren", Fields: []orm.SchemaField{id}},
+			{Name: post, Table: owner, AppLabel: "ren", Fields: []orm.SchemaField{id}, ManyToMany: []orm.SchemaM2M{{
+				Name: "Tags", Through: owner + "_tags", TargetTable: target,
+				OwnerColumn: strings.ToLower(post) + "_id", TargetColumn: strings.ToLower(tag) + "_id",
+			}}},
+		}
+	}
+
+	forEachBackend(t, func(t *testing.T, env *testcase.Environment) {
+		ctx := env.Ctx
+		exec := func(statement string) {
+			t.Helper()
+			_, err := env.DB.Exec(ctx, statement)
+			must(t, err)
+		}
+		links := func(statement string) {
+			t.Helper()
+			rows, err := env.DB.Query(ctx, statement)
+			must(t, err)
+			count := 0
+			for rows.Next() {
+				count++
+			}
+			must(t, errors.Join(rows.Err(), rows.Close()))
+			if count != 1 {
+				t.Errorf("%s: %d rows", statement, count)
+			}
+		}
+		initial := &migrations.Migration{App: "ren", Name: "0001_initial", Operations: migrations.Detect(schema("Post", "Tag"), migrations.NewState())}
+		_, err := migrations.Apply(ctx, env.DB, []*migrations.Migration{initial})
+		must(t, err)
+		exec("INSERT INTO ren_tag (id) VALUES (1)")
+		exec("INSERT INTO ren_post (id) VALUES (1)")
+		exec("INSERT INTO ren_post_tags (post_id, tag_id) VALUES (1, 1)")
+
+		state, err := migrations.StateFrom([]*migrations.Migration{initial})
+		must(t, err)
+		current := schema("Article", "Label")
+		var renames []migrations.Operation
+		for _, rename := range migrations.DetectModelRenames(current, state) {
+			// Both models look alike, so pick the answers a user would give.
+			if pair := rename.From + ":" + rename.To; pair == "Post:Article" || pair == "Tag:Label" {
+				renames = append(renames, rename)
+			}
+		}
+		if len(renames) != 2 {
+			t.Fatalf("model renames = %v", renames)
+		}
+		state, err = migrations.WithRenames(state, renames)
+		must(t, err)
+		second := &migrations.Migration{
+			App: "ren", Name: "0002_rename", Operations: append(renames, migrations.Detect(current, state)...),
+			Dependencies: []migrations.Dependency{{App: "ren", Name: "0001_initial"}},
+		}
+		all := []*migrations.Migration{initial, second}
+		_, err = migrations.Apply(ctx, env.DB, all)
+		must(t, err)
+		links("SELECT article_id, label_id FROM ren_article_tags")
+		final, err := migrations.StateFrom(all)
+		must(t, err)
+		if rest := migrations.Detect(current, final); len(rest) != 0 {
+			t.Errorf("changes left: %v", rest)
+		}
+
+		_, _, err = migrations.MigrateTo(ctx, env.DB, all, "ren", "0001_initial", migrations.ApplyOptions{})
+		must(t, err)
+		links("SELECT post_id, tag_id FROM ren_post_tags")
+		_, _, err = migrations.MigrateTo(ctx, env.DB, all, "ren", migrations.Zero, migrations.ApplyOptions{})
+		must(t, err)
+	}, testcase.WithoutSchema())
 }
