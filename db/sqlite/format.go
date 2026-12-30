@@ -360,7 +360,7 @@ func parseColumns(createSQL string) ([]Column, error) {
 			continue
 		}
 		column := Column{Name: name, DeclType: columnDeclType(rest)}
-		upper := strings.ToUpper(definition)
+		upper := asciiUpper(definition)
 		if strings.Contains(upper, "PRIMARY KEY") {
 			column.PrimaryKey = true
 		}
@@ -369,7 +369,7 @@ func parseColumns(createSQL string) ([]Column, error) {
 		column.Checks = columnChecks(rest)
 		column.Collate = columnCollate(rest)
 		column.GeneratedSQL = columnGenerated(rest)
-		if index := strings.Index(strings.ToUpper(column.DeclType),
+		if index := strings.Index(asciiUpper(column.DeclType),
 			" PRIMARY"); index >= 0 {
 			column.DeclType = strings.TrimSpace(column.DeclType[:index])
 		}
@@ -384,7 +384,7 @@ func parseColumns(createSQL string) ([]Column, error) {
 // splitTopLevel splits a comma-separated list, respecting parentheses and
 // quoted identifiers.
 func columnCollate(definition string) string {
-	upper := strings.ToUpper(definition)
+	upper := asciiUpper(definition)
 	index := strings.Index(upper, "COLLATE")
 	if index < 0 || index > 0 && isIdentifierByte(definition[index-1]) {
 		return ""
@@ -395,7 +395,7 @@ func columnCollate(definition string) string {
 }
 
 func columnGenerated(definition string) string {
-	upper := strings.ToUpper(definition)
+	upper := asciiUpper(definition)
 	start := -1
 	if index := strings.Index(upper, "GENERATED"); index >= 0 && (index == 0 || !isIdentifierByte(definition[index-1])) {
 		start = index
@@ -406,7 +406,7 @@ func columnGenerated(definition string) string {
 		return ""
 	}
 	rest := strings.TrimSpace(definition[start:])
-	asIndex := strings.Index(strings.ToUpper(rest), "AS")
+	asIndex := strings.Index(asciiUpper(rest), "AS")
 	if asIndex < 0 {
 		return ""
 	}
@@ -449,7 +449,7 @@ func columnGenerated(definition string) string {
 	}
 	expression := after[:end+1]
 	remainder := strings.TrimSpace(after[end+1:])
-	upperRemainder := strings.ToUpper(remainder)
+	upperRemainder := asciiUpper(remainder)
 	switch {
 	case strings.HasPrefix(upperRemainder, "STORED"):
 		expression += " STORED"
@@ -460,7 +460,7 @@ func columnGenerated(definition string) string {
 }
 
 func columnChecks(definition string) []string {
-	upper := strings.ToUpper(definition)
+	upper := asciiUpper(definition)
 	var checks []string
 	for offset := 0; offset < len(upper); {
 		index := strings.Index(upper[offset:], "CHECK")
@@ -520,7 +520,7 @@ func columnChecks(definition string) []string {
 }
 
 func parseReferenceSQL(definition string) *Reference {
-	upper := strings.ToUpper(definition)
+	upper := asciiUpper(definition)
 	index := strings.Index(upper, "REFERENCES")
 	if index < 0 {
 		return nil
@@ -540,7 +540,7 @@ func parseReferenceSQL(definition string) *Reference {
 			remainder = inside[end+1:]
 		}
 	}
-	upper = strings.ToUpper(remainder)
+	upper = asciiUpper(remainder)
 	reference.OnDelete = referenceAction(remainder, upper, "ON DELETE")
 	reference.OnUpdate = referenceAction(remainder, upper, "ON UPDATE")
 	return reference
@@ -859,4 +859,16 @@ func firstWord(input string) string {
 		end++
 	}
 	return input[:end]
+}
+
+// asciiUpper upper-cases only ASCII letters, so that offsets found in the
+// result are valid in the original even when it is not valid UTF-8.
+func asciiUpper(text string) string {
+	upper := []byte(text)
+	for i, c := range upper {
+		if c >= 'a' && c <= 'z' {
+			upper[i] = c - 'a' + 'A'
+		}
+	}
+	return string(upper)
 }

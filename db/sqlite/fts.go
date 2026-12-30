@@ -29,7 +29,7 @@ func (db *DB) isFTS5Table(table string) bool {
 	if !ok {
 		return false
 	}
-	upper := strings.ToUpper(entry.SQL)
+	upper := asciiUpper(entry.SQL)
 	return strings.Contains(upper, "CREATE VIRTUAL TABLE") && strings.Contains(upper, "USING FTS5")
 }
 

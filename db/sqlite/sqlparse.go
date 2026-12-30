@@ -605,7 +605,7 @@ func (p *sqlParser) createTable() (any, error) {
 		if tok.kind == tokIdent && constraintKeywords[strings.ToUpper(tok.text)] {
 			constraintTokens := p.collectUntilColumnEnd()
 			definition := strings.TrimSpace(tokensText(constraintTokens))
-			upper := strings.ToUpper(definition)
+			upper := asciiUpper(definition)
 			if strings.HasPrefix(upper, "CHECK") || (strings.HasPrefix(upper, "CONSTRAINT") && strings.Contains(upper, " CHECK")) {
 				statement.checks = append(statement.checks, definition)
 			}

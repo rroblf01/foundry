@@ -346,7 +346,7 @@ func tableChecks(sql string) []string {
 
 func checkConstraintName(definition string) string {
 	trimmed := strings.TrimSpace(definition)
-	upper := strings.ToUpper(trimmed)
+	upper := asciiUpper(trimmed)
 	if !strings.HasPrefix(upper, "CONSTRAINT") {
 		return ""
 	}
@@ -631,7 +631,7 @@ func (db *DB) loadRawRows(name string) ([]tableRow, error) {
 		return nil, fmt.Errorf("%w: no table named %q", ErrInvalidFormat, name)
 	}
 	var rows []tableRow
-	if strings.Contains(strings.ToUpper(entry.SQL), "WITHOUT ROWID") {
+	if strings.Contains(asciiUpper(entry.SQL), "WITHOUT ROWID") {
 		err = db.walkIndexPage(table, func(payload []byte) error {
 			values, err := db.decodeRecord(payload)
 			if err != nil {
@@ -651,7 +651,7 @@ func (db *DB) loadRawRows(name string) ([]tableRow, error) {
 
 func findIntPrimaryKey(columns []Column) int {
 	for i, column := range columns {
-		if column.PrimaryKey && strings.Contains(strings.ToUpper(column.DeclType), "INT") {
+		if column.PrimaryKey && strings.Contains(asciiUpper(column.DeclType), "INT") {
 			return i
 		}
 	}

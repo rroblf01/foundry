@@ -694,7 +694,7 @@ func (db *DB) validateRowConstraints(table string, columns []Column, values []an
 }
 
 func checkExpression(definition string) string {
-	upper := strings.ToUpper(definition)
+	upper := asciiUpper(definition)
 	index := 0
 	for {
 		found := strings.Index(upper[index:], "CHECK")
