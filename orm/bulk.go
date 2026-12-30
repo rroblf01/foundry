@@ -20,9 +20,9 @@ func BulkCreate[T any](ctx context.Context, models []T, options ...BulkOptions) 
 // BulkOptions tunes BulkCreate, like the keyword arguments of Django's
 // bulk_create.
 type BulkOptions struct {
-	// BatchSize limits the rows per INSERT. Zero picks a size that stays
-	// within the databases' parameter limits. Several batches run in one
-	// transaction.
+	// BatchSize limits the rows per INSERT. Zero inserts everything at once on
+	// SQLite and elsewhere picks a size that stays within the databases'
+	// parameter limits. Several batches run in one transaction.
 	BatchSize int
 	// IgnoreConflicts skips rows that violate a unique constraint. Primary
 	// keys are not set on the models.
@@ -61,7 +61,16 @@ func (qs *QuerySet[T]) BulkCreate(ctx context.Context, models []T, options ...Bu
 	}
 	size := option.BatchSize
 	if size <= 0 {
-		size = max(1, bulkParameterLimit/max(1, len(qs.meta.Fields)))
+		connection, err := database(ctx, qs.alias)
+		if err != nil {
+			return err
+		}
+		size = len(models)
+		// The native SQLite engine has no parameter limit, and each of its
+		// statements costs as much as the table is large.
+		if !strings.EqualFold(connection.Dialect().Name(), "sqlite") {
+			size = max(1, bulkParameterLimit/max(1, len(qs.meta.Fields)))
+		}
 	}
 	if len(models) <= size {
 		return qs.insertBatch(ctx, models, conflict, 0)
