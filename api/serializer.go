@@ -248,7 +248,7 @@ func (s *Serializer[T]) saveWithFiles(ctx context.Context, input map[string]any,
 				if compositeRelation {
 					values[field.Name] = []string{formRelationKey(reflect.ValueOf(existing).Elem(), field)}
 				} else {
-					values[field.Name] = []string{scalarString(serializeValue(reflect.ValueOf(existing).Elem(), field))}
+					values[field.Name] = []string{unchangedInput(reflect.ValueOf(existing).Elem(), field)}
 				}
 				continue
 			}
@@ -381,6 +381,28 @@ func scalarString(value any) string {
 	default:
 		return fmt.Sprint(typed)
 	}
+}
+
+// unchangedInput writes a stored value the way the form parses it, for the
+// fields a request leaves out.
+func unchangedInput(value reflect.Value, field orm.SchemaField) string {
+	stored := value.FieldByName(field.Name)
+	for stored.IsValid() && stored.Kind() == reflect.Pointer {
+		stored = stored.Elem()
+	}
+	if stored.IsValid() && stored.CanInterface() {
+		if moment, ok := stored.Interface().(time.Time); ok {
+			switch {
+			case moment.IsZero():
+				return ""
+			case field.Type == "DateField":
+				return moment.Format("2006-01-02")
+			case field.Type == "TimeField":
+				return moment.Format("15:04:05")
+			}
+		}
+	}
+	return scalarString(serializeValue(value, field))
 }
 
 func formRelationKey(value reflect.Value, field orm.SchemaField) string {

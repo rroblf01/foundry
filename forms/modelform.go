@@ -284,9 +284,24 @@ func (f *ModelForm[T]) Save(ctx context.Context, model *T) error {
 			decimals[field.Name] = true
 		}
 	}
+	nullable := make(map[string]bool)
+	for _, field := range f.schema.Fields {
+		if field.Null {
+			nullable[field.Name] = true
+		}
+	}
 	value := reflect.ValueOf(model).Elem()
 	for name, cleaned := range f.CleanedData() {
-		if f.m2mFields[name] || cleaned == nil {
+		if f.m2mFields[name] {
+			continue
+		}
+		// An emptied optional field is NULL, as in Django. A field that was
+		// not submitted keeps its value, and so does a file field.
+		if cleaned == nil || cleaned == "" && nullable[name] {
+			target := value.FieldByName(name)
+			if nullable[name] && !fileFields[name] && f.submitted(name) && target.IsValid() && target.CanSet() {
+				target.SetZero()
+			}
 			continue
 		}
 		if targetOps := f.relationTargets[name]; targetOps != nil {
@@ -590,4 +605,13 @@ func isStringField(kind reflect.Type) bool {
 		kind = kind.Elem()
 	}
 	return kind.Kind() == reflect.String
+}
+
+// submitted reports whether the request carried the field.
+func (f *ModelForm[T]) submitted(name string) bool {
+	if _, ok := f.values[name]; ok {
+		return true
+	}
+	_, ok := f.values[name+"_date"]
+	return ok
 }

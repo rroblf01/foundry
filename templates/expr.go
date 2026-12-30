@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 )
 
 // safeString is HTML that must not be escaped again.
@@ -714,9 +715,32 @@ func resolvePath(path []string, state *renderState, ctx *context) (any, error) {
 		return nil, nil
 	}
 	for _, segment := range path[1:] {
-		value = access(value, segment)
+		value = access(deref(value), segment)
 	}
-	return value, nil
+	return deref(value), nil
+}
+
+// deref reads through pointers to plain values and times, which nullable model
+// fields use, so that templates see the value and not its address. A nil pointer
+// is no value. Pointers to other structs keep their methods.
+func deref(value any) any {
+	rv := reflect.ValueOf(value)
+	if rv.Kind() != reflect.Pointer {
+		return value
+	}
+	if rv.IsNil() {
+		return nil
+	}
+	element := rv.Elem()
+	if element.Kind() == reflect.Struct && element.Type() != reflect.TypeOf(time.Time{}) {
+		return value
+	}
+	if _, ok := value.(fmt.Stringer); ok {
+		if _, byValue := element.Interface().(fmt.Stringer); !byValue {
+			return value
+		}
+	}
+	return deref(element.Interface())
 }
 
 func access(value any, segment string) any {

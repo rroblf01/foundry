@@ -584,6 +584,10 @@ func (m *ModelMeta) fieldValue(value reflect.Value, field *Field) (any, error) {
 		}
 		target = target.Elem()
 	}
+	// A nullable time left empty is NULL, not the year 1.
+	if t, ok := target.Interface().(time.Time); ok && field.Null && t.IsZero() {
+		return nil, nil
+	}
 	switch field.Type {
 	case RasterField:
 		if marshaler, ok := target.Interface().(interface{ MarshalText() ([]byte, error) }); ok {

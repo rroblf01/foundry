@@ -148,7 +148,25 @@ func (m *ModelMeta) pairsToExpr(pairs []any) ([]query.Expr, error) {
 	return exprs, nil
 }
 
+// derefValue reads through pointers to plain values and times, which nullable
+// model fields use, so that filtering by &n means filtering by n. A nil pointer
+// is nil.
+func derefValue(value any) any {
+	rv := reflect.ValueOf(value)
+	if rv.Kind() != reflect.Pointer {
+		return value
+	}
+	if rv.IsNil() {
+		return nil
+	}
+	if element := rv.Elem(); element.Kind() != reflect.Struct || element.Type() == reflect.TypeOf(time.Time{}) {
+		return derefValue(element.Interface())
+	}
+	return value
+}
+
 func (m *ModelMeta) buildCondition(lookup string, value any) (query.Expr, error) {
+	value = derefValue(value)
 	parts := strings.Split(lookup, "__")
 	if len(parts) == 0 || parts[0] == "" {
 		return nil, errs.ImproperlyConfigured("foundry: empty lookup")
@@ -522,6 +540,7 @@ func (m *ModelMeta) lookupValue(field *Field, value any) (query.Expr, error) {
 }
 
 func normalizeValue(field *Field, value any) (any, error) {
+	value = derefValue(value)
 	if value == nil {
 		return nil, nil
 	}
