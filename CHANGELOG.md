@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Migrations: generated files put one field per line and are no longer marked `DO NOT EDIT`; fixed invalid Go being generated for indexes with `Using`, `OpClasses` or `Concurrently`.
 - Cache: the file cache locks across processes on Windows too.
 
 - **Breaking:** the audit middleware records the connection address; `X-Forwarded-For` is only used with `MiddlewareOptions.TrustForwardedFor`.
