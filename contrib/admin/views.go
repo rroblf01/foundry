@@ -837,7 +837,8 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 		if label == "" {
 			label = admin.LabelForField(name)
 		}
-		if len(sortable) > 0 && !sortable[name] {
+		if len(sortable) > 0 && !sortable[name] ||
+			admin.computed[name] && admin.Options.DisplayOrderFields[name] == "" {
 			fmt.Fprintf(&builder, `<th scope="col">%s</th>`, html.EscapeString(label))
 			continue
 		}
@@ -882,9 +883,10 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 				builder.WriteString(listEditableInput(id, name, field, inputValue))
 				builder.WriteString(`</td>`)
 			} else if linked[name] {
-				fmt.Fprintf(&builder, `<td><a href="%s%s/%s/%d/change/">%s</a></td>`,
+				fmt.Fprintf(&builder, `<td><a href="%s%s/%s/%d/change/%s">%s</a></td>`,
 					html.EscapeString(admin.Site.Prefix()),
-					html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), id, html.EscapeString(admin.displayValue(value)))
+					html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), id,
+					html.EscapeString(filtersSuffix(r)), html.EscapeString(admin.displayValue(value)))
 			} else {
 				fmt.Fprintf(&builder, `<td>%s</td>`, html.EscapeString(admin.displayValue(value)))
 			}
@@ -1032,14 +1034,14 @@ func addView(w http.ResponseWriter, r *web.Request) {
 			}
 			if r.PostFormValue("_continue") != "" && createdID > 0 {
 				http.Redirect(w, r.Request, fmt.Sprintf("%s%s/%s/%d/change/", admin.Site.Prefix(),
-					admin.AppLabel, strings.ToLower(admin.Name), createdID), http.StatusFound)
+					admin.AppLabel, strings.ToLower(admin.Name), createdID)+preservedSuffix(r), http.StatusFound)
 				return
 			}
 			if r.PostFormValue("_addanother") != "" {
-				http.Redirect(w, r.Request, listPath(admin)+"add/", http.StatusFound)
+				http.Redirect(w, r.Request, listPath(admin)+"add/"+preservedSuffix(r), http.StatusFound)
 				return
 			}
-			http.Redirect(w, r.Request, listPath(admin), http.StatusFound)
+			http.Redirect(w, r.Request, preservedListPath(r, admin), http.StatusFound)
 			return
 		}
 	}
@@ -1161,7 +1163,7 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 			}
 			if saveAsNew {
 				http.Redirect(w, r.Request, fmt.Sprintf("%s%s/%s/%d/change/", admin.Site.Prefix(),
-					admin.AppLabel, strings.ToLower(admin.Name), newID), http.StatusFound)
+					admin.AppLabel, strings.ToLower(admin.Name), newID)+preservedSuffix(r), http.StatusFound)
 				return
 			}
 			admin.messageUser(r, user, messages.Success, admin.successMessage(changedLabel, "changed"))
@@ -1178,14 +1180,14 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 			}
 			if r.PostFormValue("_continue") != "" {
 				http.Redirect(w, r.Request, fmt.Sprintf("%s%s/%s/%d/change/", admin.Site.Prefix(),
-					admin.AppLabel, strings.ToLower(admin.Name), id), http.StatusFound)
+					admin.AppLabel, strings.ToLower(admin.Name), id)+preservedSuffix(r), http.StatusFound)
 				return
 			}
 			if r.PostFormValue("_addanother") != "" {
-				http.Redirect(w, r.Request, listPath(admin)+"add/", http.StatusFound)
+				http.Redirect(w, r.Request, listPath(admin)+"add/"+preservedSuffix(r), http.StatusFound)
 				return
 			}
-			http.Redirect(w, r.Request, listPath(admin), http.StatusFound)
+			http.Redirect(w, r.Request, preservedListPath(r, admin), http.StatusFound)
 			return
 		}
 	}
@@ -1256,7 +1258,7 @@ func deleteView(w http.ResponseWriter, r *web.Request) {
 				return
 			}
 		}
-		http.Redirect(w, r.Request, listPath(admin), http.StatusFound)
+		http.Redirect(w, r.Request, preservedListPath(r, admin), http.StatusFound)
 		return
 	}
 	var builder strings.Builder
@@ -1266,7 +1268,7 @@ func deleteView(w http.ResponseWriter, r *web.Request) {
 		csrfField(r), html.EscapeString(siteText(r.Context(), "Delete")))
 	if optionBool(admin.Options.ShowClose, true) {
 		fmt.Fprintf(&builder, ` <a class="button secondary" href="%s">%s</a>`,
-			html.EscapeString(listPath(admin)), html.EscapeString(siteText(r.Context(), "Cancel")))
+			html.EscapeString(preservedListPath(r, admin)), html.EscapeString(siteText(r.Context(), "Cancel")))
 	}
 	builder.WriteString(`</form></div>`)
 	page(w, r, user, "Delete "+admin.VerboseName, builder.String())
@@ -1304,6 +1306,7 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 		parentID = *objectID
 		action = fmt.Sprintf("%s%s/%s/%d/change/", prefix, admin.AppLabel, strings.ToLower(admin.Name), *objectID)
 	}
+	action += preservedSuffix(r)
 	if objectID != nil {
 		var tools strings.Builder
 		fmt.Fprintf(&tools, `<a class="button secondary" href="%s%s/%s/%d/history/">%s</a>`,
@@ -1316,8 +1319,9 @@ func renderForm(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, user *
 		}
 		if object != nil && optionBool(admin.Options.ShowDelete, true) {
 			if allowed, err := admin.permissionAllowed(r.Context(), user, "delete", object); err == nil && allowed {
-				fmt.Fprintf(&tools, `<a class="button secondary danger" href="%s%s/%s/%d/delete/">%s</a>`,
+				fmt.Fprintf(&tools, `<a class="button secondary danger" href="%s%s/%s/%d/delete/%s">%s</a>`,
 					html.EscapeString(prefix), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), *objectID,
+					html.EscapeString(preservedSuffix(r)),
 					html.EscapeString(siteText(r.Context(), "Delete")))
 			}
 		}

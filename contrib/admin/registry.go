@@ -377,7 +377,27 @@ type Form interface {
 }
 
 type modelForm[T any] struct {
-	inner *forms.ModelForm[T]
+	inner      *forms.ModelForm[T]
+	beforeSave func(ctx context.Context, object *T, change bool) error
+	afterSave  func(ctx context.Context, object *T, change bool) error
+}
+
+// save stores model through the form, running the admin save hooks.
+func (m *modelForm[T]) save(ctx context.Context, model *T, change bool) error {
+	previous := m.inner.BeforeSave
+	if m.beforeSave != nil {
+		m.inner.BeforeSave = func(ctx context.Context, object *T) error {
+			return m.beforeSave(ctx, object, change)
+		}
+		defer func() { m.inner.BeforeSave = previous }()
+	}
+	if err := m.inner.Save(ctx, model); err != nil {
+		return err
+	}
+	if m.afterSave != nil {
+		return m.afterSave(ctx, model, change)
+	}
+	return nil
 }
 
 func (m *modelForm[T]) Bind(values url.Values) { m.inner.Bind(values) }
@@ -414,7 +434,7 @@ func (m *modelForm[T]) SetInitialModel(ctx context.Context, model any) error {
 }
 func (m *modelForm[T]) SaveNew(ctx context.Context) (any, error) {
 	model := new(T)
-	if err := m.inner.Save(ctx, model); err != nil {
+	if err := m.save(ctx, model, false); err != nil {
 		return nil, err
 	}
 	return model, nil
@@ -424,7 +444,7 @@ func (m *modelForm[T]) SaveExisting(ctx context.Context, model any) error {
 	if !ok {
 		return errs.ImproperlyConfigured("admin: unexpected model type %T", model)
 	}
-	return m.inner.Save(ctx, typed)
+	return m.save(ctx, typed, true)
 }
 
 // NewForm returns the standard model-backed admin form for T. Custom forms can
@@ -472,6 +492,8 @@ type ModelAdmin struct {
 
 	fieldOrder []string
 	exclude    map[string]bool
+	// computed names the TypedHooks.Columns.
+	computed map[string]bool
 
 	listRows       func(ctx context.Context, query listQuery) ([]map[string]any, int64, error)
 	listRowsResult func(ctx context.Context, query listQuery) ([]map[string]any, listResult, error)
@@ -504,6 +526,21 @@ type TypedHooks[T any] struct {
 	// ApplyFilter handles an active custom filter. Returning a nil queryset
 	// falls back to the Filter's Field/Lookup configuration.
 	ApplyFilter func(ctx context.Context, qs *orm.QuerySet[T], name, value string) (*orm.QuerySet[T], error)
+
+	// Columns are computed changelist columns that receive the whole object,
+	// like a ModelAdmin method listed in list_display. Name them in
+	// ListDisplay; map one to a field in DisplayOrderFields to make it
+	// sortable.
+	Columns map[string]func(ctx context.Context, object *T) string
+	// BeforeSave is the counterpart of save_model: it can complete or veto
+	// (with an *errs.ValidationError) the object before it is validated and
+	// stored. change is false on add. admin.RequestUser(ctx) is the editor.
+	BeforeSave func(ctx context.Context, object *T, change bool) error
+	// AfterSave runs in the same transaction once the object is stored.
+	AfterSave func(ctx context.Context, object *T, change bool) error
+	// BeforeDelete runs in the deleting transaction, both for the delete page
+	// and for "Delete selected" (delete_model and delete_queryset).
+	BeforeDelete func(ctx context.Context, ids []int64) error
 }
 
 // RegisterOn adds a model to a specific admin site.
@@ -542,6 +579,9 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 			continue
 		}
 		if _, ok := options.DisplayFuncs[name]; ok {
+			continue
+		}
+		if hooks.Columns[name] != nil {
 			continue
 		}
 		return fmt.Errorf("admin: ListDisplay references unknown field %q on %s", name, schema.Name)
@@ -866,6 +906,12 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 		canApplyFilter:    hooks.ApplyFilter != nil,
 	}
 	admin.newModel = func() any { return new(T) }
+	if len(hooks.Columns) > 0 {
+		admin.computed = make(map[string]bool, len(hooks.Columns))
+		for name := range hooks.Columns {
+			admin.computed[name] = true
+		}
+	}
 	rawIDs := append([]string(nil), options.RawIdFields...)
 	autocomplete := append([]string(nil), options.AutocompleteFields...)
 	multiple := make(map[string]bool, len(schema.ManyToMany))
@@ -960,7 +1006,7 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 				})
 			}
 		}
-		return &modelForm[T]{inner: inner}, nil
+		return &modelForm[T]{inner: inner, beforeSave: hooks.BeforeSave, afterSave: hooks.AfterSave}, nil
 	}
 	defaultForm := func() (Form, error) { return buildForm(context.Background(), formFields, nil) }
 	if options.Form != nil {
@@ -995,7 +1041,7 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 			if err != nil {
 				return nil, err
 			}
-			return &modelForm[T]{inner: inner}, nil
+			return &modelForm[T]{inner: inner, beforeSave: hooks.BeforeSave, afterSave: hooks.AfterSave}, nil
 		}
 	}
 	pkName := primaryKeyName(schema)
@@ -1003,6 +1049,11 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 		return orm.Objects[T]().Get(ctx, pkName, id)
 	}
 	admin.deleteIDs = func(ctx context.Context, ids []int64) error {
+		if hooks.BeforeDelete != nil {
+			if err := hooks.BeforeDelete(ctx, ids); err != nil {
+				return err
+			}
+		}
 		_, err := orm.Objects[T]().Filter(pkName+"__in", ids).Delete(ctx)
 		return err
 	}
@@ -1294,6 +1345,9 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 			}
 			row["__id"] = record[fields[schema.Fields[0].Name].Column]
 			rows = append(rows, row)
+		}
+		if err := fillComputed(ctx, hooks, pkName, query.Columns, rows); err != nil {
+			return nil, listResult{}, err
 		}
 		result := listResult{Total: total, Counted: showFull}
 		if showFull {

@@ -19,6 +19,11 @@ import (
 
 // ModelForm is a form generated from a Foundry model.
 type ModelForm[T any] struct {
+	// BeforeSave runs after the cleaned data is copied to the model and
+	// before it is validated and saved, like code between
+	// form.save(commit=False) and obj.save().
+	BeforeSave func(ctx context.Context, model *T) error
+
 	*Form
 	schema orm.SchemaModel
 
@@ -338,6 +343,22 @@ func (f *ModelForm[T]) Save(ctx context.Context, model *T) error {
 		}
 		if err := db.AssignOne(target.Addr().Interface(), cleaned); err != nil {
 			return fmt.Errorf("forms: assign %s: %w", name, err)
+		}
+	}
+	if f.BeforeSave != nil {
+		if err := f.BeforeSave(ctx, model); err != nil {
+			var validation *errs.ValidationError
+			if errors.As(err, &validation) {
+				for _, message := range validation.Messages() {
+					f.AddError(message)
+				}
+				for field, messages := range validation.FieldMessages() {
+					for _, message := range messages {
+						f.AddFieldError(field, message)
+					}
+				}
+			}
+			return err
 		}
 	}
 	if err := orm.Validate(ctx, model); err != nil {

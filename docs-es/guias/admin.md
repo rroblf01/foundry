@@ -38,6 +38,35 @@ El registro valida campos y relaciones al arrancar. El comando `go run . check` 
 
 Al borrar (desde el formulario o con "Delete selected"), la confirmación lista lo que arrastrará un `CASCADE`, y las referencias `PROTECT`/`RESTRICT` impiden el borrado mostrando qué objetos lo bloquean.
 
+## Métodos de ModelAdmin
+
+`RegisterWith` recibe hooks tipados, el equivalente a los métodos que escribirías
+en un `ModelAdmin` de Django:
+
+```go
+admin.RegisterWith(admin.DefaultSite, admin.Options{
+    ListDisplay: []string{"Title", "Summary"},
+}, admin.TypedHooks[Post]{
+    // los callables de list_display reciben el objeto.
+    Columns: map[string]func(context.Context, *Post) string{
+        "Summary": func(_ context.Context, p *Post) string { return p.Excerpt() },
+    },
+    // save_model: se ejecuta antes de validar; change es false al crear.
+    BeforeSave: func(ctx context.Context, p *Post, change bool) error {
+        if !change {
+            return p.Author.Set(admin.RequestUser(ctx))
+        }
+        return nil
+    },
+})
+```
+
+`AfterSave` y `BeforeDelete` (`delete_model`/`delete_queryset`) completan el
+conjunto. Si `BeforeSave` devuelve un `*errs.ValidationError`, se muestra en el
+formulario. Los hooks de guardado se aplican a los formularios estándar, no a
+`Options.Form`/`GetForm`. Los filtros, la búsqueda, el orden y la página del
+listado se conservan tras editar.
+
 ## 2. Changelist: filtros, orden y columnas calculadas
 
 ```go

@@ -698,7 +698,7 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 			if fields[name] {
 				continue
 			}
-			if _, ok := registered.Options.DisplayFuncs[name]; ok {
+			if _, ok := registered.Options.DisplayFuncs[name]; ok || registered.computed[name] {
 				continue
 			}
 			out = append(out, checks.Check{ID: "admin.E249", Level: checks.Error,

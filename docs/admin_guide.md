@@ -59,6 +59,34 @@ history entries and success messages use the object's `String()` method.
 Registering validates field names and relation types. Invalid options fail at
 startup; the `check` command also reports configuration problems.
 
+### ModelAdmin methods
+
+`RegisterWith` takes typed hooks, the counterparts of the methods you would
+write on a Django `ModelAdmin`:
+
+```go
+admin.RegisterWith(admin.DefaultSite, admin.Options{
+    ListDisplay: []string{"Title", "Summary"},
+}, admin.TypedHooks[Post]{
+    // list_display callables receive the object.
+    Columns: map[string]func(context.Context, *Post) string{
+        "Summary": func(_ context.Context, p *Post) string { return p.Excerpt() },
+    },
+    // save_model: runs before validation; change is false on add.
+    BeforeSave: func(ctx context.Context, p *Post, change bool) error {
+        if !change {
+            return p.Author.Set(admin.RequestUser(ctx))
+        }
+        return nil
+    },
+})
+```
+
+`AfterSave` and `BeforeDelete` (`delete_model`/`delete_queryset`) complete the
+set. Returning an `*errs.ValidationError` from `BeforeSave` shows it on the form.
+The save hooks apply to the standard forms, not to `Options.Form`/`GetForm`.
+Changelist filters, search, ordering and page are preserved after editing.
+
 ### Deleting
 
 As in Django, the confirmation page (and "Delete selected") lists what a
