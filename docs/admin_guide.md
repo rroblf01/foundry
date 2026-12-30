@@ -30,7 +30,8 @@ go run . createsuperuser --username admin --email admin@example.com --password c
 
 ```go
 admin.Register[Post](admin.Options{
-    VerboseName:  "Posts",
+    VerboseName:       "Post",
+    VerboseNamePlural: "Posts", // the default: VerboseName + "s"
     ListDisplay:  []string{"Title", "Slug", "Published", "Created"},
     ListFilter:   []string{"Published"},
     SearchFields: []string{"Title", "Body", "^Slug", "=ID"},
@@ -38,6 +39,10 @@ admin.Register[Post](admin.Options{
     ListPerPage:  50,
 })
 ```
+
+`VerboseName` and `VerboseNamePlural` default to the model's `Meta()` values and
+then to the type name, as in Django. Lists and navigation use the plural;
+history entries and success messages use the object's `String()` method.
 
 Registering validates field names and relation types. Invalid options fail at
 startup; the `check` command also reports configuration problems.

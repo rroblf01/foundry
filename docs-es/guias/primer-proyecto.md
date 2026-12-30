@@ -183,7 +183,8 @@ root := foundry.Patterns(
 ```go
 func init() {
     _ = admin.Register[Nota](admin.Options{
-        VerboseName:  "Notas",
+        VerboseName:       "Nota",
+        VerboseNamePlural: "Notas",
         ListDisplay:  []string{"Titulo", "Publicada", "Creada"},
         ListFilter:   []string{"Publicada"},
         SearchFields: []string{"Titulo", "Contenido"},

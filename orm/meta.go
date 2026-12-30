@@ -28,6 +28,10 @@ type Meta struct {
 	// VerboseName is the human readable name used by the admin.
 	VerboseName string
 
+	// VerboseNamePlural is the plural used by the admin, like Django's
+	// verbose_name_plural. It defaults to VerboseName plus "s".
+	VerboseNamePlural string
+
 	// AppLabel overrides the label derived from the package path.
 	AppLabel string
 
@@ -184,6 +188,7 @@ type ModelMeta struct {
 	Table                 string
 	AppLabel              string
 	VerboseName           string
+	VerboseNamePlural     string
 	Fields                []*Field
 	M2M                   []*Field
 	PK                    []*Field
@@ -427,6 +432,7 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 	meta := &ModelMeta{
 		GoType:                t,
 		VerboseName:           options.VerboseName,
+		VerboseNamePlural:     options.VerboseNamePlural,
 		Ordering:              options.Ordering,
 		UniqueTogether:        append([][]string(nil), options.UniqueTogether...),
 		GetLatestBy:           options.GetLatestBy,

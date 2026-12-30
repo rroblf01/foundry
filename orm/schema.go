@@ -55,6 +55,8 @@ type SchemaField struct {
 // SchemaModel is a serialisable description of a registered model.
 type SchemaModel struct {
 	Name                  string
+	VerboseName           string
+	VerboseNamePlural     string
 	Table                 string
 	AppLabel              string
 	Fields                []SchemaField
@@ -117,6 +119,8 @@ func SchemaFor[T any]() (SchemaModel, error) {
 func schemaFromMeta(meta *ModelMeta) SchemaModel {
 	model := SchemaModel{
 		Name:                  meta.GoType.Name(),
+		VerboseName:           meta.VerboseName,
+		VerboseNamePlural:     meta.VerboseNamePlural,
 		Table:                 meta.Table,
 		AppLabel:              meta.AppLabel,
 		UniqueTogether:        append([][]string(nil), meta.UniqueTogether...),

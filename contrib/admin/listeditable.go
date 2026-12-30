@@ -120,7 +120,7 @@ func (admin *ModelAdmin) saveListEditable(r *web.Request, user *auth.User) ([]st
 				return err
 			}
 			if err := recordLog(ctx, user, admin, "change", edit.id,
-				objectRepr(admin, edit.id), changedFieldMessage(edit.before, after)); err != nil {
+				objectLabel(ctx, admin, edit.id), changedFieldMessage(edit.before, after)); err != nil {
 				return err
 			}
 		}

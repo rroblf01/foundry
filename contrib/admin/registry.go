@@ -20,8 +20,11 @@ import (
 
 // Options configures how a model appears in the admin.
 type Options struct {
-	VerboseName string
-	ListDisplay []string
+	// VerboseName and VerboseNamePlural name the model in the admin. They
+	// default to the model's Meta values, then to the type name (plus "s").
+	VerboseName       string
+	VerboseNamePlural string
+	ListDisplay       []string
 	// ListDisplayLinks names the changelist columns that link to the change
 	// page. It defaults to the first ListDisplay column.
 	ListDisplayLinks []string
@@ -462,8 +465,10 @@ type ModelAdmin struct {
 	Name        string
 	Key         string
 	VerboseName string
-	Schema      orm.SchemaModel
-	Options     Options
+	// VerboseNamePlural names the model in lists and navigation.
+	VerboseNamePlural string
+	Schema            orm.SchemaModel
+	Options           Options
 
 	fieldOrder []string
 	exclude    map[string]bool
@@ -845,21 +850,20 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 	if options.ListMaxShowAll <= 0 {
 		options.ListMaxShowAll = 200
 	}
-	if options.VerboseName == "" {
-		options.VerboseName = schema.Name
-	}
+	options.VerboseName, options.VerboseNamePlural = verboseNames(schema, options.VerboseName, options.VerboseNamePlural)
 
 	admin := &ModelAdmin{
-		Site:           site,
-		AppLabel:       schema.AppLabel,
-		Name:           schema.Name,
-		Key:            key,
-		VerboseName:    options.VerboseName,
-		Schema:         schema,
-		Options:        options,
-		fieldOrder:     fieldOrder,
-		exclude:        excluded,
-		canApplyFilter: hooks.ApplyFilter != nil,
+		Site:              site,
+		AppLabel:          schema.AppLabel,
+		Name:              schema.Name,
+		Key:               key,
+		VerboseName:       options.VerboseName,
+		VerboseNamePlural: options.VerboseNamePlural,
+		Schema:            schema,
+		Options:           options,
+		fieldOrder:        fieldOrder,
+		exclude:           excluded,
+		canApplyFilter:    hooks.ApplyFilter != nil,
 	}
 	admin.newModel = func() any { return new(T) }
 	rawIDs := append([]string(nil), options.RawIdFields...)

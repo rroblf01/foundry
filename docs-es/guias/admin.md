@@ -20,7 +20,8 @@ if err := admin.Install(ctx, connection); err != nil { log.Fatal(err) }
 root := foundry.Patterns(foundry.Include("admin/", admin.URLs()))
 
 admin.Register[Post](admin.Options{
-    VerboseName:  "Publicaciones",
+    VerboseName:       "Publicación",
+    VerboseNamePlural: "Publicaciones",
     ListDisplay:  []string{"Title", "Author", "Published", "Created"},
     ListFilter:   []string{"Published", "Created", "Author"},
     SearchFields: []string{"Title", "Body", "^Slug", "=ID"},
@@ -28,6 +29,8 @@ admin.Register[Post](admin.Options{
     ListPerPage:  50,
 })
 ```
+
+`VerboseName` y `VerboseNamePlural` toman por defecto los valores de `Meta()` del modelo y, si no los hay, el nombre del tipo (plural con `s`). Las listas y la navegación usan el plural; el historial y los mensajes usan el `String()` del objeto.
 
 El registro valida campos y relaciones al arrancar. El comando `go run . check` ejecuta más de 80 checks `admin.E*` y detecta configuraciones problemáticas.
 
@@ -116,7 +119,8 @@ Puedes sustituir el layout con `site.PageTemplate` (fuente Go/Django) o `site.Te
 
 ```go title="blog/admin.go"
 admin.Register[Post](admin.Options{
-    VerboseName:  "Publicaciones",
+    VerboseName:       "Publicación",
+    VerboseNamePlural: "Publicaciones",
     ListDisplay:  []string{"Title", "Slug", "Published", "Created"},
     ListFilter:   []string{"Published", "Created"},
     SearchFields: []string{"Title", "Body", "^Slug"},

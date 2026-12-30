@@ -379,7 +379,7 @@ func renderSidebar(r *web.Request, site *AdminSite) string {
 					current = ` aria-current="true"`
 				}
 				fmt.Fprintf(&builder, `<li><a class="%s" href="%s"%s>%s</a></li>`,
-					class, html.EscapeString(href), current, html.EscapeString(admin.VerboseName))
+					class, html.EscapeString(href), current, html.EscapeString(capFirst(admin.VerboseNamePlural)))
 			}
 			builder.WriteString(`</ul></div>`)
 		}
@@ -401,9 +401,9 @@ func renderBreadcrumbs(r *web.Request, site *AdminSite) string {
 			if admin, ok := site.Lookup(parts[0], parts[1]); ok {
 				modelURL := prefix + admin.AppLabel + "/" + strings.ToLower(admin.Name) + "/"
 				if len(parts) == 2 {
-					crumbs = append(crumbs, adminCrumb{Label: admin.VerboseName})
+					crumbs = append(crumbs, adminCrumb{Label: capFirst(admin.VerboseNamePlural)})
 				} else {
-					crumbs = append(crumbs, adminCrumb{Label: admin.VerboseName, URL: modelURL})
+					crumbs = append(crumbs, adminCrumb{Label: capFirst(admin.VerboseNamePlural), URL: modelURL})
 					action := parts[len(parts)-1]
 					label := action
 					switch strings.ToLower(action) {
@@ -526,7 +526,7 @@ func dashboard(w http.ResponseWriter, r *web.Request) {
 		fmt.Fprintf(&builder, `<section class="app-module"><h2>%s</h2><table><tbody>`, html.EscapeString(label))
 		for _, admin := range apps[label] {
 			fmt.Fprintf(&builder, `<tr><td><a href="%s%s/%s/">%s</a></td><td style="text-align:right;white-space:nowrap"><a class="button" href="%s%s/%s/add/">%s</a></td></tr>`,
-				html.EscapeString(prefix), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), html.EscapeString(admin.VerboseName),
+				html.EscapeString(prefix), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), html.EscapeString(capFirst(admin.VerboseNamePlural)),
 				html.EscapeString(prefix), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), html.EscapeString(siteText(r.Context(), "Add")))
 		}
 		builder.WriteString("</tbody></table></section>")
@@ -919,7 +919,7 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	}
 	builder.WriteString(`</div>`)
 
-	page(w, r, user, admin.VerboseName, builder.String())
+	page(w, r, user, capFirst(admin.VerboseNamePlural), builder.String())
 }
 
 func (admin *ModelAdmin) renderActions(r *web.Request, includeAdd bool, actions []Action, total int) string {
@@ -973,6 +973,7 @@ func addView(w http.ResponseWriter, r *web.Request) {
 		if form.IsValid() {
 			var createdObject any
 			var createdID int64
+			var createdLabel string
 			err := orm.Atomic(r.Context(), func(ctx context.Context) error {
 				created, err := form.SaveNew(ctx)
 				if err != nil {
@@ -995,7 +996,8 @@ func addView(w http.ResponseWriter, r *web.Request) {
 				if err != nil {
 					return err
 				}
-				return admin.logAddition(ctx, user, id, objectRepr(admin, id),
+				createdLabel = objectLabel(ctx, admin, id)
+				return admin.logAddition(ctx, user, id, createdLabel,
 					admin.snapshotValues(snapshot))
 			})
 			if err != nil {
@@ -1007,7 +1009,7 @@ func addView(w http.ResponseWriter, r *web.Request) {
 				web.ServerError(w, r, err)
 				return
 			}
-			admin.messageUser(r, user, messages.Success, "The "+admin.VerboseName+" was added successfully.")
+			admin.messageUser(r, user, messages.Success, admin.successMessage(createdLabel, "added"))
 			if admin.Options.ResponseAdd != nil {
 				target, handled, err := admin.Options.ResponseAdd(r.Context(), createdObject)
 				if err != nil {
@@ -1086,6 +1088,7 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 		if form.IsValid() {
 			saveAsNew := admin.Options.SaveAs && r.PostFormValue("_saveasnew") != ""
 			newID := int64(0)
+			changedLabel := ""
 			err := orm.Atomic(r.Context(), func(ctx context.Context) error {
 				if saveAsNew {
 					created, err := form.SaveNew(ctx)
@@ -1107,7 +1110,7 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 					if err != nil {
 						return err
 					}
-					return admin.logAddition(ctx, user, newID, objectRepr(admin, newID),
+					return admin.logAddition(ctx, user, newID, objectLabel(ctx, admin, newID),
 						admin.snapshotValues(snapshot))
 				}
 				if err := form.SaveExisting(ctx, object); err != nil {
@@ -1130,7 +1133,8 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 				} else {
 					message = admin.maskMessage(message, beforeValues, after)
 				}
-				return admin.logChange(ctx, user, id, objectRepr(admin, id), message,
+				changedLabel = objectLabel(ctx, admin, id)
+				return admin.logChange(ctx, user, id, changedLabel, message,
 					admin.snapshotValues(beforeValues))
 			})
 			if err != nil {
@@ -1147,7 +1151,7 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 					admin.AppLabel, strings.ToLower(admin.Name), newID), http.StatusFound)
 				return
 			}
-			admin.messageUser(r, user, messages.Success, "The "+admin.VerboseName+" was changed successfully.")
+			admin.messageUser(r, user, messages.Success, admin.successMessage(changedLabel, "changed"))
 			if admin.Options.ResponseChange != nil {
 				target, handled, err := admin.Options.ResponseChange(r.Context(), object)
 				if err != nil {
@@ -1202,6 +1206,7 @@ func deleteView(w http.ResponseWriter, r *web.Request) {
 		return
 	}
 	if r.Method == http.MethodPost {
+		label := objectDisplay(admin, object, id)
 		err := orm.Atomic(r.Context(), func(ctx context.Context) error {
 			snapshot, err := admin.rowValues(ctx, id)
 			if err != nil {
@@ -1210,14 +1215,14 @@ func deleteView(w http.ResponseWriter, r *web.Request) {
 			if err := admin.deleteIDs(ctx, []int64{id}); err != nil {
 				return err
 			}
-			return admin.logDeletion(ctx, user, id, objectRepr(admin, id),
+			return admin.logDeletion(ctx, user, id, label,
 				admin.snapshotValues(snapshot))
 		})
 		if err != nil {
 			web.ServerError(w, r, err)
 			return
 		}
-		admin.messageUser(r, user, messages.Success, "The "+admin.VerboseName+" was deleted successfully.")
+		admin.messageUser(r, user, messages.Success, admin.successMessage(label, "deleted"))
 		if admin.Options.ResponseDelete != nil {
 			target, handled, err := admin.Options.ResponseDelete(r.Context(), object)
 			if err != nil {
@@ -1577,7 +1582,7 @@ func renderActionConfirmation(w http.ResponseWriter, r *web.Request, admin *Mode
 		html.EscapeString(label), len(ids))
 	builder.WriteString(`<ul>`)
 	for _, id := range ids {
-		fmt.Fprintf(&builder, `<li>%s</li>`, html.EscapeString(objectRepr(admin, id)))
+		fmt.Fprintf(&builder, `<li>%s</li>`, html.EscapeString(objectLabel(r.Context(), admin, id)))
 	}
 	builder.WriteString(`</ul>`)
 	if action.Preview != nil {

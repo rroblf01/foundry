@@ -150,7 +150,7 @@ func recordBulkAction(ctx context.Context, user *auth.User, admin *ModelAdmin, a
 		message = action.Name
 	}
 	for _, id := range ids {
-		if err := recordLog(ctx, user, admin, actionName, id, objectRepr(admin, id), message); err != nil {
+		if err := recordLog(ctx, user, admin, actionName, id, objectLabel(ctx, admin, id), message); err != nil {
 			return err
 		}
 	}
@@ -351,7 +351,7 @@ func historyRevert(w http.ResponseWriter, r *web.Request) {
 		} else if err := admin.restoreValues(ctx, id, values); err != nil {
 			return err
 		}
-		return admin.logChange(ctx, user, id, objectRepr(admin, id),
+		return admin.logChange(ctx, user, id, objectLabel(ctx, admin, id),
 			fmt.Sprintf("Reverted history entry %d", entry.ID))
 	})
 	if err != nil {
