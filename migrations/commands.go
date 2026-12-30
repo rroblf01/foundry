@@ -561,7 +561,7 @@ func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
 	}
 	if len(newly) == 0 {
 		fmt.Fprintln(env.Out, "No migrations to apply.")
-		return nil
+		return runPostMigrate(ctx, connection)
 	}
 	for _, applied := range newly {
 		if applied.Faked {
@@ -570,7 +570,7 @@ func runMigrate(ctx context.Context, env *cli.Env, args []string) error {
 			fmt.Fprintf(env.Out, "Applied %s\n", applied.Name)
 		}
 	}
-	return nil
+	return runPostMigrate(ctx, connection)
 }
 
 func runOptimizeMigration(ctx context.Context, env *cli.Env, args []string) error {

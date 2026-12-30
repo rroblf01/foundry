@@ -115,3 +115,7 @@ go run . makemigrations --rename Post.Title:Headline --rename Article:Story
 
 Rename a model and its fields in two separate runs. Join tables of a renamed
 model are recreated empty.
+
+After a forward `migrate` (and after `flush`) the content types and the
+add/change/delete/view permissions of every model are created, as Django does.
+`flush` keeps the migration history.

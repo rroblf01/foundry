@@ -22,6 +22,8 @@ var installTableNames = []string{
 }
 
 func init() {
+	// As in Django, "migrate" leaves every model with its permissions.
+	migrations.RegisterPostMigrate(SyncPermissions)
 	migrations.RegisterTablePrerequisite(installTableNames, func(ctx context.Context, connection db.DB) error {
 		return installTables(ctx, connection)
 	})

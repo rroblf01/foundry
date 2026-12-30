@@ -32,6 +32,17 @@ func TestFlushDeletesRowsAfterConfirmation(t *testing.T) {
 	if err := orm.Create(ctx, &flushThing{Name: "a"}); err != nil {
 		t.Fatal(err)
 	}
+	// A later migrate must still know what is applied.
+	history := []*Migration{{App: "flushtest", Name: "0001_initial"}}
+	if _, err := Apply(ctx, database, history); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		applied, err := Applied(ctx, database)
+		if err != nil || !applied["flushtest.0001_initial"] {
+			t.Errorf("history after flush = %v, %v", applied, err)
+		}
+	}()
 	for _, test := range []struct {
 		answer string
 		left   int64

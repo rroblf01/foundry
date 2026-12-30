@@ -24,7 +24,8 @@ func init() {
 func flushTables() []string {
 	var tables []string
 	for _, model := range orm.Schema() {
-		if model.Unmanaged || model.Table == "" {
+		// The migration history describes the schema, which stays.
+		if model.Unmanaged || model.Table == "" || model.Table == "foundry_migrations" || model.Table == "foundry_migration_lock" {
 			continue
 		}
 		tables = append(tables, model.Table)
@@ -96,5 +97,5 @@ func runFlush(ctx context.Context, env *cli.Env, args []string) error {
 		}
 	}
 	fmt.Fprintf(env.Out, "Flushed %d table(s).\n", len(existing))
-	return nil
+	return runPostMigrate(ctx, connection)
 }

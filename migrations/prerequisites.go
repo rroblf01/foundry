@@ -2,6 +2,7 @@ package migrations
 
 import (
 	"context"
+	"fmt"
 	"sort"
 	"sync"
 
@@ -85,6 +86,31 @@ func runPrerequisites(ctx context.Context, connection db.DB) error {
 	for _, hook := range hooks {
 		if err := hook(ctx, connection); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+var postMigrate []Prerequisite
+
+// RegisterPostMigrate registers a function the "migrate" and "flush" commands
+// run once the schema is in place, like Django's post_migrate signal.
+func RegisterPostMigrate(fn Prerequisite) {
+	if fn == nil {
+		return
+	}
+	prerequisites.Lock()
+	defer prerequisites.Unlock()
+	postMigrate = append(postMigrate, fn)
+}
+
+func runPostMigrate(ctx context.Context, connection db.DB) error {
+	prerequisites.RLock()
+	hooks := append([]Prerequisite(nil), postMigrate...)
+	prerequisites.RUnlock()
+	for _, hook := range hooks {
+		if err := hook(ctx, connection); err != nil {
+			return fmt.Errorf("migrations: post-migrate: %w", err)
 		}
 	}
 	return nil
