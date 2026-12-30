@@ -101,6 +101,10 @@ func (u *User) UpdateLastLogin(ctx context.Context) error {
 // HasPerm reports whether the user has the permission codename, either
 // directly, through a group, or because they are a superuser.
 func (u *User) HasPerm(ctx context.Context, codename string) (bool, error) {
+	// As in Django, a deactivated account holds no permissions.
+	if !u.IsActive {
+		return false, nil
+	}
 	if u.IsSuperuser {
 		return true, nil
 	}

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Auth: `HasPerm` and `HasObjectPermission` deny deactivated users, superusers included. A `User` built in code needs `IsActive: true`.
+
 - Auth: add `Group.String()` and `User.HasPerms`.
 - Contrib: `migrate` now creates the tables of `sites`, `redirects`, `flatpages`, `contenttypes` and the admin history when those packages are imported; before, the first three had no way to be created and new projects needed `installadmin`. Add `migrations.CreateModelTables`/`RegisterModelPrerequisite`.
 - Admin: add `TypedHooks.Columns` (computed columns that receive the object), `BeforeSave`/`AfterSave`/`BeforeDelete` (`save_model`, `delete_model`), `admin.RequestUser(ctx)` and preserved changelist filters after add/change/delete; `forms.ModelForm` gains `BeforeSave`.

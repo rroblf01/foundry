@@ -14,12 +14,12 @@ func TestObjectPermissions(t *testing.T) {
 	ResetObjectPermissions()
 	defer ResetObjectPermissions()
 	ctx := context.Background()
-	user := &User{Username: "ada"}
+	user := &User{Username: "ada", IsActive: true}
 	object := &permissionObject{OwnerID: 7}
 	if HasObjectPermission(ctx, nil, "change_post", object) {
 		t.Fatal("nil user allowed")
 	}
-	if HasObjectPermission(ctx, &User{IsSuperuser: true}, "change_post", object) {
+	if HasObjectPermission(ctx, &User{IsSuperuser: true, IsActive: true}, "change_post", object) {
 		// superuser must pass; keep going only when it fails
 	} else {
 		t.Fatal("superuser denied")

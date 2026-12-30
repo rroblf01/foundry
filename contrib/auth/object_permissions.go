@@ -47,7 +47,7 @@ func ResetObjectPermissions() {
 // always pass. Without registered checkers it falls back to the global
 // permission.
 func HasObjectPermission(ctx context.Context, user *User, codename string, object any) bool {
-	if user == nil {
+	if user == nil || !user.IsActive {
 		return false
 	}
 	if user.IsSuperuser {
