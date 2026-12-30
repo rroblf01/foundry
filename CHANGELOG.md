@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fix: `migrate` now creates the admin history table; the admin index of a new project answered with a 500 error.
 - Fix: server errors and recovered panics are now logged; previously `ServerError` discarded the error. Admins receive them by e-mail when `Debug` is off.
 - Settings: add `LogLevel`, `LogFormat`, `Logger` and the session cookie settings; `SessionCookieSecure` now also applies to managers created before `Configure`.
 - ORM: add `Alias`/`Annotated` with `AggregateOf` relation aggregates, and `orm.Prefetch` with a custom queryset and target field for reverse and many-to-many relations.

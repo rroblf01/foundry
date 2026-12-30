@@ -15,6 +15,7 @@ import (
 	"github.com/rroblf01/foundry/v3/contrib/contenttypes"
 	"github.com/rroblf01/foundry/v3/db"
 	"github.com/rroblf01/foundry/v3/errs"
+	"github.com/rroblf01/foundry/v3/migrations"
 	"github.com/rroblf01/foundry/v3/orm"
 	"github.com/rroblf01/foundry/v3/web"
 )
@@ -42,11 +43,27 @@ func (LogEntry) Meta() orm.Meta {
 	return orm.Meta{TableName: "admin_log_entry", Ordering: []string{"-ActionTime"}}
 }
 
-func init() { _ = orm.TryRegister[LogEntry]() }
+func init() {
+	_ = orm.TryRegister[LogEntry]()
+	// "migrate" creates the table, as auth does with its own.
+	migrations.RegisterTablePrerequisite([]string{"admin_log_entry"}, installHistory)
+}
 
-// Install creates the admin history table. Projects normally create it with a
-// migration; this helper keeps the admin usable in tests and embedded apps.
+// Install creates the admin history table and the content types table.
+// "migrate" creates them; call it directly in tests and embedded apps.
 func Install(ctx context.Context, connection db.DB) error {
+	if err := installHistory(ctx, connection); err != nil {
+		return err
+	}
+	// Generic inlines are part of the admin package, so install the content
+	// types table alongside the history table to keep dumpdata/admin usable.
+	if err := contenttypes.Install(ctx, connection); err != nil {
+		return fmt.Errorf("admin: install content types: %w", err)
+	}
+	return nil
+}
+
+func installHistory(ctx context.Context, connection db.DB) error {
 	dialect := strings.ToLower(connection.Dialect().Name())
 	id := "BIGSERIAL PRIMARY KEY"
 	intType := "BIGINT"
@@ -86,11 +103,6 @@ func Install(ctx context.Context, connection db.DB) error {
 	if _, err := connection.Exec(ctx, addSnapshot); err != nil {
 		// The column already exists or the backend rejects the duplicate.
 		_ = err
-	}
-	// Generic inlines are part of the admin package, so install the content
-	// types table alongside the history table to keep dumpdata/admin usable.
-	if err := contenttypes.Install(ctx, connection); err != nil {
-		return fmt.Errorf("admin: install content types: %w", err)
 	}
 	return nil
 }
