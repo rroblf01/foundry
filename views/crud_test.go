@@ -2,9 +2,11 @@ package views
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -13,6 +15,7 @@ import (
 	"github.com/rroblf01/foundry/v3/db/sqlite"
 	"github.com/rroblf01/foundry/v3/forms"
 	"github.com/rroblf01/foundry/v3/orm"
+	"github.com/rroblf01/foundry/v3/templates"
 	"github.com/rroblf01/foundry/v3/web"
 )
 
@@ -288,5 +291,43 @@ func TestCreateViewOversizedBodyReturns413(t *testing.T) {
 	handler(recorder, &web.Request{Request: request, Params: map[string]string{}})
 	if recorder.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("status = %d, want 413; body=%q", recorder.Code, recorder.Body.String())
+	}
+}
+
+type viewNote struct {
+	orm.Model
+	Title string `foundry:"CharField,max_length=100"`
+}
+
+func (viewNote) Meta() orm.Meta {
+	return orm.Meta{TableName: "view_notes", Validators: map[string][]orm.Validator{"Title": {
+		func(value any) error {
+			if value == "taken" {
+				return errors.New("Already taken.")
+			}
+			return nil
+		},
+	}}}
+}
+
+func TestCreateViewShowsModelValidation(t *testing.T) {
+	_ = orm.TryRegister[viewNote]()
+	crudDB(t)
+	directory := t.TempDir()
+	if err := os.WriteFile(filepath.Join(directory, "f.html"), []byte(`{{ form }}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	previous := Engine
+	Engine = templates.New(directory)
+	defer func() { Engine = previous }()
+	view := CreateView(CreateViewOptions[viewNote]{
+		Template:   "f.html",
+		Form:       func() (*forms.ModelForm[viewNote], error) { return forms.NewModelForm[viewNote]() },
+		SuccessURL: func(*web.Request, *viewNote) string { return "/" },
+	})
+	recorder := httptest.NewRecorder()
+	view(recorder, postRequest("/", url.Values{"Title": {"taken"}}))
+	if recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), "Already taken.") {
+		t.Fatalf("%d %s", recorder.Code, recorder.Body.String())
 	}
 }

@@ -334,6 +334,10 @@ Funcionan `{% load static %}`, filtros dentro de `{% if %}`,
 `web.RequireGET`, `web.RequirePOST`, `web.NeverCache`, `web.VaryOnCookie`,
 `auth.LoginRequired`, `auth.UserPassesTest` y `auth.StaffMemberRequired`.
 
+`CreateView`, `UpdateView` y `FormView` muestran como errores del formulario un
+`*errs.ValidationError` devuelto al guardar. Para adjuntar archivos a un correo
+usa `mensaje.Attach(nombre, tipo, datos)` o `mensaje.AttachFile(ruta)`.
+
 Atajos: `web.FileResponse(w, r, nombre, contenido, adjunto)` sirve descargas con
 soporte de rangos, `router.Redirect(w, r, "nombre", args...)` redirige por
 nombre de ruta, `web.SetSignedCookie` / `r.SignedCookie(nombre, sal, maxAge)`

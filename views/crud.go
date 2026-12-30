@@ -55,13 +55,15 @@ func CreateView[T any](options CreateViewOptions[T]) web.Handler {
 			}
 			if form.IsValid() {
 				var model T
-				if err := form.Save(r.Context(), &model); err != nil {
+				err := form.Save(r.Context(), &model)
+				if err == nil {
+					Redirect(w, r, options.SuccessURL(r, &model), false)
+					return
+				}
+				if !showValidation(form.Form, err) {
 					web.ServerError(w, r, err)
 					return
 				}
-				ctx["object"] = &model
-				Redirect(w, r, options.SuccessURL(r, &model), false)
-				return
 			}
 		}
 		Render(w, r, options.Template, ctx)
@@ -112,12 +114,15 @@ func UpdateView[T any](options UpdateViewOptions[T]) web.Handler {
 				return
 			}
 			if form.IsValid() {
-				if err := form.Save(r.Context(), object); err != nil {
+				err := form.Save(r.Context(), object)
+				if err == nil {
+					Redirect(w, r, options.SuccessURL(r, object), false)
+					return
+				}
+				if !showValidation(form.Form, err) {
 					web.ServerError(w, r, err)
 					return
 				}
-				Redirect(w, r, options.SuccessURL(r, object), false)
-				return
 			}
 		}
 		Render(w, r, options.Template, ctx)
@@ -193,17 +198,22 @@ func FormView(options FormViewOptions) web.Handler {
 				return
 			}
 			if form.IsValid() {
+				var err error
 				if options.OnValid != nil {
-					if err := options.OnValid(r.Context(), form); err != nil {
+					err = options.OnValid(r.Context(), form)
+				}
+				switch {
+				case err != nil:
+					if !showValidation(form, err) {
 						web.ServerError(w, r, err)
 						return
 					}
-				}
-				if options.SuccessURL != nil {
+				case options.SuccessURL != nil:
 					Redirect(w, r, options.SuccessURL(r), false)
 					return
+				default:
+					ctx["submitted"] = true
 				}
-				ctx["submitted"] = true
 			}
 		}
 		Render(w, r, options.Template, ctx)

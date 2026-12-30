@@ -248,6 +248,9 @@ err = signer.Loads(token, 24*time.Hour, &data)  // signing.ErrExpired / ErrBadSi
 - `session.SetExpiry(d)` overrides the session lifetime; `0` ends it with the
   browser and a negative value restores the default.
 
+Attach files with `message.Attach(name, contentType, data)` (an empty type is
+guessed) or `message.AttachFile(path)`.
+
 ## Logging, server errors and session cookie settings
 
 - Server errors (`ServerError`, panics) are logged with `slog`; add your own

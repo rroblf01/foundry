@@ -301,6 +301,9 @@ adds `LoginRequired`, `PermissionRequired`, `UserPassesTest` and
 `StaffMemberRequired`. Behind the authentication middleware templates receive
 `user`: `{% if user.is_authenticated %}{{ user }}{% endif %}`.
 
+`CreateView`, `UpdateView` and `FormView` show an `*errs.ValidationError`
+returned while saving as form errors.
+
 Shortcuts: `web.FileResponse(w, r, name, content, asAttachment)` serves a
 download with range support, `router.Redirect(w, r, "name", args...)` redirects
 by route name, `web.SetSignedCookie` / `r.SignedCookie(name, salt, maxAge)`

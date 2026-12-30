@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Views: `CreateView`, `UpdateView` and `FormView` redisplay the form when saving returns an `*errs.ValidationError` (model or `OnValid` validation) instead of answering 500.
+- Email: add `Message.Attach` and `Message.AttachFile`.
 - Views: add `web.FileResponse`, `Router.Redirect` (by route name), `web.SetSignedCookie`/`Request.SignedCookie` and `views.GetListOr404`.
 - Routing: add `Router.Resolve` and `Request.URLName`. `web.Include` now panics on an invalid pattern, as `Patterns` does, instead of dropping the route.
 - Forms: add `URL`, `Slug`, `UUID`, `Decimal`, `JSON`, `MultipleChoiceField` and `Hidden` fields; radio, checkbox, textarea, password and hidden widgets; `MinValue`/`MaxValue`; and a `validators` package with Django's validators. Forms render in templates without `|safe` (`{{ form }}`, `{{ form.as_p }}`, `{% for field in form %}`, `{{ form.email }}`). A `Clean` hook returning an `*errs.ValidationError` attaches its messages to the fields.
