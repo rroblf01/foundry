@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- MySQL: fix a syntax error for querysets with an offset and no limit (`Offset(n)`).
 - Views: `CreateView`, `UpdateView` and `FormView` redisplay the form when saving returns an `*errs.ValidationError` (model or `OnValid` validation) instead of answering 500.
 - Email: add `Message.Attach` and `Message.AttachFile`.
 - Views: add `web.FileResponse`, `Router.Redirect` (by route name), `web.SetSignedCookie`/`Request.SignedCookie` and `views.GetListOr404`.

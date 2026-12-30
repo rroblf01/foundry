@@ -307,14 +307,7 @@ func (c *compiler) selectStmt(b *strings.Builder, s *Select) error {
 			return err
 		}
 	}
-	if s.Limit != nil {
-		b.WriteString(" LIMIT ")
-		b.WriteString(strconv.FormatInt(*s.Limit, 10))
-	}
-	if s.Offset > 0 {
-		b.WriteString(" OFFSET ")
-		b.WriteString(strconv.FormatInt(s.Offset, 10))
-	}
+	c.limitOffset(b, s.Limit, s.Offset)
 	if s.ForUpdate && !strings.EqualFold(c.dialect.Name(), "sqlite") {
 		b.WriteString(" FOR UPDATE")
 		if len(s.ForUpdateOf) > 0 && strings.EqualFold(c.dialect.Name(), "postgres") {
@@ -389,14 +382,7 @@ func (c *compiler) setOpsStmt(b *strings.Builder, s *Select) error {
 			return err
 		}
 	}
-	if limit != nil {
-		b.WriteString(" LIMIT ")
-		b.WriteString(strconv.FormatInt(*limit, 10))
-	}
-	if offset > 0 {
-		b.WriteString(" OFFSET ")
-		b.WriteString(strconv.FormatInt(offset, 10))
-	}
+	c.limitOffset(b, limit, offset)
 	return nil
 }
 
@@ -1208,6 +1194,26 @@ func (c *compiler) logical(b *strings.Builder, exprs []Expr, operator string) er
 	}
 	b.WriteString(")")
 	return nil
+}
+
+// limitOffset writes LIMIT/OFFSET. MySQL and SQLite accept OFFSET only after
+// a LIMIT, so an offset on its own gets an unbounded one.
+func (c *compiler) limitOffset(b *strings.Builder, limit *int64, offset int64) {
+	if limit != nil {
+		b.WriteString(" LIMIT ")
+		b.WriteString(strconv.FormatInt(*limit, 10))
+	} else if offset > 0 {
+		switch strings.ToLower(c.dialect.Name()) {
+		case "mysql", "mariadb":
+			b.WriteString(" LIMIT 18446744073709551615")
+		case "sqlite":
+			b.WriteString(" LIMIT -1")
+		}
+	}
+	if offset > 0 {
+		b.WriteString(" OFFSET ")
+		b.WriteString(strconv.FormatInt(offset, 10))
+	}
 }
 
 func relationConstraintName(name string) string {
