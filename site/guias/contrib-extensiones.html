@@ -1774,6 +1774,7 @@
 <li><code>comandos CLI</code> — se ejecutan con <code>go run . &lt;comando&gt;</code>; el código vive en <code>internal/cli</code>/paquetes.</li>
 </ul>
 </div>
+<p>Al importar <code>sites</code>, <code>redirects</code> o <code>flatpages</code>, <code>go run . migrate</code> crea sus tablas. Para editarlos en el admin registra los modelos como siempre, por ejemplo <code>admin.Register[redirects.Redirect](admin.Options{})</code>.</p>
 <h2 id="1-sites-redirects-y-flatpages">1. Sites, redirects y flatpages<a class="headerlink" href="#1-sites-redirects-y-flatpages" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="p">(</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/sites"</span>

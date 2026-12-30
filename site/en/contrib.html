@@ -2931,6 +2931,9 @@ template hooks.</p>
 (<code>example.com:8080</code> → <code>example.com</code>), stores it in the request context and can
 reject requests without a matching site. Use <code>sites.WithSite</code> for explicit
 overrides (tests, background jobs, admin).</p>
+<p>Importing <code>sites</code>, <code>redirects</code> or <code>flatpages</code> makes <code>go run . migrate</code> create
+their tables. To edit them in the admin register the models as usual, for
+example <code>admin.Register[redirects.Redirect](admin.Options{})</code>.</p>
 <h2 id="2-redirects">2. Redirects<a class="headerlink" href="#2-redirects" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/redirects"</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>

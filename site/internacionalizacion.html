@@ -1377,6 +1377,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#traduccion-y-localizacion-en-plantillas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Traducción y localización en plantillas
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1743,6 +1754,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#traduccion-y-localizacion-en-plantillas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Traducción y localización en plantillas
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1899,6 +1921,16 @@
 <p class="admonition-title">Revisa los plurales</p>
 <p>No copies la cabecera <code>Plural-Forms</code> de otro idioma: español necesita <code>nplurals=2</code>, mientras que árabe o ruso necesitan más formas. <code>compilemessages</code> y <code>i18n</code> respetan las categorías CLDR del locale.</p>
 </div>
+<h2 id="traduccion-y-localizacion-en-plantillas">Traducción y localización en plantillas<a class="headerlink" href="#traduccion-y-localizacion-en-plantillas" title="Permanent link">&para;</a></h2>
+<p><code>{% trans %}</code>, <code>{% blocktranslate %}</code> y <code>_("...")</code> usan los catálogos en el
+idioma de la petición (<code>i18n.LocaleMiddleware</code>) sin configuración adicional;
+<code>Engine.Translate</code> y <code>Engine.TranslatePlural</code> tienen preferencia si se definen.
+Admiten <code>context</code> y <code>{% trans "x" noop %}</code>.</p>
+<p>También están <code>{% language %}</code>, <code>{% localize %}</code>, <code>{% localtime %}</code>,
+<code>{% timezone %}</code>, <code>{% get_current_language as x %}</code>,
+<code>{% get_current_timezone as x %}</code> y los filtros <code>localize</code>, <code>unlocalize</code>, <code>utc</code>
+y <code>timezone</code>. <code>date</code>, <code>time</code> y <code>floatformat</code> siguen el idioma y la zona horaria
+de la petición (<code>floatformat:"2u"</code> no localiza).</p>
 
 
 

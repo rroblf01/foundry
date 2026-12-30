@@ -1771,6 +1771,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#forms-fields-and-templates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Forms: fields and templates
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2847,6 +2858,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#forms-fields-and-templates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Forms: fields and templates
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3091,10 +3113,25 @@ generate them with <code>foundry startapp &lt;app&gt; --crud</code>.</p>
 <p><code>date_list</code> entries are <code>views.DateValue</code> values with numeric <code>Year</code>, <code>Month</code>
 and <code>Day</code> fields plus <code>Time</code>, so templates can render <code>{{ d.Month }}</code> as a
 number.</p>
+<h3 id="forms-fields-and-templates">Forms: fields and templates<a class="headerlink" href="#forms-fields-and-templates" title="Permanent link">&para;</a></h3>
+<p>Besides <code>Char</code>, <code>Email</code>, <code>Integer</code>, <code>Date</code>, <code>ChoiceField</code>, model choices and
+files there are <code>URL</code>, <code>Slug</code>, <code>UUID</code>, <code>Decimal(name, maxDigits, places)</code>,
+<code>JSON</code>, <code>MultipleChoiceField</code> and <code>Hidden</code>. Widgets are chosen with
+<code>HiddenInput()</code>, <code>Textarea()</code>, <code>PasswordInput()</code>, <code>RadioSelect()</code> and
+<code>CheckboxSelectMultiple()</code>; <code>MinValue</code>/<code>MaxValue</code> bound numbers. A <code>Clean</code> hook
+may return an <code>*errs.ValidationError</code> to attach messages to fields.</p>
+<p>The <code>validators</code> package has Django's validators (<code>Email</code>, <code>URL</code>, <code>Slug</code>,
+<code>UUID</code>, <code>Regex</code>, <code>MinValue</code>, <code>MaxLength</code>, <code>Decimal</code>, <code>FileExtension</code>, ...),
+usable in <code>forms.Validators(...)</code> and in a model's <code>Meta.Validators</code>.</p>
+<p>In templates forms need no <code>|safe</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="cp">{{</span> <span class="nv">form</span> <span class="cp">}}</span><span class="x"> </span><span class="cp">{{</span> <span class="nv">form.as_p</span> <span class="cp">}}</span><span class="x"> </span><span class="cp">{{</span> <span class="nv">form.media</span> <span class="cp">}}</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="cp">{%</span> <span class="k">for</span> <span class="nv">field</span> <span class="k">in</span> <span class="nv">form</span> <span class="cp">%}{{</span> <span class="nv">field.label_tag</span> <span class="cp">}}{{</span> <span class="nv">field</span> <span class="cp">}}{{</span> <span class="nv">field.help_text</span> <span class="cp">}}{%</span> <span class="k">endfor</span> <span class="cp">%}</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="cp">{{</span> <span class="nv">form.email.label_tag</span> <span class="cp">}}{{</span> <span class="nv">form.email</span> <span class="cp">}}</span>
+</code></pre></div>
 <h2 id="2-pagination">2. Pagination<a class="headerlink" href="#2-pagination" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">PostList</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">views</span><span class="p">.</span><span class="nx">PaginatedListView</span><span class="p">(</span><span class="s">"posts/list.html"</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="nx">orm</span><span class="p">.</span><span class="nx">QuerySet</span><span class="p">[</span><span class="nx">Post</span><span class="p">]</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-Created"</span><span class="p">)</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="p">},</span><span class="w"> </span><span class="mi">20</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">PostList</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">views</span><span class="p">.</span><span class="nx">PaginatedListView</span><span class="p">(</span><span class="s">"posts/list.html"</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="nx">orm</span><span class="p">.</span><span class="nx">QuerySet</span><span class="p">[</span><span class="nx">Post</span><span class="p">]</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Post</span><span class="p">]().</span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-Created"</span><span class="p">)</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="p">},</span><span class="w"> </span><span class="mi">20</span><span class="p">)</span>
 </code></pre></div>
 <p>The template receives:</p>
 <ul>
@@ -3107,68 +3144,70 @@ number.</p>
 <p><code>?page=N</code> selects the page (1-based). Out-of-range pages return 404. Use
 <code>views.NewPaginator</code>/<code>PaginateSlice</code> directly for custom handlers.</p>
 <h2 id="3-static-files">3. Static files<a class="headerlink" href="#3-static-files" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"stylesheet"</span> <span class="na">href</span><span class="o">=</span><span class="s">"{% static "</span><span class="na">css</span><span class="err">/</span><span class="na">app</span><span class="err">.</span><span class="na">css</span><span class="err">"</span> <span class="err">%}"</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"stylesheet"</span> <span class="na">href</span><span class="o">=</span><span class="s">"{% static "</span><span class="na">css</span><span class="err">/</span><span class="na">app</span><span class="err">.</span><span class="na">css</span><span class="err">"</span> <span class="err">%}"</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>Set <code>templates.Engine.StaticURL</code> (normally from <code>Settings.StaticURL</code>). It
 defaults to <code>/static/</code>.</p>
 <h2 id="4-context-processors">4. Context processors<a class="headerlink" href="#4-context-processors" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">ContextProcessors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[]</span><span class="nx">templates</span><span class="p">.</span><span class="nx">ContextProcessor</span><span class="p">{</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">http</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">D</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">        </span><span class="nx">user</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">CurrentUser</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">{</span><span class="nx">Request</span><span class="p">:</span><span class="w"> </span><span class="nx">r</span><span class="p">})</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">D</span><span class="p">{</span><span class="s">"current_user"</span><span class="p">:</span><span class="w"> </span><span class="nx">user</span><span class="p">}</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="p">},</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">ContextProcessors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[]</span><span class="nx">templates</span><span class="p">.</span><span class="nx">ContextProcessor</span><span class="p">{</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">    </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">http</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">D</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">        </span><span class="nx">user</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">CurrentUser</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">{</span><span class="nx">Request</span><span class="p">:</span><span class="w"> </span><span class="nx">r</span><span class="p">})</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">D</span><span class="p">{</span><span class="s">"current_user"</span><span class="p">:</span><span class="w"> </span><span class="nx">user</span><span class="p">}</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">    </span><span class="p">},</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="p">}</span>
 </code></pre></div>
 <p>Processors run for every <code>views.Render</code> call. Explicit view data wins when
 keys collide.</p>
 <h2 id="5-custom-tags-and-filters">5. Custom tags and filters<a class="headerlink" href="#5-custom-tags-and-filters" title="Permanent link">&para;</a></h2>
 <p>Libraries group tags/filters and are imported with a real <code>{% load %}</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">RegisterLibrary</span><span class="p">(</span><span class="s">"posts"</span><span class="p">,</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">Library</span><span class="p">{</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">    </span><span class="nx">Tags</span><span class="p">:</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="nx">templates</span><span class="p">.</span><span class="nx">TagFunc</span><span class="p">{</span><span class="s">"badge"</span><span class="p">:</span><span class="w"> </span><span class="nx">badgeTag</span><span class="p">},</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="nx">Filters</span><span class="p">:</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="nx">templates</span><span class="p">.</span><span class="nx">FilterFunc</span><span class="p">{</span><span class="s">"shout"</span><span class="p">:</span><span class="w"> </span><span class="nx">shoutFilter</span><span class="p">},</span>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="p">})</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">RegisterLibrary</span><span class="p">(</span><span class="s">"posts"</span><span class="p">,</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">Library</span><span class="p">{</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">    </span><span class="nx">Tags</span><span class="p">:</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="nx">templates</span><span class="p">.</span><span class="nx">TagFunc</span><span class="p">{</span><span class="s">"badge"</span><span class="p">:</span><span class="w"> </span><span class="nx">badgeTag</span><span class="p">},</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nx">Filters</span><span class="p">:</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="nx">templates</span><span class="p">.</span><span class="nx">FilterFunc</span><span class="p">{</span><span class="s">"shout"</span><span class="p">:</span><span class="w"> </span><span class="nx">shoutFilter</span><span class="p">},</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="p">})</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>{% load posts %}
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>{% load badge shout from posts %}
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>{% badge "new" %} {{ title|shout }}
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>{% load posts %}
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>{% load badge shout from posts %}
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>{% badge "new" %} {{ title|shout }}
 </code></pre></div>
 <p>Unknown libraries or members fail at parse time. Loaded tags/filters are scoped
 to the template that loaded them.</p>
 <p>Register before parsing templates:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">RegisterTag</span><span class="p">(</span><span class="s">"badge"</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">args</span><span class="w"> </span><span class="p">[]</span><span class="kt">any</span><span class="p">,</span><span class="w"> </span><span class="nx">data</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">D</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">any</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">    </span><span class="nx">label</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">fmt</span><span class="p">.</span><span class="nx">Sprint</span><span class="p">(</span><span class="nx">args</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">SafeString</span><span class="p">(</span><span class="s">`&lt;span class="badge"&gt;`</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">html</span><span class="p">.</span><span class="nx">EscapeString</span><span class="p">(</span><span class="nx">label</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">`&lt;/span&gt;`</span><span class="p">),</span><span class="w"> </span><span class="kc">nil</span>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="p">})</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">RegisterFilter</span><span class="p">(</span><span class="s">"shout"</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">value</span><span class="w"> </span><span class="kt">any</span><span class="p">,</span><span class="w"> </span><span class="nx">args</span><span class="w"> </span><span class="p">[]</span><span class="kt">any</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">any</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">strings</span><span class="p">.</span><span class="nx">ToUpper</span><span class="p">(</span><span class="nx">fmt</span><span class="p">.</span><span class="nx">Sprint</span><span class="p">(</span><span class="nx">value</span><span class="p">))</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"!"</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span>
-<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="p">})</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">RegisterTag</span><span class="p">(</span><span class="s">"badge"</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">args</span><span class="w"> </span><span class="p">[]</span><span class="kt">any</span><span class="p">,</span><span class="w"> </span><span class="nx">data</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">D</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">any</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">    </span><span class="nx">label</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">fmt</span><span class="p">.</span><span class="nx">Sprint</span><span class="p">(</span><span class="nx">args</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">SafeString</span><span class="p">(</span><span class="s">`&lt;span class="badge"&gt;`</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">html</span><span class="p">.</span><span class="nx">EscapeString</span><span class="p">(</span><span class="nx">label</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">`&lt;/span&gt;`</span><span class="p">),</span><span class="w"> </span><span class="kc">nil</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="p">})</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">RegisterFilter</span><span class="p">(</span><span class="s">"shout"</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">value</span><span class="w"> </span><span class="kt">any</span><span class="p">,</span><span class="w"> </span><span class="nx">args</span><span class="w"> </span><span class="p">[]</span><span class="kt">any</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">any</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">strings</span><span class="p">.</span><span class="nx">ToUpper</span><span class="p">(</span><span class="nx">fmt</span><span class="p">.</span><span class="nx">Sprint</span><span class="p">(</span><span class="nx">value</span><span class="p">))</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"!"</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="p">})</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>{% badge "new" %} {{ title|shout }}
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>{% badge "new" %} {{ title|shout }}
 </code></pre></div>
 <p>Tag results are HTML-escaped unless wrapped in <code>templates.SafeString</code>.
 Unknown tags still fail at parse time.</p>
+<p><code>name=value</code> arguments reach the function as a final <code>templates.Kwargs</code>, and
+<code>{% badge "new" as html %}</code> stores the result instead of writing it.</p>
 <h3 id="fragment-cache-tag">Fragment cache tag<a class="headerlink" href="#fragment-cache-tag" title="Permanent link">&para;</a></h3>
 <p>When <code>Engine.FragmentCache</code> is configured, <code>{% cache key timeout [tags...] %}</code> caches the rendered block output. <code>key</code> and <code>timeout</code> are expressions: timeout accepts numeric seconds or a duration string such as <code>"5m"</code>, and optional tag expressions associate the cached key with tags for invalidation. The tag is disabled when <code>FragmentCache</code> is nil.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nx">engine</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="s">"templates"</span><span class="p">)</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">FragmentCache</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cache</span><span class="p">.</span><span class="nx">NewLocMemCache</span><span class="p">(</span><span class="s">""</span><span class="p">)</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="c1">// Or a tiered cache with bounded L1 and Redis L2 + invalidation:</span>
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="nx">redisClient</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">redis</span><span class="p">.</span><span class="nx">NewClient</span><span class="p">(</span><span class="nx">redis</span><span class="p">.</span><span class="nx">Options</span><span class="p">{</span><span class="nx">Addr</span><span class="p">:</span><span class="w"> </span><span class="s">"127.0.0.1:6379"</span><span class="p">})</span>
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="nx">tiered</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">cache</span><span class="p">.</span><span class="nx">NewTieredCache</span><span class="p">(</span>
-<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">    </span><span class="nx">cache</span><span class="p">.</span><span class="nx">NewLocMemCache</span><span class="p">(</span><span class="s">""</span><span class="p">),</span><span class="w"> </span><span class="nx">cache</span><span class="p">.</span><span class="nx">NewRedisCache</span><span class="p">(</span><span class="s">"127.0.0.1:6379"</span><span class="p">),</span>
-<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="p">)</span>
-<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="nx">tiered</span><span class="p">.</span><span class="nx">InvalidationClient</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">redisClient</span>
-<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="nx">stopInvalidation</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">tiered</span><span class="p">.</span><span class="nx">SubscribeInvalidation</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
-<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="k">defer</span><span class="w"> </span><span class="nx">stopInvalidation</span><span class="p">()</span>
-<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">FragmentCache</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">tiered</span>
-<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">FragmentCachePrefix</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"shop"</span><span class="w"> </span><span class="c1">// defaults to "foundry:template"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nx">engine</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">templates</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="s">"templates"</span><span class="p">)</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">FragmentCache</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cache</span><span class="p">.</span><span class="nx">NewLocMemCache</span><span class="p">(</span><span class="s">""</span><span class="p">)</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="c1">// Or a tiered cache with bounded L1 and Redis L2 + invalidation:</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="nx">redisClient</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">redis</span><span class="p">.</span><span class="nx">NewClient</span><span class="p">(</span><span class="nx">redis</span><span class="p">.</span><span class="nx">Options</span><span class="p">{</span><span class="nx">Addr</span><span class="p">:</span><span class="w"> </span><span class="s">"127.0.0.1:6379"</span><span class="p">})</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="nx">tiered</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">cache</span><span class="p">.</span><span class="nx">NewTieredCache</span><span class="p">(</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w">    </span><span class="nx">cache</span><span class="p">.</span><span class="nx">NewLocMemCache</span><span class="p">(</span><span class="s">""</span><span class="p">),</span><span class="w"> </span><span class="nx">cache</span><span class="p">.</span><span class="nx">NewRedisCache</span><span class="p">(</span><span class="s">"127.0.0.1:6379"</span><span class="p">),</span>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="p">)</span>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="nx">tiered</span><span class="p">.</span><span class="nx">InvalidationClient</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">redisClient</span>
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="nx">stopInvalidation</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">tiered</span><span class="p">.</span><span class="nx">SubscribeInvalidation</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="k">defer</span><span class="w"> </span><span class="nx">stopInvalidation</span><span class="p">()</span>
+<a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">FragmentCache</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">tiered</span>
+<a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a><span class="nx">engine</span><span class="p">.</span><span class="nx">FragmentCachePrefix</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"shop"</span><span class="w"> </span><span class="c1">// defaults to "foundry:template"</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>{% cache "product-card:"|add:product.ID 300 "products" "product:"|add:product.ID %}
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>  <span class="p">&lt;</span><span class="nt">article</span><span class="p">&gt;&lt;</span><span class="nt">h2</span><span class="p">&gt;</span>{{ product.Title }}<span class="p">&lt;/</span><span class="nt">h2</span><span class="p">&gt;&lt;</span><span class="nt">p</span><span class="p">&gt;</span>{{ product.Price }}<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;&lt;/</span><span class="nt">article</span><span class="p">&gt;</span>
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>{% endcache %}
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>{% cache "product-card:"|add:product.ID 300 "products" "product:"|add:product.ID %}
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>  <span class="p">&lt;</span><span class="nt">article</span><span class="p">&gt;&lt;</span><span class="nt">h2</span><span class="p">&gt;</span>{{ product.Title }}<span class="p">&lt;/</span><span class="nt">h2</span><span class="p">&gt;&lt;</span><span class="nt">p</span><span class="p">&gt;</span>{{ product.Price }}<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;&lt;/</span><span class="nt">article</span><span class="p">&gt;</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>{% endcache %}
 </code></pre></div>
 <p>Cached HTML is stored as a string and inserted without double-escaping. Concurrent misses for the same key are coalesced by local singleflight. Invalidate tag groups explicitly:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">engine</span><span class="p">.</span><span class="nx">InvalidateFragmentTag</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"products"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">engine</span><span class="p">.</span><span class="nx">InvalidateFragmentTag</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"products"</span><span class="p">)</span>
 </code></pre></div>
 <p>Tag indexes and keys are namespaced by <code>FragmentCachePrefix</code>; using <code>TieredCache</code> with <code>SubscribeInvalidation</code> propagates key deletions across instances. TTLs must be positive.</p>
 <h2 id="6-additional-built-in-tags-and-filters">6. Additional built-in tags and filters<a class="headerlink" href="#6-additional-built-in-tags-and-filters" title="Permanent link">&para;</a></h2>
@@ -3201,43 +3240,67 @@ indeterminate state.</p>
 <p><code>CleanField</code> is Django's <code>clean_&lt;field&gt;</code> and <code>Clean</code> is <code>clean()</code>. Both work on
 plain forms and ModelForms; with <code>CreateView</code>/<code>UpdateView</code>, register them in the
 <code>Form</code> factory.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nx">form</span><span class="p">.</span><span class="nx">CleanField</span><span class="p">(</span><span class="s">"title"</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">value</span><span class="w"> </span><span class="kt">any</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">any</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">strings</span><span class="p">.</span><span class="nx">TrimSpace</span><span class="p">(</span><span class="nx">value</span><span class="p">.(</span><span class="kt">string</span><span class="p">)),</span><span class="w"> </span><span class="kc">nil</span>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="p">})</span>
-<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="nx">form</span><span class="p">.</span><span class="nx">Clean</span><span class="p">(</span><span class="kd">func</span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><span class="nx">forms</span><span class="p">.</span><span class="nx">Form</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="w">    </span><span class="nx">data</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">f</span><span class="p">.</span><span class="nx">CleanedData</span><span class="p">()</span>
-<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">data</span><span class="p">[</span><span class="s">"password"</span><span class="p">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nx">data</span><span class="p">[</span><span class="s">"confirm"</span><span class="p">]</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">errors</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="s">"The passwords do not match."</span><span class="p">)</span>
-<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span>
-<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="p">})</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nx">form</span><span class="p">.</span><span class="nx">CleanField</span><span class="p">(</span><span class="s">"title"</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">value</span><span class="w"> </span><span class="kt">any</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">any</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">strings</span><span class="p">.</span><span class="nx">TrimSpace</span><span class="p">(</span><span class="nx">value</span><span class="p">.(</span><span class="kt">string</span><span class="p">)),</span><span class="w"> </span><span class="kc">nil</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="p">})</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="nx">form</span><span class="p">.</span><span class="nx">Clean</span><span class="p">(</span><span class="kd">func</span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><span class="nx">forms</span><span class="p">.</span><span class="nx">Form</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="w">    </span><span class="nx">data</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">f</span><span class="p">.</span><span class="nx">CleanedData</span><span class="p">()</span>
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">data</span><span class="p">[</span><span class="s">"password"</span><span class="p">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nx">data</span><span class="p">[</span><span class="s">"confirm"</span><span class="p">]</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">errors</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="s">"The passwords do not match."</span><span class="p">)</span>
+<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span>
+<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a><span class="p">})</span>
 </code></pre></div>
 <h2 id="view-decorators-and-the-current-user">View decorators and the current user<a class="headerlink" href="#view-decorators-and-the-current-user" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nx">urls</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"publish/"</span><span class="p">,</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">StaffMemberRequired</span><span class="p">(</span><span class="nx">web</span><span class="p">.</span><span class="nx">RequirePOST</span><span class="p">(</span><span class="nx">publish</span><span class="p">)))</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="nx">urls</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"publish/"</span><span class="p">,</span><span class="w"> </span><span class="nx">auth</span><span class="p">.</span><span class="nx">StaffMemberRequired</span><span class="p">(</span><span class="nx">web</span><span class="p">.</span><span class="nx">RequirePOST</span><span class="p">(</span><span class="nx">publish</span><span class="p">)))</span>
 </code></pre></div>
 <p><code>web</code> provides <code>RequireMethods</code>, <code>RequireGET</code>, <code>RequirePOST</code>, <code>RequireSafe</code>,
 <code>CacheControl</code>, <code>NeverCache</code>, <code>VaryOnHeaders</code> and <code>VaryOnCookie</code>; <code>contrib/auth</code>
 adds <code>LoginRequired</code>, <code>PermissionRequired</code>, <code>UserPassesTest</code> and
 <code>StaffMemberRequired</code>. Behind the authentication middleware templates receive
 <code>user</code>: <code>{% if user.is_authenticated %}{{ user }}{% endif %}</code>.</p>
+<p><code>CreateView</code>, <code>UpdateView</code> and <code>FormView</code> show an <code>*errs.ValidationError</code>
+returned while saving as form errors.</p>
+<p>Shortcuts: <code>web.FileResponse(w, r, name, content, asAttachment)</code> serves a
+download with range support, <code>router.Redirect(w, r, "name", args...)</code> redirects
+by route name, <code>web.SetSignedCookie</code> / <code>r.SignedCookie(name, salt, maxAge)</code>
+sign cookies, and <code>views.GetListOr404</code> answers 404 for an empty list.</p>
 <h2 id="django-template-parity-notes">Django template parity notes<a class="headerlink" href="#django-template-parity-notes" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>{% blocktranslate %}</code> (alias <code>blocktrans</code>) supports <code>with</code>, <code>count</code> /
   <code>{% plural %}</code>, <code>trimmed</code> and <code>asvar</code>; message ids use <code>%(name)s</code>
-  placeholders. Set <code>Engine.Translate</code> and <code>Engine.TranslatePlural</code>.</li>
+  placeholders, and <code>context</code>. Translations come from the i18n catalogs in the
+  request's language (<code>i18n.LocaleMiddleware</code>); <code>Engine.Translate</code> and
+  <code>Engine.TranslatePlural</code> override that.</li>
+<li><code>{% language %}</code>, <code>{% localize %}</code>, <code>{% localtime %}</code>, <code>{% timezone %}</code>,
+  <code>{% get_current_language as x %}</code>, <code>{% get_current_timezone as x %}</code> and the
+  <code>localize</code>, <code>unlocalize</code>, <code>utc</code> and <code>timezone</code> filters work as in Django.
+  <code>date</code>, <code>time</code> and <code>floatformat</code> follow the request's language and time zone
+  (<code>floatformat:"2u"</code> is not localized).</li>
 <li>Time values render with the locale's <code>DATETIME_FORMAT</code>; <code>date</code> and <code>time</code>
   accept format names such as <code>"SHORT_DATE_FORMAT"</code>.</li>
 <li><code>slice</code> accepts negative bounds, and <code>escapeseq</code>, <code>iriencode</code>, <code>random</code> and
   <code>unordered_list</code> are available.</li>
 </ul>
 <h2 id="generic-view-context-and-messages">Generic view context and messages<a class="headerlink" href="#generic-view-context-and-messages" title="Permanent link">&para;</a></h2>
+<p>Messages print as <code>{{ message }}</code> and expose <code>message.tags</code> (extra tags plus
+level, set with <code>messages.Add(r, level, text, "extra")</code>) and
+<code>message.level_tag</code>. A page supports <code>{% for x in page_obj %}</code>,
+<code>page_obj.has_previous</code> and <code>has_other_pages</code>; <code>Paginator.GetPage(raw)</code> clamps
+invalid numbers and <code>ElidedPageRange</code> yields 0 for each omitted run.</p>
 <p><code>ListView</code> and <code>DetailView</code> expose <code>object_list</code>/<code>object</code> also under the model
 name (<code>post_list</code>, <code>post</code>) and accept functions that add context, like
 <code>get_context_data</code>. Messages are consumed only when a template reads
 <code>messages</code>. <code>auth.LoginRedirectURL</code> and <code>auth.LogoutRedirectURL</code> mirror
 Django's settings, and login rotates the CSRF token.</p>
-<p><code>{% querystring page=2 %}</code>, <code>{% resetcycle %}</code> and <code>{% get_static_prefix %}</code>
-work as in Django.</p>
+<p><code>{% querystring page=2 %}</code>, <code>{% resetcycle %}</code>, <code>{% get_static_prefix %}</code> and
+<code>{% get_media_prefix %}</code> (<code>Engine.MediaURL</code>) work as in Django.</p>
+<p><code>{% partialdef name [inline] %}</code> declares a fragment rendered with
+<code>{% partial name %}</code>; <code>Render</code> and <code>{% include %}</code> also accept
+<code>"page.html#name"</code>. As in Django, <code>{% cycle ... as name %}</code> prints its value
+unless <code>silent</code>, <code>{% cycle name %}</code> advances it, <code>{% url ... as name %}</code> leaves
+the name empty for an unknown route, <code>urlencode</code> keeps <code>/</code> and writes <code>%20</code>, and
+a zero <code>time.Time</code> renders as nothing.</p>
 
 
 

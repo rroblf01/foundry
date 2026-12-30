@@ -3009,7 +3009,7 @@ production binary with:</p>
 <tr>
 <td><code>installadmin</code></td>
 <td>Create the admin history table.</td>
-<td>Run once per database.</td>
+<td>Only needed without migrations; <code>migrate</code> creates it.</td>
 </tr>
 <tr>
 <td><code>collectstatic</code></td>
@@ -3040,6 +3040,31 @@ production binary with:</p>
 <td><code>dbshell</code></td>
 <td>Open <code>sqlite3</code>, <code>psql</code> or <code>mysql</code> against the configured database.</td>
 <td>Uses credentials from <code>settings.go</code>.</td>
+</tr>
+<tr>
+<td><code>flush [--no-input]</code></td>
+<td>Delete all data, keeping schema, migration history and permissions.</td>
+<td>Asks for confirmation.</td>
+</tr>
+<tr>
+<td><code>diffsettings</code></td>
+<td>Show the settings in effect with secrets masked.</td>
+<td>Debug configuration.</td>
+</tr>
+<tr>
+<td><code>sendtestemail address</code></td>
+<td>Send a test message with the configured email backend.</td>
+<td>Check SMTP settings.</td>
+</tr>
+<tr>
+<td><code>findstatic name</code></td>
+<td>Show which file serves a static path.</td>
+<td><code>--first</code> stops at the first.</td>
+</tr>
+<tr>
+<td><code>startapp name [--crud]</code></td>
+<td>Create an app from inside the project.</td>
+<td>Same as <code>foundry startapp</code>.</td>
 </tr>
 <tr>
 <td><code>clearsessions</code></td>

@@ -2900,7 +2900,9 @@ runs, cross-process locking and operation simplification.</p>
 <li><code>makemigrations --empty/--merge/--squash/--check/--run-python/--name</code>.</li>
 <li><code>migrate --plan</code>, <code>--unapply &lt;app&gt;</code>, <code>--rollback N</code>, <code>--lint</code>.</li>
 <li><code>showmigrations --plan/--graph</code>.</li>
-<li><code>sqlmigrate &lt;app&gt; &lt;name&gt;</code> prints SQL without applying it.</li>
+<li><code>sqlmigrate &lt;app&gt; &lt;name&gt;</code> prints SQL without applying it; a unique prefix
+  such as <code>0002</code> is enough.</li>
+<li><code>makemigrations --dry-run</code> prints the files without writing them.</li>
 </ul>
 <h2 id="2-faking-migrations">2. Faking migrations<a class="headerlink" href="#2-faking-migrations" title="Permanent link">&para;</a></h2>
 <p>Use <code>--fake</code> when the database schema already matches the migration:</p>

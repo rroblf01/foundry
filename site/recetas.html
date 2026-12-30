@@ -1370,6 +1370,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="3. Formulario con subida y CSRF">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mas-campos-y-formularios-en-plantillas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Más campos y formularios en plantillas
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1845,6 +1862,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="3. Formulario con subida y CSRF">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mas-campos-y-formularios-en-plantillas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Más campos y formularios en plantillas
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2193,6 +2227,14 @@
 <a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>El token CSRF se valida también en multipart; para archivos muy grandes usa <code>BindStreamingRequest</code> y <code>defer form.Close()</code>.</p>
+<h3 id="mas-campos-y-formularios-en-plantillas">Más campos y formularios en plantillas<a class="headerlink" href="#mas-campos-y-formularios-en-plantillas" title="Permanent link">&para;</a></h3>
+<p>Hay campos <code>URL</code>, <code>Slug</code>, <code>UUID</code>, <code>Decimal</code>, <code>JSON</code>, <code>MultipleChoiceField</code> y
+<code>Hidden</code>; los widgets <code>RadioSelect()</code>, <code>CheckboxSelectMultiple()</code>, <code>Textarea()</code>,
+<code>HiddenInput()</code> y <code>PasswordInput()</code>; y el paquete <code>validators</code> con los
+validadores de Django. Un <code>Clean</code> puede devolver <code>*errs.ValidationError</code> para
+asignar mensajes a campos. En plantillas no hace falta <code>|safe</code>: <code>{{ form }}</code>,
+<code>{{ form.as_p }}</code>, <code>{% for field in form %}{{ field.label_tag }}{{ field }}{% endfor %}</code>
+y <code>{{ form.email }}</code>.</p>
 <h2 id="4-trabajos-en-segundo-plano">4. Trabajos en segundo plano<a class="headerlink" href="#4-trabajos-en-segundo-plano" title="Permanent link">&para;</a></h2>
 <p><strong>Archivos:</strong> <code>main.go</code>, <code>jobs.go</code>, <code>settings.go</code>.</p>
 <div class="highlight"><span class="filename">main.go</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">ctx</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Background</span><span class="p">()</span>
@@ -2351,6 +2393,13 @@ deshace.</p>
 <h3 id="decoradores-de-vistas">Decoradores de vistas<a class="headerlink" href="#decoradores-de-vistas" title="Permanent link">&para;</a></h3>
 <p><code>web.RequireGET</code>, <code>web.RequirePOST</code>, <code>web.NeverCache</code>, <code>web.VaryOnCookie</code>,
 <code>auth.LoginRequired</code>, <code>auth.UserPassesTest</code> y <code>auth.StaffMemberRequired</code>.</p>
+<p><code>CreateView</code>, <code>UpdateView</code> y <code>FormView</code> muestran como errores del formulario un
+<code>*errs.ValidationError</code> devuelto al guardar. Para adjuntar archivos a un correo
+usa <code>mensaje.Attach(nombre, tipo, datos)</code> o <code>mensaje.AttachFile(ruta)</code>.</p>
+<p>Atajos: <code>web.FileResponse(w, r, nombre, contenido, adjunto)</code> sirve descargas con
+soporte de rangos, <code>router.Redirect(w, r, "nombre", args...)</code> redirige por
+nombre de ruta, <code>web.SetSignedCookie</code> / <code>r.SignedCookie(nombre, sal, maxAge)</code>
+firman cookies y <code>views.GetListOr404</code> responde 404 si la lista está vacía.</p>
 <h3 id="aserciones-de-tests">Aserciones de tests<a class="headerlink" href="#aserciones-de-tests" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nx">response</span><span class="p">.</span><span class="nx">AssertContains</span><span class="p">(</span><span class="nx">t</span><span class="p">,</span><span class="w"> </span><span class="s">"Primer post"</span><span class="p">)</span>
 <a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="nx">response</span><span class="p">.</span><span class="nx">AssertRedirects</span><span class="p">(</span><span class="nx">t</span><span class="p">,</span><span class="w"> </span><span class="s">"/posts/"</span><span class="p">)</span>

@@ -1906,7 +1906,7 @@ binario de producción con:</p>
 <tr>
 <td><code>installadmin</code></td>
 <td>Crea la tabla de historial del admin.</td>
-<td>Ejecutar una vez por base de datos.</td>
+<td>Solo hace falta sin migraciones; <code>migrate</code> la crea.</td>
 </tr>
 <tr>
 <td><code>collectstatic</code></td>
@@ -1937,6 +1937,31 @@ binario de producción con:</p>
 <td><code>dbshell</code></td>
 <td>Abre <code>sqlite3</code>, <code>psql</code> o <code>mysql</code> contra la base configurada.</td>
 <td>Usa las credenciales de <code>settings.go</code>.</td>
+</tr>
+<tr>
+<td><code>flush [--no-input]</code></td>
+<td>Borra todos los datos, conservando esquema, historial de migraciones y permisos.</td>
+<td>Pide confirmación.</td>
+</tr>
+<tr>
+<td><code>diffsettings</code></td>
+<td>Muestra la configuración en uso con los secretos ocultos.</td>
+<td>Para depurar.</td>
+</tr>
+<tr>
+<td><code>sendtestemail direccion</code></td>
+<td>Envía un correo de prueba con el backend configurado.</td>
+<td>Comprueba SMTP.</td>
+</tr>
+<tr>
+<td><code>findstatic nombre</code></td>
+<td>Muestra qué archivo sirve una ruta estática.</td>
+<td><code>--first</code> se detiene en el primero.</td>
+</tr>
+<tr>
+<td><code>startapp nombre [--crud]</code></td>
+<td>Crea una app desde dentro del proyecto.</td>
+<td>Igual que <code>foundry startapp</code>.</td>
 </tr>
 <tr>
 <td><code>clearsessions</code></td>

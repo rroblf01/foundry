@@ -2788,6 +2788,8 @@
 <h1 id="static-files-and-manifests">Static files and manifests<a class="headerlink" href="#static-files-and-manifests" title="Permanent link">&para;</a></h1>
 <p><code>contrib/staticfiles</code> discovers static files, collects them into
 <code>Settings.StaticRoot</code> and can produce content-addressed copies plus a manifest.</p>
+<p>With <code>Debug</code> enabled, <code>runserver</code> serves files straight from <code>StaticFilesDirs</code> and
+each app's <code>static/</code> directory, so <code>collectstatic</code> is only needed for production.</p>
 <h2 id="1-collect">1. Collect<a class="headerlink" href="#1-collect" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nx">result</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">staticfiles</span><span class="p">.</span><span class="nx">Collect</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">settings</span><span class="p">,</span><span class="w"> </span><span class="nx">staticfiles</span><span class="p">.</span><span class="nx">Options</span><span class="p">{</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span><span class="nx">Clear</span><span class="p">:</span><span class="w">   </span><span class="kc">true</span><span class="p">,</span>

@@ -3023,6 +3023,8 @@
 <a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="nx">router</span><span class="p">.</span><span class="nx">Reverse</span><span class="p">(</span><span class="s">"blog:post"</span><span class="p">,</span><span class="w"> </span><span class="nx">web</span><span class="p">.</span><span class="nx">Kwargs</span><span class="p">{</span><span class="s">"year"</span><span class="p">:</span><span class="w"> </span><span class="mi">2024</span><span class="p">,</span><span class="w"> </span><span class="s">"pk"</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="p">})</span>
 </code></pre></div>
 <p>In templates: <code>{% url "blog:post" year=2024 pk=post.ID %}</code>.</p>
+<p><code>router.Resolve(path)</code> returns the matching route and its parameters, and a
+handler reads the matched name from <code>request.URLName</code>.</p>
 
 
 

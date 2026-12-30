@@ -818,6 +818,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#etiquetas-propias-parciales-y-compatibilidad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Etiquetas propias, parciales y compatibilidad
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1706,6 +1717,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#etiquetas-propias-parciales-y-compatibilidad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Etiquetas propias, parciales y compatibilidad
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1886,6 +1908,17 @@
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>{% endcache %}
 </code></pre></div>
 <p>El HTML cacheado se inserta sin volver a escaparse; varios fallos concurrentes de la misma clave se agrupan con singleflight local. Invalida por etiqueta con <code>engine.InvalidateFragmentTag(ctx, "productos")</code>. Con <code>TieredCache</code> y <code>SubscribeInvalidation</code>, las claves eliminadas se propagan entre instancias. El TTL debe ser positivo.</p>
+<h3 id="etiquetas-propias-parciales-y-compatibilidad">Etiquetas propias, parciales y compatibilidad<a class="headerlink" href="#etiquetas-propias-parciales-y-compatibilidad" title="Permanent link">&para;</a></h3>
+<p>Los argumentos <code>nombre=valor</code> de una etiqueta propia llegan como un último
+argumento <code>templates.Kwargs</code>, y <code>{% badge "nuevo" as html %}</code> guarda el
+resultado en lugar de escribirlo.</p>
+<p><code>{% partialdef nombre [inline] %}</code> declara un fragmento que se pinta con
+<code>{% partial nombre %}</code>; <code>Render</code> e <code>{% include %}</code> aceptan también
+<code>"pagina.html#nombre"</code>. <code>{% get_media_prefix %}</code> escribe <code>Engine.MediaURL</code>.</p>
+<p>Como en Django, <code>{% cycle ... as nombre %}</code> escribe su valor salvo con
+<code>silent</code>, <code>{% cycle nombre %}</code> lo avanza, <code>{% url ... as nombre %}</code> deja la
+variable vacía si la ruta no existe, <code>urlencode</code> conserva <code>/</code> y escribe <code>%20</code>,
+y un <code>time.Time</code> a cero no muestra nada.</p>
 <h2 id="3-vistas-genericas-y-paginacion">3. Vistas genéricas y paginación<a class="headerlink" href="#3-vistas-genericas-y-paginacion" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">PostCreate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">views</span><span class="p">.</span><span class="nx">CreateView</span><span class="p">(</span><span class="nx">views</span><span class="p">.</span><span class="nx">CreateViewOptions</span><span class="p">[</span><span class="nx">Post</span><span class="p">]{</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">    </span><span class="nx">Template</span><span class="p">:</span><span class="w"> </span><span class="s">"posts/form.html"</span><span class="p">,</span>
@@ -1928,13 +1961,19 @@ Usa las plantillas <code>posts/list.html</code>, <code>posts/detail.html</code>,
 plantillas accesibles que extienden <code>base.html</code>. <code>Context</code>, <code>Fetch</code> y
 <code>SuccessURL</code> personalizan las vistas, y <code>foundry startapp &lt;app&gt; --crud</code> genera
 el CRUD completo y lo conecta en proyectos creados con <code>startproject</code>.</p>
+<p>Los mensajes se escriben con <code>{{ message }}</code> y tienen <code>message.tags</code> (etiquetas
+extra más el nivel, con <code>messages.Add(r, nivel, texto, "extra")</code>) y
+<code>message.level_tag</code>. Una página admite <code>{% for x in page_obj %}</code>,
+<code>page_obj.has_previous</code> y <code>has_other_pages</code>; <code>Paginator.GetPage(texto)</code> ajusta
+los números no válidos y <code>ElidedPageRange</code> devuelve 0 en cada tramo omitido.</p>
 <h2 id="4-archivos-estaticos-y-html-generado">4. Archivos estáticos y HTML generado<a class="headerlink" href="#4-archivos-estaticos-y-html-generado" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"stylesheet"</span> <span class="na">href</span><span class="o">=</span><span class="s">"{% static "</span><span class="na">css</span><span class="err">/</span><span class="na">site</span><span class="err">.</span><span class="na">css</span><span class="err">"</span> <span class="err">%}"</span><span class="p">&gt;</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="c1"># Opcional: copias con hash + staticfiles.json</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic<span class="w"> </span>--hashed
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic<span class="w"> </span>--manifest<span class="o">=</span>staticfiles.json
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># En producción; con Debug, runserver sirve StaticFilesDirs y app/static directamente.</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="c1"># Opcional: copias con hash + staticfiles.json</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic<span class="w"> </span>--hashed
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>collectstatic<span class="w"> </span>--manifest<span class="o">=</span>staticfiles.json
 </code></pre></div>
 <p>Configura <code>StaticURL</code> y <code>StaticRoot</code> en <code>Settings</code>. Carga el manifiesto con <code>staticfiles.LoadManifest</code> en <code>engine.StaticManifest</code> para que <code>{% static %}</code> resuelva el nombre con hash; el proyecto generado con <code>startproject</code> ya lo hace. Si un formulario se renderiza desde Go, insértalo con <code>{{ form.AsDiv|safe }}</code>.</p>
 <h2 id="5-mas-ejemplos-procesador-de-contexto-y-vista-con-paginacion">5. Más ejemplos: procesador de contexto y vista con paginación<a class="headerlink" href="#5-mas-ejemplos-procesador-de-contexto-y-vista-con-paginacion" title="Permanent link">&para;</a></h2>

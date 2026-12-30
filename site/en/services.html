@@ -3157,6 +3157,8 @@ encrypted. Use a different salt per purpose.</p>
 <li><code>session.SetExpiry(d)</code> overrides the session lifetime; <code>0</code> ends it with the
   browser and a negative value restores the default.</li>
 </ul>
+<p>Attach files with <code>message.Attach(name, contentType, data)</code> (an empty type is
+guessed) or <code>message.AttachFile(path)</code>.</p>
 <h2 id="logging-server-errors-and-session-cookie-settings">Logging, server errors and session cookie settings<a class="headerlink" href="#logging-server-errors-and-session-cookie-settings" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Server errors (<code>ServerError</code>, panics) are logged with <code>slog</code>; add your own
@@ -3174,8 +3176,10 @@ encrypted. Use a different salt per purpose.</p>
 <li>Job schedules need an interval of at least one second.</li>
 <li>A worker whose claim expired does not record its result; <code>OnError</code> receives
   <code>jobs.ErrClaimLost</code>.</li>
-<li>The audit middleware takes the client address from <code>X-Forwarded-For</code>. Set
-  <code>MiddlewareOptions.IgnoreForwardedFor</code> unless a proxy you control sets it.</li>
+<li>The audit middleware records the connection address. Behind a proxy that
+  replaces <code>X-Forwarded-For</code>, set <code>MiddlewareOptions.TrustForwardedFor</code>.</li>
+<li><code>tenancy.Scope</code> leaves the query unfiltered when there is no tenant;
+  <code>tenancy.ScopeStrict</code> matches nothing instead.</li>
 </ul>
 
 
