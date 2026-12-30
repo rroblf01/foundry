@@ -468,3 +468,36 @@ func TestParityModelRenameKeepsManyToMany(t *testing.T) {
 		must(t, err)
 	}, testcase.WithoutSchema())
 }
+
+type parityFlag struct {
+	orm.Model
+	Active bool      `foundry:"BooleanField"`
+	Hidden bool      `foundry:"BooleanField"`
+	At     time.Time `foundry:"DateTimeField"`
+}
+
+// Untyped results must have the same Go types everywhere; the admin builds its
+// links and cells from them.
+func TestParityValuesTypes(t *testing.T) {
+	orm.Register[parityFlag]()
+	flag, err := orm.SchemaFor[parityFlag]()
+	must(t, err)
+	forEachBackend(t, func(t *testing.T, env *testcase.Environment) {
+		ctx := env.Ctx
+		writer := &parityWriter{Name: "ana"}
+		must(t, orm.Create(ctx, writer))
+		rows, err := orm.Objects[parityWriter]().Values(ctx, "ID", "Name")
+		must(t, err)
+		if len(rows) != 1 || rows[0]["id"] != writer.ID || rows[0]["name"] != "ana" {
+			t.Errorf("values = %#v, want id %d", rows, writer.ID)
+		}
+		at := time.Date(2024, 12, 30, 12, 30, 0, 0, time.UTC)
+		must(t, orm.Create(ctx, &parityFlag{Active: true, At: at}))
+		flags, err := orm.Objects[parityFlag]().Values(ctx, "Active", "Hidden", "At")
+		must(t, err)
+		moment, ok := flags[0]["at"].(time.Time)
+		if flags[0]["active"] != true || flags[0]["hidden"] != false || !ok || !moment.Equal(at) {
+			t.Errorf("values = %#v", flags)
+		}
+	}, testcase.WithModels(append(parityModels(t), flag)...))
+}

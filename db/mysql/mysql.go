@@ -658,6 +658,7 @@ func (c *conn) query(ctx context.Context, statement string) (*rows, error) {
 	}
 	columnCount := int(count)
 	columns := make([]string, columnCount)
+	kinds := make([]columnKind, columnCount)
 	for i := 0; i < columnCount; i++ {
 		packet, _, err := c.readPacket()
 		if err != nil {
@@ -668,13 +669,14 @@ func (c *conn) query(ctx context.Context, statement string) (*rows, error) {
 			return nil, err
 		}
 		columns[i] = name
+		kinds[i] = parseColumnKind(packet)
 	}
 	if packet, _, err := c.readPacket(); err != nil {
 		return nil, err
 	} else if len(packet) > 0 && packet[0] == 0xff {
 		return nil, parseError(packet)
 	}
-	return &rows{conn: c, columns: columns, columnCount: columnCount}, nil
+	return &rows{conn: c, columns: columns, kinds: kinds, columnCount: columnCount}, nil
 }
 
 func (c *conn) exec(ctx context.Context, statement string) (db.Result, error) {
@@ -759,6 +761,7 @@ type rows struct {
 	conn        *conn
 	pool        *Pool
 	columns     []string
+	kinds       []columnKind
 	columnCount int
 	values      []any
 	done        bool
@@ -812,7 +815,11 @@ func (r *rows) Next() bool {
 			return false
 		}
 		value := append([]byte(nil), packet[index:index+int(length)]...)
-		values = append(values, value)
+		var kind columnKind
+		if i < len(r.kinds) {
+			kind = r.kinds[i]
+		}
+		values = append(values, kind.decode(value))
 		index += int(length)
 	}
 	r.values = values
@@ -881,6 +888,79 @@ func readLengthEncoded(packet []byte, index int) (uint64, int, error) {
 	default:
 		return uint64(first), index, nil
 	}
+}
+
+// columnKind says which Go type the text of a column stands for, so that
+// untyped scans return the same types as the other backends.
+type columnKind uint8
+
+const (
+	kindBytes columnKind = iota
+	kindInt
+	kindFloat
+	kindTime
+	kindString
+)
+
+// binaryCharset marks columns that hold bytes rather than text.
+const binaryCharset = 63
+
+// parseColumnKind reads the fixed fields that follow the six strings of a
+// column definition. A packet it cannot read leaves the value as bytes.
+func parseColumnKind(packet []byte) columnKind {
+	index := 0
+	for i := 0; i < 6; i++ {
+		length, next, err := readLengthEncoded(packet, index)
+		if err != nil {
+			return kindBytes
+		}
+		index = next + int(length)
+	}
+	// One length byte, then charset (2), display length (4) and type (1).
+	if index+8 > len(packet) {
+		return kindBytes
+	}
+	charset := binary.LittleEndian.Uint16(packet[index+1:])
+	switch packet[index+7] {
+	case 1, 2, 3, 8, 9, 13: // TINY, SHORT, LONG, LONGLONG, INT24, YEAR
+		return kindInt
+	case 4, 5: // FLOAT, DOUBLE
+		return kindFloat
+	case 7, 10, 12: // TIMESTAMP, DATE, DATETIME
+		return kindTime
+	case 0, 245, 246: // DECIMAL, JSON
+		return kindString
+	}
+	if charset != binaryCharset {
+		return kindString
+	}
+	return kindBytes
+}
+
+// decode converts the text of a value, keeping it when it does not parse, as
+// with zero dates.
+func (k columnKind) decode(value []byte) any {
+	switch k {
+	case kindInt:
+		if number, err := strconv.ParseInt(string(value), 10, 64); err == nil {
+			return number
+		}
+		if number, err := strconv.ParseUint(string(value), 10, 64); err == nil {
+			return number
+		}
+	case kindFloat:
+		if number, err := strconv.ParseFloat(string(value), 64); err == nil {
+			return number
+		}
+	case kindTime:
+		if moment, err := db.ParseTime(string(value)); err == nil {
+			return moment
+		}
+	case kindString:
+	default:
+		return value
+	}
+	return string(value)
 }
 
 func parseColumnName(packet []byte) (string, error) {

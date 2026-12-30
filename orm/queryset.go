@@ -693,12 +693,35 @@ func (qs *QuerySet[T]) valueRows(ctx context.Context, names []string) ([]*Field,
 		if err := result.Scan(destinations...); err != nil {
 			return nil, nil, err
 		}
+		for i, field := range fields {
+			values[i] = typedValue(field, values[i])
+		}
 		rows = append(rows, values)
 	}
 	if err := result.Err(); err != nil {
 		return nil, nil, err
 	}
 	return fields, rows, nil
+}
+
+// typedValue gives booleans and times the same Go type on every backend:
+// SQLite and MySQL report them as integers or text.
+func typedValue(field *Field, value any) any {
+	target := field.GoType
+	if value == nil || target == nil {
+		return value
+	}
+	if target.Kind() == reflect.Pointer {
+		target = target.Elem()
+	}
+	if target.Kind() != reflect.Bool && target != reflect.TypeOf(time.Time{}) {
+		return value
+	}
+	converted := reflect.New(target)
+	if err := db.AssignOne(converted.Interface(), value); err != nil {
+		return value
+	}
+	return converted.Elem().Interface()
 }
 
 // Update applies the lookup/value assignments to every matching row and

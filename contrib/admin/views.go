@@ -1508,6 +1508,12 @@ func toInt64(value any) int64 {
 		return typed
 	case int:
 		return int64(typed)
+	case int32:
+		return int64(typed)
+	case int16:
+		return int64(typed)
+	case uint64:
+		return int64(typed)
 	case float64:
 		return int64(typed)
 	case string:

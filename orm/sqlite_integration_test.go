@@ -124,7 +124,7 @@ func TestSQLiteORMCore(t *testing.T) {
 		t.Fatalf("exists = %v, %v", exists, err)
 	}
 	values, err := Objects[sqAuthor]().OrderBy("id").Values(ctx, "Name", "Active")
-	if err != nil || len(values) != 2 || values[0]["name"] != "Alice" || values[0]["active"] != int64(1) {
+	if err != nil || len(values) != 2 || values[0]["name"] != "Alice" || values[0]["active"] != true {
 		t.Fatalf("values = %v, %v", values, err)
 	}
 
