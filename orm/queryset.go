@@ -35,6 +35,8 @@ type QuerySet[T any] struct {
 
 	selectRelated   []string
 	prefetchNames   []string
+	prefetches      []PrefetchSpec
+	annotations     []annotation
 	groupBy         []*Field
 	groupingSets    [][]*Field
 	forUpdate       bool
@@ -101,6 +103,14 @@ func (qs *QuerySet[T]) Filter(pairs ...any) *QuerySet[T] {
 				"foundry: filter lookup %d must be a string, got %T", i/2, pairs[i])
 			return next
 		}
+		if aliased, found, err := next.annotationCondition(lookup, pairs[i+1]); found {
+			if err != nil {
+				next.err = err
+				return next
+			}
+			addedConditions = append(addedConditions, aliased)
+			continue
+		}
 		if strings.Contains(lookup, "__") && !joinStateOwned {
 			next.ownJoinAliases()
 			joinStateOwned = true
@@ -139,11 +149,30 @@ func (qs *QuerySet[T]) Exclude(pairs ...any) *QuerySet[T] {
 	if next.err != nil {
 		return next
 	}
-	exprs, err := next.meta.pairsToExpr(pairs)
+	var exprs []query.Expr
+	rest := pairs
+	if len(next.annotations) > 0 && len(pairs)%2 == 0 {
+		rest = nil
+		for i := 0; i < len(pairs); i += 2 {
+			lookup, _ := pairs[i].(string)
+			aliased, found, err := next.annotationCondition(lookup, pairs[i+1])
+			if err != nil {
+				next.err = err
+				return next
+			}
+			if found {
+				exprs = append(exprs, aliased)
+			} else {
+				rest = append(rest, pairs[i], pairs[i+1])
+			}
+		}
+	}
+	built, err := next.meta.pairsToExpr(rest)
 	if err != nil {
 		next.err = err
 		return next
 	}
+	exprs = append(exprs, built...)
 	if len(exprs) == 0 {
 		return next
 	}
@@ -199,10 +228,19 @@ func (qs *QuerySet[T]) OrderBy(names ...string) *QuerySet[T] {
 	if next.err != nil {
 		return next
 	}
-	terms, err := next.meta.OrderTerms(names)
-	if err != nil {
-		next.err = err
-		return next
+	terms := make([]query.Order, 0, len(names))
+	for _, name := range names {
+		desc, nullsFirst, nullsLast, plain := parseOrderTerm(name)
+		if expr, found := next.annotationFor(plain); found {
+			terms = append(terms, query.Order{Expr: expr, Desc: desc, NullsFirst: nullsFirst, NullsLast: nullsLast})
+			continue
+		}
+		term, err := next.meta.OrderTerms([]string{name})
+		if err != nil {
+			next.err = err
+			return next
+		}
+		terms = append(terms, term...)
 	}
 	next.ordering = terms
 	next.orderingSet = true
@@ -397,6 +435,11 @@ func (qs *QuerySet[T]) All(ctx context.Context) ([]T, error) {
 	}
 	if len(qs.selectRelated) > 0 {
 		if err := qs.loadSelectRelated(ctx, items); err != nil {
+			return nil, err
+		}
+	}
+	if len(qs.prefetches) > 0 {
+		if err := qs.runPrefetches(ctx, items); err != nil {
 			return nil, err
 		}
 	}
@@ -792,7 +835,7 @@ func (qs *QuerySet[T]) deleteWithSignals(ctx context.Context) (int64, error) {
 	var deleted int64
 	err := AtomicOn(ctx, qs.alias, func(ctx context.Context) error {
 		all := qs.Clone()
-		all.only, all.selectRelated, all.prefetchNames = nil, nil, nil
+		all.only, all.selectRelated, all.prefetchNames, all.prefetches = nil, nil, nil, nil
 		items, err := all.All(ctx)
 		if err != nil || len(items) == 0 {
 			return err

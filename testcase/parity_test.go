@@ -29,6 +29,8 @@ type parityWriter struct {
 	orm.Model
 	Name string `foundry:"CharField,max_length=20"`
 	Nick string `foundry:"CharField,max_length=20,null,blank"`
+	// Filled by orm.Prefetch.
+	Recent []parityStory `foundry:"-"`
 }
 
 type parityStory struct {
@@ -170,6 +172,28 @@ func TestParityORM(t *testing.T) {
 		}
 		if _, err := stories.Limit(1).Delete(ctx); err == nil {
 			t.Error("sliced delete accepted")
+		}
+
+		annotated := writers.
+			Alias("total", orm.AggregateOf("stories", orm.CountAgg(""))).
+			Alias("late", orm.AggregateOf("stories", orm.CountAgg("").Where(orm.Q("Published__year__gte", 2025))))
+		counted, err := annotated.Filter("total__gt", 0).OrderBy("-total", "Name").Annotated(ctx)
+		if err != nil || len(counted) != 2 || counted[0].Object.Name != "ana" ||
+			counted[0].Int("total") != 2 || counted[0].Int("late") != 1 || counted[1].Int("total") != 1 {
+			t.Errorf("annotated: %+v, %v", counted, err)
+		}
+		if n, err := annotated.Exclude("total__gt", 0).Count(ctx); err != nil || n != 1 {
+			t.Errorf("exclude on alias: %d, %v", n, err)
+		}
+		tagged, err := stories.Alias("tags", orm.AggregateOf("Labels", orm.CountAgg(""))).Filter("tags", 1).Annotated(ctx)
+		if err != nil || len(tagged) != 1 || tagged[0].Int("tags") != 1 {
+			t.Errorf("many-to-many annotation: %+v, %v", tagged, err)
+		}
+		prefetched, err := writers.OrderBy("Name").PrefetchWith(
+			orm.Prefetch("stories", stories.OrderBy("-Published"), "Recent")).All(ctx)
+		if err != nil || len(prefetched) != 3 || len(prefetched[0].Recent) != 2 ||
+			prefetched[0].Recent[0].Title != "second" || len(prefetched[2].Recent) != 0 {
+			t.Errorf("prefetch: %+v, %v", prefetched, err)
 		}
 
 		shuffled, err := writers.OrderBy("?").All(ctx)

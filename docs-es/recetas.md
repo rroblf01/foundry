@@ -384,3 +384,20 @@ ajustes de Django, y el login renueva el token CSRF.
 
 `{% querystring page=2 %}`, `{% resetcycle %}` y `{% get_static_prefix %}`
 funcionan como en Django.
+
+### Anotaciones y prefetch personalizado
+
+```go
+rows, err := orm.Objects[Autor]().
+	Alias("libros", orm.AggregateOf("libros", orm.CountAgg(""))).
+	Filter("libros__gt", 1).
+	OrderBy("-libros").
+	Annotated(ctx) // []orm.Annotated[Autor]; rows[0].Int("libros")
+
+autores, err := orm.Objects[Autor]().PrefetchWith(
+	orm.Prefetch("libros", orm.Objects[Libro]().OrderBy("-año"), "Recientes")).All(ctx)
+```
+
+`Alias` debe ir antes del `Filter`, `Exclude` u `OrderBy` que lo use (las
+expresiones `Q` no ven los alias). El campo de destino es un slice declarado con
+`foundry:"-"`.

@@ -289,3 +289,20 @@ does not call it. `orm.Display(&post, "Status")` is `get_status_display`.
 `OrderBy("?")` shuffles rows, `Reverse()` flips the ordering and
 `post.Tags.Set(ctx, a, b)` replaces a many-to-many relation, like Django's
 `set()`.
+
+## Annotations and custom prefetches
+
+```go
+rows, err := orm.Objects[Author]().
+	Alias("books", orm.AggregateOf("books", orm.CountAgg(""))).
+	Filter("books__gt", 1).
+	OrderBy("-books").
+	Annotated(ctx) // []orm.Annotated[Author]; rows[0].Int("books")
+
+authors, err := orm.Objects[Author]().PrefetchWith(
+	orm.Prefetch("books", orm.Objects[Book]().OrderBy("-year"), "Recent")).All(ctx)
+```
+
+`Alias` must come before the `Filter`, `Exclude` or `OrderBy` that uses it (`Q`
+expressions do not see aliases). The `to_attr` field is a slice declared with
+`foundry:"-"`.

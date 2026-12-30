@@ -405,3 +405,25 @@ func Execute(s Settings) {
 		os.Exit(code)
 	}
 }
+
+// AggregateOf aggregates over a relation, for QuerySet.Alias.
+func AggregateOf(relation string, aggregate Agg) orm.Expr {
+	return orm.AggregateOf(relation, aggregate)
+}
+
+// Annotated is a model with the values of the queryset's aliases.
+type Annotated[T any] = orm.Annotated[T]
+
+// Prefetch loads a relation with its own queryset into the field toAttr.
+func Prefetch[R any](relation string, queryset *QuerySet[R], toAttr string) orm.PrefetchSpec {
+	return orm.Prefetch(relation, queryset, toAttr)
+}
+
+// Exists is a condition that holds when the queryset returns a row.
+func Exists[T any](queryset *QuerySet[T]) *QExpr { return orm.Exists(queryset) }
+
+// FullClean validates a model like Django's full_clean.
+func FullClean(ctx context.Context, model any) error { return orm.FullClean(ctx, model) }
+
+// Display returns the label of a field's current choice.
+func Display(model any, field string) string { return orm.Display(model, field) }
