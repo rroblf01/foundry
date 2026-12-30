@@ -121,6 +121,17 @@ type Insert struct {
 	Columns   []string
 	Rows      [][]Expr
 	Returning []string
+	// Conflict, when non-nil, handles rows that violate a unique constraint.
+	Conflict *Conflict
+}
+
+// Conflict is an upsert clause. With no Update columns conflicting rows are
+// skipped; otherwise they take the inserted values of those columns. Target
+// names the unique columns that detect the conflict (ignored by MySQL, which
+// considers every unique index).
+type Conflict struct {
+	Target []string
+	Update []string
 }
 
 // Update modifies rows.

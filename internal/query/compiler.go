@@ -388,7 +388,12 @@ func (c *compiler) setOpsStmt(b *strings.Builder, s *Select) error {
 }
 
 func (c *compiler) insertStmt(b *strings.Builder, s *Insert) error {
-	b.WriteString("INSERT INTO ")
+	isMySQL := strings.EqualFold(c.dialect.Name(), "mysql")
+	if isMySQL && s.Conflict != nil && len(s.Conflict.Update) == 0 {
+		b.WriteString("INSERT IGNORE INTO ")
+	} else {
+		b.WriteString("INSERT INTO ")
+	}
 	c.table(b, s.Table)
 	if len(s.Columns) > 0 {
 		b.WriteString(" (")
@@ -423,7 +428,50 @@ func (c *compiler) insertStmt(b *strings.Builder, s *Insert) error {
 			b.WriteString(")")
 		}
 	}
+	if err := c.conflict(b, s.Conflict); err != nil {
+		return err
+	}
 	return c.returning(b, s.Returning)
+}
+
+func (c *compiler) conflict(b *strings.Builder, conflict *Conflict) error {
+	if conflict == nil {
+		return nil
+	}
+	if strings.EqualFold(c.dialect.Name(), "mysql") {
+		for i, column := range conflict.Update {
+			if i == 0 {
+				b.WriteString(" ON DUPLICATE KEY UPDATE ")
+			} else {
+				b.WriteString(", ")
+			}
+			name := c.quote(column)
+			b.WriteString(name + " = VALUES(" + name + ")")
+		}
+		return nil
+	}
+	b.WriteString(" ON CONFLICT")
+	if len(conflict.Target) > 0 {
+		b.WriteString(" (")
+		c.identList(b, conflict.Target)
+		b.WriteString(")")
+	}
+	if len(conflict.Update) == 0 {
+		b.WriteString(" DO NOTHING")
+		return nil
+	}
+	if len(conflict.Target) == 0 {
+		return fmt.Errorf("query: ON CONFLICT DO UPDATE needs a target")
+	}
+	b.WriteString(" DO UPDATE SET ")
+	for i, column := range conflict.Update {
+		if i > 0 {
+			b.WriteString(", ")
+		}
+		name := c.quote(column)
+		b.WriteString(name + " = excluded." + name)
+	}
+	return nil
 }
 
 func (c *compiler) updateStmt(b *strings.Builder, s *Update) error {

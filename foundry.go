@@ -278,9 +278,12 @@ func InAtomic(ctx context.Context) bool {
 	return orm.InAtomic(ctx)
 }
 
-// BulkCreate inserts many models in a single statement.
-func BulkCreate[T any](ctx context.Context, models []T) error {
-	return orm.BulkCreate(ctx, models)
+// BulkOptions tunes BulkCreate (batch size, ignored or updated conflicts).
+type BulkOptions = orm.BulkOptions
+
+// BulkCreate inserts many models in as few statements as possible.
+func BulkCreate[T any](ctx context.Context, models []T, options ...BulkOptions) error {
+	return orm.BulkCreate(ctx, models, options...)
 }
 
 // GetOrCreate returns the matching object or creates it from defaults.

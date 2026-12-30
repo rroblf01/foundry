@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- ORM: `BulkCreate` accepts `BulkOptions` (`BatchSize`, `IgnoreConflicts`, `UpdateFields`/`UniqueFields` upsert) and batches large inputs; the native SQLite engine supports `INSERT ... ON CONFLICT`. Explicit primary keys are no longer overwritten.
 - ORM/migrations: declare multi-column foreign keys with `orm.Constraint{Fields, To, ToFields, OnDelete}` (`migrations.ForeignKeyConstraint`).
 - SQLite: enforce table-level (composite) `FOREIGN KEY` constraints with `ON DELETE`/`ON UPDATE`; they were silently discarded by `CREATE TABLE`. Renaming a table or index now keeps index SQL, partial conditions and table constraints intact.
 - ORM/migrations: partial indexes (`Index.Condition`), descending index columns (`"-Field"`) and conditional unique constraints (`Constraint.Condition`) on PostgreSQL and SQLite.

@@ -70,6 +70,9 @@ func (db *DB) execute(query string, args []any) (foundrydb.Result, error) {
 			}
 			tuples = append(tuples, values)
 		}
+		if statement.conflict != nil {
+			return db.insertOnConflict(statement, tuples)
+		}
 		last, err := db.insertRows(statement.table, statement.columns, tuples)
 		if err != nil {
 			return foundrydb.Result{}, err

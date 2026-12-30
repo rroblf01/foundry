@@ -133,6 +133,24 @@ Create and discard one loader per request or unit of work; it retains pointers o
   errors with `IsRetryable`.
 - `Filter("Author__in", ids)` filters a foreign key directly by a list of keys.
 
+### Bulk insert and upsert
+
+`BulkCreate` splits large inputs into batches (one transaction) and accepts
+Django's conflict options:
+
+```go
+orm.BulkCreate(ctx, items, orm.BulkOptions{BatchSize: 500})
+orm.BulkCreate(ctx, items, orm.BulkOptions{IgnoreConflicts: true})
+orm.BulkCreate(ctx, items, orm.BulkOptions{
+    UniqueFields: []string{"sku"},
+    UpdateFields: []string{"qty", "price"},
+})
+```
+
+With conflict options the models do not receive primary keys. MySQL applies
+`INSERT IGNORE` (which also downgrades other errors to warnings) and
+`ON DUPLICATE KEY UPDATE`, which reacts to any unique index.
+
 ## 4. EXPLAIN
 
 ```go

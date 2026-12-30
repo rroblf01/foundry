@@ -156,6 +156,8 @@ err = foundry.BulkUpdate(ctx, lote, "Nombre")
 result, err := foundry.RawExec(ctx, `UPDATE tienda_productos SET activo = ? WHERE stock = 0`, false)
 ```
 
+`BulkCreate` divide las cargas grandes en lotes y admite las opciones de conflicto de Django: `foundry.BulkCreate(ctx, filas, foundry.BulkOptions{IgnoreConflicts: true})` o el upsert `foundry.BulkOptions{UniqueFields: []string{"sku"}, UpdateFields: []string{"stock"}}`. Con esas opciones los modelos no reciben clave primaria.
+
 `Atomic` anida transacciones mediante savepoints; `InAtomic(ctx)` indica si el contexto ya está dentro de una transacción.
 
 ## 5. Múltiples bases de datos

@@ -274,6 +274,13 @@ type matchExpr struct {
 	not   bool
 }
 
+type conflictClause struct {
+	target []string
+	sets   []conflictSet // empty means DO NOTHING
+}
+
+type conflictSet struct{ column, source string }
+
 type setItem struct {
 	column string
 	value  sqlExpr
@@ -298,6 +305,7 @@ type dropTableStmt struct {
 }
 
 type insertStmt struct {
+	conflict  *conflictClause
 	table     string
 	columns   []string
 	tuples    [][]sqlExpr
@@ -945,6 +953,13 @@ func (p *sqlParser) insert() (any, error) {
 			break
 		}
 	}
+	if p.acceptKeyword("ON") {
+		conflict, err := p.conflictClause()
+		if err != nil {
+			return nil, err
+		}
+		statement.conflict = conflict
+	}
 	if p.acceptKeyword("RETURNING") {
 		for {
 			column, err := p.identifier()
@@ -958,6 +973,69 @@ func (p *sqlParser) insert() (any, error) {
 		}
 	}
 	return statement, nil
+}
+
+// conflictClause parses the part after ON of
+// "ON CONFLICT [(columns)] DO NOTHING | DO UPDATE SET c = excluded.c, ...".
+func (p *sqlParser) conflictClause() (*conflictClause, error) {
+	if err := p.expectKeyword("CONFLICT"); err != nil {
+		return nil, err
+	}
+	clause := &conflictClause{}
+	if p.acceptPunct("(") {
+		for {
+			column, err := p.identifier()
+			if err != nil {
+				return nil, err
+			}
+			clause.target = append(clause.target, column)
+			if p.acceptPunct(")") {
+				break
+			}
+			if err := p.expectPunct(","); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if err := p.expectKeyword("DO"); err != nil {
+		return nil, err
+	}
+	if p.acceptKeyword("NOTHING") {
+		return clause, nil
+	}
+	if err := p.expectKeyword("UPDATE"); err != nil {
+		return nil, err
+	}
+	if err := p.expectKeyword("SET"); err != nil {
+		return nil, err
+	}
+	if len(clause.target) == 0 {
+		return nil, fmt.Errorf("sqlite: DO UPDATE needs a conflict target")
+	}
+	for {
+		column, err := p.identifier()
+		if err != nil {
+			return nil, err
+		}
+		if err := p.expectPunct("="); err != nil {
+			return nil, err
+		}
+		// Only "column = excluded.column" is supported.
+		if err := p.expectKeyword("excluded"); err != nil {
+			return nil, err
+		}
+		if err := p.expectPunct("."); err != nil {
+			return nil, err
+		}
+		source, err := p.identifier()
+		if err != nil {
+			return nil, err
+		}
+		clause.sets = append(clause.sets, conflictSet{column: column, source: source})
+		if !p.acceptPunct(",") {
+			return clause, nil
+		}
+	}
 }
 
 func (p *sqlParser) update() (any, error) {
