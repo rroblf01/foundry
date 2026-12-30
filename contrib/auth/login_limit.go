@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -99,7 +100,8 @@ func loginAttemptKey(r *http.Request, username string) string {
 			host = r.RemoteAddr
 		}
 	}
-	return username + "\x1f" + host
+	// Backends that accept addresses ignore case, so the limit must too.
+	return strings.ToLower(username) + "\x1f" + host
 }
 
 func loginCacheKey(ctx context.Context, c cache.Cache, key string) string {

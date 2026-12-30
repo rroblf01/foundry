@@ -17,6 +17,7 @@ import (
 	"errors"
 	"fmt"
 	"hash"
+	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -823,6 +824,9 @@ func decodeSAMLRedirectPayload(value string) ([]byte, error) {
 	return nil, errors.New("invalid base64")
 }
 
+// maxSAMLMessage bounds a decompressed redirect payload.
+const maxSAMLMessage = 1 << 20
+
 func maybeInflateSAML(data []byte) ([]byte, error) {
 	trimmed := bytes.TrimSpace(data)
 	if len(trimmed) > 0 && trimmed[0] == '<' {
@@ -831,8 +835,11 @@ func maybeInflateSAML(data []byte) ([]byte, error) {
 	reader := flate.NewReader(bytes.NewReader(data))
 	defer reader.Close()
 	var out bytes.Buffer
-	if _, err := out.ReadFrom(reader); err != nil {
+	if _, err := out.ReadFrom(io.LimitReader(reader, maxSAMLMessage+1)); err != nil {
 		return nil, err
+	}
+	if out.Len() > maxSAMLMessage {
+		return nil, errors.New("auth: SAML message is too large")
 	}
 	return out.Bytes(), nil
 }

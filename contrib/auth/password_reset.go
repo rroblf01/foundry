@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"github.com/rroblf01/foundry/v3/conf"
+	"github.com/rroblf01/foundry/v3/errs"
+	"github.com/rroblf01/foundry/v3/orm"
 )
 
 // ErrInvalidPasswordResetToken reports a malformed, expired or already used
@@ -161,8 +163,17 @@ func ParsePasswordResetUID(value string) (int64, error) {
 
 // PasswordResetLink builds the URL passed to PasswordResetNotifier.
 func PasswordResetLink(user *User, token string) string {
-	return fmt.Sprintf("%s%s/%s/", PasswordResetConfirmURL,
+	return fmt.Sprintf("%s%s%s/%s/", siteURL(), PasswordResetConfirmURL,
 		url.PathEscape(PasswordResetUID(user.ID)), url.PathEscape(token))
+}
+
+// siteURL is Settings.SiteURL without its trailing slash. It comes from
+// configuration, never from the request's Host header.
+func siteURL() string {
+	if settings, ok := conf.Lookup(); ok {
+		return strings.TrimRight(settings.SiteURL, "/")
+	}
+	return ""
 }
 
 // FindUserByEmail returns the active user with the given email address,
@@ -175,6 +186,16 @@ func FindUserByEmail(ctx context.Context, email string) (*User, error) {
 	user, err := findUserByEmailAddress(ctx, email)
 	if err != nil {
 		return nil, err
+	}
+	// Addresses are not unique: an inactive account must not hide an active one.
+	if user != nil && !user.IsActive && CurrentUserModel() == nil {
+		user, err = orm.Objects[User]().Filter("Email__iexact", email).Filter("IsActive", true).First(ctx)
+		if errors.Is(err, errs.ErrDoesNotExist) {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
 	}
 	if user == nil {
 		return nil, nil

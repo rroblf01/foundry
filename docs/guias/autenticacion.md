@@ -125,6 +125,18 @@ start, callback := auth.SAMLLoginHandlers(auth.SAMLOptions{Config: config})
 
 The LDAP backend with standard library (`auth.NewLDAPBackend`, `auth.RegisterLDAPBackend`, `ldap://`, `ldaps://`, StartTLS and direct bind with `UserDNFormat`), SASL `PLAIN`/`EXTERNAL`, RFC 2696 paged search (`PageSize`), referral chasing (`FollowReferrals`), RFC 3062 password modify (`LDAPPasswordModify`/`ChangePassword`) and schema introspection (`FetchLDAPSchema`), plus the OAuth/OIDC social providers (`auth.GoogleProvider`, `auth.GitHubProvider`, `auth.NewOIDCSocialProvider`) are also available.
 
+Social logins require an address the provider vouches for (`email_verified`);
+`SocialLoginOptions.AllowUnverifiedEmail` relaxes that for providers that verify
+addresses without saying so. The SAML assertion consumer service receives a
+cross-site POST, so exempt it from CSRF:
+
+```go
+foundry.CSRF{Exempt: auth.SAMLCSRFExempt(samlConfig, "/saml/slo/")}
+```
+
+Set `Settings.SiteURL` (for example `https://example.com`) so that password
+reset and verification emails carry absolute links.
+
 ## 5. Web and multi-tenant defenses
 
 ```go

@@ -179,7 +179,13 @@ func serveExtendedLDAP(conn net.Conn, state *extendedLDAPState) {
 				ldapSendResponse(conn, messageID, 0x78, ldapResultBody(2), nil)
 				continue
 			}
-			requestParts, _ := parseBERTLV(parts[1].value)
+			// requestValue holds a SEQUENCE (RFC 3062).
+			sequence, _ := parseBERTLV(parts[1].value)
+			if len(sequence) != 1 || sequence[0].tag != 0x30 {
+				ldapSendResponse(conn, messageID, 0x78, ldapResultBody(2), nil)
+				continue
+			}
+			requestParts, _ := parseBERTLV(sequence[0].value)
 			user, password := "", ""
 			for _, part := range requestParts {
 				switch part.tag {

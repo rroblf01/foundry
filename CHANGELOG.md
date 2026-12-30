@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Security
+
+- SAML claims are read only from the assertion's own statements; content injected inside the signature could impersonate any user.
+- `__iexact` lookups treat `%` and `_` literally. They allowed signing in as another account through social, SAML, LDAP or `EmailBackend` logins.
+- Social login requires a verified email address (`AllowUnverifiedEmail` opts out).
+- LDAP authentication refuses SASL EXTERNAL, which accepted any password.
+- Pages carrying a CSRF token are no longer stored by the page cache.
+- Decompressed SAML messages are limited to 1 MiB; the login limiter ignores the case of the username; logout empties the whole session.
+- Social and SAML sessions now persist, and the SAML state cookie survives the provider's POST (`auth.SAMLCSRFExempt` covers CSRF).
+- Fixed password change with a custom user model, relative links in account emails (`Settings.SiteURL`), ID tokens without an email, password reset with a duplicated address and LDAP filter and password encoding.
+
 ### Added
 
 - Django test tools: `AssertTemplateUsed`/`AssertTemplateNotUsed`, `AssertInHTML`, `AssertJSON`, `testclient.AssertHTMLEqual`/`AssertJSONEqual`, `testcase.AssertFormError`, `testcase.OverrideSettings` and `testcase.CaptureOnCommitCallbacks`.

@@ -64,7 +64,7 @@ func SendEmailVerificationEmail(ctx context.Context, user *User, link string) er
 
 // EmailVerificationLink builds the verification URL for user and token.
 func EmailVerificationLink(user *User, token string) string {
-	return fmt.Sprintf("%s%s/%s/", EmailVerificationURL,
+	return fmt.Sprintf("%s%s%s/%s/", siteURL(), EmailVerificationURL,
 		url.PathEscape(PasswordResetUID(user.ID)), url.PathEscape(token))
 }
 

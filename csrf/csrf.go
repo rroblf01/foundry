@@ -168,6 +168,23 @@ func Token(r *http.Request) string {
 	return TokenFromCookie(r)
 }
 
+// Used reports whether the response to r carries the visitor's token, which
+// makes it personal: page caches must not store it.
+func Used(r *http.Request) bool {
+	state := web.State(r)
+	if state == nil {
+		return false
+	}
+	raw, ok := state.Get(providerKey)
+	provider, isProvider := raw.(*tokenProvider)
+	if !ok || !isProvider || provider == nil {
+		return false
+	}
+	provider.mu.Lock()
+	defer provider.mu.Unlock()
+	return provider.materialized
+}
+
 // Rotate replaces the request's CSRF token and sends it in a new cookie, like
 // Django's rotate_token on login. It does nothing without the middleware.
 func Rotate(r *http.Request) {
@@ -230,6 +247,12 @@ type lazyCSRFWriter struct {
 }
 
 func (w *lazyCSRFWriter) commitCookie() {
+	w.provider.mu.Lock()
+	used := w.provider.materialized
+	w.provider.mu.Unlock()
+	if used && !w.wroteHeader && !strings.Contains(strings.Join(w.Header().Values("Vary"), ","), "Cookie") {
+		w.Header().Add("Vary", "Cookie")
+	}
 	if w.cookieSet {
 		return
 	}

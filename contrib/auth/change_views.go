@@ -11,7 +11,6 @@ import (
 	"github.com/rroblf01/foundry/v3/csrf"
 	"github.com/rroblf01/foundry/v3/errs"
 	"github.com/rroblf01/foundry/v3/i18n"
-	"github.com/rroblf01/foundry/v3/orm"
 	"github.com/rroblf01/foundry/v3/sessions"
 	"github.com/rroblf01/foundry/v3/web"
 )
@@ -63,7 +62,7 @@ func PasswordChangeView(w http.ResponseWriter, r *web.Request) {
 			web.ServerError(w, r, err)
 			return
 		}
-		if err := orm.Save(r.Context(), user); err != nil {
+		if err := saveUserRecord(r.Context(), user); err != nil {
 			web.ServerError(w, r, err)
 			return
 		}

@@ -436,13 +436,13 @@ func parseSAMLAssertion(root, assertion *samlXMLNode, config SAMLConfig, expecte
 		}
 	}
 	attributes := make(map[string][]string)
-	for _, statement := range assertion.all("AttributeStatement") {
-		for _, attribute := range statement.all("Attribute") {
+	for _, statement := range assertion.childrenNamed("AttributeStatement") {
+		for _, attribute := range statement.childrenNamed("Attribute") {
 			name, _ := attribute.attr("Name")
 			if name == "" {
 				continue
 			}
-			for _, value := range attribute.all("AttributeValue") {
+			for _, value := range attribute.childrenNamed("AttributeValue") {
 				attributes[name] = append(attributes[name], strings.TrimSpace(value.text()))
 			}
 		}
@@ -451,7 +451,7 @@ func parseSAMLAssertion(root, assertion *samlXMLNode, config SAMLConfig, expecte
 		NameID:     strings.TrimSpace(nameID.text()),
 		Attributes: attributes,
 	}
-	for _, statement := range assertion.all("AuthnStatement") {
+	for _, statement := range assertion.childrenNamed("AuthnStatement") {
 		if index, ok := statement.attr("SessionIndex"); ok {
 			user.SessionIndex = index
 		}
@@ -808,7 +808,7 @@ func SAMLLoginHandlers(options SAMLOptions) (web.Handler, web.Handler) {
 		}
 		http.SetCookie(w, &http.Cookie{
 			Name: cookieName, Value: value, Path: "/", HttpOnly: true,
-			Secure: socialSecure(r.Request), SameSite: http.SameSiteLaxMode,
+			Secure: socialSecure(r.Request), SameSite: samlSameSite(r.Request),
 			MaxAge: int(lifetime.Seconds()),
 		})
 		http.Redirect(w, r.Request, redirectURL, http.StatusFound)
@@ -841,7 +841,7 @@ func SAMLLoginHandlers(options SAMLOptions) (web.Handler, web.Handler) {
 		}
 		http.SetCookie(w, &http.Cookie{
 			Name: cookieName, Value: "", Path: "/", HttpOnly: true,
-			Secure: socialSecure(r.Request), SameSite: http.SameSiteLaxMode, MaxAge: -1,
+			Secure: socialSecure(r.Request), SameSite: samlSameSite(r.Request), MaxAge: -1,
 		})
 		state, err := decodeSocialState(cookie.Value)
 		if err != nil || state.Provider != "saml" {
@@ -935,4 +935,30 @@ func SAMLLoginHandlers(options SAMLOptions) (web.Handler, web.Handler) {
 		http.Redirect(w, r.Request, next, http.StatusFound)
 	}
 	return start, callback
+}
+
+// samlSameSite lets the state cookie travel with the identity provider's
+// cross-site POST. Browsers only accept SameSite=None on secure cookies.
+func samlSameSite(r *http.Request) http.SameSite {
+	if socialSecure(r) {
+		return http.SameSiteNoneMode
+	}
+	return http.SameSiteLaxMode
+}
+
+// SAMLCSRFExempt exempts the assertion consumer service of config, and any
+// extra paths such as the single logout endpoint, from CSRF checks: the
+// identity provider posts to them from its own origin and the SAML signature
+// authenticates the message.
+//
+//	foundry.CSRF{Exempt: auth.SAMLCSRFExempt(config, "/saml/slo/")}
+func SAMLCSRFExempt(config SAMLConfig, extra ...string) func(*http.Request) bool {
+	paths := map[string]bool{}
+	if parsed, err := url.Parse(config.ACSURL); err == nil && parsed.Path != "" {
+		paths[parsed.Path] = true
+	}
+	for _, path := range extra {
+		paths[path] = true
+	}
+	return func(r *http.Request) bool { return paths[r.URL.Path] }
 }

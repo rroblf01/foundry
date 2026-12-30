@@ -236,7 +236,8 @@ func (m *ModelMeta) buildCondition(lookup string, value any) (query.Expr, error)
 		if err != nil {
 			return nil, err
 		}
-		return query.Like{Expr: column, Pattern: query.Value{V: pattern}, Insensitive: true}, nil
+		// A whole-value match: % and _ in the value are ordinary characters.
+		return query.Like{Expr: column, Pattern: query.Value{V: escapeLike(pattern)}, Insensitive: true, Escape: `\`}, nil
 
 	case "contains", "icontains", "startswith", "istartswith", "endswith", "iendswith":
 		pattern, err := likeValue(value)

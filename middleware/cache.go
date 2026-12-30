@@ -11,6 +11,7 @@ import (
 
 	"github.com/rroblf01/foundry/v3/cache"
 	"github.com/rroblf01/foundry/v3/conf"
+	"github.com/rroblf01/foundry/v3/csrf"
 	"github.com/rroblf01/foundry/v3/web"
 )
 
@@ -87,7 +88,8 @@ func (m CacheMiddleware) Process(next http.Handler) http.Handler {
 		}()
 		recorder := &cacheRecorder{header: make(http.Header)}
 		next.ServeHTTP(recorder, r)
-		if cacheable(recorder) {
+		// A page holding this visitor's CSRF token must not reach another.
+		if cacheable(recorder) && !csrf.Used(r) {
 			response := &cachedResponse{
 				Status: recorder.statusCode(),
 				Header: cloneHeader(recorder.header),

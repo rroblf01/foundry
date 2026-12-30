@@ -533,15 +533,16 @@ func parseLDAPFilterStringDepth(input string, depth int) ([]byte, string, error)
 	if rawValue == "*" {
 		return presentFilter(attribute), input, nil
 	}
-	if strings.HasPrefix(strings.ToLower(rawValue), ">=") {
-		return berTLV(0xa5, append(berOctet(0x04, attribute), berOctet(0x04, unescapeLDAPFilter(rawValue[2:]))...)), input, nil
-	}
-	if strings.HasPrefix(strings.ToLower(rawValue), "<=") {
-		return berTLV(0xa6, append(berOctet(0x04, attribute), berOctet(0x04, unescapeLDAPFilter(rawValue[2:]))...)), input, nil
+	// ">=" and "<=" reach here as an attribute ending in the comparison sign.
+	for sign, tag := range map[string]byte{">": 0xa5, "<": 0xa6} {
+		if name, ok := strings.CutSuffix(attribute, sign); ok {
+			content := append(berOctet(0x04, strings.TrimSpace(name)), berOctet(0x04, unescapeLDAPFilter(rawValue))...)
+			return berTLV(tag, content), input, nil
+		}
 	}
 	if strings.Contains(rawValue, "*") {
 		parts := strings.Split(rawValue, "*")
-		content := berOctet(0x04, attribute)
+		var content []byte
 		if parts[0] != "" {
 			content = append(content, berOctet(0x80, unescapeLDAPFilter(parts[0]))...)
 		}
@@ -553,7 +554,7 @@ func parseLDAPFilterStringDepth(input string, depth int) ([]byte, string, error)
 		if parts[len(parts)-1] != "" {
 			content = append(content, berOctet(0x82, unescapeLDAPFilter(parts[len(parts)-1]))...)
 		}
-		return berTLV(0xa4, content), input, nil
+		return berTLV(0xa4, append(berOctet(0x04, attribute), berTLV(0x30, content)...)), input, nil
 	}
 	return berTLV(0xa3, append(berOctet(0x04, attribute), berOctet(0x04, unescapeLDAPFilter(rawValue))...)), input, nil
 }
@@ -641,7 +642,7 @@ func LDAPPasswordModify(ctx context.Context, config LDAPConfig, userIdentity, ol
 		body = append(body, berOctet(0x82, newPassword)...)
 	}
 	requestName := berOctet(0x80, "1.3.6.1.4.1.4203.1.11.1")
-	requestValue := berOctet(0x81, string(body))
+	requestValue := berOctet(0x81, string(berTLV(0x30, body)))
 	op := berTLV(0x77, append(requestName, requestValue...))
 	if err := client.send(messageID, op); err != nil {
 		return err

@@ -73,6 +73,19 @@ func (n *samlXMLNode) first(local string) *samlXMLNode {
 	return nil
 }
 
+// childrenNamed returns the direct children called local. Claims are read this
+// way so that content nested elsewhere, such as inside the signature (which the
+// digest does not cover), is never trusted.
+func (n *samlXMLNode) childrenNamed(local string) []*samlXMLNode {
+	var out []*samlXMLNode
+	for _, child := range n.Children {
+		if child.Local == local {
+			out = append(out, child)
+		}
+	}
+	return out
+}
+
 func (n *samlXMLNode) all(local string) []*samlXMLNode {
 	var out []*samlXMLNode
 	var walk func(*samlXMLNode)

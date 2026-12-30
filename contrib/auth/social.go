@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -107,6 +108,18 @@ func (p *SocialProvider) FetchUser(ctx context.Context, token *oauth.Token) (*So
 			return nil, err
 		}
 	}
+	// An ID token need not carry the address; userinfo does. Both must describe
+	// the same subject.
+	if claims["email"] == nil && token.IDToken != "" && p.OAuth.Config.UserInfoURL != "" {
+		info, err := p.OAuth.FetchUserInfo(ctx, token.AccessToken)
+		if err == nil && (claims["sub"] == nil || info["sub"] == claims["sub"]) {
+			for key, value := range info {
+				if claims[key] == nil {
+					claims[key] = value
+				}
+			}
+		}
+	}
 	return socialUserFromClaims(claims), nil
 }
 
@@ -115,6 +128,10 @@ func socialUserFromClaims(claims map[string]any) *SocialUser {
 		for _, name := range names {
 			if value, ok := claims[name]; ok && value != nil {
 				text := strings.TrimSpace(fmt.Sprint(value))
+				// Numeric identifiers must not turn into 1.23e+08.
+				if number, ok := value.(float64); ok {
+					text = strconv.FormatFloat(number, 'f', -1, 64)
+				}
 				if text != "" && text != "<nil>" {
 					return text
 				}
@@ -129,8 +146,11 @@ func socialUserFromClaims(claims map[string]any) *SocialUser {
 		Name:     claimString("name", "display_name"),
 		Claims:   claims,
 	}
-	if verified, ok := claims["email_verified"].(bool); ok {
+	switch verified := claims["email_verified"].(type) {
+	case bool:
 		user.EmailVerified = verified
+	case string:
+		user.EmailVerified = strings.EqualFold(verified, "true")
 	}
 	if user.Email != "" && user.Username == "" {
 		user.Username = user.Email
@@ -159,9 +179,11 @@ func fetchGitHubUser(ctx context.Context, provider *SocialProvider, token *oauth
 		return nil, err
 	}
 	user := socialUserFromClaims(claims)
-	if user.Email == "" {
+	// /user carries at most the public address, without saying whether it is
+	// verified; the address list does.
+	if !user.EmailVerified {
 		email, verified, err := fetchGitHubEmail(ctx, provider, token.AccessToken)
-		if err == nil && email != "" {
+		if err == nil && email != "" && (verified || user.Email == "") {
 			user.Email = NormalizeEmail(email)
 			user.EmailVerified = verified
 			user.Claims["email"] = user.Email
@@ -224,6 +246,11 @@ type SocialLoginOptions struct {
 	DisableUserCreation bool
 	// AllowedEmailDomains restricts login to these domains (case-insensitive).
 	AllowedEmailDomains []string
+	// AllowUnverifiedEmail accepts profiles whose provider does not vouch for
+	// the address. Only enable it for a provider that verifies addresses without
+	// saying so: otherwise anyone can sign in as the owner of an address by
+	// typing it into their profile.
+	AllowUnverifiedEmail bool
 	// LoginBackend records the backend name in the session. It defaults to
 	// "auth.social".
 	LoginBackend string
@@ -412,6 +439,10 @@ func SocialLoginHandlers(options SocialLoginOptions) (web.Handler, web.Handler) 
 		}
 		if socialUser.Email == "" {
 			fail(http.StatusBadRequest, "The social profile has no email address.")
+			return
+		}
+		if !socialUser.EmailVerified && !options.AllowUnverifiedEmail {
+			fail(http.StatusForbidden, "The social profile email address is not verified.")
 			return
 		}
 		if !socialEmailAllowed(socialUser.Email, options.AllowedEmailDomains) {

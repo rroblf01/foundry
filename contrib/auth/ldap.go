@@ -103,6 +103,11 @@ func (b LDAPBackend) Authenticate(ctx context.Context, credentials Credentials) 
 	if strings.TrimSpace(config.URL) == "" {
 		return nil, errors.New("auth: LDAP backend requires URL")
 	}
+	// An EXTERNAL bind identifies the connection and ignores the password, so
+	// it cannot check a user's credentials.
+	if strings.EqualFold(strings.TrimSpace(config.SASLMechanism), "EXTERNAL") {
+		return nil, errors.New("auth: LDAP SASL EXTERNAL cannot authenticate users")
+	}
 	if config.UserDNFormat != "" {
 		dn := strings.ReplaceAll(config.UserDNFormat, "%s", escapeLDAPDNValue(username))
 		var ok bool

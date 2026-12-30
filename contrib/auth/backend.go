@@ -66,9 +66,12 @@ func LoginWithBackend(w http.ResponseWriter, r *web.Request, user *User, backend
 func Logout(w http.ResponseWriter, r *web.Request) {
 	user, _ := CurrentUser(r)
 	if session := sessions.FromContext(r.Request); session != nil {
-		session.Delete(SessionKey)
-		session.Delete(SessionHashKey)
-		session.Delete(SessionBackendKey)
+		// Nothing of this user's session is left for whoever uses the browser
+		// next, as in Django's logout.
+		for key := range session.Values() {
+			session.Delete(key)
+		}
+		_ = session.CycleKey()
 	}
 	_ = sendAuthSignal(&UserLoggedOut, user, map[string]any{"request": r.Request})
 }

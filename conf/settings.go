@@ -292,6 +292,10 @@ type Settings struct {
 	// is true and the list is empty, localhost is allowed.
 	AllowedHosts []string
 
+	// SiteURL is the public address of the site, such as
+	// "https://example.com". Links sent by email are built on it.
+	SiteURL string
+
 	// InstalledApps lists the import paths of the applications that make up
 	// the project. Each one must be imported, and therefore registered, by the
 	// project's main package.

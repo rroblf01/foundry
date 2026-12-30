@@ -318,7 +318,7 @@ func TestLookupSQL(t *testing.T) {
 		want   string
 	}{
 		{"name", "alice", `("name" = $1)`},
-		{"name__iexact", "ALICE", `("name" ILIKE $1)`},
+		{"name__iexact", "ALICE", `("name" ILIKE $1 ESCAPE '\')`},
 		{"name__contains", "li", `("name" LIKE $1 ESCAPE '\')`},
 		{"name__icontains", "LI", `("name" ILIKE $1 ESCAPE '\')`},
 		{"name__startswith", "al", `("name" LIKE $1 ESCAPE '\')`},
