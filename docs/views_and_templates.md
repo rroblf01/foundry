@@ -284,7 +284,14 @@ adds `LoginRequired`, `PermissionRequired`, `UserPassesTest` and
 
 - `{% blocktranslate %}` (alias `blocktrans`) supports `with`, `count` /
   `{% plural %}`, `trimmed` and `asvar`; message ids use `%(name)s`
-  placeholders. Set `Engine.Translate` and `Engine.TranslatePlural`.
+  placeholders, and `context`. Translations come from the i18n catalogs in the
+  request's language (`i18n.LocaleMiddleware`); `Engine.Translate` and
+  `Engine.TranslatePlural` override that.
+- `{% language %}`, `{% localize %}`, `{% localtime %}`, `{% timezone %}`,
+  `{% get_current_language as x %}`, `{% get_current_timezone as x %}` and the
+  `localize`, `unlocalize`, `utc` and `timezone` filters work as in Django.
+  `date`, `time` and `floatformat` follow the request's language and time zone
+  (`floatformat:"2u"` is not localized).
 - Time values render with the locale's `DATETIME_FORMAT`; `date` and `time`
   accept format names such as `"SHORT_DATE_FORMAT"`.
 - `slice` accepts negative bounds, and `escapeseq`, `iriencode`, `random` and

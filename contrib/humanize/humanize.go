@@ -18,6 +18,8 @@ func Register(engine *templates.Engine) {
 	if engine == nil {
 		return
 	}
+	// Lets templates say {% load humanize %}, as in Django.
+	engine.RegisterLibrary("humanize", templates.Library{})
 	engine.RegisterFilter("intcomma", intcomma)
 	engine.RegisterFilter("intword", intword)
 	engine.RegisterFilter("ordinal", ordinal)

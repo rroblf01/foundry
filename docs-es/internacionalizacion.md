@@ -185,3 +185,16 @@ TZ=UTC go test ./i18n ./formats ./templates -count=1
 
 !!! tip "Revisa los plurales"
     No copies la cabecera `Plural-Forms` de otro idioma: español necesita `nplurals=2`, mientras que árabe o ruso necesitan más formas. `compilemessages` y `i18n` respetan las categorías CLDR del locale.
+
+## Traducción y localización en plantillas
+
+`{% trans %}`, `{% blocktranslate %}` y `_("...")` usan los catálogos en el
+idioma de la petición (`i18n.LocaleMiddleware`) sin configuración adicional;
+`Engine.Translate` y `Engine.TranslatePlural` tienen preferencia si se definen.
+Admiten `context` y `{% trans "x" noop %}`.
+
+También están `{% language %}`, `{% localize %}`, `{% localtime %}`,
+`{% timezone %}`, `{% get_current_language as x %}`,
+`{% get_current_timezone as x %}` y los filtros `localize`, `unlocalize`, `utc`
+y `timezone`. `date`, `time` y `floatformat` siguen el idioma y la zona horaria
+de la petición (`floatformat:"2u"` no localiza).

@@ -374,20 +374,20 @@ func (e *Engine) RenderRequest(w io.Writer, name string, data D, req *http.Reque
 	if err != nil {
 		return err
 	}
-	return template.renderObserved(w, data, renderObserver(req))
+	return template.renderObserved(w, data, req, renderObserver(req))
 }
 
 // Render writes the template with the given context.
 func (t *Template) Render(w io.Writer, data D) error {
-	return t.renderObserved(w, data, nil)
+	return t.renderObserved(w, data, nil, nil)
 }
 
-func (t *Template) renderObserved(w io.Writer, data D, observe func(string)) error {
+func (t *Template) renderObserved(w io.Writer, data D, req *http.Request, observe func(string)) error {
 	if t.engine != nil && t.engine.statsEnabled.Load() {
 		var before runtime.MemStats
 		runtime.ReadMemStats(&before)
 		start := time.Now()
-		err := t.renderWithState(w, data, observe)
+		err := t.renderWithState(w, data, req, observe)
 		duration := time.Since(start)
 		var after runtime.MemStats
 		runtime.ReadMemStats(&after)
@@ -398,12 +398,13 @@ func (t *Template) renderObserved(w io.Writer, data D, observe func(string)) err
 		t.engine.recordTemplateStats(t.name, duration, allocs)
 		return err
 	}
-	return t.renderWithState(w, data, observe)
+	return t.renderWithState(w, data, req, observe)
 }
 
-func (t *Template) renderWithState(w io.Writer, data D, observe func(string)) error {
+func (t *Template) renderWithState(w io.Writer, data D, req *http.Request, observe func(string)) error {
 	state := t.engine.acquireRenderState()
 	state.observe = observe
+	state.request = req
 	defer t.engine.releaseRenderState(state)
 	return t.render(state, &context{data: data}, w)
 }
@@ -416,6 +417,8 @@ func (e *Engine) acquireRenderState() *renderState {
 		state.filters = nil
 		state.overrides = nil
 		state.partials, state.inherited, state.partialDepth = nil, nil, 0
+		state.request, state.language, state.zone = nil, "", nil
+		state.localize, state.noLocaltime = localizeDefault, false
 		if state.frames != nil {
 			clear(state.frames)
 			state.frames = state.frames[:0]
@@ -440,6 +443,7 @@ func (e *Engine) releaseRenderState(state *renderState) {
 	state.filters = nil
 	state.overrides = nil
 	state.partials, state.inherited = nil, nil
+	state.request, state.zone = nil, nil
 	if state.frames != nil {
 		clear(state.frames)
 		state.frames = state.frames[:0]
@@ -569,6 +573,12 @@ type renderState struct {
 	// inherited carries the partials of extending templates to the parent.
 	inherited    map[string][]node
 	partialDepth int
+	// request, language and zone select the localization of the render.
+	request     *http.Request
+	language    string
+	zone        *time.Location
+	localize    localizeMode
+	noLocaltime bool
 }
 
 func cloneOverrides(input map[string][]*blockNode) map[string][]*blockNode {

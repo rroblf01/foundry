@@ -16,10 +16,23 @@ type blockTranslateNode struct {
 	count   string
 	trimmed bool
 	asName  string
+	context expr
 	line    int
 }
 
 var translatePlaceholder = regexp.MustCompile(`%\(([\w.]+)\)s|%%`)
+
+// TrimMessage joins the non-blank lines of a message with single spaces, as
+// {% blocktranslate trimmed %} does.
+func TrimMessage(text string) string {
+	var lines []string
+	for _, line := range strings.Split(text, "\n") {
+		if line = strings.TrimSpace(line); line != "" {
+			lines = append(lines, line)
+		}
+	}
+	return strings.Join(lines, " ")
+}
 
 // parseBlockTranslate reads {% blocktranslate [with a=x] [count n=y] [trimmed]
 // [asvar name] %} ... [{% plural %} ...] {% endblocktranslate %}.
@@ -38,6 +51,16 @@ func (p *templateParser) parseBlockTranslate(tag, rest string, line int) ([]node
 			counting = true
 		case "trimmed":
 			block.trimmed = true
+		case "context":
+			if i+1 >= len(words) {
+				return nil, fmt.Errorf("line %d: context needs a value", line)
+			}
+			i++
+			parsed, err := parseFilteredValue(words[i])
+			if err != nil {
+				return nil, fmt.Errorf("line %d: %w", line, err)
+			}
+			block.context = parsed
 		case "asvar":
 			if i+1 >= len(words) {
 				return nil, fmt.Errorf("line %d: asvar needs a name", line)
@@ -86,13 +109,7 @@ func (p *templateParser) parseBlockTranslate(tag, rest string, line int) ([]node
 			}
 		}
 		if block.trimmed {
-			var lines []string
-			for _, text := range strings.Split(out.String(), "\n") {
-				if text = strings.TrimSpace(text); text != "" {
-					lines = append(lines, text)
-				}
-			}
-			return strings.Join(lines, " "), nil
+			return TrimMessage(out.String()), nil
 		}
 		return out.String(), nil
 	}
@@ -135,22 +152,24 @@ func renderBlockTranslate(block blockTranslateNode, state *renderState, ctx *con
 			}
 		}
 		var buffer bytes.Buffer
-		if err := writeValue(&buffer, value, state.autoescape); err != nil {
+		if err := state.writeOutput(&buffer, value); err != nil {
 			return err
 		}
 		rendered[pair.key] = buffer.String()
 	}
-	message := block.singular
-	switch {
-	case block.plural != "" && state.engine.TranslatePlural != nil:
-		message = state.engine.TranslatePlural(block.singular, block.plural, count)
-	case block.plural != "" && count != 1:
-		message = block.plural
-		if state.engine.Translate != nil {
-			message = state.engine.Translate(message)
+	msgContext := ""
+	if block.context != nil {
+		value, err := eval(block.context, state, ctx)
+		if err != nil {
+			return fmt.Errorf("line %d: %w", block.line, err)
 		}
-	case state.engine.Translate != nil:
-		message = state.engine.Translate(message)
+		msgContext = fmt.Sprint(value)
+	}
+	var message string
+	if block.plural != "" {
+		message = state.ngettext(msgContext, block.singular, block.plural, count)
+	} else {
+		message = state.gettext(msgContext, block.singular)
 	}
 	out := translatePlaceholder.ReplaceAllStringFunc(message, func(match string) string {
 		if match == "%%" {

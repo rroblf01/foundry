@@ -157,28 +157,34 @@ func DefaultLocale() string {
 // DateFormat formats value using a Django date pattern. An empty pattern uses
 // the locale's DATE_FORMAT. Values are converted with TemplateLocaltime.
 func DateFormat(value time.Time, pattern, locale string) string {
-	return formatTime(timezone.TemplateLocaltime(value), choose(pattern, ForLocale(locale).Date), locale)
+	return formatTime(timezone.TemplateLocaltime(value), namedFormat(choose(pattern, ForLocale(locale).Date), locale), locale)
 }
 
 // TimeFormat formats value using a Django time pattern. An empty pattern uses
 // the locale's TIME_FORMAT.
 func TimeFormat(value time.Time, pattern, locale string) string {
-	return formatTime(timezone.TemplateLocaltime(value), choose(pattern, ForLocale(locale).Time), locale)
+	return formatTime(timezone.TemplateLocaltime(value), namedFormat(choose(pattern, ForLocale(locale).Time), locale), locale)
+}
+
+// FormatValue formats value as given, without converting its time zone. The
+// pattern may also name a format setting such as "DATETIME_FORMAT".
+func FormatValue(value time.Time, pattern, locale string) string {
+	return formatTime(value, namedFormat(pattern, locale), locale)
 }
 
 // DateTimeFormat formats value using a Django date/time pattern.
 func DateTimeFormat(value time.Time, pattern, locale string) string {
-	return formatTime(timezone.TemplateLocaltime(value), choose(pattern, ForLocale(locale).DateTime), locale)
+	return formatTime(timezone.TemplateLocaltime(value), namedFormat(choose(pattern, ForLocale(locale).DateTime), locale), locale)
 }
 
 // ShortDateFormat formats value using the locale's SHORT_DATE_FORMAT.
 func ShortDateFormat(value time.Time, pattern, locale string) string {
-	return formatTime(timezone.TemplateLocaltime(value), choose(pattern, ForLocale(locale).ShortDate), locale)
+	return formatTime(timezone.TemplateLocaltime(value), namedFormat(choose(pattern, ForLocale(locale).ShortDate), locale), locale)
 }
 
 // ShortDateTimeFormat formats value using SHORT_DATETIME_FORMAT.
 func ShortDateTimeFormat(value time.Time, pattern, locale string) string {
-	return formatTime(timezone.TemplateLocaltime(value), choose(pattern, ForLocale(locale).ShortDateTime), locale)
+	return formatTime(timezone.TemplateLocaltime(value), namedFormat(choose(pattern, ForLocale(locale).ShortDateTime), locale), locale)
 }
 
 // NumberFormat formats a number with the locale's decimal and thousand
@@ -457,6 +463,28 @@ func choose(value, fallback string) string {
 		return value
 	}
 	return fallback
+}
+
+// namedFormat resolves Django's format setting names, such as
+// "SHORT_DATE_FORMAT", to the locale's pattern.
+func namedFormat(pattern, locale string) string {
+	switch pattern {
+	case "DATE_FORMAT":
+		return ForLocale(locale).Date
+	case "TIME_FORMAT":
+		return ForLocale(locale).Time
+	case "DATETIME_FORMAT":
+		return ForLocale(locale).DateTime
+	case "SHORT_DATE_FORMAT":
+		return ForLocale(locale).ShortDate
+	case "SHORT_DATETIME_FORMAT":
+		return ForLocale(locale).ShortDateTime
+	case "YEAR_MONTH_FORMAT":
+		return "F Y"
+	case "MONTH_DAY_FORMAT":
+		return "F j"
+	}
+	return pattern
 }
 
 func normalize(locale string) string {

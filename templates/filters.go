@@ -60,11 +60,7 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 	case "escape", "force_escape":
 		return safeString(escapeHTML(text())), nil
 	case "trans", "translate":
-		translated := text()
-		if state.engine.Translate != nil {
-			translated = state.engine.Translate(translated)
-		}
-		return translated, nil
+		return state.gettext("", text()), nil
 	case "upper":
 		return strings.ToUpper(text()), nil
 	case "lower":
@@ -173,32 +169,63 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 		return no, nil
 	case "linebreaksbr":
 		return safeString(strings.ReplaceAll(escapeUnlessSafe(value, text()), "\n", "<br>")), nil
-	case "date":
+	case "date", "time":
 		stamp, ok := asTime(value)
 		if !ok || stamp.IsZero() {
 			return "", nil
+		}
+		if _, fixed := value.(zonedTime); !fixed {
+			stamp = state.localTime(stamp)
 		}
 		pattern := ""
 		if len(args) > 0 {
 			pattern = fmt.Sprint(args[0])
 		}
-		return formats.DateFormat(stamp, namedFormat(pattern), formats.DefaultLocale()), nil
-	case "time":
-		stamp, ok := asTime(value)
-		if !ok || stamp.IsZero() {
-			return "", nil
+		if pattern == "" {
+			pattern = "DATE_FORMAT"
+			if call.name == "time" {
+				pattern = "TIME_FORMAT"
+			}
 		}
-		pattern := ""
-		if len(args) > 0 {
-			pattern = fmt.Sprint(args[0])
-		}
-		return formats.TimeFormat(stamp, namedFormat(pattern), formats.DefaultLocale()), nil
+		return formats.FormatValue(stamp, pattern, state.locale()), nil
 	case "localtime":
 		stamp, ok := asTime(value)
 		if !ok {
 			return value, nil
 		}
-		return timezone.TemplateLocaltime(stamp), nil
+		return zonedTime{timezone.TemplateLocaltimeIn(stamp, state.location())}, nil
+	case "utc", "timezone":
+		stamp, ok := asTime(value)
+		if !ok {
+			return "", nil
+		}
+		location := time.UTC
+		if call.name == "timezone" {
+			var argument any
+			if len(args) > 0 {
+				argument = args[0]
+			}
+			parsed, err := parseLocation(argument)
+			if err != nil {
+				return "", nil
+			}
+			location = parsed
+		}
+		return zonedTime{stamp.In(location)}, nil
+	case "localize":
+		if result, ok := state.localizedText(value); ok {
+			return result, nil
+		}
+		return value, nil
+	case "unlocalize":
+		if _, ok := number(value); ok {
+			var buffer strings.Builder
+			if err := writeValue(&buffer, value, false); err != nil {
+				return nil, err
+			}
+			return buffer.String(), nil
+		}
+		return value, nil
 	case "floatformat":
 		numberValue, ok := number(value)
 		if !ok {
@@ -210,9 +237,9 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 		}
 		// A negative precision, -1 by default, drops a zero fraction. The
 		// "g" suffix groups thousands and "u" disables localization.
-		precision, grouping := -1, false
+		precision, grouping, argument := -1, false, ""
 		if len(args) > 0 {
-			argument := fmt.Sprint(args[0])
+			argument = fmt.Sprint(args[0])
 			number := strings.TrimRight(argument, "gu")
 			grouping = strings.Contains(argument[len(number):], "g")
 			if parsed, err := strconv.Atoi(number); err == nil {
@@ -227,16 +254,18 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 		if whole, fraction, found := strings.Cut(out, "."); precision < 0 && found && strings.Trim(fraction, "0") == "" {
 			out = whole
 		}
-		if grouping {
-			decimals := 0
-			if _, fraction, found := strings.Cut(out, "."); found {
-				decimals = len(fraction)
-			}
-			if rounded, err := strconv.ParseFloat(out, 64); err == nil {
-				return formats.NumberFormat(rounded, decimals, true, formats.DefaultLocale()), nil
-			}
+		if strings.HasSuffix(argument, "u") || (state.localize == localizeOff && !grouping) {
+			return out, nil
 		}
-		return out, nil
+		decimals := 0
+		if _, fraction, found := strings.Cut(out, "."); found {
+			decimals = len(fraction)
+		}
+		rounded, err := strconv.ParseFloat(out, 64)
+		if err != nil {
+			return out, nil
+		}
+		return formats.NumberFormat(rounded, decimals, grouping, state.locale()), nil
 	case "urlencode":
 		// As in Django, "/" is kept unless the argument says otherwise and a
 		// space is %20, so the result is also usable in a path.
@@ -610,6 +639,8 @@ func asTime(value any) (time.Time, bool) {
 	switch typed := value.(type) {
 	case time.Time:
 		return typed, true
+	case zonedTime:
+		return typed.Time, true
 	case string:
 		layouts := []string{
 			"2006-01-02 15:04:05.999999999Z07:00",
@@ -999,24 +1030,6 @@ func phone2numeric(text string) string {
 		}
 	}
 	return builder.String()
-}
-
-// namedFormat expands Django's format names, such as SHORT_DATE_FORMAT.
-func namedFormat(pattern string) string {
-	format := formats.ForLocale(formats.DefaultLocale())
-	switch pattern {
-	case "DATE_FORMAT":
-		return format.Date
-	case "TIME_FORMAT":
-		return format.Time
-	case "DATETIME_FORMAT":
-		return format.DateTime
-	case "SHORT_DATE_FORMAT":
-		return format.ShortDate
-	case "SHORT_DATETIME_FORMAT":
-		return format.ShortDateTime
-	}
-	return pattern
 }
 
 // iriEncode percent-encodes the bytes that are not allowed in an IRI, keeping

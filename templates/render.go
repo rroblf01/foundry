@@ -36,7 +36,7 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 				return fmt.Errorf("line %d: %w", typed.line, err)
 			}
 		}
-		return writeValue(w, value, state.autoescape)
+		return state.writeOutput(w, value)
 
 	case ifNode:
 		for _, branch := range typed.branches {
@@ -439,10 +439,68 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 		if value != nil {
 			text = fmt.Sprint(value)
 		}
-		if state.engine.Translate != nil {
-			text = state.engine.Translate(text)
+		msgContext := ""
+		if typed.context != nil {
+			value, err := eval(typed.context, state, ctx)
+			if err != nil {
+				return fmt.Errorf("line %d: %w", typed.line, err)
+			}
+			msgContext = fmt.Sprint(value)
+		}
+		if !typed.noop {
+			text = state.gettext(msgContext, text)
 		}
 		return writeValue(w, text, state.autoescape)
+
+	case localizeNode:
+		previous := state.localize
+		state.localize = localizeOff
+		if typed.on {
+			state.localize = localizeOn
+		}
+		defer func() { state.localize = previous }()
+		return renderNodes(typed.body, state, ctx, w)
+
+	case localtimeNode:
+		previous := state.noLocaltime
+		state.noLocaltime = !typed.on
+		defer func() { state.noLocaltime = previous }()
+		return renderNodes(typed.body, state, ctx, w)
+
+	case timezoneNode:
+		value, err := eval(typed.zone, state, ctx)
+		if err != nil {
+			return fmt.Errorf("line %d: %w", typed.line, err)
+		}
+		location, err := parseLocation(value)
+		if err != nil {
+			return fmt.Errorf("line %d: %w", typed.line, err)
+		}
+		previous := state.zone
+		state.zone = location
+		defer func() { state.zone = previous }()
+		return renderNodes(typed.body, state, ctx, w)
+
+	case languageNode:
+		value, err := eval(typed.language, state, ctx)
+		if err != nil {
+			return fmt.Errorf("line %d: %w", typed.line, err)
+		}
+		previous := state.language
+		state.language = ""
+		if value != nil {
+			state.language = fmt.Sprint(value)
+		}
+		defer func() { state.language = previous }()
+		return renderNodes(typed.body, state, ctx, w)
+
+	case currentNode:
+		if typed.timezone {
+			ctx.set(typed.name, state.location().String())
+		} else {
+			ctx.set(typed.name, state.locale())
+		}
+		return nil
 
 	case csrfNode:
 		token := ""

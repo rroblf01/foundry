@@ -96,11 +96,6 @@ type urlNode struct {
 
 type csrfNode struct{ line int }
 
-type transNode struct {
-	value expr
-	line  int
-}
-
 type staticNode struct {
 	value expr
 	line  int
@@ -733,12 +728,9 @@ func (p *templateParser) parseTag(name, rest string, line int) ([]node, error) {
 		return []node{csrfNode{line: line}}, nil
 	case "blocktranslate", "blocktrans":
 		return p.parseBlockTranslate(name, rest, line)
-	case "trans", "translate":
-		value, err := parseValue(rest)
-		if err != nil {
-			return nil, fmt.Errorf("line %d: %w", line, err)
-		}
-		return []node{transNode{value: value, line: line}}, nil
+	case "trans", "translate", "localize", "localtime", "timezone", "language",
+		"get_current_language", "get_current_timezone":
+		return p.parseI18nTag(name, rest, line)
 	case "static":
 		value, err := parseValue(rest)
 		if err != nil {
@@ -940,7 +932,23 @@ func nodesUseVariable(nodes []node, name string) bool {
 				return true
 			}
 		case transNode:
-			if exprUsesVariable(typed.value, name) {
+			if exprUsesVariable(typed.value, name) || exprUsesVariable(typed.context, name) {
+				return true
+			}
+		case localizeNode:
+			if nodesUseVariable(typed.body, name) {
+				return true
+			}
+		case localtimeNode:
+			if nodesUseVariable(typed.body, name) {
+				return true
+			}
+		case timezoneNode:
+			if exprUsesVariable(typed.zone, name) || nodesUseVariable(typed.body, name) {
+				return true
+			}
+		case languageNode:
+			if exprUsesVariable(typed.language, name) || nodesUseVariable(typed.body, name) {
 				return true
 			}
 		case staticNode:
@@ -998,8 +1006,24 @@ func nodesSetContext(nodes []node) bool {
 			if typed.name != "" {
 				return true
 			}
-		case regroupNode, asNode, blockTranslateNode, partialNode:
+		case regroupNode, asNode, blockTranslateNode, partialNode, currentNode:
 			return true
+		case localizeNode:
+			if nodesSetContext(typed.body) {
+				return true
+			}
+		case localtimeNode:
+			if nodesSetContext(typed.body) {
+				return true
+			}
+		case timezoneNode:
+			if nodesSetContext(typed.body) {
+				return true
+			}
+		case languageNode:
+			if nodesSetContext(typed.body) {
+				return true
+			}
 		case customTagNode:
 			if typed.assign != "" {
 				return true

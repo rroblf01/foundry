@@ -27,6 +27,15 @@ func LocaleFrom(ctx context.Context) string {
 	return "en"
 }
 
+// ActiveLocale returns the locale attached to ctx and whether there is one.
+func ActiveLocale(ctx context.Context) (string, bool) {
+	if ctx == nil {
+		return "", false
+	}
+	locale, ok := ctx.Value(localeKey{}).(string)
+	return locale, ok && locale != ""
+}
+
 // DefaultBundle is used by the package-level translation helpers. Use
 // SetDefaultBundle or LoadConfiguredCatalogs to replace it.
 var DefaultBundle = NewBundle("en")

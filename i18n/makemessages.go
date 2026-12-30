@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/rroblf01/foundry/v3/internal/cli"
+	"github.com/rroblf01/foundry/v3/templates"
 )
 
 func init() {
@@ -36,11 +37,14 @@ type makeMessagesOptions struct {
 var (
 	transTagPattern = regexp.MustCompile(`(?s)\{%\s*(?:trans|translate)\s+(?:"((?:\\.|[^"])*)"|'((?:\\.|[^'])*)')(.*?)%\}`)
 	contextPattern  = regexp.MustCompile(`(?s)\bcontext\s+(?:"((?:\\.|[^"])*)"|'((?:\\.|[^'])*)')`)
-	blockTagPattern = regexp.MustCompile(`(?s)\{%\s*blocktrans\b([^%]*)%\}(.*?)\{%\s*endblocktrans\s*%\}`)
+	blockTagPattern = regexp.MustCompile(`(?s)\{%\s*(?:blocktranslate|blocktrans)\b([^%]*)%\}(.*?)\{%\s*endblock(?:translate|trans)\s*%\}`)
 	countPattern    = regexp.MustCompile(`\bcount\s+\w+\s*=\s*\w+`)
-	templateVar     = regexp.MustCompile(`\{\{\s*([A-Za-z_][A-Za-z0-9_]*)[^}]*\}\}`)
+	templateVar     = regexp.MustCompile(`\{\{\s*([A-Za-z_][A-Za-z0-9_.]*)[^}]*\}\}`)
 	templateTag     = regexp.MustCompile(`(?s)\{%.*?%\}`)
 	pluralTag       = regexp.MustCompile(`(?s)\{%\s*plural\s*%\}`)
+	literalPattern  = regexp.MustCompile(`\b_\(\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*\)`)
+	trimmedPattern  = regexp.MustCompile(`\btrimmed\b`)
+	templateSyntax  = regexp.MustCompile(`(?s)\{\{.*?\}\}|\{%.*?%\}`)
 )
 
 func runMakeMessages(ctx context.Context, env *cli.Env, args []string) error {
@@ -239,6 +243,12 @@ func extractTemplateFile(path string, messages map[string]Translation) error {
 		}
 		addMessage(messages, id, "", context)
 	}
+	// _("...") literals only count inside template tags and variables.
+	for _, syntax := range templateSyntax.FindAllString(text, -1) {
+		for _, match := range literalPattern.FindAllStringSubmatch(syntax, -1) {
+			addMessage(messages, templateLiteral(match[1], match[2]), "", "")
+		}
+	}
 	for _, match := range blockTagPattern.FindAllStringSubmatch(text, -1) {
 		attrs := match[1]
 		body := match[2]
@@ -247,13 +257,14 @@ func extractTemplateFile(path string, messages map[string]Translation) error {
 			context = templateLiteral(contextMatch[1], contextMatch[2])
 		}
 		parts := pluralTag.Split(body, 2)
-		singular := cleanBlockText(parts[0])
+		trimmed := trimmedPattern.MatchString(attrs)
+		singular := cleanBlockText(parts[0], trimmed)
 		if singular == "" {
 			continue
 		}
 		plural := ""
 		if len(parts) > 1 {
-			plural = cleanBlockText(parts[1])
+			plural = cleanBlockText(parts[1], trimmed)
 		} else if countPattern.MatchString(attrs) {
 			plural = singular
 		}
@@ -273,11 +284,17 @@ func templateLiteral(double, single string) string {
 	return raw
 }
 
-func cleanBlockText(text string) string {
+// cleanBlockText builds the message id of a blocktranslate body exactly as the
+// template engine does.
+func cleanBlockText(text string, trimmed bool) string {
 	text = pluralTag.ReplaceAllString(text, "")
 	text = templateTag.ReplaceAllString(text, "")
+	text = strings.ReplaceAll(text, "%", "%%")
 	text = templateVar.ReplaceAllString(text, `%($1)s`)
-	return strings.TrimSpace(text)
+	if trimmed {
+		return templates.TrimMessage(text)
+	}
+	return text
 }
 
 func extractGoFile(path string, messages map[string]Translation) error {

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Templates: `{% trans %}`, `{% blocktranslate %}` and `_()` use the i18n catalogs in the request's language without any wiring (`Engine.Translate`/`TranslatePlural` still take precedence). Add `context` and `noop`, `{% language %}`, `{% localize %}`, `{% localtime %}`, `{% timezone %}`, `{% get_current_language %}`, `{% get_current_timezone %}`, the `localize`, `unlocalize`, `utc` and `timezone` filters, and `{% load humanize %}`.
+- Templates (behaviour change, as in Django): `date`, `time` and `floatformat` use the request's language and time zone, and accept `YEAR_MONTH_FORMAT` and `MONTH_DAY_FORMAT`.
+- `makemessages` now extracts `{% blocktranslate %}` (only `{% blocktrans %}` was found) and `_("...")`, with the same message ids the engine looks up.
 - Templates: add `{% partialdef %}`/`{% partial %}` (and `"page.html#name"`), `{% get_media_prefix %}`, and `name=value` arguments (`templates.Kwargs`) and `as name` for custom tags.
 - Templates (behaviour change, as in Django): `{% cycle ... as name %}` prints its value unless `silent` and `{% cycle name %}` advances it; `urlencode` keeps `/` and writes `%20` instead of `+`; `{% url ... as name %}` no longer fails on an unknown route; a zero `time.Time` renders as nothing.
 - Templates: fix `forloop` inside `{% cache %}`, `floatformat` with `g`/`u`, `add` with numeric strings and lists, `yesno` with two choices and no value, `stringformat:"d"` with floats, `first`/`last`/`random` on strings and `pluralize` on lists.
