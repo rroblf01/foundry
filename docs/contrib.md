@@ -18,6 +18,10 @@ site, ok := sites.FromContext(r.Context())
 reject requests without a matching site. Use `sites.WithSite` for explicit
 overrides (tests, background jobs, admin).
 
+Importing `sites`, `redirects` or `flatpages` makes `go run . migrate` create
+their tables. To edit them in the admin register the models as usual, for
+example `admin.Register[redirects.Redirect](admin.Options{})`.
+
 ## 2. Redirects
 
 ```go

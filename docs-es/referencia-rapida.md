@@ -22,7 +22,6 @@ go run . serve --addr :8080 [--tls-cert f --tls-key f] [--max-body-bytes N]
 go run . shell [-c 'Post.Objects.Count()']
 go run . createsuperuser --username admin --email a@b.c --password secret
 go run . changepassword username --password nueva
-go run . installadmin
 go run . collectstatic [--clear] [--dry-run] [--hashed] [--precompress] [--manifest=staticfiles.json]
 go run . dumpdata blog.Post --format=json --indent=2 --output=posts.json
 go run . loaddata posts.json

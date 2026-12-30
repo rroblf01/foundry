@@ -121,7 +121,7 @@ All project commands run with `go run . <command>` (or the compiled binary). The
 | `shell [-c line]` | Interactive shell with preloaded models, or evaluate one line with `-c`. | Example: `go run . shell -c 'Post.Objects.Count()'`. |
 | `createsuperuser` | Create an admin user: `--username`, `--email`, `--password`. | Configure `LoginRateLimit` and a strong password in production. |
 | `changepassword [username]` | Change a user's password. | Invalidates existing sessions through the auth hash. |
-| `installadmin` | Create the admin history table. | Run once per database. |
+| `installadmin` | Create the admin history table. | Only needed without migrations; `migrate` creates it. |
 | `collectstatic` | Copy app and `StaticFilesDirs` assets into `StaticRoot`. | `--clear`, `--dry-run`, `--hashed`, `--precompress`, `--manifest=staticfiles.json`. |
 | `test` | Run `go test` from the project. | Passes arguments through to `go test`. |
 | `testserver` | Load fixtures and start a manual test server (excluded from `-tags production` builds). | `--fixture=posts.json`. |

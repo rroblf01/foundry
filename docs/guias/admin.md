@@ -11,7 +11,7 @@ description: Registers models and extracts the changelist, actions, history with
     - `blog/apps.go` — app registration for checks and permissions.
     - `urls.go` — mounts `foundry.Include("admin/", admin.URLs())`.
     - `main.go` — configures the template engine used by the admin.
-    - `migrations/` — includes the history table when running `installadmin` or migrations.
+    - `migrations/` — the admin history table is created by `migrate`.
 
 ## 1. Install and register
 
@@ -140,7 +140,7 @@ admin.Register[Post](admin.Options{
 ### Check the admin
 
 ```bash title="Terminal"
-go run . installadmin
+go run . migrate
 go run . createsuperuser --username admin --email admin@example.com --password admin
 go run . runserver
 # Abre http://127.0.0.1:8000/admin/

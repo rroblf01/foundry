@@ -26,7 +26,13 @@ func (ContentType) Meta() orm.Meta {
 	return orm.Meta{TableName: "django_content_type", Ordering: []string{"id"}}
 }
 
-func init() { _ = orm.TryRegister[ContentType]() }
+// Importing the package makes "migrate" create the content type table.
+func init() {
+	_ = orm.TryRegister[ContentType]()
+	if schema, err := orm.SchemaFor[ContentType](); err == nil {
+		migrations.RegisterModelPrerequisite(schema)
+	}
+}
 
 // Install creates the content-type table and synchronises registered models.
 func Install(ctx context.Context, connection db.DB) error {

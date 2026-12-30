@@ -57,7 +57,6 @@ El proyecto recién creado incluye un blog con `Post`, su migración inicial y e
 ```bash
 go run . check           # valida settings y modelos
 go run . migrate         # crea las tablas
-go run . installadmin    # crea la tabla de historial del admin
 go run . createsuperuser --username admin --email admin@example.com --password admin
 go run . runserver       # sirve en http://127.0.0.1:8000/blog/
 ```

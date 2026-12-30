@@ -49,7 +49,6 @@ mysite/
 cd mysite
 go run . check          # validate settings
 go run . migrate        # create the database
-go run . installadmin   # create the admin history table
 go run . createsuperuser --username admin --email admin@example.com --password admin
 go run . runserver      # http://127.0.0.1:8000/
 ```

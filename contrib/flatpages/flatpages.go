@@ -10,6 +10,7 @@ import (
 
 	"github.com/rroblf01/foundry/v3/contrib/auth"
 	"github.com/rroblf01/foundry/v3/errs"
+	"github.com/rroblf01/foundry/v3/migrations"
 	"github.com/rroblf01/foundry/v3/orm"
 	"github.com/rroblf01/foundry/v3/templates"
 	"github.com/rroblf01/foundry/v3/views"
@@ -31,7 +32,13 @@ func (FlatPage) Meta() orm.Meta {
 	return orm.Meta{TableName: "django_flatpage", Ordering: []string{"ID"}}
 }
 
-func init() { _ = orm.TryRegister[FlatPage]() }
+// Importing the package makes "migrate" create the table.
+func init() {
+	_ = orm.TryRegister[FlatPage]()
+	if schema, err := orm.SchemaFor[FlatPage](); err == nil {
+		migrations.RegisterModelPrerequisite(schema)
+	}
+}
 
 // Lookup resolves a URL. Returning (nil, nil) means no page exists.
 type Lookup func(context.Context, string) (*FlatPage, error)

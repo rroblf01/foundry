@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/rroblf01/foundry/v3/errs"
+	"github.com/rroblf01/foundry/v3/migrations"
 	"github.com/rroblf01/foundry/v3/orm"
 )
 
@@ -27,7 +28,13 @@ func (Redirect) Meta() orm.Meta {
 	return orm.Meta{TableName: "django_redirect", Ordering: []string{"ID"}}
 }
 
-func init() { _ = orm.TryRegister[Redirect]() }
+// Importing the package makes "migrate" create the table.
+func init() {
+	_ = orm.TryRegister[Redirect]()
+	if schema, err := orm.SchemaFor[Redirect](); err == nil {
+		migrations.RegisterModelPrerequisite(schema)
+	}
+}
 
 // Lookup resolves an old path. It returns (nil, nil) when no redirect matches.
 type Lookup func(context.Context, string) (*Redirect, error)

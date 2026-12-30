@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/rroblf01/foundry/v3/migrations"
 	"github.com/rroblf01/foundry/v3/orm"
 )
 
@@ -20,7 +21,13 @@ type Site struct {
 // Meta sets the Django-compatible table name.
 func (Site) Meta() orm.Meta { return orm.Meta{TableName: "django_site", Ordering: []string{"ID"}} }
 
-func init() { _ = orm.TryRegister[Site]() }
+// Importing the package makes "migrate" create the table.
+func init() {
+	_ = orm.TryRegister[Site]()
+	if schema, err := orm.SchemaFor[Site](); err == nil {
+		migrations.RegisterModelPrerequisite(schema)
+	}
+}
 
 type contextKey struct{}
 

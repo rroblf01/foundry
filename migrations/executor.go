@@ -482,6 +482,52 @@ func execJoinTable(ctx context.Context, tx db.Tx, isSQLite bool, def JoinTableDe
 	return sql, nil
 }
 
+// createModelTable issues the CREATE TABLE (and indexes) of op.
+func createModelTable(ctx context.Context, tx db.Tx, op CreateModel) error {
+	dialectName := tx.Dialect().Name()
+	isSQLite := strings.EqualFold(dialectName, "sqlite")
+	columns := make([]query.ColumnDef, 0, len(op.Fields))
+	for _, field := range op.Fields {
+		def := query.ColumnDef{
+			Name:          field.Column,
+			Type:          fieldColumnType(dialectName, field),
+			NotNull:       !field.Null && !field.PrimaryKey,
+			PrimaryKey:    field.PrimaryKey,
+			AutoIncrement: field.Auto,
+			Unique:        field.Unique,
+			Default:       defaultExpr(dialectName, field),
+			Generated:     field.Generated,
+		}
+		if field.TargetTable != "" && field.TargetColumn != "" && len(field.TargetColumns) == 0 {
+			def.References = &query.Reference{
+				Table:    field.TargetTable,
+				Column:   field.TargetColumn,
+				OnDelete: query.NormalizeOnDelete(field.OnDelete),
+			}
+		}
+		columns = append(columns, def)
+	}
+	if err := execStatement(ctx, tx, &query.CreateTable{
+		Name:       op.Table,
+		Columns:    columns,
+		PrimaryKey: append([]string(nil), op.PrimaryKey...),
+		Uniques:    uniqueColumns(op.Fields, op.UniqueTogether),
+	}); err != nil {
+		return err
+	}
+	for _, index := range op.Indexes {
+		if err := applyCreateIndex(ctx, tx, isSQLite, op.Table, index); err != nil {
+			return err
+		}
+	}
+	if isSQLite {
+		if err := createSQLiteUniqueIndexes(ctx, tx, op.Table, op.Fields, op.UniqueTogether); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *State) error {
 	dialectName := tx.Dialect().Name()
 	isSQLite := strings.EqualFold(dialectName, "sqlite")
@@ -493,46 +539,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 		if op.Unmanaged || isPrerequisiteTable(op.Table) {
 			return nil
 		}
-		columns := make([]query.ColumnDef, 0, len(op.Fields))
-		for _, field := range op.Fields {
-			def := query.ColumnDef{
-				Name:          field.Column,
-				Type:          fieldColumnType(dialectName, field),
-				NotNull:       !field.Null && !field.PrimaryKey,
-				PrimaryKey:    field.PrimaryKey,
-				AutoIncrement: field.Auto,
-				Unique:        field.Unique,
-				Default:       defaultExpr(dialectName, field),
-				Generated:     field.Generated,
-			}
-			if field.TargetTable != "" && field.TargetColumn != "" && len(field.TargetColumns) == 0 {
-				def.References = &query.Reference{
-					Table:    field.TargetTable,
-					Column:   field.TargetColumn,
-					OnDelete: query.NormalizeOnDelete(field.OnDelete),
-				}
-			}
-			columns = append(columns, def)
-		}
-		if err := execStatement(ctx, tx, &query.CreateTable{
-			Name:       op.Table,
-			Columns:    columns,
-			PrimaryKey: append([]string(nil), op.PrimaryKey...),
-			Uniques:    uniqueColumns(op.Fields, op.UniqueTogether),
-		}); err != nil {
-			return err
-		}
-		for _, index := range op.Indexes {
-			if err := applyCreateIndex(ctx, tx, isSQLite, op.Table, index); err != nil {
-				return err
-			}
-		}
-		if isSQLite {
-			if err := createSQLiteUniqueIndexes(ctx, tx, op.Table, op.Fields, op.UniqueTogether); err != nil {
-				return err
-			}
-		}
-		return nil
+		return createModelTable(ctx, tx, op)
 
 	case CreateJoinTable:
 		if isPrerequisiteTable(op.JoinTable.Table) {

@@ -57,7 +57,6 @@ The newly created project includes a blog with `Post`, its initial migration and
 ```bash
 go run . check           # validates settings and models
 go run . migrate         # creates the tables
-go run . installadmin    # creates the admin history table
 go run . createsuperuser --username admin --email admin@example.com --password admin
 go run . runserver       # serves at http://127.0.0.1:8000/blog/
 ```
