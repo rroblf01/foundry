@@ -1285,6 +1285,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#namespaces-keyword-arguments-and-custom-converters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Namespaces, keyword arguments and custom converters
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2790,6 +2801,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#namespaces-keyword-arguments-and-custom-converters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Namespaces, keyword arguments and custom converters
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2995,6 +3017,12 @@
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>serve<span class="w"> </span>--addr<span class="w"> </span>:8080<span class="w"> </span>--static-max-age<span class="w"> </span>24h
 </code></pre></div>
 <p>Use <code>{% static "css/app.css" %}</code> in templates and, for cache-busting, run <code>collectstatic --hashed</code> and load the manifest into <code>engine.StaticManifest</code>.</p>
+<h2 id="namespaces-keyword-arguments-and-custom-converters">Namespaces, keyword arguments and custom converters<a class="headerlink" href="#namespaces-keyword-arguments-and-custom-converters" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nx">web</span><span class="p">.</span><span class="nx">RegisterConverter</span><span class="p">(</span><span class="s">"year"</span><span class="p">,</span><span class="w"> </span><span class="s">`(19|20)[0-9]{2}`</span><span class="p">)</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="nx">router</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">web</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span><span class="nx">web</span><span class="p">.</span><span class="nx">Include</span><span class="p">(</span><span class="s">"blog/"</span><span class="p">,</span><span class="w"> </span><span class="nx">blogURLs</span><span class="p">).</span><span class="nx">Namespace</span><span class="p">(</span><span class="s">"blog"</span><span class="p">))</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="nx">router</span><span class="p">.</span><span class="nx">Reverse</span><span class="p">(</span><span class="s">"blog:post"</span><span class="p">,</span><span class="w"> </span><span class="nx">web</span><span class="p">.</span><span class="nx">Kwargs</span><span class="p">{</span><span class="s">"year"</span><span class="p">:</span><span class="w"> </span><span class="mi">2024</span><span class="p">,</span><span class="w"> </span><span class="s">"pk"</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="p">})</span>
+</code></pre></div>
+<p>In templates: <code>{% url "blog:post" year=2024 pk=post.ID %}</code>.</p>
 
 
 

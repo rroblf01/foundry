@@ -1892,6 +1892,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#django-template-parity-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Django template parity notes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#generic-view-context-and-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Generic view context and messages
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2946,6 +2968,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#django-template-parity-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Django template parity notes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#generic-view-context-and-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Generic view context and messages
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3176,6 +3220,24 @@ plain forms and ModelForms; with <code>CreateView</code>/<code>UpdateView</code>
 adds <code>LoginRequired</code>, <code>PermissionRequired</code>, <code>UserPassesTest</code> and
 <code>StaffMemberRequired</code>. Behind the authentication middleware templates receive
 <code>user</code>: <code>{% if user.is_authenticated %}{{ user }}{% endif %}</code>.</p>
+<h2 id="django-template-parity-notes">Django template parity notes<a class="headerlink" href="#django-template-parity-notes" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>{% blocktranslate %}</code> (alias <code>blocktrans</code>) supports <code>with</code>, <code>count</code> /
+  <code>{% plural %}</code>, <code>trimmed</code> and <code>asvar</code>; message ids use <code>%(name)s</code>
+  placeholders. Set <code>Engine.Translate</code> and <code>Engine.TranslatePlural</code>.</li>
+<li>Time values render with the locale's <code>DATETIME_FORMAT</code>; <code>date</code> and <code>time</code>
+  accept format names such as <code>"SHORT_DATE_FORMAT"</code>.</li>
+<li><code>slice</code> accepts negative bounds, and <code>escapeseq</code>, <code>iriencode</code>, <code>random</code> and
+  <code>unordered_list</code> are available.</li>
+</ul>
+<h2 id="generic-view-context-and-messages">Generic view context and messages<a class="headerlink" href="#generic-view-context-and-messages" title="Permanent link">&para;</a></h2>
+<p><code>ListView</code> and <code>DetailView</code> expose <code>object_list</code>/<code>object</code> also under the model
+name (<code>post_list</code>, <code>post</code>) and accept functions that add context, like
+<code>get_context_data</code>. Messages are consumed only when a template reads
+<code>messages</code>. <code>auth.LoginRedirectURL</code> and <code>auth.LogoutRedirectURL</code> mirror
+Django's settings, and login rotates the CSRF token.</p>
+<p><code>{% querystring page=2 %}</code>, <code>{% resetcycle %}</code> and <code>{% get_static_prefix %}</code>
+work as in Django.</p>
 
 
 

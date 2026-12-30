@@ -1814,6 +1814,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#renaming-fields-and-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Renaming fields and models
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2846,6 +2857,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#renaming-fields-and-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Renaming fields and models
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2940,6 +2962,15 @@ migrations.</p>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate<span class="w"> </span>blog<span class="w"> </span>zero<span class="w">   </span><span class="c1"># revert the whole app</span>
 </code></pre></div>
 <p>Migrations of other apps that depend on a reverted one are reverted first.</p>
+<h2 id="renaming-fields-and-models">Renaming fields and models<a class="headerlink" href="#renaming-fields-and-models" title="Permanent link">&para;</a></h2>
+<p>When a field or model disappears and an identical one appears, <code>makemigrations</code>
+asks whether it was renamed, as Django does, and generates <code>RenameField</code> or
+<code>RenameModel</code> so the data is kept. Without a terminal it assumes <strong>no</strong>, prints a
+warning and you can confirm explicitly:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>makemigrations<span class="w"> </span>--rename<span class="w"> </span>Post.Title:Headline<span class="w"> </span>--rename<span class="w"> </span>Article:Story
+</code></pre></div>
+<p>Rename a model and its fields in two separate runs. Join tables of a renamed
+model are recreated empty.</p>
 
 
 

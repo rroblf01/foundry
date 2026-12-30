@@ -1886,6 +1886,39 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#relations-date-parts-and-subqueries-in-filters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Relations, date parts and subqueries in filters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#model-validation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Model validation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#random-order-reverse-and-set" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Random order, reverse and set()
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3046,6 +3079,39 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#relations-date-parts-and-subqueries-in-filters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Relations, date parts and subqueries in filters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#model-validation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Model validation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#random-order-reverse-and-set" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Random order, reverse and set()
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3262,6 +3328,26 @@ receiver is connected; rows removed by database cascades send nothing. <code>M2M
 <code>Remove</code> and <code>Clear</code> send <code>signals.M2MChanged</code> with <code>action</code> (<code>pre_add</code>,
 <code>post_add</code>, <code>pre_remove</code>, <code>post_remove</code>, <code>pre_clear</code>, <code>post_clear</code>), <code>owner_id</code>
 and <code>pk_set</code>; the sender is the join table name.</p>
+<h2 id="relations-date-parts-and-subqueries-in-filters">Relations, date parts and subqueries in filters<a class="headerlink" href="#relations-date-parts-and-subqueries-in-filters" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nx">authors</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"posts__title__icontains"</span><span class="p">,</span><span class="w"> </span><span class="s">"go"</span><span class="p">)</span><span class="w">     </span><span class="c1">// reverse relation (related_name)</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="nx">posts</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"created__year__gte"</span><span class="p">,</span><span class="w"> </span><span class="mi">2025</span><span class="p">)</span><span class="w">            </span><span class="c1">// also __date__lt, __month__in...</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="nx">posts</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"author__in"</span><span class="p">,</span><span class="w"> </span><span class="nx">authors</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"active"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">))</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="nx">authors</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"pk__in"</span><span class="p">,</span><span class="w"> </span><span class="nx">posts</span><span class="p">.</span><span class="nx">ValuesQuery</span><span class="p">(</span><span class="s">"Author"</span><span class="p">))</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="nx">authors</span><span class="p">.</span><span class="nx">FilterQ</span><span class="p">(</span><span class="nx">orm</span><span class="p">.</span><span class="nx">Exists</span><span class="p">(</span><span class="nx">posts</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Author"</span><span class="p">,</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">OuterRef</span><span class="p">{</span><span class="nx">Column</span><span class="p">:</span><span class="w"> </span><span class="s">"id"</span><span class="p">})))</span>
+</code></pre></div>
+<p>Without a <code>related_name</code> a reverse relation is named after the model in lower
+case. Each condition on a multi-valued relation is matched independently, like
+chained <code>filter()</code> calls in Django. Ordering and aggregating across reverse
+relations are not supported.</p>
+<h2 id="model-validation">Model validation<a class="headerlink" href="#model-validation" title="Permanent link">&para;</a></h2>
+<p><code>orm.FullClean(ctx, &amp;post)</code> is Django's <code>full_clean</code>: it checks required
+(non-blank) values, <code>choices</code>, <code>max_length</code>, field validators, the model's
+<code>Validate</code> hook and <code>unique_for_*</code>, returning <code>*errs.ValidationError</code>. <code>Save</code>
+does not call it. <code>orm.Display(&amp;post, "Status")</code> is <code>get_status_display</code>.</p>
+<h2 id="random-order-reverse-and-set">Random order, reverse and <code>set()</code><a class="headerlink" href="#random-order-reverse-and-set" title="Permanent link">&para;</a></h2>
+<p><code>OrderBy("?")</code> shuffles rows, <code>Reverse()</code> flips the ordering and
+<code>post.Tags.Set(ctx, a, b)</code> replaces a many-to-many relation, like Django's
+<code>set()</code>.</p>
 
 
 

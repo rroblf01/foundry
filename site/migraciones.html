@@ -1304,6 +1304,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#renombrar-campos-y-modelos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Renombrar campos y modelos
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1709,6 +1720,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#renombrar-campos-y-modelos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Renombrar campos y modelos
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1835,6 +1857,15 @@
 </code></pre></div>
 <p>Las migraciones de otras aplicaciones que dependan de una revertida se revierten
 antes.</p>
+<h2 id="renombrar-campos-y-modelos">Renombrar campos y modelos<a class="headerlink" href="#renombrar-campos-y-modelos" title="Permanent link">&para;</a></h2>
+<p>Si desaparece un campo o modelo y aparece otro idéntico, <code>makemigrations</code>
+pregunta si lo has renombrado, como Django, y genera <code>RenameField</code> o
+<code>RenameModel</code> para conservar los datos. Sin terminal asume que <strong>no</strong>, avisa y
+puedes confirmarlo a mano:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>makemigrations<span class="w"> </span>--rename<span class="w"> </span>Post.Title:Headline<span class="w"> </span>--rename<span class="w"> </span>Article:Story
+</code></pre></div>
+<p>Renombra un modelo y sus campos en dos ejecuciones separadas. Las tablas
+intermedias de un modelo renombrado se vuelven a crear vacías.</p>
 
 
 

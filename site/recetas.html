@@ -1505,6 +1505,72 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#relaciones-partes-de-fecha-y-subconsultas-en-filtros" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Relaciones, partes de fecha y subconsultas en filtros
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#validar-modelos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Validar modelos
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#plantillas-como-en-django" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plantillas como en Django
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#correo-a-administradores-flush-y-caducidad-de-sesion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Correo a administradores, flush y caducidad de sesión
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#contexto-de-las-vistas-genericas-y-mensajes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contexto de las vistas genéricas y mensajes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#orden-aleatorio-reverse-y-set" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Orden aleatorio, reverse() y set()
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1892,6 +1958,72 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#relaciones-partes-de-fecha-y-subconsultas-en-filtros" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Relaciones, partes de fecha y subconsultas en filtros
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#validar-modelos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Validar modelos
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#plantillas-como-en-django" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plantillas como en Django
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#correo-a-administradores-flush-y-caducidad-de-sesion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Correo a administradores, flush y caducidad de sesión
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#contexto-de-las-vistas-genericas-y-mensajes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contexto de las vistas genéricas y mensajes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#orden-aleatorio-reverse-y-set" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Orden aleatorio, reverse() y set()
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2180,6 +2312,49 @@ deshace.</p>
 <a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="nx">response</span><span class="p">.</span><span class="nx">AssertRedirects</span><span class="p">(</span><span class="nx">t</span><span class="p">,</span><span class="w"> </span><span class="s">"/posts/"</span><span class="p">)</span>
 <a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="nx">testcase</span><span class="p">.</span><span class="nx">AssertNumQueries</span><span class="p">(</span><span class="nx">t</span><span class="p">,</span><span class="w"> </span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* consultas */</span><span class="w"> </span><span class="p">})</span>
 </code></pre></div>
+<h3 id="relaciones-partes-de-fecha-y-subconsultas-en-filtros">Relaciones, partes de fecha y subconsultas en filtros<a class="headerlink" href="#relaciones-partes-de-fecha-y-subconsultas-en-filtros" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="nx">autores</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"posts__title__icontains"</span><span class="p">,</span><span class="w"> </span><span class="s">"go"</span><span class="p">)</span><span class="w">   </span><span class="c1">// relación inversa (related_name)</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="nx">posts</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"created__year__gte"</span><span class="p">,</span><span class="w"> </span><span class="mi">2025</span><span class="p">)</span><span class="w">          </span><span class="c1">// también __date__lt, __month__in...</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="nx">posts</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"author__in"</span><span class="p">,</span><span class="w"> </span><span class="nx">autores</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"active"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">))</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="nx">autores</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"pk__in"</span><span class="p">,</span><span class="w"> </span><span class="nx">posts</span><span class="p">.</span><span class="nx">ValuesQuery</span><span class="p">(</span><span class="s">"Author"</span><span class="p">))</span>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="nx">autores</span><span class="p">.</span><span class="nx">FilterQ</span><span class="p">(</span><span class="nx">orm</span><span class="p">.</span><span class="nx">Exists</span><span class="p">(</span><span class="nx">posts</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Author"</span><span class="p">,</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">OuterRef</span><span class="p">{</span><span class="nx">Column</span><span class="p">:</span><span class="w"> </span><span class="s">"id"</span><span class="p">})))</span>
+</code></pre></div>
+<h3 id="validar-modelos">Validar modelos<a class="headerlink" href="#validar-modelos" title="Permanent link">&para;</a></h3>
+<p><code>orm.FullClean(ctx, &amp;post)</code> equivale a <code>full_clean</code> (campos obligatorios,
+<code>choices</code>, <code>max_length</code>, validadores y el método <code>Validate</code>). <code>Save</code> no lo llama.
+<code>orm.Display(&amp;post, "Status")</code> equivale a <code>get_status_display</code>.</p>
+<h3 id="plantillas-como-en-django">Plantillas como en Django<a class="headerlink" href="#plantillas-como-en-django" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>{% blocktranslate %}</code> (o <code>blocktrans</code>) admite <code>with</code>, <code>count</code> /
+  <code>{% plural %}</code>, <code>trimmed</code> y <code>asvar</code>. Se traduce con <code>Engine.Translate</code> y
+  <code>Engine.TranslatePlural</code>.</li>
+<li>Las fechas se muestran con el <code>DATETIME_FORMAT</code> del idioma; <code>date</code> y <code>time</code>
+  aceptan nombres como <code>"SHORT_DATE_FORMAT"</code>.</li>
+<li><code>slice</code> admite límites negativos, y existen <code>escapeseq</code>, <code>iriencode</code>,
+  <code>random</code> y <code>unordered_list</code>.</li>
+</ul>
+<h3 id="correo-a-administradores-flush-y-caducidad-de-sesion">Correo a administradores, flush y caducidad de sesión<a class="headerlink" href="#correo-a-administradores-flush-y-caducidad-de-sesion" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>email.MailAdmins(ctx, asunto, texto)</code> y <code>email.MailManagers</code> usan
+  <code>Settings.Admins</code>, <code>Managers</code>, <code>ServerEmail</code> y <code>EmailSubjectPrefix</code>.</li>
+<li><code>go run . sendtestemail tu@ejemplo.com</code> (o <code>--admins</code>) prueba la
+  configuración de correo; existe cuando el proyecto importa <code>email</code>.</li>
+<li><code>go run . flush</code> borra todas las filas de los modelos instalados y conserva el
+  esquema. Con <code>--no-input</code> no pide confirmación.</li>
+<li><code>session.SetExpiry(d)</code> cambia la duración de la sesión; <code>0</code> la termina al
+  cerrar el navegador y un valor negativo restaura la duración por defecto.</li>
+</ul>
+<h3 id="contexto-de-las-vistas-genericas-y-mensajes">Contexto de las vistas genéricas y mensajes<a class="headerlink" href="#contexto-de-las-vistas-genericas-y-mensajes" title="Permanent link">&para;</a></h3>
+<p><code>ListView</code> y <code>DetailView</code> exponen <code>object_list</code>/<code>object</code> también con el nombre
+del modelo (<code>post_list</code>, <code>post</code>) y admiten funciones que añaden contexto, como
+<code>get_context_data</code>. Los mensajes solo se consumen cuando la plantilla lee
+<code>messages</code>. <code>auth.LoginRedirectURL</code> y <code>auth.LogoutRedirectURL</code> equivalen a los
+ajustes de Django, y el login renueva el token CSRF.</p>
+<h3 id="orden-aleatorio-reverse-y-set">Orden aleatorio, <code>reverse()</code> y <code>set()</code><a class="headerlink" href="#orden-aleatorio-reverse-y-set" title="Permanent link">&para;</a></h3>
+<p><code>OrderBy("?")</code> baraja las filas, <code>Reverse()</code> invierte el orden y
+<code>post.Tags.Set(ctx, a, b)</code> sustituye una relación muchos a muchos, como <code>set()</code>.</p>
+<p><code>{% querystring page=2 %}</code>, <code>{% resetcycle %}</code> y <code>{% get_static_prefix %}</code>
+funcionan como en Django.</p>
 
 
 

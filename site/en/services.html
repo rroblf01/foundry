@@ -1971,6 +1971,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#mail-to-staff-flush-and-session-expiry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mail to staff, flush and session expiry
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2880,6 +2891,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#mail-to-staff-flush-and-session-expiry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mail to staff, flush and session expiry
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3080,6 +3102,17 @@ encrypted. Use a different salt per purpose.</p>
 <a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="kd">var</span><span class="w"> </span><span class="nx">data</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">int</span>
 <a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="nx">err</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">signer</span><span class="p">.</span><span class="nx">Loads</span><span class="p">(</span><span class="nx">token</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="o">*</span><span class="nx">time</span><span class="p">.</span><span class="nx">Hour</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">data</span><span class="p">)</span><span class="w">  </span><span class="c1">// signing.ErrExpired / ErrBadSignature</span>
 </code></pre></div>
+<h2 id="mail-to-staff-flush-and-session-expiry">Mail to staff, flush and session expiry<a class="headerlink" href="#mail-to-staff-flush-and-session-expiry" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>email.MailAdmins(ctx, subject, text)</code> and <code>email.MailManagers</code> use
+  <code>Settings.Admins</code>, <code>Managers</code>, <code>ServerEmail</code> and <code>EmailSubjectPrefix</code>.</li>
+<li><code>go run . sendtestemail you@example.com</code> (or <code>--admins</code>) checks the mail
+  settings; the command is available when the project imports <code>email</code>.</li>
+<li><code>go run . flush</code> deletes all rows of the installed models and keeps the
+  schema. Pass <code>--no-input</code> to skip the confirmation.</li>
+<li><code>session.SetExpiry(d)</code> overrides the session lifetime; <code>0</code> ends it with the
+  browser and a negative value restores the default.</li>
+</ul>
 
 
 
