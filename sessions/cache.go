@@ -60,7 +60,7 @@ func (s *CacheStore) Save(ctx context.Context, key string, values map[string]any
 	if err != nil {
 		return err
 	}
-	return s.Cache.Set(ctx, s.sessionKey(ctx, key), string(encoded), s.timeout())
+	return s.Cache.Set(ctx, s.sessionKey(ctx, key), string(encoded), storageAge(values, max(s.MaxAge, 0)))
 }
 
 // Delete implements Store.
@@ -85,13 +85,6 @@ func (s *CacheStore) InvalidateAll(ctx context.Context) error {
 		return fmt.Errorf("sessions: could not persist cache generation key")
 	}
 	return nil
-}
-
-func (s *CacheStore) timeout() time.Duration {
-	if s.MaxAge > 0 {
-		return s.MaxAge
-	}
-	return 30 * 24 * time.Hour
 }
 
 func (s *CacheStore) generationKey() string {

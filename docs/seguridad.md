@@ -60,7 +60,7 @@ In API clients that do not use browser cookies, authenticate with `Authorization
 
 ## Sessions and cookies
 
-- Sessions in signed cookies or in the database (`sessions.NewCookieManager(secret)`, `sessions.NewDBStore(ctx, conn)`), with `HttpOnly`, `SameSite=Lax` and `Secure` when `SessionCookieSecure=true`.
+- Sessions in signed cookies or in the database (`sessions.NewCookieManager(secret)`, `sessions.NewDBStore(ctx, conn)`), with `HttpOnly`, `SameSite=Lax` and `Secure` when `SessionCookieSecure=true`. The signed cookie carries its expiry, so it stops being accepted after `SessionCookieAge` (or `SetExpiry`) even if a client keeps it.
 - Changing or resetting passwords invalidates existing sessions through the authentication hash.
 - Logout is `POST` only.
 - Restrict cookies to HTTPS in production and rotate `SecretKey` in a controlled way.

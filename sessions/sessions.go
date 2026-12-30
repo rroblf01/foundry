@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"strconv"
@@ -156,6 +157,26 @@ func expiry(values map[string]any) (time.Duration, bool) {
 		return time.Duration(seconds) * time.Second, true
 	}
 	return 0, false
+}
+
+// expiresKey carries, inside a signed cookie, the moment it stops being valid.
+// The browser's Max-Age alone would not stop a copied cookie from being replayed.
+const expiresKey = "_session_expires"
+
+// storageAge is how long the data of a session stays valid on the server: its
+// SetExpiry, else the SessionCookieAge setting when maxAge is the default, else
+// maxAge.
+func storageAge(values map[string]any, maxAge time.Duration) time.Duration {
+	if custom, ok := expiry(values); ok && custom > 0 {
+		return custom
+	}
+	if maxAge == 0 {
+		maxAge = defaultMaxAge
+	}
+	if settings, ok := conf.Lookup(); ok && settings.SessionCookieAge > 0 && maxAge == defaultMaxAge {
+		return settings.SessionCookieAge
+	}
+	return maxAge
 }
 
 // Empty reports whether the session has no values.
@@ -443,7 +464,12 @@ func (m *Manager) save(headers http.Header, r *http.Request, session *Session) e
 		return nil
 	}
 	if m.codec != nil {
-		encoded, err := m.codec.encode(session.values)
+		stamped := maps.Clone(session.values)
+		if stamped == nil {
+			stamped = map[string]any{}
+		}
+		stamped[expiresKey] = time.Now().Add(storageAge(session.values, m.MaxAge)).Unix()
+		encoded, err := m.codec.encode(stamped)
 		if err != nil {
 			return err
 		}
@@ -651,14 +677,7 @@ func (s *DBStore) Save(ctx context.Context, key string, values map[string]any) e
 	if err != nil {
 		return err
 	}
-	age := s.MaxAge
-	if settings, ok := conf.Lookup(); ok && settings.SessionCookieAge > 0 && age == defaultMaxAge {
-		age = settings.SessionCookieAge
-	}
-	if custom, ok := expiry(values); ok && custom > 0 {
-		age = custom
-	}
-	expires := time.Now().Add(age)
+	expires := time.Now().Add(storageAge(values, s.MaxAge))
 	record, err := orm.Objects[sessionRecord]().Filter("SessionKey", key).First(ctx)
 	if err == nil {
 		record.Data = string(encoded)
@@ -760,6 +779,13 @@ type cookieCodec struct {
 }
 
 func (c *cookieCodec) encode(values map[string]any) (string, error) {
+	if _, stamped := values[expiresKey]; !stamped {
+		values = maps.Clone(values)
+		if values == nil {
+			values = map[string]any{}
+		}
+		values[expiresKey] = time.Now().Add(storageAge(values, defaultMaxAge)).Unix()
+	}
 	payload, err := json.Marshal(values)
 	if err != nil {
 		return "", err
@@ -790,5 +816,10 @@ func (c *cookieCodec) decode(value string) (map[string]any, error) {
 	if err := json.Unmarshal(payload, &values); err != nil {
 		return nil, err
 	}
+	expires, ok := values[expiresKey].(float64)
+	if !ok || time.Now().Unix() >= int64(expires) {
+		return nil, errors.New("sessions: expired cookie")
+	}
+	delete(values, expiresKey)
 	return values, nil
 }

@@ -55,7 +55,7 @@ En clientes API que no usan cookies de navegador, autentica con `Authorization: 
 
 ## Sesiones y cookies
 
-- Sesiones en cookie firmadas o en base de datos (`sessions.NewCookieManager(secret)`, `sessions.NewDBStore(ctx, conn)`), con `HttpOnly`, `SameSite=Lax` y `Secure` cuando `SessionCookieSecure=true`.
+- Sesiones en cookie firmadas o en base de datos (`sessions.NewCookieManager(secret)`, `sessions.NewDBStore(ctx, conn)`), con `HttpOnly`, `SameSite=Lax` y `Secure` cuando `SessionCookieSecure=true`. La cookie firmada incluye su caducidad, por lo que deja de aceptarse tras `SessionCookieAge` (o `SetExpiry`) aunque un cliente la conserve.
 - Cambiar o resetear contraseñas invalida sesiones existentes mediante hash de autenticación.
 - Logout es solo `POST`.
 - Limita cookies a HTTPS en producción y rota `SecretKey` de forma controlada.
