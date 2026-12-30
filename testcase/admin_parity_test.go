@@ -244,6 +244,34 @@ func TestParityAdminRoundTrip(t *testing.T) {
 		if got := snapshot(); got != before {
 			t.Errorf("saving the form changed data:\nbefore %s\nafter  %s\nposted %v", before, got, values)
 		}
+		// Add one inline row and delete the existing one in the same save.
+		values = formValues(call("GET", change, nil).Body.String())
+		values.Set("inline-shelfchapter-0-DELETE", "on")
+		values.Set("inline-shelfchapter-1-Name", "epilogue")
+		values.Set("inline-shelfchapter-1-Public", "on")
+		if response := call("POST", change, values); response.Code != 302 {
+			t.Errorf("save inlines: %d %s", response.Code, errorsIn(response.Body.String()))
+		}
+		rows, err := orm.Objects[shelfChapter]().Values(ctx, "Name", "Public")
+		must(t, err)
+		if len(rows) != 1 || rows[0]["name"] != "epilogue" || rows[0]["public"] != true {
+			t.Errorf("chapters = %v", rows)
+		}
+
+		// A bulk action asks first and then applies to the selected rows only.
+		other := &shelfBook{Title: "other", Price: "1.00", Status: "draft", Day: book.Day, Moment: book.Moment}
+		must(t, other.Author.Set(author))
+		must(t, orm.Create(ctx, other))
+		action := url.Values{"action": {"delete_selected"}, "_selected": {fmt.Sprint(other.ID)}}
+		if got := call("POST", list, action); got.Code != 200 {
+			t.Errorf("action confirmation: %d", got.Code)
+		}
+		action.Set("confirm", "yes")
+		call("POST", list, action)
+		if n, err := orm.Objects[shelfBook]().Count(ctx); err != nil || n != 1 {
+			t.Errorf("books after the action: %d %v", n, err)
+		}
+
 		for _, path := range []string{fmt.Sprintf("%s%d/history/", list, book.ID), fmt.Sprintf("%s%d/delete/", list, book.ID), list + "add/"} {
 			if got := call("GET", path, nil).Code; got != 200 {
 				t.Errorf("GET %s: %d", path, got)
