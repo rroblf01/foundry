@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- The test client now sends cookies set by a redirecting response to the next page, and repeats the method and body on 307 and 308 redirects, as browsers and Django do.
 - Self-referencing relations: `Exists`, `Subquery` and `AggregateOf` compared the inner rows with themselves; the SQLite engine now also lets a table alias hide the table name.
 - `Filter(reverse, nil)` and `Filter("relation__field__isnull", true)` now match rows without related objects, as in Django.
 - `Update`/`Delete` filtered by an annotation with `__in` or `__range` (SQLite), and through a self relation (MySQL error 1093).

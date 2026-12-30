@@ -257,13 +257,54 @@ func (c *Client) execute(request *http.Request) (*Response, error) {
 		if err != nil {
 			return response, nil
 		}
-		next, err := http.NewRequest(http.MethodGet, location.String(), nil)
+		next, err := c.redirected(request, response.StatusCode, location)
 		if err != nil {
 			return nil, err
 		}
-		next.Header = request.Header.Clone()
 		request = next
 	}
+}
+
+// redirected builds the request that follows a redirect: 307 and 308 repeat
+// the method and body, the others become a GET, and the cookies are read again
+// because the redirecting response may have changed them.
+func (c *Client) redirected(previous *http.Request, status int, location *url.URL) (*http.Request, error) {
+	method, body := http.MethodGet, io.ReadCloser(http.NoBody)
+	preserve := status == http.StatusTemporaryRedirect || status == http.StatusPermanentRedirect
+	if preserve {
+		method = previous.Method
+		if previous.GetBody != nil {
+			rewound, err := previous.GetBody()
+			if err != nil {
+				return nil, err
+			}
+			body = rewound
+		}
+	}
+	next, err := http.NewRequest(method, location.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+	next.Body, next.GetBody = body, previous.GetBody
+	next.Header = previous.Header.Clone()
+	if preserve {
+		next.ContentLength = previous.ContentLength
+	} else {
+		next.Header.Del("Content-Type")
+		next.GetBody = nil
+	}
+	next.Header.Del("Cookie")
+	if c.Jar != nil {
+		for _, cookie := range c.Jar.Cookies(next.URL) {
+			next.AddCookie(cookie)
+		}
+	}
+	if c.Jar == nil {
+		for _, cookie := range previous.Cookies() {
+			next.AddCookie(cookie)
+		}
+	}
+	return next, nil
 }
 
 func (c *Client) prepareCSRF(request *http.Request) error {
