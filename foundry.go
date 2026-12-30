@@ -328,6 +328,17 @@ func Patterns(patterns ...web.Pattern) *Router {
 	return web.Patterns(patterns...)
 }
 
+// FileResponse serves content inline or as a download, with range support.
+func FileResponse(w http.ResponseWriter, r *web.Request, name string, content io.ReadSeeker, asAttachment bool) {
+	web.FileResponse(w, r, name, content, asAttachment)
+}
+
+// SetSignedCookie stores a cookie whose value is signed; read it with
+// Request.SignedCookie.
+func SetSignedCookie(w http.ResponseWriter, cookie http.Cookie, salt string) error {
+	return web.SetSignedCookie(w, cookie, salt)
+}
+
 // Include mounts patterns under a URL prefix.
 func Include(prefix string, patterns ...web.Pattern) *Router {
 	return web.Include(prefix, patterns...)

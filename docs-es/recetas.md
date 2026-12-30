@@ -334,6 +334,11 @@ Funcionan `{% load static %}`, filtros dentro de `{% if %}`,
 `web.RequireGET`, `web.RequirePOST`, `web.NeverCache`, `web.VaryOnCookie`,
 `auth.LoginRequired`, `auth.UserPassesTest` y `auth.StaffMemberRequired`.
 
+Atajos: `web.FileResponse(w, r, nombre, contenido, adjunto)` sirve descargas con
+soporte de rangos, `router.Redirect(w, r, "nombre", args...)` redirige por
+nombre de ruta, `web.SetSignedCookie` / `r.SignedCookie(nombre, sal, maxAge)`
+firman cookies y `views.GetListOr404` responde 404 si la lista está vacía.
+
 ### Aserciones de tests
 
 ```go

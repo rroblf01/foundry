@@ -117,6 +117,16 @@ func GetObjectOr404(w http.ResponseWriter, r *web.Request, err error) bool {
 	return false
 }
 
+// GetListOr404 is GetObjectOr404 for a list: it also answers 404 when the
+// list is empty. It reports whether the caller should continue.
+func GetListOr404[T any](w http.ResponseWriter, r *web.Request, items []T, err error) bool {
+	if err == nil && len(items) == 0 {
+		web.NotFound(w, r)
+		return false
+	}
+	return GetObjectOr404(w, r, err)
+}
+
 // TemplateView renders a template built from a per-request context.
 func TemplateView(name string, context func(*web.Request) (templates.D, error)) web.Handler {
 	return func(w http.ResponseWriter, r *web.Request) {

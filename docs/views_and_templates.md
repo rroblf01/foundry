@@ -301,6 +301,11 @@ adds `LoginRequired`, `PermissionRequired`, `UserPassesTest` and
 `StaffMemberRequired`. Behind the authentication middleware templates receive
 `user`: `{% if user.is_authenticated %}{{ user }}{% endif %}`.
 
+Shortcuts: `web.FileResponse(w, r, name, content, asAttachment)` serves a
+download with range support, `router.Redirect(w, r, "name", args...)` redirects
+by route name, `web.SetSignedCookie` / `r.SignedCookie(name, salt, maxAge)`
+sign cookies, and `views.GetListOr404` answers 404 for an empty list.
+
 ## Django template parity notes
 
 - `{% blocktranslate %}` (alias `blocktrans`) supports `with`, `count` /
