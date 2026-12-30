@@ -14,6 +14,13 @@ import (
 	"github.com/rroblf01/foundry/v3/web"
 )
 
+// timeLayout is fixed-width so that stored timestamps sort and compare as
+// strings in chronological order.
+const timeLayout = "2006-01-02T15:04:05.000000000Z07:00"
+
+// recordTimeout bounds how long the middleware waits to store an entry.
+const recordTimeout = 5 * time.Second
+
 // Entry is one audit record.
 type Entry struct {
 	ID         int64
@@ -64,33 +71,50 @@ func (l *Log) Install(ctx context.Context) error {
 	}
 	dialect := l.DB.Dialect()
 	table := dialect.QuoteIdent(l.table())
+	mysql := strings.EqualFold(dialect.Name(), "mysql")
 	idType := "INTEGER PRIMARY KEY AUTOINCREMENT"
+	textType := "TEXT NOT NULL DEFAULT ''"
+	timeType := "TEXT"
+	createIndex := "CREATE INDEX IF NOT EXISTS"
+	objectColumns := "object_type, object_id"
 	if strings.EqualFold(dialect.Name(), "postgres") {
 		idType = "BIGSERIAL PRIMARY KEY"
 	}
-	statements := []string{
-		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
+	if mysql {
+		// MySQL/MariaDB reject defaults on TEXT columns, need a prefix length
+		// to index them and lack CREATE INDEX IF NOT EXISTS.
+		idType = "BIGINT AUTO_INCREMENT PRIMARY KEY"
+		textType = "TEXT NOT NULL"
+		timeType = "VARCHAR(64)"
+		createIndex = "CREATE INDEX"
+		objectColumns = "object_type(191), object_id(191)"
+	}
+	create := fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
 			id %s,
 			actor_id BIGINT NOT NULL DEFAULT 0,
-			actor TEXT NOT NULL DEFAULT '',
+			actor %s,
 			action TEXT NOT NULL,
-			object_type TEXT NOT NULL DEFAULT '',
-			object_id TEXT NOT NULL DEFAULT '',
-			changes TEXT NOT NULL DEFAULT '',
-			ip TEXT NOT NULL DEFAULT '',
-			user_agent TEXT NOT NULL DEFAULT '',
-			created_at TEXT NOT NULL
-		)`, table, idType),
-		fmt.Sprintf(`CREATE INDEX IF NOT EXISTS %s ON %s (created_at)`,
-			dialect.QuoteIdent(l.table()+"_created"), table),
-		fmt.Sprintf(`CREATE INDEX IF NOT EXISTS %s ON %s (actor_id, created_at)`,
-			dialect.QuoteIdent(l.table()+"_actor"), table),
-		fmt.Sprintf(`CREATE INDEX IF NOT EXISTS %s ON %s (object_type, object_id)`,
-			dialect.QuoteIdent(l.table()+"_object"), table),
+			object_type %s,
+			object_id %s,
+			changes %s,
+			ip %s,
+			user_agent %s,
+			created_at %s NOT NULL
+		)`, table, idType, textType, textType, textType, textType, textType, textType, timeType)
+	if _, err := l.DB.Exec(ctx, create); err != nil {
+		return fmt.Errorf("audit: install: %w", err)
 	}
-	for _, statement := range statements {
+	for _, index := range []struct{ suffix, columns string }{
+		{"_created", "created_at"},
+		{"_actor", "actor_id, created_at"},
+		{"_object", objectColumns},
+	} {
+		statement := fmt.Sprintf(`%s %s ON %s (%s)`,
+			createIndex, dialect.QuoteIdent(l.table()+index.suffix), table, index.columns)
 		if _, err := l.DB.Exec(ctx, statement); err != nil {
-			return fmt.Errorf("audit: install: %w", err)
+			if !mysql || !strings.Contains(strings.ToLower(err.Error()), "duplicate key name") {
+				return fmt.Errorf("audit: install: %w", err)
+			}
 		}
 	}
 	return nil
@@ -110,7 +134,7 @@ func (l *Log) Record(ctx context.Context, entry Entry) (int64, error) {
 	dialect := l.DB.Dialect()
 	args := []any{
 		entry.ActorID, entry.Actor, entry.Action, entry.ObjectType, entry.ObjectID,
-		entry.Changes, entry.IP, entry.UserAgent, entry.CreatedAt.UTC().Format(time.RFC3339Nano),
+		entry.Changes, entry.IP, entry.UserAgent, entry.CreatedAt.UTC().Format(timeLayout),
 	}
 	marks := make([]string, len(args))
 	for i := range marks {
@@ -169,10 +193,10 @@ func (l *Log) List(ctx context.Context, filter Filter) ([]Entry, error) {
 		add(filter.ObjectID, "object_id = %s")
 	}
 	if !filter.Since.IsZero() {
-		add(filter.Since.UTC().Format(time.RFC3339Nano), "created_at >= %s")
+		add(filter.Since.UTC().Format(timeLayout), "created_at >= %s")
 	}
 	if !filter.Until.IsZero() {
-		add(filter.Until.UTC().Format(time.RFC3339Nano), "created_at < %s")
+		add(filter.Until.UTC().Format(timeLayout), "created_at < %s")
 	}
 	where := ""
 	if len(conditions) > 0 {
@@ -225,6 +249,10 @@ type MiddlewareOptions struct {
 	Object func(*http.Request) (string, string)
 	// Skip ignores a request. GET, HEAD and OPTIONS are always skipped.
 	Skip func(*http.Request) bool
+	// IgnoreForwardedFor records the connection address instead of the
+	// X-Forwarded-For header. Set it unless a trusted proxy sets that header,
+	// because clients can send any value.
+	IgnoreForwardedFor bool
 	// OnError receives recording failures. Requests are never aborted.
 	OnError func(error)
 }
@@ -244,7 +272,7 @@ func Middleware(log *Log, options MiddlewareOptions) web.Middleware {
 			next.ServeHTTP(w, r)
 			entry := Entry{
 				Action:    r.Method,
-				IP:        remoteIP(r),
+				IP:        remoteIP(r, !options.IgnoreForwardedFor),
 				UserAgent: r.UserAgent(),
 			}
 			if options.Action != nil {
@@ -258,7 +286,10 @@ func Middleware(log *Log, options MiddlewareOptions) web.Middleware {
 			} else {
 				entry.ObjectType, entry.ObjectID = splitPath(r.URL.Path)
 			}
-			if _, err := log.Record(r.Context(), entry); err != nil && options.OnError != nil {
+			// The change already happened: record it even if the client left.
+			ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), recordTimeout)
+			defer cancel()
+			if _, err := log.Record(ctx, entry); err != nil && options.OnError != nil {
 				options.OnError(err)
 			}
 		})
@@ -278,8 +309,8 @@ func splitPath(path string) (string, string) {
 	return objectType, objectID
 }
 
-func remoteIP(r *http.Request) string {
-	if forwarded := r.Header.Get("X-Forwarded-For"); forwarded != "" {
+func remoteIP(r *http.Request, trustForwarded bool) string {
+	if forwarded := r.Header.Get("X-Forwarded-For"); trustForwarded && forwarded != "" {
 		return strings.TrimSpace(strings.Split(forwarded, ",")[0])
 	}
 	host := r.RemoteAddr

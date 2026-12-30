@@ -12,6 +12,7 @@ import (
 )
 
 type entry struct {
+	key     string
 	value   any
 	expires time.Time
 	size    int64
@@ -239,6 +240,30 @@ func (c *LocMemCache) Clear(ctx context.Context) error {
 	return nil
 }
 
+func (c *LocMemCache) clearPrefix(_ context.Context, prefix string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for storageKey, stored := range c.entries {
+		if strings.HasPrefix(stored.key, prefix) {
+			c.deleteLocked(storageKey)
+		}
+	}
+	return nil
+}
+
+func (c *LocMemCache) remainingTTL(_ context.Context, key string) (time.Duration, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	stored, ok := c.lookup(key)
+	switch {
+	case !ok:
+		return 0, true
+	case stored.expires.IsZero():
+		return -1, true
+	}
+	return max(stored.expires.Sub(c.time()), 0), true
+}
+
 // Len returns the number of stored entries, including expired ones not yet
 // evicted. It is mainly useful in tests.
 func (c *LocMemCache) Len() int {
@@ -301,6 +326,7 @@ func (c *LocMemCache) setLocked(key string, value any, timeout time.Duration) {
 		return
 	}
 	c.entries[storageKey] = entry{
+		key:     key,
 		value:   cloned,
 		expires: c.expiry(timeout),
 		size:    size,
@@ -385,21 +411,24 @@ func (c *LocMemCache) time() time.Time {
 	return c.now()
 }
 
+const (
+	maxKeyLength = 250
+	// maxKeyHead is how much of a hashed key stays readable.
+	maxKeyHead = 180
+	// keyHashMarker introduces the hash of an overlong key. escapeKey never
+	// produces it, so a short key cannot collide with a hashed one.
+	keyHashMarker = "~h~"
+)
+
+// sanitizeKey returns a storage key that is safe for every backend. Distinct
+// keys always give distinct results.
 func sanitizeKey(key string) string {
-	var builder strings.Builder
-	for _, r := range key {
-		if r <= ' ' || r == '\x7f' {
-			builder.WriteByte('_')
-			continue
-		}
-		builder.WriteRune(r)
+	escaped := escapeKey(key)
+	if len(escaped) <= maxKeyLength {
+		return escaped
 	}
-	clean := builder.String()
-	if len(clean) <= 250 {
-		return clean
-	}
-	sum := sha256.Sum256([]byte(clean))
-	return clean[:180] + ":" + hex.EncodeToString(sum[:])
+	sum := sha256.Sum256([]byte(key))
+	return escaped[:maxKeyHead] + keyHashMarker + hex.EncodeToString(sum[:])
 }
 
 // cloneValue copies maps, slices, arrays and pointers so callers cannot mutate

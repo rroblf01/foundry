@@ -37,6 +37,11 @@ type Job struct {
 	UpdatedAt   time.Time
 }
 
+// ErrClaimLost reports that a worker's claim on a running job was taken away
+// (its lease expired and the job was requeued or reclaimed), so the result of
+// that run was not recorded.
+var ErrClaimLost = errors.New("jobs: claim on job lost")
+
 // Handler executes a job payload.
 type Handler func(context.Context, []byte) error
 
@@ -432,10 +437,16 @@ func (q *Queue) RecoverStale(ctx context.Context, lease time.Duration) (int, err
 		if job.Status != StatusRunning {
 			continue
 		}
-		if err := q.Fail(ctx, id, errors.New("jobs: worker lease expired"), time.Now().UTC()); err != nil {
+		// The guard rejects the update when another process recovered the job
+		// or its worker sent a heartbeat since the SELECT above.
+		ok, err := q.recordFailure(ctx, job, errors.New("jobs: worker lease expired"), time.Now().UTC(),
+			guard{statuses: []Status{StatusRunning}, attempts: &job.Attempts, staleBefore: cutoff})
+		if err != nil {
 			return recovered, err
 		}
-		recovered++
+		if ok {
+			recovered++
+		}
 	}
 	return recovered, nil
 }
@@ -445,36 +456,64 @@ func (q *Queue) Heartbeat(ctx context.Context, id int64) error {
 	if q == nil || q.DB == nil {
 		return errors.New("jobs: Queue needs a DB")
 	}
+	return q.heartbeat(ctx, id, nil)
+}
+
+// heartbeat extends the lease; a non-nil attempts limits it to that claim.
+func (q *Queue) heartbeat(ctx context.Context, id int64, attempts *int) error {
 	dialect := q.DB.Dialect()
 	statement := fmt.Sprintf(`UPDATE %s SET updated_at = %s WHERE id = %s AND status = %s`,
 		dialect.QuoteIdent(q.table()), dialect.Placeholder(1), dialect.Placeholder(2), dialect.Placeholder(3))
-	if _, err := q.DB.Exec(ctx, statement, formatTime(time.Now().UTC()), id, string(StatusRunning)); err != nil {
+	args := []any{formatTime(time.Now().UTC()), id, string(StatusRunning)}
+	if attempts != nil {
+		statement += " AND attempts = " + dialect.Placeholder(4)
+		args = append(args, *attempts)
+	}
+	if _, err := q.DB.Exec(ctx, statement, args...); err != nil {
 		return fmt.Errorf("jobs: heartbeat: %w", err)
 	}
 	return nil
 }
 
-// Complete marks a job as done.
+// Complete marks a job as done. A job that already finished (done or failed)
+// is left unchanged.
 func (q *Queue) Complete(ctx context.Context, id int64) error {
-	return q.updateStatus(ctx, id, StatusDone, "", time.Time{})
+	_, err := q.updateStatus(ctx, id, StatusDone, "", time.Time{}, guard{statuses: unfinished})
+	return err
 }
 
 // Fail records an error. When attempts remain, the job returns to pending with
-// the supplied retry time; otherwise it becomes failed.
+// the supplied retry time; otherwise it becomes failed. A job that already
+// finished (done or failed) is left unchanged.
 func (q *Queue) Fail(ctx context.Context, id int64, jobErr error, retryAt time.Time) error {
-	job, err := q.Get(ctx, id)
-	if err != nil {
-		return err
+	for {
+		job, err := q.Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if job.Status == StatusDone || job.Status == StatusFailed {
+			return nil
+		}
+		ok, err := q.recordFailure(ctx, job, jobErr, retryAt,
+			guard{statuses: unfinished, attempts: &job.Attempts})
+		if err != nil || ok {
+			return err
+		}
+		// Another failure was recorded concurrently; count this one on top.
 	}
+}
+
+// recordFailure consumes one attempt of job if the guard still matches.
+func (q *Queue) recordFailure(ctx context.Context, job Job, jobErr error, retryAt time.Time, when guard) (bool, error) {
 	message := ""
 	if jobErr != nil {
 		message = jobErr.Error()
 	}
 	attempts := job.Attempts + 1
 	if attempts < job.MaxAttempts {
-		return q.updateStatus(ctx, id, StatusPending, message, retryAt, attempts)
+		return q.updateStatus(ctx, job.ID, StatusPending, message, retryAt, when, attempts)
 	}
-	return q.updateStatus(ctx, id, StatusFailed, message, time.Time{}, attempts)
+	return q.updateStatus(ctx, job.ID, StatusFailed, message, time.Time{}, when, attempts)
 }
 
 // Get loads one job.
@@ -497,33 +536,61 @@ func (q *Queue) Get(ctx context.Context, id int64) (Job, error) {
 	return jobs[0], nil
 }
 
-func (q *Queue) updateStatus(ctx context.Context, id int64, status Status, message string, runAt time.Time, attempts ...int) error {
+// guard restricts a status update to rows still in the expected state.
+type guard struct {
+	statuses    []Status
+	attempts    *int
+	staleBefore string
+}
+
+var unfinished = []Status{StatusPending, StatusRunning}
+
+// claim matches the run started by a Reserve that returned this attempt count.
+// Every way of losing a running job consumes an attempt, so the pair is unique.
+func claim(attempts int) guard {
+	return guard{statuses: []Status{StatusRunning}, attempts: &attempts}
+}
+
+// updateStatus reports whether a row matching the guard was updated.
+func (q *Queue) updateStatus(ctx context.Context, id int64, status Status, message string, runAt time.Time, when guard, attempts ...int) (bool, error) {
 	dialect := q.DB.Dialect()
-	now := time.Now().UTC()
-	args := []any{string(status), message, formatTime(now)}
-	sets := []string{
-		"status = " + dialect.Placeholder(1),
-		"last_error = " + dialect.Placeholder(2),
-		"updated_at = " + dialect.Placeholder(3),
+	var args []any
+	bind := func(value any) string {
+		args = append(args, value)
+		return dialect.Placeholder(len(args))
 	}
-	index := 4
+	sets := []string{
+		"status = " + bind(string(status)),
+		"last_error = " + bind(message),
+		"updated_at = " + bind(formatTime(time.Now().UTC())),
+	}
 	if !runAt.IsZero() {
-		sets = append(sets, "run_at = "+dialect.Placeholder(index))
-		args = append(args, formatTime(runAt))
-		index++
+		sets = append(sets, "run_at = "+bind(formatTime(runAt)))
 	}
 	if len(attempts) > 0 {
-		sets = append(sets, "attempts = "+dialect.Placeholder(index))
-		args = append(args, attempts[0])
-		index++
+		sets = append(sets, "attempts = "+bind(attempts[0]))
 	}
-	args = append(args, id)
-	statement := fmt.Sprintf(`UPDATE %s SET %s WHERE id = %s`,
-		dialect.QuoteIdent(q.table()), strings.Join(sets, ", "), dialect.Placeholder(index))
-	if _, err := q.DB.Exec(ctx, statement, args...); err != nil {
-		return fmt.Errorf("jobs: update status: %w", err)
+	where := []string{"id = " + bind(id)}
+	if len(when.statuses) > 0 {
+		marks := make([]string, len(when.statuses))
+		for i, allowed := range when.statuses {
+			marks[i] = bind(string(allowed))
+		}
+		where = append(where, "status IN ("+strings.Join(marks, ", ")+")")
 	}
-	return nil
+	if when.attempts != nil {
+		where = append(where, "attempts = "+bind(*when.attempts))
+	}
+	if when.staleBefore != "" {
+		where = append(where, "updated_at < "+bind(when.staleBefore))
+	}
+	statement := fmt.Sprintf(`UPDATE %s SET %s WHERE %s`,
+		dialect.QuoteIdent(q.table()), strings.Join(sets, ", "), strings.Join(where, " AND "))
+	result, err := q.DB.Exec(ctx, statement, args...)
+	if err != nil {
+		return false, fmt.Errorf("jobs: update status: %w", err)
+	}
+	return result.RowsAffected > 0, nil
 }
 
 // AddSchedule creates or replaces a periodic schedule.
@@ -531,8 +598,8 @@ func (q *Queue) AddSchedule(ctx context.Context, name string, interval time.Dura
 	if strings.TrimSpace(name) == "" {
 		return errors.New("jobs: schedule name is required")
 	}
-	if interval <= 0 {
-		return errors.New("jobs: schedule interval must be positive")
+	if interval < time.Second {
+		return errors.New("jobs: schedule interval must be at least one second")
 	}
 	if startAt.IsZero() {
 		startAt = time.Now().UTC()
@@ -628,7 +695,11 @@ func placeholders(dialect db.Dialect, start, count int) string {
 	return strings.Join(marks, ", ")
 }
 
-func formatTime(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
+// timeLayout is fixed-width so that stored timestamps sort and compare as
+// strings in chronological order.
+const timeLayout = "2006-01-02T15:04:05.000000000Z07:00"
+
+func formatTime(t time.Time) string { return t.UTC().Format(timeLayout) }
 
 func parseTime(raw string) (time.Time, error) {
 	if raw == "" {

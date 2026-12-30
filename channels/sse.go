@@ -59,18 +59,17 @@ func SSE(options SSEOptions) web.Handler {
 		if replay == nil {
 			replay = options.ReplayBuffer
 		}
-		var lastSent uint64
+		// Events published between Subscribe and Since arrive twice; remember
+		// what was replayed to skip the live copy.
+		replayed := make(map[uint64]struct{})
 		if replay != nil {
 			if raw := strings.TrimSpace(r.Header.Get("Last-Event-ID")); raw != "" {
 				if parsed, err := strconv.ParseUint(raw, 10, 64); err == nil {
-					lastSent = parsed
-					for _, event := range replay.Since(room, parsed) {
+					for _, event := range replay.Since(room, replay.resumeFrom(parsed)) {
 						if err := writeSSE(w, Message{ID: event.ID, Room: room, Event: event.Event, Data: event.Data, Time: event.Time}); err != nil {
 							return
 						}
-						if event.ID > lastSent {
-							lastSent = event.ID
-						}
+						replayed[event.ID] = struct{}{}
 					}
 				}
 			}
@@ -94,14 +93,12 @@ func SSE(options SSEOptions) web.Handler {
 				if !ok {
 					return
 				}
-				if message.ID != 0 && message.ID <= lastSent {
+				if _, duplicate := replayed[message.ID]; duplicate {
+					delete(replayed, message.ID)
 					continue
 				}
 				if err := writeSSE(w, message); err != nil {
 					return
-				}
-				if message.ID > lastSent {
-					lastSent = message.ID
 				}
 				flusher.Flush()
 			}

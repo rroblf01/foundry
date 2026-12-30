@@ -176,7 +176,7 @@ func MySQLRanked[T any](ctx context.Context, term string, fields ...string) ([]T
 	statement := fmt.Sprintf(`SELECT * FROM %s
 		WHERE MATCH(%s) AGAINST (%s IN NATURAL LANGUAGE MODE)
 		ORDER BY %s`, table, match, placeholder, order)
-	return orm.Raw[T](ctx, statement, term)
+	return orm.Raw[T](ctx, statement, term, term)
 }
 
 // MySQLCount counts MySQL/MariaDB FULLTEXT matches.
@@ -319,6 +319,10 @@ func Rank[T any](items []T, term string, fields ...string) []T {
 		score := 0.0
 		for fieldIndex, field := range selected {
 			fieldValue := value.FieldByName(field.Name)
+			// Nullable fields are pointers: score the text, not the address.
+			for fieldValue.Kind() == reflect.Pointer {
+				fieldValue = fieldValue.Elem()
+			}
 			if !fieldValue.IsValid() {
 				continue
 			}

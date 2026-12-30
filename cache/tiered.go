@@ -88,8 +88,50 @@ func (c *TieredCache) publish(keys ...string) {
 	}
 }
 
+// Invalidation payloads that are not a key.
+const (
+	invalidateAll    = "\x00foundry:clear"
+	invalidatePrefix = "\x00foundry:clear-prefix:"
+)
+
+func (c *TieredCache) invalidate(payload string) {
+	if c.L1 == nil {
+		return
+	}
+	ctx := context.Background()
+	if payload == invalidateAll {
+		_ = c.L1.Clear(ctx)
+	} else if prefix, ok := strings.CutPrefix(payload, invalidatePrefix); ok {
+		_ = c.L1.clearPrefix(ctx, prefix)
+	} else {
+		_ = c.L1.Delete(ctx, payload)
+	}
+}
+
+// resubscribe retries with backoff until it succeeds, or returns nil once ctx
+// ends or the client is closed.
+func (c *TieredCache) resubscribe(ctx context.Context) *redis.PubSub {
+	for delay := 50 * time.Millisecond; ; delay = min(2*delay, 5*time.Second) {
+		timer := time.NewTimer(delay)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return nil
+		case <-timer.C:
+		}
+		subscription, err := c.InvalidationClient.Subscribe(ctx, c.invalidateChannel())
+		if err == nil {
+			return subscription
+		}
+		if errors.Is(err, redis.ErrClosed) {
+			return nil
+		}
+	}
+}
+
 // SubscribeInvalidation starts a Pub/Sub goroutine which deletes invalidated
-// keys from L1. The returned function stops it and waits for the goroutine.
+// keys from L1. It reconnects after errors, emptying L1 because messages may
+// have been missed. The returned function stops it and waits for the goroutine.
 func (c *TieredCache) SubscribeInvalidation(ctx context.Context) (func(), error) {
 	if c == nil || c.InvalidationClient == nil {
 		return nil, errors.New("cache: tiered cache has no invalidation client")
@@ -102,14 +144,22 @@ func (c *TieredCache) SubscribeInvalidation(ctx context.Context) (func(), error)
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		defer subscription.Close()
+		current := subscription
 		for {
-			message, err := subscription.Receive(cancelCtx)
-			if err != nil {
+			message, err := current.Receive(cancelCtx)
+			if err == nil {
+				c.invalidate(string(message.Payload))
+				continue
+			}
+			_ = current.Close()
+			if cancelCtx.Err() != nil {
 				return
 			}
-			if c.L1 != nil {
-				_ = c.L1.Delete(context.Background(), string(message.Payload))
+			if current = c.resubscribe(cancelCtx); current == nil {
+				return
+			}
+			if c.L2 != nil {
+				c.invalidate(invalidateAll)
 			}
 		}
 	}()
@@ -117,11 +167,49 @@ func (c *TieredCache) SubscribeInvalidation(ctx context.Context) (func(), error)
 	stop := func() {
 		once.Do(func() {
 			cancel()
-			_ = subscription.Close()
 			<-done
 		})
 	}
 	return stop, nil
+}
+
+// unknownTTLPromotion caps how long L1 keeps a value whose remaining lifetime
+// L2 cannot report, unless LocalTimeout says otherwise.
+const unknownTTLPromotion = 5 * time.Second
+
+// promote copies a value read from L2 into L1 without outliving the L2 entry.
+func (c *TieredCache) promote(ctx context.Context, key string, value any) {
+	if !c.Promote || c.L1 == nil {
+		return
+	}
+	var ttl time.Duration
+	known := false
+	if reader, ok := c.L2.(ttlReader); ok {
+		ttl, known = reader.remainingTTL(ctx, key)
+	}
+	limit := c.LocalTimeout
+	var timeout time.Duration
+	switch {
+	case !known:
+		timeout = unknownTTLPromotion
+		if limit > 0 {
+			timeout = limit
+		}
+	case ttl == 0:
+		return
+	case ttl < 0:
+		timeout = c.localTimeout(0)
+	default:
+		if limit <= 0 {
+			limit = c.L1.DefaultTimeout
+		}
+		timeout = ttl
+		if limit > 0 {
+			timeout = min(ttl, limit)
+		}
+	}
+	_ = c.L1.Set(ctx, key, value, timeout)
+	c.promotions.Add(1)
 }
 
 func (c *TieredCache) localTimeout(timeout time.Duration) time.Duration {
@@ -166,10 +254,7 @@ func (c *TieredCache) Get(ctx context.Context, key string) (any, bool) {
 		} else if ok {
 			c.hits.Add(1)
 			c.l2Hits.Add(1)
-			if c.Promote && c.L1 != nil {
-				_ = c.L1.Set(ctx, key, value, c.localTimeout(0))
-				c.promotions.Add(1)
-			}
+			c.promote(ctx, key, value)
 			return value, true
 		}
 	}
@@ -276,10 +361,7 @@ func (c *TieredCache) GetMany(ctx context.Context, keys []string) (map[string]an
 					out[key] = value
 					c.hits.Add(1)
 					c.l2Hits.Add(1)
-					if c.Promote && c.L1 != nil {
-						_ = c.L1.Set(ctx, key, value, c.localTimeout(0))
-						c.promotions.Add(1)
-					}
+					c.promote(ctx, key, value)
 				} else {
 					c.misses.Add(1)
 				}
@@ -335,8 +417,7 @@ func (c *TieredCache) Has(ctx context.Context, key string) bool {
 		has := c.L2.Has(ctx, key)
 		if has && c.Promote && c.L1 != nil {
 			if value, ok := c.L2.Get(ctx, key); ok {
-				_ = c.L1.Set(ctx, key, value, c.localTimeout(0))
-				c.promotions.Add(1)
+				c.promote(ctx, key, value)
 			}
 		}
 		return has
@@ -354,6 +435,7 @@ func (c *TieredCache) Touch(ctx context.Context, key string, timeout time.Durati
 			if c.L1 != nil {
 				c.L1.Touch(ctx, key, c.localTimeout(timeout))
 			}
+			c.publish(key)
 			return true
 		}
 		if c.StrictL2 {
@@ -382,7 +464,12 @@ func (c *TieredCache) increment(ctx context.Context, key string, delta int64) (i
 			if c.L1 != nil {
 				_ = c.L1.Delete(ctx, key)
 			}
+			c.publish(key)
 			return value, nil
+		}
+		// A wrong value type is not an outage: counting in L1 would diverge.
+		if errors.Is(err, ErrNotInteger) {
+			return 0, err
 		}
 		if strictErr := c.recordL2Error(err); strictErr != nil {
 			return 0, strictErr
@@ -417,7 +504,11 @@ func (c *TieredCache) IncrementWindow(ctx context.Context, key string, delta int
 				if c.L1 != nil {
 					_ = c.L1.Delete(ctx, key)
 				}
+				c.publish(key)
 				return value, nil
+			}
+			if errors.Is(err, ErrNotInteger) {
+				return 0, err
 			}
 			if strictErr := c.recordL2Error(err); strictErr != nil {
 				return 0, strictErr
@@ -428,7 +519,11 @@ func (c *TieredCache) IncrementWindow(ctx context.Context, key string, delta int
 				if c.L1 != nil {
 					_ = c.L1.Delete(ctx, key)
 				}
+				c.publish(key)
 				return value, nil
+			}
+			if errors.Is(err, ErrNotInteger) {
+				return 0, err
 			}
 			if strictErr := c.recordL2Error(err); strictErr != nil {
 				return 0, strictErr
@@ -449,10 +544,27 @@ func (c *TieredCache) Clear(ctx context.Context) error {
 	if c.L1 != nil {
 		_ = c.L1.Clear(ctx)
 	}
+	var err error
 	if c.L2 != nil {
-		return c.recordL2Error(c.L2.Clear(ctx))
+		err = c.recordL2Error(c.L2.Clear(ctx))
 	}
-	return nil
+	c.publish(invalidateAll)
+	return err
+}
+
+func (c *TieredCache) clearPrefix(ctx context.Context, prefix string) error {
+	if c.L1 != nil {
+		_ = c.L1.clearPrefix(ctx, prefix)
+	}
+	var err error
+	if c.L2 != nil {
+		err = clearPrefix(ctx, c.L2, prefix)
+		if !errors.Is(err, ErrClearUnsupported) {
+			err = c.recordL2Error(err)
+		}
+	}
+	c.publish(invalidatePrefix + prefix)
+	return err
 }
 
 // Stats returns tiered cache counters.

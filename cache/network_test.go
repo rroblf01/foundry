@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"hash/crc32"
 	"io"
 	"net"
 	"strconv"
@@ -16,6 +17,7 @@ import (
 )
 
 type fakeItem struct {
+	flags   string
 	value   []byte
 	expires time.Time
 }
@@ -58,7 +60,7 @@ func (f *fakeMemcached) serve(conn net.Conn) {
 			continue
 		}
 		switch fields[0] {
-		case "get":
+		case "get", "gets":
 			f.mu.Lock()
 			item, ok := f.items[fields[1]]
 			if ok && !item.expires.IsZero() && time.Now().After(item.expires) {
@@ -67,13 +69,17 @@ func (f *fakeMemcached) serve(conn net.Conn) {
 			}
 			f.mu.Unlock()
 			if ok {
-				fmt.Fprintf(conn, "VALUE %s 0 %d\r\n", fields[1], len(item.value))
+				unique := ""
+				if fields[0] == "gets" {
+					unique = fmt.Sprintf(" %d", crc32.ChecksumIEEE(item.value))
+				}
+				fmt.Fprintf(conn, "VALUE %s %s %d%s\r\n", fields[1], item.flags, len(item.value), unique)
 				_, _ = conn.Write(item.value)
 				_, _ = io.WriteString(conn, "\r\nEND\r\n")
 			} else {
 				_, _ = io.WriteString(conn, "END\r\n")
 			}
-		case "set", "add":
+		case "set", "add", "cas":
 			if len(fields) < 5 {
 				_, _ = io.WriteString(conn, "CLIENT_ERROR bad command\r\n")
 				return
@@ -85,17 +91,24 @@ func (f *fakeMemcached) serve(conn net.Conn) {
 			}
 			exptime, _ := strconv.ParseInt(fields[3], 10, 64)
 			f.mu.Lock()
-			_, exists := f.items[fields[1]]
+			current, exists := f.items[fields[1]]
+			if fields[0] == "cas" && (!exists || fields[5] != strconv.FormatUint(uint64(crc32.ChecksumIEEE(current.value)), 10)) {
+				f.mu.Unlock()
+				_, _ = io.WriteString(conn, "EXISTS\r\n")
+				continue
+			}
 			if fields[0] == "add" && exists {
 				f.mu.Unlock()
 				_, _ = io.WriteString(conn, "NOT_STORED\r\n")
 				continue
 			}
 			expires := time.Time{}
-			if exptime > 0 {
+			if exptime > memcachedMaxRelative {
+				expires = time.Unix(exptime, 0)
+			} else if exptime > 0 {
 				expires = time.Now().Add(time.Duration(exptime) * time.Second)
 			}
-			f.items[fields[1]] = fakeItem{value: append([]byte(nil), data[:size]...), expires: expires}
+			f.items[fields[1]] = fakeItem{value: append([]byte(nil), data[:size]...), expires: expires, flags: fields[2]}
 			f.mu.Unlock()
 			_, _ = io.WriteString(conn, "STORED\r\n")
 		case "delete":
@@ -320,6 +333,28 @@ func (f *fakeRedis) serve(conn net.Conn) {
 				}
 			}
 			fmt.Fprintf(conn, ":%d\r\n", count)
+		case "PTTL":
+			item, exists := f.items[args[1]]
+			switch {
+			case !exists || (!item.expires.IsZero() && time.Now().After(item.expires)):
+				_, _ = io.WriteString(conn, ":-2\r\n")
+			case item.expires.IsZero():
+				_, _ = io.WriteString(conn, ":-1\r\n")
+			default:
+				fmt.Fprintf(conn, ":%d\r\n", time.Until(item.expires).Milliseconds())
+			}
+		case "EVALSHA":
+			_, _ = io.WriteString(conn, "-NOSCRIPT No matching script\r\n")
+		case "EVAL":
+			// Only the compare-and-swap used to convert counters.
+			item, exists := f.items[args[3]]
+			if args[1] != redisCounterTextScript.Source || !exists || string(item.value) != args[4] {
+				_, _ = io.WriteString(conn, ":0\r\n")
+				break
+			}
+			item.value = []byte(args[5])
+			f.items[args[3]] = item
+			_, _ = io.WriteString(conn, ":1\r\n")
 		case "SCAN":
 			pattern := ""
 			for i := 2; i < len(args); i++ {

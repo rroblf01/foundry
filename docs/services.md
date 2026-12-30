@@ -257,3 +257,13 @@ err = signer.Loads(token, 24*time.Hour, &data)  // signing.ErrExpired / ErrBadSi
 - `SessionCookieName`, `SessionCookieAge`, `SessionCookieDomain`,
   `SessionCookiePath`, `SessionCookieSameSite`, `SessionExpireAtBrowserClose`
   and `SessionSaveEveryRequest` mirror Django's settings.
+
+## Behaviour to rely on
+
+- `NamespaceCache.Clear` removes only its namespace; on backends that cannot
+  list keys (memcached, custom) it returns `cache.ErrClearUnsupported`.
+- Job schedules need an interval of at least one second.
+- A worker whose claim expired does not record its result; `OnError` receives
+  `jobs.ErrClaimLost`.
+- The audit middleware takes the client address from `X-Forwarded-For`. Set
+  `MiddlewareOptions.IgnoreForwardedFor` unless a proxy you control sets it.

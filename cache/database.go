@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/rroblf01/foundry/v3/db"
 	"github.com/rroblf01/foundry/v3/errs"
@@ -71,7 +72,10 @@ func (c *DatabaseCache) Get(ctx context.Context, key string) (any, bool) {
 		return nil, false
 	}
 	if expires != 0 && c.time().UnixNano() >= expires {
-		_ = c.Delete(ctx, key)
+		// Conditional, so that a value written meanwhile survives.
+		_, _ = c.Conn.Exec(ctx, fmt.Sprintf("DELETE FROM %s WHERE cache_key = %s AND expires = %s",
+			c.Conn.Dialect().QuoteIdent(c.Table), c.Conn.Dialect().Placeholder(1),
+			c.Conn.Dialect().Placeholder(2)), c.MakeKey(key), expires)
 		return nil, false
 	}
 	data, err := base64.StdEncoding.DecodeString(encoded)
@@ -117,13 +121,46 @@ func (c *DatabaseCache) Set(ctx context.Context, key string, value any, timeout 
 	if timeout > 0 {
 		expires = c.time().Add(timeout).UnixNano()
 	}
-	if err := c.Delete(ctx, key); err != nil {
-		return err
+	cacheKey, text := c.MakeKey(key), base64.StdEncoding.EncodeToString(encoded)
+	for attempt := 0; ; attempt++ {
+		err = c.write(ctx, cacheKey, expires, text)
+		if err == nil || attempt >= databaseCacheMaxRetries || !retryableDatabaseError(err) {
+			return err
+		}
+		if err := waitDatabaseCacheRetry(ctx, attempt); err != nil {
+			return err
+		}
 	}
-	_, err = c.Conn.Exec(ctx, fmt.Sprintf("INSERT INTO %s (cache_key, expires, value) VALUES (%s, %s, %s)",
-		c.Conn.Dialect().QuoteIdent(c.Table), c.Conn.Dialect().Placeholder(1),
-		c.Conn.Dialect().Placeholder(2), c.Conn.Dialect().Placeholder(3)),
-		c.MakeKey(key), expires, base64.StdEncoding.EncodeToString(encoded))
+}
+
+// write stores one row so that concurrent writers of a key do not collide:
+// PostgreSQL and MySQL upsert, SQLite serialises writing transactions.
+func (c *DatabaseCache) write(ctx context.Context, cacheKey string, expires int64, value string) error {
+	dialect := c.Conn.Dialect()
+	table := dialect.QuoteIdent(c.Table)
+	insert := fmt.Sprintf("INSERT INTO %s (cache_key, expires, value) VALUES (%s, %s, %s)",
+		table, dialect.Placeholder(1), dialect.Placeholder(2), dialect.Placeholder(3))
+	switch strings.ToLower(dialect.Name()) {
+	case "postgres":
+		insert += " ON CONFLICT (cache_key) DO UPDATE SET expires = excluded.expires, value = excluded.value"
+	case "mysql":
+		insert += " ON DUPLICATE KEY UPDATE expires = VALUES(expires), value = VALUES(value)"
+	default:
+		tx, err := c.Conn.Begin(ctx)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = tx.Rollback(context.Background()) }()
+		if _, err := tx.Exec(ctx, fmt.Sprintf("DELETE FROM %s WHERE cache_key = %s",
+			table, dialect.Placeholder(1)), cacheKey); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, insert, cacheKey, expires, value); err != nil {
+			return err
+		}
+		return tx.Commit(ctx)
+	}
+	_, err := c.Conn.Exec(ctx, insert, cacheKey, expires, value)
 	return err
 }
 
@@ -466,10 +503,36 @@ func (c *DatabaseCache) incrementOnce(ctx context.Context, key string, delta int
 	return value, false, nil
 }
 
-// Clear implements Cache.
+// Clear removes every row of the table, or only the entries of this prefix and
+// version when a Prefix is set.
 func (c *DatabaseCache) Clear(ctx context.Context) error {
+	if c.Prefix != "" {
+		return c.clearPrefix(ctx, "")
+	}
 	_, err := c.Conn.Exec(ctx, "DELETE FROM "+c.Conn.Dialect().QuoteIdent(c.Table))
 	return err
+}
+
+func (c *DatabaseCache) clearPrefix(ctx context.Context, prefix string) error {
+	start, err := storagePrefix(keyScope(c.Prefix, c.Version), prefix)
+	if err != nil {
+		return err
+	}
+	_, err = c.Conn.Exec(ctx, fmt.Sprintf("DELETE FROM %s WHERE SUBSTR(cache_key, 1, %d) = %s",
+		c.Conn.Dialect().QuoteIdent(c.Table), utf8.RuneCountInString(start),
+		c.Conn.Dialect().Placeholder(1)), start)
+	return err
+}
+
+func (c *DatabaseCache) remainingTTL(ctx context.Context, key string) (time.Duration, bool) {
+	expires, _, ok := c.loadEntry(ctx, key)
+	switch {
+	case !ok:
+		return 0, false
+	case expires == 0:
+		return -1, true
+	}
+	return max(time.Duration(expires-c.time().UnixNano()), 0), true
 }
 
 func (c *DatabaseCache) time() time.Time {

@@ -32,6 +32,8 @@ type Cache interface {
 	Clear(ctx context.Context) error
 }
 
+var errComputeAborted = errors.New("cache: compute function did not return")
+
 // ErrCacheMiss is returned by helpers that require an existing key.
 var ErrCacheMiss = errors.New("cache: key not found")
 
@@ -190,6 +192,8 @@ func getOrSetLocalWithLoad(ctx context.Context, c Cache, key string, load func()
 		flight.value = value
 		return value, nil
 	}
+	// Waiters must not mistake a panicking compute for a cached nil.
+	flight.err = errComputeAborted
 	value, err := load()
 	flight.value, flight.err = value, err
 	return value, err

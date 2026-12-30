@@ -13,6 +13,15 @@
 - Social and SAML sessions now persist, and the SAML state cookie survives the provider's POST (`auth.SAMLCSRFExempt` covers CSRF).
 - Fixed password change with a custom user model, relative links in account emails (`Settings.SiteURL`), ID tokens without an email, password reset with a duplicated address and LDAP filter and password encoding.
 
+### Fixed (jobs, cache, channels, search, audit)
+
+- Jobs: stale or concurrent workers no longer overwrite or double-count a job (`ErrClaimLost`), results are recorded during shutdown, releasing a singleton no longer reports a false lost lease, and schedules need at least 1 s.
+- Cache: distinct keys no longer collide; namespace and prefix `Clear` no longer wipe other data (the file backend no longer deletes unrelated files); file and database backends are safe under concurrent use. Keys with spaces, control characters or `~`, or over 250 bytes, are stored under new names.
+- Cache: fixed stale tagged and tiered entries, `Incr` after `Set` on Redis and memcached, memcached TTLs over 30 days and `GetOrSet` waiters after a panic.
+- Channels: SSE no longer drops events under concurrent publishing, across instances or after a restart; fixed Redis presence expiry, `CountPrefix` on SQLite and WebSocket disconnects on non-JSON data.
+- Search: fixed `MySQLRanked` arguments and the ranking of nullable text fields.
+- Audit: correct time ordering and filtering, entries survive client disconnects, `Install` works on MySQL, and `IgnoreForwardedFor` stops trusting `X-Forwarded-For`.
+
 ### Added
 
 - Django test tools: `AssertTemplateUsed`/`AssertTemplateNotUsed`, `AssertInHTML`, `AssertJSON`, `testclient.AssertHTMLEqual`/`AssertJSONEqual`, `testcase.AssertFormError`, `testcase.OverrideSettings` and `testcase.CaptureOnCommitCallbacks`.

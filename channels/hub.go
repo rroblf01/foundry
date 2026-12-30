@@ -59,6 +59,9 @@ type Hub struct {
 	brokerTopic  string
 	brokerCancel func()
 	replay       *ReplayBuffer
+
+	// publishMu keeps replay IDs in the same order as local delivery.
+	publishMu sync.Mutex
 }
 
 // NewHub returns an empty hub.
@@ -110,10 +113,12 @@ func (h *Hub) PublishContext(ctx context.Context, room, event string, data []byt
 	h.mu.RLock()
 	replay := h.replay
 	h.mu.RUnlock()
+	h.publishMu.Lock()
 	if replay != nil {
 		message.ID = replay.Add(room, event, message.Data, message.Time)
 	}
 	delivered := h.publishLocal(message)
+	h.publishMu.Unlock()
 
 	h.mu.RLock()
 	broker, topic := h.broker, h.brokerTopic
@@ -185,6 +190,7 @@ func (h *Hub) Connect(ctx context.Context, broker Broker, topic string) (func(),
 	}
 	h.broker = broker
 	h.brokerTopic = topic
+	h.replay.distribute()
 	h.mu.Unlock()
 
 	cancelBroker, err := broker.Subscribe(ctx, topic, func(payload []byte) {
@@ -201,6 +207,8 @@ func (h *Hub) Connect(ctx context.Context, broker Broker, topic string) (func(),
 		h.mu.RLock()
 		replay := h.replay
 		h.mu.RUnlock()
+		h.publishMu.Lock()
+		defer h.publishMu.Unlock()
 		if replay != nil && envelope.ID != 0 {
 			replay.Record(envelope.ID, envelope.Room, envelope.Event, envelope.Data, envelope.Time)
 		}
@@ -252,6 +260,9 @@ func (h *Hub) SetReplayBuffer(buffer *ReplayBuffer) {
 	}
 	h.mu.Lock()
 	h.replay = buffer
+	if h.broker != nil {
+		buffer.distribute()
+	}
 	h.mu.Unlock()
 }
 

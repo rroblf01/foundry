@@ -13,9 +13,9 @@ import (
 )
 
 // MemcachedCache stores gob-encoded values in one or more memcached servers
-// using the text protocol. Increment/decrement is a read-modify-write and
-// resets the entry lifetime to the default timeout; Clear flushes the whole
-// server.
+// using the text protocol. Incr/Decr use the server's atomic commands; a value
+// written by Set is first rewritten as a number, keeping its expiry. Each entry
+// records that expiry in its flags. Clear flushes the whole server.
 type MemcachedCache struct {
 	Servers        []string
 	Prefix         string
@@ -68,6 +68,21 @@ func (c *MemcachedCache) dialAddress(ctx context.Context, address string) (net.C
 	return conn, nil
 }
 
+// memcachedMaxRelative is the longest lifetime memcached reads as relative;
+// larger expiration values are Unix timestamps.
+const memcachedMaxRelative = 30 * 24 * 60 * 60
+
+// noExpiryFlag marks entries stored without expiry. Flags above it hold the
+// expiry as a Unix time; zero means unknown.
+const noExpiryFlag = 1
+
+func memcachedFlags(timeout time.Duration) uint32 {
+	if timeout <= 0 {
+		return noExpiryFlag
+	}
+	return uint32(time.Now().Unix() + int64((timeout+time.Second-1)/time.Second))
+}
+
 func memcachedExpiration(timeout time.Duration) int64 {
 	if timeout <= 0 {
 		return 0
@@ -75,6 +90,9 @@ func memcachedExpiration(timeout time.Duration) int64 {
 	seconds := int64((timeout + time.Second - 1) / time.Second)
 	if seconds < 1 {
 		seconds = 1
+	}
+	if seconds > memcachedMaxRelative {
+		seconds += time.Now().Unix()
 	}
 	return seconds
 }
@@ -152,8 +170,9 @@ func (c *MemcachedCache) store(ctx context.Context, command, key string, value a
 		return "", err
 	}
 	defer conn.Close()
-	expiration := memcachedExpiration(c.timeout(timeout))
-	if _, err := fmt.Fprintf(conn, "%s %s 0 %d %d\r\n", command, key, expiration, len(data)); err != nil {
+	timeout = c.timeout(timeout)
+	if _, err := fmt.Fprintf(conn, "%s %s %d %d %d\r\n", command, key,
+		memcachedFlags(timeout), memcachedExpiration(timeout), len(data)); err != nil {
 		return "", err
 	}
 	if _, err := conn.Write(append(data, '\r', '\n')); err != nil {
@@ -300,6 +319,15 @@ func (c *MemcachedCache) increment(ctx context.Context, key string, delta int64)
 			return 0, err
 		}
 	}
+	for attempt := 0; strings.HasPrefix(response, "CLIENT_ERROR") && attempt < maxCounterAttempts; attempt++ {
+		if err := c.counterAsText(ctx, c.MakeKey(key)); err != nil {
+			return 0, err
+		}
+		response, err = c.counter(ctx, c.MakeKey(key), command, amount)
+		if err != nil {
+			return 0, err
+		}
+	}
 	if strings.HasPrefix(response, "CLIENT_ERROR") || strings.HasPrefix(response, "ERROR") {
 		return 0, ErrNotInteger
 	}
@@ -308,6 +336,69 @@ func (c *MemcachedCache) increment(ctx context.Context, key string, delta int64)
 		return 0, fmt.Errorf("cache: unexpected memcached increment response %q", response)
 	}
 	return value, nil
+}
+
+// counterAsText rewrites an integer stored by Set in the decimal form incr
+// understands, using cas so that concurrent writes are not lost.
+func (c *MemcachedCache) counterAsText(ctx context.Context, key string) error {
+	conn, err := c.dial(ctx, key)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	reader := bufio.NewReader(conn)
+	if _, err := fmt.Fprintf(conn, "gets %s\r\n", key); err != nil {
+		return err
+	}
+	line, err := reader.ReadString('\n')
+	if err != nil {
+		return err
+	}
+	fields := strings.Fields(line)
+	if len(fields) == 1 && fields[0] == "END" {
+		return nil
+	}
+	if len(fields) != 5 || fields[0] != "VALUE" {
+		return fmt.Errorf("cache: unexpected memcached response %q", strings.TrimSpace(line))
+	}
+	flags, flagsErr := strconv.ParseInt(fields[2], 10, 64)
+	size, sizeErr := strconv.Atoi(fields[3])
+	if flagsErr != nil || sizeErr != nil || size < 0 {
+		return fmt.Errorf("cache: invalid memcached response %q", strings.TrimSpace(line))
+	}
+	data := make([]byte, size+2)
+	if _, err := io.ReadFull(reader, data); err != nil {
+		return err
+	}
+	if _, err := reader.ReadString('\n'); err != nil { // END
+		return err
+	}
+	data = data[:size]
+	if _, err := strconv.ParseInt(string(data), 10, 64); err == nil {
+		return nil // already converted by another client
+	}
+	value, err := decodeValue(data)
+	if err != nil {
+		return ErrNotInteger
+	}
+	number, err := integerValue(value)
+	if err != nil {
+		return err
+	}
+	expiration := flags
+	switch {
+	case flags == noExpiryFlag:
+		expiration = 0
+	case flags <= time.Now().Unix(): // unknown, or extended by Touch
+		expiration = memcachedExpiration(c.DefaultTimeout)
+	}
+	text := strconv.FormatInt(number, 10)
+	if _, err := fmt.Fprintf(conn, "cas %s %d %d %d %s\r\n%s\r\n", key, flags, expiration, len(text), fields[4], text); err != nil {
+		return err
+	}
+	// STORED, or EXISTS/NOT_FOUND when the caller should simply try again.
+	_, err = reader.ReadString('\n')
+	return err
 }
 
 func (c *MemcachedCache) counter(ctx context.Context, key, command string, delta int64) (string, error) {

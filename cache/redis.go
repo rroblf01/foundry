@@ -401,19 +401,76 @@ func (c *RedisCache) Decr(ctx context.Context, key string, delta int64) (int64, 
 	return c.increment(ctx, key, -delta)
 }
 
+// maxCounterAttempts bounds the retries while other clients rewrite a counter.
+const maxCounterAttempts = 8
+
 func (c *RedisCache) increment(ctx context.Context, key string, delta int64) (int64, error) {
-	response, err := c.do(ctx, key, "INCRBY", c.MakeKey(key), delta)
-	if err != nil {
-		if strings.Contains(strings.ToLower(err.Error()), "not an integer") {
+	for attempt := 0; ; attempt++ {
+		response, err := c.do(ctx, key, "INCRBY", c.MakeKey(key), delta)
+		if err == nil {
+			value, ok := response.(int64)
+			if !ok {
+				return 0, fmt.Errorf("cache: unexpected redis increment response %v", response)
+			}
+			return value, nil
+		}
+		if !isNotIntegerReply(err) {
+			return 0, err
+		}
+		if attempt >= maxCounterAttempts {
 			return 0, ErrNotInteger
 		}
-		return 0, err
+		if err := c.counterAsText(ctx, key); err != nil {
+			return 0, err
+		}
 	}
-	value, ok := response.(int64)
+}
+
+func isNotIntegerReply(err error) bool {
+	return strings.Contains(strings.ToLower(err.Error()), "not an integer")
+}
+
+var redisCounterTextScript = foundryredis.NewScript(`if redis.call("GET", KEYS[1]) ~= ARGV[1] then
+  return 0
+end
+local ttl = redis.call("PTTL", KEYS[1])
+redis.call("SET", KEYS[1], ARGV[2])
+if ttl > 0 then
+  redis.call("PEXPIRE", KEYS[1], ttl)
+end
+return 1`)
+
+// counterAsText rewrites an integer stored by Set in the decimal form INCRBY
+// understands, keeping its expiry. It returns ErrNotInteger for other values.
+func (c *RedisCache) counterAsText(ctx context.Context, key string) error {
+	response, err := c.do(ctx, key, "GET", c.MakeKey(key))
+	if err != nil {
+		return err
+	}
+	if response == nil {
+		return nil // gone meanwhile; INCRBY will create it
+	}
+	data, ok := response.([]byte)
 	if !ok {
-		return 0, fmt.Errorf("cache: unexpected redis increment response %v", response)
+		return ErrNotInteger
 	}
-	return value, nil
+	if _, err := strconv.ParseInt(string(data), 10, 64); err == nil {
+		return nil // already converted by another client
+	}
+	value, err := decodeValue(data)
+	if err != nil {
+		return ErrNotInteger
+	}
+	number, err := integerValue(value)
+	if err != nil {
+		return err
+	}
+	client, err := c.clientFor(key)
+	if err != nil {
+		return err
+	}
+	_, err = redisCounterTextScript.Run(ctx, client, []string{c.MakeKey(key)}, data, strconv.FormatInt(number, 10))
+	return err
 }
 
 // IncrementWindow implements the optional cache.WindowCounter interface using
@@ -426,21 +483,47 @@ func (c *RedisCache) IncrementWindow(ctx context.Context, key string, delta int6
 	if err != nil {
 		return 0, err
 	}
-	value, err := client.IncrementWindow(ctx, c.MakeKey(key), delta, ttl)
-	if err != nil {
-		if strings.Contains(strings.ToLower(err.Error()), "not an integer") {
+	for attempt := 0; ; attempt++ {
+		value, err := client.IncrementWindow(ctx, c.MakeKey(key), delta, ttl)
+		if err == nil || !isNotIntegerReply(err) {
+			return value, err
+		}
+		if attempt >= maxCounterAttempts {
 			return 0, ErrNotInteger
 		}
-		return 0, err
+		if err := c.counterAsText(ctx, key); err != nil {
+			return 0, err
+		}
 	}
-	return value, nil
 }
 
 // Clear removes keys under this cache's prefix/version using SCAN and
 // pipelined DEL batches. It never runs FLUSHDB, so other applications sharing
 // the Redis database are unaffected.
 func (c *RedisCache) Clear(ctx context.Context) error {
-	pattern := redisGlobEscape(c.MakeKey("")) + "*"
+	return c.clearPrefix(ctx, "")
+}
+
+func (c *RedisCache) remainingTTL(ctx context.Context, key string) (time.Duration, bool) {
+	response, err := c.do(ctx, key, "PTTL", c.MakeKey(key))
+	millis, ok := response.(int64)
+	switch {
+	case err != nil || !ok:
+		return 0, false
+	case millis == -1:
+		return -1, true
+	case millis < 0:
+		return 0, true
+	}
+	return time.Duration(millis) * time.Millisecond, true
+}
+
+func (c *RedisCache) clearPrefix(ctx context.Context, prefix string) error {
+	start, err := storagePrefix(keyScope(c.Prefix, c.Version), prefix)
+	if err != nil {
+		return err
+	}
+	pattern := redisGlobEscape(start) + "*"
 	for _, address := range c.addresses() {
 		client, err := c.clientForAddress(address)
 		if err != nil {

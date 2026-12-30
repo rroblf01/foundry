@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/rroblf01/foundry/v3/db"
 	"github.com/rroblf01/foundry/v3/redis"
@@ -186,20 +187,17 @@ func (p *RedisPresence) Join(ctx context.Context, room, member string, ttl time.
 	now := p.now()
 	expiry := now.Add(ttl).UnixMilli()
 	key := p.key(room)
-	pipeline := p.Client.Pipeline()
-	pipeline.Do("ZADD", key, expiry, member)
-	pipeline.Do("PEXPIRE", key, ttl.Milliseconds()*2)
-	replies, err := pipeline.Exec(ctx)
-	if err != nil {
-		return err
-	}
-	for _, reply := range replies {
-		if reply.Err != nil {
-			return reply.Err
-		}
-	}
-	return nil
+	_, err := redisPresenceJoinScript.Run(ctx, p.Client, []string{key}, expiry, member, ttl.Milliseconds()*2)
+	return err
 }
+
+// The room key must outlive its longest-lived member, so its expiry is only
+// ever extended.
+var redisPresenceJoinScript = redis.NewScript(`redis.call("ZADD", KEYS[1], ARGV[1], ARGV[2])
+if redis.call("PTTL", KEYS[1]) < tonumber(ARGV[3]) then
+  redis.call("PEXPIRE", KEYS[1], ARGV[3])
+end
+return 1`)
 
 // Leave implements Presence.
 func (p *RedisPresence) Leave(ctx context.Context, room, member string) error {
@@ -494,9 +492,10 @@ func (p *DBPresence) CountPrefix(ctx context.Context, roomPrefix string) (int, e
 	}
 	table := p.DB.Dialect().QuoteIdent(p.table())
 	placeholders := p.placeholders(2)
-	escaped := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(roomPrefix) + "%"
-	rows, err := p.DB.Query(ctx, fmt.Sprintf(`SELECT COUNT(*) FROM %s WHERE presence_room LIKE %s AND expires_at > %s`,
-		table, placeholders[0], placeholders[1]), escaped, presenceTime(p.now()))
+	// SUBSTR instead of LIKE: LIKE ignores case on SQLite and its escaping
+	// differs between backends.
+	rows, err := p.DB.Query(ctx, fmt.Sprintf(`SELECT COUNT(*) FROM %s WHERE SUBSTR(presence_room, 1, %d) = %s AND expires_at > %s`,
+		table, utf8.RuneCountInString(roomPrefix), placeholders[0], placeholders[1]), roomPrefix, presenceTime(p.now()))
 	if err != nil {
 		return 0, err
 	}

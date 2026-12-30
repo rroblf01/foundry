@@ -48,6 +48,9 @@ type Leader struct {
 	once    sync.Once
 	mu      sync.Mutex
 	lostErr error
+	// released is set when Release starts; a renewal still in flight then
+	// fails by design and must not be reported as a lost lease.
+	released bool
 }
 
 // Lease returns the current lease metadata.
@@ -88,6 +91,9 @@ func (l *Leader) Release() error {
 	}
 	var err error
 	l.once.Do(func() {
+		l.mu.Lock()
+		l.released = true
+		l.mu.Unlock()
 		l.cancel()
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
@@ -208,7 +214,7 @@ func (s *Singleton) startRenewal(leader *Leader, owner string, ttl time.Duration
 
 func (l *Leader) markLost(err error) {
 	l.mu.Lock()
-	first := l.lostErr == nil
+	first := l.lostErr == nil && !l.released
 	if first {
 		l.lostErr = err
 	}

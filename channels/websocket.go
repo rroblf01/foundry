@@ -341,6 +341,19 @@ type socketEnvelope struct {
 	Data  json.RawMessage `json:"data"`
 }
 
+// socketData embeds JSON payloads as they are and sends any other payload as a
+// JSON string, so that one publisher cannot break the room's connections.
+func socketData(data []byte) any {
+	switch {
+	case len(data) == 0:
+		return nil
+	case json.Valid(data):
+		return json.RawMessage(data)
+	default:
+		return string(data)
+	}
+}
+
 // WebSocket upgrades the request, subscribes to a room and broadcasts JSON
 // envelopes between the client and the room.
 func WebSocket(options WebSocketOptions) web.Handler {
@@ -393,7 +406,7 @@ func WebSocket(options WebSocketOptions) web.Handler {
 					if !ok {
 						return
 					}
-					if err := connection.WriteJSON(map[string]any{"event": message.Event, "data": json.RawMessage(message.Data)}); err != nil {
+					if err := connection.WriteJSON(map[string]any{"event": message.Event, "data": socketData(message.Data)}); err != nil {
 						return
 					}
 				}

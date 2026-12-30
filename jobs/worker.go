@@ -8,6 +8,9 @@ import (
 	"time"
 )
 
+// recordTimeout bounds how long storing a job result may take.
+const recordTimeout = 30 * time.Second
+
 // Worker consumes jobs from a Queue and runs registered handlers.
 type Worker struct {
 	Queue        *Queue
@@ -47,19 +50,28 @@ func (w *Worker) RunOnce(ctx context.Context) (bool, error) {
 			return fmt.Errorf("jobs: no handler registered for %q", job.Name)
 		}
 	}
-	stopHeartbeat := w.startHeartbeat(job.ID)
+	stopHeartbeat := w.startHeartbeat(job.ID, job.Attempts)
 	handlerErr := handler(ctx, job.Payload)
 	stopHeartbeat()
-	if err := handlerErr; err != nil {
+	// Record the outcome even if ctx was cancelled while the handler ran,
+	// otherwise finished work would run again after the lease expires.
+	recordCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), recordTimeout)
+	defer cancel()
+	var recorded bool
+	if handlerErr != nil {
 		delay := w.backoff(job.Attempts + 1)
-		if failErr := w.Queue.Fail(ctx, job.ID, err, time.Now().UTC().Add(delay)); failErr != nil {
-			return true, failErr
-		}
-		w.report(fmt.Errorf("jobs: %s (%d): %w", job.Name, job.ID, err))
-		return true, nil
+		recorded, err = w.Queue.recordFailure(recordCtx, job, handlerErr, time.Now().UTC().Add(delay), claim(job.Attempts))
+	} else {
+		recorded, err = w.Queue.updateStatus(recordCtx, job.ID, StatusDone, "", time.Time{}, claim(job.Attempts))
 	}
-	if err := w.Queue.Complete(ctx, job.ID); err != nil {
+	if err != nil {
 		return true, err
+	}
+	if !recorded {
+		w.report(fmt.Errorf("jobs: %s (%d): %w", job.Name, job.ID, ErrClaimLost))
+	}
+	if handlerErr != nil {
+		w.report(fmt.Errorf("jobs: %s (%d): %w", job.Name, job.ID, handlerErr))
 	}
 	return true, nil
 }
@@ -96,7 +108,7 @@ func (w *Worker) Run(ctx context.Context) error {
 
 // startHeartbeat extends the job lease periodically while a handler runs. It
 // returns a stop function that is safe to call more than once.
-func (w *Worker) startHeartbeat(id int64) func() {
+func (w *Worker) startHeartbeat(id int64, attempts int) func() {
 	lease := w.Queue.lease()
 	interval := lease / 3
 	if interval < 10*time.Millisecond {
@@ -116,7 +128,7 @@ func (w *Worker) startHeartbeat(id int64) func() {
 				return
 			case <-ticker.C:
 				ctx, cancel := context.WithTimeout(context.Background(), interval)
-				_ = w.Queue.Heartbeat(ctx, id)
+				_ = w.Queue.heartbeat(ctx, id, &attempts)
 				cancel()
 			}
 		}

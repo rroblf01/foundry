@@ -3,7 +3,9 @@ package cache
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -123,9 +125,25 @@ func (c *NamespaceCache) Decr(ctx context.Context, key string, delta int64) (int
 	return c.Cache.Decr(ctx, c.key(key), delta)
 }
 
-// Clear implements Cache.
+// Clear removes the keys of this namespace only. It returns
+// ErrClearUnsupported when the wrapped backend cannot do that (memcached, for
+// instance).
 func (c *NamespaceCache) Clear(ctx context.Context) error {
-	return c.Cache.Clear(ctx)
+	if c.Namespace == "" {
+		return c.Cache.Clear(ctx)
+	}
+	return clearPrefix(ctx, c.Cache, c.key(""))
+}
+
+func (c *NamespaceCache) clearPrefix(ctx context.Context, prefix string) error {
+	return clearPrefix(ctx, c.Cache, c.key(prefix))
+}
+
+func (c *NamespaceCache) remainingTTL(ctx context.Context, key string) (time.Duration, bool) {
+	if reader, ok := c.Cache.(ttlReader); ok {
+		return reader.remainingTTL(ctx, c.key(key))
+	}
+	return 0, false
 }
 
 // TaggedCache stores an index of keys per tag so a whole group can be
@@ -134,6 +152,8 @@ type TaggedCache struct {
 	Cache
 	// TagPrefix namespaces tag index entries inside the wrapped cache.
 	TagPrefix string
+
+	mu sync.Mutex
 }
 
 // NewTaggedCache wraps cache with tag support.
@@ -151,28 +171,38 @@ func (c *TaggedCache) SetWithTags(ctx context.Context, key string, value any, ti
 		return err
 	}
 	for _, tag := range tags {
-		index, _ := c.Cache.Get(ctx, c.tagKey(tag))
-		keys, _ := index.([]string)
-		found := false
-		for _, existing := range keys {
-			if existing == key {
-				found = true
-				break
-			}
-		}
-		if !found {
-			keys = append(keys, key)
-		}
-		if err := c.Cache.Set(ctx, c.tagKey(tag), keys, 0); err != nil {
+		if err := c.addToTag(ctx, tag, key); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
+func (c *TaggedCache) addToTag(ctx context.Context, tag, key string) error {
+	unlock, err := c.lockTag(ctx, tag)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	store := c.indexStore()
+	index, _ := store.Get(ctx, c.tagKey(tag))
+	keys, _ := index.([]string)
+	if slices.Contains(keys, key) {
+		return nil
+	}
+	// The index never expires: it must outlive every entry it lists.
+	return store.Set(ctx, c.tagKey(tag), append(slices.Clone(keys), key), -1)
+}
+
 // InvalidateTag removes every key associated with tag.
 func (c *TaggedCache) InvalidateTag(ctx context.Context, tag string) error {
-	index, ok := c.Cache.Get(ctx, c.tagKey(tag))
+	unlock, err := c.lockTag(ctx, tag)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	store := c.indexStore()
+	index, ok := store.Get(ctx, c.tagKey(tag))
 	if !ok {
 		return nil
 	}
@@ -180,5 +210,51 @@ func (c *TaggedCache) InvalidateTag(ctx context.Context, tag string) error {
 	if err := c.Cache.DeleteMany(ctx, keys); err != nil {
 		return err
 	}
-	return c.Cache.Delete(ctx, c.tagKey(tag))
+	return store.Delete(ctx, c.tagKey(tag))
+}
+
+// indexStore skips the local layer of a TieredCache, which may hold an index
+// that another instance has since changed.
+func (c *TaggedCache) indexStore() Cache {
+	if tiered, ok := c.Cache.(*TieredCache); ok && tiered.L2 != nil {
+		return tiered.L2
+	}
+	return c.Cache
+}
+
+const (
+	tagLockTTL  = 10 * time.Second
+	tagLockPoll = 2 * time.Millisecond
+)
+
+// lockTag serialises index updates, also across processes sharing the backend.
+func (c *TaggedCache) lockTag(ctx context.Context, tag string) (func(), error) {
+	c.mu.Lock()
+	store, key := c.indexStore(), "__taglock__:"+c.tagKey(tag)
+	// A lock left by a dead process expires after tagLockTTL.
+	deadline := time.Now().Add(tagLockTTL + time.Second)
+	for {
+		added, err := store.Add(ctx, key, true, tagLockTTL)
+		if err == nil && added {
+			return func() {
+				_ = store.Delete(context.WithoutCancel(ctx), key)
+				c.mu.Unlock()
+			}, nil
+		}
+		if err == nil && time.Now().After(deadline) {
+			err = fmt.Errorf("cache: timed out locking tag %q", tag)
+		}
+		if err == nil {
+			err = ctx.Err()
+		}
+		if err != nil {
+			c.mu.Unlock()
+			return nil, err
+		}
+		time.Sleep(tagLockPoll)
+	}
+}
+
+func (c *TaggedCache) clearPrefix(ctx context.Context, prefix string) error {
+	return clearPrefix(ctx, c.Cache, prefix)
 }
