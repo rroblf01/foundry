@@ -1993,6 +1993,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#behaviour-to-rely-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Behaviour to rely on
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2924,6 +2935,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#behaviour-to-rely-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Behaviour to rely on
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3144,6 +3166,16 @@ encrypted. Use a different salt per purpose.</p>
 <li><code>SessionCookieName</code>, <code>SessionCookieAge</code>, <code>SessionCookieDomain</code>,
   <code>SessionCookiePath</code>, <code>SessionCookieSameSite</code>, <code>SessionExpireAtBrowserClose</code>
   and <code>SessionSaveEveryRequest</code> mirror Django's settings.</li>
+</ul>
+<h2 id="behaviour-to-rely-on">Behaviour to rely on<a class="headerlink" href="#behaviour-to-rely-on" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>NamespaceCache.Clear</code> removes only its namespace; on backends that cannot
+  list keys (memcached, custom) it returns <code>cache.ErrClearUnsupported</code>.</li>
+<li>Job schedules need an interval of at least one second.</li>
+<li>A worker whose claim expired does not record its result; <code>OnError</code> receives
+  <code>jobs.ErrClaimLost</code>.</li>
+<li>The audit middleware takes the client address from <code>X-Forwarded-For</code>. Set
+  <code>MiddlewareOptions.IgnoreForwardedFor</code> unless a proxy you control sets it.</li>
 </ul>
 
 

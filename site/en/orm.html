@@ -1909,6 +1909,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#generated-columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Generated columns
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#random-order-reverse-and-set" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3113,6 +3124,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#generated-columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Generated columns
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#random-order-reverse-and-set" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3366,19 +3388,34 @@ relations are not supported.</p>
 (non-blank) values, <code>choices</code>, <code>max_length</code>, field validators, the model's
 <code>Validate</code> hook and <code>unique_for_*</code>, returning <code>*errs.ValidationError</code>. <code>Save</code>
 does not call it. <code>orm.Display(&amp;post, "Status")</code> is <code>get_status_display</code>.</p>
+<h2 id="generated-columns">Generated columns<a class="headerlink" href="#generated-columns" title="Permanent link">&para;</a></h2>
+<p>Like Django's <code>GeneratedField</code>, a <code>generated=</code> tag makes the database compute a
+column from the others:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Line</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">    </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Model</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">    </span><span class="nx">ID</span><span class="w">    </span><span class="kt">int64</span><span class="w"> </span><span class="s">`foundry:"BigAutoField,primary_key"`</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="w">    </span><span class="nx">Price</span><span class="w"> </span><span class="kt">int</span><span class="w">   </span><span class="s">`foundry:"IntegerField"`</span>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="w">    </span><span class="nx">Qty</span><span class="w">   </span><span class="kt">int</span><span class="w">   </span><span class="s">`foundry:"IntegerField"`</span>
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="w">    </span><span class="nx">Total</span><span class="w"> </span><span class="kt">int</span><span class="w">   </span><span class="s">`foundry:"IntegerField,generated=price * qty"`</span>
+<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="p">}</span>
+</code></pre></div>
+<p>The expression is SQL over column names, so keep to what your databases share.
+The column is stored (not virtual), read-only and reloaded after <code>Create</code>,
+<code>Save</code> and <code>BulkCreate</code>. Migrations replace it when the expression changes.
+<code>QuerySet.Update</code> changes it in the database but not in objects already loaded.</p>
 <h2 id="random-order-reverse-and-set">Random order, reverse and <code>set()</code><a class="headerlink" href="#random-order-reverse-and-set" title="Permanent link">&para;</a></h2>
 <p><code>OrderBy("?")</code> shuffles rows, <code>Reverse()</code> flips the ordering and
 <code>post.Tags.Set(ctx, a, b)</code> replaces a many-to-many relation, like Django's
 <code>set()</code>.</p>
 <h2 id="annotations-and-custom-prefetches">Annotations and custom prefetches<a class="headerlink" href="#annotations-and-custom-prefetches" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="nx">rows</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Author</span><span class="p">]().</span>
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">    </span><span class="nx">Alias</span><span class="p">(</span><span class="s">"books"</span><span class="p">,</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">AggregateOf</span><span class="p">(</span><span class="s">"books"</span><span class="p">,</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">CountAgg</span><span class="p">(</span><span class="s">""</span><span class="p">))).</span>
-<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">    </span><span class="nx">Filter</span><span class="p">(</span><span class="s">"books__gt"</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">).</span>
-<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="w">    </span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-books"</span><span class="p">).</span>
-<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="w">    </span><span class="nx">Annotated</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="c1">// []orm.Annotated[Author]; rows[0].Int("books")</span>
-<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>
-<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="nx">authors</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Author</span><span class="p">]().</span><span class="nx">PrefetchWith</span><span class="p">(</span>
-<a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a><span class="w">    </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Prefetch</span><span class="p">(</span><span class="s">"books"</span><span class="p">,</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Book</span><span class="p">]().</span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-year"</span><span class="p">),</span><span class="w"> </span><span class="s">"Recent"</span><span class="p">)).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="nx">rows</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Author</span><span class="p">]().</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="w">    </span><span class="nx">Alias</span><span class="p">(</span><span class="s">"books"</span><span class="p">,</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">AggregateOf</span><span class="p">(</span><span class="s">"books"</span><span class="p">,</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">CountAgg</span><span class="p">(</span><span class="s">""</span><span class="p">))).</span>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="w">    </span><span class="nx">Filter</span><span class="p">(</span><span class="s">"books__gt"</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">).</span>
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="w">    </span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-books"</span><span class="p">).</span>
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="w">    </span><span class="nx">Annotated</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="c1">// []orm.Annotated[Author]; rows[0].Int("books")</span>
+<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>
+<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a><span class="nx">authors</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Author</span><span class="p">]().</span><span class="nx">PrefetchWith</span><span class="p">(</span>
+<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a><span class="w">    </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Prefetch</span><span class="p">(</span><span class="s">"books"</span><span class="p">,</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Book</span><span class="p">]().</span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-year"</span><span class="p">),</span><span class="w"> </span><span class="s">"Recent"</span><span class="p">)).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
 </code></pre></div>
 <p><code>Alias</code> must come before the <code>Filter</code>, <code>Exclude</code> or <code>OrderBy</code> that uses it (<code>Q</code>
 expressions do not see aliases). The <code>to_attr</code> field is a slice declared with

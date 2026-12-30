@@ -894,6 +894,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#columnas-generadas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Columnas generadas
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1831,6 +1842,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#columnas-generadas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Columnas generadas
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2041,6 +2063,14 @@
 <code>ForEach</code> recorre por bloques y <code>AtomicRetry</code> reintenta transacciones ante
 fallos de serialización o bloqueos mutuos. <code>PrefetchReverse[Comentario](ctx, libros, "comentarios")</code>
 carga relaciones inversas en lote.</p>
+<h2 id="columnas-generadas">Columnas generadas<a class="headerlink" href="#columnas-generadas" title="Permanent link">&para;</a></h2>
+<p>Como el <code>GeneratedField</code> de Django, la opción <code>generated=</code> hace que la base de
+datos calcule una columna a partir de otras:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nx">Total</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="s">`foundry:"IntegerField,generated=price * qty"`</span>
+</code></pre></div>
+<p>La expresión es SQL sobre nombres de columna. La columna se almacena, es de solo
+lectura y se vuelve a leer tras <code>Create</code>, <code>Save</code> y <code>BulkCreate</code>. Las migraciones
+la reemplazan cuando cambia la expresión.</p>
 
 
 
