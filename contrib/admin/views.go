@@ -1127,6 +1127,10 @@ func changeView(w http.ResponseWriter, r *web.Request) {
 				if err := form.SaveExisting(ctx, object); err != nil {
 					return err
 				}
+				// Editing your own password must not log you out.
+				if edited, ok := object.(*auth.User); ok && edited.ID == user.ID {
+					auth.UpdateSessionAuthHash(r, edited)
+				}
 				for _, inline := range admin.inlineInstances(ctx, object) {
 					if inline.editable && inlineAllowed(ctx, user, inline) {
 						if err := inline.save(ctx, r, id); err != nil {
@@ -1445,6 +1449,7 @@ func requireModel(w http.ResponseWriter, r *web.Request, action string) (*ModelA
 			return nil, nil, false
 		}
 	}
+	r.Request = r.Request.WithContext(context.WithValue(r.Context(), editorKey{}, user))
 	return admin, user, true
 }
 

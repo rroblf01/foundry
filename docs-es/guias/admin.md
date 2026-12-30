@@ -32,6 +32,8 @@ admin.Register[Post](admin.Options{
 
 `VerboseName` y `VerboseNamePlural` toman por defecto los valores de `Meta()` del modelo y, si no los hay, el nombre del tipo (plural con `s`). Las listas y la navegación usan el plural; el historial y los mensajes usan el `String()` del objeto.
 
+Para gestionar usuarios y grupos como en Django llama a `admin.RegisterAuth()` (o `RegisterAuthOn(site)`); los proyectos de `startproject` ya lo hacen en `urls.go`. El hash de la contraseña nunca se muestra: el alta pide la contraseña dos veces, la edición permite fijar una nueva, y solo un superusuario puede cambiar `IsStaff`, `IsSuperuser`, grupos y permisos.
+
 El registro valida campos y relaciones al arrancar. El comando `go run . check` ejecuta más de 80 checks `admin.E*` y detecta configuraciones problemáticas.
 
 Al borrar (desde el formulario o con "Delete selected"), la confirmación lista lo que arrastrará un `CASCADE`, y las referencias `PROTECT`/`RESTRICT` impiden el borrado mostrando qué objetos lo bloquean.

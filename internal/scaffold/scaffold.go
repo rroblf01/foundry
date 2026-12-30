@@ -389,6 +389,13 @@ var URLs = foundry.Patterns(
 
 	foundry.Include("admin/", admin.URLs()),
 )
+
+func init() {
+	// Manage users and groups in the admin, as Django does by default.
+	if err := admin.RegisterAuth(); err != nil {
+		panic(err)
+	}
+}
 `
 const projectBaseTemplate = `<!DOCTYPE html>
 <html lang="en">

@@ -969,6 +969,10 @@ func New(fields ...*Field) *Form {
 // Fields returns the form fields.
 func (f *Form) Fields() []*Field { return f.fields }
 
+// AddField appends extra fields, for example a password confirmation on a
+// ModelForm. Call it before binding the form.
+func (f *Form) AddField(fields ...*Field) { f.fields = append(f.fields, fields...) }
+
 // Bind attaches submitted values.
 func (f *Form) Bind(values url.Values) *Form {
 	f.values = values

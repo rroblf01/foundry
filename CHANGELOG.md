@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Admin: add `admin.RegisterAuth()`, Django-style Users and Groups admin (password confirmation on add, optional new password on change, group/permission selectors limited to superusers); `startproject` enables it. Forms gain `Form.AddField`.
 - Admin: delete confirmations (single object and "Delete selected") list cascaded objects with counts, and `PROTECT`/`RESTRICT` references show a "Cannot delete" page instead of a server error.
 - Admin: foreign key columns and read-only foreign keys show the related object's `String()` without `ListSelectRelated`.
 - Admin: add `VerboseNamePlural` (model `Meta` and `admin.Options`); the admin now honours `Meta.VerboseName`, shows plurals in lists and navigation, uses the object's `String()` in history, and reports "The post “Title” was added successfully.".

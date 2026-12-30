@@ -26,6 +26,18 @@ Create the first login with:
 go run . createsuperuser --username admin --email admin@example.com --password change-me
 ```
 
+### Users and groups
+
+```go
+if err := admin.RegisterAuth(); err != nil { log.Fatal(err) }
+```
+
+This adds `auth.User` and `auth.Group` to the admin, as `django.contrib.auth`
+does (`RegisterAuthOn` targets another site). Password hashes are never shown:
+the add form asks for the password twice and the change form can set a new one.
+Only superusers can edit staff and superuser flags, groups and permissions.
+Projects created with `startproject` call it from `urls.go`.
+
 ## 2. Register a model
 
 ```go
