@@ -57,6 +57,13 @@ type (
 	// Meta customises a model's table, ordering and labels.
 	Meta = orm.Meta
 
+	// Index declares a database index in Meta.Indexes.
+	Index = orm.Index
+
+	// Constraint declares a check, unique or foreign key constraint in
+	// Meta.Constraints.
+	Constraint = orm.Constraint
+
 	// QuerySet is a lazy query over a model.
 	QuerySet[T any] = orm.QuerySet[T]
 

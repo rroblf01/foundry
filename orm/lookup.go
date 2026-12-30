@@ -23,11 +23,14 @@ func F(name string) *FRef {
 	return &FRef{Name: name}
 }
 
-// FExpr is an arithmetic expression built from an F reference.
+// FExpr is an arithmetic expression built from an F reference. Expressions
+// nest: F("price").Sub(F("discount")).Mul(F("quantity")).
 type FExpr struct {
 	Column string
-	Op     string
-	Right  any
+	// Left, when set, is the nested expression used instead of Column.
+	Left  *FExpr
+	Op    string
+	Right any
 }
 
 // Add returns column + value.
@@ -39,8 +42,36 @@ func (f *FRef) Sub(value any) *FExpr { return &FExpr{Column: f.Name, Op: "-", Ri
 // Mul returns column * value.
 func (f *FRef) Mul(value any) *FExpr { return &FExpr{Column: f.Name, Op: "*", Right: value} }
 
+// Div returns column / value. As in SQL, dividing two integers truncates on
+// PostgreSQL and SQLite.
+func (f *FRef) Div(value any) *FExpr { return &FExpr{Column: f.Name, Op: "/", Right: value} }
+
+// Mod returns column % value.
+func (f *FRef) Mod(value any) *FExpr { return &FExpr{Column: f.Name, Op: "%", Right: value} }
+
+// Add returns expression + value.
+func (e *FExpr) Add(value any) *FExpr { return &FExpr{Left: e, Op: "+", Right: value} }
+
+// Sub returns expression - value.
+func (e *FExpr) Sub(value any) *FExpr { return &FExpr{Left: e, Op: "-", Right: value} }
+
+// Mul returns expression * value.
+func (e *FExpr) Mul(value any) *FExpr { return &FExpr{Left: e, Op: "*", Right: value} }
+
+// Div returns expression / value.
+func (e *FExpr) Div(value any) *FExpr { return &FExpr{Left: e, Op: "/", Right: value} }
+
+// Mod returns expression % value.
+func (e *FExpr) Mod(value any) *FExpr { return &FExpr{Left: e, Op: "%", Right: value} }
+
 func (e *FExpr) build(meta *ModelMeta) (query.Expr, error) {
-	column, err := meta.Column(e.Column)
+	var left query.Expr
+	var err error
+	if e.Left != nil {
+		left, err = e.Left.build(meta)
+	} else {
+		left, err = meta.Column(e.Column)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +79,7 @@ func (e *FExpr) build(meta *ModelMeta) (query.Expr, error) {
 	if err != nil {
 		return nil, err
 	}
-	return query.Bin{Op: e.Op, Left: column, Right: right}, nil
+	return query.Bin{Op: e.Op, Left: left, Right: right}, nil
 }
 
 // QExpr is a composable filter tree, the counterpart of Django's Q objects:

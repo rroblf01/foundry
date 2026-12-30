@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- ORM: `F` expressions nest and gain `Div`/`Mod`; add `QuerySet.Contains`; export `foundry.Index` and `foundry.Constraint`. The native SQLite engine now keeps integer arithmetic integral (`7 / 2` is `3`).
 - MySQL: fix a syntax error for querysets with an offset and no limit (`Offset(n)`).
 - Views: `CreateView`, `UpdateView` and `FormView` redisplay the form when saving returns an `*errs.ValidationError` (model or `OnValid` validation) instead of answering 500.
 - Email: add `Message.Attach` and `Message.AttachFile`.

@@ -223,6 +223,21 @@ metadata all understand the encoded tuple. The physical column remains a
 single canonical text key; nested joins through a composite relation and
 SQL-level composite FK constraints are not generated.
 
+## Expressions and membership
+
+`F` refers to a column, and expressions nest:
+
+```go
+// UPDATE ... SET price = (price - discount) * 2
+_, err := foundry.Objects[Product]().Update(ctx,
+    "Price", foundry.F("Price").Sub(foundry.F("Discount")).Mul(2))
+
+found, err := foundry.Objects[Product]().Filter("Active", true).Contains(ctx, product)
+```
+
+`Add`, `Sub`, `Mul`, `Div` and `Mod` are available. Dividing two integers
+truncates on PostgreSQL and SQLite; MySQL returns a decimal.
+
 ## 7.1 SQLite FTS5 tables
 
 The SQLite engine supports a native FTS5 virtual-table subset for full-text

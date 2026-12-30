@@ -2909,6 +2909,27 @@ func arithmetic(op string, left, right any) (any, error) {
 	if !ok1 || !ok2 {
 		return nil, nil
 	}
+	// Integers stay integers (7 / 2 is 3), as in SQLite itself.
+	if a, isInt := integerValue(left); isInt {
+		if b, isInt := integerValue(right); isInt {
+			switch op {
+			case "+":
+				return a + b, nil
+			case "-":
+				return a - b, nil
+			case "*":
+				return a * b, nil
+			case "/", "%":
+				if b == 0 {
+					return nil, nil
+				}
+				if op == "/" {
+					return a / b, nil
+				}
+				return a % b, nil
+			}
+		}
+	}
 	switch op {
 	case "+":
 		return l + r, nil
@@ -2928,6 +2949,18 @@ func arithmetic(op string, left, right any) (any, error) {
 		return float64(int64(l) % int64(r)), nil
 	}
 	return nil, fmt.Errorf("%w: operator %s", ErrNotSupported, op)
+}
+
+func integerValue(value any) (int64, bool) {
+	switch typed := value.(type) {
+	case int:
+		return int64(typed), true
+	case int32:
+		return int64(typed), true
+	case int64:
+		return typed, true
+	}
+	return 0, false
 }
 
 func numericValue(value any) (float64, bool) {

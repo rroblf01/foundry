@@ -80,6 +80,8 @@ Opciones de tag: `max_length`, `max_digits`, `decimal_places`, `null`, `blank`, 
 
 `Meta()` acepta `TableName`, `Ordering`, `VerboseName`, `AppLabel`, `UniqueTogether`, `Indexes`, `PrimaryKey`, `NaturalKey`, `Validators`, `Constraints`, `GetLatestBy`, `Permissions`, `DefaultPermissions`, `OrderWithRespectTo` y `Managed`.
 
+Las expresiones `F` se anidan (`F("Price").Sub(F("Discount")).Mul(2)`) y admiten `Add`, `Sub`, `Mul`, `Div` y `Mod`; `QuerySet.Contains(ctx, objeto)` equivale a `contains()` de Django.
+
 ## Lookups y QuerySet
 
 Lookups: `exact` (vacío), `iexact`, `contains`, `icontains`, `startswith`, `istartswith`, `endswith`, `iendswith`, `in`, `gt`, `gte`, `lt`, `lte`, `range`, `isnull`, `regex`, `iregex`, `year`, `month`, `day`, `hour`, `minute`, `second`, `week`, `week_day`, `quarter`, `iso_year`, `iso_week`, `day_of_year`, `date`, `time`. Traversal con `__` (`Author__Name__icontains`), JSON (`Data__key`), M2M y relaciones inversas. En PostgreSQL: `trigram_similar`, `trigram`, `trigram_word_similar`, `trigram_strict_word_similar`, lookups de arrays/hstore/rangos y funciones espaciales.

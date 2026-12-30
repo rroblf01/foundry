@@ -618,6 +618,41 @@ func (qs *QuerySet[T]) Count(ctx context.Context) (int64, error) {
 	return total, nil
 }
 
+// Contains reports whether the saved instance is part of the queryset, like
+// Django's QuerySet.contains().
+func (qs *QuerySet[T]) Contains(ctx context.Context, instance *T) (bool, error) {
+	if qs.err != nil {
+		return false, qs.err
+	}
+	if instance == nil {
+		return false, errs.ImproperlyConfigured("foundry: Contains needs an instance")
+	}
+	value := reflect.ValueOf(instance).Elem()
+	if qs.meta.pkIsZeroValue(value) {
+		return false, errs.ImproperlyConfigured("foundry: Contains needs a saved %s", qs.meta.GoType.Name())
+	}
+	keys := qs.meta.pkValues(value)
+	// A slice must be applied before looking for the object.
+	if qs.limit != nil || qs.offset != 0 {
+		items, err := qs.All(ctx)
+		if err != nil {
+			return false, err
+		}
+		wanted := qs.meta.pkDescription(keys)
+		for i := range items {
+			if qs.meta.pkDescription(qs.meta.pkValues(reflect.ValueOf(&items[i]).Elem())) == wanted {
+				return true, nil
+			}
+		}
+		return false, nil
+	}
+	pairs := make([]any, 0, len(qs.meta.PK)*2)
+	for i, field := range qs.meta.PK {
+		pairs = append(pairs, field.GoName, keys[i])
+	}
+	return qs.Filter(pairs...).Exists(ctx)
+}
+
 // Exists reports whether at least one row matches.
 func (qs *QuerySet[T]) Exists(ctx context.Context) (bool, error) {
 	if qs.err != nil {
