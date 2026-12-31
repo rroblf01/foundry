@@ -14,6 +14,8 @@
 - Contrib: add ready-made admin registrations `sitesadmin`, `redirectsadmin` and `flatpagesadmin`. A redirect with an empty `NewPath` now answers 410 Gone (it was ignored).
 - Admin: add `Options.SearchHelpText` and `Options.ShowFacets` (filter counts; changelists with filters now offer a "Show counts" link).
 - Sitemaps: add `sitemaps.Routes` (sitemap index and per-section files), `Section`/`NewSection` and pagination at 50,000 URLs; root-relative locations are now made absolute.
+- Forms: add `NullBooleanField`, `SelectDateWidget`, `MultiValueField`, per-field `ErrorMessages` and `FormSet.Clean`/`NonFormErrors`. Formsets now read the `_date`/`_time` inputs of split fields.
+- **Behaviour change:** `ModelForm` runs `Meta.Validators` in `IsValid` and puts model validation errors on the form; a `URLField` without scheme gets `https://`; nullable boolean fields render as an unknown/yes/no select.
 - **Behaviour change:** as in Django, `messages.Add` ignores debug messages unless `Settings.MessageLevel` is `"debug"` or the request calls `messages.SetLevel(r, messages.Debug)`.
 - Templates: add `{% debug %}` and relative `{% include %}`/`{% extends %}` paths.
 - Routing: add `RePath` (re_path), `Reverse`/`ReverseLazy`, `I18nPatterns` with `SetLanguage`, per-route `.CSRFExempt()`, `Settings.Languages`, `i18n.Languages()` and `{% get_available_languages %}`. `Router.Redirect` keeps the request language.

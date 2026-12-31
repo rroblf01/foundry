@@ -309,6 +309,26 @@ download with range support, `router.Redirect(w, r, "name", args...)` redirects
 by route name, `web.SetSignedCookie` / `r.SignedCookie(name, salt, maxAge)`
 sign cookies, and `views.GetListOr404` answers 404 for an empty list.
 
+## Django fields: null booleans, date selects, multi values and formset clean
+
+```go
+form := forms.New(
+	forms.NullBooleanField("subscribed"), // nil, true or false
+	forms.Date("born", forms.SelectDateWidget(1990, 1991), forms.Required()),
+	forms.MultiValueField("phone",
+		[]*forms.Field{forms.Char("code"), forms.Char("number")},
+		func(v []any) (any, error) { return fmt.Sprint(v[0], "-", v[1]), nil },
+		forms.Decompress(splitPhone)), // submitted as phone_0, phone_1
+	forms.Char("name", forms.Required(), forms.ErrorMessages(map[string]string{"required": "Tell us your name."})),
+)
+
+formset.Clean(func(fs *forms.FormSet) error { return errors.New("Titles must be distinct.") })
+formset.IsValid()       // false
+formset.NonFormErrors() // shown by AsDiv
+```
+
+`ModelForm` runs `Meta.Validators` in `IsValid`. The model's `Validate` method needs the object, so its errors are added to the form by `Save`. A `URLField` accepts `example.com` and stores `https://example.com`; a nullable boolean is rendered as a select.
+
 ## Django template parity notes
 
 - `{% blocktranslate %}` (alias `blocktrans`) supports `with`, `count` /

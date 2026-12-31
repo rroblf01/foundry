@@ -131,6 +131,10 @@ type Field struct {
 	// MaxDigits and DecimalPlaces limit Decimal fields.
 	MaxDigits     int
 	DecimalPlaces int
+	// ErrorMessages replaces messages by code; see the ErrorMessages option.
+	ErrorMessages map[string]string
+
+	multi *multiSpec
 }
 
 // Media lists stylesheet and script URLs used by widgets.
@@ -361,13 +365,13 @@ func (f *Field) cleanWithContext(ctx context.Context, raw []string, uploads ...*
 				return f.Initial, ""
 			}
 			if f.Required {
-				return nil, translate(ctx, "This field is required.")
+				return nil, f.message(ctx, "This field is required.")
 			}
 			return nil, ""
 		}
 		file := uploaded
 		if f.MaxFileSize > 0 && file.Size > f.MaxFileSize {
-			return nil, translate(ctx, "File is too large.")
+			return nil, f.message(ctx, "File is too large.")
 		}
 		if len(f.AllowedExtensions) > 0 {
 			extension := strings.ToLower(filepath.Ext(file.Filename))
@@ -379,29 +383,29 @@ func (f *Field) cleanWithContext(ctx context.Context, raw []string, uploads ...*
 				}
 			}
 			if !allowed {
-				return nil, translate(ctx, "File type is not allowed.")
+				return nil, f.message(ctx, "File type is not allowed.")
 			}
 		}
 		if f.Type == TypeImage {
 			width, height, _, err := files.ImageDimensions(file.Bytes())
 			if err != nil {
-				return nil, translate(ctx, "Upload a valid image. The file you uploaded was either not an image or a corrupted image.")
+				return nil, f.message(ctx, "Upload a valid image. The file you uploaded was either not an image or a corrupted image.")
 			}
 			if (f.MinWidth > 0 && width < f.MinWidth) || (f.MinHeight > 0 && height < f.MinHeight) ||
 				(f.MaxWidth > 0 && width > f.MaxWidth) || (f.MaxHeight > 0 && height > f.MaxHeight) {
-				return nil, translate(ctx, "Image dimensions are not allowed.")
+				return nil, f.message(ctx, "Image dimensions are not allowed.")
 			}
 		}
 		return file, ""
 	case TypeChar, TypeText, TypePassword, TypeChoice:
 		if f.Required && trimmed == "" {
-			return nil, translate(ctx, "This field is required.")
+			return nil, f.message(ctx, "This field is required.")
 		}
 		if f.MinLength > 0 && utf8.RuneCountInString(trimmed) < f.MinLength {
-			return nil, fmt.Sprintf(translate(ctx, "Ensure this value has at least %d characters."), f.MinLength)
+			return nil, f.message(ctx, "Ensure this value has at least %d characters.", f.MinLength)
 		}
 		if f.MaxLength > 0 && utf8.RuneCountInString(trimmed) > f.MaxLength {
-			return nil, fmt.Sprintf(translate(ctx, "Ensure this value has at most %d characters."), f.MaxLength)
+			return nil, f.message(ctx, "Ensure this value has at most %d characters.", f.MaxLength)
 		}
 		if f.Type == TypeChoice && trimmed != "" {
 			found := false
@@ -412,7 +416,7 @@ func (f *Field) cleanWithContext(ctx context.Context, raw []string, uploads ...*
 				}
 			}
 			if !found {
-				return nil, translate(ctx, "Select a valid choice.")
+				return nil, f.message(ctx, "Select a valid choice.")
 			}
 		}
 		if f.Type == TypeChar || f.Type == TypeText {
@@ -421,94 +425,102 @@ func (f *Field) cleanWithContext(ctx context.Context, raw []string, uploads ...*
 		return value, ""
 	case TypeEmail:
 		if f.Required && trimmed == "" {
-			return nil, translate(ctx, "This field is required.")
+			return nil, f.message(ctx, "This field is required.")
 		}
 		if trimmed != "" && !emailPattern(trimmed) {
-			return nil, translate(ctx, "Enter a valid email address.")
+			return nil, f.message(ctx, "Enter a valid email address.")
 		}
 		return trimmed, ""
 	case TypeInteger:
 		if trimmed == "" {
 			if f.Required {
-				return nil, translate(ctx, "This field is required.")
+				return nil, f.message(ctx, "This field is required.")
 			}
 			return nil, ""
 		}
 		number, err := strconv.ParseInt(trimmed, 10, 64)
 		if err != nil {
-			return nil, translate(ctx, "Enter a whole number.")
+			return nil, f.message(ctx, "Enter a whole number.")
 		}
 		return number, ""
 	case TypeFloat:
 		if trimmed == "" {
 			if f.Required {
-				return nil, translate(ctx, "This field is required.")
+				return nil, f.message(ctx, "This field is required.")
 			}
 			return nil, ""
 		}
 		number, err := strconv.ParseFloat(trimmed, 64)
 		if err != nil || math.IsNaN(number) || math.IsInf(number, 0) {
-			return nil, translate(ctx, "Enter a number.")
+			return nil, f.message(ctx, "Enter a number.")
 		}
 		return number, ""
 	case TypeBoolean:
 		checked := isChecked(trimmed)
 		if f.Required && !checked {
-			return nil, translate(ctx, "This field is required.")
+			return nil, f.message(ctx, "This field is required.")
 		}
 		return checked, ""
 	case TypeDate:
 		if trimmed == "" {
 			if f.Required {
-				return nil, translate(ctx, "This field is required.")
+				return nil, f.message(ctx, "This field is required.")
 			}
 			return nil, ""
 		}
 		value, err := time.Parse("2006-01-02", trimmed)
 		if err != nil {
-			return nil, translate(ctx, "Enter a valid date.")
+			return nil, f.message(ctx, "Enter a valid date.")
 		}
 		return value, ""
+	case TypeNullBoolean:
+		switch strings.ToLower(trimmed) {
+		case "true", "2", "on", "1", "yes":
+			return true, ""
+		case "false", "3", "0", "no":
+			return false, ""
+		}
+		return nil, ""
 	case TypeURL, TypeSlug, TypeUUID, TypeDecimal, TypeJSON, TypeMultipleChoice:
 		return f.cleanExtra(ctx, raw, trimmed)
 	case TypeDuration:
 		if trimmed == "" {
 			if f.Required {
-				return nil, translate(ctx, "This field is required.")
+				return nil, f.message(ctx, "This field is required.")
 			}
 			return nil, ""
 		}
 		duration, err := time.ParseDuration(trimmed)
 		if err != nil {
-			return nil, translate(ctx, "Enter a valid duration.")
+			return nil, f.message(ctx, "Enter a valid duration.")
 		}
 		return duration, ""
 	case TypeIP:
 		if trimmed == "" {
 			if f.Required {
-				return nil, translate(ctx, "This field is required.")
+				return nil, f.message(ctx, "This field is required.")
 			}
 			return nil, ""
 		}
 		if net.ParseIP(trimmed) == nil {
-			return nil, translate(ctx, "Enter a valid IP address.")
+			return nil, f.message(ctx, "Enter a valid IP address.")
 		}
 		return trimmed, ""
 	case TypeTime:
 		if trimmed == "" {
 			if f.Required {
-				return nil, translate(ctx, "This field is required.")
+				return nil, f.message(ctx, "This field is required.")
 			}
 			return nil, ""
 		}
 		if value, ok := parseTimeText(trimmed); ok {
 			return value, ""
 		}
-		return nil, translate(ctx, "Enter a valid time.")
+		return nil, f.message(ctx, "Enter a valid time.")
 	case TypeDateTime:
 		if trimmed == "" {
 			if f.Required {
-				return nil, translate(ctx, "This field is required.")
+				return nil, f.message(ctx, "This field is required.")
 			}
 			return nil, ""
 		}
@@ -524,7 +536,7 @@ func (f *Field) cleanWithContext(ctx context.Context, raw []string, uploads ...*
 				return value, ""
 			}
 		}
-		return nil, translate(ctx, "Enter a valid date and time.")
+		return nil, f.message(ctx, "Enter a valid date and time.")
 	}
 	return value, ""
 }
@@ -540,20 +552,20 @@ func (f *Field) cleanSplitDateTime(ctx context.Context, dateRaw, timeRaw []strin
 	}
 	if dateText == "" && timeText == "" {
 		if f.Required {
-			return nil, translate(ctx, "This field is required.")
+			return nil, f.message(ctx, "This field is required.")
 		}
 		return nil, ""
 	}
 	if dateText == "" || timeText == "" {
-		return nil, translate(ctx, "Enter a valid date and time.")
+		return nil, f.message(ctx, "Enter a valid date and time.")
 	}
 	date, err := time.Parse("2006-01-02", dateText)
 	if err != nil {
-		return nil, translate(ctx, "Enter a valid date and time.")
+		return nil, f.message(ctx, "Enter a valid date and time.")
 	}
 	clock, ok := parseTimeText(timeText)
 	if !ok {
-		return nil, translate(ctx, "Enter a valid date and time.")
+		return nil, f.message(ctx, "Enter a valid date and time.")
 	}
 	return time.Date(date.Year(), date.Month(), date.Day(), clock.Hour(), clock.Minute(), clock.Second(), clock.Nanosecond(), time.UTC), ""
 }
@@ -568,6 +580,9 @@ func parseTimeText(text string) (time.Time, bool) {
 }
 
 func (f *Field) cleanDisabled(ctx context.Context) (any, string) {
+	if f.Type == TypeMulti {
+		return f.Initial, ""
+	}
 	if f.Initial == nil {
 		switch f.Type {
 		case TypeChar, TypeText, TypePassword, TypeEmail, TypeChoice, TypeIP:
@@ -626,6 +641,10 @@ func (f *Field) initialValues() []string {
 		}
 	}
 	switch f.Type {
+	case TypeNullBoolean:
+		if value, ok := initial.(bool); ok {
+			return []string{strconv.FormatBool(value)}
+		}
 	case TypeJSON:
 		if text, ok := jsonText(initial); ok {
 			return []string{text}
@@ -685,11 +704,11 @@ func initialTime(initial any) (time.Time, bool) {
 
 func (f *Field) cleanModelChoice(ctx context.Context, raw []string) (any, string) {
 	if f.Model == nil {
-		return nil, translate(ctx, "This field is not configured.")
+		return nil, f.message(ctx, "This field is not configured.")
 	}
 	pkFields := modelPrimaryKeyFields(f.Model)
 	if len(pkFields) == 0 {
-		return nil, translate(ctx, "This field cannot use a composite primary key.")
+		return nil, f.message(ctx, "This field cannot use a composite primary key.")
 	}
 	composite := len(pkFields) > 1
 	lookup := func(value string) (any, error) {
@@ -711,24 +730,24 @@ func (f *Field) cleanModelChoice(ctx context.Context, raw []string) (any, string
 			}
 			object, err := lookup(value)
 			if err != nil {
-				return nil, translate(ctx, "Select a valid choice. That choice is not one of the available choices.")
+				return nil, f.message(ctx, "Select a valid choice. That choice is not one of the available choices.")
 			}
 			out = append(out, object)
 		}
 		if len(out) == 0 && f.Required {
-			return nil, translate(ctx, "This field is required.")
+			return nil, f.message(ctx, "This field is required.")
 		}
 		return out, ""
 	}
 	if len(raw) == 0 || strings.TrimSpace(raw[0]) == "" {
 		if f.Required {
-			return nil, translate(ctx, "This field is required.")
+			return nil, f.message(ctx, "This field is required.")
 		}
 		return nil, ""
 	}
 	object, err := lookup(strings.TrimSpace(raw[0]))
 	if err != nil {
-		return nil, translate(ctx, "Select a valid choice. That choice is not one of the available choices.")
+		return nil, f.message(ctx, "Select a valid choice. That choice is not one of the available choices.")
 	}
 	return object, ""
 }
@@ -1174,7 +1193,9 @@ func (f *Form) validate() {
 	for _, field := range f.fields {
 		var value any
 		var message string
-		if field.SplitDateTime && !field.Disabled {
+		if field.multi != nil && !field.Disabled {
+			value, message = f.cleanMulti(field)
+		} else if field.SplitDateTime && !field.Disabled {
 			value, message = field.cleanSplitDateTime(f.ctx, f.lookup(f.values, field.Name+"_date"), f.lookup(f.values, field.Name+"_time"))
 		} else {
 			uploads := f.uploaded[field.Name]
@@ -1188,7 +1209,7 @@ func (f *Form) validate() {
 		if message == "" {
 			for _, validator := range field.Validators {
 				if err := validator(value); err != nil {
-					message = errorMessage(f.ctx, err)
+					message = field.validatorMessage(f.ctx, err)
 					break
 				}
 			}
@@ -1197,7 +1218,7 @@ func (f *Form) validate() {
 			for _, clean := range f.cleanFields[field.Name] {
 				cleaned, err := clean(value)
 				if err != nil {
-					message = errorMessage(f.ctx, err)
+					message = field.validatorMessage(f.ctx, err)
 					break
 				}
 				value = cleaned
@@ -1285,6 +1306,13 @@ func (f *Form) Values(name string) []string {
 	if field := f.field(name); field != nil && field.Disabled {
 		return field.initialValues()
 	}
+	if field := f.field(name); field != nil && (field.multi != nil || field.SplitDateTime) && f.bound {
+		var out []string
+		for _, input := range field.inputNames() {
+			out = append(out, first(f.lookup(f.values, input)))
+		}
+		return out
+	}
 	if f.bound {
 		return append([]string(nil), f.lookup(f.values, name)...)
 	}
@@ -1337,14 +1365,7 @@ func (f *Form) BoundFields() []BoundField {
 func (f *Form) boundField(field *Field) BoundField {
 	name := f.htmlName(field.Name)
 	id := f.htmlID(field.Name)
-	labelID := id
-	widget := ""
-	if field.SplitDateTime && field.Widget == nil {
-		labelID = f.htmlID(field.Name + "_date")
-		widget = f.splitDateTimeInputs(field)
-	} else {
-		widget = renderWidget(f.requiredWidget(field), f.Values(field.Name), name, id, f.ctx)
-	}
+	widget, labelID := f.widget(field)
 	errors := append([]string(nil), f.errors[field.Name]...)
 	values := f.Values(field.Name)
 	value := ""
@@ -1544,18 +1565,9 @@ func (f *Form) fieldDiv(field *Field, classes string) string {
 		builder.WriteString(html.EscapeString(classes))
 	}
 	builder.WriteString(`">`)
-	name := f.htmlName(field.Name)
-	id := f.htmlID(field.Name)
-	labelID := id
-	if field.SplitDateTime && field.Widget == nil {
-		labelID = f.htmlID(field.Name + "_date")
-	}
+	widget, labelID := f.widget(field)
 	fmt.Fprintf(&builder, `<label for="%s">%s</label>`, html.EscapeString(labelID), html.EscapeString(field.Label))
-	if field.SplitDateTime && field.Widget == nil {
-		builder.WriteString(f.splitDateTimeInputs(field))
-	} else {
-		builder.WriteString(renderWidget(f.requiredWidget(field), f.Values(field.Name), name, id, f.ctx))
-	}
+	builder.WriteString(widget)
 	if field.Help != "" {
 		fmt.Fprintf(&builder, `<p class="help">%s</p>`, html.EscapeString(field.Help))
 	}
@@ -1638,6 +1650,9 @@ func (f *Form) HasChanged(name string) bool {
 	if field.Type == TypeFile || field.Type == TypeImage {
 		return len(f.uploaded[name]) > 0 || len(f.uploaded[f.htmlName(name)]) > 0
 	}
+	if field.multi != nil {
+		return f.multiChanged(field)
+	}
 	if field.SplitDateTime {
 		initial := ""
 		if stamp, ok := initialTime(field.Initial); ok {
@@ -1709,7 +1724,7 @@ func renderAttrs(field *Field) string {
 // requiredWidget returns the field to render, adding the required attribute
 // when the browser can enforce it.
 func (f *Form) requiredWidget(field *Field) *Field {
-	if f.OmitRequiredAttribute || !field.Required || field.Disabled {
+	if f.OmitRequiredAttribute || !field.Required || field.Disabled || field.Type == TypeNullBoolean {
 		return field
 	}
 	// A file input cannot be prefilled, so requiring it would force a new
@@ -1799,6 +1814,18 @@ func renderWidget(field *Field, values []string, name, id string, ctx context.Co
 			checked = " checked"
 		}
 		return fmt.Sprintf(`<input type="checkbox" id="%s" name="%s"%s%s>`, id, name, checked, renderAttrs(field))
+	case TypeNullBoolean:
+		var builder strings.Builder
+		fmt.Fprintf(&builder, `<select id="%s" name="%s"%s>`, id, name, renderAttrs(field))
+		for _, choice := range []Choice{{Value: "unknown", Label: "Unknown"}, {Value: "true", Label: "Yes"}, {Value: "false", Label: "No"}} {
+			selected := ""
+			if choice.Value == value || (choice.Value == "unknown" && value != "true" && value != "false") {
+				selected = " selected"
+			}
+			fmt.Fprintf(&builder, `<option value="%s"%s>%s</option>`, choice.Value, selected, html.EscapeString(translate(ctx, choice.Label)))
+		}
+		builder.WriteString(`</select>`)
+		return builder.String()
 	case TypeJSON:
 		return fmt.Sprintf(`<textarea id="%s" name="%s" rows="10" cols="40"%s>%s</textarea>`, id, name, renderAttrs(field), escaped)
 	case TypeChoice, TypeMultipleChoice:

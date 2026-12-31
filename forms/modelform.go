@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
 	"path"
 	"reflect"
 	"regexp"
@@ -115,6 +114,9 @@ func NewModelForm[T any](include ...string) (*ModelForm[T], error) {
 		m2m[relation.Name] = true
 		m2mTargets[relation.Name] = target
 	}
+	if err := addModelValidators[T](fields); err != nil {
+		return nil, err
+	}
 	return &ModelForm[T]{
 		Form: New(fields...), schema: schema,
 		relationTargets: relations, m2mFields: m2m, m2mTargets: m2mTargets,
@@ -151,7 +153,9 @@ func formFieldFor(schema orm.SchemaField) *Field {
 	}
 	var field *Field
 	switch schema.Type {
-	case "CharField", "SlugField", "URLField", "UUIDField":
+	case "URLField":
+		field = URL(name, options...)
+	case "CharField", "SlugField", "UUIDField":
 		field = Char(name, options...)
 	case "EmailField":
 		field = Email(name, options...)
@@ -163,7 +167,11 @@ func formFieldFor(schema orm.SchemaField) *Field {
 	case "DecimalField", "FloatField":
 		field = Float(name, options...)
 	case "BooleanField":
-		field = Boolean(name, options...)
+		if schema.Null {
+			field = NullBooleanField(name, options...)
+		} else {
+			field = Boolean(name, options...)
+		}
 	case "DateField":
 		field = Date(name, options...)
 	case "DateTimeField":
@@ -197,6 +205,9 @@ func formFieldFor(schema orm.SchemaField) *Field {
 	}
 	// As in Django, an unchecked box is a valid false, not a missing value.
 	field.Required = required && schema.Type != "BooleanField"
+	if field.Type == TypeNullBoolean {
+		field.Required = false
+	}
 	field.MaxLength = schema.MaxLength
 	if validator := formatValidator(schema.Type); validator != nil {
 		field.Validators = append(field.Validators, validator)
@@ -225,8 +236,6 @@ func formatValidator(fieldType string) Validator {
 		return text(slugPattern.MatchString, "Enter a valid slug consisting of letters, numbers, underscores or hyphens.")
 	case "UUIDField":
 		return text(uuidPattern.MatchString, "Enter a valid UUID.")
-	case "URLField":
-		return text(validURL, "Enter a valid URL.")
 	case "PositiveIntegerField", "PositiveBigIntegerField", "PositiveSmallIntegerField":
 		return func(value any) error {
 			number := reflect.ValueOf(value)
@@ -239,16 +248,74 @@ func formatValidator(fieldType string) Validator {
 	return nil
 }
 
-func validURL(value string) bool {
-	parsed, err := url.ParseRequestURI(value)
-	if err != nil || parsed.Host == "" {
-		return false
+// addModelValidators runs Meta.Validators while the form is validated, so
+// that their messages appear beside the field. Relations and files are only
+// checked by Save, once there is a value of the model's type.
+func addModelValidators[T any](fields []*Field) error {
+	declared, err := orm.FieldValidators[T]()
+	if err != nil {
+		return err
 	}
-	switch strings.ToLower(parsed.Scheme) {
-	case "http", "https", "ftp", "ftps":
-		return true
+	for _, field := range fields {
+		validation, ok := declared[field.Name]
+		switch field.Type {
+		case TypeFile, TypeImage, TypeModelChoice, TypeModelMultiple:
+			continue
+		}
+		if ok {
+			field.Validators = append(field.Validators, modelValidator(validation))
+		}
 	}
-	return false
+	return nil
+}
+
+func modelValidator(validation orm.FieldValidation) Validator {
+	return func(cleaned any) error {
+		// As in Django, empty values are not validated.
+		if cleaned == nil || cleaned == "" {
+			return nil
+		}
+		value := reflect.New(validation.Type).Elem()
+		target := value
+		if value.Kind() == reflect.Pointer {
+			value.Set(reflect.New(validation.Type.Elem()))
+			target = value.Elem()
+		}
+		if raw, ok := cleaned.(json.RawMessage); ok && target.Kind() != reflect.String {
+			if json.Unmarshal(raw, target.Addr().Interface()) != nil {
+				return nil
+			}
+		} else if db.AssignOne(target.Addr().Interface(), cleaned) != nil {
+			return nil // Save reports values that do not fit the field.
+		}
+		for _, validator := range validation.Validators {
+			if err := validator(value.Interface()); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+}
+
+// attachValidation puts the messages of a validation error on the form.
+// Fields the form does not have become non-field errors.
+func (f *ModelForm[T]) attachValidation(err error) {
+	var validation *errs.ValidationError
+	if !errors.As(err, &validation) {
+		return
+	}
+	for _, message := range validation.Messages() {
+		f.AddError(translate(f.ctx, message))
+	}
+	for name, messages := range validation.FieldMessages() {
+		for _, message := range messages {
+			if f.field(name) == nil {
+				f.AddError(translate(f.ctx, message))
+				continue
+			}
+			f.AddFieldError(name, translate(f.ctx, message))
+		}
+	}
 }
 
 // Schema returns the model schema used to build the form.
@@ -358,21 +425,12 @@ func (f *ModelForm[T]) Save(ctx context.Context, model *T) error {
 	}
 	if f.BeforeSave != nil {
 		if err := f.BeforeSave(ctx, model); err != nil {
-			var validation *errs.ValidationError
-			if errors.As(err, &validation) {
-				for _, message := range validation.Messages() {
-					f.AddError(message)
-				}
-				for field, messages := range validation.FieldMessages() {
-					for _, message := range messages {
-						f.AddFieldError(field, message)
-					}
-				}
-			}
+			f.attachValidation(err)
 			return err
 		}
 	}
 	if err := orm.Validate(ctx, model); err != nil {
+		f.attachValidation(err)
 		return err
 	}
 	if err := orm.Save(ctx, model); err != nil {
@@ -635,5 +693,14 @@ func isStringField(kind reflect.Type) bool {
 
 // submitted reports whether the request carried the field.
 func (f *ModelForm[T]) submitted(name string) bool {
-	return f.lookup(f.values, name) != nil || f.lookup(f.values, name+"_date") != nil
+	field := f.field(name)
+	if field == nil {
+		return false
+	}
+	for _, input := range field.inputNames() {
+		if f.lookup(f.values, input) != nil {
+			return true
+		}
+	}
+	return false
 }

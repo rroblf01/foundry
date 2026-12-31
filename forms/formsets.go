@@ -4,12 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
 
+	"github.com/rroblf01/foundry/v3/errs"
 	"github.com/rroblf01/foundry/v3/files"
 )
 
@@ -35,6 +37,10 @@ type FormSet struct {
 	bound          bool
 	errors         []string
 	ctx            context.Context
+
+	cleaners      []func(*FormSet) error
+	nonFormErrors []string
+	cleaned       bool
 }
 
 // NewFormSet creates count forms with the given prefix. factory must return a
@@ -135,7 +141,7 @@ func (fs *FormSet) ManagementErrors() []string { return fs.errors }
 
 // ErrorMessages returns management errors followed by every form error.
 func (fs *FormSet) ErrorMessages() []string {
-	out := append([]string(nil), fs.errors...)
+	out := fs.NonFormErrors()
 	for _, form := range fs.forms {
 		for _, messages := range form.Errors() {
 			out = append(out, messages...)
@@ -348,6 +354,7 @@ func (fs *FormSet) parseFileKey(key string) (int, string, bool) {
 func (fs *FormSet) bind() {
 	fs.bound = true
 	fs.errors = nil
+	fs.nonFormErrors, fs.cleaned = nil, false
 	total, ok := fs.management("TOTAL_FORMS")
 	if !ok {
 		fs.errors = append(fs.errors, translate(fs.context(), "ManagementForm data is missing or has been tampered with."))
@@ -383,11 +390,12 @@ func (fs *FormSet) bind() {
 		values := make(url.Values)
 		hasData := false
 		for _, field := range form.Fields() {
-			key := fs.indexedKey(i, field.Name)
-			if raw, ok := fs.data[key]; ok {
-				values.Set(field.Name, first(raw))
-				if strings.TrimSpace(first(raw)) != "" {
-					hasData = true
+			for _, input := range field.inputNames() {
+				if raw, ok := fs.data[fs.indexedKey(i, input)]; ok {
+					values[input] = append([]string(nil), raw...)
+					if strings.TrimSpace(strings.Join(raw, "")) != "" {
+						hasData = true
+					}
 				}
 			}
 		}
@@ -456,20 +464,75 @@ func (fs *FormSet) Empty(index int) bool {
 	return index >= 0 && index < len(fs.empty) && fs.empty[index]
 }
 
-// IsValid validates the management form and every non-deleted form.
+// IsValid validates the management form, every non-deleted form and then the
+// Clean hooks.
 func (fs *FormSet) IsValid() bool {
-	if len(fs.errors) > 0 {
-		return false
-	}
+	valid := len(fs.errors) == 0
 	for index, form := range fs.forms {
 		if fs.Deleted(index) || fs.Empty(index) {
 			continue
 		}
 		if !form.IsValid() {
-			return false
+			valid = false
 		}
 	}
-	return true
+	fs.clean()
+	return valid && len(fs.nonFormErrors) == 0
+}
+
+// Clean registers Django's formset clean(): fn runs after the forms have been
+// validated, for checks across them. A returned error is a non-form error.
+// Skip deleted and empty rows and rows that are not valid.
+//
+//	formset.Clean(func(fs *forms.FormSet) error {
+//		seen := map[any]bool{}
+//		for i, form := range fs.Forms() {
+//			if fs.Deleted(i) || fs.Empty(i) || !form.IsValid() {
+//				continue
+//			}
+//			if title := form.CleanedData()["title"]; seen[title] {
+//				return errors.New("Titles must be distinct.")
+//			} else {
+//				seen[title] = true
+//			}
+//		}
+//		return nil
+//	})
+func (fs *FormSet) Clean(fn func(*FormSet) error) *FormSet {
+	fs.cleaners = append(fs.cleaners, fn)
+	fs.nonFormErrors, fs.cleaned = nil, false
+	return fs
+}
+
+func (fs *FormSet) clean() {
+	if !fs.bound || fs.cleaned {
+		return
+	}
+	fs.cleaned = true
+	for _, clean := range fs.cleaners {
+		err := clean(fs)
+		if err == nil {
+			continue
+		}
+		var validation *errs.ValidationError
+		if !errors.As(err, &validation) {
+			fs.nonFormErrors = append(fs.nonFormErrors, errorMessage(fs.context(), err))
+			continue
+		}
+		for _, message := range validation.Messages() {
+			fs.nonFormErrors = append(fs.nonFormErrors, translate(fs.context(), message))
+		}
+		for _, messages := range validation.FieldMessages() {
+			for _, message := range messages {
+				fs.nonFormErrors = append(fs.nonFormErrors, translate(fs.context(), message))
+			}
+		}
+	}
+}
+
+// NonFormErrors returns the management errors and those of the Clean hooks.
+func (fs *FormSet) NonFormErrors() []string {
+	return append(append([]string(nil), fs.errors...), fs.nonFormErrors...)
 }
 
 // Enctype returns multipart/form-data when any form has a file field.
@@ -517,6 +580,9 @@ func (fs *FormSet) AsDivWithAround(before, after func(index int) string) string 
 	var builder strings.Builder
 	builder.WriteString(`<div class="formset">`)
 	builder.WriteString(fs.ManagementForm())
+	for _, message := range fs.nonFormErrors {
+		fmt.Fprintf(&builder, `<ul class="errorlist nonfield"><li>%s</li></ul>`, html.EscapeString(message))
+	}
 	for index, form := range fs.forms {
 		builder.WriteString(`<fieldset class="formset-form">`)
 		if before != nil {

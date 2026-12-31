@@ -177,3 +177,22 @@ func Contacto(w http.ResponseWriter, r *web.Request) {
 {% endblock %}
 ```
 
+## Campos de Django: booleanos nulos, fechas con selects, multivalor y clean de formsets
+
+```go
+form := forms.New(
+	forms.NullBooleanField("subscribed"), // nil, true o false
+	forms.Date("born", forms.SelectDateWidget(1990, 1991), forms.Required()),
+	forms.MultiValueField("phone",
+		[]*forms.Field{forms.Char("code"), forms.Char("number")},
+		func(v []any) (any, error) { return fmt.Sprint(v[0], "-", v[1]), nil },
+		forms.Decompress(splitPhone)), // se envía como phone_0, phone_1
+	forms.Char("name", forms.Required(), forms.ErrorMessages(map[string]string{"required": "Dinos tu nombre."})),
+)
+
+formset.Clean(func(fs *forms.FormSet) error { return errors.New("Los títulos deben ser distintos.") })
+formset.IsValid()       // false
+formset.NonFormErrors() // lo muestra AsDiv
+```
+
+`ModelForm` ejecuta `Meta.Validators` en `IsValid`. El método `Validate` del modelo necesita el objeto, así que `Save` añade sus errores al formulario. Un `URLField` acepta `example.com` y guarda `https://example.com`; un booleano nulable se muestra como select.

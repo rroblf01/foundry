@@ -136,18 +136,18 @@ func (f *Field) cleanExtra(ctx context.Context, raw []string, trimmed string) (a
 				continue
 			}
 			if !f.hasChoice(value) {
-				return nil, translate(ctx, "Select a valid choice.")
+				return nil, f.message(ctx, "Select a valid choice.")
 			}
 			selected = append(selected, value)
 		}
 		if f.Required && len(selected) == 0 {
-			return nil, translate(ctx, "This field is required.")
+			return nil, f.message(ctx, "This field is required.")
 		}
 		return selected, ""
 	}
 	if trimmed == "" {
 		if f.Required {
-			return nil, translate(ctx, "This field is required.")
+			return nil, f.message(ctx, "This field is required.")
 		}
 		if f.Type == TypeDecimal || f.Type == TypeJSON {
 			return nil, ""
@@ -155,7 +155,7 @@ func (f *Field) cleanExtra(ctx context.Context, raw []string, trimmed string) (a
 		return "", ""
 	}
 	if f.MaxLength > 0 && len([]rune(trimmed)) > f.MaxLength {
-		return nil, fmt.Sprintf(translate(ctx, "Ensure this value has at most %d characters."), f.MaxLength)
+		return nil, f.message(ctx, "Ensure this value has at most %d characters.", f.MaxLength)
 	}
 	var err error
 	switch f.Type {
@@ -173,19 +173,19 @@ func (f *Field) cleanExtra(ctx context.Context, raw []string, trimmed string) (a
 		}
 	case TypeDecimal:
 		if _, parseErr := strconv.ParseFloat(trimmed, 64); parseErr != nil || strings.ContainsAny(trimmed, "eEnNiI") {
-			return nil, translate(ctx, "Enter a number.")
+			return nil, f.message(ctx, "Enter a number.")
 		}
 		if f.MaxDigits > 0 {
 			err = validators.Decimal(f.MaxDigits, f.DecimalPlaces)(trimmed)
 		}
 	case TypeJSON:
 		if !json.Valid([]byte(trimmed)) {
-			return nil, translate(ctx, "Enter a valid JSON.")
+			return nil, f.message(ctx, "Enter a valid JSON.")
 		}
 		return json.RawMessage(trimmed), ""
 	}
 	if err != nil {
-		return nil, errorMessage(ctx, err)
+		return nil, f.validatorMessage(ctx, err)
 	}
 	return trimmed, ""
 }
