@@ -4,6 +4,8 @@
 
 - Add `foundry.RegisterCommand` (with `foundry.Command` and `foundry.CommandEnv`): projects can define their own management commands.
 
+- Add `foundry.NewHandler(settings)`: the handler with the whole middleware stack, to test a project or serve it yourself.
+
 - `help`: keep the summaries readable when a command has a long usage line.
 
 - `sqlmigrate`: print the index statements for SQLite instead of a comment.

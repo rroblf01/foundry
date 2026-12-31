@@ -13,6 +13,19 @@ description: Escribe pruebas aisladas con SQLite, PostgreSQL o MySQL, carga fixt
     - `internal/.../_test.go` — tests unitarios de paquetes internos.
     - `Makefile` — objetivos `test`, `test-race`, `coverage`, `fuzz-smoke` y `verify`.
 
+## Probar un proyecto completo
+
+`foundry.NewHandler(settings)` devuelve el manejador que sirve `runserver`, con todos los middlewares, así que el cliente de pruebas pasa por sesiones, CSRF y autenticación como un navegador:
+
+```go
+handler, err := foundry.NewHandler(Settings)
+if err != nil {
+    t.Fatal(err)
+}
+client := testclient.New(handler)
+response, err := client.Get("/")
+```
+
 ## 1. Entornos de prueba aislados
 
 ```go

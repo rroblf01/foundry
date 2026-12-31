@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -27,5 +29,28 @@ func TestRegisterCommand(t *testing.T) {
 	code := foundry.Main(context.Background(), settings, []string{"greet-test", "Ada"}, foundry.IO{Out: &out, Err: &errOut})
 	if code != 0 || out.String() != "hello Ada" {
 		t.Fatalf("code = %d, out = %q, err = %q", code, out.String(), errOut.String())
+	}
+}
+
+func TestNewHandlerRunsMiddleware(t *testing.T) {
+	handler, err := foundry.NewHandler(foundry.Settings{
+		SecretKey: "test-secret-key",
+		Debug:     true,
+		Databases: map[string]foundry.Database{"default": {Engine: foundry.EngineSQLite, Path: ":memory:"}},
+		Middleware: []foundry.Middleware{foundry.MiddlewareFunc(func(next http.Handler) http.Handler {
+			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("X-Test", "yes")
+				next.ServeHTTP(w, r)
+			})
+		})},
+		RootHandler: http.NotFoundHandler(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest("GET", "http://localhost/", nil))
+	if recorder.Code != http.StatusNotFound || recorder.Header().Get("X-Test") != "yes" {
+		t.Fatalf("code = %d, header = %q", recorder.Code, recorder.Header().Get("X-Test"))
 	}
 }

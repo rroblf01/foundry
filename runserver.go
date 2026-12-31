@@ -15,6 +15,7 @@ import (
 	"github.com/rroblf01/foundry/v3/conf"
 	"github.com/rroblf01/foundry/v3/contrib/staticfiles"
 	"github.com/rroblf01/foundry/v3/fixtures"
+	"github.com/rroblf01/foundry/v3/i18n"
 	"github.com/rroblf01/foundry/v3/internal/cli"
 	"github.com/rroblf01/foundry/v3/internal/scaffold"
 	"github.com/rroblf01/foundry/v3/middleware"
@@ -126,6 +127,24 @@ func runServer(ctx context.Context, env *cli.Env, args []string) error {
 		return nil
 	}
 	return err
+}
+
+// NewHandler configures the settings and returns the handler runserver serves:
+// RootHandler wrapped in the middleware stack, with ALLOWED_HOSTS checked and,
+// when Debug is on, static and media files. Give it to testclient.New to test
+// a project end to end, or mount it in your own http.Server.
+func NewHandler(s Settings) (http.Handler, error) {
+	if err := conf.Configure(s); err != nil {
+		return nil, err
+	}
+	configureMedia(conf.Get())
+	if err := i18n.LoadConfiguredCatalogs(); err != nil {
+		return nil, err
+	}
+	if conf.Get().RootHandler == nil {
+		return nil, errors.New("foundry: Settings.RootHandler is not set")
+	}
+	return buildHandler(conf.Get()), nil
 }
 
 // buildHandler mounts static files and wraps the root handler with middleware.

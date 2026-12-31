@@ -3,6 +3,19 @@
 Foundry's test suite uses only the Go toolchain and SQLite/PostgreSQL servers
 you already have. Nothing is installed on the operating system.
 
+## Testing a whole project
+
+`foundry.NewHandler(settings)` returns the handler `runserver` serves, with the middleware stack, so the test client goes through sessions, CSRF and authentication like a browser:
+
+```go
+handler, err := foundry.NewHandler(Settings)
+if err != nil {
+    t.Fatal(err)
+}
+client := testclient.New(handler)
+response, err := client.Get("/")
+```
+
 ## Quick checks
 
 ```sh
