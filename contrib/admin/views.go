@@ -1128,6 +1128,9 @@ func addView(w http.ResponseWriter, r *web.Request) {
 			return
 		}
 	}
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		form.SetInitial(admin.initialData(r.Context(), r, form))
+	}
 	renderForm(w, r, admin, user, form, "Add "+admin.VerboseName, nil)
 }
 

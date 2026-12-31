@@ -169,6 +169,8 @@ admin.RegisterWith[Project](admin.DefaultSite, admin.Options{
   controls. `_continue` saves and reopens the change form; `_addanother` saves
   and returns to the add form.
 - `Exclude` removes fields.
+- Add forms are prefilled from the query string (`add/?Title=x&Tags=1,2`, Go
+  field names) and from `GetInitial(ctx)`; the query string wins.
 - `ReadOnlyFields` renders values as text.
 - `PrepopulatedFields` fills slugs from other fields without JavaScript
   dependencies.

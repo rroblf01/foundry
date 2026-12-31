@@ -166,6 +166,10 @@ type Options struct {
 	GetActions func(ctx context.Context) []Action
 	GetAction  func(ctx context.Context, name string) (Action, bool)
 
+	// GetInitial returns initial values for add forms, keyed by Go field name.
+	// Values in the query string ("?Name=x") override them.
+	GetInitial func(ctx context.Context) map[string]any
+
 	// Dynamic hooks. They receive the current object (nil on add pages).
 	GetFields          func(ctx context.Context, object any) []string
 	GetFieldsets       func(ctx context.Context, object any) []Fieldset

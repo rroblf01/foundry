@@ -92,6 +92,8 @@ Los filtros de campos booleanos, choices, relaciones y fechas generan selects ti
 
 `SearchHelpText` se muestra bajo el buscador. `ShowFacets` enseña cuántos objetos tiene cada opción de filtro, respetando la búsqueda y los demás filtros: por defecto (`admin.FacetsAllow`) aparece el enlace **Show counts**; `admin.FacetsAlways` y `admin.FacetsNever` lo fuerzan. Cada opción cuesta una consulta `COUNT`.
 
+Los formularios de alta se rellenan desde la query string (`add/?Title=x&Tags=1,2`, con nombres de campo Go) y desde `Options.GetInitial(ctx)`; la query string tiene prioridad.
+
 ## 3. Acciones e historial
 
 ```go
