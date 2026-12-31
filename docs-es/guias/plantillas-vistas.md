@@ -26,6 +26,8 @@ Las plantillas siguen las claves foráneas y los campos muchos a muchos como en 
 
 Cárgalas con `SelectRelated` y `PrefetchRelated` para evitar una consulta por fila.
 
+Las relaciones inversas usan los nombres de Django: `{% for book in author.book_set.all %}` y `{{ author.book_set.count }}`. Un `related_name` sustituye a `book_set`, y el otro lado de una relación uno a uno es el nombre del modelo.
+
 ## 1. Herencia y sintaxis de plantillas
 
 ```html

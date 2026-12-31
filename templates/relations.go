@@ -4,6 +4,8 @@ import (
 	stdcontext "context"
 	"reflect"
 	"strings"
+
+	"github.com/rroblf01/foundry/v3/internal/templatehook"
 )
 
 // Model relations (foundry.FK and foundry.M2M) need a context to load, so
@@ -93,4 +95,18 @@ func relationResult(state *renderState, value any) (any, error) {
 		return relation.TemplateRelated(renderContext(state))
 	}
 	return value, nil
+}
+
+// reverseSegment resolves a segment that is no field or method of a model as a
+// reverse relation: {% for book in author.book_set.all %}.
+func reverseSegment(state *renderState, value any, segment string) (any, bool, error) {
+	rv := reflect.ValueOf(value)
+	for rv.Kind() == reflect.Pointer && !rv.IsNil() {
+		rv = rv.Elem()
+	}
+	if templatehook.Reverse == nil || rv.Kind() != reflect.Struct || rv.Type().PkgPath() == "" ||
+		accessPlanFor(rv.Type(), segment).found() || accessPlanFor(reflect.PointerTo(rv.Type()), segment).found() {
+		return nil, false, nil
+	}
+	return templatehook.Reverse(renderContext(state), value, segment)
 }

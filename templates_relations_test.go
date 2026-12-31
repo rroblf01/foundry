@@ -80,4 +80,28 @@ func TestTemplatesFollowRelations(t *testing.T) {
 	if out.String() != want {
 		t.Fatalf("got  %s\nwant %s", out.String(), want)
 	}
+	// Filters and comparisons follow relations too.
+	out.Reset()
+	const filtered = `{% for b in books %}[{{ b.Author.Name|upper }}{% if b.Author.Name == "Ada" %} is Ada{% endif %}{% if b.Tags.Count > 0 %} tagged{% endif %}]{% endfor %}`
+	if err := templates.New().RenderString(&out, "filtered", filtered, templates.D{"books": books}); err != nil {
+		t.Fatal(err)
+	}
+	if got := out.String(); got != "[ADA is Ada tagged][]" {
+		t.Fatalf("filtered = %q", got)
+	}
+
+	// Reverse relations, under Django's default name.
+	author2 := relAuthor{Name: "Bob"}
+	if err := orm.Create(ctx, &author2); err != nil {
+		t.Fatal(err)
+	}
+	const reverse = `{% for a in authors %}[{{ a.relbook_set.count }}:{% for b in a.relbook_set.all %}{{ b.ID }}{% empty %}-{% endfor %}]{% endfor %}|{{ tag.relbook_set.count }}|{{ first.relbook_set.count }}|{{ first.relbook }}`
+	out.Reset()
+	data := templates.D{"authors": []relAuthor{author, author2}, "tag": &tag, "first": &author}
+	if err := templates.New().RenderString(&out, "reverse", reverse, data); err != nil {
+		t.Fatal(err)
+	}
+	if got := out.String(); got != "[1:1][0:-]|1|1|" {
+		t.Fatalf("reverse = %q", got)
+	}
 }

@@ -3,6 +3,8 @@
 ## Unreleased
 
 - ORM: `GroupBy(...).Count()` counts the groups; it counted the rows.
+- Templates: relations are followed inside filters and comparisons too (`{{ post.Author.Name|upper }}` rendered empty in 3.20.0).
+- Templates follow reverse relations: `{% for book in author.book_set.all %}`, a `related_name` in place of `book_set`, and `.count`.
 - SQLite: hand-written SQL can use `EXISTS` and `NOT EXISTS`.
 
 ## 3.20.0 - 2026-12-31

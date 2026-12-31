@@ -78,25 +78,8 @@ func compileExpr(expression expr) expr {
 }
 
 func compileVar(path []string) func(*renderState, *context) (any, error) {
-	if len(path) == 2 && path[0] == "block" && path[1] == "super" {
-		return func(state *renderState, ctx *context) (any, error) {
-			return resolvePath(path, state, ctx)
-		}
-	}
-	if len(path) == 0 {
-		return func(*renderState, *context) (any, error) { return nil, nil }
-	}
-	root := path[0]
-	segments := append([]string(nil), path[1:]...)
 	return func(state *renderState, ctx *context) (any, error) {
-		value, ok := ctx.get(root)
-		if !ok {
-			return nil, nil
-		}
-		for _, segment := range segments {
-			value = access(value, segment)
-		}
-		return value, nil
+		return resolvePath(path, state, ctx)
 	}
 }
 
@@ -720,6 +703,12 @@ func resolvePath(path []string, state *renderState, ctx *context) (any, error) {
 		related, handled, err := relationSegment(state, value, segment)
 		if err != nil {
 			return nil, err
+		}
+		if !handled {
+			related, handled, err = reverseSegment(state, value, segment)
+			if err != nil {
+				return nil, err
+			}
 		}
 		if handled {
 			value = related

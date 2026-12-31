@@ -15,6 +15,8 @@ Templates follow foreign keys and many-to-many fields as in Django. `{{ post.Aut
 
 Load them with `SelectRelated` and `PrefetchRelated` to avoid one query per row.
 
+Reverse relations work under Django's names: `{% for book in author.book_set.all %}` and `{{ author.book_set.count }}`. A `related_name` replaces `book_set`, and the other side of a one-to-one relation is the bare model name.
+
 ## 1. Generic views
 
 `views.CreateView`, `UpdateView` and `DeleteView` wrap a generated
