@@ -781,7 +781,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 				return execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s DROP INDEX %s",
 					tx.Dialect().QuoteIdent(model.Table), tx.Dialect().QuoteIdent(op.Name)))
 			}
-			return execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s DROP CHECK %s",
+			return execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT %s",
 				tx.Dialect().QuoteIdent(model.Table), tx.Dialect().QuoteIdent(op.Name)))
 		}
 		return execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT IF EXISTS %s",
