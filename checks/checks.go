@@ -5,6 +5,7 @@ package checks
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -87,6 +88,18 @@ func Register(tags []string, fn CheckFunc) {
 	mu.Lock()
 	registry = append(registry, registration{tags: append([]string(nil), tags...), fn: fn})
 	mu.Unlock()
+}
+
+// Tags returns the sorted tags of the registered checks.
+func Tags() []string {
+	mu.RLock()
+	defer mu.RUnlock()
+	var tags []string
+	for _, item := range registry {
+		tags = append(tags, item.tags...)
+	}
+	slices.Sort(tags)
+	return slices.Compact(tags)
 }
 
 // Run executes every applicable check.

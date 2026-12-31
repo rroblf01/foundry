@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `check`: add `--tag`, `--list-tags`, `--fail-level` and `Settings.SilencedSystemChecks`.
 - Admin: prefill add forms from the query string and `Options.GetInitial`.
 - Admin: add a password change page and "Change password" / "View site" (`AdminSite.SiteURL`) header links; add `auth.ChangePassword`.
 - Admin (behaviour change): the dashboard and sidebar list only models the user has permissions on, and the changelist hides **Add** and actions the user may not use. Add `Options.HasModulePermission` and `User.AllPermissions`.

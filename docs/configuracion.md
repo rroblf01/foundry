@@ -180,6 +180,9 @@ Beyond `Settings.CacheBackend`, you can build an L1/L2 cache with `cache.NewTier
 ```bash title="Terminal"
 go run . check
 go run . check --deploy
+go run . check --tag models --fail-level WARNING
+go run . check --list-tags
 ```
 
-`check --deploy` must be run in CI before deploying: validates secrets, `Debug=false`, HSTS, secure cookies, SSL redirect and security headers. Registered admin and app checks are also part of `check`.
+`check --deploy` must be run in CI before deploying: validates secrets, `Debug=false`, HSTS, secure cookies, SSL redirect and security headers. Registered admin and app checks are also part of `check`. List check IDs in `Settings.SilencedSystemChecks`
+to hide them.

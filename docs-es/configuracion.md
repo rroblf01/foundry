@@ -180,6 +180,8 @@ Además de los backends de `Settings.CacheBackend`, puedes construir una caché 
 ```bash title="Terminal"
 go run . check
 go run . check --deploy
+go run . check --tag models --fail-level WARNING
+go run . check --list-tags
 ```
 
-`check --deploy` debe ejecutarse en CI antes de desplegar: valida secretos, `Debug=false`, HSTS, cookies seguras, redirección SSL y cabeceras de seguridad. Los checks de admin y de apps registrados también forman parte de `check`.
+`check --deploy` debe ejecutarse en CI antes de desplegar: valida secretos, `Debug=false`, HSTS, cookies seguras, redirección SSL y cabeceras de seguridad. Los checks de admin y de apps registrados también forman parte de `check`. Para ocultar un check, añade su ID a `Settings.SilencedSystemChecks`.

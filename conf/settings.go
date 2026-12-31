@@ -288,6 +288,10 @@ type Settings struct {
 	// Debug enables detailed error pages and development behaviour.
 	Debug bool
 
+	// SilencedSystemChecks lists check IDs ("security.W004") that the "check"
+	// command does not report.
+	SilencedSystemChecks []string
+
 	// AllowedHosts is the list of host names the server accepts. When Debug
 	// is true and the list is empty, localhost is allowed.
 	AllowedHosts []string

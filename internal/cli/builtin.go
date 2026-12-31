@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -14,7 +15,7 @@ import (
 func init() {
 	Register(Command{
 		Name:    "check",
-		Usage:   "check",
+		Usage:   "check [--deploy] [--tag NAME] [--fail-level LEVEL] [--list-tags]",
 		Summary: "Check the project configuration for problems.",
 		Run:     runCheck,
 	})
@@ -40,28 +41,86 @@ func init() {
 
 func runCheck(ctx context.Context, env *Env, args []string) error {
 	var tags []string
-	for _, arg := range args {
-		switch {
-		case arg == "--deploy":
+	failLevel := checks.Error
+	for i := 0; i < len(args); i++ {
+		flag, value, inline := strings.Cut(args[i], "=")
+		takeValue := func() error {
+			if inline {
+				return nil
+			}
+			if i+1 >= len(args) {
+				return fmt.Errorf("%s needs a value", flag)
+			}
+			i++
+			value = args[i]
+			return nil
+		}
+		switch flag {
+		case "--deploy":
 			tags = append(tags, "deploy")
-		case strings.HasPrefix(arg, "-"):
-			return fmt.Errorf("unknown check argument %q", arg)
+		case "--list-tags":
+			for _, tag := range checks.Tags() {
+				fmt.Fprintln(env.Out, tag)
+			}
+			return nil
+		case "--tag", "-t":
+			if err := takeValue(); err != nil {
+				return err
+			}
+			if !slices.Contains(checks.Tags(), value) {
+				return fmt.Errorf("there is no system check with the tag %q", value)
+			}
+			tags = append(tags, value)
+		case "--fail-level":
+			if err := takeValue(); err != nil {
+				return err
+			}
+			level, ok := checkLevel(value)
+			if !ok {
+				return fmt.Errorf("invalid --fail-level %q (use CRITICAL, ERROR, WARNING, INFO or DEBUG)", value)
+			}
+			failLevel = level
+		default:
+			return fmt.Errorf("unknown check argument %q", args[i])
 		}
 	}
-	results := checks.Run(ctx, env.Settings, tags...)
+	var results []checks.Check
+	silenced, errors, failures := 0, 0, 0
+	for _, result := range checks.Run(ctx, env.Settings, tags...) {
+		// Silencing covers messages below ERROR and errors alike, as in Django.
+		if env.Settings != nil && slices.Contains(env.Settings.SilencedSystemChecks, result.ID) {
+			silenced++
+			continue
+		}
+		results = append(results, result)
+		if result.Level >= checks.Error {
+			errors++
+		}
+		if result.Level >= failLevel {
+			failures++
+		}
+	}
 	if len(results) == 0 {
-		fmt.Fprintf(env.Out, "System check identified no issues (0 silenced).\n")
+		fmt.Fprintf(env.Out, "System check identified no issues (%d silenced).\n", silenced)
 		return nil
 	}
 	for _, result := range results {
 		fmt.Fprintln(env.Out, result.String())
 	}
-	errors := checks.CountErrors(results)
-	if errors > 0 {
+	if failures > 0 {
 		return fmt.Errorf("system check identified %d issue(s) (%d error(s))", len(results), errors)
 	}
-	fmt.Fprintf(env.Out, "System check identified %d issue(s) (%d silenced).\n", len(results), 0)
+	fmt.Fprintf(env.Out, "System check identified %d issue(s) (%d silenced).\n", len(results), silenced)
 	return nil
+}
+
+func checkLevel(name string) (checks.Level, bool) {
+	for level := checks.Debug; level <= checks.Critical; level++ {
+		if strings.EqualFold(level.String(), name) {
+			return level, true
+		}
+	}
+	return 0, false
 }
 
 func runCollectStatic(ctx context.Context, env *Env, args []string) error {
