@@ -614,6 +614,9 @@ func (qs *QuerySet[T]) unsliced() *QuerySet[T] {
 
 // Count returns the number of matching rows. As in Django, a sliced queryset
 // counts only the rows inside the Limit/Offset window.
+//
+// After GroupBy it counts the groups; a Having on an aggregate is only known to
+// Annotate, so count its records instead.
 func (qs *QuerySet[T]) Count(ctx context.Context) (int64, error) {
 	if qs.err != nil {
 		return 0, qs.err
@@ -639,6 +642,11 @@ func (qs *QuerySet[T]) Count(ctx context.Context) (int64, error) {
 	statement.OrderBy = nil
 	statement.Limit = nil
 	statement.Offset = 0
+	if qs.grouped() {
+		if statement, err = qs.countGroups(); err != nil {
+			return 0, err
+		}
+	}
 	rows, err := runSelect(ctx, connection, statement)
 	if err != nil {
 		return 0, err

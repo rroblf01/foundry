@@ -149,3 +149,29 @@ func TestRollupAcrossRelations(t *testing.T) {
 		}
 	})
 }
+
+func TestGroupByCount(t *testing.T) {
+	relationBackends(t, func(t *testing.T) {
+		ctx := context.Background()
+		books := Objects[revBook]().Exclude("Author__isnull", true)
+		for name, test := range map[string]struct {
+			qs   *QuerySet[revBook]
+			want int64
+		}{
+			"groups":       {books.GroupBy("Author__name"), 2},
+			"ordered":      {books.GroupBy("Author__name").OrderBy("-n"), 2},
+			"having field": {books.GroupBy("Author__name").Having("Author__name", "bob"), 1},
+			"sliced":       {books.GroupBy("Author__name").Offset(1), 1},
+			"rollup":       {books.GroupByRollup("Author__name"), 3},
+		} {
+			// MySQL has no GROUPING SETS.
+			if name == "rollup" && strings.HasSuffix(t.Name(), "mysql") {
+				continue
+			}
+			got, err := test.qs.Count(ctx)
+			if err != nil || got != test.want {
+				t.Errorf("%s: Count() = %d, %v, want %d", name, got, err, test.want)
+			}
+		}
+	})
+}

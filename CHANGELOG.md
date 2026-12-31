@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- ORM: `GroupBy(...).Count()` counts the groups; it counted the rows.
+
 ## 3.20.0 - 2026-12-31
 
 Django parity across the ORM, admin, forms, templates and routing, SQLite

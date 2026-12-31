@@ -397,66 +397,12 @@ func (qs *QuerySet[T]) Annotate(ctx context.Context, aggregates ...Agg) ([]map[s
 	if err != nil {
 		return nil, err
 	}
-
-	joins := qs.groupJoins.clone()
-	scope := &groupScope{
-		meta: qs.meta, columns: qs.allGroupColumns(), joins: &joins,
-		aggregates: make(map[string]query.Expr, len(aggregates)), rollup: len(qs.groupingSets) > 0,
-	}
-	columns := make([]query.SelectColumn, 0, len(scope.columns)+len(aggregates))
-	keys := make([]string, 0, len(scope.columns)+len(aggregates))
-	for _, column := range scope.columns {
-		columns = append(columns, query.SelectColumn{Expr: column.column, Alias: column.key})
-		keys = append(keys, column.key)
-	}
-	for _, aggregate := range aggregates {
-		expr, alias, err := qs.meta.aggregateExpr(aggregate, &joins)
-		if err != nil {
-			return nil, err
-		}
-		if slices.Contains(keys, alias) {
-			return nil, errs.ImproperlyConfigured("foundry: %q names two columns, rename the aggregate with As", alias)
-		}
-		expr = qs.meta.qualify(expr)
-		scope.aggregates[alias] = expr
-		columns = append(columns, query.SelectColumn{Expr: expr, Alias: alias})
-		keys = append(keys, alias)
-	}
-	having, err := qs.havingExpr(scope)
+	statement, keys, err := qs.groupedStatement(aggregates, qs.orderingSet)
 	if err != nil {
 		return nil, err
 	}
-	var ordering []query.Order
-	if qs.orderingSet {
-		for _, term := range qs.groupOrder {
-			expr := term.expr
-			switch {
-			case expr != nil:
-			case term.name == "?":
-				expr = query.Random{}
-			default:
-				if aliased, found := qs.annotationFor(term.name); found {
-					expr = aliased
-				} else if expr, err = scope.resolve(term.name); err != nil {
-					return nil, err
-				}
-			}
-			ordering = append(ordering, query.Order{
-				Expr: qs.meta.qualify(expr), Desc: term.desc, NullsFirst: term.nullsFirst, NullsLast: term.nullsLast,
-			})
-		}
-	}
-
-	statement := qs.withoutOrderJoins().selectStatement(nil)
-	statement.Columns = columns
-	statement.Joins = append(slices.Clip(statement.Joins), joins.joins...)
-	qs.groupClause(statement)
-	statement.GroupBy = append(statement.GroupBy, scope.extra...)
-	statement.Having = having
-	statement.OrderBy = ordering
 	statement.Limit = qs.limit
 	statement.Offset = qs.offset
-	statement.Distinct = false
 
 	rows, err := runSelect(ctx, connection, statement)
 	if err != nil {
@@ -487,4 +433,82 @@ func (qs *QuerySet[T]) Annotate(ctx context.Context, aggregates ...Agg) ([]map[s
 		return []map[string]any{}, nil
 	}
 	return out, nil
+}
+
+// groupedStatement builds the select of a grouped query, without its slice,
+// and returns the record keys of its columns.
+func (qs *QuerySet[T]) groupedStatement(aggregates []Agg, ordered bool) (*query.Select, []string, error) {
+	joins := qs.groupJoins.clone()
+	scope := &groupScope{
+		meta: qs.meta, columns: qs.allGroupColumns(), joins: &joins,
+		aggregates: make(map[string]query.Expr, len(aggregates)), rollup: len(qs.groupingSets) > 0,
+	}
+	columns := make([]query.SelectColumn, 0, len(scope.columns)+len(aggregates))
+	keys := make([]string, 0, len(scope.columns)+len(aggregates))
+	for _, column := range scope.columns {
+		columns = append(columns, query.SelectColumn{Expr: column.column, Alias: column.key})
+		keys = append(keys, column.key)
+	}
+	for _, aggregate := range aggregates {
+		expr, alias, err := qs.meta.aggregateExpr(aggregate, &joins)
+		if err != nil {
+			return nil, nil, err
+		}
+		if slices.Contains(keys, alias) {
+			return nil, nil, errs.ImproperlyConfigured("foundry: %q names two columns, rename the aggregate with As", alias)
+		}
+		expr = qs.meta.qualify(expr)
+		scope.aggregates[alias] = expr
+		columns = append(columns, query.SelectColumn{Expr: expr, Alias: alias})
+		keys = append(keys, alias)
+	}
+	having, err := qs.havingExpr(scope)
+	if err != nil {
+		return nil, nil, err
+	}
+	var ordering []query.Order
+	if ordered {
+		for _, term := range qs.groupOrder {
+			expr := term.expr
+			switch {
+			case expr != nil:
+			case term.name == "?":
+				expr = query.Random{}
+			default:
+				if aliased, found := qs.annotationFor(term.name); found {
+					expr = aliased
+				} else if expr, err = scope.resolve(term.name); err != nil {
+					return nil, nil, err
+				}
+			}
+			ordering = append(ordering, query.Order{
+				Expr: qs.meta.qualify(expr), Desc: term.desc, NullsFirst: term.nullsFirst, NullsLast: term.nullsLast,
+			})
+		}
+	}
+
+	statement := qs.withoutOrderJoins().selectStatement(nil)
+	statement.Columns = columns
+	statement.Joins = append(slices.Clip(statement.Joins), joins.joins...)
+	qs.groupClause(statement)
+	statement.GroupBy = append(statement.GroupBy, scope.extra...)
+	statement.Having = having
+	statement.OrderBy = ordering
+	statement.Limit = nil
+	statement.Offset = 0
+	statement.Distinct = false
+	return statement, keys, nil
+}
+
+// countGroups counts the groups of a grouped query, ignoring its slice.
+func (qs *QuerySet[T]) countGroups() (*query.Select, error) {
+	groups, _, err := qs.groupedStatement(nil, false)
+	if err != nil {
+		return nil, err
+	}
+	return &query.Select{
+		CTEs:    []query.CTE{{Name: "foundry_groups", Query: groups}},
+		Columns: []query.SelectColumn{{Expr: query.Func{Name: "COUNT", Args: []query.Expr{query.Star{}}}}},
+		From:    query.Table{Name: "foundry_groups"},
+	}, nil
 }
