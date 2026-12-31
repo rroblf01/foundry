@@ -147,6 +147,8 @@ release and deprecation policy.
 - [x] Release `v3.17.0` with pooled Redis RESP2 client (auth/TLS/pipeline/PubSub/Lua), atomic shared rate-limit windows, scoped Redis cache clear, `channels.RedisBroker` and token-checked Redis locks
 - [x] Release `v3.18.0` with compiled templates, lazy CSRF, shared request state, cached ORM scan plans/batching, byte-bounded tiered cache, PgBouncer-safe pool/backpressure and read replicas, distributed presence/SSE replay/singleton leases/graceful drain, query observer/slow-query/N+1 metrics and allocation-regression benchmarks
 - [x] Release `v3.19.0` with template fragment caching, cursor pagination, request-scoped ORM loader, cgroup memory budgets, session version revocation and online migration helpers
+- [x] Django-style URL helpers: `RePath`, `ReverseLazy`, `I18nPatterns`, `SetLanguage`, per-route CSRF exemptions, resolving and custom converters
+- [x] Django-style templates and forms: localized dates and times, `{% debug %}`, relative includes, `NullBooleanField`, `SelectDateWidget`, `MultiValueField`, formset `Clean`, message levels and validators/signing from the root package
 - [x] Data integrity: ORM-enforced unique fields and `UniqueTogether`
 - [x] Native SQLite indexes and foreign key actions (`CASCADE`, `SET NULL`, `SET DEFAULT`, `RESTRICT`, `ON UPDATE`)
 - [x] Schema evolution: `AlterUniqueTogether` and foreign key/unique changes in `AlterField`
