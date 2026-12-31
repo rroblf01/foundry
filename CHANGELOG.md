@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Admin: fix `SearchFields` paths through relations (`"Author__Name"`, many-to-many included), which were documented but rejected at registration.
 - Auth: add `createsuperuser --noinput`, reading `FOUNDRY_SUPERUSER_USERNAME`, `_EMAIL` and `_PASSWORD`.
 - CLI: add `sqlflush`.
 - `dumpdata`: add `--exclude`/`-e` (`fixtures.DumpOptions.Exclude`) and accept `--indent 2`, `--output FILE` with separate values.

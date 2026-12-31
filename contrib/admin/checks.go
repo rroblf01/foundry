@@ -534,7 +534,14 @@ func runAdminChecks(_ context.Context, _ *conf.Settings) []checks.Check {
 						registered.Name, name)})
 			}
 		}
-		checkFields(searchNames, "SearchFields", "admin.E004")
+		// Paths through relations are validated by E207 and E210.
+		var directNames []string
+		for _, name := range searchNames {
+			if !strings.Contains(name, "__") {
+				directNames = append(directNames, name)
+			}
+		}
+		checkFields(directNames, "SearchFields", "admin.E004")
 		checkDuplicates(registered.Options.Fields, "Fields", "admin.E148")
 		checkFields(registered.Options.Fields, "Fields", "admin.E008")
 		if len(registered.Options.Fields) > 0 {
@@ -1403,11 +1410,22 @@ func schemaField(schema orm.SchemaModel, name string) (orm.SchemaField, bool) {
 	return orm.SchemaField{}, false
 }
 
+// searchField is schemaField extended with many-to-many relations, which a
+// search path can go through.
+func searchField(schema orm.SchemaModel, name string) (orm.SchemaField, bool) {
+	for _, relation := range schema.ManyToMany {
+		if relation.Name == name {
+			return orm.SchemaField{Name: name, Type: "ManyToMany", TargetTable: relation.TargetTable}, true
+		}
+	}
+	return schemaField(schema, name)
+}
+
 func searchPathExists(models map[string]orm.SchemaModel, schema orm.SchemaModel, path string) bool {
 	current := schema
 	parts := strings.Split(path, "__")
 	for i, part := range parts {
-		field, ok := schemaField(current, part)
+		field, ok := searchField(current, part)
 		if !ok {
 			return false
 		}
@@ -1431,7 +1449,7 @@ func deepSearchPathExists(models map[string]orm.SchemaModel, schema orm.SchemaMo
 	if len(parts) < 2 {
 		return true
 	}
-	first, ok := schemaField(schema, parts[0])
+	first, ok := searchField(schema, parts[0])
 	if !ok || first.TargetTable == "" {
 		return false
 	}
@@ -1446,7 +1464,7 @@ func searchPathEndsInRelation(models map[string]orm.SchemaModel, schema orm.Sche
 	parts := strings.Split(token, "__")
 	current := schema
 	for i, part := range parts {
-		field, ok := schemaField(current, part)
+		field, ok := searchField(current, part)
 		if !ok {
 			return false
 		}
@@ -1469,7 +1487,7 @@ func searchPathFinalField(models map[string]orm.SchemaModel, schema orm.SchemaMo
 	parts := strings.Split(token, "__")
 	current := schema
 	for i, part := range parts {
-		field, ok := schemaField(current, part)
+		field, ok := searchField(current, part)
 		if !ok {
 			return orm.SchemaField{}, false
 		}

@@ -88,7 +88,7 @@ admin.Register[Project](admin.Options{
 })
 ```
 
-Los filtros de campos booleanos, choices, relaciones y fechas generan selects tipados; el resto usa inputs adecuados o valores distintos. Los filtros personalizados pueden usar un campo/lookup o un hook tipado `TypedHooks.ApplyFilter`. La búsqueda admite prefijos `=` exacto, `^` empieza por y `@` contiene; el orden se controla con `?o=columna` y la selección muestra un contador accesible.
+Los filtros de campos booleanos, choices, relaciones y fechas generan selects tipados; el resto usa inputs adecuados o valores distintos. Los filtros personalizados pueden usar un campo/lookup o un hook tipado `TypedHooks.ApplyFilter`. La búsqueda admite rutas a través de relaciones (`Author__Name`) y prefijos `=` exacto, `^` empieza por y `@` contiene; el orden se controla con `?o=columna` y la selección muestra un contador accesible.
 
 `SearchHelpText` se muestra bajo el buscador. `ShowFacets` enseña cuántos objetos tiene cada opción de filtro, respetando la búsqueda y los demás filtros: por defecto (`admin.FacetsAllow`) aparece el enlace **Show counts**; `admin.FacetsAlways` y `admin.FacetsNever` lo fuerzan. Cada opción cuesta una consulta `COUNT`.
 

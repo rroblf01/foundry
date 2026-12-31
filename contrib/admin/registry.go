@@ -634,7 +634,22 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 	for i, token := range options.SearchFields {
 		searchNames[i] = searchFieldName(token)
 	}
-	if err := validate(searchNames, "SearchFields"); err != nil {
+	var directSearch []string
+	for _, name := range searchNames {
+		if !strings.Contains(name, "__") {
+			directSearch = append(directSearch, name)
+			continue
+		}
+		// A path through relations, such as "Author__Name".
+		models := make(map[string]orm.SchemaModel)
+		for _, model := range orm.Schema() {
+			models[model.Table] = model
+		}
+		if !searchPathExists(models, schema, name) {
+			return fmt.Errorf("admin: SearchFields references unknown path %q on %s", name, schema.Name)
+		}
+	}
+	if err := validate(directSearch, "SearchFields"); err != nil {
 		return err
 	}
 	if err := validate(options.Fields, "Fields"); err != nil {
