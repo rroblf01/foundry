@@ -15,6 +15,30 @@ description: Usa las apps contrib de Django (sites, redirects, flatpages, humani
 
 Al importar `sites`, `redirects` o `flatpages`, `go run . migrate` crea sus tablas. Para editarlos en el admin usa los registros ya preparados: `sitesadmin.Register(nil)`, `redirectsadmin.Register(nil)` y `flatpagesadmin.Register(nil)` (paquetes `contrib/sites/sitesadmin`, `contrib/redirects/redirectsadmin` y `contrib/flatpages/flatpagesadmin`; `nil` es el sitio de admin por defecto). Un redirect con la ruta nueva vacía responde **410 Gone**. En lugar de una ruta comodín, `flatpages.FallbackMiddleware(nil)` sirve la página plana solo cuando la aplicación responde 404 a un `GET`/`HEAD`; colócalo después del middleware de autenticación.
 
+## Passkeys
+
+```go
+foundry.Include("passkeys/", passkeys.URLs())
+```
+
+`contrib/passkeys` permite entrar con passkeys WebAuthn (ES256, Ed25519 o RS256),
+con verificación del usuario obligatoria. Ejecuta `migrate` para crear sus tablas.
+Los usuarios con sesión añaden y borran passkeys en `/passkeys/`, tras confirmar su
+contraseña, y entran en `/passkeys/login/`. En tu propia página de acceso:
+
+```html
+<button data-passkey="login" data-csrf="{{ csrf_token }}">Entrar con passkey</button>
+<p role="alert" data-passkey-status></p>
+<script src="/passkeys/passkeys.js"></script>
+```
+
+Los navegadores solo ofrecen passkeys con HTTPS o en `localhost` (no en
+`127.0.0.1`). Por defecto quedan ligadas al host de la petición, que
+`AllowedHosts` limita; usa `passkeys.Config{RPID: "example.com", Origins: ...}`
+para compartirlas con subdominios. No se pide atestación, así que se acepta
+cualquier autenticador. Cambiar la contraseña no borra las passkeys: tras un
+acceso indebido a una cuenta, revisa también la lista.
+
 ## Barra de depuración
 
 ```go

@@ -190,3 +190,18 @@ func ResetLoginLimiter() {
 		bumpCacheGeneration(c, "login")
 	}
 }
+
+// ConfirmPassword checks the password of an authenticated user again before a
+// sensitive change, under the login rate limit. limited reports that the limit
+// was reached and the password was not checked.
+func ConfirmPassword(r *http.Request, user *User, password string) (ok, limited bool) {
+	if !allowLoginAttempt(r, user.Username) {
+		return false, true
+	}
+	if !user.CheckPassword(password) {
+		recordLoginFailure(r, user.Username)
+		return false, false
+	}
+	resetLoginAttempts(r, user.Username)
+	return true, false
+}

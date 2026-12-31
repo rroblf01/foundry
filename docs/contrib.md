@@ -4,6 +4,30 @@ Foundry ships the Django contrib packages that applications commonly depend
 on. Each package is independent and uses the normal ORM, middleware and
 template hooks.
 
+## Passkeys
+
+```go
+foundry.Include("passkeys/", passkeys.URLs())
+```
+
+`contrib/passkeys` signs users in with WebAuthn passkeys (ES256, Ed25519 or
+RS256), with user verification required. Run `migrate` to create its tables.
+Signed-in users add and delete passkeys at `/passkeys/`, after confirming their
+password, and sign in at `/passkeys/login/`. On your own login page:
+
+```html
+<button data-passkey="login" data-csrf="{{ csrf_token }}">Sign in with a passkey</button>
+<p role="alert" data-passkey-status></p>
+<script src="/passkeys/passkeys.js"></script>
+```
+
+Browsers offer passkeys only over HTTPS or on `localhost` (not `127.0.0.1`).
+By default the passkeys are bound to the request's host, which `AllowedHosts`
+restricts; set `passkeys.Config{RPID: "example.com", Origins: ...}` to share them
+with subdomains. Attestation is not requested, so any authenticator is accepted.
+Changing a password does not remove passkeys: after a compromised account, check
+the list too. Changing `SecretKey` keeps registered passkeys working.
+
 ## Debug toolbar
 
 ```go

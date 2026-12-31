@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `contrib/passkeys`: sign in with WebAuthn passkeys, with pages to register, use and delete them. `auth.ConfirmPassword` checks a password again under the login rate limit.
 - Add `contrib/debugtoolbar`: with `Debug`, a panel at the foot of each page lists the ORM queries, templates, timing and likely N+1 or repeated queries. New projects include it.
 - `startproject` writes a `Dockerfile`, a `compose.yaml` with PostgreSQL and a `.env` with random secrets; its settings read `FOUNDRY_DATABASE_URL`.
 - `runserver` rebuilds and restarts the project when its sources change, as Django's reloader does (with `Debug`; `--noreload` disables it). While a change does not compile, the previous build keeps serving.
