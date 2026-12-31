@@ -261,6 +261,22 @@ The referenced columns must be the primary key or be covered by
 PostgreSQL, MySQL and SQLite; `OnDelete` is applied by the database, so no
 delete signals are sent for cascaded rows. It does not add a `FK[T]` accessor.
 
+### Following a composite foreign key
+
+Give the constraint an `Accessor` to use it as a relation:
+
+```go
+{Name: "shipment_order", Fields: []string{"Region", "Number"}, To: "Order",
+    ToFields: []string{"Region", "Number"}, Accessor: "order"}
+
+qs := foundry.Objects[Shipment]().Filter("order__total__gt", 100).OrderBy("-order__total")
+order, err := foundry.LoadRelated[Order](ctx, &shipment, "order")
+```
+
+Filters (also `"order", &order` and `order__isnull`), ordering, `Values` and
+`GroupBy` follow it, on its own or after other relations. It is not a model
+field: there is no reverse accessor, `SelectRelated` or prefetch for it.
+
 ## Expressions and membership
 
 `F` refers to a column, and expressions nest:

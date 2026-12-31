@@ -73,6 +73,22 @@ Las relaciones `ForeignKey`/`OneToOne` también pueden apuntar a modelos con cla
 
 Las relaciones inversas tipadas permiten recorrer hijos desde el padre. `SelectRelated` resuelve etiquetas de relaciones en una consulta por relación y `PrefetchRelated` precarga colecciones. Las relaciones `M2M` implícitas generan automáticamente su tabla join en `makemigrations`/`migrate` (con claves foráneas `ON DELETE CASCADE`, unicidad por pareja e índice de la columna destino); si indicas `through=ModeloIntermedio`, la tabla la define ese modelo y no se crea una tabla implícita adicional.
 
+### Seguir una clave foránea compuesta
+
+Da un `Accessor` a la restricción para usarla como relación:
+
+```go
+{Name: "envio_pedido", Fields: []string{"Region", "Numero"}, To: "Pedido",
+    ToFields: []string{"Region", "Numero"}, Accessor: "pedido"}
+
+qs := foundry.Objects[Envio]().Filter("pedido__total__gt", 100).OrderBy("-pedido__total")
+pedido, err := foundry.LoadRelated[Pedido](ctx, &envio, "pedido")
+```
+
+La siguen los filtros (también `"pedido", &pedido` y `pedido__isnull`), la
+ordenación, `Values` y `GroupBy`. No es un campo del modelo: no tiene acceso
+inverso, `SelectRelated` ni precarga.
+
 ## 3. QuerySet y lookups
 
 ```go

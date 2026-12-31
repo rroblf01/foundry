@@ -24,7 +24,20 @@ func (qs *QuerySet[T]) joinLookup(lookup string, value any) (query.Expr, []query
 	probe := qs.meta
 	for i := 0; i < len(parts)-1; i++ {
 		field := probe.FieldFor(parts[i])
-		if field == nil || (field.Relation != ForeignKey && field.Relation != OneToOne) || isLookupOperator(parts[i+1]) {
+		if field == nil {
+			relation, err := probe.compositeRelation(parts[i])
+			if err != nil {
+				return nil, nil, false, err
+			}
+			if relation != nil && !isLookupOperator(parts[i+1]) {
+				probe = relation.target
+				continue
+			}
+			// Nothing may be joined before giving up, or later lookups
+			// would reuse an alias that was never added.
+			return nil, nil, false, nil
+		}
+		if (field.Relation != ForeignKey && field.Relation != OneToOne) || isLookupOperator(parts[i+1]) {
 			break
 		}
 		target, err := metaForType(field.Target)
@@ -39,18 +52,29 @@ func (qs *QuerySet[T]) joinLookup(lookup string, value any) (query.Expr, []query
 	var joins []query.Join
 	for index < len(parts)-1 {
 		field := current.FieldFor(parts[index])
+		var composite *compositeRelation
 		if field == nil {
-			return nil, nil, false, nil
-		}
-		if field.Relation != ForeignKey && field.Relation != OneToOne {
+			var err error
+			if composite, err = current.compositeRelation(parts[index]); err != nil {
+				return nil, nil, false, err
+			}
+			if composite == nil {
+				return nil, nil, false, nil
+			}
+		} else if field.Relation != ForeignKey && field.Relation != OneToOne {
 			break
 		}
 		if isLookupOperator(parts[index+1]) {
 			return nil, nil, false, nil
 		}
-		target, err := metaForType(field.Target)
-		if err != nil {
-			return nil, nil, false, err
+		var target *ModelMeta
+		if composite != nil {
+			target = composite.target
+		} else {
+			var err error
+			if target, err = metaForType(field.Target); err != nil {
+				return nil, nil, false, err
+			}
 		}
 		path := strings.Join(parts[:index+1], "__")
 		nextAlias, exists := qs.joinAliases[path]
@@ -61,17 +85,27 @@ func (qs *QuerySet[T]) joinLookup(lookup string, value any) (query.Expr, []query
 				qs.joinAliases = make(map[string]string)
 			}
 			qs.joinAliases[path] = nextAlias
-			if len(target.PK) == 0 {
-				return nil, nil, false, fmt.Errorf("foundry: %s has no primary key", target.GoType.Name())
+			var on query.Expr
+			if composite != nil {
+				from := alias
+				if from == "" {
+					from = current.Table
+				}
+				on = composite.on(nextAlias, func(*Field) string { return from })
+			} else {
+				if len(target.PK) == 0 {
+					return nil, nil, false, fmt.Errorf("foundry: %s has no primary key", target.GoType.Name())
+				}
+				on = query.Cmp{
+					Op:    "=",
+					Left:  query.Column{Table: nextAlias, Name: target.PK[0].Column},
+					Right: query.Column{Table: alias, Name: field.Column},
+				}
 			}
 			joins = append(joins, query.Join{
 				Type:  query.InnerJoin,
 				Table: query.Table{Name: target.Table, Alias: nextAlias},
-				On: query.Cmp{
-					Op:    "=",
-					Left:  query.Column{Table: nextAlias, Name: target.PK[0].Column},
-					Right: query.Column{Table: alias, Name: field.Column},
-				},
+				On:    on,
 			})
 		}
 		current = target

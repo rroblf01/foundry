@@ -3,6 +3,7 @@ package orm
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"unsafe"
@@ -108,6 +109,10 @@ type Constraint struct {
 	// OnDelete is CASCADE, PROTECT, RESTRICT, SET_NULL or DO_NOTHING
 	// (default).
 	OnDelete string
+	// Accessor names the relation of a foreign key constraint, so that filters,
+	// ordering and grouping can follow it ("order__total") and LoadRelated can
+	// load it.
+	Accessor string
 }
 
 // Permission describes a custom permission.
@@ -975,7 +980,15 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 		}
 		converted := Constraint{
 			Name: constraint.Name, Check: constraint.Check, Condition: constraint.Condition,
-			Expressions: append([]string(nil), constraint.Expressions...), To: constraint.To, ToFields: append([]string(nil), constraint.ToFields...), OnDelete: constraint.OnDelete,
+			Expressions: append([]string(nil), constraint.Expressions...), To: constraint.To,
+			Accessor: constraint.Accessor, ToFields: append([]string(nil), constraint.ToFields...), OnDelete: constraint.OnDelete,
+		}
+		if name := constraint.Accessor; name != "" {
+			if constraint.To == "" || name == "pk" || strings.Contains(name, "__") || meta.FieldFor(name) != nil ||
+				slices.ContainsFunc(meta.Constraints, func(other Constraint) bool { return other.Accessor == name }) {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: constraint %s on %s has the invalid Accessor %q", constraint.Name, t.Name(), name)
+			}
 		}
 		if len(constraint.Expressions) > 0 {
 			if len(constraint.Fields) > 0 || constraint.Check != "" || constraint.To != "" || constraint.OnDelete != "" {

@@ -27,6 +27,8 @@
 - Templates: add `{% debug %}` and relative `{% include %}`/`{% extends %}` paths.
 - Routing: add `RePath` (re_path), `Reverse`/`ReverseLazy`, `I18nPatterns` with `SetLanguage`, per-route `.CSRFExempt()`, `Settings.Languages`, `i18n.Languages()` and `{% get_available_languages %}`. `Router.Redirect` keeps the request language.
 - **Behaviour change:** `{{ value }}` of a `time.Time` follows the request language and time zone; `DateField` and `TimeField` values use `DATE_FORMAT`/`TIME_FORMAT` and are not converted to another zone (also by the `date` filter). `{% localize off %}`, `unlocalize` and the new `Settings.DisableL10N` print ISO text. `{% if %}` compares times with `<`, `>` and `==`. Adds `timezone.DateOnly`/`TimeOnly`.
+- ORM: `Constraint.Accessor` turns a composite foreign key into a relation for filters, ordering, `Values` and `GroupBy`, with `LoadRelated` to load the object.
+- ORM: fix a filter through a reverse relation behind a foreign key (`author__books__title`) breaking later filters on the same chain.
 - ORM/migrations: expression indexes (`Index.Expressions`) and expression unique constraints (`Constraint.Expressions`) on PostgreSQL, MySQL 8 and the SQLite engine; MariaDB rejects them. The SQLite engine also reads and enforces `CREATE INDEX` on expressions.
 - SQLite: rows with NULL in a unique index were rejected as duplicates by single-row writes.
 - ORM: `GroupBy` and aggregates follow relations (`author__name`, `Sum("items__price")`); add `QuerySet.Having` and `CountDistinct`. Grouped queries can be ordered by aggregate names, grouped fields and fields a grouped key determines.

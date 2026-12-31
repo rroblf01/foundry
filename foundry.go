@@ -490,3 +490,9 @@ func FullClean(ctx context.Context, model any) error { return orm.FullClean(ctx,
 
 // Display returns the label of a field's current choice.
 func Display(model any, field string) string { return orm.Display(model, field) }
+
+// LoadRelated loads the object referenced by the composite foreign key
+// accessor of instance.
+func LoadRelated[T any](ctx context.Context, instance any, accessor string) (*T, error) {
+	return orm.LoadRelated[T](ctx, instance, accessor)
+}

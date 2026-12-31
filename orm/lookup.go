@@ -207,6 +207,13 @@ func (m *ModelMeta) buildCondition(lookup string, value any) (query.Expr, error)
 		field = m.PK[0]
 	}
 	if field == nil {
+		relation, err := m.compositeRelation(parts[0])
+		if err != nil {
+			return nil, err
+		}
+		if relation != nil {
+			return m.compositeCondition(relation, parts[1:], value)
+		}
 		expr, found, err := m.reverseCondition(parts[0], parts[1:], value)
 		if found || err != nil {
 			return expr, err

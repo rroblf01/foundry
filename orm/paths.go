@@ -135,6 +135,31 @@ func (m *ModelMeta) resolvePath(path string, joins *pathJoins) (query.Column, *F
 			}
 			return query.Column{Table: source(field), Name: field.Column}, field, nil
 		default:
+			composite, err := current.compositeRelation(part)
+			if err != nil {
+				return query.Column{}, nil, err
+			}
+			if composite != nil {
+				target := composite.target
+				if target != m && target.Parent != nil {
+					return fail("%q cannot traverse the multi-table model %s", path, target.GoType.Name())
+				}
+				alias = joins.alias(step, func(next string) {
+					joins.joins = append(joins.joins, query.Join{
+						Type:  query.LeftJoin,
+						Table: query.Table{Name: target.Table, Alias: next},
+						On:    composite.on(next, source),
+					})
+				})
+				current = target
+				if last {
+					if len(target.PK) != 1 {
+						return fail("%q ends on a relation with a composite key: name one of its fields", path)
+					}
+					return query.Column{Table: alias, Name: target.PK[0].Column}, target.PK[0], nil
+				}
+				continue
+			}
 			owner, reverse, err := current.reverseRelation(part)
 			if err != nil {
 				return query.Column{}, nil, err
