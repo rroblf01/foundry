@@ -1182,13 +1182,13 @@ func (m *ModelMeta) assignment(name string, value any) (query.Assignment, error)
 		}
 		return query.Assignment{Column: field.Column, Value: expr}, nil
 	case FRef:
-		column, err := m.Column(typed.Name)
+		column, err := m.refExpr(typed.Name)
 		if err != nil {
 			return query.Assignment{}, err
 		}
 		return query.Assignment{Column: field.Column, Value: column}, nil
 	case *FRef:
-		column, err := m.Column(typed.Name)
+		column, err := m.refExpr(typed.Name)
 		if err != nil {
 			return query.Assignment{}, err
 		}

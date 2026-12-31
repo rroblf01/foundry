@@ -289,6 +289,11 @@ _, err := foundry.Objects[Product]().Update(ctx,
 found, err := foundry.Objects[Product]().Filter("Active", true).Contains(ctx, product)
 ```
 
+`F` also follows forward relations, as in Django:
+`Filter("Title", foundry.F("Author__Name"))`. The value is read with a
+correlated subquery and is NULL when a key on the way is NULL. Reverse and
+many-to-many relations are rejected.
+
 `Add`, `Sub`, `Mul`, `Div` and `Mod` are available. Dividing two integers
 truncates on PostgreSQL and SQLite; MySQL returns a decimal.
 

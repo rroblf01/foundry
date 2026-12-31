@@ -194,3 +194,68 @@ func (m *ModelMeta) resolvePath(path string, joins *pathJoins) (query.Column, *F
 	}
 	return fail("empty field path")
 }
+
+// refExpr resolves the name of an F reference. A column of the model is read
+// directly; a path through forward relations, such as "author__name", becomes
+// a correlated subquery, which is NULL when a key on the way is NULL.
+func (m *ModelMeta) refExpr(name string) (query.Expr, error) {
+	column, local := m.Column(name)
+	if local == nil {
+		return column, nil
+	}
+	parts := strings.Split(name, "__")
+	if len(parts) < 2 {
+		return nil, local
+	}
+	forward := func(model *ModelMeta, part string) (*Field, *ModelMeta) {
+		field := model.FieldFor(part)
+		if field == nil || (field.Relation != ForeignKey && field.Relation != OneToOne) {
+			return nil, nil
+		}
+		target, err := metaForType(field.Target)
+		if err != nil || len(target.PK) != 1 || target.Parent != nil {
+			return nil, nil
+		}
+		return field, target
+	}
+	field, target := forward(m, parts[0])
+	if field == nil {
+		return nil, local
+	}
+	outer := field.Table
+	if outer == "" {
+		outer = m.Table
+	}
+	joins := pathJoins{prefix: "fref"}
+	root := joins.alias(parts[0], func(string) {})
+	correlation := query.Cmp{
+		Op:    "=",
+		Left:  query.Column{Table: root, Name: target.PK[0].Column},
+		Right: query.Column{Table: outer, Name: field.Column},
+	}
+	current, alias, from := target, root, target.Table
+	for i := 1; i < len(parts)-1; i++ {
+		link, next := forward(current, parts[i])
+		if link == nil {
+			return nil, local
+		}
+		previous := alias
+		alias = joins.alias(strings.Join(parts[:i+1], "__"), func(joined string) {
+			joins.leftJoin(next.Table, joined, next.PK[0].Column, previous, link.Column)
+		})
+		current = next
+	}
+	last := current.FieldFor(parts[len(parts)-1])
+	if last == nil && parts[len(parts)-1] == "pk" && len(current.PK) == 1 {
+		last = current.PK[0]
+	}
+	if last == nil || last.Relation == ManyToMany {
+		return nil, local
+	}
+	return query.ScalarSubquery{Query: &query.Select{
+		From:    query.Table{Name: from, Alias: root},
+		Joins:   joins.joins,
+		Columns: []query.SelectColumn{{Expr: query.Column{Table: alias, Name: last.Column}}},
+		Where:   correlation,
+	}}, nil
+}

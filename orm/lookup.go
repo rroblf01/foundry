@@ -70,7 +70,7 @@ func (e *FExpr) build(meta *ModelMeta) (query.Expr, error) {
 	if e.Left != nil {
 		left, err = e.Left.build(meta)
 	} else {
-		left, err = meta.Column(e.Column)
+		left, err = meta.refExpr(e.Column)
 	}
 	if err != nil {
 		return nil, err
@@ -541,9 +541,9 @@ func (m *ModelMeta) buildJSONCondition(extracted query.Expr, operator string, va
 func valueExpr(meta *ModelMeta, value any) (query.Expr, error) {
 	switch typed := value.(type) {
 	case FRef:
-		return meta.Column(typed.Name)
+		return meta.refExpr(typed.Name)
 	case *FRef:
-		return meta.Column(typed.Name)
+		return meta.refExpr(typed.Name)
 	case *FExpr:
 		return typed.build(meta)
 	case Expr:
@@ -555,17 +555,9 @@ func valueExpr(meta *ModelMeta, value any) (query.Expr, error) {
 func (m *ModelMeta) lookupValue(field *Field, value any) (query.Expr, error) {
 	switch typed := value.(type) {
 	case FRef:
-		column, err := m.Column(typed.Name)
-		if err != nil {
-			return nil, err
-		}
-		return column, nil
+		return m.refExpr(typed.Name)
 	case *FRef:
-		column, err := m.Column(typed.Name)
-		if err != nil {
-			return nil, err
-		}
-		return column, nil
+		return m.refExpr(typed.Name)
 	case *FExpr:
 		return typed.build(m)
 	case Expr:
@@ -664,14 +656,19 @@ func (m *ModelMeta) foreignKeyCondition(field *Field, rest []string, value any) 
 	if len(targetMeta.PK) > 1 {
 		return m.compositeForeignKeyCondition(field, column, rest, value, targetMeta)
 	}
-	if len(rest) == 0 {
-		if expression, ok := value.(Expr); ok {
-			right, err := expression.buildExpr(m)
+	// The key itself: "author", "author__exact", "author__id", "author__pk".
+	key := len(rest) == 0 || len(rest) == 1 && (rest[0] == "exact" || rest[0] == "id" || rest[0] == "pk")
+	if key {
+		switch value.(type) {
+		case FRef, *FRef, *FExpr, Expr:
+			right, err := valueExpr(m, value)
 			if err != nil {
 				return nil, err
 			}
 			return query.Cmp{Op: "=", Left: column, Right: right}, nil
 		}
+	}
+	if len(rest) == 0 {
 		id, err := relationID(value)
 		if err != nil {
 			return nil, err
@@ -685,27 +682,18 @@ func (m *ModelMeta) foreignKeyCondition(field *Field, rest []string, value any) 
 		}
 		return query.Cmp{Op: "=", Left: column, Right: query.Value{V: id}}, nil
 	}
+	if key {
+		id, err := relationID(value)
+		if err != nil {
+			return nil, err
+		}
+		id, err = targetMeta.coerceRelationKey(id)
+		if err != nil {
+			return nil, err
+		}
+		return query.Cmp{Op: "=", Left: column, Right: query.Value{V: id}}, nil
+	}
 	switch rest[0] {
-	case "exact":
-		id, err := relationID(value)
-		if err != nil {
-			return nil, err
-		}
-		id, err = targetMeta.coerceRelationKey(id)
-		if err != nil {
-			return nil, err
-		}
-		return query.Cmp{Op: "=", Left: column, Right: query.Value{V: id}}, nil
-	case "id", "pk":
-		id, err := relationID(value)
-		if err != nil {
-			return nil, err
-		}
-		id, err = targetMeta.coerceRelationKey(id)
-		if err != nil {
-			return nil, err
-		}
-		return query.Cmp{Op: "=", Left: column, Right: query.Value{V: id}}, nil
 	case "in":
 		if expr, ok, err := subqueryIn(column, value); ok {
 			return expr, err
