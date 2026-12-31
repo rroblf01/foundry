@@ -4,6 +4,8 @@
 
 - Add `foundry.RegisterCommand` (with `foundry.Command` and `foundry.CommandEnv`): projects can define their own management commands.
 
+- Auth: `migrate` creates the permissions of `Meta.Permissions` and follows `Meta.DefaultPermissions`; both were ignored.
+
 - Admin: editable inlines now include their foreign keys (other than the parent one), such as the product of an order line; they were left out.
 - Forms: model forms show the model's default values, and a formset ignores an extra row submitted as it was shown.
 

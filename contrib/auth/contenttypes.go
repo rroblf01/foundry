@@ -67,27 +67,39 @@ func syncModelPermissions(ctx context.Context, ops *orm.Ops) error {
 			return fmt.Errorf("auth: create content type %s.%s: %w", appLabel, modelName, err)
 		}
 	}
-	for _, action := range []string{"add", "change", "delete", "view"} {
-		codename := action + "_" + modelName
-		name := "Can " + action + " " + modelName
-		existing, err := orm.Objects[Permission]().Filter("AppLabel", appLabel).Filter("Codename", codename).First(ctx)
+	for _, permission := range modelPermissions(ops.Schema, modelName) {
+		existing, err := orm.Objects[Permission]().Filter("AppLabel", appLabel).Filter("Codename", permission.Codename).First(ctx)
 		if err != nil {
 			if !isNotFound(err) {
 				return err
 			}
-			if err := orm.Create(ctx, &Permission{AppLabel: appLabel, Codename: codename, Name: name}); err != nil {
-				return fmt.Errorf("auth: create permission %s: %w", codename, err)
+			if err := orm.Create(ctx, &Permission{AppLabel: appLabel, Codename: permission.Codename, Name: permission.Name}); err != nil {
+				return fmt.Errorf("auth: create permission %s: %w", permission.Codename, err)
 			}
 			continue
 		}
-		if existing.Name != name {
-			existing.Name = name
+		if existing.Name != permission.Name {
+			existing.Name = permission.Name
 			if err := orm.Save(ctx, existing); err != nil {
 				return err
 			}
 		}
 	}
 	return nil
+}
+
+// modelPermissions lists the permissions of a model: the default ones, which
+// Meta.DefaultPermissions narrows, and those of Meta.Permissions.
+func modelPermissions(schema orm.SchemaModel, modelName string) []orm.Permission {
+	actions := []string{"add", "change", "delete", "view"}
+	if schema.DefaultPermissionsSet {
+		actions = schema.DefaultPermissions
+	}
+	out := make([]orm.Permission, 0, len(actions)+len(schema.Permissions))
+	for _, action := range actions {
+		out = append(out, orm.Permission{Codename: action + "_" + modelName, Name: "Can " + action + " " + modelName})
+	}
+	return append(out, schema.Permissions...)
 }
 
 func isNotFound(err error) bool {
