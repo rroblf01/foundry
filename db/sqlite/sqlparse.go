@@ -177,7 +177,7 @@ func lexSQL(sql string) ([]token, error) {
 				two = sql[i : i+2]
 			}
 			switch two {
-			case "<=", ">=", "<>", "!=":
+			case "<=", ">=", "<>", "!=", "||":
 				tokens = append(tokens, token{kind: tokPunct, text: two})
 				i += 2
 				continue
@@ -1155,17 +1155,34 @@ func (p *sqlParser) sumExpr() (sqlExpr, error) {
 }
 
 func (p *sqlParser) productExpr() (sqlExpr, error) {
-	left, err := p.primary()
+	left, err := p.concatExpr()
 	if err != nil {
 		return nil, err
 	}
 	for p.isPunct("*") || p.isPunct("/") || p.isPunct("%") {
 		op := p.advance().text
-		right, err := p.primary()
+		right, err := p.concatExpr()
 		if err != nil {
 			return nil, err
 		}
 		left = binaryExpr{op: op, left: left, right: right}
+	}
+	return left, nil
+}
+
+// concatExpr parses ||, which binds tighter than arithmetic as in SQLite.
+func (p *sqlParser) concatExpr() (sqlExpr, error) {
+	left, err := p.primary()
+	if err != nil {
+		return nil, err
+	}
+	for p.isPunct("||") {
+		p.advance()
+		right, err := p.primary()
+		if err != nil {
+			return nil, err
+		}
+		left = binaryExpr{op: "||", left: left, right: right}
 	}
 	return left, nil
 }

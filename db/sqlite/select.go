@@ -2930,7 +2930,25 @@ func padString(value string, length int, pad string, left bool) string {
 	return value + string(padding)
 }
 
+// concatValues is the || operator: NULL when either side is.
+func concatValues(left, right any) any {
+	if left == nil || right == nil {
+		return nil
+	}
+	return textOf(left) + textOf(right)
+}
+
+func textOf(value any) string {
+	if blob, ok := value.([]byte); ok {
+		return string(blob)
+	}
+	return fmt.Sprint(value)
+}
+
 func arithmetic(op string, left, right any) (any, error) {
+	if op == "||" {
+		return concatValues(left, right), nil
+	}
 	l, ok1 := numericValue(left)
 	r, ok2 := numericValue(right)
 	if !ok1 || !ok2 {

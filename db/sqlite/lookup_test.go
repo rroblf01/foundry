@@ -250,3 +250,25 @@ func TestIndexedWritesMatchScans(t *testing.T) {
 		}
 	}
 }
+
+func TestConcatenationOperator(t *testing.T) {
+	db, err := Open(filepath.Join(t.TempDir(), "concat.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx := context.Background()
+	for _, statement := range []string{
+		`CREATE TABLE t (id INTEGER PRIMARY KEY, a TEXT, b TEXT)`,
+		`INSERT INTO t (a, b) VALUES ('x', 'y'), ('z', NULL)`,
+		`UPDATE t SET a = a || '-' || id WHERE a || b = 'xy'`,
+	} {
+		if _, err := db.Exec(ctx, statement); err != nil {
+			t.Fatalf("%s: %v", statement, err)
+		}
+	}
+	got := strings.Join(lookupQuery(t, db, `SELECT a, a || b FROM t`), ";")
+	if want := "x-1|x-1y;z|<nil>"; got != want {
+		t.Fatalf("rows = %s, want %s", got, want)
+	}
+}

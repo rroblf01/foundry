@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- SQLite: raw SQL accepts the `||` concatenation operator.
+
 - SQLite: reads use indexes. Equality and `IN` filters on an indexed column no longer scan the table, joins on equal columns no longer compare every pair of rows, and long rows are read directly by primary key.
 
 - Admin: fix `SearchFields` paths through relations (`"Author__Name"`, many-to-many included), which were documented but rejected at registration.

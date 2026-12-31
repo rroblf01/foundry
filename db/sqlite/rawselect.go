@@ -688,7 +688,7 @@ func (p *sqlParser) sqlExprToQuery(expr sqlExpr, args []any) (query.Expr, error)
 			return query.And{Exprs: []query.Expr{left, right}}, nil
 		case "OR":
 			return query.Or{Exprs: []query.Expr{left, right}}, nil
-		case "+", "-", "*", "/", "%":
+		case "+", "-", "*", "/", "%", "||":
 			return query.Bin{Op: typed.op, Left: left, Right: right}, nil
 		default:
 			return query.Cmp{Op: typed.op, Left: left, Right: right}, nil

@@ -288,6 +288,8 @@ func evalSQLExpr(expr sqlExpr, row map[string]any, args []any) (any, error) {
 			return nil, err
 		}
 		switch typed.op {
+		case "||":
+			return concatValues(left, right), nil
 		case "+", "-", "*", "/", "%":
 			if left == nil || right == nil {
 				return nil, nil
