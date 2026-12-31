@@ -14,6 +14,18 @@ description: Domina el motor de plantillas, las vistas genéricas, la paginació
     - `settings.go` — directorios de plantillas, procesadores de contexto y estáticos.
     - `blog/static/blog/style.css` — CSS de la app copiado por `collectstatic`.
 
+## Relaciones de los modelos
+
+Las plantillas siguen las claves foráneas y los campos muchos a muchos como en Django. `{{ post.Author }}` escribe el objeto relacionado.
+
+```html
+{{ post.Author.Name }}
+{% for tag in post.Tags.All %}{{ tag.Name }}{% empty %}-{% endfor %}
+{{ post.Tags.Count }}
+```
+
+Cárgalas con `SelectRelated` y `PrefetchRelated` para evitar una consulta por fila.
+
 ## 1. Herencia y sintaxis de plantillas
 
 ```html

@@ -2,6 +2,7 @@ package orm
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"reflect"
 	"strings"
@@ -72,6 +73,25 @@ func (f *FK[T]) Get(ctx context.Context) (*T, error) {
 		return nil, err
 	}
 	f.Value = value
+	return value, nil
+}
+
+// TemplateRelated lets templates follow the relation: {{ post.Author.Name }}.
+// An unset key, or one whose row is gone, is no object.
+func (f *FK[T]) TemplateRelated(ctx context.Context) (any, error) {
+	if f.Value != nil {
+		return f.Value, nil
+	}
+	if !f.IsSet() {
+		return nil, nil
+	}
+	value, err := f.Get(ctx)
+	if errors.Is(err, errs.ErrDoesNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
 	return value, nil
 }
 

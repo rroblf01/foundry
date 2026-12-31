@@ -65,6 +65,15 @@ func (m *M2M[T]) All(ctx context.Context) ([]T, error) {
 	return append([]T(nil), out...), nil
 }
 
+// TemplateAll lets templates iterate the relation: post.Tags.All. An owner
+// that is not stored has no related objects.
+func (m *M2M[T]) TemplateAll(ctx context.Context) (any, error) {
+	if m.Values == nil && m.ready() != nil {
+		return []T{}, nil
+	}
+	return m.All(ctx)
+}
+
 // changed sends M2MChanged. The sender is the join table name; kwargs carry
 // "action", "owner_id", "pk_set" and "context".
 func (m *M2M[T]) changed(ctx context.Context, action string, ids []int64) error {

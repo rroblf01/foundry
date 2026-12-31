@@ -3,6 +3,18 @@
 This guide covers generic CRUD views, pagination, static files, context
 processors, custom template tags/filters and fragment caching.
 
+## Model relations
+
+Templates follow foreign keys and many-to-many fields as in Django. `{{ post.Author }}` writes the related object.
+
+```html
+{{ post.Author.Name }}
+{% for tag in post.Tags.All %}{{ tag.Name }}{% empty %}-{% endfor %}
+{{ post.Tags.Count }}
+```
+
+Load them with `SelectRelated` and `PrefetchRelated` to avoid one query per row.
+
 ## 1. Generic views
 
 `views.CreateView`, `UpdateView` and `DeleteView` wrap a generated

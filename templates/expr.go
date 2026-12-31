@@ -716,7 +716,20 @@ func resolvePath(path []string, state *renderState, ctx *context) (any, error) {
 		return nil, nil
 	}
 	for _, segment := range path[1:] {
-		value = access(deref(value), segment)
+		value = deref(value)
+		related, handled, err := relationSegment(state, value, segment)
+		if err != nil {
+			return nil, err
+		}
+		if handled {
+			value = related
+			continue
+		}
+		value = access(value, segment)
+	}
+	value, err := relationResult(state, value)
+	if err != nil {
+		return nil, err
 	}
 	return deref(value), nil
 }

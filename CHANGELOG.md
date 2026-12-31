@@ -4,6 +4,8 @@
 
 - Add `foundry.RegisterCommand` (with `foundry.Command` and `foundry.CommandEnv`): projects can define their own management commands.
 
+- Templates follow model relations as in Django: `{{ post.Author.Name }}`, `{{ post.Author }}` and `{% for tag in post.Tags.All %}` used to render nothing.
+
 - `orm.FullClean` also checks uniqueness, like Django's `validate_unique`.
 - A model's `Validate() error` (without context) is no longer silently ignored.
 - Fix the doubled "foundry:" prefix in configuration errors.
