@@ -342,6 +342,42 @@ func relationKey(value reflect.Value) any {
 	return nil
 }
 
+// goFieldNames renames the fields of a record to the Go names. A fixture may
+// also use column names or the names Django would give ("pub_date" for
+// PubDate); a field the model does not have is an error, as in Django.
+func goFieldNames(ops *orm.Ops, fields map[string]json.RawMessage) (map[string]json.RawMessage, error) {
+	simple := func(name string) string { return strings.ToLower(strings.ReplaceAll(name, "_", "")) }
+	exact := make(map[string]bool)
+	aliases := make(map[string]string)
+	add := func(name string, others ...string) {
+		exact[name] = true
+		for _, other := range append(others, name) {
+			aliases[simple(other)] = name
+		}
+	}
+	for _, field := range ops.Schema.Fields {
+		add(field.Name, field.Column)
+	}
+	for _, field := range m2mFields(reflect.TypeOf(ops.NewModel()).Elem()) {
+		add(field.Name)
+	}
+	out := make(map[string]json.RawMessage, len(fields))
+	for key, value := range fields {
+		name := key
+		if !exact[name] {
+			var ok bool
+			if name, ok = aliases[simple(key)]; !ok {
+				return nil, fmt.Errorf("unknown field %q", key)
+			}
+		}
+		if _, repeated := out[name]; repeated {
+			return nil, fmt.Errorf("field %s is given twice", name)
+		}
+		out[name] = value
+	}
+	return out, nil
+}
+
 func m2mFields(modelType reflect.Type) []reflect.StructField {
 	var out []reflect.StructField
 	for i := 0; i < modelType.NumField(); i++ {
@@ -417,9 +453,15 @@ func loadJSON(ctx context.Context, data []byte) error {
 		return nil
 	}
 	for i, record := range records {
-		if _, ok := findOps(record.Model); !ok {
+		ops, ok := findOps(record.Model)
+		if !ok {
 			return fmt.Errorf("fixtures: unknown model %q in record %d", record.Model, i+1)
 		}
+		fields, err := goFieldNames(ops, record.Fields)
+		if err != nil {
+			return fmt.Errorf("fixtures: %s in record %d: %w", record.Model, i+1, err)
+		}
+		records[i].Fields = fields
 	}
 	ordered := orderRecords(records)
 	// As in Django, rows are stored as the fixture has them.

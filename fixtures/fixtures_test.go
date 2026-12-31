@@ -333,3 +333,22 @@ func TestUnsupportedFixtureFormat(t *testing.T) {
 		t.Fatal("expected unsupported format error")
 	}
 }
+
+func TestGoFieldNames(t *testing.T) {
+	ops := &orm.Ops{
+		Schema:   orm.SchemaModel{Fields: []orm.SchemaField{{Name: "PubDate", Column: "pub_date"}, {Name: "Author", Column: "author_id"}}},
+		NewModel: func() any { return &struct{ PubDate string }{} },
+	}
+	for _, key := range []string{"PubDate", "pub_date", "pubdate"} {
+		got, err := goFieldNames(ops, map[string]json.RawMessage{key: nil})
+		if _, ok := got["PubDate"]; err != nil || !ok {
+			t.Errorf("%s = %v, %v", key, got, err)
+		}
+	}
+	if got, err := goFieldNames(ops, map[string]json.RawMessage{"author_id": nil}); err != nil || len(got) != 1 {
+		t.Errorf("column = %v, %v", got, err)
+	}
+	if _, err := goFieldNames(ops, map[string]json.RawMessage{"titel": nil}); err == nil {
+		t.Error("an unknown field was accepted")
+	}
+}

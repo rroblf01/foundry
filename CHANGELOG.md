@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Behaviour change:** `loaddata` reports fields a model does not have, and accepts column and Django-style names (`pub_date`). It used to drop them silently, creating empty rows.
+
+
 - Add `contrib/passkeys`: sign in with WebAuthn passkeys, with pages to register, use and delete them. `auth.ConfirmPassword` checks a password again under the login rate limit.
 - Add `contrib/debugtoolbar`: with `Debug`, a panel at the foot of each page lists the ORM queries, templates, timing and likely N+1 or repeated queries. New projects include it.
 - `startproject` writes a `Dockerfile`, a `compose.yaml` with PostgreSQL and a `.env` with random secrets; its settings read `FOUNDRY_DATABASE_URL`.
