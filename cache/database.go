@@ -42,19 +42,21 @@ func NewDatabaseCache(ctx context.Context, conn db.DB, table string) (*DatabaseC
 	return cache, nil
 }
 
-func (c *DatabaseCache) createTable(ctx context.Context) error {
-	table := c.Conn.Dialect().QuoteIdent(c.Table)
+// createTableSQL is the schema of a cache table.
+func createTableSQL(dialect db.Dialect, name string) string {
 	keyType := "TEXT"
-	if strings.EqualFold(c.Conn.Dialect().Name(), "mysql") {
+	if strings.EqualFold(dialect.Name(), "mysql") {
 		keyType = "VARCHAR(512)"
 	}
-	statement := fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
+	return fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
 		cache_key %s PRIMARY KEY,
 		expires BIGINT NOT NULL,
 		value TEXT NOT NULL
-	)`, table, keyType)
-	_, err := c.Conn.Exec(ctx, statement)
-	if err != nil {
+	)`, dialect.QuoteIdent(name), keyType)
+}
+
+func (c *DatabaseCache) createTable(ctx context.Context) error {
+	if _, err := c.Conn.Exec(ctx, createTableSQL(c.Conn.Dialect(), c.Table)); err != nil {
 		return fmt.Errorf("cache: create table %s: %w", c.Table, err)
 	}
 	return nil

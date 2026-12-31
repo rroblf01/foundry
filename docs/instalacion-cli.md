@@ -136,6 +136,7 @@ All project commands run with `go run . <command>` (or the compiled binary). The
 | `startapp name [--crud]` | Create an app from inside the project. | Same as `foundry startapp`. |
 | `clearsessions` | Remove expired database sessions. | Suitable for cron. |
 | `sqlsequencereset` | Generate SQL to reset PostgreSQL sequences. | For fixtures with explicit primary keys. |
+| `createcachetable [--dry-run] [table ...]` | Create the database cache tables. | With `CacheBackend: "database"`. |
 | `remove_stale_contenttypes` | Remove content types and permissions for deleted models. | `--noinput` for CI. |
 | `makemessages` / `compilemessages` | Extract and compile `.po`/`.mo` catalogs. | See the internationalization page. |
 

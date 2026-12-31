@@ -429,7 +429,7 @@ InstalledApps: []string{
 
 ## 16. CLI, shell, and quality tools
 
-The project commands are executed with `go run . <comando>`: `check`, `migrate`, `makemigrations`, `showmigrations`, `sqlmigrate`, `optimizemigration`, `shell`, `runserver`, `serve`, `collectstatic`, `createsuperuser`, `testserver`, `dumpdata`/`loaddata`, `inspectdb`, `sqlsequencereset`, `remove_stale_contenttypes`, `makemessages`/`compilemessages`, etc. `startproject` belongs to the generator binary `foundry` (`cmd/foundry`); `startapp` is available in both.
+The project commands are executed with `go run . <comando>`: `check`, `migrate`, `makemigrations`, `showmigrations`, `sqlmigrate`, `optimizemigration`, `shell`, `runserver`, `serve`, `collectstatic`, `createcachetable`, `createsuperuser`, `testserver`, `dumpdata`/`loaddata`, `inspectdb`, `sqlsequencereset`, `remove_stale_contenttypes`, `makemessages`/`compilemessages`, etc. `startproject` belongs to the generator binary `foundry` (`cmd/foundry`); `startapp` is available in both.
 
 Quality is validated with `go vet`, `go test -race ./...`, minimum coverage of 68%, continuous SQLite fuzzers and form binding, benchmarks (including admin with one million rows), and real integration tests for PostgreSQL 16, PostGIS 16, MariaDB 11, and MySQL 8.
 

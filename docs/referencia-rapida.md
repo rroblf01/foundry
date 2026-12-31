@@ -34,6 +34,7 @@ go run . diffsettings
 go run . sendtestemail you@example.com
 go run . findstatic css/site.css
 go run . startapp shop
+go run . createcachetable
 go run . sqlsequencereset
 go run . remove_stale_contenttypes [--noinput]
 go run . makemessages --locale=es,en
