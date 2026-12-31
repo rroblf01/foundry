@@ -143,11 +143,14 @@ func Main(ctx context.Context, env *Env, args []string) int {
 	return 0
 }
 
+// helpColumn is the widest usage that keeps its summary on the same line.
+const helpColumn = 40
+
 func writeHelp(w io.Writer) {
 	commands := All()
 	width := 0
 	for _, c := range commands {
-		if len(c.Usage) > width {
+		if len(c.Usage) > width && len(c.Usage) <= helpColumn {
 			width = len(c.Usage)
 		}
 	}
@@ -157,6 +160,11 @@ func writeHelp(w io.Writer) {
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Available commands:")
 	for _, c := range commands {
+		if len(c.Usage) > helpColumn {
+			// A long usage would push every summary off the screen.
+			fmt.Fprintf(w, "  %s\n  %-*s  %s\n", c.Usage, width, "", c.Summary)
+			continue
+		}
 		fmt.Fprintf(w, "  %-*s  %s\n", width, c.Usage, c.Summary)
 	}
 	fmt.Fprintln(w)

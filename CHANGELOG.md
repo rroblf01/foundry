@@ -4,6 +4,8 @@
 
 - Add `foundry.RegisterCommand` (with `foundry.Command` and `foundry.CommandEnv`): projects can define their own management commands.
 
+- `help`: keep the summaries readable when a command has a long usage line.
+
 - `sqlmigrate`: print the index statements for SQLite instead of a comment.
 
 - SQLite: raw SQL accepts the `||` concatenation operator.
