@@ -4,6 +4,7 @@
 
 - Add `foundry.RegisterCommand` (with `foundry.Command` and `foundry.CommandEnv`): projects can define their own management commands.
 
+- Sessions: `Flush` sends the response; without `Accept: text/event-stream` the session middleware held streamed responses (SSE included) in memory until the handler returned.
 - MariaDB: fix removing a check constraint, which used MySQL's `DROP CHECK`.
 - MySQL 8: fix `UPDATE` and `DELETE` filtered by a `DateTimeField` (`Incorrect datetime value`).
 - Sessions: the database store works on MySQL and MariaDB, indexes the session key, deletes expired sessions in one query and no longer swaps the global database while it runs.

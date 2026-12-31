@@ -276,7 +276,22 @@ func (m *Manager) Middleware(next http.Handler) http.Handler {
 			return
 		}
 		proxy := acquireResponseProxy()
+		proxy.stream = func() {
+			if incomingCookie {
+				addVaryCookie(proxy.header)
+			}
+			if err := m.save(proxy.header, r, session); err != nil {
+				web.ReportServerError(r, fmt.Errorf("sessions: save: %w", err))
+			}
+			proxy.flush(w)
+			proxy.target = w
+		}
 		next.ServeHTTP(proxy, request)
+		if proxy.target != nil {
+			// Already sent while the handler ran.
+			releaseResponseProxy(proxy)
+			return
+		}
 		if incomingCookie {
 			addVaryCookie(proxy.header)
 		}
@@ -301,6 +316,7 @@ func acquireResponseProxy() *responseProxy {
 	proxy.wrote = false
 	proxy.body.Reset()
 	clear(proxy.header)
+	proxy.stream, proxy.target = nil, nil
 	return proxy
 }
 
@@ -312,6 +328,7 @@ func releaseResponseProxy(proxy *responseProxy) {
 	clear(proxy.header)
 	proxy.status = 0
 	proxy.wrote = false
+	proxy.stream, proxy.target = nil, nil
 	responseProxyPool.Put(proxy)
 }
 
@@ -321,6 +338,22 @@ type responseProxy struct {
 	status int
 	wrote  bool
 	body   bytes.Buffer
+
+	// stream saves the session and sends what is buffered; target then
+	// receives the rest of the response.
+	stream func()
+	target http.ResponseWriter
+}
+
+// Flush stops buffering, so that a handler streaming its response reaches the
+// client. Later changes to the session cookie cannot be sent.
+func (p *responseProxy) Flush() {
+	if p.target == nil {
+		p.stream()
+	}
+	if flusher, ok := p.target.(http.Flusher); ok {
+		flusher.Flush()
+	}
 }
 
 func (p *responseProxy) Header() http.Header { return p.header }
@@ -336,6 +369,9 @@ func (p *responseProxy) WriteHeader(status int) {
 func (p *responseProxy) Write(data []byte) (int, error) {
 	if !p.wrote {
 		p.WriteHeader(http.StatusOK)
+	}
+	if p.target != nil {
+		return p.target.Write(data)
 	}
 	return p.body.Write(data)
 }
