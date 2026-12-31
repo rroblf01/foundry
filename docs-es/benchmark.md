@@ -11,6 +11,29 @@ Peticiones por segundo, latencia y RSS de un servidor Foundry real ejecutando el
 !!! info "Línea base histórica"
     Estas cifras se registraron en **Foundry v3.13.0**. Las versiones posteriores incluyen más mejoras de rendimiento (v3.16–v3.19); vuelve a ejecutar el script incluido sobre la versión actual para obtener cifras actualizadas en tu hardware.
 
+## Comparación con Django
+
+El mismo blog (20 artículos en SQLite, las mismas plantillas y middleware, respuestas
+de 12.012 bytes en ambos) con Foundry y con Django 6.1.4, cada uno en un contenedor
+limitado a 2 CPU, con `wrk -t2 -c50 -d10s`:
+
+| Servidor | Ruta | Peticiones/s | p50 | p99 | Memoria en reposo | Memoria pico |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Foundry | `/healthz` | 55.230 | 0,87 ms | 3,17 ms | 9,7 MiB | 17,1 MiB |
+| Foundry | `/blog/` | 6.629 | 7,74 ms | 24,01 ms | 9,8 MiB | 25,9 MiB |
+| Django (gunicorn) | `/healthz` | 3.466 | 12,25 ms | 78,74 ms | 155,0 MiB | 172,0 MiB |
+| Django (gunicorn) | `/blog/` | 435 | 98,31 ms | 401,56 ms | 156,6 MiB | 178,4 MiB |
+
+Django corre con gunicorn, 5 procesos `gthread` de 4 hilos, `DEBUG=False` y
+conexiones persistentes. Es una sola medición, en una máquina y con el generador de
+carga en ella; la memoria de Django depende del número de procesos, y Foundry
+guarda en caché las filas de SQLite ya decodificadas. Con una base de datos en red o
+vistas con más lógica propia, la diferencia será otra. Repítela con:
+
+```bash
+python3 tools/bench_django/run.py
+```
+
 ## Resultados
 
 | Endpoint | Peticiones/s | Latencia media | p50 | p99 | Máx. | RSS IDLE | RSS medio en carga | RSS pico |

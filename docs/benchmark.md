@@ -11,6 +11,29 @@ Requests per second, latency and RSS from a real Foundry server running the blog
 !!! info "Historical baseline"
     These figures were recorded on **Foundry v3.13.0**. Later releases include additional performance work (v3.16–v3.19); rerun the included script on the current release for up-to-date numbers on your hardware.
 
+## Compared with Django
+
+The same blog (20 posts in SQLite, the same templates and middleware, 12,012-byte
+responses from both) served by Foundry and by Django 6.1.4, each in a container
+limited to 2 CPUs, with `wrk -t2 -c50 -d10s`:
+
+| Server | Path | Requests/s | p50 | p99 | Idle memory | Peak memory |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Foundry | `/healthz` | 55,230 | 0.87 ms | 3.17 ms | 9.7 MiB | 17.1 MiB |
+| Foundry | `/blog/` | 6,629 | 7.74 ms | 24.01 ms | 9.8 MiB | 25.9 MiB |
+| Django (gunicorn) | `/healthz` | 3,466 | 12.25 ms | 78.74 ms | 155.0 MiB | 172.0 MiB |
+| Django (gunicorn) | `/blog/` | 435 | 98.31 ms | 401.56 ms | 156.6 MiB | 178.4 MiB |
+
+Django runs under gunicorn with 5 `gthread` workers of 4 threads, `DEBUG=False` and
+persistent connections. This is one run, on one machine that also generated the
+load; Django's memory depends on the number of workers, and Foundry caches decoded
+SQLite rows. With a networked database or views doing more work of their own the
+difference will be another. Repeat it with:
+
+```bash
+python3 tools/bench_django/run.py
+```
+
 ## Results
 
 | Endpoint | Requests/s | Average latency | p50 | p99 | Max. | RSS IDLE | Average RSS under load | RSS peak |

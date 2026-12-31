@@ -1,0 +1,11 @@
+FROM python:3.13-slim
+ENV PYTHONUNBUFFERED=1 DJANGO_SETTINGS_MODULE=settings PYTHONPATH=/app
+RUN pip install --no-cache-dir "django>=5.2" gunicorn
+WORKDIR /app
+COPY tools/bench_django/django/ /app/
+# The very templates of examples/blog.
+COPY examples/blog/templates/base.html /app/templates/base.html
+COPY examples/blog/blog/templates/blog/ /app/templates/blog/
+# Only the field names differ: Django's are lower case.
+RUN sed -i -E 's/post\.([A-Za-z]+)/post.\L\1/g' /app/templates/blog/*.html
+RUN django-admin makemigrations blog

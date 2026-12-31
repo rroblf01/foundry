@@ -1448,6 +1448,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#compared-with-django" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compared with Django
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#results" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2834,6 +2845,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#compared-with-django" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compared with Django
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#results" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3007,6 +3029,68 @@
 <p class="admonition-title">Historical baseline</p>
 <p>These figures were recorded on <strong>Foundry v3.13.0</strong>. Later releases include additional performance work (v3.16–v3.19); rerun the included script on the current release for up-to-date numbers on your hardware.</p>
 </div>
+<h2 id="compared-with-django">Compared with Django<a class="headerlink" href="#compared-with-django" title="Permanent link">&para;</a></h2>
+<p>The same blog (20 posts in SQLite, the same templates and middleware, 12,012-byte
+responses from both) served by Foundry and by Django 6.1.4, each in a container
+limited to 2 CPUs, with <code>wrk -t2 -c50 -d10s</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Server</th>
+<th>Path</th>
+<th style="text-align: right;">Requests/s</th>
+<th style="text-align: right;">p50</th>
+<th style="text-align: right;">p99</th>
+<th style="text-align: right;">Idle memory</th>
+<th style="text-align: right;">Peak memory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Foundry</td>
+<td><code>/healthz</code></td>
+<td style="text-align: right;">55,230</td>
+<td style="text-align: right;">0.87 ms</td>
+<td style="text-align: right;">3.17 ms</td>
+<td style="text-align: right;">9.7 MiB</td>
+<td style="text-align: right;">17.1 MiB</td>
+</tr>
+<tr>
+<td>Foundry</td>
+<td><code>/blog/</code></td>
+<td style="text-align: right;">6,629</td>
+<td style="text-align: right;">7.74 ms</td>
+<td style="text-align: right;">24.01 ms</td>
+<td style="text-align: right;">9.8 MiB</td>
+<td style="text-align: right;">25.9 MiB</td>
+</tr>
+<tr>
+<td>Django (gunicorn)</td>
+<td><code>/healthz</code></td>
+<td style="text-align: right;">3,466</td>
+<td style="text-align: right;">12.25 ms</td>
+<td style="text-align: right;">78.74 ms</td>
+<td style="text-align: right;">155.0 MiB</td>
+<td style="text-align: right;">172.0 MiB</td>
+</tr>
+<tr>
+<td>Django (gunicorn)</td>
+<td><code>/blog/</code></td>
+<td style="text-align: right;">435</td>
+<td style="text-align: right;">98.31 ms</td>
+<td style="text-align: right;">401.56 ms</td>
+<td style="text-align: right;">156.6 MiB</td>
+<td style="text-align: right;">178.4 MiB</td>
+</tr>
+</tbody>
+</table>
+<p>Django runs under gunicorn with 5 <code>gthread</code> workers of 4 threads, <code>DEBUG=False</code> and
+persistent connections. This is one run, on one machine that also generated the
+load; Django's memory depends on the number of workers, and Foundry caches decoded
+SQLite rows. With a networked database or views doing more work of their own the
+difference will be another. Repeat it with:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python3<span class="w"> </span>tools/bench_django/run.py
+</code></pre></div>
 <h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -3318,44 +3402,44 @@ before sizing production capacity.</p>
 </div>
 <h2 id="play-the-benchmark">Play the benchmark<a class="headerlink" href="#play-the-benchmark" title="Permanent link">&para;</a></h2>
 <p>The <code>tools/bench_http.py</code> script orchestrates <code>wrk</code> and samples the memory of the server process. It is included in the repository and has no external Python dependencies.</p>
-<div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># 1. Prepare the blog example</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>examples/blog
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>rm<span class="w"> </span>-f<span class="w"> </span>db.sqlite3
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>go<span class="w"> </span>build<span class="w"> </span>-o<span class="w"> </span>/tmp/foundry-blog<span class="w"> </span>.
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>installadmin
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="c1"># 2. Create 20 published posts (here with the project shell)</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="o">{</span><span class="w"> </span><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">20</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Post.Objects.Create(map[string]any{\"Title\": \"Post </span><span class="nv">$i</span><span class="s2">\", \"Slug\": \"post-</span><span class="nv">$i</span><span class="s2">\", \"Body\": \"Contenido de prueba\", \"Published\": true})"</span>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">  </span><span class="k">done</span><span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>exit<span class="p">;</span><span class="w"> </span><span class="o">}</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>shell<span class="w"> </span>&gt;/dev/null
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="c1"># 3. Start the production server</span>
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>/tmp/foundry-blog<span class="w"> </span>serve<span class="w"> </span>--addr<span class="w"> </span><span class="m">127</span>.0.0.1:18080<span class="w"> </span><span class="p">&amp;</span>
-<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="nv">SERVER_PID</span><span class="o">=</span><span class="nv">$!</span>
-<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">50</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>curl<span class="w"> </span>-fsS<span class="w"> </span>http://127.0.0.1:18080/healthz<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">0</span>.2<span class="p">;</span><span class="w"> </span><span class="k">done</span>
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>
-<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="c1"># 4. Measure (wrk + RSS from /proc; run from examples/blog)</span>
-<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>python3<span class="w"> </span>../../tools/bench_http.py<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">  </span>--base-url<span class="w"> </span>http://127.0.0.1:18080<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">  </span>--path<span class="w"> </span>/blog/<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="w">  </span>--pid<span class="w"> </span><span class="s2">"</span><span class="nv">$SERVER_PID</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">  </span>--threads<span class="w"> </span><span class="m">4</span><span class="w"> </span>--connections<span class="w"> </span><span class="m">100</span><span class="w"> </span>--duration<span class="w"> </span><span class="m">10</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">  </span>--json<span class="w"> </span>/tmp/bench-blog.json
-<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>
-<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="c1"># 5. Stop the server</span>
-<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="nb">kill</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SERVER_PID</span><span class="s2">"</span>
+<div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># 1. Prepare the blog example</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nb">cd</span><span class="w"> </span>examples/blog
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>rm<span class="w"> </span>-f<span class="w"> </span>db.sqlite3
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>go<span class="w"> </span>build<span class="w"> </span>-o<span class="w"> </span>/tmp/foundry-blog<span class="w"> </span>.
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>installadmin
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="c1"># 2. Create 20 published posts (here with the project shell)</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="o">{</span><span class="w"> </span><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">20</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">    </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Post.Objects.Create(map[string]any{\"Title\": \"Post </span><span class="nv">$i</span><span class="s2">\", \"Slug\": \"post-</span><span class="nv">$i</span><span class="s2">\", \"Body\": \"Contenido de prueba\", \"Published\": true})"</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span><span class="k">done</span><span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>exit<span class="p">;</span><span class="w"> </span><span class="o">}</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>shell<span class="w"> </span>&gt;/dev/null
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="c1"># 3. Start the production server</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>/tmp/foundry-blog<span class="w"> </span>serve<span class="w"> </span>--addr<span class="w"> </span><span class="m">127</span>.0.0.1:18080<span class="w"> </span><span class="p">&amp;</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="nv">SERVER_PID</span><span class="o">=</span><span class="nv">$!</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">50</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>curl<span class="w"> </span>-fsS<span class="w"> </span>http://127.0.0.1:18080/healthz<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">0</span>.2<span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="c1"># 4. Measure (wrk + RSS from /proc; run from examples/blog)</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>python3<span class="w"> </span>../../tools/bench_http.py<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="w">  </span>--base-url<span class="w"> </span>http://127.0.0.1:18080<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="w">  </span>--path<span class="w"> </span>/blog/<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="w">  </span>--pid<span class="w"> </span><span class="s2">"</span><span class="nv">$SERVER_PID</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="w">  </span>--threads<span class="w"> </span><span class="m">4</span><span class="w"> </span>--connections<span class="w"> </span><span class="m">100</span><span class="w"> </span>--duration<span class="w"> </span><span class="m">10</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="w">  </span>--json<span class="w"> </span>/tmp/bench-blog.json
+<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>
+<a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a><span class="c1"># 5. Stop the server</span>
+<a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a><span class="nb">kill</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SERVER_PID</span><span class="s2">"</span>
 </code></pre></div>
 <p>To measure <code>/healthz</code>, repeat step 4 with <code>--path /healthz</code> on a newly started process. You can also launch <code>wrk</code> directly if you don't need RSS sampling:</p>
-<div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>wrk<span class="w"> </span>-t4<span class="w"> </span>-c100<span class="w"> </span>-d10s<span class="w"> </span>--latency<span class="w"> </span>http://127.0.0.1:18080/blog/
+<div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>wrk<span class="w"> </span>-t4<span class="w"> </span>-c100<span class="w"> </span>-d10s<span class="w"> </span>--latency<span class="w"> </span>http://127.0.0.1:18080/blog/
 </code></pre></div>
 <p>Script output during recorded measurement:</p>
-<div class="highlight"><span class="filename">Output of tools/bench_http.py</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>/healthz: 138788.55 req/s, average latency 0.92 ms, p99 4.31 ms, RSS idle 23.5 MiB, RSS average load 35.9 MiB, peak 40.0 MiB
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>/blog/: 33396.74 req/s, average latency 3.04 ms, p99 8.22 ms, RSS idle 24.8 MiB, RSS average load 39.2 MiB, peak 40.9 MiB
+<div class="highlight"><span class="filename">Output of tools/bench_http.py</span><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>/healthz: 138788.55 req/s, average latency 0.92 ms, p99 4.31 ms, RSS idle 23.5 MiB, RSS average load 35.9 MiB, peak 40.0 MiB
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>/blog/: 33396.74 req/s, average latency 3.04 ms, p99 8.22 ms, RSS idle 24.8 MiB, RSS average load 39.2 MiB, peak 40.9 MiB
 </code></pre></div>
 <p>The script can also be run with <code>--json</code> to save all fields, and the repository also includes Go's internal benchmarks for templates, middleware, ORM, cache, forms, migrations, and admin:</p>
-<div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./benchmarks<span class="w"> </span>./contrib/admin<span class="w"> </span>./orm<span class="w"> </span>./forms<span class="w"> </span>./migrations<span class="w"> </span>./templates<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span>-run<span class="w"> </span><span class="s1">'^$'</span><span class="w"> </span>-bench<span class="w"> </span>.<span class="w"> </span>-benchtime<span class="o">=</span>1x<span class="w"> </span>-count<span class="o">=</span><span class="m">1</span>
+<div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./benchmarks<span class="w"> </span>./contrib/admin<span class="w"> </span>./orm<span class="w"> </span>./forms<span class="w"> </span>./migrations<span class="w"> </span>./templates<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span>-run<span class="w"> </span><span class="s1">'^$'</span><span class="w"> </span>-bench<span class="w"> </span>.<span class="w"> </span>-benchtime<span class="o">=</span>1x<span class="w"> </span>-count<span class="o">=</span><span class="m">1</span>
 </code></pre></div>
 <p>For comparison runs use <code>-benchmem -count=5</code> on an idle machine and keep the
 output of each revision; <code>TestAllocationBudgets</code> enforces allocation ceilings

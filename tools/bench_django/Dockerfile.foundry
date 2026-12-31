@@ -1,0 +1,8 @@
+FROM golang:1.27-alpine
+WORKDIR /src
+COPY . .
+RUN cd examples/blog && \
+    sed -i 's/Debug:     true,/Debug:     false,\n\tAllowedHosts: []string{"127.0.0.1", "localhost"},/' settings.go && \
+    sed -i 's|Path:   "db.sqlite3",|Path:   "/data/db.sqlite3",|' settings.go && \
+    CGO_ENABLED=0 go build -trimpath -tags production -ldflags="-s -w" -o /usr/local/bin/blog .
+WORKDIR /src/examples/blog
