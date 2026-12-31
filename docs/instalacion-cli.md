@@ -158,6 +158,28 @@ go run . serve \
 
 `--rate-limit-trust-proxy` uses the first `X-Forwarded-For` address when behind a trusted reverse proxy. `--write-timeout` defaults to `0` so SSE and streaming responses are not cut off.
 
+## Custom commands
+
+Register your own commands from an `init` function of any package the project imports. They run with `go run . <name>` and show up in `go run . help`, like Django's `management/commands`. A returned error is printed and exits with status 1.
+
+```go title="shop/commands.go"
+func init() {
+    foundry.RegisterCommand(foundry.Command{
+        Name:    "restock",
+        Usage:   "restock [units]",
+        Summary: "Restock the products that ran out.",
+        Run: func(ctx context.Context, env *foundry.CommandEnv, args []string) error {
+            n, err := foundry.Objects[Product]().Filter("Stock", 0).Update(ctx, map[string]any{"Stock": 10})
+            if err != nil {
+                return err
+            }
+            fmt.Fprintf(env.Out, "%d products restocked\n", n)
+            return nil
+        },
+    })
+}
+```
+
 ## Daily workflow and quality
 
 ```bash title="Terminal"
