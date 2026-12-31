@@ -194,9 +194,6 @@ func GenericInlineFor[T any](contentTypeField, objectIDField string, fields ...s
 			if field.PrimaryKey || field.Name == contentTypeField || field.Name == objectIDField {
 				continue
 			}
-			if field.Type == "ForeignKey" || field.Type == "OneToOne" {
-				continue
-			}
 			editableNames = append(editableNames, field.Name)
 		}
 	}
@@ -332,9 +329,6 @@ func editableInlineFields(schema orm.SchemaModel, parentField string, requested 
 	if len(names) == 0 {
 		for _, field := range schema.Fields {
 			if field.PrimaryKey || field.Name == parentField {
-				continue
-			}
-			if field.Type == "ForeignKey" || field.Type == "OneToOne" {
 				continue
 			}
 			names = append(names, field.Name)
@@ -674,7 +668,9 @@ func saveInlineFormSet[T any](ctx context.Context, r *web.Request, parentID int6
 		formset.SetLimits(minNum, maxNum)
 	}
 	applyInlineFormfieldHooks(ctx, formset, inline)
-	if err := formset.BindStreamingRequest(r.Request); err != nil {
+	// ctx carries the transaction saving the parent: relation lookups made
+	// while validating must run inside it, or SQLite would wait for itself.
+	if err := formset.BindStreamingRequest(r.Request.WithContext(ctx)); err != nil {
 		return err
 	}
 	total := formset.TotalForms()
@@ -763,11 +759,17 @@ func saveInlineFormSet[T any](ctx context.Context, r *web.Request, parentID int6
 func inlineInitialValues(value reflect.Value, schema orm.SchemaModel) map[string]any {
 	out := make(map[string]any, len(schema.Fields))
 	for _, field := range schema.Fields {
-		if field.Type == "ForeignKey" || field.Type == "OneToOne" || field.Type == "ManyToMany" {
+		if field.Type == "ManyToMany" {
 			continue
 		}
 		target := value.FieldByName(field.Name)
 		if !target.IsValid() {
+			continue
+		}
+		if field.Type == "ForeignKey" || field.Type == "OneToOne" {
+			if key := relationKey(target); key != nil {
+				out[field.Name] = key
+			}
 			continue
 		}
 		out[field.Name] = target.Interface()
@@ -852,4 +854,15 @@ func formSetValidationError(formset *forms.FormSet) error {
 		}
 	}
 	return validation
+}
+
+// relationKey returns the primary key a foreign key field holds, or nil.
+func relationKey(field reflect.Value) any {
+	if key := field.FieldByName("Key"); key.IsValid() && !key.IsNil() {
+		return key.Interface()
+	}
+	if id := field.FieldByName("ID"); id.IsValid() && id.Int() != 0 {
+		return id.Int()
+	}
+	return nil
 }

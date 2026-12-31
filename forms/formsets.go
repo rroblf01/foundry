@@ -390,10 +390,19 @@ func (fs *FormSet) bind() {
 		values := make(url.Values)
 		hasData := false
 		for _, field := range form.Fields() {
+			// What the row showed before being edited: submitting it unchanged
+			// does not make an extra row count.
+			shown := ""
+			if i >= fs.initial {
+				shown = form.Value(field.Name)
+				if shown == "" && field.Type == TypeChoice && field.EmptyLabel == "" && len(field.Choices) > 0 {
+					shown = field.Choices[0].Value
+				}
+			}
 			for _, input := range field.inputNames() {
 				if raw, ok := fs.data[fs.indexedKey(i, input)]; ok {
 					values[input] = append([]string(nil), raw...)
-					if strings.TrimSpace(strings.Join(raw, "")) != "" {
+					if submitted := strings.TrimSpace(strings.Join(raw, "")); submitted != "" && !unchanged(field, submitted, shown) {
 						hasData = true
 					}
 				}
@@ -600,4 +609,12 @@ func (fs *FormSet) AsDivWithAround(before, after func(index int) string) string 
 	}
 	builder.WriteString(`</div>`)
 	return builder.String()
+}
+
+// unchanged reports whether a submitted value is the one the form showed.
+func unchanged(field *Field, submitted, shown string) bool {
+	if field.Type == TypeBoolean {
+		return shown == "true" && (submitted == "on" || submitted == "true")
+	}
+	return submitted == shown
 }

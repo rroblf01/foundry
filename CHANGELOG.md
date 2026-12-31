@@ -4,6 +4,9 @@
 
 - Add `foundry.RegisterCommand` (with `foundry.Command` and `foundry.CommandEnv`): projects can define their own management commands.
 
+- Admin: editable inlines now include their foreign keys (other than the parent one), such as the product of an order line; they were left out.
+- Forms: model forms show the model's default values, and a formset ignores an extra row submitted as it was shown.
+
 - Templates follow model relations as in Django: `{{ post.Author.Name }}`, `{{ post.Author }}` and `{% for tag in post.Tags.All %}` used to render nothing.
 
 - `orm.FullClean` also checks uniqueness, like Django's `validate_unique`.

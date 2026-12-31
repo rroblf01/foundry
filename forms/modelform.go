@@ -80,6 +80,7 @@ func NewModelForm[T any](include ...string) (*ModelForm[T], error) {
 			if needsBlankChoice(schemaField) {
 				field.EmptyLabel = "---------"
 			}
+			field.Initial = defaultInitial(schemaField)
 			fields = append(fields, field)
 			continue
 		}
@@ -98,6 +99,9 @@ func NewModelForm[T any](include ...string) (*ModelForm[T], error) {
 		}
 		if field == nil {
 			continue
+		}
+		if field.Initial == nil {
+			field.Initial = defaultInitial(schemaField)
 		}
 		fields = append(fields, field)
 	}
@@ -703,4 +707,17 @@ func (f *ModelForm[T]) submitted(name string) bool {
 		}
 	}
 	return false
+}
+
+// defaultInitial is the value an unbound model form shows for a field with a
+// default, as in Django. Defaults computed by the database are not known.
+func defaultInitial(field orm.SchemaField) any {
+	if !field.HasDefault {
+		return nil
+	}
+	switch reflect.ValueOf(field.Default).Kind() {
+	case reflect.String, reflect.Bool, reflect.Int, reflect.Int64, reflect.Float64:
+		return field.Default
+	}
+	return nil
 }
