@@ -22,6 +22,8 @@ Check these before upgrading; each is described in full below.
   `IsActive: true`. Cookie sessions of earlier releases are rejected once.
 - `redirects.Middleware` only redirects requests the application answers with
   404; a redirect for a path that has a view no longer applies.
+- Required form widgets carry the HTML `required` attribute, so browsers block
+  an empty submission (`Form.OmitRequiredAttribute` restores the old output).
 - A model's `Validate() error` method now runs, and `ModelForm` runs
   `Meta.Validators`.
 - Editable admin inlines include their other foreign keys, and model forms show

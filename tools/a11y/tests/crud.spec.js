@@ -39,7 +39,12 @@ test('public CRUD list, validation, create, search, edit and delete are accessib
   await expect(page.locator('input[name="csrfmiddlewaretoken"]')).toHaveCount(1);
   await assertAccessible(page, 'public crud add form');
 
-  // Empty submission re-renders with accessible validation errors.
+  // The required attribute makes the browser hold back an empty submission.
+  await page.getByRole('button', { name: 'Save' }).click();
+  expect(await page.getByLabel('Title').evaluate((input) => input.validity.valueMissing)).toBe(true);
+
+  // Without that check the server re-renders with accessible validation errors.
+  await page.locator('main form').evaluate((form) => { form.noValidate = true; });
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page).toHaveURL(/\/posts\/add\/$/);
   await expect(page.getByText('This field is required.').first()).toBeVisible();
