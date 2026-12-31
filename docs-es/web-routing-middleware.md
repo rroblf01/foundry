@@ -239,3 +239,16 @@ El prefijo activa el idioma y `{% url %}` lo conserva. `/about/` redirige al pre
 ## Niveles de los mensajes
 
 `messages.Add` guarda mensajes de nivel `info` en adelante. Cámbialo con `Settings.MessageLevel` o, para una petición, `messages.SetLevel(r, messages.Debug)`.
+
+## Archivos subidos, cabeceras por vista y etiquetas traducidas
+
+```go
+foundry.Settings{MediaRoot: "uploads", MediaURL: "/media/"} // donde ModelForm guarda los archivos
+```
+
+Con `Debug`, `runserver` sirve esos archivos; en producción usa tu servidor web o un almacenamiento de objetos.
+
+- `foundry.XFrameOptionsDeny`, `XFrameOptionsSameOrigin` y `XFrameOptionsExempt` sustituyen al middleware de seguridad en una vista.
+- `foundry.EnsureCSRFCookie` envía la cookie CSRF a las páginas cuyo JavaScript la lee.
+- Las etiquetas, ayudas y opciones fijas de los formularios se traducen con el contexto del formulario (`form.SetContext(r.Context())`); márcalas con `i18n.Noop("...")` para `makemessages`.
+- `form.Customize("Born", forms.SelectDateWidget())` aplica opciones a un campo generado.

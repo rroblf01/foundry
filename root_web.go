@@ -3,6 +3,7 @@ package foundry
 import (
 	"time"
 
+	"github.com/rroblf01/foundry/v3/csrf"
 	"github.com/rroblf01/foundry/v3/signing"
 	"github.com/rroblf01/foundry/v3/timezone"
 	"github.com/rroblf01/foundry/v3/validators"
@@ -85,6 +86,18 @@ func DateOnly(value time.Time) time.Time { return timezone.DateOnly(value) }
 func TimeOnly(value time.Time) time.Time { return timezone.TimeOnly(value) }
 
 // View decorators.
+
+// EnsureCSRFCookie makes a view send the CSRF cookie.
+func EnsureCSRFCookie(next Handler) Handler { return csrf.EnsureCookie(next) }
+
+// XFrameOptionsDeny forbids framing the view.
+func XFrameOptionsDeny(next Handler) Handler { return web.XFrameOptionsDeny(next) }
+
+// XFrameOptionsSameOrigin lets the same site frame the view.
+func XFrameOptionsSameOrigin(next Handler) Handler { return web.XFrameOptionsSameOrigin(next) }
+
+// XFrameOptionsExempt lets any page frame the view.
+func XFrameOptionsExempt(next Handler) Handler { return web.XFrameOptionsExempt(next) }
 
 // RequireMethods answers 405 to other methods.
 func RequireMethods(next Handler, methods ...string) Handler {

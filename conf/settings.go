@@ -355,6 +355,13 @@ type Settings struct {
 	// static directories.
 	StaticFilesDirs []string
 
+	// MediaRoot is the directory uploaded files are stored in and MediaURL the
+	// address they are served from. When either is set they configure
+	// files.DefaultStorage (defaulting to "media" and "/media/"), and
+	// runserver serves them with Debug.
+	MediaRoot string
+	MediaURL  string
+
 	// DefaultAutoField is the field type used for automatically added primary
 	// keys. It defaults to "BigAutoField".
 	DefaultAutoField string
@@ -596,6 +603,17 @@ func (s *Settings) Normalize() error {
 	}
 	if s.StaticRoot == "" {
 		s.StaticRoot = "staticfiles"
+	}
+	if s.MediaRoot != "" || s.MediaURL != "" {
+		if s.MediaRoot == "" {
+			s.MediaRoot = "media"
+		}
+		if s.MediaURL == "" {
+			s.MediaURL = "/media/"
+		}
+		if !strings.HasSuffix(s.MediaURL, "/") {
+			s.MediaURL += "/"
+		}
 	}
 	if s.DefaultAutoField == "" {
 		s.DefaultAutoField = "BigAutoField"

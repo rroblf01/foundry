@@ -239,3 +239,16 @@ The prefix activates the language and `{% url %}` keeps it. `/about/` redirects 
 ## Message levels
 
 `messages.Add` records messages from `info` up. Lower or raise it with `Settings.MessageLevel` or, for one request, `messages.SetLevel(r, messages.Debug)`.
+
+## Media files, view headers and translated labels
+
+```go
+foundry.Settings{MediaRoot: "uploads", MediaURL: "/media/"} // where ModelForm stores files
+```
+
+With `Debug`, `runserver` serves those files; in production use your web server or object storage.
+
+- `foundry.XFrameOptionsDeny`, `XFrameOptionsSameOrigin` and `XFrameOptionsExempt` override the security middleware for one view.
+- `foundry.EnsureCSRFCookie` sends the CSRF cookie to pages whose JavaScript reads it.
+- Form labels, help texts and static choices are translated with the form's context (`form.SetContext(r.Context())`); mark them with `i18n.Noop("...")` for `makemessages`.
+- `form.Customize("Born", forms.SelectDateWidget())` applies options to a generated field.

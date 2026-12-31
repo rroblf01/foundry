@@ -12,6 +12,7 @@ import (
 	"github.com/rroblf01/foundry/v3/conf"
 	"github.com/rroblf01/foundry/v3/db"
 	"github.com/rroblf01/foundry/v3/errs"
+	"github.com/rroblf01/foundry/v3/files"
 	"github.com/rroblf01/foundry/v3/i18n"
 	"github.com/rroblf01/foundry/v3/internal/cli"
 	"github.com/rroblf01/foundry/v3/orm"
@@ -397,7 +398,15 @@ func Configure(s Settings) error {
 	if err := conf.Configure(s); err != nil {
 		return err
 	}
+	configureMedia(conf.Get())
 	return i18n.LoadConfiguredCatalogs()
+}
+
+// configureMedia points the default storage at Settings.MediaRoot.
+func configureMedia(settings *conf.Settings) {
+	if settings.MediaRoot != "" {
+		files.DefaultStorage = files.NewFileSystemStorage(settings.MediaRoot, settings.MediaURL)
+	}
 }
 
 // IO groups the standard streams used by Main.
@@ -424,6 +433,7 @@ func Main(ctx context.Context, s Settings, args []string, stdio IO) int {
 		fmt.Fprintf(stdio.Err, "foundry: %v\n", err)
 		return 1
 	}
+	configureMedia(conf.Get())
 	if err := i18n.LoadConfiguredCatalogs(); err != nil {
 		fmt.Fprintf(stdio.Err, "foundry: %v\n", err)
 		return 1

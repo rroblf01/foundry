@@ -228,6 +228,9 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 
 	case mediaPrefixNode:
 		prefix := state.engine.MediaURL
+		if settings, ok := conf.Lookup(); ok && prefix == "" {
+			prefix = settings.MediaURL
+		}
 		if prefix == "" {
 			prefix = "/media/"
 		}
@@ -303,7 +306,8 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 		if pattern == "" {
 			pattern = "N j, Y"
 		}
-		_, err := io.WriteString(w, formats.DateFormat(time.Now(), pattern, formats.DefaultLocale()))
+		now := formats.FormatValue(state.localTime(time.Now()), pattern, state.locale())
+		_, err := io.WriteString(w, escapeHTML(now))
 		return err
 
 	case firstOfNode:

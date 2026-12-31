@@ -998,6 +998,34 @@ func New(fields ...*Field) *Form {
 	}
 }
 
+// Customize applies options to a field, for example a widget or a label on a
+// ModelForm. It reports whether the form has the field.
+//
+//	form.Customize("Born", forms.SelectDateWidget(), forms.Label("Born on"))
+func (f *Form) Customize(name string, options ...Option) bool {
+	field := f.field(name)
+	if field == nil {
+		return false
+	}
+	for _, option := range options {
+		option(field)
+	}
+	f.validated = false
+	return true
+}
+
+// text translates a label or help text into the language of the form's context.
+func (f *Form) text(value string) string { return translateText(f.ctx, value) }
+
+// translateText leaves empty strings alone: the empty message id of a catalog
+// holds its header.
+func translateText(ctx context.Context, value string) string {
+	if value == "" {
+		return ""
+	}
+	return translate(ctx, value)
+}
+
 // Fields returns the form fields.
 func (f *Form) Fields() []*Field { return f.fields }
 
@@ -1377,9 +1405,9 @@ func (f *Form) boundField(field *Field) BoundField {
 		HTMLName:   name,
 		ID:         id,
 		IDForLabel: labelID,
-		Label:      field.Label,
-		LabelTag:   fmt.Sprintf(`<label for="%s">%s</label>`, html.EscapeString(labelID), html.EscapeString(field.Label)),
-		Help:       field.Help,
+		Label:      f.text(field.Label),
+		LabelTag:   fmt.Sprintf(`<label for="%s">%s</label>`, html.EscapeString(labelID), html.EscapeString(f.text(field.Label))),
+		Help:       f.text(field.Help),
 		Required:   field.Required,
 		Disabled:   field.Disabled,
 		Type:       field.Type,
@@ -1566,10 +1594,10 @@ func (f *Form) fieldDiv(field *Field, classes string) string {
 	}
 	builder.WriteString(`">`)
 	widget, labelID := f.widget(field)
-	fmt.Fprintf(&builder, `<label for="%s">%s</label>`, html.EscapeString(labelID), html.EscapeString(field.Label))
+	fmt.Fprintf(&builder, `<label for="%s">%s</label>`, html.EscapeString(labelID), html.EscapeString(f.text(field.Label)))
 	builder.WriteString(widget)
 	if field.Help != "" {
-		fmt.Fprintf(&builder, `<p class="help">%s</p>`, html.EscapeString(field.Help))
+		fmt.Fprintf(&builder, `<p class="help">%s</p>`, html.EscapeString(f.text(field.Help)))
 	}
 	for _, message := range f.errors[field.Name] {
 		fmt.Fprintf(&builder, `<ul class="errorlist"><li>%s</li></ul>`, html.EscapeString(message))
@@ -1765,6 +1793,13 @@ func renderWidget(field *Field, values []string, name, id string, ctx context.Co
 		if field.Input == InputCheckbox {
 			kind = "checkbox"
 		}
+		if field.Model == nil {
+			translated := make([]Choice, len(choices))
+			for i, choice := range choices {
+				translated[i] = Choice{Value: choice.Value, Label: translateText(ctx, choice.Label)}
+			}
+			choices = translated
+		}
 		return renderChoiceInputs(field, choices, values, name, id, kind)
 	}
 	switch field.Type {
@@ -1844,7 +1879,7 @@ func renderWidget(field *Field, values []string, name, id string, ctx context.Co
 				selected = " selected"
 			}
 			fmt.Fprintf(&builder, `<option value="%s"%s>%s</option>`,
-				html.EscapeString(choice.Value), selected, html.EscapeString(choice.Label))
+				html.EscapeString(choice.Value), selected, html.EscapeString(translateText(ctx, choice.Label)))
 		}
 		builder.WriteString(`</select>`)
 		return builder.String()

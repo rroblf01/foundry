@@ -209,6 +209,16 @@ func Rotate(r *http.Request) {
 	provider.token, provider.generated, provider.materialized = token, true, true
 }
 
+// EnsureCookie makes a view send the CSRF cookie even when its template does
+// not use the token, like Django's ensure_csrf_cookie. Pages whose JavaScript
+// reads the cookie need it.
+func EnsureCookie(next web.Handler) web.Handler {
+	return func(w http.ResponseWriter, r *web.Request) {
+		Token(r.Request)
+		next(w, r)
+	}
+}
+
 // TemplateTokenValue returns a lazy value for the template context's
 // csrf_token entry. It materialises a token only if a template actually
 // renders it, falling back to fallback when the CSRF middleware is inactive.

@@ -316,6 +316,10 @@ func extractGoFile(path string, messages map[string]Translation) error {
 			return true
 		}
 		switch selector.Sel.Name {
+		case "Noop":
+			if len(call.Args) >= 1 {
+				addMessage(messages, goString(call.Args[0]), "", "")
+			}
 		case "Gettext":
 			if len(call.Args) >= 2 {
 				addMessage(messages, goString(call.Args[1]), "", "")

@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"os"
 	"strings"
@@ -136,7 +137,7 @@ func buildHandler(settings *conf.Settings) http.Handler {
 	}
 	handler = web.WithRequestState(handler)
 	if settings.Debug {
-		return mountDevStatic(settings, handler)
+		return mountDevMedia(settings, mountDevStatic(settings, handler))
 	}
 	return handler
 }
@@ -170,5 +171,31 @@ func mountDevStatic(settings *conf.Settings, app http.Handler) http.Handler {
 			return
 		}
 		fallback.ServeHTTP(w, r)
+	})
+}
+
+// mountDevMedia serves uploaded files from MediaRoot, like Django's static()
+// helper for MEDIA_URL in development. Directories are not listed.
+func mountDevMedia(settings *conf.Settings, app http.Handler) http.Handler {
+	prefix := settings.MediaURL
+	if settings.MediaRoot == "" || !strings.HasPrefix(prefix, "/") || prefix == "/" {
+		return app
+	}
+	root := os.DirFS(settings.MediaRoot)
+	media := allowedHostsHandler(settings, middleware.SecurityFromSettings().Process(
+		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			name := strings.TrimPrefix(r.URL.Path, prefix)
+			if info, err := fs.Stat(root, name); err != nil || info.IsDir() {
+				http.NotFound(w, r)
+				return
+			}
+			http.ServeFileFS(w, r, root, name)
+		})))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, prefix) && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+			media.ServeHTTP(w, r)
+			return
+		}
+		app.ServeHTTP(w, r)
 	})
 }

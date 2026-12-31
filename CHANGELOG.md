@@ -14,6 +14,8 @@
 - Contrib: add ready-made admin registrations `sitesadmin`, `redirectsadmin` and `flatpagesadmin`. A redirect with an empty `NewPath` now answers 410 Gone (it was ignored).
 - Admin: add `Options.SearchHelpText` and `Options.ShowFacets` (filter counts; changelists with filters now offer a "Show counts" link).
 - Sitemaps: add `sitemaps.Routes` (sitemap index and per-section files), `Section`/`NewSection` and pagination at 50,000 URLs; root-relative locations are now made absolute.
+- Add `Settings.MediaRoot`/`MediaURL` (served by `runserver` with `Debug`), `X-Frame-Options` and `ensure_csrf_cookie` view decorators, `Form.Customize`, `i18n.Noop`, and translation of form labels, help texts and choices.
+- Templates: `{% now %}` uses the request language and time zone (it always used `LANGUAGE_CODE`).
 - Root package: add aliases for `validators`, `signing`, view decorators and `DateOnly`/`TimeOnly`.
 - Forms: add `NullBooleanField`, `SelectDateWidget`, `MultiValueField`, per-field `ErrorMessages` and `FormSet.Clean`/`NonFormErrors`. Formsets now read the `_date`/`_time` inputs of split fields.
 - **Behaviour change:** `ModelForm` runs `Meta.Validators` in `IsValid` and puts model validation errors on the form; a `URLField` without scheme gets `https://`; nullable boolean fields render as an unknown/yes/no select.

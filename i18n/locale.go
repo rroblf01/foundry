@@ -60,6 +60,13 @@ func SetDefaultBundle(bundle *Bundle) {
 	autoloadMu.Unlock()
 }
 
+// Noop returns msgid unchanged and marks it for makemessages, like
+// gettext_noop. Form labels, help texts and choices are translated when the
+// form is rendered, so mark them with it:
+//
+//	forms.Label(i18n.Noop("Title"))
+func Noop(msgid string) string { return msgid }
+
 // Gettext translates msgid using the locale in ctx and DefaultBundle.
 func Gettext(ctx context.Context, msgid string) string {
 	EnsureLoaded()
