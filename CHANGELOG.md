@@ -1,41 +1,55 @@
 # Changelog
 
-## Unreleased
+## 3.20.0 - 2026-12-31
+
+Django parity across the ORM, admin, forms, templates and routing, SQLite
+performance, security hardening and fixes found by building a whole project on
+PostgreSQL, MariaDB, MySQL and SQLite.
+
+### Upgrading from 3.19
+
+Check these before upgrading; each is described in full below.
+
+- Templates render times in the request's language and time zone (`DisableL10N`
+  restores ISO text); `date`, `time`, `floatformat`, `cycle` and `urlencode`
+  behave as in Django.
+- The API writes `DateField` and `TimeField` values as `2006-01-02` and
+  `15:04:05`.
+- API nested writes are opt-in; the audit middleware ignores `X-Forwarded-For`
+  unless `TrustForwardedFor` is set; unsafe requests with a foreign `Origin` are
+  rejected (`CSRFTrustedOrigins`).
+- Deactivated users hold no permissions; a `User` built in code needs
+  `IsActive: true`. Cookie sessions of earlier releases are rejected once.
+- A model's `Validate() error` method now runs, and `ModelForm` runs
+  `Meta.Validators`.
+- Editable admin inlines include their other foreign keys, and model forms show
+  model defaults.
+- Run `migrate` to create the custom permissions of `Meta.Permissions` and the
+  tables of contrib apps.
+
+### Changes
 
 - Add `foundry.RegisterCommand` (with `foundry.Command` and `foundry.CommandEnv`): projects can define their own management commands.
-
 - i18n: `LocaleMiddleware{Bundle: i18n.DefaultBundle}` in the settings now uses the catalogs loaded later, not the initial empty bundle.
 - Sessions: `Flush` sends the response; without `Accept: text/event-stream` the session middleware held streamed responses (SSE included) in memory until the handler returned.
 - MariaDB: fix removing a check constraint, which used MySQL's `DROP CHECK`.
 - MySQL 8: fix `UPDATE` and `DELETE` filtered by a `DateTimeField` (`Incorrect datetime value`).
 - Sessions: the database store works on MySQL and MariaDB, indexes the session key, deletes expired sessions in one query and no longer swaps the global database while it runs.
-
 - `loaddata` stores the values as the fixture has them (Django's raw save): `auto_now_add` and `auto_now` timestamps were replaced by the loading time, and `false` or `0` by the field's default. Add `orm.WithRawSave` and `orm.ApplyDefaults`.
-
 - Auth: `HasPerm` also accepts Django's `"app.codename"` form.
 - API: `DateField` and `TimeField` are serialized as `2006-01-02` and `15:04:05`, not as timestamps.
-
 - Auth: `migrate` creates the permissions of `Meta.Permissions` and follows `Meta.DefaultPermissions`; both were ignored.
-
 - Admin: editable inlines now include their foreign keys (other than the parent one), such as the product of an order line; they were left out.
 - Forms: model forms show the model's default values, and a formset ignores an extra row submitted as it was shown.
-
 - Templates follow model relations as in Django: `{{ post.Author.Name }}`, `{{ post.Author }}` and `{% for tag in post.Tags.All %}` used to render nothing.
-
 - `orm.FullClean` also checks uniqueness, like Django's `validate_unique`.
 - A model's `Validate() error` (without context) is no longer silently ignored.
 - Fix the doubled "foundry:" prefix in configuration errors.
-
 - Add `foundry.NewHandler(settings)`: the handler with the whole middleware stack, to test a project or serve it yourself.
-
 - `help`: keep the summaries readable when a command has a long usage line.
-
 - `sqlmigrate`: print the index statements for SQLite instead of a comment.
-
 - SQLite: raw SQL accepts the `||` concatenation operator.
-
 - SQLite: reads use indexes. Equality and `IN` filters on an indexed column no longer scan the table, joins on equal columns no longer compare every pair of rows, and long rows are read directly by primary key.
-
 - Admin: fix `SearchFields` paths through relations (`"Author__Name"`, many-to-many included), which were documented but rejected at registration.
 - Auth: add `createsuperuser --noinput`, reading `FOUNDRY_SUPERUSER_USERNAME`, `_EMAIL` and `_PASSWORD`.
 - CLI: add `sqlflush`.
@@ -91,9 +105,7 @@
 - Templates: add `{% partialdef %}`/`{% partial %}` (and `"page.html#name"`), `{% get_media_prefix %}`, and `name=value` arguments (`templates.Kwargs`) and `as name` for custom tags.
 - Templates (behaviour change, as in Django): `{% cycle ... as name %}` prints its value unless `silent` and `{% cycle name %}` advances it; `urlencode` keeps `/` and writes `%20` instead of `+`; `{% url ... as name %}` no longer fails on an unknown route; a zero `time.Time` renders as nothing.
 - Templates: fix `forloop` inside `{% cache %}`, `floatformat` with `g`/`u`, `add` with numeric strings and lists, `yesno` with two choices and no value, `stringformat:"d"` with floats, `first`/`last`/`random` on strings and `pluralize` on lists.
-
 - Auth: `HasPerm` and `HasObjectPermission` deny deactivated users, superusers included. A `User` built in code needs `IsActive: true`.
-
 - Auth: add `Group.String()` and `User.HasPerms`.
 - Contrib: `migrate` now creates the tables of `sites`, `redirects`, `flatpages`, `contenttypes` and the admin history when those packages are imported; before, the first three had no way to be created and new projects needed `installadmin`. Add `migrations.CreateModelTables`/`RegisterModelPrerequisite`.
 - Admin: add `TypedHooks.Columns` (computed columns that receive the object), `BeforeSave`/`AfterSave`/`BeforeDelete` (`save_model`, `delete_model`), `admin.RequestUser(ctx)` and preserved changelist filters after add/change/delete; `forms.ModelForm` gains `BeforeSave`.
@@ -106,15 +118,12 @@
 - Admin: delete confirmations (single object and "Delete selected") list cascaded objects with counts, and `PROTECT`/`RESTRICT` references show a "Cannot delete" page instead of a server error.
 - Admin: foreign key columns and read-only foreign keys show the related object's `String()` without `ListSelectRelated`.
 - Admin: add `VerboseNamePlural` (model `Meta` and `admin.Options`); the admin now honours `Meta.VerboseName`, shows plurals in lists and navigation, uses the object's `String()` in history, and reports "The post “Title” was added successfully.".
-- Admin: add `VerboseNamePlural` (model `Meta` and `admin.Options`); the admin now honours `Meta.VerboseName`, shows plurals in lists and navigation, uses the object's `String()` in history, and reports "The post “Title” was added successfully.".
 - Migrations: generated files put one field per line and are no longer marked `DO NOT EDIT`; fixed invalid Go being generated for indexes with `Using`, `OpClasses` or `Concurrently`.
 - Cache: the file cache locks across processes on Windows too.
-
 - **Breaking:** the audit middleware records the connection address; `X-Forwarded-For` is only used with `MiddlewareOptions.TrustForwardedFor`.
 - Tenancy: resolver failures answer 500 without the error text, and `ScopeStrict` matches no rows without a tenant.
 - SSE: a client reconnecting after a server restart receives every retained event. Event IDs no longer start at 1.
 - Jobs and audit: `Install` rewrites timestamps stored by earlier releases so that they sort correctly.
-
 - Redis and PostgreSQL: channel brokers and `Pool.Listen` subscribe again after a lost connection instead of going silent; pooled Redis connections closed by the server are replaced; `Client.Subscribe` returns once the subscription is confirmed; a cancelled `PubSub.Receive` no longer corrupts the stream; `Lock.Unlock` can be retried after an error.
 
 ### Important

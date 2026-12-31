@@ -600,6 +600,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#custom-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Custom commands
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#daily-workflow-and-quality" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2781,6 +2792,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#custom-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Custom commands
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#daily-workflow-and-quality" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2823,10 +2845,10 @@
 <p>Foundry is a Go module with no external dependencies. You only need <strong>Go 1.27 or newer</strong>; there is no cgo, no service to install and no third-party package.</p>
 <h2 id="install-and-create-a-project">Install and create a project<a class="headerlink" href="#install-and-create-a-project" title="Permanent link">&para;</a></h2>
 <div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># Option 1: run the generator without installing it</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>go<span class="w"> </span>run<span class="w"> </span>github.com/rroblf01/foundry/v3/cmd/foundry@v3.19.0<span class="w"> </span>startproject<span class="w"> </span>mysite
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>go<span class="w"> </span>run<span class="w"> </span>github.com/rroblf01/foundry/v3/cmd/foundry@v3.20.0<span class="w"> </span>startproject<span class="w"> </span>mysite
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># Option 2: install the binary into $GOBIN</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>go<span class="w"> </span>install<span class="w"> </span>github.com/rroblf01/foundry/v3/cmd/foundry@v3.19.0
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>go<span class="w"> </span>install<span class="w"> </span>github.com/rroblf01/foundry/v3/cmd/foundry@v3.20.0
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>foundry<span class="w"> </span>startproject<span class="w"> </span>mysite
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="nb">cd</span><span class="w"> </span>mysite
@@ -2839,7 +2861,7 @@
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>foundry<span class="w"> </span>startapp<span class="w"> </span>articulos
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># or without installing it</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>go<span class="w"> </span>run<span class="w"> </span>github.com/rroblf01/foundry/v3/cmd/foundry@v3.19.0<span class="w"> </span>startapp<span class="w"> </span>articulos
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>go<span class="w"> </span>run<span class="w"> </span>github.com/rroblf01/foundry/v3/cmd/foundry@v3.20.0<span class="w"> </span>startapp<span class="w"> </span>articulos
 </code></pre></div>
 <p>This creates <code>articulos/apps.go</code>, <code>articulos/models.go</code>, <code>articulos/views.go</code>, <code>articulos/urls.go</code>, <code>articulos/admin.go</code>, <code>articulos/migrations/doc.go</code> and <code>articulos/templates/articulos/index.html</code>. The generator does not edit <code>main.go</code>, <code>urls.go</code> or <code>settings.go</code> for a plain app: add the import to <code>main.go</code>, include <code>"example.com/mysite/articulos"</code> in <code>InstalledApps</code> and mount <code>articulos.URLs</code> in <code>urls.go</code>.</p>
 <p>For a ready-to-run server-rendered CRUD starter use <code>--crud</code>:</p>
@@ -2998,7 +3020,7 @@ production binary with:</p>
 </tr>
 <tr>
 <td><code>createsuperuser</code></td>
-<td>Create an admin user: <code>--username</code>, <code>--email</code>, <code>--password</code>.</td>
+<td>Create an admin user: <code>--username</code>, <code>--email</code>, <code>--password</code>; <code>--noinput</code> reads <code>FOUNDRY_SUPERUSER_USERNAME</code>/<code>_EMAIL</code>/<code>_PASSWORD</code>.</td>
 <td>Configure <code>LoginRateLimit</code> and a strong password in production.</td>
 </tr>
 <tr>
@@ -3029,7 +3051,7 @@ production binary with:</p>
 <tr>
 <td><code>dumpdata</code> / <code>loaddata</code></td>
 <td>Export and import fixtures.</td>
-<td><code>--format=json|xml|yaml</code> (auto-detected on load), natural keys, M2M and transactions.</td>
+<td><code>--format=json|xml|yaml</code> (auto-detected on load), natural keys, M2M and transactions; <code>dumpdata --exclude app[.Model]</code> (<code>-e</code>) skips models.</td>
 </tr>
 <tr>
 <td><code>inspectdb</code></td>
@@ -3045,6 +3067,11 @@ production binary with:</p>
 <td><code>flush [--no-input]</code></td>
 <td>Delete all data, keeping schema, migration history and permissions.</td>
 <td>Asks for confirmation.</td>
+</tr>
+<tr>
+<td><code>sqlflush</code></td>
+<td>Print the SQL <code>flush</code> would run.</td>
+<td>Changes nothing.</td>
 </tr>
 <tr>
 <td><code>diffsettings</code></td>
@@ -3077,6 +3104,11 @@ production binary with:</p>
 <td>For fixtures with explicit primary keys.</td>
 </tr>
 <tr>
+<td><code>createcachetable [--dry-run] [table ...]</code></td>
+<td>Create the database cache tables.</td>
+<td>With <code>CacheBackend: "database"</code>.</td>
+</tr>
+<tr>
 <td><code>remove_stale_contenttypes</code></td>
 <td>Remove content types and permissions for deleted models.</td>
 <td><code>--noinput</code> for CI.</td>
@@ -3102,35 +3134,53 @@ production binary with:</p>
 <a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">  </span>--rate-limit<span class="w"> </span><span class="m">60</span><span class="w"> </span>--rate-window<span class="w"> </span>1m
 </code></pre></div>
 <p><code>--rate-limit-trust-proxy</code> uses the first <code>X-Forwarded-For</code> address when behind a trusted reverse proxy. <code>--write-timeout</code> defaults to <code>0</code> so SSE and streaming responses are not cut off.</p>
+<h2 id="custom-commands">Custom commands<a class="headerlink" href="#custom-commands" title="Permanent link">&para;</a></h2>
+<p>Register your own commands from an <code>init</code> function of any package the project imports. They run with <code>go run . &lt;name&gt;</code> and show up in <code>go run . help</code>, like Django's <code>management/commands</code>. A returned error is printed and exits with status 1.</p>
+<div class="highlight"><span class="filename">shop/commands.go</span><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kd">func</span><span class="w"> </span><span class="nx">init</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">RegisterCommand</span><span class="p">(</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Command</span><span class="p">{</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">        </span><span class="nx">Name</span><span class="p">:</span><span class="w">    </span><span class="s">"restock"</span><span class="p">,</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">        </span><span class="nx">Usage</span><span class="p">:</span><span class="w">   </span><span class="s">"restock [units]"</span><span class="p">,</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">        </span><span class="nx">Summary</span><span class="p">:</span><span class="w"> </span><span class="s">"Restock the products that ran out."</span><span class="p">,</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">        </span><span class="nx">Run</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">env</span><span class="w"> </span><span class="o">*</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">CommandEnv</span><span class="p">,</span><span class="w"> </span><span class="nx">args</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">            </span><span class="nx">n</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Product</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Stock"</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">).</span><span class="nx">Update</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"Stock"</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">)</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">                </span><span class="k">return</span><span class="w"> </span><span class="nx">err</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">            </span><span class="p">}</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="w">            </span><span class="nx">fmt</span><span class="p">.</span><span class="nx">Fprintf</span><span class="p">(</span><span class="nx">env</span><span class="p">.</span><span class="nx">Out</span><span class="p">,</span><span class="w"> </span><span class="s">"%d products restocked\n"</span><span class="p">,</span><span class="w"> </span><span class="nx">n</span><span class="p">)</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span>
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="w">        </span><span class="p">},</span>
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="w">    </span><span class="p">})</span>
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="p">}</span>
+</code></pre></div>
 <h2 id="daily-workflow-and-quality">Daily workflow and quality<a class="headerlink" href="#daily-workflow-and-quality" title="Permanent link">&para;</a></h2>
-<div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># development</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./...<span class="w"> </span>-count<span class="o">=</span><span class="m">1</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>go<span class="w"> </span>vet<span class="w"> </span>./...
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>check
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate<span class="w"> </span>--plan
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="c1"># before committing / release</span>
-<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>gofmt<span class="w"> </span>-l<span class="w"> </span>.
-<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>-race<span class="w"> </span>./...<span class="w"> </span>-count<span class="o">=</span><span class="m">1</span>
-<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>go<span class="w"> </span>mod<span class="w"> </span>tidy<span class="w"> </span>-diff
-<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>check<span class="w"> </span>--deploy
+<div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># development</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./...<span class="w"> </span>-count<span class="o">=</span><span class="m">1</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>go<span class="w"> </span>vet<span class="w"> </span>./...
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>check
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>migrate<span class="w"> </span>--plan
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="c1"># before committing / release</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>gofmt<span class="w"> </span>-l<span class="w"> </span>.
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>-race<span class="w"> </span>./...<span class="w"> </span>-count<span class="o">=</span><span class="m">1</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>go<span class="w"> </span>mod<span class="w"> </span>tidy<span class="w"> </span>-diff
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>check<span class="w"> </span>--deploy
 </code></pre></div>
 <p>The <strong>zero-dependency</strong> rule is enforced by <code>deps_test.go</code>: <code>go.mod</code> must not contain <code>require</code>/<code>replace</code> lines and no import may point to an external module.</p>
 <h2 id="recommended-environment-variables">Recommended environment variables<a class="headerlink" href="#recommended-environment-variables" title="Permanent link">&para;</a></h2>
 <p>Although <code>settings.go</code> is Go code, read secrets from the environment in production:</p>
-<div class="highlight"><span class="filename">settings.go</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">SecretKey</span><span class="p">:</span><span class="w">    </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"FOUNDRY_SECRET_KEY"</span><span class="p">),</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nx">Debug</span><span class="p">:</span><span class="w">        </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"FOUNDRY_DEBUG"</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">"true"</span><span class="p">,</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nx">Databases</span><span class="p">:</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Database</span><span class="p">{</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="s">"default"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">        </span><span class="nx">Engine</span><span class="p">:</span><span class="w">   </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">EnginePostgres</span><span class="p">,</span>
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">        </span><span class="nx">Name</span><span class="p">:</span><span class="w">     </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"DB_NAME"</span><span class="p">),</span>
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">        </span><span class="nx">User</span><span class="p">:</span><span class="w">     </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"DB_USER"</span><span class="p">),</span>
-<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">        </span><span class="nx">Password</span><span class="p">:</span><span class="w"> </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"DB_PASSWORD"</span><span class="p">),</span>
-<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">        </span><span class="nx">Host</span><span class="p">:</span><span class="w">     </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"DB_HOST"</span><span class="p">),</span>
-<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="w">        </span><span class="nx">Port</span><span class="p">:</span><span class="w">     </span><span class="mi">5432</span><span class="p">,</span>
-<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="w">        </span><span class="nx">Options</span><span class="p">:</span><span class="w">  </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">string</span><span class="p">{</span><span class="s">"sslmode"</span><span class="p">:</span><span class="w"> </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"DB_SSLMODE"</span><span class="p">)},</span>
-<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="w">    </span><span class="p">},</span>
-<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="p">},</span>
+<div class="highlight"><span class="filename">settings.go</span><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nx">SecretKey</span><span class="p">:</span><span class="w">    </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"FOUNDRY_SECRET_KEY"</span><span class="p">),</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nx">Debug</span><span class="p">:</span><span class="w">        </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"FOUNDRY_DEBUG"</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">"true"</span><span class="p">,</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nx">Databases</span><span class="p">:</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Database</span><span class="p">{</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">    </span><span class="s">"default"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">        </span><span class="nx">Engine</span><span class="p">:</span><span class="w">   </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">EnginePostgres</span><span class="p">,</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">        </span><span class="nx">Name</span><span class="p">:</span><span class="w">     </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"DB_NAME"</span><span class="p">),</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">        </span><span class="nx">User</span><span class="p">:</span><span class="w">     </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"DB_USER"</span><span class="p">),</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">        </span><span class="nx">Password</span><span class="p">:</span><span class="w"> </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"DB_PASSWORD"</span><span class="p">),</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">        </span><span class="nx">Host</span><span class="p">:</span><span class="w">     </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"DB_HOST"</span><span class="p">),</span>
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="w">        </span><span class="nx">Port</span><span class="p">:</span><span class="w">     </span><span class="mi">5432</span><span class="p">,</span>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="w">        </span><span class="nx">Options</span><span class="p">:</span><span class="w">  </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">string</span><span class="p">{</span><span class="s">"sslmode"</span><span class="p">:</span><span class="w"> </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">"DB_SSLMODE"</span><span class="p">)},</span>
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="w">    </span><span class="p">},</span>
+<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="p">},</span>
 </code></pre></div>
 <div class="admonition tip">
 <p class="admonition-title">Configuration errors</p>

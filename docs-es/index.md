@@ -83,7 +83,7 @@ No es un envoltorio de Django ni un generador de código: es un framework comple
 Solo necesitas Go 1.27 o superior. El proyecto generado incluye un blog funcional con modelos, migraciones, plantillas, autenticación, panel de administración y shell interactivo.
 
 ```bash title="Terminal"
-go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.19.0 startproject mysite
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.20.0 startproject mysite
 cd mysite
 go run . migrate
 go run . createsuperuser --username admin --email admin@example.com --password admin

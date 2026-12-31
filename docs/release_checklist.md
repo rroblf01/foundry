@@ -147,7 +147,7 @@ the repository root on the release commit.
 - [x] At v2.0.0 the module path was `github.com/rroblf01/foundry/v2`; the
       current v3 line uses `github.com/rroblf01/foundry/v3`.
 - [x] The v2.0.0 release recorded `foundry.Version` and the `startproject
-      --version` default as `2.0.0`; the current line tracks `3.19.0`.
+      --version` default as `2.0.0`; the current line tracks `3.20.0`.
 - [x] Deprecated APIs are retained through 2.x with a documented 3.0 removal.
 - [x] `docs/migration_1.x_to_2.0.md` documents the import migration and the
       freeze policy.

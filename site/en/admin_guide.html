@@ -3077,6 +3077,9 @@ does (<code>RegisterAuthOn</code> targets another site). Password hashes are nev
 the add form asks for the password twice and the change form can set a new one.
 Only superusers can edit staff and superuser flags, groups and permissions.
 Projects created with <code>startproject</code> call it from <code>urls.go</code>.</p>
+<p>The header links to <strong>View site</strong> (<code>AdminSite.SiteURL</code>, <code>/</code> by default, <code>"-"</code>
+to hide it), the history, <strong>Change password</strong> (<code>/admin/password_change/</code>) and
+<strong>Log out</strong>.</p>
 <h2 id="2-register-a-model">2. Register a model<a class="headerlink" href="#2-register-a-model" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nx">admin</span><span class="p">.</span><span class="nx">Register</span><span class="p">[</span><span class="nx">Post</span><span class="p">](</span><span class="nx">admin</span><span class="p">.</span><span class="nx">Options</span><span class="p">{</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="nx">VerboseName</span><span class="p">:</span><span class="w">       </span><span class="s">"Post"</span><span class="p">,</span>
@@ -3166,6 +3169,11 @@ Changelist filters, search, ordering and page are preserved after editing.</p>
   <code>aria-expanded</code>/<code>aria-activedescendant</code>, a live status region and
   remove buttons with accessible labels. The standard hidden inputs keep
   form submission and validation unchanged.</li>
+<li><code>SearchHelpText</code> is shown under the search box.</li>
+<li><code>ShowFacets</code> shows how many objects each filter choice would list, honouring
+  the search, date hierarchy and other filters. The default,
+  <code>admin.FacetsAllow</code>, offers a <strong>Show counts</strong> link; <code>admin.FacetsAlways</code> and
+  <code>admin.FacetsNever</code> force it on or off. Each choice costs one <code>COUNT</code> query.</li>
 <li><code>Ordering</code> sets the default order; column headers sort within the current
   query. <code>DisplayOrderFields</code> maps a virtual <code>DisplayFuncs</code> column to the model
   field used when that column is sorted (for example <code>{"Upper": "Name"}</code>).</li>
@@ -3186,6 +3194,8 @@ Changelist filters, search, ordering and page are preserved after editing.</p>
   controls. <code>_continue</code> saves and reopens the change form; <code>_addanother</code> saves
   and returns to the add form.</li>
 <li><code>Exclude</code> removes fields.</li>
+<li>Add forms are prefilled from the query string (<code>add/?Title=x&amp;Tags=1,2</code>, Go
+  field names) and from <code>GetInitial(ctx)</code>; the query string wins.</li>
 <li><code>ReadOnlyFields</code> renders values as text.</li>
 <li><code>PrepopulatedFields</code> fills slugs from other fields without JavaScript
   dependencies.</li>
@@ -3210,6 +3220,10 @@ superusers bypass hooks.</p>
 </code></pre></div>
 <p>Actions can declare their own <code>Permission</code>. Inline permissions are checked
 both when rendering and when saving.</p>
+<p>The dashboard and sidebar list only the models the user has some permission
+on; the <strong>Add</strong> button and bulk actions appear only when allowed.
+<code>HasModulePermission</code> returning <code>false</code> additionally hides a model from both.
+<code>user.AllPermissions(ctx)</code> returns the codenames a user holds.</p>
 <h2 id="4-dynamic-hooks">4. Dynamic hooks<a class="headerlink" href="#4-dynamic-hooks" title="Permanent link">&para;</a></h2>
 <p>The following hooks run on every request and fall back to the static options
 when nil:</p>

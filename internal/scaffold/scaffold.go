@@ -55,7 +55,7 @@ func StartProject(options ProjectOptions) error {
 	}
 	version := options.FoundryVersion
 	if version == "" {
-		version = "v3.19.0"
+		version = "v3.20.0"
 	}
 	secret, err := randomSecret()
 	if err != nil {
@@ -455,7 +455,7 @@ Open http://127.0.0.1:8000/blog/ for the sample application and http://127.0.0.1
 ## Add an app with CRUD
 
 ` + "```sh" + `
-go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.19.0 startapp items --crud
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.20.0 startapp items --crud
 go run . migrate
 ` + "```" + `
 

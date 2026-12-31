@@ -1384,6 +1384,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Time zones">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#dates-and-times-in-value" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dates and times in {{ value }}
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2833,6 +2850,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Time zones">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#dates-and-times-in-value" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dates and times in {{ value }}
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2987,6 +3021,9 @@
 </code></pre></div>
 <p>Utilities in <code>timezone</code>: <code>timezone.Now()</code> (UTC with <code>UseTZ</code>, local time otherwise), <code>timezone.Current(ctx...)</code>, <code>timezone.Default()</code>, <code>timezone.Localtime(value)</code>, <code>timezone.LocaltimeIn(value, loc)</code>, <code>timezone.Activate(loc)</code> (returns a restore function; prefer <code>WithLocation</code> for concurrent code), <code>timezone.TemplateLocaltime(value)</code> and <code>timezone.IsUTC(loc)</code>.</p>
 <p>Always store <code>time.Time</code>/UTC in the database and convert at the presentation layer. Commands and tests should run with <code>TZ=UTC</code> for deterministic results (CI does this).</p>
+<h3 id="dates-and-times-in-value">Dates and times in <code>{{ value }}</code><a class="headerlink" href="#dates-and-times-in-value" title="Permanent link">&para;</a></h3>
+<p>As in Django, a <code>time.Time</code> is shown with the <code>DATETIME_FORMAT</code> of the request language, in the current time zone. Model fields tagged <code>DateField</code> or <code>TimeField</code> use <code>DATE_FORMAT</code> or <code>TIME_FORMAT</code> and are never moved to another time zone. Outside a model, mark a value with <code>timezone.DateOnly(t)</code> or <code>timezone.TimeOnly(t)</code>; an unmarked midnight is a date and time. Maps returned by <code>Values()</code> carry no field type.</p>
+<p><code>{% localize off %}</code>, the <code>unlocalize</code> filter or <code>Settings.DisableL10N</code> print <code>2006-01-02 15:04:05-07:00</code> instead. Use <code>|date:"c"</code> for machine readable attributes such as <code>&lt;time datetime&gt;</code>.</p>
 <h2 id="translating-forms-and-errors">Translating forms and errors<a class="headerlink" href="#translating-forms-and-errors" title="Permanent link">&para;</a></h2>
 <p><code>forms</code> validation messages use <code>forms.Translate</code>, which by default calls <code>i18n.Gettext(ctx, msgid)</code> with the form context (<code>form.SetContext(ctx)</code>). <code>contrib/auth</code> also translates its views and emails with the request locale. <code>web</code> errors are diagnostic messages; for public sites customize your own error views.</p>
 <p>To verify translations:</p>

@@ -3265,8 +3265,11 @@
 <h2 id="check">Check<a class="headerlink" href="#check" title="Permanent link">&para;</a></h2>
 <div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>check
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>check<span class="w"> </span>--deploy
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>check<span class="w"> </span>--tag<span class="w"> </span>models<span class="w"> </span>--fail-level<span class="w"> </span>WARNING
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>check<span class="w"> </span>--list-tags
 </code></pre></div>
-<p><code>check --deploy</code> must be run in CI before deploying: validates secrets, <code>Debug=false</code>, HSTS, secure cookies, SSL redirect and security headers. Registered admin and app checks are also part of <code>check</code>.</p>
+<p><code>check --deploy</code> must be run in CI before deploying: validates secrets, <code>Debug=false</code>, HSTS, secure cookies, SSL redirect and security headers. Registered admin and app checks are also part of <code>check</code>. List check IDs in <code>Settings.SilencedSystemChecks</code>
+to hide them.</p>
 
 
 

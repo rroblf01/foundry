@@ -1276,6 +1276,50 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#rutas-con-expresiones-regulares-reverse-perezoso-y-exenciones-csrf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rutas con expresiones regulares, reverse perezoso y exenciones CSRF
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#prefijos-de-idioma" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prefijos de idioma
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#niveles-de-los-mensajes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Niveles de los mensajes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#archivos-subidos-cabeceras-por-vista-y-etiquetas-traducidas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Archivos subidos, cabeceras por vista y etiquetas traducidas
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1709,6 +1753,50 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#rutas-con-expresiones-regulares-reverse-perezoso-y-exenciones-csrf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rutas con expresiones regulares, reverse perezoso y exenciones CSRF
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#prefijos-de-idioma" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prefijos de idioma
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#niveles-de-los-mensajes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Niveles de los mensajes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#archivos-subidos-cabeceras-por-vista-y-etiquetas-traducidas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Archivos subidos, cabeceras por vista y etiquetas traducidas
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1922,6 +2010,37 @@
 <p>En plantillas: <code>{% url "blog:post" year=2024 pk=post.ID %}</code>.</p>
 <p><code>router.Resolve(ruta)</code> devuelve la ruta que coincide y sus parámetros, y un
 handler lee el nombre en <code>request.URLName</code>.</p>
+<h2 id="rutas-con-expresiones-regulares-reverse-perezoso-y-exenciones-csrf">Rutas con expresiones regulares, reverse perezoso y exenciones CSRF<a class="headerlink" href="#rutas-con-expresiones-regulares-reverse-perezoso-y-exenciones-csrf" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kd">var</span><span class="w"> </span><span class="nx">home</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">ReverseLazy</span><span class="p">(</span><span class="s">"home"</span><span class="p">)</span><span class="w"> </span><span class="c1">// se resuelve al usarlo; puede nombrar rutas posteriores</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="kd">var</span><span class="w"> </span><span class="nx">URLs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">""</span><span class="p">,</span><span class="w"> </span><span class="nx">index</span><span class="p">,</span><span class="w"> </span><span class="s">"home"</span><span class="p">),</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">RePath</span><span class="p">(</span><span class="s">`^archive/(?P&lt;year&gt;[0-9]{4})/$`</span><span class="p">,</span><span class="w"> </span><span class="nx">archive</span><span class="p">,</span><span class="w"> </span><span class="s">"archive"</span><span class="p">),</span><span class="w"> </span><span class="c1">// Reverse("archive", 2024)</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"hooks/payments/"</span><span class="p">,</span><span class="w"> </span><span class="nx">payments</span><span class="p">,</span><span class="w"> </span><span class="s">"payments"</span><span class="p">).</span><span class="nx">CSRFExempt</span><span class="p">(),</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="p">)</span>
+</code></pre></div>
+<p>Un <code>RePath</code> sin <code>$</code> acepta un prefijo. <code>CSRFExempt</code> funciona si el router es <code>Settings.RootHandler</code> (o se pasó a <code>foundry.SetDefaultRouter</code>); en otro caso la ruta sigue protegida. Una vista exenta no debe autenticar con cookies.</p>
+<h2 id="prefijos-de-idioma">Prefijos de idioma<a class="headerlink" href="#prefijos-de-idioma" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nx">foundry</span><span class="p">.</span><span class="nx">Settings</span><span class="p">{</span><span class="nx">LanguageCode</span><span class="p">:</span><span class="w"> </span><span class="s">"en"</span><span class="p">,</span><span class="w"> </span><span class="nx">Languages</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Language</span><span class="p">{{</span><span class="nx">Code</span><span class="p">:</span><span class="w"> </span><span class="s">"en"</span><span class="p">,</span><span class="w"> </span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="s">"English"</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="nx">Code</span><span class="p">:</span><span class="w"> </span><span class="s">"es"</span><span class="p">,</span><span class="w"> </span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="s">"Español"</span><span class="p">}}}</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="kd">var</span><span class="w"> </span><span class="nx">URLs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">I18nPatterns</span><span class="p">(</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"about/"</span><span class="p">,</span><span class="w"> </span><span class="nx">about</span><span class="p">,</span><span class="w"> </span><span class="s">"about"</span><span class="p">)),</span><span class="w"> </span><span class="c1">// /en/about/ y /es/about/</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">    </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">"i18n/setlang/"</span><span class="p">,</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">SetLanguage</span><span class="p">,</span><span class="w"> </span><span class="s">"set_language"</span><span class="p">),</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="p">)</span>
+</code></pre></div>
+<p>El prefijo activa el idioma y <code>{% url %}</code> lo conserva. <code>/about/</code> redirige al prefijo negociado; <code>.WithoutDefaultPrefix()</code> sirve el idioma por defecto sin prefijo. En Go usa <code>router.ReverseContext(r.Context(), "about")</code>. <code>Settings.Languages</code> también limita <code>i18n.LocaleMiddleware</code>; <code>i18n.Languages()</code> y <code>{% get_available_languages as languages %}</code> lo listan. <code>SetLanguage</code> recibe un POST con <code>language</code> y <code>next</code> (incluye <code>{% csrf_token %}</code>).</p>
+<h2 id="niveles-de-los-mensajes">Niveles de los mensajes<a class="headerlink" href="#niveles-de-los-mensajes" title="Permanent link">&para;</a></h2>
+<p><code>messages.Add</code> guarda mensajes de nivel <code>info</code> en adelante. Cámbialo con <code>Settings.MessageLevel</code> o, para una petición, <code>messages.SetLevel(r, messages.Debug)</code>.</p>
+<h2 id="archivos-subidos-cabeceras-por-vista-y-etiquetas-traducidas">Archivos subidos, cabeceras por vista y etiquetas traducidas<a class="headerlink" href="#archivos-subidos-cabeceras-por-vista-y-etiquetas-traducidas" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nx">foundry</span><span class="p">.</span><span class="nx">Settings</span><span class="p">{</span><span class="nx">MediaRoot</span><span class="p">:</span><span class="w"> </span><span class="s">"uploads"</span><span class="p">,</span><span class="w"> </span><span class="nx">MediaURL</span><span class="p">:</span><span class="w"> </span><span class="s">"/media/"</span><span class="p">}</span><span class="w"> </span><span class="c1">// donde ModelForm guarda los archivos</span>
+</code></pre></div>
+<p>Con <code>Debug</code>, <code>runserver</code> sirve esos archivos; en producción usa tu servidor web o un almacenamiento de objetos.</p>
+<ul>
+<li><code>foundry.XFrameOptionsDeny</code>, <code>XFrameOptionsSameOrigin</code> y <code>XFrameOptionsExempt</code> sustituyen al middleware de seguridad en una vista.</li>
+<li><code>foundry.EnsureCSRFCookie</code> envía la cookie CSRF a las páginas cuyo JavaScript la lee.</li>
+<li>Las etiquetas, ayudas y opciones fijas de los formularios se traducen con el contexto del formulario (<code>form.SetContext(r.Context())</code>); márcalas con <code>i18n.Noop("...")</code> para <code>makemessages</code>.</li>
+<li><code>form.Customize("Born", forms.SelectDateWidget())</code> aplica opciones a un campo generado.</li>
+</ul>
 
 
 

@@ -895,6 +895,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#campos-de-django-booleanos-nulos-fechas-con-selects-multivalor-y-clean-de-formsets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Campos de Django: booleanos nulos, fechas con selects, multivalor y clean de formsets
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1721,6 +1732,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#campos-de-django-booleanos-nulos-fechas-con-selects-multivalor-y-clean-de-formsets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Campos de Django: booleanos nulos, fechas con selects, multivalor y clean de formsets
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1887,6 +1909,22 @@
 <a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
 <a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>{% endblock %}
 </code></pre></div>
+<h2 id="campos-de-django-booleanos-nulos-fechas-con-selects-multivalor-y-clean-de-formsets">Campos de Django: booleanos nulos, fechas con selects, multivalor y clean de formsets<a class="headerlink" href="#campos-de-django-booleanos-nulos-fechas-con-selects-multivalor-y-clean-de-formsets" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nx">form</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">forms</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">    </span><span class="nx">forms</span><span class="p">.</span><span class="nx">NullBooleanField</span><span class="p">(</span><span class="s">"subscribed"</span><span class="p">),</span><span class="w"> </span><span class="c1">// nil, true o false</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="nx">forms</span><span class="p">.</span><span class="nx">Date</span><span class="p">(</span><span class="s">"born"</span><span class="p">,</span><span class="w"> </span><span class="nx">forms</span><span class="p">.</span><span class="nx">SelectDateWidget</span><span class="p">(</span><span class="mi">1990</span><span class="p">,</span><span class="w"> </span><span class="mi">1991</span><span class="p">),</span><span class="w"> </span><span class="nx">forms</span><span class="p">.</span><span class="nx">Required</span><span class="p">()),</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="nx">forms</span><span class="p">.</span><span class="nx">MultiValueField</span><span class="p">(</span><span class="s">"phone"</span><span class="p">,</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">        </span><span class="p">[]</span><span class="o">*</span><span class="nx">forms</span><span class="p">.</span><span class="nx">Field</span><span class="p">{</span><span class="nx">forms</span><span class="p">.</span><span class="nx">Char</span><span class="p">(</span><span class="s">"code"</span><span class="p">),</span><span class="w"> </span><span class="nx">forms</span><span class="p">.</span><span class="nx">Char</span><span class="p">(</span><span class="s">"number"</span><span class="p">)},</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">        </span><span class="kd">func</span><span class="p">(</span><span class="nx">v</span><span class="w"> </span><span class="p">[]</span><span class="kt">any</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">any</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">fmt</span><span class="p">.</span><span class="nx">Sprint</span><span class="p">(</span><span class="nx">v</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="s">"-"</span><span class="p">,</span><span class="w"> </span><span class="nx">v</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">        </span><span class="nx">forms</span><span class="p">.</span><span class="nx">Decompress</span><span class="p">(</span><span class="nx">splitPhone</span><span class="p">)),</span><span class="w"> </span><span class="c1">// se envía como phone_0, phone_1</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">    </span><span class="nx">forms</span><span class="p">.</span><span class="nx">Char</span><span class="p">(</span><span class="s">"name"</span><span class="p">,</span><span class="w"> </span><span class="nx">forms</span><span class="p">.</span><span class="nx">Required</span><span class="p">(),</span><span class="w"> </span><span class="nx">forms</span><span class="p">.</span><span class="nx">ErrorMessages</span><span class="p">(</span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">string</span><span class="p">{</span><span class="s">"required"</span><span class="p">:</span><span class="w"> </span><span class="s">"Dinos tu nombre."</span><span class="p">})),</span>
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="p">)</span>
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="nx">formset</span><span class="p">.</span><span class="nx">Clean</span><span class="p">(</span><span class="kd">func</span><span class="p">(</span><span class="nx">fs</span><span class="w"> </span><span class="o">*</span><span class="nx">forms</span><span class="p">.</span><span class="nx">FormSet</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">errors</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="s">"Los títulos deben ser distintos."</span><span class="p">)</span><span class="w"> </span><span class="p">})</span>
+<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="nx">formset</span><span class="p">.</span><span class="nx">IsValid</span><span class="p">()</span><span class="w">       </span><span class="c1">// false</span>
+<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="nx">formset</span><span class="p">.</span><span class="nx">NonFormErrors</span><span class="p">()</span><span class="w"> </span><span class="c1">// lo muestra AsDiv</span>
+</code></pre></div>
+<p><code>ModelForm</code> ejecuta <code>Meta.Validators</code> en <code>IsValid</code>. El método <code>Validate</code> del modelo necesita el objeto, así que <code>Save</code> añade sus errores al formulario. Un <code>URLField</code> acepta <code>example.com</code> y guarda <code>https://example.com</code>; un booleano nulable se muestra como select.</p>
 
 
 

@@ -2162,8 +2162,10 @@
 <h2 id="comprobacion">Comprobación<a class="headerlink" href="#comprobacion" title="Permanent link">&para;</a></h2>
 <div class="highlight"><span class="filename">Terminal</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>check
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>check<span class="w"> </span>--deploy
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>check<span class="w"> </span>--tag<span class="w"> </span>models<span class="w"> </span>--fail-level<span class="w"> </span>WARNING
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>go<span class="w"> </span>run<span class="w"> </span>.<span class="w"> </span>check<span class="w"> </span>--list-tags
 </code></pre></div>
-<p><code>check --deploy</code> debe ejecutarse en CI antes de desplegar: valida secretos, <code>Debug=false</code>, HSTS, cookies seguras, redirección SSL y cabeceras de seguridad. Los checks de admin y de apps registrados también forman parte de <code>check</code>.</p>
+<p><code>check --deploy</code> debe ejecutarse en CI antes de desplegar: valida secretos, <code>Debug=false</code>, HSTS, cookies seguras, redirección SSL y cabeceras de seguridad. Los checks de admin y de apps registrados también forman parte de <code>check</code>. Para ocultar un check, añade su ID a <code>Settings.SilencedSystemChecks</code>.</p>
 
 
 

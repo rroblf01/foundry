@@ -1859,6 +1859,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#following-a-composite-foreign-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Following a composite foreign key
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1887,6 +1898,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#grouping-and-aggregation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Grouping and aggregation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#indexes-and-constraints" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1894,6 +1916,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Indexes and constraints">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#expression-indexes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Expression indexes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -3118,6 +3157,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#following-a-composite-foreign-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Following a composite foreign key
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3146,6 +3196,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#grouping-and-aggregation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Grouping and aggregation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#indexes-and-constraints" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3153,6 +3214,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Indexes and constraints">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#expression-indexes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Expression indexes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -3462,51 +3540,115 @@ fields and declare a constraint:</p>
 <code>UniqueTogether</code>/a unique constraint, and have matching types. It works on
 PostgreSQL, MySQL and SQLite; <code>OnDelete</code> is applied by the database, so no
 delete signals are sent for cascaded rows. It does not add a <code>FK[T]</code> accessor.</p>
+<h3 id="following-a-composite-foreign-key">Following a composite foreign key<a class="headerlink" href="#following-a-composite-foreign-key" title="Permanent link">&para;</a></h3>
+<p>Give the constraint an <code>Accessor</code> to use it as a relation:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="p">{</span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="s">"shipment_order"</span><span class="p">,</span><span class="w"> </span><span class="nx">Fields</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"Region"</span><span class="p">,</span><span class="w"> </span><span class="s">"Number"</span><span class="p">},</span><span class="w"> </span><span class="nx">To</span><span class="p">:</span><span class="w"> </span><span class="s">"Order"</span><span class="p">,</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">    </span><span class="nx">ToFields</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"Region"</span><span class="p">,</span><span class="w"> </span><span class="s">"Number"</span><span class="p">},</span><span class="w"> </span><span class="nx">Accessor</span><span class="p">:</span><span class="w"> </span><span class="s">"order"</span><span class="p">}</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="nx">qs</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Shipment</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"order__total__gt"</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">).</span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-order__total"</span><span class="p">)</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="nx">order</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">LoadRelated</span><span class="p">[</span><span class="nx">Order</span><span class="p">](</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">shipment</span><span class="p">,</span><span class="w"> </span><span class="s">"order"</span><span class="p">)</span>
+</code></pre></div>
+<p>Filters (also <code>"order", &amp;order</code> and <code>order__isnull</code>), ordering, <code>Values</code> and
+<code>GroupBy</code> follow it, on its own or after other relations. It is not a model
+field: there is no reverse accessor, <code>SelectRelated</code> or prefetch for it.</p>
 <h2 id="expressions-and-membership">Expressions and membership<a class="headerlink" href="#expressions-and-membership" title="Permanent link">&para;</a></h2>
 <p><code>F</code> refers to a column, and expressions nest:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="c1">// UPDATE ... SET price = (price - discount) * 2</span>
-<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Product</span><span class="p">]().</span><span class="nx">Update</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span>
-<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="w">    </span><span class="s">"Price"</span><span class="p">,</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">F</span><span class="p">(</span><span class="s">"Price"</span><span class="p">).</span><span class="nx">Sub</span><span class="p">(</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">F</span><span class="p">(</span><span class="s">"Discount"</span><span class="p">)).</span><span class="nx">Mul</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span>
-<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>
-<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="nx">found</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Product</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Active"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">).</span><span class="nx">Contains</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">product</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="c1">// UPDATE ... SET price = (price - discount) * 2</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Product</span><span class="p">]().</span><span class="nx">Update</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">    </span><span class="s">"Price"</span><span class="p">,</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">F</span><span class="p">(</span><span class="s">"Price"</span><span class="p">).</span><span class="nx">Sub</span><span class="p">(</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">F</span><span class="p">(</span><span class="s">"Discount"</span><span class="p">)).</span><span class="nx">Mul</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="nx">found</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Product</span><span class="p">]().</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Active"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">).</span><span class="nx">Contains</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">product</span><span class="p">)</span>
 </code></pre></div>
+<p><code>F</code> also follows forward relations, as in Django:
+<code>Filter("Title", foundry.F("Author__Name"))</code>. The value is read with a
+correlated subquery and is NULL when a key on the way is NULL. Reverse and
+many-to-many relations are rejected.</p>
 <p><code>Add</code>, <code>Sub</code>, <code>Mul</code>, <code>Div</code> and <code>Mod</code> are available. Dividing two integers
 truncates on PostgreSQL and SQLite; MySQL returns a decimal.</p>
 <h2 id="ordering-and-values-across-relations">Ordering and values across relations<a class="headerlink" href="#ordering-and-values-across-relations" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="nx">books</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Book</span><span class="p">]().</span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-Author__Name"</span><span class="p">,</span><span class="w"> </span><span class="s">"pk"</span><span class="p">)</span>
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="nx">rows</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">books</span><span class="p">.</span><span class="nx">Values</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"Title"</span><span class="p">,</span><span class="w"> </span><span class="s">"Author__Name"</span><span class="p">)</span><span class="w">   </span><span class="c1">// rows[0]["Author__Name"]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="nx">books</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Book</span><span class="p">]().</span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-Author__Name"</span><span class="p">,</span><span class="w"> </span><span class="s">"pk"</span><span class="p">)</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="nx">rows</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">books</span><span class="p">.</span><span class="nx">Values</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"Title"</span><span class="p">,</span><span class="w"> </span><span class="s">"Author__Name"</span><span class="p">)</span><span class="w">   </span><span class="c1">// rows[0]["Author__Name"]</span>
 </code></pre></div>
 <p><code>OrderBy</code>, <code>Values</code>, <code>ValuesList</code> and <code>Pluck</code> follow forward and reverse
 relations with LEFT JOINs. As in Django, going through a to-many relation
 returns one row per related object; <code>Count</code> ignores the ordering. <code>pk</code> works
-there too. <code>Meta.Ordering</code> and grouped queries are limited to own fields.</p>
+there too. <code>Meta.Ordering</code> is limited to own fields.</p>
+<h2 id="grouping-and-aggregation">Grouping and aggregation<a class="headerlink" href="#grouping-and-aggregation" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="nx">rows</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Book</span><span class="p">]().</span>
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="w">    </span><span class="nx">GroupBy</span><span class="p">(</span><span class="s">"Author__Name"</span><span class="p">).</span>
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="w">    </span><span class="nx">Having</span><span class="p">(</span><span class="s">"books__gt"</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">).</span>
+<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a><span class="w">    </span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-books"</span><span class="p">,</span><span class="w"> </span><span class="s">"Author__Name"</span><span class="p">).</span>
+<a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="w">    </span><span class="nx">Annotate</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span>
+<a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a><span class="w">        </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Count</span><span class="p">(</span><span class="s">"ID"</span><span class="p">).</span><span class="nx">As</span><span class="p">(</span><span class="s">"books"</span><span class="p">),</span>
+<a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a><span class="w">        </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Sum</span><span class="p">(</span><span class="s">"Reviews__Stars"</span><span class="p">).</span><span class="nx">As</span><span class="p">(</span><span class="s">"stars"</span><span class="p">),</span>
+<a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a><span class="w">        </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">CountDistinct</span><span class="p">(</span><span class="s">"Tags__Label"</span><span class="p">).</span><span class="nx">As</span><span class="p">(</span><span class="s">"labels"</span><span class="p">))</span>
+<a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a><span class="c1">// rows[0]["Author__Name"], rows[0]["books"]</span>
+</code></pre></div>
+<ul>
+<li><code>GroupBy</code>, the aggregated fields and <code>Aggregate</code> follow relations. Related
+  groups are keyed by the name you wrote, own fields by column name.</li>
+<li>Call <code>GroupBy</code> before <code>OrderBy</code> when ordering by an aggregate name.</li>
+<li>Ordering accepts aggregate names, grouped fields and fields that a grouped key
+  determines (<code>GroupBy("Author").OrderBy("Author__Name")</code>). Ordering by anything
+  else is an error rather than a silent change of the groups.</li>
+<li><code>Having</code> takes <code>exact</code>, <code>gt</code>, <code>gte</code>, <code>lt</code>, <code>lte</code>, <code>in</code>, <code>range</code> and <code>isnull</code>
+  on an aggregate or grouped field; pairs are combined with AND.</li>
+<li>As in Django, joining two to-many relations multiplies the rows: use
+  <code>CountDistinct</code> when counting.</li>
+<li><code>Agg.Where</code> becomes <code>FILTER (WHERE ...)</code>, or a <code>CASE</code> on MySQL and MariaDB.
+  Those servers have no <code>GroupByRollup</code>, <code>GroupByCube</code> or grouping sets.</li>
+</ul>
 <h2 id="indexes-and-constraints">Indexes and constraints<a class="headerlink" href="#indexes-and-constraints" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">Subscription</span><span class="p">)</span><span class="w"> </span><span class="nx">Meta</span><span class="p">()</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Meta</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Meta</span><span class="p">{</span>
-<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="w">        </span><span class="nx">Indexes</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="nx">orm</span><span class="p">.</span><span class="nx">Index</span><span class="p">{</span>
-<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="w">            </span><span class="c1">// "-" sorts that column descending.</span>
-<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="w">            </span><span class="p">{</span><span class="nx">Fields</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"-CreatedAt"</span><span class="p">}},</span>
-<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="w">            </span><span class="c1">// Partial index: only the rows matching the SQL condition.</span>
-<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a><span class="w">            </span><span class="p">{</span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="s">"sub_open"</span><span class="p">,</span><span class="w"> </span><span class="nx">Fields</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"Owner"</span><span class="p">},</span><span class="w"> </span><span class="nx">Condition</span><span class="p">:</span><span class="w"> </span><span class="s">"cancelled = false"</span><span class="p">},</span>
-<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a><span class="w">        </span><span class="p">},</span>
-<a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a><span class="w">        </span><span class="nx">Constraints</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="nx">orm</span><span class="p">.</span><span class="nx">Constraint</span><span class="p">{</span>
-<a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a><span class="w">            </span><span class="c1">// Conditional UniqueConstraint: one active plan per owner.</span>
-<a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a><span class="w">            </span><span class="p">{</span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="s">"one_active_plan"</span><span class="p">,</span><span class="w"> </span><span class="nx">Fields</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"Owner"</span><span class="p">},</span><span class="w"> </span><span class="nx">Condition</span><span class="p">:</span><span class="w"> </span><span class="s">"state = 'active'"</span><span class="p">},</span>
-<a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a><span class="w">        </span><span class="p">},</span>
-<a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">Subscription</span><span class="p">)</span><span class="w"> </span><span class="nx">Meta</span><span class="p">()</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Meta</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Meta</span><span class="p">{</span>
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="w">        </span><span class="nx">Indexes</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="nx">orm</span><span class="p">.</span><span class="nx">Index</span><span class="p">{</span>
+<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="w">            </span><span class="c1">// "-" sorts that column descending.</span>
+<a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a><span class="w">            </span><span class="p">{</span><span class="nx">Fields</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"-CreatedAt"</span><span class="p">}},</span>
+<a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a><span class="w">            </span><span class="c1">// Partial index: only the rows matching the SQL condition.</span>
+<a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a><span class="w">            </span><span class="p">{</span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="s">"sub_open"</span><span class="p">,</span><span class="w"> </span><span class="nx">Fields</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"Owner"</span><span class="p">},</span><span class="w"> </span><span class="nx">Condition</span><span class="p">:</span><span class="w"> </span><span class="s">"cancelled = false"</span><span class="p">},</span>
+<a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a><span class="w">        </span><span class="p">},</span>
+<a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a><span class="w">        </span><span class="nx">Constraints</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="nx">orm</span><span class="p">.</span><span class="nx">Constraint</span><span class="p">{</span>
+<a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a><span class="w">            </span><span class="c1">// Conditional UniqueConstraint: one active plan per owner.</span>
+<a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a><span class="w">            </span><span class="p">{</span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="s">"one_active_plan"</span><span class="p">,</span><span class="w"> </span><span class="nx">Fields</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"Owner"</span><span class="p">},</span><span class="w"> </span><span class="nx">Condition</span><span class="p">:</span><span class="w"> </span><span class="s">"state = 'active'"</span><span class="p">},</span>
+<a id="__codelineno-18-12" name="__codelineno-18-12" href="#__codelineno-18-12"></a><span class="w">        </span><span class="p">},</span>
+<a id="__codelineno-18-13" name="__codelineno-18-13" href="#__codelineno-18-13"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-18-14" name="__codelineno-18-14" href="#__codelineno-18-14"></a><span class="p">}</span>
 </code></pre></div>
 <p><code>Condition</code> is raw SQL using column names (Django's <code>condition=Q(...)</code>). It works
 on PostgreSQL and SQLite. MySQL has no partial indexes: a plain conditional index
-covers every row, and a conditional unique constraint is rejected. Expression
-indexes are not supported.</p>
+covers every row, and a conditional unique constraint is rejected.</p>
+<h3 id="expression-indexes">Expression indexes<a class="headerlink" href="#expression-indexes" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nx">orm</span><span class="p">.</span><span class="nx">Meta</span><span class="p">{</span>
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="w">    </span><span class="nx">Indexes</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="nx">orm</span><span class="p">.</span><span class="nx">Index</span><span class="p">{</span>
+<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="w">        </span><span class="c1">// Django's Index(Lower("email"), "-created", name="user_email").</span>
+<a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a><span class="w">        </span><span class="p">{</span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="s">"user_email"</span><span class="p">,</span><span class="w"> </span><span class="nx">Expressions</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"LOWER(email)"</span><span class="p">,</span><span class="w"> </span><span class="s">"created DESC"</span><span class="p">}},</span>
+<a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a><span class="w">    </span><span class="p">},</span>
+<a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a><span class="w">    </span><span class="nx">Constraints</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="nx">orm</span><span class="p">.</span><span class="nx">Constraint</span><span class="p">{</span>
+<a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a><span class="w">        </span><span class="c1">// UniqueConstraint(Lower("username"), name="user_name_ci").</span>
+<a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a><span class="w">        </span><span class="p">{</span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="s">"user_name_ci"</span><span class="p">,</span><span class="w"> </span><span class="nx">Expressions</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"LOWER(username)"</span><span class="p">}},</span>
+<a id="__codelineno-19-9" name="__codelineno-19-9" href="#__codelineno-19-9"></a><span class="w">    </span><span class="p">},</span>
+<a id="__codelineno-19-10" name="__codelineno-19-10" href="#__codelineno-19-10"></a><span class="p">}</span>
+</code></pre></div>
+<p><code>Expressions</code> replaces <code>Fields</code>, needs a name and is SQL over column names,
+written by the developer. It works with <code>Condition</code> and <code>Unique</code>.</p>
+<ul>
+<li>PostgreSQL takes any immutable expression.</li>
+<li>MySQL 8.0.13+ takes any expression it accepts as a functional key part.
+  MariaDB has no expression indexes: <code>migrate</code> refuses them; index a
+  <code>generated</code> column instead.</li>
+<li>The built-in SQLite engine supports <code>LOWER</code>, <code>UPPER</code>, <code>LENGTH</code>, <code>ABS</code>,
+  <code>COALESCE</code>, <code>NULLIF</code>, <code>SUBSTR</code>, <code>TRIM</code>, <code>LTRIM</code>, <code>RTRIM</code>, <code>REPLACE</code> and
+  arithmetic. As in SQLite, <code>LOWER</code> and <code>UPPER</code> fold ASCII only, so accented
+  capitals are distinct values; queries do not use these indexes, which serve
+  uniqueness and other SQLite readers of the file.</li>
+</ul>
 <h2 id="71-sqlite-fts5-tables">7.1 SQLite FTS5 tables<a class="headerlink" href="#71-sqlite-fts5-tables" title="Permanent link">&para;</a></h2>
 <p>The SQLite engine supports a native FTS5 virtual-table subset for full-text
 search. Create the table with raw SQL or a migration <code>RunSQL</code> operation, then
 query it with <code>MATCH</code> through <code>orm.Raw</code> or <code>search.SQLiteRanked</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="k">CREATE</span><span class="w"> </span><span class="n">VIRTUAL</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">post_fts</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="n">fts5</span><span class="p">(</span><span class="n">title</span><span class="p">,</span><span class="w"> </span><span class="n">body</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="k">CREATE</span><span class="w"> </span><span class="n">VIRTUAL</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">post_fts</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="n">fts5</span><span class="p">(</span><span class="n">title</span><span class="p">,</span><span class="w"> </span><span class="n">body</span><span class="p">);</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">search</span><span class="p">.</span><span class="nx">SQLiteRanked</span><span class="p">[</span><span class="nx">Post</span><span class="p">](</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">term</span><span class="p">,</span><span class="w"> </span><span class="s">"Title"</span><span class="p">,</span><span class="w"> </span><span class="s">"Body"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">search</span><span class="p">.</span><span class="nx">SQLiteRanked</span><span class="p">[</span><span class="nx">Post</span><span class="p">](</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">term</span><span class="p">,</span><span class="w"> </span><span class="s">"Title"</span><span class="p">,</span><span class="w"> </span><span class="s">"Body"</span><span class="p">)</span>
 </code></pre></div>
 <p>The shadow index is maintained automatically on insert, update and delete and
 removed by <code>DROP TABLE</code>. See <a href="scope_and_exclusions.html">Scope and exclusions</a>
@@ -3528,11 +3670,11 @@ receiver is connected; rows removed by database cascades send nothing. <code>M2M
 <code>post_add</code>, <code>pre_remove</code>, <code>post_remove</code>, <code>pre_clear</code>, <code>post_clear</code>), <code>owner_id</code>
 and <code>pk_set</code>; the sender is the join table name.</p>
 <h2 id="relations-date-parts-and-subqueries-in-filters">Relations, date parts and subqueries in filters<a class="headerlink" href="#relations-date-parts-and-subqueries-in-filters" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nx">authors</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"posts__title__icontains"</span><span class="p">,</span><span class="w"> </span><span class="s">"go"</span><span class="p">)</span><span class="w">     </span><span class="c1">// reverse relation (related_name)</span>
-<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="nx">posts</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"created__year__gte"</span><span class="p">,</span><span class="w"> </span><span class="mi">2025</span><span class="p">)</span><span class="w">            </span><span class="c1">// also __date__lt, __month__in...</span>
-<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="nx">posts</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"author__in"</span><span class="p">,</span><span class="w"> </span><span class="nx">authors</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"active"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">))</span>
-<a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a><span class="nx">authors</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"pk__in"</span><span class="p">,</span><span class="w"> </span><span class="nx">posts</span><span class="p">.</span><span class="nx">ValuesQuery</span><span class="p">(</span><span class="s">"Author"</span><span class="p">))</span>
-<a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a><span class="nx">authors</span><span class="p">.</span><span class="nx">FilterQ</span><span class="p">(</span><span class="nx">orm</span><span class="p">.</span><span class="nx">Exists</span><span class="p">(</span><span class="nx">posts</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Author"</span><span class="p">,</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">OuterRef</span><span class="p">{</span><span class="nx">Column</span><span class="p">:</span><span class="w"> </span><span class="s">"id"</span><span class="p">})))</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="nx">authors</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"posts__title__icontains"</span><span class="p">,</span><span class="w"> </span><span class="s">"go"</span><span class="p">)</span><span class="w">     </span><span class="c1">// reverse relation (related_name)</span>
+<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="nx">posts</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"created__year__gte"</span><span class="p">,</span><span class="w"> </span><span class="mi">2025</span><span class="p">)</span><span class="w">            </span><span class="c1">// also __date__lt, __month__in...</span>
+<a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a><span class="nx">posts</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"author__in"</span><span class="p">,</span><span class="w"> </span><span class="nx">authors</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"active"</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">))</span>
+<a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a><span class="nx">authors</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"pk__in"</span><span class="p">,</span><span class="w"> </span><span class="nx">posts</span><span class="p">.</span><span class="nx">ValuesQuery</span><span class="p">(</span><span class="s">"Author"</span><span class="p">))</span>
+<a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a><span class="nx">authors</span><span class="p">.</span><span class="nx">FilterQ</span><span class="p">(</span><span class="nx">orm</span><span class="p">.</span><span class="nx">Exists</span><span class="p">(</span><span class="nx">posts</span><span class="p">.</span><span class="nx">Filter</span><span class="p">(</span><span class="s">"Author"</span><span class="p">,</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">OuterRef</span><span class="p">{</span><span class="nx">Column</span><span class="p">:</span><span class="w"> </span><span class="s">"id"</span><span class="p">})))</span>
 </code></pre></div>
 <p>Without a <code>related_name</code> a reverse relation is named after the model in lower
 case. Each condition on a multi-valued relation is matched independently, like
@@ -3541,18 +3683,23 @@ relations are not supported.</p>
 <h2 id="model-validation">Model validation<a class="headerlink" href="#model-validation" title="Permanent link">&para;</a></h2>
 <p><code>orm.FullClean(ctx, &amp;post)</code> is Django's <code>full_clean</code>: it checks required
 (non-blank) values, <code>choices</code>, <code>max_length</code>, field validators, the model's
-<code>Validate</code> hook and <code>unique_for_*</code>, returning <code>*errs.ValidationError</code>. <code>Save</code>
+<code>Validate</code> hook, <code>unique_for_*</code> and uniqueness (<code>unique</code>, <code>unique_together</code> and
+unique constraints over fields), returning <code>*errs.ValidationError</code>. <code>Save</code>
 does not call it. <code>orm.Display(&amp;post, "Status")</code> is <code>get_status_display</code>.</p>
+<p>The model hook is Django's <code>clean</code>. Declare either signature:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">p</span><span class="w"> </span><span class="o">*</span><span class="nx">Post</span><span class="p">)</span><span class="w"> </span><span class="nx">Validate</span><span class="p">()</span><span class="w"> </span><span class="kt">error</span><span class="w">                      </span><span class="c1">// or</span>
+<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">p</span><span class="w"> </span><span class="o">*</span><span class="nx">Post</span><span class="p">)</span><span class="w"> </span><span class="nx">Validate</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w">   </span><span class="c1">// to query the database</span>
+</code></pre></div>
 <h2 id="generated-columns">Generated columns<a class="headerlink" href="#generated-columns" title="Permanent link">&para;</a></h2>
 <p>Like Django's <code>GeneratedField</code>, a <code>generated=</code> tag makes the database compute a
 column from the others:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Line</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="w">    </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Model</span>
-<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="w">    </span><span class="nx">ID</span><span class="w">    </span><span class="kt">int64</span><span class="w"> </span><span class="s">`foundry:"BigAutoField,primary_key"`</span>
-<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a><span class="w">    </span><span class="nx">Price</span><span class="w"> </span><span class="kt">int</span><span class="w">   </span><span class="s">`foundry:"IntegerField"`</span>
-<a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a><span class="w">    </span><span class="nx">Qty</span><span class="w">   </span><span class="kt">int</span><span class="w">   </span><span class="s">`foundry:"IntegerField"`</span>
-<a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a><span class="w">    </span><span class="nx">Total</span><span class="w"> </span><span class="kt">int</span><span class="w">   </span><span class="s">`foundry:"IntegerField,generated=price * qty"`</span>
-<a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">Line</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a><span class="w">    </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Model</span>
+<a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a><span class="w">    </span><span class="nx">ID</span><span class="w">    </span><span class="kt">int64</span><span class="w"> </span><span class="s">`foundry:"BigAutoField,primary_key"`</span>
+<a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a><span class="w">    </span><span class="nx">Price</span><span class="w"> </span><span class="kt">int</span><span class="w">   </span><span class="s">`foundry:"IntegerField"`</span>
+<a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a><span class="w">    </span><span class="nx">Qty</span><span class="w">   </span><span class="kt">int</span><span class="w">   </span><span class="s">`foundry:"IntegerField"`</span>
+<a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a><span class="w">    </span><span class="nx">Total</span><span class="w"> </span><span class="kt">int</span><span class="w">   </span><span class="s">`foundry:"IntegerField,generated=price * qty"`</span>
+<a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a><span class="p">}</span>
 </code></pre></div>
 <p>The expression is SQL over column names, so keep to what your databases share.
 The column is stored (not virtual), read-only and reloaded after <code>Create</code>,
@@ -3563,14 +3710,14 @@ The column is stored (not virtual), read-only and reloaded after <code>Create</c
 <code>post.Tags.Set(ctx, a, b)</code> replaces a many-to-many relation, like Django's
 <code>set()</code>.</p>
 <h2 id="annotations-and-custom-prefetches">Annotations and custom prefetches<a class="headerlink" href="#annotations-and-custom-prefetches" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="nx">rows</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Author</span><span class="p">]().</span>
-<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="w">    </span><span class="nx">Alias</span><span class="p">(</span><span class="s">"books"</span><span class="p">,</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">AggregateOf</span><span class="p">(</span><span class="s">"books"</span><span class="p">,</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">CountAgg</span><span class="p">(</span><span class="s">""</span><span class="p">))).</span>
-<a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="w">    </span><span class="nx">Filter</span><span class="p">(</span><span class="s">"books__gt"</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">).</span>
-<a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a><span class="w">    </span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-books"</span><span class="p">).</span>
-<a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a><span class="w">    </span><span class="nx">Annotated</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="c1">// []orm.Annotated[Author]; rows[0].Int("books")</span>
-<a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a>
-<a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a><span class="nx">authors</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Author</span><span class="p">]().</span><span class="nx">PrefetchWith</span><span class="p">(</span>
-<a id="__codelineno-21-8" name="__codelineno-21-8" href="#__codelineno-21-8"></a><span class="w">    </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Prefetch</span><span class="p">(</span><span class="s">"books"</span><span class="p">,</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Book</span><span class="p">]().</span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-year"</span><span class="p">),</span><span class="w"> </span><span class="s">"Recent"</span><span class="p">)).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="nx">rows</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Author</span><span class="p">]().</span>
+<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a><span class="w">    </span><span class="nx">Alias</span><span class="p">(</span><span class="s">"books"</span><span class="p">,</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">AggregateOf</span><span class="p">(</span><span class="s">"books"</span><span class="p">,</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">CountAgg</span><span class="p">(</span><span class="s">""</span><span class="p">))).</span>
+<a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a><span class="w">    </span><span class="nx">Filter</span><span class="p">(</span><span class="s">"books__gt"</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">).</span>
+<a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a><span class="w">    </span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-books"</span><span class="p">).</span>
+<a id="__codelineno-25-5" name="__codelineno-25-5" href="#__codelineno-25-5"></a><span class="w">    </span><span class="nx">Annotated</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="c1">// []orm.Annotated[Author]; rows[0].Int("books")</span>
+<a id="__codelineno-25-6" name="__codelineno-25-6" href="#__codelineno-25-6"></a>
+<a id="__codelineno-25-7" name="__codelineno-25-7" href="#__codelineno-25-7"></a><span class="nx">authors</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Author</span><span class="p">]().</span><span class="nx">PrefetchWith</span><span class="p">(</span>
+<a id="__codelineno-25-8" name="__codelineno-25-8" href="#__codelineno-25-8"></a><span class="w">    </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Prefetch</span><span class="p">(</span><span class="s">"books"</span><span class="p">,</span><span class="w"> </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Objects</span><span class="p">[</span><span class="nx">Book</span><span class="p">]().</span><span class="nx">OrderBy</span><span class="p">(</span><span class="s">"-year"</span><span class="p">),</span><span class="w"> </span><span class="s">"Recent"</span><span class="p">)).</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
 </code></pre></div>
 <p><code>Alias</code> must come before the <code>Filter</code>, <code>Exclude</code> or <code>OrderBy</code> that uses it (<code>Q</code>
 expressions do not see aliases). The <code>to_attr</code> field is a slice declared with
