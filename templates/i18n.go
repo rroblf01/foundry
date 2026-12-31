@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/rroblf01/foundry/v3/conf"
 	"github.com/rroblf01/foundry/v3/formats"
 	"github.com/rroblf01/foundry/v3/timezone"
 )
@@ -39,7 +40,7 @@ func currentLocalizer() Localizer {
 type localizeMode int
 
 const (
-	// localizeDefault localizes dates and floatformat, not plain values.
+	// localizeDefault localizes dates and floatformat, not plain numbers.
 	localizeDefault localizeMode = iota
 	localizeOn
 	localizeOff
@@ -127,9 +128,9 @@ func (s *renderState) ngettext(msgContext, singular, plural string, count int) s
 func (s *renderState) localizedText(value any) (string, bool) {
 	switch typed := value.(type) {
 	case time.Time:
-		return formats.FormatValue(s.localTime(typed), "DATETIME_FORMAT", s.locale()), true
+		return s.localizedTime(s.localTime(typed)), true
 	case zonedTime:
-		return formats.FormatValue(typed.Time, "DATETIME_FORMAT", s.locale()), true
+		return s.localizedTime(typed.Time), true
 	case float32, float64:
 		n, _ := number(typed)
 		return formats.NumberFormat(n, -1, false, s.locale()), true
@@ -140,20 +141,57 @@ func (s *renderState) localizedText(value any) (string, bool) {
 	return "", false
 }
 
+// localizedTime formats a time already in its display zone. The zero time,
+// Go's missing date, is empty.
+func (s *renderState) localizedTime(value time.Time) string {
+	if value.IsZero() {
+		return ""
+	}
+	format := "DATETIME_FORMAT"
+	switch {
+	case timezone.IsDateOnly(value):
+		format = "DATE_FORMAT"
+	case timezone.IsTimeOnly(value):
+		format = "TIME_FORMAT"
+	}
+	return formats.FormatValue(value, format, s.locale())
+}
+
+// plainTime is the unlocalized text of a time already in its display zone.
+func plainTime(value time.Time) string {
+	switch {
+	case value.IsZero():
+		return ""
+	case timezone.IsDateOnly(value):
+		return value.Format("2006-01-02")
+	case timezone.IsTimeOnly(value):
+		return value.Format("15:04:05.999999")
+	}
+	return value.Format("2006-01-02 15:04:05.999999-07:00")
+}
+
+// timeText is what {{ }} prints for a time already in its display zone.
+func (s *renderState) timeText(value time.Time) string {
+	if s.localize == localizeOff {
+		return plainTime(value)
+	}
+	if settings, ok := conf.Lookup(); ok && settings.DisableL10N && s.localize != localizeOn {
+		return plainTime(value)
+	}
+	return s.localizedTime(value)
+}
+
 // writeOutput writes the value of {{ ... }} applying the active localization.
 func (s *renderState) writeOutput(w io.Writer, value any) error {
+	switch typed := value.(type) {
+	case zonedTime:
+		return writeValue(w, s.timeText(typed.Time), s.autoescape)
+	case time.Time:
+		return writeValue(w, s.timeText(s.localTime(typed)), s.autoescape)
+	}
 	if s.localize == localizeOn {
 		if text, ok := s.localizedText(value); ok {
 			return writeValue(w, text, s.autoescape)
-		}
-	}
-	switch typed := value.(type) {
-	case zonedTime:
-		value = typed.Time
-	case time.Time:
-		// Inside {% timezone %} values are shown in that zone.
-		if s.zone != nil && !s.noLocaltime {
-			value = typed.In(s.zone)
 		}
 	}
 	return writeValue(w, value, s.autoescape)

@@ -2,6 +2,7 @@ package templates
 
 import (
 	"fmt"
+	"github.com/rroblf01/foundry/v3/timezone"
 	"reflect"
 	"runtime"
 	"strconv"
@@ -793,7 +794,7 @@ func access(value any, segment string) any {
 		plan := accessPlanFor(rv.Type(), segment)
 		if plan.hasField {
 			if field, ok := fieldByIndexSafe(rv, plan.fieldIndex); ok && field.CanInterface() {
-				return markSafe(value, plan.goName, field.Interface())
+				return markSafe(value, plan.goName, civilValue(plan, field.Interface()))
 			}
 			return nil
 		}
@@ -820,6 +821,50 @@ type accessPlan struct {
 	hasField    bool
 	methodIndex int
 	hasMethod   bool
+	// civil marks time.Time model fields holding only a date or a time.
+	civil civilKind
+}
+
+type civilKind int
+
+const (
+	civilNone civilKind = iota
+	civilDate
+	civilTime
+)
+
+// civilKindOf reads the model field type from the foundry struct tag.
+func civilKindOf(tag reflect.StructTag) civilKind {
+	kind, _, _ := strings.Cut(tag.Get("foundry"), ",")
+	switch strings.TrimSpace(kind) {
+	case "DateField":
+		return civilDate
+	case "TimeField":
+		return civilTime
+	}
+	return civilNone
+}
+
+// civilValue marks the value of a DateField or TimeField so that it is shown
+// as a date or a time and never moved to another time zone.
+func civilValue(plan *accessPlan, value any) any {
+	if plan.civil == civilNone {
+		return value
+	}
+	stamp, ok := value.(time.Time)
+	if pointer, isPointer := value.(*time.Time); isPointer {
+		if pointer == nil {
+			return nil
+		}
+		stamp, ok = *pointer, true
+	}
+	switch {
+	case !ok:
+		return value
+	case plan.civil == civilDate:
+		return timezone.DateOnly(stamp)
+	}
+	return timezone.TimeOnly(stamp)
 }
 
 var accessPlans sync.Map // accessCacheKey -> *accessPlan
@@ -885,6 +930,9 @@ func accessPlanFor(t reflect.Type, name string) *accessPlan {
 	}
 	if !plan.hasField && !plan.hasMethod {
 		looseAccess(t, name, plan)
+	}
+	if plan.hasField && t.Kind() == reflect.Struct {
+		plan.civil = civilKindOf(t.FieldByIndex(plan.fieldIndex).Tag)
 	}
 	actual, _ := accessPlans.LoadOrStore(key, plan)
 	return actual.(*accessPlan)
@@ -982,7 +1030,22 @@ func valuesEqual(left, right any) bool {
 	if ok1 && ok2 {
 		return ls == rs
 	}
+	if l, ok := timeValue(left); ok {
+		if r, ok := timeValue(right); ok {
+			return l.Equal(r)
+		}
+	}
 	return reflect.DeepEqual(left, right)
+}
+
+func timeValue(value any) (time.Time, bool) {
+	switch typed := value.(type) {
+	case time.Time:
+		return typed, true
+	case zonedTime:
+		return typed.Time, true
+	}
+	return time.Time{}, false
 }
 
 func containsValue(container, needle any) bool {
@@ -1058,6 +1121,20 @@ func compare(left, right any, op string) bool {
 				return l > r
 			case ">=":
 				return l >= r
+			}
+		}
+	}
+	if l, ok := timeValue(left); ok {
+		if r, ok := timeValue(right); ok {
+			switch op {
+			case "<":
+				return l.Before(r)
+			case "<=":
+				return !l.After(r)
+			case ">":
+				return l.After(r)
+			case ">=":
+				return !l.Before(r)
 			}
 		}
 	}

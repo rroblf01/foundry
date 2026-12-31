@@ -167,6 +167,12 @@ Utilidades del paquete `timezone`: `timezone.Now()` (UTC con `UseTZ`, hora local
 
 Usa siempre `time.Time`/UTC en la base de datos y convierte en la capa de presentación. Los comandos y tests deben ejecutarse con `TZ=UTC` para resultados deterministas (la CI lo hace).
 
+### Fechas y horas en `{{ valor }}`
+
+Como en Django, un `time.Time` se muestra con el `DATETIME_FORMAT` del idioma de la petición y en la zona horaria activa. Los campos de modelo `DateField` o `TimeField` usan `DATE_FORMAT` o `TIME_FORMAT` y nunca cambian de zona. Fuera de un modelo, marca el valor con `timezone.DateOnly(t)` o `timezone.TimeOnly(t)`; una medianoche sin marcar es una fecha con hora. Los mapas de `Values()` no conservan el tipo del campo.
+
+`{% localize off %}`, el filtro `unlocalize` o `Settings.DisableL10N` escriben `2006-01-02 15:04:05-07:00`. Usa `|date:"c"` en atributos como `<time datetime>`.
+
 ## Internacionalizar formularios y errores
 
 Los mensajes de validación de `forms` usan `forms.Translate`, que por defecto llama a `i18n.Gettext(ctx, msgid)` con el contexto del formulario (`form.SetContext(ctx)`). `contrib/auth` traduce igualmente sus vistas y correos con el locale de la petición. Los errores de `web` son mensajes de diagnóstico; para sitios públicos personaliza tus propias vistas de error.

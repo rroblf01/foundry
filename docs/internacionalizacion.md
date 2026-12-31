@@ -167,6 +167,12 @@ Utilities in `timezone`: `timezone.Now()` (UTC with `UseTZ`, local time otherwis
 
 Always store `time.Time`/UTC in the database and convert at the presentation layer. Commands and tests should run with `TZ=UTC` for deterministic results (CI does this).
 
+### Dates and times in `{{ value }}`
+
+As in Django, a `time.Time` is shown with the `DATETIME_FORMAT` of the request language, in the current time zone. Model fields tagged `DateField` or `TimeField` use `DATE_FORMAT` or `TIME_FORMAT` and are never moved to another time zone. Outside a model, mark a value with `timezone.DateOnly(t)` or `timezone.TimeOnly(t)`; an unmarked midnight is a date and time. Maps returned by `Values()` carry no field type.
+
+`{% localize off %}`, the `unlocalize` filter or `Settings.DisableL10N` print `2006-01-02 15:04:05-07:00` instead. Use `|date:"c"` for machine readable attributes such as `<time datetime>`.
+
 ## Translating forms and errors
 
 `forms` validation messages use `forms.Translate`, which by default calls `i18n.Gettext(ctx, msgid)` with the form context (`form.SetContext(ctx)`). `contrib/auth` also translates its views and emails with the request locale. `web` errors are diagnostic messages; for public sites customize your own error views.

@@ -211,6 +211,9 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 			}
 			location = parsed
 		}
+		if timezone.IsDateOnly(stamp) || timezone.IsTimeOnly(stamp) {
+			return zonedTime{stamp}, nil
+		}
 		return zonedTime{stamp.In(location)}, nil
 	case "localize":
 		if result, ok := state.localizedText(value); ok {
@@ -218,6 +221,12 @@ func applyFilter(value any, call filterCall, state *renderState, ctx *context) (
 		}
 		return value, nil
 	case "unlocalize":
+		switch typed := value.(type) {
+		case time.Time:
+			return plainTime(state.localTime(typed)), nil
+		case zonedTime:
+			return plainTime(typed.Time), nil
+		}
 		if _, ok := number(value); ok {
 			var buffer strings.Builder
 			if err := writeValue(&buffer, value, false); err != nil {

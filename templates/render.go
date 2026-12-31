@@ -307,7 +307,7 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 				return fmt.Errorf("line %d: %w", typed.line, err)
 			}
 			if truthy(value) {
-				return writeValue(w, value, state.autoescape)
+				return state.writeOutput(w, value)
 			}
 		}
 		return nil
@@ -333,7 +333,7 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 		if typed.silent {
 			return nil
 		}
-		return writeValue(w, value, state.autoescape)
+		return state.writeOutput(w, value)
 
 	case resetCycleNode:
 		delete(state.cycles, typed.cycle)
@@ -856,7 +856,7 @@ func attributeValue(item any, attribute string) any {
 			field = value.FieldByNameFunc(func(name string) bool { return strings.EqualFold(name, attribute) })
 		}
 		if field.IsValid() && field.CanInterface() {
-			return field.Interface()
+			return civilValue(accessPlanFor(value.Type(), attribute), field.Interface())
 		}
 	case reflect.Map:
 		key := reflect.ValueOf(attribute)

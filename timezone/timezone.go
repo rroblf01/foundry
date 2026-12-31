@@ -73,7 +73,7 @@ func WithLocation(ctx context.Context, loc *time.Location) context.Context {
 
 // Localtime converts value to the current location.
 func Localtime(value time.Time) time.Time {
-	if value.IsZero() {
+	if value.IsZero() || IsDateOnly(value) || IsTimeOnly(value) {
 		return value
 	}
 	return value.In(Current())
@@ -81,7 +81,7 @@ func Localtime(value time.Time) time.Time {
 
 // LocaltimeIn converts value to loc.
 func LocaltimeIn(value time.Time, loc *time.Location) time.Time {
-	if value.IsZero() {
+	if value.IsZero() || IsDateOnly(value) || IsTimeOnly(value) {
 		return value
 	}
 	if loc == nil {

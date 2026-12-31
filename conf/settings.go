@@ -325,6 +325,12 @@ type Settings struct {
 	// LanguageCode is the default language, for example "en-us".
 	LanguageCode string
 
+	// DisableL10N renders dates and times in templates as plain
+	// "2006-01-02 15:04:05-07:00" text instead of the active language's
+	// DATE_FORMAT, TIME_FORMAT and DATETIME_FORMAT. {% localize off %} and
+	// |unlocalize do the same for part of a template.
+	DisableL10N bool
+
 	// LocalePaths lists directories containing <locale>/LC_MESSAGES/*.po and
 	// *.mo files. Commands fall back to "locale" when it is empty.
 	LocalePaths []string
