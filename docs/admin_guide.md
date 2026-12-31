@@ -38,6 +38,10 @@ the add form asks for the password twice and the change form can set a new one.
 Only superusers can edit staff and superuser flags, groups and permissions.
 Projects created with `startproject` call it from `urls.go`.
 
+The header links to **View site** (`AdminSite.SiteURL`, `/` by default, `"-"`
+to hide it), the history, **Change password** (`/admin/password_change/`) and
+**Log out**.
+
 ## 2. Register a model
 
 ```go

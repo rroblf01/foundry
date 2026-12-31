@@ -38,6 +38,8 @@ El registro valida campos y relaciones al arrancar. El comando `go run . check` 
 
 Al borrar (desde el formulario o con "Delete selected"), la confirmación lista lo que arrastrará un `CASCADE`, y las referencias `PROTECT`/`RESTRICT` impiden el borrado mostrando qué objetos lo bloquean.
 
+La cabecera enlaza a **View site** (`AdminSite.SiteURL`, `/` por defecto; `"-"` lo oculta), al historial, a **Change password** (`/admin/password_change/`) y a **Log out**.
+
 ## Métodos de ModelAdmin
 
 `RegisterWith` recibe hooks tipados, el equivalente a los métodos que escribirías

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Admin: add a password change page and "Change password" / "View site" (`AdminSite.SiteURL`) header links; add `auth.ChangePassword`.
 - Admin (behaviour change): the dashboard and sidebar list only models the user has permissions on, and the changelist hides **Add** and actions the user may not use. Add `Options.HasModulePermission` and `User.AllPermissions`.
 - Flatpages: add `FallbackMiddleware`, the counterpart of `FlatpageFallbackMiddleware`.
 - Contrib: add ready-made admin registrations `sitesadmin`, `redirectsadmin` and `flatpagesadmin`. A redirect with an empty `NewPath` now answers 410 Gone (it was ignored).

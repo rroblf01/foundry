@@ -33,6 +33,9 @@ type AdminSite struct {
 	// Namespace prefixes URL route names. It defaults to "admin"; independent
 	// sites should use different namespaces.
 	Namespace string
+	// SiteURL is the "View site" link in the header. Empty means "/"; "-"
+	// hides the link.
+	SiteURL string
 	// Ordering lists app labels or "app/model" keys shown first.
 	Ordering []string
 	// CSS and JS are injected into every admin page.

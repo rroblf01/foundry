@@ -39,39 +39,49 @@ func PasswordChangeView(w http.ResponseWriter, r *web.Request) {
 			web.BadRequest(w, r, "Could not read the form.")
 			return
 		}
-		if !user.CheckPassword(r.PostFormValue("old_password")) {
-			renderPasswordChange(w, r, "Your old password was entered incorrectly. Please enter it again.")
-			return
-		}
-		password1 := r.PostFormValue("new_password1")
-		password2 := r.PostFormValue("new_password2")
-		if password1 != password2 {
-			renderPasswordChange(w, r, i18n.Gettext(r.Context(), "The two password fields didn’t match."))
-			return
-		}
-		if err := ValidatePassword(password1, user); err != nil {
-			var validation *errs.ValidationError
-			if errors.As(err, &validation) {
-				renderPasswordChange(w, r, strings.Join(resetValidationMessages(r.Context(), validation), " "))
-				return
-			}
+		message, err := ChangePassword(r, user, r.PostFormValue("old_password"),
+			r.PostFormValue("new_password1"), r.PostFormValue("new_password2"))
+		if err != nil {
 			web.ServerError(w, r, err)
 			return
 		}
-		if err := user.SetPassword(password1); err != nil {
-			web.ServerError(w, r, err)
+		if message != "" {
+			renderPasswordChange(w, r, message)
 			return
 		}
-		if err := saveUserRecord(r.Context(), user); err != nil {
-			web.ServerError(w, r, err)
-			return
-		}
-		UpdateSessionAuthHash(r, user)
 		http.Redirect(w, r.Request, PasswordChangeDoneURL, http.StatusFound)
 	default:
 		w.Header().Set("Allow", "GET, POST")
 		w.WriteHeader(http.StatusMethodNotAllowed)
 	}
+}
+
+// ChangePassword checks the current password and the two new ones, stores the
+// new password and keeps the current session valid. A non-empty message
+// explains why the input was rejected. It backs PasswordChangeView and the
+// admin's password page.
+func ChangePassword(r *web.Request, user *User, current, password, confirmation string) (string, error) {
+	if !user.CheckPassword(current) {
+		return "Your old password was entered incorrectly. Please enter it again.", nil
+	}
+	if password != confirmation {
+		return i18n.Gettext(r.Context(), "The two password fields didn’t match."), nil
+	}
+	if err := ValidatePassword(password, user); err != nil {
+		var validation *errs.ValidationError
+		if errors.As(err, &validation) {
+			return strings.Join(resetValidationMessages(r.Context(), validation), " "), nil
+		}
+		return "", err
+	}
+	if err := user.SetPassword(password); err != nil {
+		return "", err
+	}
+	if err := saveUserRecord(r.Context(), user); err != nil {
+		return "", err
+	}
+	UpdateSessionAuthHash(r, user)
+	return "", nil
 }
 
 // PasswordChangeDoneView renders the confirmation page.

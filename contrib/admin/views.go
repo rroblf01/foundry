@@ -41,6 +41,8 @@ func (s *AdminSite) URLs() *web.Router {
 			auth.LogoutView(w, r)
 		}), ns+":logout"),
 		web.Path("history/", s.bind(adminHistory), ns+":history-list"),
+		web.Path("password_change/", s.bind(passwordChange), ns+":password_change"),
+		web.Path("password_change/done/", s.bind(passwordChangeDone), ns+":password_change_done"),
 		web.Path("<app>/<model>/", s.bind(changelist), ns+":changelist"),
 		web.Path("<app>/<model>/add/", s.bind(addView), ns+":add"),
 		web.Path("<app>/<model>/<int:id>/change/", s.bind(changeView), ns+":change"),
@@ -274,6 +276,19 @@ func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body st
 	skipLabel := site.Text(r.Context(), "Skip to content")
 	historyLabel := site.Text(r.Context(), "History")
 	logoutLabel := site.Text(r.Context(), "Log out")
+	passwordLabel := site.Text(r.Context(), "Change password")
+	siteURL := site.SiteURL
+	switch siteURL {
+	case "":
+		siteURL = "/"
+	case "-":
+		siteURL = ""
+	}
+	siteLink := ""
+	if siteURL != "" {
+		siteLink = `<a class="admin-tool-link" href="` + html.EscapeString(siteURL) + `">` +
+			html.EscapeString(site.Text(r.Context(), "View site")) + `</a>`
+	}
 	csrf := csrfField(r)
 	prefix := site.Prefix()
 
@@ -293,6 +308,7 @@ func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body st
 		"SkipLabel":    skipLabel,
 		"HistoryLabel": historyLabel,
 		"LogoutLabel":  logoutLabel,
+		"SiteURL":      siteURL,
 		"CSRF":         templates.SafeString(csrf),
 		"Sidebar":      templates.SafeString(sidebar),
 		"Breadcrumbs":  templates.SafeString(breadcrumbs),
@@ -325,14 +341,15 @@ func page(w http.ResponseWriter, r *web.Request, user *auth.User, title, body st
 %s<title>%s | %s</title><style>%s</style></head><body>
 <a class="skip-link" href="#main">%s</a>
 <header class="admin-header"><a class="admin-brand" href="%s">%s</a>
-<div class="admin-tools"><a class="admin-tool-link" href="%shistory/">%s</a><span class="admin-user">%s</span><form class="inline" method="post" action="%slogout/">%s<button class="button secondary" type="submit">%s</button></form></div></header>
+<div class="admin-tools">%s<a class="admin-tool-link" href="%shistory/">%s</a><span class="admin-user">%s</span><a class="admin-tool-link" href="%spassword_change/">%s</a><form class="inline" method="post" action="%slogout/">%s<button class="button secondary" type="submit">%s</button></form></div></header>
 <div class="admin-shell">%s<main id="main" tabindex="-1">%s<div class="page-head"><h1>%s</h1></div>%s%s</main></div>%s</body></html>`,
 		html.EscapeString(language), direction, favicon,
 		html.EscapeString(title), html.EscapeString(siteTitle), styles,
 		html.EscapeString(skipLabel),
-		html.EscapeString(prefix), brand,
+		html.EscapeString(prefix), brand, siteLink,
 		html.EscapeString(prefix), html.EscapeString(historyLabel),
-		html.EscapeString(user.Username), html.EscapeString(prefix),
+		html.EscapeString(user.Username),
+		html.EscapeString(prefix), html.EscapeString(passwordLabel), html.EscapeString(prefix),
 		csrf, html.EscapeString(logoutLabel),
 		sidebar, breadcrumbs,
 		html.EscapeString(title), messagesHTML, body, scripts)
@@ -404,6 +421,8 @@ func renderBreadcrumbs(r *web.Request, site *AdminSite) string {
 		parts := strings.Split(path, "/")
 		if len(parts) == 1 && strings.EqualFold(parts[0], "history") {
 			crumbs = append(crumbs, adminCrumb{Label: site.Text(ctx, "History")})
+		} else if strings.EqualFold(parts[0], "password_change") {
+			crumbs = append(crumbs, adminCrumb{Label: site.Text(ctx, "Change password")})
 		} else if len(parts) >= 2 {
 			if admin, ok := site.Lookup(parts[0], parts[1]); ok {
 				modelURL := prefix + admin.AppLabel + "/" + strings.ToLower(admin.Name) + "/"
