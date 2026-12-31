@@ -1,4 +1,4 @@
-package cache
+package cli
 
 import (
 	"bytes"
@@ -9,7 +9,6 @@ import (
 
 	"github.com/rroblf01/foundry/v3/conf"
 	"github.com/rroblf01/foundry/v3/db/sqlite"
-	"github.com/rroblf01/foundry/v3/internal/cli"
 	"github.com/rroblf01/foundry/v3/orm"
 )
 
@@ -21,13 +20,13 @@ func TestCreateCacheTableCommand(t *testing.T) {
 	}
 	defer func() { _ = connection.Close() }()
 	defer orm.SetDatabase(connection)()
-	command, ok := cli.Lookup("createcachetable")
+	command, ok := Lookup("createcachetable")
 	if !ok {
 		t.Fatal("createcachetable is not registered")
 	}
 	run := func(settings *conf.Settings, args ...string) (string, error) {
 		var out bytes.Buffer
-		err := command.Run(ctx, &cli.Env{Settings: settings, Out: &out, Err: &out}, args)
+		err := command.Run(ctx, &Env{Settings: settings, Out: &out, Err: &out}, args)
 		return out.String(), err
 	}
 	exists := func(table string) bool {

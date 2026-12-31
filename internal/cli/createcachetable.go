@@ -1,4 +1,4 @@
-package cache
+package cli
 
 import (
 	"context"
@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/rroblf01/foundry/v3/internal/cli"
+	"github.com/rroblf01/foundry/v3/cache"
 	"github.com/rroblf01/foundry/v3/orm"
 )
 
 func init() {
-	cli.Register(cli.Command{
+	Register(Command{
 		Name:    "createcachetable",
 		Usage:   "createcachetable [--database=default] [--dry-run] [table ...]",
 		Summary: "Create the tables used by the database cache backend.",
@@ -21,7 +21,7 @@ func init() {
 
 // runCreateCacheTable creates the named tables, or the configured CacheTable
 // when the database backend is selected. Existing tables are left untouched.
-func runCreateCacheTable(ctx context.Context, env *cli.Env, args []string) error {
+func runCreateCacheTable(ctx context.Context, env *Env, args []string) error {
 	flags := flag.NewFlagSet("createcachetable", flag.ContinueOnError)
 	flags.SetOutput(env.Err)
 	alias := flags.String("database", "default", "database alias")
@@ -47,10 +47,10 @@ func runCreateCacheTable(ctx context.Context, env *cli.Env, args []string) error
 			return fmt.Errorf("createcachetable: invalid table name %q; flags go before table names", table)
 		}
 		if *dryRun {
-			fmt.Fprintln(env.Out, createTableSQL(connection.Dialect(), table)+";")
+			fmt.Fprintln(env.Out, cache.CreateTableSQL(connection.Dialect(), table)+";")
 			continue
 		}
-		if _, err := NewDatabaseCache(ctx, connection, table); err != nil {
+		if _, err := cache.NewDatabaseCache(ctx, connection, table); err != nil {
 			return err
 		}
 		fmt.Fprintf(env.Out, "Cache table %s is ready.\n", table)

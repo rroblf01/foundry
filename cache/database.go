@@ -42,8 +42,9 @@ func NewDatabaseCache(ctx context.Context, conn db.DB, table string) (*DatabaseC
 	return cache, nil
 }
 
-// createTableSQL is the schema of a cache table.
-func createTableSQL(dialect db.Dialect, name string) string {
+// CreateTableSQL returns the statement creating a database cache table, as
+// run by NewDatabaseCache.
+func CreateTableSQL(dialect db.Dialect, name string) string {
 	keyType := "TEXT"
 	if strings.EqualFold(dialect.Name(), "mysql") {
 		keyType = "VARCHAR(512)"
@@ -56,7 +57,7 @@ func createTableSQL(dialect db.Dialect, name string) string {
 }
 
 func (c *DatabaseCache) createTable(ctx context.Context) error {
-	if _, err := c.Conn.Exec(ctx, createTableSQL(c.Conn.Dialect(), c.Table)); err != nil {
+	if _, err := c.Conn.Exec(ctx, CreateTableSQL(c.Conn.Dialect(), c.Table)); err != nil {
 		return fmt.Errorf("cache: create table %s: %w", c.Table, err)
 	}
 	return nil
