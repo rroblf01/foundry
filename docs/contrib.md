@@ -31,9 +31,11 @@ handler = redirects.Middleware(nil)(handler)
 ```
 
 `Redirect` uses `django_redirect` and matches exact paths plus trailing-slash
-variants. The middleware only handles `GET`/`HEAD`, preserves the query string
-and returns 301 (`Permanent`) or 302. A redirect to the same path is ignored to
-avoid loops.
+variants. As in Django, the middleware only acts when the application answers 404
+to a `GET` or `HEAD` request, so a redirect never hides an existing page (use
+`Router.Redirect` for that). It preserves the query string and returns 301
+(`Permanent`) or 302, or 410 when `NewPath` is empty. A redirect to the same path
+is ignored to avoid loops.
 
 ## 3. Flatpages
 

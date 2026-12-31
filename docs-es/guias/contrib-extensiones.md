@@ -32,6 +32,11 @@ handler = redirects.Middleware(nil)(handler)
 flatpages.View(nil)(w, &web.Request{Request: r, Params: map[string]string{}})
 ```
 
+Como en Django, `redirects.Middleware` solo actúa cuando la aplicación responde 404 a una
+petición `GET` o `HEAD`, así que una redirección nunca oculta una página que
+existe (para eso está `Router.Redirect`). Conserva la cadena de consulta y
+responde 301 (`Permanent`) o 302, o 410 si `NewPath` está vacío.
+
 `sites` resuelve el host contra `django_site` y lo guarda en el contexto. `redirects` usa `django_redirect`, soporta coincidencia exacta y con barra final, preserva query strings y evita bucles. `flatpages` sirve páginas de `django_flatpage`, con `LoginRequired` opcional y redirección al login conservando `next`.
 
 ## 2. Humanize, sitemaps y syndication

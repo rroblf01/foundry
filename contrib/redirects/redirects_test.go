@@ -47,9 +47,7 @@ func TestMiddlewareRedirects(t *testing.T) {
 	if _, err := orm.Objects[Redirect]().Filter("ID", temp.ID).Update(ctx, "Permanent", false); err != nil {
 		t.Fatal(err)
 	}
-	handler := Middleware(nil)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusNoContent)
-	}))
+	handler := Middleware(nil)(http.NotFoundHandler())
 	cases := []struct {
 		path     string
 		status   int
@@ -58,8 +56,8 @@ func TestMiddlewareRedirects(t *testing.T) {
 		{"/old/?a=1", http.StatusMovedPermanently, "/new/?a=1"},
 		{"/old", http.StatusMovedPermanently, "/new/"},
 		{"/temp/", http.StatusFound, "/target"},
-		{"/loop", http.StatusNoContent, ""},
-		{"/missing", http.StatusNoContent, ""},
+		{"/loop", http.StatusNotFound, ""},
+		{"/missing", http.StatusNotFound, ""},
 	}
 	for _, test := range cases {
 		recorder := httptest.NewRecorder()
@@ -73,12 +71,20 @@ func TestMiddlewareRedirects(t *testing.T) {
 	}
 	recorder := httptest.NewRecorder()
 	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/old/", nil))
-	if recorder.Code != http.StatusNoContent {
+	if recorder.Code != http.StatusNotFound {
 		t.Errorf("POST status = %d", recorder.Code)
+	}
+	// An existing page wins over a redirect for its path.
+	recorder = httptest.NewRecorder()
+	Middleware(nil)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("page"))
+	})).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/old/", nil))
+	if recorder.Code != http.StatusOK || recorder.Body.String() != "page" {
+		t.Errorf("existing page = %d %q", recorder.Code, recorder.Body.String())
 	}
 	handler = Middleware(func(context.Context, string) (*Redirect, error) {
 		return nil, context.Canceled
-	})(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	})(http.NotFoundHandler())
 	recorder = httptest.NewRecorder()
 	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/x", nil))
 	if recorder.Code != http.StatusInternalServerError || !strings.Contains(recorder.Body.String(), "failed") {

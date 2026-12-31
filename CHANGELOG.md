@@ -20,6 +20,8 @@ Check these before upgrading; each is described in full below.
   rejected (`CSRFTrustedOrigins`).
 - Deactivated users hold no permissions; a `User` built in code needs
   `IsActive: true`. Cookie sessions of earlier releases are rejected once.
+- `redirects.Middleware` only redirects requests the application answers with
+  404; a redirect for a path that has a view no longer applies.
 - A model's `Validate() error` method now runs, and `ModelForm` runs
   `Meta.Validators`.
 - Editable admin inlines include their other foreign keys, and model forms show
@@ -29,6 +31,8 @@ Check these before upgrading; each is described in full below.
 
 ### Changes
 
+- **Behaviour change:** `redirects.Middleware` is a 404 fallback, like Django's `RedirectFallbackMiddleware`: it no longer redirects before the view runs, nor queries the database on every request.
+- Contrib: WebSocket upgrades work behind `flatpages.FallbackMiddleware`.
 - Add `foundry.RegisterCommand` (with `foundry.Command` and `foundry.CommandEnv`): projects can define their own management commands.
 - i18n: `LocaleMiddleware{Bundle: i18n.DefaultBundle}` in the settings now uses the catalogs loaded later, not the initial empty bundle.
 - Sessions: `Flush` sends the response; without `Accept: text/event-stream` the session middleware held streamed responses (SSE included) in memory until the handler returned.

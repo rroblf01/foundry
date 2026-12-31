@@ -2739,6 +2739,7 @@ summary below tracks the current release line (<code>v3.20.0</code>).</p>
 <p>The documented core scope, the v1.0.0 release checklist and the v1.1.0
 closure criteria below are complete.</p>
 <ul>
+<li>v3.20 closes the main Django parity gaps across the ORM, admin, forms, templates, routing and auth, adds custom management commands and <code>foundry.NewHandler</code>, speeds up SQLite reads and hardens security defaults.</li>
 <li>v3.19 adds template fragment caching, keyset cursor pagination, request-scoped ORM DataLoader, automatic cgroup memory limits, per-user session version revocation and online migration helpers (<code>CONCURRENTLY</code> indexes, lock/statement timeouts, batched backfill).</li>
 <li>v3.18 closes the F1–F10 performance backlog: compiled templates, lazy CSRF/cacheable pages, shared request state, cached scan plans/batching, tiered/byte-bounded cache, PgBouncer/pool backpressure/read replicas, distributed presence/SSE replay/singleton leases/graceful drain, query observer/slow-query/N+1 metrics and allocation-regression benchmarks.</li>
 <li>v3.17 adds a pooled Redis RESP2 client (ACL/TLS/DB, pipelining, Pub/Sub, Lua scripts, stats), atomic shared cache rate-limit windows, scoped Redis cache clearing, <code>channels.RedisBroker</code> and distributed locks.</li>
