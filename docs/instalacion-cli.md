@@ -129,6 +129,7 @@ All project commands run with `go run . <command>` (or the compiled binary). The
 | `inspectdb` | Generate Go models from an existing SQLite database. | Useful when adopting an existing schema. |
 | `dbshell` | Open `sqlite3`, `psql` or `mysql` against the configured database. | Uses credentials from `settings.go`. |
 | `flush [--no-input]` | Delete all data, keeping schema, migration history and permissions. | Asks for confirmation. |
+| `sqlflush` | Print the SQL `flush` would run. | Changes nothing. |
 | `diffsettings` | Show the settings in effect with secrets masked. | Debug configuration. |
 | `sendtestemail address` | Send a test message with the configured email backend. | Check SMTP settings. |
 | `findstatic name` | Show which file serves a static path. | `--first` stops at the first. |

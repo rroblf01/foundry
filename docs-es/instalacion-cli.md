@@ -129,6 +129,7 @@ Todos los comandos de proyecto se ejecutan con `go run . <comando>` (o con el bi
 | `inspectdb` | Genera modelos Go a partir de una base SQLite existente. | Útil para adoptar esquemas existentes. |
 | `dbshell` | Abre `sqlite3`, `psql` o `mysql` contra la base configurada. | Usa las credenciales de `settings.go`. |
 | `flush [--no-input]` | Borra todos los datos, conservando esquema, historial de migraciones y permisos. | Pide confirmación. |
+| `sqlflush` | Imprime el SQL que ejecutaría `flush`. | No modifica nada. |
 | `diffsettings` | Muestra la configuración en uso con los secretos ocultos. | Para depurar. |
 | `sendtestemail direccion` | Envía un correo de prueba con el backend configurado. | Comprueba SMTP. |
 | `findstatic nombre` | Muestra qué archivo sirve una ruta estática. | `--first` se detiene en el primero. |
