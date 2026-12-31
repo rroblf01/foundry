@@ -20,6 +20,9 @@ type indexInfo struct {
 	// Where is the condition of a partial index and filter its parsed form.
 	Where  string
 	filter sqlExpr
+	// ascendingBinary says the entries are ordered as the evaluator compares
+	// values, so that reads can seek in the index.
+	ascendingBinary bool
 }
 
 // CreateIndex builds a real SQLite index B-tree over existing rows.

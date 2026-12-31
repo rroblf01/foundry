@@ -547,7 +547,15 @@ func (e *selectEngine) sources(stmt *query.Select) ([]evalRow, error) {
 	if stmt.From.Name == "" && stmt.From.Query == nil {
 		rows = []evalRow{newEvalRow()}
 	} else {
-		tableRows, _, err := e.tableRows(stmt.From)
+		var tableRows []evalRow
+		var err error
+		if stream, fetched, ok := e.lookupFetch(stmt.From, stmt.Where, len(stmt.Joins) > 0); ok {
+			for _, row := range fetched {
+				tableRows = append(tableRows, stream.fill(row.rowid, row.values).clone())
+			}
+		} else {
+			tableRows, _, err = e.tableRows(stmt.From)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -898,9 +906,28 @@ func (e *selectEngine) joinRows(left []evalRow, join query.Join) ([]evalRow, err
 		joinType = query.InnerJoin
 	}
 	var out []evalRow
+	var buckets map[any][]evalRow
+	var leftColumn query.Column
+	if probe, column, ok := hashJoinColumns(join.On, join.Table); ok && len(left) > 1 {
+		if hashed, ok := e.hashJoinRows(right, column); ok {
+			leftColumn, buckets = probe, hashed
+		}
+	}
 	for _, leftRow := range left {
 		matched := false
-		for _, rightRow := range right {
+		candidates := right
+		if buckets != nil {
+			value, err := e.eval(leftColumn, leftRow)
+			if err != nil {
+				return nil, err
+			}
+			if key, ok := joinKey(value); ok {
+				candidates = buckets[key]
+			} else if value == nil {
+				candidates = nil
+			}
+		}
+		for _, rightRow := range candidates {
 			combined := mergeRows(leftRow, rightRow)
 			if join.On != nil {
 				ok, err := e.evalBool(join.On, combined)

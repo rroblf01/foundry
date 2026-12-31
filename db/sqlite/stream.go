@@ -131,76 +131,51 @@ func (e *selectEngine) streamTableRows(table query.Table, fn func(evalRow) error
 	return stream.columns, nil
 }
 
-func (e *selectEngine) streamTableRowsPoint(table query.Table, rowid int64, fn func(evalRow) error) ([]Column, error) {
-	stream, err := e.newStreamedTable(table)
-	if err != nil {
-		return nil, err
-	}
-	_, effective, found, err := e.db.loadRowValuesByID(table.Name, stream.columns, stream.ipk, rowid)
-	if err != nil {
-		return nil, err
-	}
-	if !found {
-		return stream.columns, nil
-	}
-	if err := fn(stream.fill(rowid, effective)); err != nil {
-		return nil, err
-	}
-	return stream.columns, nil
+type fetchedRow struct {
+	rowid  int64
+	values []any
 }
 
-func (e *selectEngine) simplePointQueryRowid(table query.Table, where query.Expr) (int64, bool) {
-	if where == nil {
-		return 0, false
+// readRowByID reads one row of the table B-tree rooted at root, following the
+// overflow pages of long rows. Writes use loadRowValuesByID, which refuses
+// those so that their pages are released by a rebuild.
+func (db *DB) readRowByID(root uint32, rowid int64) ([]any, bool, error) {
+	location, found, err := db.lookupTableRowByID(root, rowid)
+	if err != nil || !found {
+		return nil, false, err
 	}
-	var cmp query.Cmp
-	switch typed := where.(type) {
-	case query.Cmp:
-		cmp = typed
-	case *query.Cmp:
-		if typed == nil {
-			return 0, false
-		}
-		cmp = *typed
-	default:
-		return 0, false
-	}
-	if cmp.Op != "=" {
-		return 0, false
-	}
-	var column query.Column
-	var value query.Value
-	if left, ok := cmp.Left.(query.Column); ok {
-		column = left
-		value, ok = cmp.Right.(query.Value)
-		if !ok {
-			return 0, false
-		}
-	} else if left, ok := cmp.Left.(query.Value); ok {
-		value = left
-		column, ok = cmp.Right.(query.Column)
-		if !ok {
-			return 0, false
-		}
-	} else {
-		return 0, false
-	}
-	columns, err := e.db.Columns(table.Name)
+	// leafCell rejects offset zero, where a page has its header.
+	cell := append([]byte{0}, location.entries[location.entryIndex].raw...)
+	_, payload, err := db.leafCell(cell, 1)
 	if err != nil {
-		return 0, false
+		return nil, false, err
 	}
-	ipk := findIntPrimaryKey(columns)
-	if ipk < 0 || !strings.EqualFold(column.Name, columns[ipk].Name) {
-		return 0, false
-	}
-	if column.Table != "" && !strings.EqualFold(column.Table, table.Name) {
-		return 0, false
-	}
-	rowid, ok := indexID(value.V)
+	values, err := db.decodeRecord(payload)
+	return values, true, err
+}
+
+// lookupFetch reads the rows of table that lookupRowids narrows where down to.
+// It reports false when the whole table has to be read instead.
+func (e *selectEngine) lookupFetch(table query.Table, where query.Expr, joined bool) (*streamedTable, []fetchedRow, bool) {
+	rowids, ok := e.lookupRowids(table, where, joined)
 	if !ok {
-		return 0, false
+		return nil, nil, false
 	}
-	return rowid, true
+	stream, err := e.newStreamedTable(table)
+	if err != nil {
+		return nil, nil, false
+	}
+	rows := make([]fetchedRow, 0, len(rowids))
+	for _, rowid := range rowids {
+		values, found, err := e.db.readRowByID(stream.root, rowid)
+		if err != nil {
+			return nil, nil, false
+		}
+		if found {
+			rows = append(rows, fetchedRow{rowid, values})
+		}
+	}
+	return stream, rows, true
 }
 
 var errStopStream = errors.New("sqlite: stop streaming scan")
@@ -325,9 +300,13 @@ func (e *selectEngine) tryStreamSelect(stmt *query.Select) ([][]any, bool, error
 		return nil, false, nil
 	}
 	streamRows := func(fn func(evalRow) error) error {
-		if rowid, ok := e.simplePointQueryRowid(stmt.From, stmt.Where); ok {
-			_, err := e.streamTableRowsPoint(stmt.From, rowid, fn)
-			return err
+		if stream, rows, ok := e.lookupFetch(stmt.From, stmt.Where, false); ok {
+			for _, row := range rows {
+				if err := fn(stream.fill(row.rowid, row.values)); err != nil {
+					return err
+				}
+			}
+			return nil
 		}
 		_, err := e.streamTableRows(stmt.From, fn)
 		return err

@@ -78,6 +78,8 @@ func (info indexInfo) covers(columns []Column, values []any) (bool, error) {
 func newIndexInfo(name, table string, root uint32, sql string) (indexInfo, error) {
 	columns, unique := parseIndexSQL(sql)
 	info := indexInfo{Name: name, Table: table, Root: root, Columns: columns, Unique: unique, Where: indexWhere(sql)}
+	upper := strings.ToUpper(sql)
+	info.ascendingBinary = !strings.Contains(upper, " DESC") && !strings.Contains(upper, " COLLATE")
 	if info.Where != "" {
 		filter, err := parseExpressionSQL(info.Where)
 		if err != nil {
