@@ -1696,11 +1696,7 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 			}
 			out = append(out, sql)
 			for _, index := range op.Indexes {
-				if isSQLite {
-					out = append(out, "-- CreateIndex "+index.Name)
-					continue
-				}
-				indexSQL, _, err := query.Compile(connection.Dialect(), createIndexStatement(op.Table, index))
+				indexSQL, _, err := query.Compile(connection.Dialect(), previewIndexStatement(isSQLite, op.Table, index))
 				if err != nil {
 					return nil, err
 				}
@@ -1721,28 +1717,20 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 		case DeleteJoinTable:
 			out = append(out, fmt.Sprintf("DROP TABLE %s;", connection.Dialect().QuoteIdent(op.Table)))
 		case CreateIndex:
-			if isSQLite {
-				out = append(out, "-- CreateIndex "+op.Name)
-			} else {
-				indexSQL, _, err := query.Compile(connection.Dialect(), createIndexStatement(op.Table, IndexDef{
-					Name: op.Name, Fields: op.Fields, Unique: op.Unique, Using: op.Using, OpClasses: op.OpClasses,
-					Concurrently: op.Concurrently, Condition: op.Condition, Descending: op.Descending, Expressions: op.Expressions,
-				}))
-				if err != nil {
-					return nil, err
-				}
-				out = append(out, indexSQL)
+			indexSQL, _, err := query.Compile(connection.Dialect(), previewIndexStatement(isSQLite, op.Table, IndexDef{
+				Name: op.Name, Fields: op.Fields, Unique: op.Unique, Using: op.Using, OpClasses: op.OpClasses,
+				Concurrently: op.Concurrently, Condition: op.Condition, Descending: op.Descending, Expressions: op.Expressions,
+			}))
+			if err != nil {
+				return nil, err
 			}
+			out = append(out, indexSQL)
 		case DeleteIndex:
-			if isSQLite {
-				out = append(out, "-- DeleteIndex "+op.Name)
-			} else {
-				sql, _, err := query.Compile(connection.Dialect(), &query.DropIndex{Name: op.Name, Table: op.Table})
-				if err != nil {
-					return nil, err
-				}
-				out = append(out, sql)
+			sql, _, err := query.Compile(connection.Dialect(), &query.DropIndex{Name: op.Name, Table: op.Table})
+			if err != nil {
+				return nil, err
 			}
+			out = append(out, sql)
 		case AddField:
 			if isSQLite {
 				out = append(out, "-- "+op.Describe())
@@ -1837,24 +1825,16 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 			}
 			out = append(out, sql)
 		case AddIndex:
-			if isSQLite {
-				out = append(out, "-- "+op.Describe())
-				break
-			}
 			model, err := modelByName(state, op.Model)
 			if err != nil {
 				return nil, err
 			}
-			sql, _, err := query.Compile(connection.Dialect(), createIndexStatement(model.Table, op.Index))
+			sql, _, err := query.Compile(connection.Dialect(), previewIndexStatement(isSQLite, model.Table, op.Index))
 			if err != nil {
 				return nil, err
 			}
 			out = append(out, sql)
 		case RemoveIndex:
-			if isSQLite {
-				out = append(out, "-- "+op.Describe())
-				break
-			}
 			model, err := modelByName(state, op.Model)
 			if err != nil {
 				return nil, err
@@ -2060,6 +2040,16 @@ func createIndexStatement(table string, index IndexDef) *query.CreateIndex {
 		Descending:   index.Descending,
 		Expressions:  index.Expressions,
 	}
+}
+
+// previewIndexStatement is the index statement sqlmigrate prints. The SQLite
+// engine stores every index ascending.
+func previewIndexStatement(isSQLite bool, table string, index IndexDef) *query.CreateIndex {
+	statement := createIndexStatement(table, index)
+	if isSQLite {
+		statement.Descending = nil
+	}
+	return statement
 }
 
 func orderWithRespectToIndex(table, parentColumn string) string {
