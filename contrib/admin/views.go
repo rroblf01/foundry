@@ -346,7 +346,10 @@ type adminCrumb struct {
 func renderSidebar(r *web.Request, site *AdminSite) string {
 	ctx := r.Context()
 	prefix := site.Prefix()
-	admins := site.Registered()
+	user, _ := auth.CurrentUser(r)
+	// A failed permission lookup leaves the navigation empty; the page views
+	// report their own errors.
+	models, _ := site.visibleModels(ctx, user)
 	var builder strings.Builder
 	builder.WriteString(`<aside class="admin-sidebar"><nav class="admin-nav" aria-label="`)
 	builder.WriteString(html.EscapeString(site.Text(ctx, "Admin navigation")))
@@ -359,10 +362,14 @@ func renderSidebar(r *web.Request, site *AdminSite) string {
 	}
 	fmt.Fprintf(&builder, `<a class="%s" href="%s"%s>%s</a>`,
 		homeClass, html.EscapeString(prefix), homeCurrent, html.EscapeString(site.Text(ctx, "Dashboard")))
-	if len(admins) > 0 {
+	if len(models) > 0 {
 		apps := map[string][]*ModelAdmin{}
 		var labels []string
-		for _, admin := range admins {
+		for _, access := range models {
+			admin := access.admin
+			if !access.view {
+				continue
+			}
 			if _, exists := apps[admin.AppLabel]; !exists {
 				labels = append(labels, admin.AppLabel)
 			}
@@ -514,25 +521,43 @@ func dashboard(w http.ResponseWriter, r *web.Request) {
 	var builder strings.Builder
 	site := siteFrom(r.Context())
 	prefix := site.Prefix()
-	apps := map[string][]*ModelAdmin{}
+	models, err := site.visibleModels(r.Context(), user)
+	if err != nil {
+		web.ServerError(w, r, err)
+		return
+	}
+	apps := map[string][]modelAccess{}
 	var labels []string
-	for _, admin := range site.Registered() {
-		if _, exists := apps[admin.AppLabel]; !exists {
-			labels = append(labels, admin.AppLabel)
+	for _, access := range models {
+		label := access.admin.AppLabel
+		if _, exists := apps[label]; !exists {
+			labels = append(labels, label)
 		}
-		apps[admin.AppLabel] = append(apps[admin.AppLabel], admin)
+		apps[label] = append(apps[label], access)
 	}
 	for _, label := range labels {
 		fmt.Fprintf(&builder, `<section class="app-module"><h2>%s</h2><table><tbody>`, html.EscapeString(label))
-		for _, admin := range apps[label] {
-			fmt.Fprintf(&builder, `<tr><td><a href="%s%s/%s/">%s</a></td><td style="text-align:right;white-space:nowrap"><a class="button" href="%s%s/%s/add/">%s</a></td></tr>`,
-				html.EscapeString(prefix), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), html.EscapeString(capFirst(admin.VerboseNamePlural)),
-				html.EscapeString(prefix), html.EscapeString(admin.AppLabel), strings.ToLower(admin.Name), html.EscapeString(siteText(r.Context(), "Add")))
+		for _, access := range apps[label] {
+			admin := access.admin
+			base := prefix + admin.AppLabel + "/" + strings.ToLower(admin.Name) + "/"
+			name := html.EscapeString(capFirst(admin.VerboseNamePlural))
+			if access.view {
+				name = `<a href="` + html.EscapeString(base) + `">` + name + `</a>`
+			}
+			add := ""
+			if access.add {
+				add = `<a class="button" href="` + html.EscapeString(base+"add/") + `">` + html.EscapeString(siteText(r.Context(), "Add")) + `</a>`
+			}
+			fmt.Fprintf(&builder, `<tr><td>%s</td><td style="text-align:right;white-space:nowrap">%s</td></tr>`, name, add)
 		}
 		builder.WriteString("</tbody></table></section>")
 	}
 	if builder.Len() == 0 {
-		builder.WriteString(`<div class="module"><p class="muted">No models are registered.</p></div>`)
+		message := "No models are registered."
+		if len(site.Registered()) > 0 {
+			message = "You don't have permission to view or edit anything."
+		}
+		fmt.Fprintf(&builder, `<div class="module"><p class="muted">%s</p></div>`, html.EscapeString(siteText(r.Context(), message)))
 	}
 	recent, err := recentActions(r.Context(), user, 10)
 	if err != nil {
@@ -844,7 +869,17 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	}
 	builder.WriteString(`<form method="post">`)
 	builder.WriteString(csrfField(r))
-	actions := admin.ActionsFor(ctx)
+	var actions []Action
+	for _, action := range admin.ActionsFor(ctx) {
+		if actionAllowed(ctx, user, action) {
+			actions = append(actions, action)
+		}
+	}
+	canAdd, err := admin.permissionAllowed(ctx, user, "add", nil)
+	if err != nil {
+		web.ServerError(w, r, err)
+		return
+	}
 	showTop := admin.Options.ActionsOnTop
 	showBottom := admin.Options.ActionsOnBottom || !admin.Options.ActionsOnTop
 	if showTop {
@@ -924,7 +959,7 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	}
 	builder.WriteString(`</tbody></table>`)
 	if showBottom {
-		builder.WriteString(admin.renderActions(r, true, actions, len(rows)))
+		builder.WriteString(admin.renderActions(r, canAdd, actions, len(rows)))
 	}
 	builder.WriteString(`</form>`)
 

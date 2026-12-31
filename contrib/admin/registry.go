@@ -188,6 +188,9 @@ type Options struct {
 	HasAddPermission    func(ctx context.Context, user *auth.User, object any) bool
 	HasChangePermission func(ctx context.Context, user *auth.User, object any) bool
 	HasDeletePermission func(ctx context.Context, user *auth.User, object any) bool
+	// HasModulePermission returning false hides the model from the dashboard
+	// and sidebar. It does not restrict the pages themselves.
+	HasModulePermission func(ctx context.Context, user *auth.User) bool
 }
 
 // FieldOverride customises one admin form field.

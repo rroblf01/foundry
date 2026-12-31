@@ -150,6 +150,8 @@ Cada ruta comprueba los permisos `view`, `add`, `change` y `delete`; los hooks `
 
 Puedes sustituir el layout con `site.PageTemplate` (fuente Go/Django) o `site.Templates` cargando `admin/page.html`; el contexto incluye `Title`, `SiteTitle`, `Content`, `Sidebar`, `Breadcrumbs`, `Messages`, `CSS`, `JS`, `User`, `Prefix`, `Site` y `Request`. Añade rutas propias con `site.AddRoute("reports/", handler, "reports")` y protégelas con `site.RequireStaff(handler)`. Para modelos con `contenttypes.GenericForeignKey` hay inlines editables `admin.GenericInlineFor[T]`, `GenericTabularInlineFor` y `GenericStackedInlineFor`.
 
+El panel y la barra lateral solo muestran los modelos sobre los que el usuario tiene algún permiso; el botón **Add** y las acciones masivas aparecen solo si están permitidos. `HasModulePermission` devolviendo `false` oculta además el modelo de ambos. `user.AllPermissions(ctx)` devuelve los codenames del usuario.
+
 ## 6. Más ejemplos: permisos por objeto y acción personalizada
 
 ```go title="blog/admin.go"

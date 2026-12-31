@@ -194,6 +194,11 @@ admin.Register[Project](admin.Options{
 Actions can declare their own `Permission`. Inline permissions are checked
 both when rendering and when saving.
 
+The dashboard and sidebar list only the models the user has some permission
+on; the **Add** button and bulk actions appear only when allowed.
+`HasModulePermission` returning `false` additionally hides a model from both.
+`user.AllPermissions(ctx)` returns the codenames a user holds.
+
 ## 4. Dynamic hooks
 
 The following hooks run on every request and fall back to the static options
