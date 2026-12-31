@@ -19,21 +19,19 @@ func Validate(ctx context.Context, model any) error {
 		return err
 	}
 	validation := &errs.ValidationError{}
-	if hook, ok := value.Addr().Interface().(interface{ Validate(context.Context) error }); ok {
-		if err := hook.Validate(ctx); err != nil {
-			var modelValidation *errs.ValidationError
-			if errors.As(err, &modelValidation) {
-				for field, messages := range modelValidation.FieldMessages() {
-					for _, message := range messages {
-						validation.Add(field, "%s", message)
-					}
+	if err := validateHook(ctx, value.Addr().Interface()); err != nil {
+		var modelValidation *errs.ValidationError
+		if errors.As(err, &modelValidation) {
+			for field, messages := range modelValidation.FieldMessages() {
+				for _, message := range messages {
+					validation.Add(field, "%s", message)
 				}
-				for _, message := range modelValidation.Messages() {
-					validation.Add("", "%s", message)
-				}
-			} else {
-				validation.Add("", "%s", err.Error())
 			}
+			for _, message := range modelValidation.Messages() {
+				validation.Add("", "%s", message)
+			}
+		} else {
+			validation.Add("", "%s", err.Error())
 		}
 	}
 	for _, field := range meta.Fields {
@@ -53,6 +51,18 @@ func Validate(ctx context.Context, model any) error {
 	}
 	if len(validation.Messages())+len(validation.FieldMessages()) > 0 {
 		return validation
+	}
+	return nil
+}
+
+// validateHook runs the model's own validation, the counterpart of Django's
+// Model.clean: Validate(context.Context) error, or Validate() error.
+func validateHook(ctx context.Context, model any) error {
+	switch hook := model.(type) {
+	case interface{ Validate(context.Context) error }:
+		return hook.Validate(ctx)
+	case interface{ Validate() error }:
+		return hook.Validate()
 	}
 	return nil
 }

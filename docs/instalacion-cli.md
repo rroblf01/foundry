@@ -169,7 +169,7 @@ func init() {
         Usage:   "restock [units]",
         Summary: "Restock the products that ran out.",
         Run: func(ctx context.Context, env *foundry.CommandEnv, args []string) error {
-            n, err := foundry.Objects[Product]().Filter("Stock", 0).Update(ctx, map[string]any{"Stock": 10})
+            n, err := foundry.Objects[Product]().Filter("Stock", 0).Update(ctx, "Stock", 10)
             if err != nil {
                 return err
             }

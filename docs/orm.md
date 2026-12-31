@@ -445,8 +445,16 @@ relations are not supported.
 
 `orm.FullClean(ctx, &post)` is Django's `full_clean`: it checks required
 (non-blank) values, `choices`, `max_length`, field validators, the model's
-`Validate` hook and `unique_for_*`, returning `*errs.ValidationError`. `Save`
+`Validate` hook, `unique_for_*` and uniqueness (`unique`, `unique_together` and
+unique constraints over fields), returning `*errs.ValidationError`. `Save`
 does not call it. `orm.Display(&post, "Status")` is `get_status_display`.
+
+The model hook is Django's `clean`. Declare either signature:
+
+```go
+func (p *Post) Validate() error                      // or
+func (p *Post) Validate(ctx context.Context) error   // to query the database
+```
 
 ## Generated columns
 

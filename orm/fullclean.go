@@ -13,7 +13,9 @@ import (
 
 // FullClean validates a model like Django's full_clean: required (non-blank)
 // values, choices, max_length, field validators, the model's Validate hook and
-// unique_for_*. As in Django, Save and Create do not call it.
+// unique_for_*, and unique fields, unique_together and unique constraints
+// over fields, which it looks up in the database. As in Django, Save and Create
+// do not call it.
 //
 // model must be a pointer. Failures are reported as *errs.ValidationError.
 // Zero numbers and false are valid values, not blanks.
@@ -91,6 +93,9 @@ func FullClean(ctx context.Context, model any) error {
 			}
 		}
 	}
+	if err := meta.validateUnique(ctx, value, failed, validation); err != nil {
+		return err
+	}
 	if validation.Len() > 0 {
 		return validation
 	}
@@ -124,4 +129,65 @@ func Display(model any, fieldName string) string {
 		}
 	}
 	return current
+}
+
+// validateUnique reports the values already taken by another row, like
+// Django's validate_unique. Constraints over fields that are invalid already,
+// and conditional or expression constraints, are left to the database.
+func (m *ModelMeta) validateUnique(ctx context.Context, value reflect.Value, failed map[string]bool, validation *errs.ValidationError) error {
+	ops := opsForType(m.GoType)
+	if ops == nil {
+		return nil
+	}
+	constraints := m.uniqueConstraints()
+	for _, declared := range m.Constraints {
+		if declared.To != "" || declared.Check != "" || declared.Condition != "" || len(declared.Fields) == 0 {
+			continue
+		}
+		fields := make([]*Field, 0, len(declared.Fields))
+		for _, name := range declared.Fields {
+			if field := m.FieldFor(name); field != nil && field.Generated == "" {
+				fields = append(fields, field)
+			}
+		}
+		if len(fields) == len(declared.Fields) {
+			constraints = append(constraints, uniqueConstraint{fields: fields})
+		}
+	}
+	own := m.pkValues(value)
+	for _, constraint := range constraints {
+		if slices.ContainsFunc(constraint.fields, func(f *Field) bool { return failed[f.GoName] }) {
+			continue
+		}
+		parts, ok, err := constraintValues(m, value, constraint)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			continue // NULL values are never duplicates
+		}
+		query := ops.NewQuery()
+		for _, part := range parts {
+			query = query.Filter(part.name, part.value)
+		}
+		if !pkIsZeroTuple(own) {
+			for i, field := range m.PK {
+				query = query.Exclude(field.GoName, own[i])
+			}
+		}
+		exists, err := query.Exists(ctx)
+		if err != nil {
+			return err
+		}
+		if !exists {
+			continue
+		}
+		model := m.GoType.Name()
+		if len(parts) == 1 {
+			validation.Add(parts[0].name, "%s with this %s already exists.", model, parts[0].name)
+		} else {
+			validation.Add("", "%s with this %s already exists.", model, describeConstraint(parts))
+		}
+	}
+	return nil
 }

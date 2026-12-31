@@ -4,6 +4,10 @@
 
 - Add `foundry.RegisterCommand` (with `foundry.Command` and `foundry.CommandEnv`): projects can define their own management commands.
 
+- `orm.FullClean` also checks uniqueness, like Django's `validate_unique`.
+- A model's `Validate() error` (without context) is no longer silently ignored.
+- Fix the doubled "foundry:" prefix in configuration errors.
+
 - Add `foundry.NewHandler(settings)`: the handler with the whole middleware stack, to test a project or serve it yourself.
 
 - `help`: keep the summaries readable when a command has a long usage line.

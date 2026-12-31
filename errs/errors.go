@@ -48,7 +48,8 @@ var (
 // ImproperlyConfigured returns an error that wraps ErrImproperlyConfigured
 // with a formatted explanation.
 func ImproperlyConfigured(format string, args ...any) error {
-	return fmt.Errorf("%w: %s", ErrImproperlyConfigured, fmt.Sprintf(format, args...))
+	message := strings.TrimPrefix(fmt.Sprintf(format, args...), "foundry: ")
+	return fmt.Errorf("%w: %s", ErrImproperlyConfigured, message)
 }
 
 // ValidationError collects validation failures, optionally grouped by field.
