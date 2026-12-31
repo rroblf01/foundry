@@ -315,6 +315,9 @@ func Min(field string) Agg { return orm.Min(field) }
 // Max builds MAX(field).
 func Max(field string) Agg { return orm.Max(field) }
 
+// CountDistinct builds COUNT(DISTINCT field).
+func CountDistinct(field string) Agg { return orm.CountDistinct(field) }
+
 // Count builds COUNT(field); an empty field means COUNT(*).
 func Count(field string) Agg { return orm.CountAgg(field) }
 

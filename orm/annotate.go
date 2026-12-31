@@ -68,7 +68,7 @@ func (r relatedAggregate) buildExpr(meta *ModelMeta) (query.Expr, error) {
 	condition := r.aggregate.Filter
 	aggregate := r.aggregate
 	aggregate.Filter = nil
-	expr, _, err := target.aggregateExpr(aggregate)
+	expr, _, err := target.aggregateExpr(aggregate, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -154,37 +154,43 @@ func (qs *QuerySet[T]) annotationCondition(lookup string, value any) (query.Expr
 	if !found {
 		return nil, false, nil
 	}
+	condition, err := compareExpr(left, operator, value)
+	return condition, true, err
+}
+
+// compareExpr applies a comparison operator to an expression.
+func compareExpr(left query.Expr, operator string, value any) (query.Expr, error) {
 	switch operator {
 	case "", "exact", "gt", "gte", "lt", "lte":
 		if value == nil && (operator == "" || operator == "exact") {
-			return query.IsNull{Expr: left}, true, nil
+			return query.IsNull{Expr: left}, nil
 		}
 		symbol := map[string]string{"": "=", "exact": "=", "gt": ">", "gte": ">=", "lt": "<", "lte": "<="}[operator]
-		return query.Cmp{Op: symbol, Left: left, Right: query.Value{V: value}}, true, nil
+		return query.Cmp{Op: symbol, Left: left, Right: query.Value{V: value}}, nil
 	case "in", "range":
 		values, err := sliceValues(value)
 		if err != nil {
-			return nil, true, err
+			return nil, err
 		}
 		exprs := make([]query.Expr, len(values))
 		for i, item := range values {
 			exprs[i] = query.Value{V: item}
 		}
 		if operator == "in" {
-			return query.In{Expr: left, Values: exprs}, true, nil
+			return query.In{Expr: left, Values: exprs}, nil
 		}
 		if len(exprs) != 2 {
-			return nil, true, errs.ImproperlyConfigured("foundry: range lookup needs two values, got %d", len(exprs))
+			return nil, errs.ImproperlyConfigured("foundry: range lookup needs two values, got %d", len(exprs))
 		}
-		return query.Between{Expr: left, Low: exprs[0], High: exprs[1]}, true, nil
+		return query.Between{Expr: left, Low: exprs[0], High: exprs[1]}, nil
 	case "isnull":
 		flag, ok := value.(bool)
 		if !ok {
-			return nil, true, errs.ImproperlyConfigured("foundry: isnull expects a bool, got %T", value)
+			return nil, errs.ImproperlyConfigured("foundry: isnull expects a bool, got %T", value)
 		}
-		return query.IsNull{Expr: left, Not: !flag}, true, nil
+		return query.IsNull{Expr: left, Not: !flag}, nil
 	}
-	return nil, true, errs.ImproperlyConfigured("foundry: unsupported lookup %q on an alias", operator)
+	return nil, errs.ImproperlyConfigured("foundry: unsupported lookup %q on an expression", operator)
 }
 
 // Annotated is a model with the values of the queryset's aliases.

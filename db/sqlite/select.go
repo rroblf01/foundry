@@ -353,9 +353,16 @@ func (e *selectEngine) run(stmt *query.Select) ([][]any, []string, error) {
 					return nil, nil, err
 				}
 			}
-			order, err := e.orderValues(stmt.OrderBy, group.rep)
-			if err != nil {
-				return nil, nil, err
+			// Terms may order by an aggregate of the group.
+			var order []any
+			if len(stmt.OrderBy) > 0 {
+				order = make([]any, len(stmt.OrderBy))
+				for i, term := range stmt.OrderBy {
+					order[i], err = e.evalGroup(term.Expr, group)
+					if err != nil {
+						return nil, nil, err
+					}
+				}
 			}
 			entries = append(entries, selectEntry{values: values, order: order})
 		}
@@ -842,6 +849,28 @@ func (e *selectEngine) evalGroup(expr query.Expr, group rowGroup) (any, error) {
 			return nil, err
 		}
 		return compareSQL(typed.Op, left, right)
+	case query.In:
+		value, err := e.evalGroup(typed.Expr, group)
+		if err != nil {
+			return nil, err
+		}
+		// Evaluated as the OR of its comparisons, so NULL stays unknown.
+		var found any = false
+		for _, candidate := range typed.Values {
+			other, err := e.evalGroup(candidate, group)
+			if err != nil {
+				return nil, err
+			}
+			equal, err := compareSQL("=", value, other)
+			if err != nil {
+				return nil, err
+			}
+			found = sqlOr(found, equal)
+		}
+		if typed.Not {
+			return sqlNot(found), nil
+		}
+		return found, nil
 	case query.IsNull:
 		value, err := e.evalGroup(typed.Expr, group)
 		if err != nil {
@@ -1012,22 +1041,31 @@ func (e *selectEngine) groupingSets(rows []evalRow, sets [][]query.Expr) ([]rowG
 }
 
 func maskRowForSet(row evalRow, by []query.Expr) evalRow {
-	selected := make(map[string]bool, len(by)*2)
+	// A qualified column keeps only itself: joined tables may share names.
+	qualified := make(map[string]bool, len(by))
+	bare := make(map[string]bool, len(by))
+	unqualified := make(map[string]bool)
 	for _, expr := range by {
-		if column, ok := expr.(query.Column); ok {
-			selected[strings.ToLower(column.Name)] = true
-			if column.Table != "" {
-				selected[strings.ToLower(column.Table+"."+column.Name)] = true
-			}
+		column, ok := expr.(query.Column)
+		if !ok {
+			continue
+		}
+		name := strings.ToLower(column.Name)
+		bare[name] = true
+		if column.Table == "" {
+			unqualified[name] = true
+		} else {
+			qualified[strings.ToLower(column.Table)+"."+name] = true
 		}
 	}
 	out := row.clone()
 	for key := range out.values {
-		base := key
-		if index := strings.LastIndexByte(key, '.'); index >= 0 {
-			base = key[index+1:]
+		index := strings.LastIndexByte(key, '.')
+		keep := bare[key]
+		if index >= 0 {
+			keep = qualified[key] || unqualified[key[index+1:]]
 		}
-		if !selected[key] && !selected[base] {
+		if !keep {
 			out.values[key] = nil
 		}
 	}

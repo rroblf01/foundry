@@ -39,8 +39,13 @@ type QuerySet[T any] struct {
 	prefetchNames   []string
 	prefetches      []PrefetchSpec
 	annotations     []annotation
-	groupBy         []*Field
-	groupingSets    [][]*Field
+	groupBy         []groupColumn
+	groupingSets    [][]groupColumn
+	// groupJoins serve related fields of GroupBy, groupOrder and having are
+	// resolved by Annotate.
+	groupJoins pathJoins
+	groupOrder []groupTerm
+	having     []havingTerm
 	forUpdate       bool
 	forUpdateNoWait bool
 	forUpdateSkip   bool
@@ -232,8 +237,10 @@ func (qs *QuerySet[T]) OrderBy(names ...string) *QuerySet[T] {
 	}
 	terms := make([]query.Order, 0, len(names))
 	joins := pathJoins{prefix: "fo"}
+	grouped := make([]groupTerm, 0, len(names))
 	for _, name := range names {
 		desc, nullsFirst, nullsLast, plain := parseOrderTerm(name)
+		grouped = append(grouped, groupTerm{name: plain, desc: desc, nullsFirst: nullsFirst, nullsLast: nullsLast})
 		if expr, found := next.annotationFor(plain); found {
 			terms = append(terms, query.Order{Expr: expr, Desc: desc, NullsFirst: nullsFirst, NullsLast: nullsLast})
 			continue
@@ -241,6 +248,9 @@ func (qs *QuerySet[T]) OrderBy(names ...string) *QuerySet[T] {
 		if strings.Contains(plain, "__") {
 			column, _, err := next.meta.resolvePath(plain, &joins)
 			if err != nil {
+				if next.grouped() {
+					continue
+				}
 				next.err = err
 				return next
 			}
@@ -249,12 +259,16 @@ func (qs *QuerySet[T]) OrderBy(names ...string) *QuerySet[T] {
 		}
 		term, err := next.meta.OrderTerms([]string{name})
 		if err != nil {
+			if next.grouped() {
+				continue // an aggregate named by Annotate
+			}
 			next.err = err
 			return next
 		}
 		terms = append(terms, term...)
 	}
 	next.ordering = terms
+	next.groupOrder = grouped
 	next.orderingSet = true
 	next.orderJoins = joins
 	return next
@@ -285,6 +299,7 @@ func (qs *QuerySet[T]) OrderByExpr(expr Expr, desc bool) *QuerySet[T] {
 		return next
 	}
 	next.ordering = appendCopy(next.ordering, query.Order{Expr: built, Desc: desc})
+	next.groupOrder = appendCopy(next.groupOrder, groupTerm{expr: built, desc: desc})
 	next.orderingSet = true
 	return next
 }
@@ -527,6 +542,12 @@ func (qs *QuerySet[T]) Last(ctx context.Context) (*T, error) {
 
 func (qs *QuerySet[T]) reversed() *QuerySet[T] {
 	next := qs.Clone()
+	next.groupOrder = appendCopy([]groupTerm(nil), next.groupOrder...)
+	for i := range next.groupOrder {
+		term := &next.groupOrder[i]
+		term.desc = !term.desc
+		term.nullsFirst, term.nullsLast = term.nullsLast, term.nullsFirst
+	}
 	if next.orderingSet {
 		ordering := appendCopy([]query.Order(nil), next.ordering...)
 		for i := range ordering {

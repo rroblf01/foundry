@@ -3,6 +3,7 @@ package orm
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/rroblf01/foundry/v3/errs"
@@ -45,6 +46,9 @@ func Max(field string) Agg { return Agg{Func: "MAX", Field: field} }
 // CountAgg builds COUNT(field); an empty field means COUNT(*).
 func CountAgg(field string) Agg { return Agg{Func: "COUNT", Field: field} }
 
+// CountDistinct builds COUNT(DISTINCT field).
+func CountDistinct(field string) Agg { return Agg{Func: "COUNT", Field: field, Distinct: true} }
+
 // Aggregate runs the aggregate expressions over the filtered rows and returns
 // their values keyed by alias.
 func (qs *QuerySet[T]) Aggregate(ctx context.Context, aggregates ...Agg) (map[string]any, error) {
@@ -61,8 +65,9 @@ func (qs *QuerySet[T]) Aggregate(ctx context.Context, aggregates ...Agg) (map[st
 
 	columns := make([]query.SelectColumn, 0, len(aggregates))
 	aliases := make([]string, 0, len(aggregates))
+	joins := pathJoins{prefix: "gb"}
 	for _, aggregate := range aggregates {
-		expr, alias, err := qs.meta.aggregateExpr(aggregate)
+		expr, alias, err := qs.meta.aggregateExpr(aggregate, &joins)
 		if err != nil {
 			return nil, err
 		}
@@ -75,6 +80,7 @@ func (qs *QuerySet[T]) Aggregate(ctx context.Context, aggregates ...Agg) (map[st
 
 	statement := qs.withoutOrderJoins().selectStatement(nil)
 	statement.Columns = columns
+	statement.Joins = append(slices.Clip(statement.Joins), joins.joins...)
 	statement.OrderBy = nil
 	statement.Limit = nil
 	statement.Offset = 0
@@ -103,7 +109,9 @@ func (qs *QuerySet[T]) Aggregate(ctx context.Context, aggregates ...Agg) (map[st
 	return result, nil
 }
 
-func (m *ModelMeta) aggregateExpr(aggregate Agg) (query.Expr, string, error) {
+// aggregateExpr builds an aggregate over the model. joins, when not nil, lets
+// the field follow relations.
+func (m *ModelMeta) aggregateExpr(aggregate Agg, joins *pathJoins) (query.Expr, string, error) {
 	if aggregate.Func == "" {
 		return nil, "", errs.ImproperlyConfigured("foundry: aggregate without a function")
 	}
@@ -117,12 +125,21 @@ func (m *ModelMeta) aggregateExpr(aggregate Agg) (query.Expr, string, error) {
 		alias = "count"
 	} else {
 		field := m.FieldFor(aggregate.Field)
-		if field == nil {
+		switch {
+		case field != nil && field.Relation != ManyToMany:
+			args = []query.Expr{query.Column{Name: field.Column}}
+			alias = strings.ToLower(aggregate.Func) + "_" + field.Column
+		case joins != nil:
+			column, _, err := m.resolvePath(aggregate.Field, joins)
+			if err != nil {
+				return nil, "", err
+			}
+			args = []query.Expr{column}
+			alias = strings.ToLower(aggregate.Func) + "_" + aggregate.Field
+		default:
 			return nil, "", errs.ImproperlyConfigured(
 				"foundry: %s has no field %q", m.GoType.Name(), aggregate.Field)
 		}
-		args = []query.Expr{query.Column{Name: field.Column}}
-		alias = strings.ToLower(aggregate.Func) + "_" + field.Column
 	}
 	if aggregate.Alias != "" {
 		alias = aggregate.Alias

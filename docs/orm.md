@@ -286,7 +286,34 @@ rows, err := books.Values(ctx, "Title", "Author__Name")   // rows[0]["Author__Na
 `OrderBy`, `Values`, `ValuesList` and `Pluck` follow forward and reverse
 relations with LEFT JOINs. As in Django, going through a to-many relation
 returns one row per related object; `Count` ignores the ordering. `pk` works
-there too. `Meta.Ordering` and grouped queries are limited to own fields.
+there too. `Meta.Ordering` is limited to own fields.
+
+## Grouping and aggregation
+
+```go
+rows, err := foundry.Objects[Book]().
+    GroupBy("Author__Name").
+    Having("books__gt", 1).
+    OrderBy("-books", "Author__Name").
+    Annotate(ctx,
+        foundry.Count("ID").As("books"),
+        foundry.Sum("Reviews__Stars").As("stars"),
+        foundry.CountDistinct("Tags__Label").As("labels"))
+// rows[0]["Author__Name"], rows[0]["books"]
+```
+
+- `GroupBy`, the aggregated fields and `Aggregate` follow relations. Related
+  groups are keyed by the name you wrote, own fields by column name.
+- Call `GroupBy` before `OrderBy` when ordering by an aggregate name.
+- Ordering accepts aggregate names, grouped fields and fields that a grouped key
+  determines (`GroupBy("Author").OrderBy("Author__Name")`). Ordering by anything
+  else is an error rather than a silent change of the groups.
+- `Having` takes `exact`, `gt`, `gte`, `lt`, `lte`, `in`, `range` and `isnull`
+  on an aggregate or grouped field; pairs are combined with AND.
+- As in Django, joining two to-many relations multiplies the rows: use
+  `CountDistinct` when counting.
+- `Agg.Where` becomes `FILTER (WHERE ...)`, or a `CASE` on MySQL and MariaDB.
+  Those servers have no `GroupByRollup`, `GroupByCube` or grouping sets.
 
 ## Indexes and constraints
 

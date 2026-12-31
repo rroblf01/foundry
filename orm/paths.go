@@ -96,7 +96,7 @@ func (m *ModelMeta) resolvePath(path string, joins *pathJoins) (query.Column, *F
 				return query.Column{}, nil, err
 			}
 			// "author__pk" reads the foreign key column without a join.
-			if i == len(parts)-2 && len(target.PK) == 1 && target.FieldFor(parts[i+1]) == target.PK[0] {
+			if i == len(parts)-2 && len(target.PK) == 1 && (parts[i+1] == "pk" || target.FieldFor(parts[i+1]) == target.PK[0]) {
 				return query.Column{Table: source(field), Name: field.Column}, field, nil
 			}
 			if err := single(target); err != nil {

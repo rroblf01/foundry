@@ -2,32 +2,117 @@ package orm
 
 import (
 	"context"
+	"slices"
+	"strings"
 
 	"github.com/rroblf01/foundry/v3/errs"
 	"github.com/rroblf01/foundry/v3/internal/query"
 )
 
-// GroupBy groups the rows by the given fields for Annotate.
+// groupColumn is one column of a GROUP BY clause and its key in the records
+// Annotate returns.
+type groupColumn struct {
+	key    string
+	column query.Column
+}
+
+// groupTerm is an ordering term of a grouped query, resolved by Annotate: it
+// may name an aggregate that does not exist yet.
+type groupTerm struct {
+	name                        string
+	expr                        query.Expr
+	desc, nullsFirst, nullsLast bool
+}
+
+type havingTerm struct {
+	lookup string
+	value  any
+}
+
+// GroupBy groups the rows by the given fields for Annotate. A name may follow
+// relations, such as "author__name", and its records use that name as key;
+// the model's own fields are keyed by column name.
 func (qs *QuerySet[T]) GroupBy(names ...string) *QuerySet[T] {
 	next := qs.Clone()
 	if next.err != nil {
 		return next
 	}
-	fields, err := next.meta.fieldsByName(names)
+	joins := pathJoins{prefix: "gb"}
+	columns, err := next.meta.groupColumns(names, &joins)
 	if err != nil {
 		next.err = err
 		return next
 	}
-	for _, field := range fields {
-		if field.Relation == ManyToMany {
-			next.err = errs.ImproperlyConfigured(
-				"foundry: cannot group by the many-to-many field %q", field.GoName)
+	if len(names) == 0 {
+		columns, err = next.meta.groupColumns(fieldNames(next.meta.Fields), &joins)
+		if err != nil {
+			next.err = err
 			return next
 		}
 	}
-	next.groupBy = fields
+	next.groupBy = columns
+	next.groupJoins = joins
 	next.groupingSets = nil
 	return next
+}
+
+// Having keeps the groups matching lookup/value pairs, combined with AND. A
+// lookup names an aggregate passed to Annotate or a grouped field, with one of
+// the exact, gt, gte, lt, lte, in, range and isnull operators:
+//
+//	Objects[Post]().GroupBy("Author").Having("posts__gt", 5).
+//		Annotate(ctx, CountAgg("ID").As("posts"))
+func (qs *QuerySet[T]) Having(pairs ...any) *QuerySet[T] {
+	next := qs.Clone()
+	if next.err != nil {
+		return next
+	}
+	if len(pairs)%2 != 0 {
+		next.err = errs.ImproperlyConfigured("foundry: having arguments must be lookup/value pairs")
+		return next
+	}
+	for i := 0; i < len(pairs); i += 2 {
+		lookup, ok := pairs[i].(string)
+		if !ok {
+			next.err = errs.ImproperlyConfigured("foundry: having lookup %d must be a string, got %T", i/2, pairs[i])
+			return next
+		}
+		next.having = appendCopy(next.having, havingTerm{lookup: lookup, value: pairs[i+1]})
+	}
+	return next
+}
+
+func (qs *QuerySet[T]) grouped() bool { return len(qs.groupBy) > 0 || len(qs.groupingSets) > 0 }
+
+func fieldNames(fields []*Field) []string {
+	names := make([]string, len(fields))
+	for i, field := range fields {
+		names[i] = field.GoName
+	}
+	return names
+}
+
+func (m *ModelMeta) groupColumns(names []string, joins *pathJoins) ([]groupColumn, error) {
+	out := make([]groupColumn, 0, len(names))
+	for _, name := range names {
+		if field, err := m.localField(name); err == nil {
+			if field.Relation == ManyToMany {
+				return nil, errs.ImproperlyConfigured("foundry: cannot group by the many-to-many field %q", field.GoName)
+			}
+			table := field.Table
+			if table == "" {
+				table = m.Table
+			}
+			out = append(out, groupColumn{key: field.Column, column: query.Column{Table: table, Name: field.Column}})
+			continue
+		}
+		column, _, err := m.resolvePath(name, joins)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, groupColumn{key: name, column: column})
+	}
+	return out, nil
 }
 
 // GroupByRollup groups by every prefix of names, from the full list down to
@@ -37,16 +122,18 @@ func (qs *QuerySet[T]) GroupByRollup(names ...string) *QuerySet[T] {
 	if next.err != nil {
 		return next
 	}
-	fields, err := next.groupFields(names)
+	joins := pathJoins{prefix: "gb"}
+	columns, err := next.meta.groupColumns(names, &joins)
 	if err != nil {
 		next.err = err
 		return next
 	}
-	sets := make([][]*Field, 0, len(fields)+1)
-	for length := len(fields); length >= 0; length-- {
-		sets = append(sets, append([]*Field(nil), fields[:length]...))
+	sets := make([][]groupColumn, 0, len(columns)+1)
+	for length := len(columns); length >= 0; length-- {
+		sets = append(sets, append([]groupColumn(nil), columns[:length]...))
 	}
 	next.groupBy = nil
+	next.groupJoins = joins
 	next.groupingSets = sets
 	return next
 }
@@ -57,7 +144,8 @@ func (qs *QuerySet[T]) GroupByCube(names ...string) *QuerySet[T] {
 	if next.err != nil {
 		return next
 	}
-	fields, err := next.groupFields(names)
+	joins := pathJoins{prefix: "gb"}
+	fields, err := next.meta.groupColumns(names, &joins)
 	if err != nil {
 		next.err = err
 		return next
@@ -66,9 +154,9 @@ func (qs *QuerySet[T]) GroupByCube(names ...string) *QuerySet[T] {
 		next.err = errs.ImproperlyConfigured("foundry: GroupByCube supports at most 12 fields")
 		return next
 	}
-	sets := make([][]*Field, 0, 1<<len(fields))
+	sets := make([][]groupColumn, 0, 1<<len(fields))
 	for mask := 0; mask < 1<<len(fields); mask++ {
-		set := make([]*Field, 0, len(fields))
+		set := make([]groupColumn, 0, len(fields))
 		for index, field := range fields {
 			if mask&(1<<index) != 0 {
 				set = append(set, field)
@@ -77,6 +165,7 @@ func (qs *QuerySet[T]) GroupByCube(names ...string) *QuerySet[T] {
 		sets = append(sets, set)
 	}
 	next.groupBy = nil
+	next.groupJoins = joins
 	next.groupingSets = sets
 	return next
 }
@@ -91,64 +180,201 @@ func (qs *QuerySet[T]) GroupByGroupingSets(sets ...[]string) *QuerySet[T] {
 		next.err = errs.ImproperlyConfigured("foundry: GroupByGroupingSets needs at least one set")
 		return next
 	}
-	result := make([][]*Field, 0, len(sets))
+	joins := pathJoins{prefix: "gb"}
+	result := make([][]groupColumn, 0, len(sets))
 	for _, names := range sets {
-		fields, err := next.groupFields(names)
+		columns, err := next.meta.groupColumns(names, &joins)
 		if err != nil {
 			next.err = err
 			return next
 		}
-		result = append(result, fields)
+		result = append(result, columns)
 	}
 	next.groupBy = nil
+	next.groupJoins = joins
 	next.groupingSets = result
 	return next
 }
 
-func (qs *QuerySet[T]) effectiveGroupingSets() [][]*Field {
+func (qs *QuerySet[T]) effectiveGroupingSets() [][]groupColumn {
 	if len(qs.groupingSets) > 0 {
 		return qs.groupingSets
 	}
 	if len(qs.groupBy) > 0 {
-		return [][]*Field{qs.groupBy}
+		return [][]groupColumn{qs.groupBy}
 	}
 	return nil
 }
 
-func (qs *QuerySet[T]) allGroupFields() []*Field {
-	sets := qs.effectiveGroupingSets()
+func (qs *QuerySet[T]) allGroupColumns() []groupColumn {
 	seen := make(map[string]bool)
-	var out []*Field
-	for _, set := range sets {
-		for _, field := range set {
-			if !seen[field.GoName] {
-				seen[field.GoName] = true
-				out = append(out, field)
+	var out []groupColumn
+	for _, set := range qs.effectiveGroupingSets() {
+		for _, column := range set {
+			if !seen[column.key] {
+				seen[column.key] = true
+				out = append(out, column)
 			}
 		}
 	}
 	return out
 }
 
-func (qs *QuerySet[T]) groupFields(names []string) ([]*Field, error) {
-	if len(names) == 0 {
-		return nil, nil
+// groupClause sets the GROUP BY or GROUPING SETS of statement.
+func (qs *QuerySet[T]) groupClause(statement *query.Select) {
+	if len(qs.groupingSets) == 0 {
+		for _, column := range qs.groupBy {
+			statement.GroupBy = append(statement.GroupBy, column.column)
+		}
+		return
 	}
-	fields, err := qs.meta.fieldsByName(names)
-	if err != nil {
-		return nil, err
+	statement.GroupingSets = make([][]query.Expr, 0, len(qs.groupingSets))
+	for _, set := range qs.groupingSets {
+		exprs := make([]query.Expr, 0, len(set))
+		for _, column := range set {
+			exprs = append(exprs, column.column)
+		}
+		statement.GroupingSets = append(statement.GroupingSets, exprs)
 	}
-	for _, field := range fields {
-		if field.Relation == ManyToMany {
-			return nil, errs.ImproperlyConfigured(
-				"foundry: cannot group by the many-to-many field %q", field.GoName)
+}
+
+// groupScope resolves the names used by Having and by the ordering of a
+// grouped query.
+type groupScope struct {
+	meta       *ModelMeta
+	columns    []groupColumn
+	aggregates map[string]query.Expr
+	joins      *pathJoins
+	// rollup forbids columns that are not grouped themselves.
+	rollup bool
+	// extra lists the columns determined by a grouped one, which have to be
+	// named in GROUP BY too.
+	extra []query.Expr
+}
+
+func (g *groupScope) resolve(name string) (query.Expr, error) {
+	if expr, ok := g.aggregates[name]; ok {
+		return expr, nil
+	}
+	for _, column := range g.columns {
+		if column.key == name {
+			return column.column, nil
 		}
 	}
-	return fields, nil
+	column, _, err := g.meta.resolvePath(name, g.joins)
+	if err != nil {
+		return nil, errs.ImproperlyConfigured("foundry: %q is neither an aggregate nor a field of %s", name, g.meta.GoType.Name())
+	}
+	if g.grouped(column) {
+		return column, nil
+	}
+	if !g.rollup && g.determined(name) {
+		if !slices.Contains(g.extra, query.Expr(column)) {
+			g.extra = append(g.extra, column)
+		}
+		return column, nil
+	}
+	return nil, errs.ImproperlyConfigured("foundry: %q is not grouped: add it to GroupBy", name)
+}
+
+func (g *groupScope) grouped(column query.Column) bool {
+	for _, candidate := range g.columns {
+		if candidate.column == column {
+			return true
+		}
+	}
+	return false
+}
+
+// determined reports whether a grouped key fixes the value of path: the path
+// goes through forward relations from a row whose primary key is grouped, so
+// naming it in GROUP BY cannot split a group.
+func (g *groupScope) determined(path string) bool {
+	parts := strings.Split(path, "__")
+	for i := len(parts) - 1; i >= 0; i-- {
+		key := strings.Join(append(append([]string(nil), parts[:i]...), "pk"), "__")
+		column, _, err := g.meta.resolvePath(key, g.joins)
+		if err != nil || !g.grouped(column) {
+			continue
+		}
+		current := g.meta
+		for _, part := range parts[:i] {
+			current = current.relatedModel(part)
+			if current == nil {
+				return false
+			}
+		}
+		for j, part := range parts[i:] {
+			field := current.FieldFor(part)
+			if field == nil && part == "pk" && len(current.PK) == 1 {
+				field = current.PK[0]
+			}
+			if field == nil || field.Relation == ManyToMany {
+				return false
+			}
+			if i+j == len(parts)-1 {
+				return true
+			}
+			if field.Relation != ForeignKey && field.Relation != OneToOne {
+				return false
+			}
+			current = current.relatedModel(part)
+			if current == nil {
+				return false
+			}
+		}
+	}
+	return false
+}
+
+// relatedModel returns the model reached through a forward or reverse
+// relation, or nil.
+func (m *ModelMeta) relatedModel(name string) *ModelMeta {
+	if field := m.FieldFor(name); field != nil {
+		if field.Relation == "" || field.Target == nil {
+			return nil
+		}
+		target, err := metaForType(field.Target)
+		if err != nil {
+			return nil
+		}
+		return target
+	}
+	owner, field, err := m.reverseRelation(name)
+	if err != nil || field == nil {
+		return nil
+	}
+	return owner
+}
+
+func (qs *QuerySet[T]) havingExpr(scope *groupScope) (query.Expr, error) {
+	var conditions []query.Expr
+	for _, term := range qs.having {
+		name, operator := term.lookup, ""
+		if at := strings.LastIndex(name, "__"); at >= 0 && havingOperators[name[at+2:]] {
+			name, operator = name[:at], name[at+2:]
+		}
+		left, err := scope.resolve(name)
+		if err != nil {
+			return nil, err
+		}
+		condition, err := compareExpr(left, operator, term.value)
+		if err != nil {
+			return nil, err
+		}
+		conditions = append(conditions, qs.meta.qualify(condition))
+	}
+	return andAll(conditions), nil
+}
+
+var havingOperators = map[string]bool{
+	"exact": true, "gt": true, "gte": true, "lt": true, "lte": true, "in": true, "range": true, "isnull": true,
 }
 
 // Annotate computes aggregates grouped by the fields selected with GroupBy.
 // Without GroupBy it behaves like Aggregate and returns a single record.
+// Aggregated fields may follow relations ("books__pages"). OrderBy, called
+// after GroupBy, accepts the aggregate names and the grouped fields.
 //
 //	rows, err := foundry.Objects[Post]().
 //		GroupBy("Author").
@@ -157,66 +383,77 @@ func (qs *QuerySet[T]) Annotate(ctx context.Context, aggregates ...Agg) ([]map[s
 	if qs.err != nil {
 		return nil, qs.err
 	}
-	if len(qs.groupBy) == 0 && len(qs.groupingSets) == 0 {
+	if !qs.grouped() {
+		if len(qs.having) > 0 {
+			return nil, errs.ImproperlyConfigured("foundry: Having needs GroupBy")
+		}
 		record, err := qs.Aggregate(ctx, aggregates...)
 		if err != nil {
 			return nil, err
 		}
 		return []map[string]any{record}, nil
 	}
-	if len(qs.orderJoins.joins) > 0 {
-		return nil, errs.ImproperlyConfigured("foundry: a grouped query cannot be ordered by a related field")
-	}
 	connection, err := database(ctx, qs.alias)
 	if err != nil {
 		return nil, err
 	}
 
-	groupFields := qs.allGroupFields()
-	columns := make([]query.SelectColumn, 0, len(groupFields)+len(aggregates))
-	keys := make([]string, 0, len(groupFields)+len(aggregates))
-	for _, field := range groupFields {
-		columns = append(columns, query.SelectColumn{
-			Expr:  query.Column{Table: qs.meta.Table, Name: field.Column},
-			Alias: field.Column,
-		})
-		keys = append(keys, field.Column)
+	joins := qs.groupJoins.clone()
+	scope := &groupScope{
+		meta: qs.meta, columns: qs.allGroupColumns(), joins: &joins,
+		aggregates: make(map[string]query.Expr, len(aggregates)), rollup: len(qs.groupingSets) > 0,
+	}
+	columns := make([]query.SelectColumn, 0, len(scope.columns)+len(aggregates))
+	keys := make([]string, 0, len(scope.columns)+len(aggregates))
+	for _, column := range scope.columns {
+		columns = append(columns, query.SelectColumn{Expr: column.column, Alias: column.key})
+		keys = append(keys, column.key)
 	}
 	for _, aggregate := range aggregates {
-		expr, alias, err := qs.meta.aggregateExpr(aggregate)
+		expr, alias, err := qs.meta.aggregateExpr(aggregate, &joins)
 		if err != nil {
 			return nil, err
 		}
-		columns = append(columns, query.SelectColumn{
-			Expr:  qs.meta.qualify(expr),
-			Alias: alias,
-		})
+		if slices.Contains(keys, alias) {
+			return nil, errs.ImproperlyConfigured("foundry: %q names two columns, rename the aggregate with As", alias)
+		}
+		expr = qs.meta.qualify(expr)
+		scope.aggregates[alias] = expr
+		columns = append(columns, query.SelectColumn{Expr: expr, Alias: alias})
 		keys = append(keys, alias)
 	}
-
-	statement := qs.selectStatement(nil)
-	statement.Columns = columns
-	if len(qs.groupingSets) > 0 {
-		statement.GroupingSets = make([][]query.Expr, 0, len(qs.groupingSets))
-		for _, set := range qs.groupingSets {
-			exprs := make([]query.Expr, 0, len(set))
-			for _, field := range set {
-				exprs = append(exprs, query.Column{Table: qs.meta.Table, Name: field.Column})
-			}
-			statement.GroupingSets = append(statement.GroupingSets, exprs)
-		}
-	} else {
-		groupExprs := make([]query.Expr, 0, len(qs.groupBy))
-		for _, field := range qs.groupBy {
-			groupExprs = append(groupExprs, query.Column{Table: qs.meta.Table, Name: field.Column})
-		}
-		statement.GroupBy = groupExprs
+	having, err := qs.havingExpr(scope)
+	if err != nil {
+		return nil, err
 	}
+	var ordering []query.Order
 	if qs.orderingSet {
-		statement.OrderBy = qualifyOrder(qs.ordering, qs.meta.Table)
-	} else {
-		statement.OrderBy = nil
+		for _, term := range qs.groupOrder {
+			expr := term.expr
+			switch {
+			case expr != nil:
+			case term.name == "?":
+				expr = query.Random{}
+			default:
+				if aliased, found := qs.annotationFor(term.name); found {
+					expr = aliased
+				} else if expr, err = scope.resolve(term.name); err != nil {
+					return nil, err
+				}
+			}
+			ordering = append(ordering, query.Order{
+				Expr: qs.meta.qualify(expr), Desc: term.desc, NullsFirst: term.nullsFirst, NullsLast: term.nullsLast,
+			})
+		}
 	}
+
+	statement := qs.withoutOrderJoins().selectStatement(nil)
+	statement.Columns = columns
+	statement.Joins = append(slices.Clip(statement.Joins), joins.joins...)
+	qs.groupClause(statement)
+	statement.GroupBy = append(statement.GroupBy, scope.extra...)
+	statement.Having = having
+	statement.OrderBy = ordering
 	statement.Limit = qs.limit
 	statement.Offset = qs.offset
 	statement.Distinct = false

@@ -27,6 +27,9 @@
 - Templates: add `{% debug %}` and relative `{% include %}`/`{% extends %}` paths.
 - Routing: add `RePath` (re_path), `Reverse`/`ReverseLazy`, `I18nPatterns` with `SetLanguage`, per-route `.CSRFExempt()`, `Settings.Languages`, `i18n.Languages()` and `{% get_available_languages %}`. `Router.Redirect` keeps the request language.
 - **Behaviour change:** `{{ value }}` of a `time.Time` follows the request language and time zone; `DateField` and `TimeField` values use `DATE_FORMAT`/`TIME_FORMAT` and are not converted to another zone (also by the `date` filter). `{% localize off %}`, `unlocalize` and the new `Settings.DisableL10N` print ISO text. `{% if %}` compares times with `<`, `>` and `==`. Adds `timezone.DateOnly`/`TimeOnly`.
+- ORM: `GroupBy` and aggregates follow relations (`author__name`, `Sum("items__price")`); add `QuerySet.Having` and `CountDistinct`. Grouped queries can be ordered by aggregate names, grouped fields and fields a grouped key determines.
+- ORM: fix `Agg.Where` producing invalid SQL (`FILTER`) on MySQL and MariaDB.
+- SQLite: fix ordering grouped queries by an aggregate and `IN` on an aggregate in `HAVING`.
 - Jobs: reserving a job and recording its result are retried after a deadlock, which MySQL and MariaDB could report under concurrent workers.
 
 

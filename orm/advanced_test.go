@@ -64,13 +64,13 @@ func TestAggregateErrors(t *testing.T) {
 	if _, err := Objects[testAuthor]().Aggregate(ctx, Sum("Missing")); err == nil {
 		t.Error("Aggregate accepted an unknown field")
 	}
-	if _, _, err := lookupMetaOrFail(t).aggregateExpr(Agg{}); err == nil {
+	if _, _, err := lookupMetaOrFail(t).aggregateExpr(Agg{}, nil); err == nil {
 		t.Error("empty aggregate was accepted")
 	}
 	if _, err := Objects[testAuthor]().Aggregate(ctx); !errors.Is(err, errs.ErrImproperlyConfigured) {
 		t.Errorf("empty Aggregate error = %v", err)
 	}
-	if _, _, err := lookupMetaOrFail(t).aggregateExpr(Agg{Func: "SUM"}); err == nil {
+	if _, _, err := lookupMetaOrFail(t).aggregateExpr(Agg{Func: "SUM"}, nil); err == nil {
 		t.Error("SUM without a field was accepted")
 	}
 }

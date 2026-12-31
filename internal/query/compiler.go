@@ -762,6 +762,16 @@ func (c *compiler) expr(b *strings.Builder, expr Expr) error {
 		b.WriteString("*")
 		return nil
 	case Func:
+		// MySQL has no FILTER clause: the rows it excludes become NULL, which
+		// aggregates ignore.
+		if e.Filter != nil && len(e.Args) == 1 && strings.EqualFold(c.dialect.Name(), "mysql") {
+			argument := e.Args[0]
+			if _, star := argument.(Star); star {
+				argument = Raw{SQL: "1"}
+			}
+			e.Args = []Expr{Case{Whens: []CaseWhen{{When: e.Filter, Then: argument}}}}
+			e.Filter = nil
+		}
 		if strings.EqualFold(e.Name, "MODE") {
 			if len(e.Args) != 1 {
 				return fmt.Errorf("query: MODE needs an order expression")

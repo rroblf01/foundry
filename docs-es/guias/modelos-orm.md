@@ -109,6 +109,32 @@ plan, err := foundry.Objects[Producto]().Filter("Activo", true).Explain(ctx, fal
 
 Lookups disponibles: `exact`, `iexact`, `contains`/`icontains`, `startswith`/`istartswith`, `endswith`/`iendswith`, `in`, `gt`/`gte`/`lt`/`lte`, `range`, `isnull`, `regex`/`iregex`, `year`/`month`/`day`/`date`/`time` y traversal arbitrario de relaciones. `None()` devuelve un queryset vacío y `Explain` devuelve el plan en PostgreSQL/MySQL o `ErrNotSupported` en SQLite.
 
+### Agrupación y agregación
+
+```go
+filas, err := foundry.Objects[Libro]().
+    GroupBy("Autor__Nombre").
+    Having("libros__gt", 1).
+    OrderBy("-libros", "Autor__Nombre").
+    Annotate(ctx,
+        foundry.Count("ID").As("libros"),
+        foundry.CountDistinct("Etiquetas__Nombre").As("etiquetas"))
+// filas[0]["Autor__Nombre"], filas[0]["libros"]
+```
+
+- `GroupBy`, los campos agregados y `Aggregate` siguen relaciones. Los grupos
+  relacionados usan como clave el nombre escrito; los campos propios, la columna.
+- Para ordenar por el nombre de un agregado, llama a `GroupBy` antes de `OrderBy`.
+- Se puede ordenar por agregados, campos agrupados y campos que una clave
+  agrupada determina (`GroupBy("Autor").OrderBy("Autor__Nombre")`); ordenar por
+  cualquier otro campo es un error.
+- `Having` admite `exact`, `gt`, `gte`, `lt`, `lte`, `in`, `range` e `isnull`;
+  los pares se combinan con AND.
+- Como en Django, unir dos relaciones a-muchos multiplica las filas: usa
+  `CountDistinct` al contar.
+- `Agg.Where` genera `FILTER (WHERE ...)`, o un `CASE` en MySQL y MariaDB, que
+  no tienen `GroupByRollup`, `GroupByCube` ni *grouping sets*.
+
 ## 3.1. Herencia multi-tabla
 
 Un modelo puede heredar de otro modelo concreto incrustándolo como campo anónimo. La tabla hija guarda la columna de enlace `<parent>_ptr_id` como clave primaria y `REFERENCES parent(id) ON DELETE CASCADE`, más sus propios campos; las consultas hacen JOIN automático con la tabla padre, guardar/borrar actualiza ambas filas y las migraciones crean primero la tabla padre y después la hija. El padre debe tener una clave primaria de una sola columna; las relaciones M2M heredadas se consultan desde el modelo padre.
