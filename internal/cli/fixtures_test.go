@@ -91,3 +91,33 @@ func TestDumpDataAndLoadDataCommands(t *testing.T) {
 		})
 	}
 }
+
+func TestDumpDataExcludeAndSeparateValues(t *testing.T) {
+	connection, err := sqlite.Open(filepath.Join(t.TempDir(), "cli_exclude.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { connection.Close() })
+	t.Cleanup(orm.SetDatabase(connection))
+	ctx := context.Background()
+	if _, err := connection.Exec(ctx, `CREATE TABLE cli_fixture_items (id INTEGER PRIMARY KEY, name TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := orm.Create(ctx, &cliFixtureItem{Name: "excluded"}); err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	env := &Env{Settings: &conf.Settings{}, Out: &out, Err: &errOut}
+	file := filepath.Join(t.TempDir(), "out.json")
+	args := []string{"dumpdata", "cli", "-e", "cli.cliFixtureItem", "--indent", "2", "--output", file}
+	if code := Main(ctx, env, args); code != 0 {
+		t.Fatalf("dumpdata = %d: %s", code, errOut.String())
+	}
+	data, err := os.ReadFile(file)
+	if err != nil || strings.Contains(string(data), "excluded") {
+		t.Fatalf("output = %q, %v", data, err)
+	}
+	if code := Main(ctx, env, []string{"dumpdata", "--exclude"}); code != 1 {
+		t.Fatalf("missing value = %d", code)
+	}
+}

@@ -125,7 +125,7 @@ Todos los comandos de proyecto se ejecutan con `go run . <comando>` (o con el bi
 | `collectstatic` | Copia estáticos de apps y `StaticFilesDirs` a `StaticRoot`. | `--clear`, `--dry-run`, `--hashed`, `--precompress`, `--manifest=staticfiles.json`. |
 | `test` | Ejecuta `go test` desde el proyecto. | Acepta argumentos de `go test`. |
 | `testserver` | Carga fixtures y levanta un servidor para pruebas manuales. | `--fixture=posts.json`. |
-| `dumpdata` / `loaddata` | Exporta e importa fixtures. | `--format=json|xml|yaml` (autodetección al cargar), claves naturales, M2M y transacciones. |
+| `dumpdata` / `loaddata` | Exporta e importa fixtures. | `--format=json|xml|yaml` (autodetección al cargar), claves naturales, M2M y transacciones; `dumpdata --exclude app[.Model]` (`-e`) omite modelos. |
 | `inspectdb` | Genera modelos Go a partir de una base SQLite existente. | Útil para adoptar esquemas existentes. |
 | `dbshell` | Abre `sqlite3`, `psql` o `mysql` contra la base configurada. | Usa las credenciales de `settings.go`. |
 | `flush [--no-input]` | Borra todos los datos, conservando esquema, historial de migraciones y permisos. | Pide confirmación. |

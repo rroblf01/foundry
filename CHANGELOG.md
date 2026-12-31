@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `dumpdata`: add `--exclude`/`-e` (`fixtures.DumpOptions.Exclude`) and accept `--indent 2`, `--output FILE` with separate values.
 - `check`: add `--tag`, `--list-tags`, `--fail-level` and `Settings.SilencedSystemChecks`.
 - Admin: prefill add forms from the query string and `Options.GetInitial`.
 - Admin: add a password change page and "Change password" / "View site" (`AdminSite.SiteURL`) header links; add `auth.ChangePassword`.

@@ -33,6 +33,8 @@ type dumpRecord struct {
 type DumpOptions struct {
 	// Filters accept an app label, an app.Model label or a short model name.
 	Filters []string
+	// Exclude drops models, with the same labels as Filters.
+	Exclude []string
 	// Format selects json (default), xml or yaml.
 	Format string
 	// Indent controls formatting for JSON/XML/YAML output when greater than
@@ -75,7 +77,7 @@ func dumpRecords(ctx context.Context, options DumpOptions) ([]dumpRecord, error)
 	}
 	var records []dumpRecord
 	for _, ops := range orm.Operations() {
-		if !selected(ops, options.Filters) {
+		if !selected(ops, options.Filters) || len(options.Exclude) > 0 && selected(ops, options.Exclude) {
 			continue
 		}
 		items, err := ops.NewQuery().All(ctx)

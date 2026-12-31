@@ -14,7 +14,7 @@ import (
 func init() {
 	Register(Command{
 		Name:    "dumpdata",
-		Usage:   "dumpdata [app[.Model] ...] [--indent=N] [--output=FILE] [--format=json|xml|yaml] [--natural-foreign] [--natural-primary]",
+		Usage:   "dumpdata [app[.Model] ...] [--exclude app[.Model]] [--indent=N] [--output=FILE] [--format=json|xml|yaml] [--natural-foreign] [--natural-primary]",
 		Summary: "Dump model data as JSON, XML or YAML fixtures.",
 		Run:     runDumpData,
 	})
@@ -29,34 +29,53 @@ func init() {
 func runDumpData(ctx context.Context, env *Env, args []string) error {
 	options := fixtures.DumpOptions{}
 	output := ""
-	for _, arg := range args {
-		switch {
-		case strings.HasPrefix(arg, "--indent="):
-			value, err := strconv.Atoi(strings.TrimPrefix(arg, "--indent="))
-			if err != nil || value < 0 {
-				return fmt.Errorf("invalid --indent value %q", arg)
+	for i := 0; i < len(args); i++ {
+		flag, value, inline := strings.Cut(args[i], "=")
+		takeValue := func() error {
+			if !inline {
+				if i+1 >= len(args) {
+					return fmt.Errorf("%s needs a value", flag)
+				}
+				i++
+				value = args[i]
 			}
-			options.Indent = value
-		case strings.HasPrefix(arg, "--output="):
-			output = strings.TrimPrefix(arg, "--output=")
-			if output == "" {
-				return fmt.Errorf("--output needs a file")
+			if value == "" {
+				return fmt.Errorf("%s needs a value", flag)
 			}
-		case arg == "--natural-foreign":
+			return nil
+		}
+		var err error
+		switch flag {
+		case "--indent":
+			if err = takeValue(); err == nil {
+				options.Indent, err = strconv.Atoi(value)
+				if err != nil || options.Indent < 0 {
+					err = fmt.Errorf("invalid --indent value %q", value)
+				}
+			}
+		case "--output", "-o":
+			err = takeValue()
+			output = value
+		case "--exclude", "-e":
+			err = takeValue()
+			options.Exclude = append(options.Exclude, value)
+		case "--format":
+			if err = takeValue(); err == nil {
+				options.Format, err = fixtures.NormalizeFormat(value)
+			}
+		case "--natural-foreign":
 			options.NaturalForeign = true
-		case arg == "--natural-primary":
+		case "--natural-primary":
 			options.NaturalPrimary = true
-		case strings.HasPrefix(arg, "--format="):
-			format := strings.TrimPrefix(arg, "--format=")
-			normalized, err := fixtures.NormalizeFormat(format)
-			if err != nil {
-				return err
-			}
-			options.Format = normalized
-		case strings.HasPrefix(arg, "-"):
-			return fmt.Errorf("unknown dumpdata argument %q", arg)
 		default:
-			options.Filters = append(options.Filters, arg)
+			if strings.HasPrefix(args[i], "-") {
+				err = fmt.Errorf("unknown dumpdata argument %q", args[i])
+			} else {
+				options.Filters = append(options.Filters, args[i])
+			}
+		}
+		if err != nil {
+			return err
 		}
 	}
 	data, err := fixtures.Dump(ctx, options)

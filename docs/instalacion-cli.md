@@ -125,7 +125,7 @@ All project commands run with `go run . <command>` (or the compiled binary). The
 | `collectstatic` | Copy app and `StaticFilesDirs` assets into `StaticRoot`. | `--clear`, `--dry-run`, `--hashed`, `--precompress`, `--manifest=staticfiles.json`. |
 | `test` | Run `go test` from the project. | Passes arguments through to `go test`. |
 | `testserver` | Load fixtures and start a manual test server (excluded from `-tags production` builds). | `--fixture=posts.json`. |
-| `dumpdata` / `loaddata` | Export and import fixtures. | `--format=json|xml|yaml` (auto-detected on load), natural keys, M2M and transactions. |
+| `dumpdata` / `loaddata` | Export and import fixtures. | `--format=json|xml|yaml` (auto-detected on load), natural keys, M2M and transactions; `dumpdata --exclude app[.Model]` (`-e`) skips models. |
 | `inspectdb` | Generate Go models from an existing SQLite database. | Useful when adopting an existing schema. |
 | `dbshell` | Open `sqlite3`, `psql` or `mysql` against the configured database. | Uses credentials from `settings.go`. |
 | `flush [--no-input]` | Delete all data, keeping schema, migration history and permissions. | Asks for confirmation. |
