@@ -45,6 +45,9 @@ description: Domina el motor de plantillas, las vistas genéricas, la paginació
 
 El autoescape está activo; para HTML confiable usa `|safe` o `templates.SafeString`. Hay tags para fechas (`now`), ciclos, `firstof`, `widthratio`, `regroup`, `filter`, `lorem` y más, y filtros para texto, listas, diccionarios, JSON, URLs, fechas y números.
 
+- `{% include "./row.html" %}` y `{% extends "../base.html" %}` son relativos a la plantilla actual.
+- `{% debug %}` escribe el contexto, solo con `Debug`.
+
 ## 2. Librerías y procesadores de contexto
 
 ```go

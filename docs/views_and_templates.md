@@ -326,6 +326,9 @@ sign cookies, and `views.GetListOr404` answers 404 for an empty list.
 - `slice` accepts negative bounds, and `escapeseq`, `iriencode`, `random` and
   `unordered_list` are available.
 
+- `{% include "./row.html" %}` and `{% extends "../base.html" %}` are relative to the current template.
+- `{% debug %}` prints the context, only with `Debug`.
+
 ## Generic view context and messages
 
 Messages print as `{{ message }}` and expose `message.tags` (extra tags plus

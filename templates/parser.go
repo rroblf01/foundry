@@ -483,6 +483,9 @@ func (p *templateParser) parseTag(name, rest string, line int) ([]node, error) {
 		if !ok {
 			return nil, fmt.Errorf("line %d: extends needs a string", line)
 		}
+		if parent, err = resolveTemplateName(p.t.name, parent); err != nil {
+			return nil, fmt.Errorf("line %d: %w", line, err)
+		}
 		p.t.extends = parent
 		return nil, nil
 	case "include":
@@ -722,6 +725,8 @@ func (p *templateParser) parseTag(name, rest string, line int) ([]node, error) {
 			return nil, fmt.Errorf("line %d: missing endcache", line)
 		}
 		return []node{cacheNode{key: key, timeout: timeout, tags: tags, body: body, line: line}}, nil
+	case "debug":
+		return []node{debugNode{}}, nil
 	case "url":
 		return p.parseURL(rest, line)
 	case "csrf_token":
@@ -1074,6 +1079,15 @@ func (p *templateParser) parseInclude(rest string, line int) (node, error) {
 	name, err := parseValue(words[0])
 	if err != nil {
 		return nil, fmt.Errorf("line %d: %w", line, err)
+	}
+	if literal, ok := sourceExpr(name).(literalExpr); ok {
+		if text, ok := literal.value.(string); ok && isRelativeName(text) {
+			resolved, err := resolveTemplateName(p.t.name, text)
+			if err != nil {
+				return nil, fmt.Errorf("line %d: %w", line, err)
+			}
+			name = literalExpr{value: resolved}
+		}
 	}
 	include := includeNode{name: name, line: line}
 	for i := 1; i < len(words); i++ {

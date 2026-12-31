@@ -436,6 +436,9 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 		ctx.set(typed.name, groups)
 		return nil
 
+	case debugNode:
+		return writeDebug(w, state, ctx)
+
 	case languagesNode:
 		settings, ok := conf.Lookup()
 		if !ok {
