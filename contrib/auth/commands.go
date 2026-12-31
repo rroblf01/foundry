@@ -5,6 +5,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/rroblf01/foundry/v3/internal/cli"
@@ -14,7 +15,7 @@ import (
 func init() {
 	cli.Register(cli.Command{
 		Name:    "createsuperuser",
-		Usage:   "createsuperuser [--username name] [--email address] [--password secret]",
+		Usage:   "createsuperuser [--noinput] [--username name] [--email address] [--password secret]",
 		Summary: "Create an admin user with superuser permissions.",
 		Run:     runCreateSuperuser,
 	})
@@ -32,10 +33,26 @@ func runCreateSuperuser(ctx context.Context, env *cli.Env, args []string) error 
 	username := flags.String("username", "", "username")
 	email := flags.String("email", "", "email address")
 	password := flags.String("password", "", "password")
+	noInput := flags.Bool("noinput", false, "do not prompt; read missing values from FOUNDRY_SUPERUSER_USERNAME, _EMAIL and _PASSWORD")
+	flags.BoolVar(noInput, "no-input", false, "same as --noinput")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
-	if env.In == nil {
+	if *noInput {
+		// As in Django, so that deployments need no secrets on the command line.
+		for flagValue, variable := range map[*string]string{
+			username: "FOUNDRY_SUPERUSER_USERNAME",
+			email:    "FOUNDRY_SUPERUSER_EMAIL",
+			password: "FOUNDRY_SUPERUSER_PASSWORD",
+		} {
+			if *flagValue == "" {
+				*flagValue = os.Getenv(variable)
+			}
+		}
+		if strings.TrimSpace(*username) == "" || *password == "" {
+			return fmt.Errorf("createsuperuser: --noinput needs a username and a password (FOUNDRY_SUPERUSER_USERNAME, FOUNDRY_SUPERUSER_PASSWORD)")
+		}
+	} else if env.In == nil {
 		return fmt.Errorf("createsuperuser: standard input is not available")
 	}
 	reader := bufio.NewReader(env.In)
@@ -48,7 +65,7 @@ func runCreateSuperuser(ctx context.Context, env *cli.Env, args []string) error 
 		usernameValue = answer
 	}
 	emailValue := strings.TrimSpace(*email)
-	if emailValue == "" {
+	if emailValue == "" && !*noInput {
 		answer, err := prompt(reader, env, "Email: ")
 		if err != nil {
 			return err

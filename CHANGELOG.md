@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Auth: add `createsuperuser --noinput`, reading `FOUNDRY_SUPERUSER_USERNAME`, `_EMAIL` and `_PASSWORD`.
 - CLI: add `sqlflush`.
 - `dumpdata`: add `--exclude`/`-e` (`fixtures.DumpOptions.Exclude`) and accept `--indent 2`, `--output FILE` with separate values.
 - `check`: add `--tag`, `--list-tags`, `--fail-level` and `Settings.SilencedSystemChecks`.

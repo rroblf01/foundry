@@ -119,7 +119,7 @@ Todos los comandos de proyecto se ejecutan con `go run . <comando>` (o con el bi
 | `sqlmigrate <app> <name>` | Imprime el SQL de una migración sin aplicarla. | Útil para revisar `AlterField` o índices. |
 | `optimizemigration <app> <name>` | Optimiza y reescribe una migración; `--check` solo informa. | Conserva `<name>.go.bak`. |
 | `shell [-c line]` | Shell interactivo con modelos precargados o una línea con `-c`. | Ej.: `go run . shell -c 'Post.Objects.Count()'`. |
-| `createsuperuser` | Crea un usuario administrador: `--username`, `--email`, `--password`. | Añade `LoginRateLimit` y contraseña robusta en producción. |
+| `createsuperuser` | Crea un usuario administrador: `--username`, `--email`, `--password`; `--noinput` lee `FOUNDRY_SUPERUSER_USERNAME`/`_EMAIL`/`_PASSWORD`. | Añade `LoginRateLimit` y contraseña robusta en producción. |
 | `changepassword [username]` | Cambia la contraseña de un usuario. | Invalida sus sesiones por hash de autenticación. |
 | `installadmin` | Crea la tabla de historial del admin. | Solo hace falta sin migraciones; `migrate` la crea. |
 | `collectstatic` | Copia estáticos de apps y `StaticFilesDirs` a `StaticRoot`. | `--clear`, `--dry-run`, `--hashed`, `--precompress`, `--manifest=staticfiles.json`. |
