@@ -51,7 +51,7 @@ atom := syndication.AtomHandler(func(r *web.Request) syndication.Feed {
 })
 ```
 
-`humanize` añade `intcomma`, `intword`, `ordinal`, `apnumber`, `naturaltime` y `naturalday`. `sitemaps` genera XML con `loc`, `lastmod`, `changefreq` y `priority` escapados. `syndication` produce RSS 2.0 y Atom 1.0 con GUID/ID, autor, fechas y contenido escapado.
+`humanize` añade `intcomma`, `intword`, `ordinal`, `apnumber`, `naturaltime` y `naturalday`. `sitemaps` genera XML con `loc`, `lastmod`, `changefreq` y `priority` escapados; las rutas que empiezan por `/` se completan con el host de la petición y los resultados de más de 50.000 URL se paginan (`?p=2`). Para publicar un índice de sitemaps usa secciones: `foundry.Include("", sitemaps.Routes(sitemaps.NewSection("posts", build), ...))` sirve `/sitemap.xml` (índice) y `/sitemap-posts.xml`; define `Count` e `Items` en `sitemaps.Section` para cargar una página cada vez. `syndication` produce RSS 2.0 y Atom 1.0 con GUID/ID, autor, fechas y contenido escapado.
 
 ## 3. Content types, estáticos con hash y plugins
 

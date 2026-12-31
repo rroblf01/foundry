@@ -71,7 +71,26 @@ handler := sitemaps.Handler(func(r *web.Request) []sitemaps.URL {
 ```
 
 Generates a sitemap `urlset` with `loc`, `lastmod`, `changefreq` and
-`priority`, escaping values and serving `application/xml`.
+`priority`, escaping values and serving `application/xml`. Locations starting
+with `/` are completed with the request's host, and results over 50,000 URLs are
+split in pages (`?p=2`).
+
+Large sites publish a sitemap index with one file per section and page:
+
+```go
+posts := sitemaps.NewSection("posts", func(r *web.Request) []sitemaps.URL { ... })
+products := sitemaps.Section{
+    Name:  "products",
+    Count: func(r *web.Request) (int, error) { ... },
+    Items: func(r *web.Request, offset, limit int) ([]sitemaps.URL, error) { ... },
+}
+
+// Serves /sitemap.xml (the index) and /sitemap-<name>.xml.
+foundry.Include("", sitemaps.Routes(posts, products))
+```
+
+`Count` and `Items` load one page at a time; `Limit` lowers the page size and
+`LastMod` dates a section in the index.
 
 ## 6. Syndication
 
