@@ -15,6 +15,19 @@ description: Prepara Foundry para producción: settings seguros, serve con TLS, 
     - `deploy/kubernetes/` — Deployment, Service, Ingress, HPA, PDB y Job de migración.
     - `docker-compose.yml` — composición local con PostgreSQL y el resto de servicios de integración.
 
+## Docker desde un proyecto nuevo
+
+`foundry startproject` genera un `Dockerfile`, un `compose.yaml` con PostgreSQL y
+un `.env` con secretos aleatorios:
+
+```sh
+docker compose up --build
+docker compose run --rm web createsuperuser
+```
+
+La aplicación escucha en http://localhost:8080. Antes de exponerla, pon tu dominio
+en `FOUNDRY_ALLOWED_HOSTS` y sitúa TLS por delante.
+
 ## 1. Settings de producción
 
 ```go

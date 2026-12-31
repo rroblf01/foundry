@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `startproject` writes a `Dockerfile`, a `compose.yaml` with PostgreSQL and a `.env` with random secrets; its settings read `FOUNDRY_DATABASE_URL`.
 - `runserver` rebuilds and restarts the project when its sources change, as Django's reloader does (with `Debug`; `--noreload` disables it). While a change does not compile, the previous build keeps serving.
 - ORM: `GroupBy(...).Count()` counts the groups; it counted the rows.
 - Templates: relations are followed inside filters and comparisons too (`{{ post.Author.Name|upper }}` rendered empty in 3.20.0).

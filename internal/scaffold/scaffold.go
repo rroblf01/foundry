@@ -61,7 +61,12 @@ func StartProject(options ProjectOptions) error {
 	if err != nil {
 		return err
 	}
+	databasePassword, err := randomSecret()
+	if err != nil {
+		return err
+	}
 	vars := map[string]string{
+		"password":  databasePassword,
 		"module":    module,
 		"project":   name,
 		"secret":    secret,
@@ -84,6 +89,10 @@ func StartProject(options ProjectOptions) error {
 		"settings.go":                     render(projectSettings, vars),
 		"urls.go":                         render(projectURLs, vars),
 		"README.md":                       render(projectREADME, vars),
+		"Dockerfile":                      projectDockerfile,
+		".dockerignore":                   projectDockerignore,
+		"compose.yaml":                    projectCompose,
+		".env":                            render(projectEnv, vars),
 		"templates/base.html":             render(projectBaseTemplate, vars),
 		"blog/apps.go":                    render(blogApps, vars),
 		"blog/models.go":                  render(blogModels, vars),
@@ -231,7 +240,11 @@ func writeProject(dir string, files map[string]string) error {
 			}
 			content = string(formatted)
 		}
-		if err := os.WriteFile(target, []byte(content), 0o644); err != nil {
+		mode := os.FileMode(0o644)
+		if filepath.Base(target) == ".env" {
+			mode = 0o600
+		}
+		if err := os.WriteFile(target, []byte(content), mode); err != nil {
 			return err
 		}
 	}
@@ -258,9 +271,90 @@ const projectGitignore = `# Local database and collected static files
 db.sqlite3
 staticfiles/
 
+# Secrets for compose.yaml
+.env
+
 # Build artifacts
 /{{project}}
 *.test
+`
+
+const projectDockerfile = `# syntax=docker/dockerfile:1
+
+FROM golang:1.27-alpine AS build
+WORKDIR /src
+COPY . .
+# The application, its templates and its static files; no C library needed.
+RUN go mod download && \
+    CGO_ENABLED=0 go build -mod=mod -trimpath -tags production -ldflags="-s -w" -o /out/bin/app . && \
+    mkdir -p /out/app && \
+    find . -type d -name templates -exec sh -c 'mkdir -p "/out/app/$1" && cp -R "$1/." "/out/app/$1/"' _ {} \; && \
+    FOUNDRY_STATIC_ROOT=/out/app/staticfiles /out/bin/app collectstatic
+
+FROM alpine:3.20
+RUN apk add --no-cache ca-certificates tzdata && \
+    addgroup -S -g 65532 foundry && adduser -S -u 65532 -G foundry foundry
+COPY --from=build /out/bin/app /usr/local/bin/app
+COPY --from=build /out/app/ /app/
+WORKDIR /app
+USER foundry
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/app"]
+CMD ["serve", "--addr", ":8080"]
+`
+
+const projectDockerignore = `.git
+.env
+db.sqlite3
+staticfiles
+`
+
+const projectCompose = `# docker compose up --build, then open http://localhost:8080/blog/
+# Create a user with: docker compose run --rm web createsuperuser
+x-app: &app
+  build: .
+  environment:
+    FOUNDRY_SECRET_KEY: ${FOUNDRY_SECRET_KEY:?set it in .env}
+    FOUNDRY_DEBUG: "false"
+    FOUNDRY_ALLOWED_HOSTS: ${FOUNDRY_ALLOWED_HOSTS:-localhost,127.0.0.1}
+    FOUNDRY_DATABASE_URL: postgres://app:${POSTGRES_PASSWORD:?set it in .env}@db:5432/app?sslmode=disable
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: app
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app"]
+      interval: 2s
+      retries: 30
+
+  migrate:
+    <<: *app
+    command: ["migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    <<: *app
+    ports:
+      - "8080:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  data:
+`
+
+const projectEnv = `# Read by docker compose. Keep this file out of version control.
+FOUNDRY_SECRET_KEY={{secret}}
+POSTGRES_PASSWORD={{password}}
 `
 
 const projectMain = `package main
@@ -318,6 +412,15 @@ func envList(key string) []string {
 	return out
 }
 
+// database is SQLite unless FOUNDRY_DATABASE_URL names a PostgreSQL or MySQL
+// server, as compose.yaml does.
+func database() foundry.Database {
+	if url := envOr("FOUNDRY_DATABASE_URL", ""); url != "" {
+		return foundry.Database{DSN: url}
+	}
+	return foundry.Database{Engine: foundry.EngineSQLite, Path: envOr("FOUNDRY_DATABASE_PATH", "db.sqlite3")}
+}
+
 var sessionManager = sessions.NewCookieManager(envOr("FOUNDRY_SECRET_KEY", "{{secret}}"))
 
 var Settings = foundry.Settings{
@@ -327,12 +430,7 @@ var Settings = foundry.Settings{
 
 	InstalledApps: []string{"{{module}}/blog"},
 
-	Databases: map[string]foundry.Database{
-		"default": {
-			Engine: foundry.EngineSQLite,
-			Path:   envOr("FOUNDRY_DATABASE_PATH", "db.sqlite3"),
-		},
-	},
+	Databases: map[string]foundry.Database{"default": database()},
 
 	Middleware: []foundry.Middleware{
 		middleware.Security{},
@@ -452,6 +550,16 @@ For production, set FOUNDRY_SECRET_KEY and FOUNDRY_DEBUG=false (and FOUNDRY_ALLO
 
 Open http://127.0.0.1:8000/blog/ for the sample application and http://127.0.0.1:8000/admin/ for the admin.
 
+## Docker
+
+` + "```sh" + `
+docker compose up --build
+docker compose run --rm web createsuperuser
+` + "```" + `
+
+This builds the Dockerfile and starts the application on
+http://localhost:8080/blog/ with PostgreSQL. ` + "`.env`" + ` holds its secrets.
+
 ## Add an app with CRUD
 
 ` + "```sh" + `
@@ -468,7 +576,7 @@ http://127.0.0.1:8000/items/ after starting the server.
 ## Environment
 
 settings.go reads FOUNDRY_SECRET_KEY, FOUNDRY_DEBUG, FOUNDRY_ALLOWED_HOSTS
-(comma separated), FOUNDRY_DATABASE_PATH, FOUNDRY_TIME_ZONE,
+(comma separated), FOUNDRY_DATABASE_URL (PostgreSQL or MySQL), FOUNDRY_DATABASE_PATH, FOUNDRY_TIME_ZONE,
 FOUNDRY_LANGUAGE_CODE, FOUNDRY_STATIC_URL and FOUNDRY_STATIC_ROOT.
 
 ## Layout
