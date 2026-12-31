@@ -235,7 +235,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="instalacion-cli.html" class="md-tabs__link">
+        <a href="vienes-de-django.html" class="md-tabs__link">
           
   
   
@@ -433,6 +433,8 @@
       
         
       
+        
+      
     
     
     
@@ -477,6 +479,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="vienes-de-django.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coming from Django
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -3083,6 +3113,7 @@ processors, custom template tags/filters and fragment caching.</p>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>{{ post.Tags.Count }}
 </code></pre></div>
 <p>Load them with <code>SelectRelated</code> and <code>PrefetchRelated</code> to avoid one query per row.</p>
+<p>Reverse relations work under Django's names: <code>{% for book in author.book_set.all %}</code> and <code>{{ author.book_set.count }}</code>. A <code>related_name</code> replaces <code>book_set</code>, and the other side of a one-to-one relation is the bare model name.</p>
 <h2 id="1-generic-views">1. Generic views<a class="headerlink" href="#1-generic-views" title="Permanent link">&para;</a></h2>
 <p><code>views.CreateView</code>, <code>UpdateView</code> and <code>DeleteView</code> wrap a generated
 <code>forms.ModelForm[T]</code> and the ORM. Each option returns the redirect target:</p>

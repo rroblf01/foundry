@@ -42,6 +42,7 @@ theme:
 nav:
   - Inicio: index.md
   - Primeros pasos:
+      - Vienes de Django: vienes-de-django.md
       - Instalación y comandos: instalacion-cli.md
       - Configuración: configuracion.md
       - Visión completa: documentacion.md

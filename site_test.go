@@ -16,6 +16,7 @@ import (
 var documentationPages = []string{
 	"site/index.html",
 	"site/documentacion.html",
+	"site/vienes-de-django.html",
 	"site/guias.html",
 	"site/benchmark.html",
 	"site/contribuir.html",

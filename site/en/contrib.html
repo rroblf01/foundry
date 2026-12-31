@@ -235,7 +235,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="instalacion-cli.html" class="md-tabs__link">
+        <a href="vienes-de-django.html" class="md-tabs__link">
           
   
   
@@ -433,6 +433,8 @@
       
         
       
+        
+      
     
     
     
@@ -477,6 +479,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="vienes-de-django.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coming from Django
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -2141,6 +2171,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#passkeys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Passkeys
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#debug-toolbar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Debug toolbar
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#1-sites" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2780,6 +2832,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#passkeys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Passkeys
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#debug-toolbar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Debug toolbar
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#1-sites" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2921,11 +2995,35 @@
 <p>Foundry ships the Django contrib packages that applications commonly depend
 on. Each package is independent and uses the normal ORM, middleware and
 template hooks.</p>
+<h2 id="passkeys">Passkeys<a class="headerlink" href="#passkeys" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nx">foundry</span><span class="p">.</span><span class="nx">Include</span><span class="p">(</span><span class="s">"passkeys/"</span><span class="p">,</span><span class="w"> </span><span class="nx">passkeys</span><span class="p">.</span><span class="nx">URLs</span><span class="p">())</span>
+</code></pre></div>
+<p><code>contrib/passkeys</code> signs users in with WebAuthn passkeys (ES256, Ed25519 or
+RS256), with user verification required. Run <code>migrate</code> to create its tables.
+Signed-in users add and delete passkeys at <code>/passkeys/</code>, after confirming their
+password, and sign in at <code>/passkeys/login/</code>. On your own login page:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">&lt;</span><span class="nt">button</span> <span class="na">data-passkey</span><span class="o">=</span><span class="s">"login"</span> <span class="na">data-csrf</span><span class="o">=</span><span class="s">"{{ csrf_token }}"</span><span class="p">&gt;</span>Sign in with a passkey<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="p">&lt;</span><span class="nt">p</span> <span class="na">role</span><span class="o">=</span><span class="s">"alert"</span> <span class="na">data-passkey-status</span><span class="p">&gt;&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"/passkeys/passkeys.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>Browsers offer passkeys only over HTTPS or on <code>localhost</code> (not <code>127.0.0.1</code>).
+By default the passkeys are bound to the request's host, which <code>AllowedHosts</code>
+restricts; set <code>passkeys.Config{RPID: "example.com", Origins: ...}</code> to share them
+with subdomains. Attestation is not requested, so any authenticator is accepted.
+Changing a password does not remove passkeys: after a compromised account, check
+the list too. Changing <code>SecretKey</code> keeps registered passkeys working.</p>
+<h2 id="debug-toolbar">Debug toolbar<a class="headerlink" href="#debug-toolbar" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nx">Middleware</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Middleware</span><span class="p">{</span><span class="nx">middleware</span><span class="p">.</span><span class="nx">Security</span><span class="p">{},</span><span class="w"> </span><span class="nx">debugtoolbar</span><span class="p">.</span><span class="nx">Middleware</span><span class="p">{},</span><span class="w"> </span><span class="p">...}</span>
+</code></pre></div>
+<p>With <code>Debug</code>, <code>contrib/debugtoolbar</code> adds a panel to each HTML page with the
+status, duration, ORM queries, templates and warnings for likely N+1 or repeated
+queries. Only requests from this machine (or <code>InternalIPs</code>) that did not come
+through a proxy see it. It needs no JavaScript.</p>
 <h2 id="1-sites">1. Sites<a class="headerlink" href="#1-sites" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/sites"</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">sites</span><span class="p">.</span><span class="nx">Middleware</span><span class="p">(</span><span class="nx">sites</span><span class="p">.</span><span class="nx">MiddlewareOptions</span><span class="p">{</span><span class="nx">Required</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">})(</span><span class="nx">handler</span><span class="p">)</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nx">site</span><span class="p">,</span><span class="w"> </span><span class="nx">ok</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">sites</span><span class="p">.</span><span class="nx">FromContext</span><span class="p">(</span><span class="nx">r</span><span class="p">.</span><span class="nx">Context</span><span class="p">())</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span><span class="w"> </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/sites"</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">sites</span><span class="p">.</span><span class="nx">Middleware</span><span class="p">(</span><span class="nx">sites</span><span class="p">.</span><span class="nx">MiddlewareOptions</span><span class="p">{</span><span class="nx">Required</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">})(</span><span class="nx">handler</span><span class="p">)</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nx">site</span><span class="p">,</span><span class="w"> </span><span class="nx">ok</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">sites</span><span class="p">.</span><span class="nx">FromContext</span><span class="p">(</span><span class="nx">r</span><span class="p">.</span><span class="nx">Context</span><span class="p">())</span>
 </code></pre></div>
 <p><code>Site</code> uses the <code>django_site</code> table. The middleware resolves the host
 (<code>example.com:8080</code> → <code>example.com</code>), stores it in the request context and can
@@ -2935,9 +3033,9 @@ overrides (tests, background jobs, admin).</p>
 their tables. To edit them in the admin register the models as usual, for
 example <code>admin.Register[redirects.Redirect](admin.Options{})</code>.</p>
 <h2 id="2-redirects">2. Redirects<a class="headerlink" href="#2-redirects" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/redirects"</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">redirects</span><span class="p">.</span><span class="nx">Middleware</span><span class="p">(</span><span class="kc">nil</span><span class="p">)(</span><span class="nx">handler</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">import</span><span class="w"> </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/redirects"</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">redirects</span><span class="p">.</span><span class="nx">Middleware</span><span class="p">(</span><span class="kc">nil</span><span class="p">)(</span><span class="nx">handler</span><span class="p">)</span>
 </code></pre></div>
 <p><code>Redirect</code> uses <code>django_redirect</code> and matches exact paths plus trailing-slash
 variants. As in Django, the middleware only acts when the application answers 404
@@ -2946,9 +3044,9 @@ to a <code>GET</code> or <code>HEAD</code> request, so a redirect never hides an
 (<code>Permanent</code>) or 302, or 410 when <code>NewPath</code> is empty. A redirect to the same path
 is ignored to avoid loops.</p>
 <h2 id="3-flatpages">3. Flatpages<a class="headerlink" href="#3-flatpages" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">import</span><span class="w"> </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/flatpages"</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nx">root</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">""</span><span class="p">,</span><span class="w"> </span><span class="nx">flatpages</span><span class="p">.</span><span class="nx">View</span><span class="p">(</span><span class="kc">nil</span><span class="p">)))</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">import</span><span class="w"> </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/flatpages"</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nx">root</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Patterns</span><span class="p">(</span><span class="nx">foundry</span><span class="p">.</span><span class="nx">Path</span><span class="p">(</span><span class="s">""</span><span class="p">,</span><span class="w"> </span><span class="nx">flatpages</span><span class="p">.</span><span class="nx">View</span><span class="p">(</span><span class="kc">nil</span><span class="p">)))</span>
 </code></pre></div>
 <p><code>FlatPage</code> uses <code>django_flatpage</code> with <code>URL</code>, <code>Title</code>, <code>Content</code>,
 <code>TemplateName</code> (default <code>flatpages/default.html</code>) and <code>LoginRequired</code>. The view
@@ -2958,86 +3056,86 @@ tries exact and trailing-slash URLs, redirects anonymous users to
 <p>To edit these models in the admin, use the ready-made registrations (the
 counterparts of the admin classes Django ships); each one takes an admin site,
 <code>nil</code> meaning the default one:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span><span class="w"> </span><span class="p">(</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/flatpages/flatpagesadmin"</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/redirects/redirectsadmin"</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/sites/sitesadmin"</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="p">)</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="k">for</span><span class="w"> </span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">register</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">range</span><span class="w"> </span><span class="p">[]</span><span class="kd">func</span><span class="p">(</span><span class="o">*</span><span class="nx">admin</span><span class="p">.</span><span class="nx">AdminSite</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="p">{</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">    </span><span class="nx">sitesadmin</span><span class="p">.</span><span class="nx">Register</span><span class="p">,</span><span class="w"> </span><span class="nx">redirectsadmin</span><span class="p">.</span><span class="nx">Register</span><span class="p">,</span><span class="w"> </span><span class="nx">flatpagesadmin</span><span class="p">.</span><span class="nx">Register</span><span class="p">,</span>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="p">}</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">register</span><span class="p">(</span><span class="kc">nil</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">        </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span>
-<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">import</span><span class="w"> </span><span class="p">(</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">    </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/flatpages/flatpagesadmin"</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/redirects/redirectsadmin"</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/sites/sitesadmin"</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="p">)</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="k">for</span><span class="w"> </span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">register</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">range</span><span class="w"> </span><span class="p">[]</span><span class="kd">func</span><span class="p">(</span><span class="o">*</span><span class="nx">admin</span><span class="p">.</span><span class="nx">AdminSite</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="p">{</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">    </span><span class="nx">sitesadmin</span><span class="p">.</span><span class="nx">Register</span><span class="p">,</span><span class="w"> </span><span class="nx">redirectsadmin</span><span class="p">.</span><span class="nx">Register</span><span class="p">,</span><span class="w"> </span><span class="nx">flatpagesadmin</span><span class="p">.</span><span class="nx">Register</span><span class="p">,</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="p">}</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">register</span><span class="p">(</span><span class="kc">nil</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="w">        </span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="p">}</span>
 </code></pre></div>
 <p>A redirect with an empty new path answers <strong>410 Gone</strong>.</p>
 <p>Instead of a catch-all route, <code>flatpages.FallbackMiddleware(nil)</code> serves a flat
 page only when the application answers 404 to a <code>GET</code> or <code>HEAD</code>, like Django's
 <code>FlatpageFallbackMiddleware</code>. Put it after the authentication middleware.</p>
 <h2 id="4-humanize-filters">4. Humanize filters<a class="headerlink" href="#4-humanize-filters" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">import</span><span class="w"> </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/humanize"</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nx">humanize</span><span class="p">.</span><span class="nx">Register</span><span class="p">(</span><span class="nx">engine</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">import</span><span class="w"> </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/humanize"</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nx">humanize</span><span class="p">.</span><span class="nx">Register</span><span class="p">(</span><span class="nx">engine</span><span class="p">)</span>
 </code></pre></div>
 <p>Adds <code>intcomma</code>, <code>intword</code>, <code>ordinal</code>, <code>apnumber</code>, <code>naturaltime</code> and
 <code>naturalday</code>. Example: <code>{{ 1234567|intcomma }}</code> → <code>1,234,567</code>.</p>
 <h2 id="5-sitemaps">5. Sitemaps<a class="headerlink" href="#5-sitemaps" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">import</span><span class="w"> </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/sitemaps"</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nx">handler</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">Handler</span><span class="p">(</span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="p">[]</span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">URL</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">[]</span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">URL</span><span class="p">{{</span><span class="nx">Loc</span><span class="p">:</span><span class="w"> </span><span class="s">"https://example.com/"</span><span class="p">,</span><span class="w"> </span><span class="nx">ChangeFreq</span><span class="p">:</span><span class="w"> </span><span class="s">"daily"</span><span class="p">,</span><span class="w"> </span><span class="nx">Priority</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">}}</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="p">})</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">import</span><span class="w"> </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/sitemaps"</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nx">handler</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">Handler</span><span class="p">(</span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="p">[]</span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">URL</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">[]</span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">URL</span><span class="p">{{</span><span class="nx">Loc</span><span class="p">:</span><span class="w"> </span><span class="s">"https://example.com/"</span><span class="p">,</span><span class="w"> </span><span class="nx">ChangeFreq</span><span class="p">:</span><span class="w"> </span><span class="s">"daily"</span><span class="p">,</span><span class="w"> </span><span class="nx">Priority</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">}}</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="p">})</span>
 </code></pre></div>
 <p>Generates a sitemap <code>urlset</code> with <code>loc</code>, <code>lastmod</code>, <code>changefreq</code> and
 <code>priority</code>, escaping values and serving <code>application/xml</code>. Locations starting
 with <code>/</code> are completed with the request's host, and results over 50,000 URLs are
 split in pages (<code>?p=2</code>).</p>
 <p>Large sites publish a sitemap index with one file per section and page:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nx">posts</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">NewSection</span><span class="p">(</span><span class="s">"posts"</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="p">[]</span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">URL</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">})</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nx">products</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">Section</span><span class="p">{</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="nx">Name</span><span class="p">:</span><span class="w">  </span><span class="s">"products"</span><span class="p">,</span>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="nx">Count</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">},</span>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">    </span><span class="nx">Items</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">,</span><span class="w"> </span><span class="nx">offset</span><span class="p">,</span><span class="w"> </span><span class="nx">limit</span><span class="w"> </span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="p">([]</span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">URL</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">},</span>
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="p">}</span>
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>
-<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="c1">// Serves /sitemap.xml (the index) and /sitemap-&lt;name&gt;.xml.</span>
-<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="nx">foundry</span><span class="p">.</span><span class="nx">Include</span><span class="p">(</span><span class="s">""</span><span class="p">,</span><span class="w"> </span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">Routes</span><span class="p">(</span><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">products</span><span class="p">))</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nx">posts</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">NewSection</span><span class="p">(</span><span class="s">"posts"</span><span class="p">,</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="p">[]</span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">URL</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">})</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="nx">products</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">Section</span><span class="p">{</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="nx">Name</span><span class="p">:</span><span class="w">  </span><span class="s">"products"</span><span class="p">,</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="nx">Count</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">    </span><span class="nx">Items</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">,</span><span class="w"> </span><span class="nx">offset</span><span class="p">,</span><span class="w"> </span><span class="nx">limit</span><span class="w"> </span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="p">([]</span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">URL</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="p">}</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="c1">// Serves /sitemap.xml (the index) and /sitemap-&lt;name&gt;.xml.</span>
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="nx">foundry</span><span class="p">.</span><span class="nx">Include</span><span class="p">(</span><span class="s">""</span><span class="p">,</span><span class="w"> </span><span class="nx">sitemaps</span><span class="p">.</span><span class="nx">Routes</span><span class="p">(</span><span class="nx">posts</span><span class="p">,</span><span class="w"> </span><span class="nx">products</span><span class="p">))</span>
 </code></pre></div>
 <p><code>Count</code> and <code>Items</code> load one page at a time; <code>Limit</code> lowers the page size and
 <code>LastMod</code> dates a section in the index.</p>
 <h2 id="6-syndication">6. Syndication<a class="headerlink" href="#6-syndication" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">import</span><span class="w"> </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/syndication"</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nx">rss</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">syndication</span><span class="p">.</span><span class="nx">RSSHandler</span><span class="p">(</span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="nx">syndication</span><span class="p">.</span><span class="nx">Feed</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">syndication</span><span class="p">.</span><span class="nx">Feed</span><span class="p">{</span><span class="nx">Title</span><span class="p">:</span><span class="w"> </span><span class="s">"News"</span><span class="p">,</span><span class="w"> </span><span class="nx">Link</span><span class="p">:</span><span class="w"> </span><span class="s">"https://example.com/"</span><span class="p">,</span><span class="w"> </span><span class="nx">Items</span><span class="p">:</span><span class="w"> </span><span class="nx">items</span><span class="p">}</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="p">})</span>
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="nx">atom</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">syndication</span><span class="p">.</span><span class="nx">AtomHandler</span><span class="p">(...)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">import</span><span class="w"> </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/syndication"</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="nx">rss</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">syndication</span><span class="p">.</span><span class="nx">RSSHandler</span><span class="p">(</span><span class="kd">func</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">web</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="nx">syndication</span><span class="p">.</span><span class="nx">Feed</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">syndication</span><span class="p">.</span><span class="nx">Feed</span><span class="p">{</span><span class="nx">Title</span><span class="p">:</span><span class="w"> </span><span class="s">"News"</span><span class="p">,</span><span class="w"> </span><span class="nx">Link</span><span class="p">:</span><span class="w"> </span><span class="s">"https://example.com/"</span><span class="p">,</span><span class="w"> </span><span class="nx">Items</span><span class="p">:</span><span class="w"> </span><span class="nx">items</span><span class="p">}</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="p">})</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="nx">atom</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">syndication</span><span class="p">.</span><span class="nx">AtomHandler</span><span class="p">(...)</span>
 </code></pre></div>
 <p><code>RSS</code> emits RSS 2.0 and <code>Atom</code> emits Atom 1.0, including GUID/ID, author,
 publication/update dates and escaped text. Handlers serve the matching
 <code>application/rss+xml</code> / <code>application/atom+xml</code> content type.</p>
 <h2 id="7-content-types">7. Content types<a class="headerlink" href="#7-content-types" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">import</span><span class="w"> </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/contenttypes"</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">contenttypes</span><span class="p">.</span><span class="nx">Install</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">connection</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="nx">ct</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">contenttypes</span><span class="p">.</span><span class="nx">Get</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"blog"</span><span class="p">,</span><span class="w"> </span><span class="s">"post"</span><span class="p">)</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="nx">ct</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">contenttypes</span><span class="p">.</span><span class="nx">ForModel</span><span class="p">[</span><span class="nx">Post</span><span class="p">](</span><span class="nx">ctx</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">import</span><span class="w"> </span><span class="s">"github.com/rroblf01/foundry/v3/contrib/contenttypes"</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">contenttypes</span><span class="p">.</span><span class="nx">Install</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">connection</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="nx">ct</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">contenttypes</span><span class="p">.</span><span class="nx">Get</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="s">"blog"</span><span class="p">,</span><span class="w"> </span><span class="s">"post"</span><span class="p">)</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="nx">ct</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">contenttypes</span><span class="p">.</span><span class="nx">ForModel</span><span class="p">[</span><span class="nx">Post</span><span class="p">](</span><span class="nx">ctx</span><span class="p">)</span>
 </code></pre></div>
 <p><code>Install</code> creates <code>django_content_type</code> and synchronises every registered model;
 <code>Sync</code> is idempotent. Content types are stable <code>(app_label, model)</code> identifiers
 for generic relations and cross-app links.</p>
 <p>Embed <code>GenericForeignKey</code> to link a model to any registered model with a
 single integer primary key, and use <code>GenericRelation[T]</code> for reverse access:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">TaggedItem</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">    </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Model</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="nx">contenttypes</span><span class="p">.</span><span class="nx">GenericForeignKey</span>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="nx">Tag</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="s">`foundry:"CharField,max_length=80"`</span>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="p">}</span>
-<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="nx">item</span><span class="p">.</span><span class="nx">Set</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">post</span><span class="p">)</span><span class="w">                 </span><span class="c1">// stores content type + object id</span>
-<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="nx">target</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">item</span><span class="p">.</span><span class="nx">Get</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w">         </span><span class="c1">// loads the concrete model</span>
-<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="nx">comments</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">post</span><span class="p">.</span><span class="nx">Comments</span><span class="p">.</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">post</span><span class="p">)</span><span class="w"> </span><span class="c1">// GenericRelation[Comment]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="kd">type</span><span class="w"> </span><span class="nx">TaggedItem</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">    </span><span class="nx">orm</span><span class="p">.</span><span class="nx">Model</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">    </span><span class="nx">contenttypes</span><span class="p">.</span><span class="nx">GenericForeignKey</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">    </span><span class="nx">Tag</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="s">`foundry:"CharField,max_length=80"`</span>
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="p">}</span>
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="nx">item</span><span class="p">.</span><span class="nx">Set</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">post</span><span class="p">)</span><span class="w">                 </span><span class="c1">// stores content type + object id</span>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="nx">target</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">item</span><span class="p">.</span><span class="nx">Get</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w">         </span><span class="c1">// loads the concrete model</span>
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="nx">comments</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">post</span><span class="p">.</span><span class="nx">Comments</span><span class="p">.</span><span class="nx">All</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">post</span><span class="p">)</span><span class="w"> </span><span class="c1">// GenericRelation[Comment]</span>
 </code></pre></div>
 <p><code>GenericForeignKey</code> exposes <code>ContentType</code>/<code>ObjectID</code> fields, <code>Set</code>, <code>Get</code>,
 <code>Clear</code> and <code>IsSet</code>; <code>GenericRelation[T]</code> provides <code>All</code>, <code>Count</code> and <code>Add</code>.

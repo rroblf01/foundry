@@ -26,7 +26,7 @@ description: Foundry es un framework web para Go inspirado en Django: ORM, migra
 
 -   **¿Vienes de Django?**
 
-    Empieza por [Visión completa](documentacion.md), [Configuración](configuracion.md), [Migraciones](migraciones.md) y [Seguridad](seguridad.md): ahí están las equivalencias, los cambios de nombre y las diferencias deliberadas.
+    Empieza por [Vienes de Django](vienes-de-django.md), [Visión completa](documentacion.md), [Configuración](configuracion.md), [Migraciones](migraciones.md) y [Seguridad](seguridad.md): ahí están las equivalencias, los cambios de nombre y las diferencias deliberadas.
 
 -   **¿Vas a producción?**
 

@@ -48,6 +48,7 @@ theme:
 nav:
   - Home: index.md
   - Get started:
+      - Coming from Django: vienes-de-django.md
       - Installation and commands: instalacion-cli.md
       - Settings: configuracion.md
       - Full overview: documentacion.md

@@ -235,7 +235,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../instalacion-cli.html" class="md-tabs__link">
+        <a href="../vienes-de-django.html" class="md-tabs__link">
           
   
   
@@ -411,6 +411,8 @@
       
         
       
+        
+      
     
     
     
@@ -455,6 +457,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vienes-de-django.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vienes de Django
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1872,6 +1902,7 @@
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>{{ post.Tags.Count }}
 </code></pre></div>
 <p>Cárgalas con <code>SelectRelated</code> y <code>PrefetchRelated</code> para evitar una consulta por fila.</p>
+<p>Las relaciones inversas usan los nombres de Django: <code>{% for book in author.book_set.all %}</code> y <code>{{ author.book_set.count }}</code>. Un <code>related_name</code> sustituye a <code>book_set</code>, y el otro lado de una relación uno a uno es el nombre del modelo.</p>
 <h2 id="1-herencia-y-sintaxis-de-plantillas">1. Herencia y sintaxis de plantillas<a class="headerlink" href="#1-herencia-y-sintaxis-de-plantillas" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="cm">&lt;!-- base.html --&gt;</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="cp">&lt;!DOCTYPE html&gt;</span>
