@@ -3,6 +3,7 @@ package sqlite
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -1198,7 +1199,7 @@ func (db *DB) checkUniqueIndexKey(info indexInfo, key []any, currentRowid int64)
 }
 
 func (db *DB) preflightIndexInsert(info indexInfo, key []any, leafRaw []byte, currentRowid int64) error {
-	if info.Unique {
+	if info.Unique && !keyHasNull(key, len(info.Columns)) {
 		if err := db.checkUniqueIndexKey(info, key, currentRowid); err != nil {
 			return err
 		}
@@ -1273,6 +1274,12 @@ type preparedInsertRow struct {
 	rowid   int64
 	cell    []byte
 	indexes []preparedIndexInsert
+}
+
+// keyHasNull reports whether one of the indexed values is NULL, which never
+// collides in a unique index.
+func keyHasNull(key []any, columns int) bool {
+	return slices.Contains(key[:min(columns, len(key))], nil)
 }
 
 func indexUniqueSignature(key []any, columns int) string {
@@ -1406,7 +1413,7 @@ func (db *DB) tryIncrementalInsert(table string, columns []Column, ipk int, colu
 			if err != nil {
 				return 0, false, err
 			}
-			if info.Unique {
+			if info.Unique && !keyHasNull(key, len(info.Columns)) {
 				signature := indexUniqueSignature(key, len(info.Columns))
 				if _, duplicate := batchUnique[indexPosition][signature]; duplicate {
 					return 0, false, fmt.Errorf("%w: duplicate key for unique index %s", ErrConstraint, info.Name)
