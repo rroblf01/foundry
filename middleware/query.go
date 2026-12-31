@@ -71,7 +71,14 @@ func (m SlowQuery) Process(next http.Handler) http.Handler {
 			shapes:       make(map[string]*queryShapeStat),
 			requestStart: time.Now(),
 		}
-		requestCtx := db.WithObserver(r.Context(), tracker.observe)
+		observe := tracker.observe
+		if previous := db.ObserverFromContext(r.Context()); previous != nil {
+			observe = func(event db.QueryEvent) {
+				tracker.observe(event)
+				previous(event)
+			}
+		}
+		requestCtx := db.WithObserver(r.Context(), observe)
 		tracker.ctx = requestCtx
 		next.ServeHTTP(w, r.WithContext(requestCtx))
 	})

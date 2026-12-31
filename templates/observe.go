@@ -21,3 +21,10 @@ func renderObserver(req *http.Request) func(string) {
 	observe, _ := req.Context().Value(observerKey{}).(func(string))
 	return observe
 }
+
+// RenderObserver returns the observer installed by WithRenderObserver, or nil,
+// so that another observer can call it as well.
+func RenderObserver(ctx stdcontext.Context) func(name string) {
+	observe, _ := ctx.Value(observerKey{}).(func(string))
+	return observe
+}

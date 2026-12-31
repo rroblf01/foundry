@@ -15,6 +15,17 @@ description: Usa las apps contrib de Django (sites, redirects, flatpages, humani
 
 Al importar `sites`, `redirects` o `flatpages`, `go run . migrate` crea sus tablas. Para editarlos en el admin usa los registros ya preparados: `sitesadmin.Register(nil)`, `redirectsadmin.Register(nil)` y `flatpagesadmin.Register(nil)` (paquetes `contrib/sites/sitesadmin`, `contrib/redirects/redirectsadmin` y `contrib/flatpages/flatpagesadmin`; `nil` es el sitio de admin por defecto). Un redirect con la ruta nueva vacía responde **410 Gone**. En lugar de una ruta comodín, `flatpages.FallbackMiddleware(nil)` sirve la página plana solo cuando la aplicación responde 404 a un `GET`/`HEAD`; colócalo después del middleware de autenticación.
 
+## Barra de depuración
+
+```go
+Middleware: []foundry.Middleware{middleware.Security{}, debugtoolbar.Middleware{}, ...}
+```
+
+Con `Debug`, `contrib/debugtoolbar` añade a cada página HTML un panel con el
+estado, la duración, las consultas del ORM, las plantillas y avisos de posibles
+N+1 o consultas repetidas. Solo lo ven las peticiones desde esta máquina (o desde
+`InternalIPs`) que no lleguen a través de un proxy. No necesita JavaScript.
+
 ## 1. Sites, redirects y flatpages
 
 ```go

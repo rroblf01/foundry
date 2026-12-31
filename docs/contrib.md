@@ -4,6 +4,17 @@ Foundry ships the Django contrib packages that applications commonly depend
 on. Each package is independent and uses the normal ORM, middleware and
 template hooks.
 
+## Debug toolbar
+
+```go
+Middleware: []foundry.Middleware{middleware.Security{}, debugtoolbar.Middleware{}, ...}
+```
+
+With `Debug`, `contrib/debugtoolbar` adds a panel to each HTML page with the
+status, duration, ORM queries, templates and warnings for likely N+1 or repeated
+queries. Only requests from this machine (or `InternalIPs`) that did not come
+through a proxy see it. It needs no JavaScript.
+
 ## 1. Sites
 
 ```go

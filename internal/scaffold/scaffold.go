@@ -391,6 +391,7 @@ import (
 	"strings"
 
 	"github.com/rroblf01/foundry/v3"
+	"github.com/rroblf01/foundry/v3/contrib/debugtoolbar"
 	"github.com/rroblf01/foundry/v3/middleware"
 	"github.com/rroblf01/foundry/v3/sessions"
 )
@@ -434,6 +435,7 @@ var Settings = foundry.Settings{
 
 	Middleware: []foundry.Middleware{
 		middleware.Security{},
+		debugtoolbar.Middleware{}, // queries and timing at the foot of each page, only with Debug
 		middleware.Common{}, // redirects /admin to /admin/, like APPEND_SLASH
 		middleware.Session{Manager: sessionManager},
 		middleware.CSRF{},
