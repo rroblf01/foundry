@@ -3,6 +3,7 @@
 ## Unreleased
 
 - ORM: `GroupBy(...).Count()` counts the groups; it counted the rows.
+- SQLite: hand-written SQL can use `EXISTS` and `NOT EXISTS`.
 
 ## 3.20.0 - 2026-12-31
 

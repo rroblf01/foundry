@@ -231,6 +231,7 @@ type funcExpr struct {
 	distinct bool
 }
 type subqueryExpr struct{ stmt *selectStmt }
+type existsExpr struct{ stmt *selectStmt }
 type inSubqueryExpr struct {
 	expr  sqlExpr
 	query *selectStmt
@@ -1336,6 +1337,22 @@ func (p *sqlParser) expressionList() ([]sqlExpr, error) {
 }
 
 func (p *sqlParser) primary() (sqlExpr, error) {
+	if p.isKeyword("EXISTS") {
+		start := p.pos
+		p.advance()
+		if p.isPunct("(") && p.peekSelect() {
+			p.advance()
+			query, err := p.nestedSelect()
+			if err != nil {
+				return nil, err
+			}
+			if err := p.expectPunct(")"); err != nil {
+				return nil, err
+			}
+			return existsExpr{stmt: query}, nil
+		}
+		p.pos = start
+	}
 	tok := p.current()
 	switch tok.kind {
 	case tokNumber:

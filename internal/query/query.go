@@ -382,6 +382,11 @@ type InSubquery struct {
 	Not   bool
 }
 
+// ExistsSubquery is true when its subquery returns a row.
+type ExistsSubquery struct {
+	Query *Select
+}
+
 // ScalarSubquery projects one value from a subquery.
 type ScalarSubquery struct {
 	Query *Select
@@ -442,6 +447,7 @@ func (Cast) exprNode()           {}
 func (JSONExtract) exprNode()    {}
 func (InSubquery) exprNode()     {}
 func (ScalarSubquery) exprNode() {}
+func (ExistsSubquery) exprNode() {}
 func (Case) exprNode()           {}
 func (Window) exprNode()         {}
 func (Trunc) exprNode()          {}

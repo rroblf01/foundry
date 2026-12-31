@@ -1765,6 +1765,25 @@ func (e *selectEngine) eval(expr query.Expr, row evalRow) (any, error) {
 			return e.eval(typed.Else, row)
 		}
 		return nil, nil
+	case query.ExistsSubquery:
+		if typed.Query == nil {
+			return nil, fmt.Errorf("%w: empty EXISTS subquery", ErrNotSupported)
+		}
+		// What is selected does not matter, and "*" is common.
+		inner := *typed.Query
+		inner.Columns = slices.Clone(inner.Columns)
+		for i, column := range inner.Columns {
+			if _, star := column.Expr.(query.Star); star {
+				inner.Columns[i] = query.SelectColumn{Expr: query.Value{V: 1}}
+			}
+		}
+		e.outer = append(e.outer, row)
+		data, _, err := e.run(&inner)
+		e.outer = e.outer[:len(e.outer)-1]
+		if err != nil {
+			return nil, err
+		}
+		return len(data) > 0, nil
 	case query.ScalarSubquery:
 		if typed.Query == nil {
 			return nil, fmt.Errorf("%w: empty scalar subquery", ErrNotSupported)

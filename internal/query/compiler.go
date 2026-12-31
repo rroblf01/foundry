@@ -1125,6 +1125,13 @@ func (c *compiler) expr(b *strings.Builder, expr Expr) error {
 		}
 		b.WriteString("]::text[])")
 		return nil
+	case ExistsSubquery:
+		b.WriteString("EXISTS (")
+		if err := c.selectStmt(b, e.Query); err != nil {
+			return err
+		}
+		b.WriteString(")")
+		return nil
 	case ScalarSubquery:
 		b.WriteString("(")
 		if err := c.selectStmt(b, e.Query); err != nil {

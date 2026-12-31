@@ -38,7 +38,7 @@ func (db *DB) bindSubqueries(table string, expr sqlExpr, args []any) (sqlExpr, e
 		return bound
 	}
 	switch typed := expr.(type) {
-	case subqueryExpr, inSubqueryExpr:
+	case subqueryExpr, inSubqueryExpr, existsExpr:
 		parser := &sqlParser{args: args}
 		converted, convertErr := parser.sqlExprToQuery(typed, args)
 		if convertErr != nil {

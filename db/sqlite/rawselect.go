@@ -737,6 +737,12 @@ func (p *sqlParser) sqlExprToQuery(expr sqlExpr, args []any) (query.Expr, error)
 			return nil, err
 		}
 		return query.ScalarSubquery{Query: sub}, nil
+	case existsExpr:
+		sub, err := p.buildSelect(typed.stmt, args)
+		if err != nil {
+			return nil, err
+		}
+		return query.ExistsSubquery{Query: sub}, nil
 	case inSubqueryExpr:
 		value, err := p.sqlExprToQuery(typed.expr, args)
 		if err != nil {
