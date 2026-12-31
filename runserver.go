@@ -129,7 +129,8 @@ func runServer(ctx context.Context, env *cli.Env, args []string) error {
 	return err
 }
 
-// NewHandler configures the settings and returns the handler runserver serves:
+// NewHandler, a development and testing helper that builds with the "production"
+// tag leave out, configures the settings and returns the handler runserver serves:
 // RootHandler wrapped in the middleware stack, with ALLOWED_HOSTS checked and,
 // when Debug is on, static and media files. Give it to testclient.New to test
 // a project end to end, or mount it in your own http.Server.
