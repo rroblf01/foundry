@@ -71,12 +71,12 @@ func TestTemplatesFollowRelations(t *testing.T) {
 		t.Fatal(err)
 	}
 	books[0].Tags.Values = nil
-	const source = `{% for b in books %}[{{ b.Author.Name }}|{{ b.author.value }}|{{ b.Author }}|{{ b.Author.ID }}|{% for t in b.Tags.All %}{{ t.Name }}{% endfor %}|{{ b.Tags.Count }}|{% if b.Author %}set{% endif %}]{% endfor %}`
+	const source = `{% for b in books %}[{{ b.Author.Name }}|{{ b.author.value }}|{{ b.Author }}|{{ b.Author.ID }}|{% for t in b.Tags.All %}{{ t.Name }}{% endfor %}|{{ b.Tags.Count }}|{% if b.Author %}set{% endif %}{{ b.Author.Get.Name }}]{% endfor %}`
 	var out strings.Builder
 	if err := templates.New().RenderString(&out, "relations", source, templates.D{"books": books}); err != nil {
 		t.Fatal(err)
 	}
-	const want = "[Ada|v|author Ada|1|go|1|set][|||0||0|]"
+	const want = "[Ada|v|author Ada|1|go|1|setAda][|||0||0|]"
 	if out.String() != want {
 		t.Fatalf("got  %s\nwant %s", out.String(), want)
 	}

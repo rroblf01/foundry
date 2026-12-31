@@ -74,6 +74,10 @@ func relationSegment(state *renderState, value any, segment string) (any, bool, 
 				return access(target, segment), true, nil
 			}
 		}
+		// FK.Get takes a context, which templates cannot pass.
+		if strings.EqualFold(segment, "get") {
+			return target, true, nil
+		}
 		if found := access(value, segment); found != nil {
 			return found, true, nil
 		}
