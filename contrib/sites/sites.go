@@ -21,6 +21,9 @@ type Site struct {
 // Meta sets the Django-compatible table name.
 func (Site) Meta() orm.Meta { return orm.Meta{TableName: "django_site", Ordering: []string{"ID"}} }
 
+// String returns the domain.
+func (s Site) String() string { return s.Domain }
+
 // Importing the package makes "migrate" create the table.
 func init() {
 	_ = orm.TryRegister[Site]()

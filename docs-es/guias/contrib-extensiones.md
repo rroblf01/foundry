@@ -13,7 +13,7 @@ description: Usa las apps contrib de Django (sites, redirects, flatpages, humani
     - `blog/admin.go` — personaliza el admin usando hooks y utilidades.
     - `comandos CLI` — se ejecutan con `go run . <comando>`; el código vive en `internal/cli`/paquetes.
 
-Al importar `sites`, `redirects` o `flatpages`, `go run . migrate` crea sus tablas. Para editarlos en el admin registra los modelos como siempre, por ejemplo `admin.Register[redirects.Redirect](admin.Options{})`.
+Al importar `sites`, `redirects` o `flatpages`, `go run . migrate` crea sus tablas. Para editarlos en el admin usa los registros ya preparados: `sitesadmin.Register(nil)`, `redirectsadmin.Register(nil)` y `flatpagesadmin.Register(nil)` (paquetes `contrib/sites/sitesadmin`, `contrib/redirects/redirectsadmin` y `contrib/flatpages/flatpagesadmin`; `nil` es el sitio de admin por defecto). Un redirect con la ruta nueva vacía responde **410 Gone**.
 
 ## 1. Sites, redirects y flatpages
 

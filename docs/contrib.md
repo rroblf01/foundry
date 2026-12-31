@@ -49,6 +49,28 @@ tries exact and trailing-slash URLs, redirects anonymous users to
 `/accounts/login/?next=...` when required, and renders the page template with
 `flatpage` in the context.
 
+To edit these models in the admin, use the ready-made registrations (the
+counterparts of the admin classes Django ships); each one takes an admin site,
+`nil` meaning the default one:
+
+```go
+import (
+    "github.com/rroblf01/foundry/v3/contrib/flatpages/flatpagesadmin"
+    "github.com/rroblf01/foundry/v3/contrib/redirects/redirectsadmin"
+    "github.com/rroblf01/foundry/v3/contrib/sites/sitesadmin"
+)
+
+for _, register := range []func(*admin.AdminSite) error{
+    sitesadmin.Register, redirectsadmin.Register, flatpagesadmin.Register,
+} {
+    if err := register(nil); err != nil {
+        log.Fatal(err)
+    }
+}
+```
+
+A redirect with an empty new path answers **410 Gone**.
+
 ## 4. Humanize filters
 
 ```go

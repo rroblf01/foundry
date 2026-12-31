@@ -14,11 +14,12 @@ import (
 	"github.com/rroblf01/foundry/v3/orm"
 )
 
-// Redirect maps an old path to a new path.
+// Redirect maps an old path to a new path. An empty NewPath marks the old path
+// as gone for good (410), as in Django.
 type Redirect struct {
 	orm.Model
 	OldPath   string    `foundry:"CharField,max_length=200,unique,column=old_path"`
-	NewPath   string    `foundry:"CharField,max_length=200,column=new_path"`
+	NewPath   string    `foundry:"CharField,max_length=200,blank,column=new_path"`
 	Permanent bool      `foundry:"BooleanField,default=true,column=permanent"`
 	Created   time.Time `foundry:"DateTimeField,auto_now_add,column=created"`
 }
@@ -35,6 +36,9 @@ func init() {
 		migrations.RegisterModelPrerequisite(schema)
 	}
 }
+
+// String returns the redirect as "old ---> new".
+func (r Redirect) String() string { return r.OldPath + " ---> " + r.NewPath }
 
 // Lookup resolves an old path. It returns (nil, nil) when no redirect matches.
 type Lookup func(context.Context, string) (*Redirect, error)
@@ -69,8 +73,12 @@ func Middleware(lookup Lookup) func(http.Handler) http.Handler {
 					http.Error(w, "Redirect lookup failed", http.StatusInternalServerError)
 					return
 				}
-				if redirect == nil || redirect.NewPath == "" || redirect.NewPath == path {
+				if redirect == nil || redirect.NewPath == path {
 					continue
+				}
+				if redirect.NewPath == "" {
+					http.Error(w, "Gone", http.StatusGone)
+					return
 				}
 				target := redirect.NewPath
 				if r.URL.RawQuery != "" {

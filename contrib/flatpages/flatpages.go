@@ -32,6 +32,9 @@ func (FlatPage) Meta() orm.Meta {
 	return orm.Meta{TableName: "django_flatpage", Ordering: []string{"ID"}}
 }
 
+// String returns the page as "url -- title".
+func (p FlatPage) String() string { return p.URL + " -- " + p.Title }
+
 // Importing the package makes "migrate" create the table.
 func init() {
 	_ = orm.TryRegister[FlatPage]()
