@@ -111,7 +111,7 @@ Todos los comandos de proyecto se ejecutan con `go run . <comando>` (o con el bi
 | Comando | Uso | Notas |
 | --- | --- | --- |
 | `check [--deploy]` | Valida settings, modelos, checks de apps y seguridad de producción. | `--deploy` avisa de `Debug`, `SecretKey`, HSTS, cookies seguras y cabeceras. |
-| `runserver [addr:port]` | Servidor de desarrollo. | No usar en producción. |
+| `runserver [addr:port]` | Servidor de desarrollo. Con `Debug`, recompila y reinicia al cambiar el código; `--noreload` lo desactiva. | No usar en producción. |
 | `serve [flags]` | Servidor de producción con TLS, timeouts, estáticos, body limit y rate limit. | Ver tabla de flags abajo. |
 | `migrate [app]` | Aplica migraciones. Acepta `--plan`, `--lint`, `--fake`, `--fake-initial`, `--unapply`, `--rollback N`, `--lock-timeout=D`, `--statement-timeout=D`. | Bloqueo entre procesos con `foundry_migration_lock`; los timeouts se mapean a `ApplyOptions.LockWait`/`StatementTimeout`. |
 | `makemigrations [app]` | Genera migraciones Go desde los modelos. Acepta `--empty`, `--merge`, `--run-python`, `--squash`, `--no-optimize`, `--check`, `--name`. | Revisa el archivo generado antes de commitear. |

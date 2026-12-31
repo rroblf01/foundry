@@ -111,7 +111,7 @@ All project commands run with `go run . <command>` (or the compiled binary). The
 | Command | Purpose | Notes |
 | --- | --- | --- |
 | `check [--deploy]` | Validate settings, models, app checks and production security. | `--deploy` warns about `Debug`, `SecretKey`, HSTS, secure cookies and headers. |
-| `runserver [addr:port]` | Development server (excluded from `-tags production` builds). | Do not use in production. |
+| `runserver [addr:port]` | Development server (excluded from `-tags production` builds). With `Debug`, it rebuilds and restarts when the sources change; `--noreload` disables it. | Do not use in production. |
 | `serve [flags]` | Production server with TLS, timeouts, static files, body limit and rate limiting. | See the flag table below. |
 | `migrate [app]` | Apply migrations. Accepts `--plan`, `--lint`, `--fake`, `--fake-initial`, `--unapply`, `--rollback N`, `--lock-timeout=D`, `--statement-timeout=D`. | Cross-process locking uses `foundry_migration_lock`; timeouts map to `ApplyOptions.LockWait`/`StatementTimeout`. |
 | `makemigrations [app]` | Generate Go migrations from models. Accepts `--empty`, `--merge`, `--run-python`, `--squash`, `--no-optimize`, `--check`, `--name`. | Review the generated file before committing. |

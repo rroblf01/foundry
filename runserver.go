@@ -9,13 +9,16 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/rroblf01/foundry/v3/conf"
 	"github.com/rroblf01/foundry/v3/contrib/staticfiles"
 	"github.com/rroblf01/foundry/v3/fixtures"
 	"github.com/rroblf01/foundry/v3/i18n"
+	"github.com/rroblf01/foundry/v3/internal/autoreload"
 	"github.com/rroblf01/foundry/v3/internal/cli"
 	"github.com/rroblf01/foundry/v3/internal/scaffold"
 	"github.com/rroblf01/foundry/v3/middleware"
@@ -25,9 +28,9 @@ import (
 func init() {
 	cli.Register(cli.Command{
 		Name:    "runserver",
-		Usage:   "runserver [addr:port]",
+		Usage:   "runserver [addr:port] [--noreload]",
 		Summary: "Start the development HTTP server.",
-		Run:     runServer,
+		Run:     runReloading,
 	})
 	cli.Register(cli.Command{
 		Name:    "startapp",
@@ -104,6 +107,36 @@ func runTestServer(ctx context.Context, env *cli.Env, args []string) error {
 		}
 	}
 	return runServer(ctx, env, []string{address})
+}
+
+// runReloading is the runserver command: with Debug on, and the sources of the
+// project in the working directory, it rebuilds and restarts the server when
+// they change.
+func runReloading(ctx context.Context, env *cli.Env, args []string) error {
+	reload := true
+	var rest []string
+	for _, arg := range args {
+		switch {
+		case arg == "--noreload":
+			reload = false
+		case strings.HasPrefix(arg, "-"):
+			return fmt.Errorf("runserver: unknown argument %q", arg)
+		default:
+			rest = append(rest, arg)
+		}
+	}
+	if !reload || !env.Settings.Debug || env.Settings.RootHandler == nil || !autoreload.Available(".") {
+		return runServer(ctx, env, rest)
+	}
+	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	return autoreload.Run(ctx, autoreload.Options{
+		Dir:  ".",
+		Args: append(append([]string{"runserver"}, rest...), "--noreload"),
+		Skip: []string{env.Settings.MediaRoot, env.Settings.StaticRoot},
+		Out:  env.Out,
+		Err:  env.Err,
+	})
 }
 
 func runServer(ctx context.Context, env *cli.Env, args []string) error {
