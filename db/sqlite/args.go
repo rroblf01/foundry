@@ -1,6 +1,9 @@
 package sqlite
 
-import "reflect"
+import (
+	"reflect"
+	"time"
+)
 
 // plainArgs replaces values of defined types, such as time.Duration or an
 // enumeration, with their underlying basic value.
@@ -23,6 +26,13 @@ func plainArgs(args []any) []any {
 			plain = value.Bool()
 		case reflect.Float32, reflect.Float64:
 			plain = value.Float()
+		case reflect.Struct:
+			// Times are stored as text, so they are compared as text too.
+			stamp, ok := arg.(time.Time)
+			if !ok {
+				continue
+			}
+			plain = stamp.Format("2006-01-02 15:04:05.999999999Z07:00")
 		default:
 			continue
 		}

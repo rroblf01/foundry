@@ -594,7 +594,8 @@ func normalizeValue(field *Field, value any) (any, error) {
 		}
 	case DateTimeField:
 		if t, ok := value.(time.Time); ok {
-			return t.UTC().Format("2006-01-02 15:04:05.999999999Z07:00"), nil
+			// Left to the driver: as text, MySQL rejects the zone suffix.
+			return t.UTC(), nil
 		}
 	case TimeField:
 		if t, ok := value.(time.Time); ok {
