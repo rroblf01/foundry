@@ -610,20 +610,32 @@ type DBStore struct {
 // NewDBStore creates the session table when needed.
 func NewDBStore(ctx context.Context, conn db.DB) (*DBStore, error) {
 	store := &DBStore{conn: conn, MaxAge: defaultMaxAge}
-	idType := "BIGSERIAL PRIMARY KEY"
-	expiryType := "TIMESTAMPTZ"
-	if strings.EqualFold(conn.Dialect().Name(), "sqlite") {
-		idType = "INTEGER PRIMARY KEY"
-		expiryType = "TEXT"
+	idType, keyType, dataType, expiryType := "BIGSERIAL PRIMARY KEY", "TEXT", "TEXT", "TIMESTAMPTZ"
+	dialect := strings.ToLower(conn.Dialect().Name())
+	switch dialect {
+	case "sqlite":
+		idType, expiryType = "INTEGER PRIMARY KEY", "TEXT"
+	case "mysql":
+		// TEXT holds only 64 KiB and needs a prefix length to be indexed.
+		idType, keyType, dataType, expiryType = "BIGINT AUTO_INCREMENT PRIMARY KEY", "VARCHAR(200)", "LONGTEXT", "DATETIME(6)"
 	}
-	sql := fmt.Sprintf(`CREATE TABLE IF NOT EXISTS foundry_session (
+	inlineIndex := ""
+	if dialect == "mysql" {
+		inlineIndex = ", INDEX foundry_session_key (session_key)"
+	}
+	statement := fmt.Sprintf(`CREATE TABLE IF NOT EXISTS foundry_session (
 		id %s,
-		session_key TEXT NOT NULL,
-		data TEXT NOT NULL,
-		expires %s NOT NULL
-	)`, idType, expiryType)
-	if _, err := conn.Exec(ctx, sql); err != nil {
+		session_key %s NOT NULL,
+		data %s NOT NULL,
+		expires %s NOT NULL%s
+	)`, idType, keyType, dataType, expiryType, inlineIndex)
+	if _, err := conn.Exec(ctx, statement); err != nil {
 		return nil, err
+	}
+	if dialect == "postgres" {
+		if _, err := conn.Exec(ctx, "CREATE INDEX IF NOT EXISTS foundry_session_key ON foundry_session (session_key)"); err != nil {
+			return nil, err
+		}
 	}
 	_ = orm.TryRegister[sessionRecord]()
 	return store, nil
@@ -644,8 +656,7 @@ func (sessionRecord) Meta() orm.Meta {
 func (s *DBStore) Load(ctx context.Context, key string) (map[string]any, bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	restore := orm.SetDatabase(s.conn)
-	defer restore()
+	ctx = orm.WithDatabase(ctx, s.conn)
 	record, err := orm.Objects[sessionRecord]().Filter("SessionKey", key).First(ctx)
 	if err != nil {
 		if errors.Is(err, errs.ErrDoesNotExist) {
@@ -671,8 +682,7 @@ func (s *DBStore) Load(ctx context.Context, key string) (map[string]any, bool, e
 func (s *DBStore) Save(ctx context.Context, key string, values map[string]any) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	restore := orm.SetDatabase(s.conn)
-	defer restore()
+	ctx = orm.WithDatabase(ctx, s.conn)
 	encoded, err := json.Marshal(values)
 	if err != nil {
 		return err
@@ -698,8 +708,7 @@ func (s *DBStore) Save(ctx context.Context, key string, values map[string]any) e
 func (s *DBStore) Delete(ctx context.Context, key string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	restore := orm.SetDatabase(s.conn)
-	defer restore()
+	ctx = orm.WithDatabase(ctx, s.conn)
 	_, err := orm.Objects[sessionRecord]().Filter("SessionKey", key).Delete(ctx)
 	return err
 }
@@ -709,24 +718,8 @@ func (s *DBStore) Delete(ctx context.Context, key string) error {
 func (s *DBStore) DeleteExpired(ctx context.Context) (int64, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	restore := orm.SetDatabase(s.conn)
-	defer restore()
-	records, err := orm.Objects[sessionRecord]().All(ctx)
-	if err != nil {
-		return 0, err
-	}
-	now := time.Now()
-	var deleted int64
-	for _, record := range records {
-		if record.Expires.IsZero() || !record.Expires.Before(now) {
-			continue
-		}
-		if _, err := orm.Objects[sessionRecord]().Filter("ID", record.ID).Delete(ctx); err != nil {
-			return deleted, err
-		}
-		deleted++
-	}
-	return deleted, nil
+	ctx = orm.WithDatabase(ctx, s.conn)
+	return orm.Objects[sessionRecord]().Filter("Expires__lt", time.Now()).Delete(ctx)
 }
 
 // DeleteUserSessions deletes every stored session belonging to userID. It is
@@ -734,8 +727,7 @@ func (s *DBStore) DeleteExpired(ctx context.Context) (int64, error) {
 func (s *DBStore) DeleteUserSessions(ctx context.Context, userID string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	restore := orm.SetDatabase(s.conn)
-	defer restore()
+	ctx = orm.WithDatabase(ctx, s.conn)
 	records, err := orm.Objects[sessionRecord]().All(ctx)
 	if err != nil {
 		return err
