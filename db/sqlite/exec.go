@@ -107,6 +107,13 @@ func (db *DB) execute(query string, args []any) (foundrydb.Result, error) {
 		if err != nil {
 			return foundrydb.Result{}, err
 		}
+		if rowid, matches := db.narrowedMatch(statement.table, statement.where, args, predicate); matches == 0 {
+			return foundrydb.Result{}, nil
+		} else if matches == 1 {
+			if affected, handled, err := db.tryIncrementalUpdateByRowid(statement.table, columns, rowid, sets, args); handled || err != nil {
+				return foundrydb.Result{RowsAffected: affected}, err
+			}
+		}
 		affected, err := db.updateRows(statement.table, sets, predicate, args)
 		if err != nil {
 			return foundrydb.Result{}, err
@@ -127,6 +134,13 @@ func (db *DB) execute(query string, args []any) (foundrydb.Result, error) {
 		predicate, err := db.predicate(statement.table, statement.where, args)
 		if err != nil {
 			return foundrydb.Result{}, err
+		}
+		if rowid, matches := db.narrowedMatch(statement.table, statement.where, args, predicate); matches == 0 && columnsErr == nil {
+			return foundrydb.Result{}, nil
+		} else if matches == 1 && columnsErr == nil {
+			if affected, handled, err := db.tryIncrementalDeleteByRowid(statement.table, columns, rowid); handled || err != nil {
+				return foundrydb.Result{RowsAffected: affected}, err
+			}
 		}
 		affected, err := db.deleteRows(statement.table, predicate)
 		if err != nil {

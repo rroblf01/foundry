@@ -187,3 +187,66 @@ func TestPointReadOfLongRow(t *testing.T) {
 		t.Fatalf("rows = %d", len(rows))
 	}
 }
+
+// Writes narrowed by an index change the same rows as writes that scan.
+func TestIndexedWritesMatchScans(t *testing.T) {
+	db, err := Open(filepath.Join(t.TempDir(), "writes.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx := context.Background()
+	exec := func(statement string, args ...any) int64 {
+		t.Helper()
+		result, err := db.Exec(ctx, statement, args...)
+		if err != nil {
+			t.Fatalf("%s %v: %v", statement, args, err)
+		}
+		return result.RowsAffected
+	}
+	for _, table := range []string{"indexed", "plain"} {
+		exec(`CREATE TABLE ` + table + ` (id INTEGER PRIMARY KEY, word TEXT, num INTEGER)`)
+	}
+	exec(`CREATE UNIQUE INDEX indexed_word ON indexed (word)`)
+	exec(`CREATE INDEX indexed_num ON indexed (num)`)
+	for _, table := range []string{"indexed", "plain"} {
+		for i := range 400 {
+			word := fmt.Sprintf("w%d", i)
+			if i == 7 {
+				word = strings.Repeat("long", 3000)
+			}
+			exec(`INSERT INTO `+table+` (word, num) VALUES (?, ?)`, word, i%100)
+		}
+	}
+	both := func(statement string, args ...any) {
+		t.Helper()
+		got := exec(fmt.Sprintf(statement, "indexed"), args...)
+		want := exec(fmt.Sprintf(statement, "plain"), args...)
+		if got != want {
+			t.Fatalf("%s %v affected %d rows, %d without indexes", statement, args, got, want)
+		}
+	}
+	for i := range 40 {
+		both(`UPDATE %s SET num = 500 WHERE word = ?`, fmt.Sprintf("w%d", i*11))
+		both(`UPDATE %s SET word = ? WHERE word = ? AND num > ?`, fmt.Sprintf("renamed%d", i), fmt.Sprintf("w%d", i*7), 3)
+		both(`DELETE FROM %s WHERE word = ?`, fmt.Sprintf("w%d", i*13))
+		both(`UPDATE %s SET num = num + 1 WHERE num = ?`, i)
+		both(`DELETE FROM %s WHERE num = ? AND id < ?`, i*3, 200)
+		both(`UPDATE %s SET num = 1 WHERE word = ?`, "absent")
+	}
+	both(`UPDATE %s SET num = 9 WHERE word = ?`, strings.Repeat("long", 3000))
+	both(`DELETE FROM %s WHERE word = ?`, strings.Repeat("long", 3000))
+	got := lookupQuery(t, db, `SELECT word, num FROM indexed`)
+	want := lookupQuery(t, db, `SELECT word, num FROM plain`)
+	if strings.Join(got, ";") != strings.Join(want, ";") {
+		t.Fatalf("tables differ: %d rows with indexes, %d without", len(got), len(want))
+	}
+	// The indexes still agree with the rows they cover.
+	for i := range 500 {
+		a := lookupQuery(t, db, `SELECT id, word FROM indexed WHERE num = ?`, i)
+		b := lookupQuery(t, db, `SELECT id, word FROM plain WHERE num = ?`, i)
+		if strings.Join(a, ";") != strings.Join(b, ";") {
+			t.Fatalf("num %d: %d rows with indexes, %d without", i, len(a), len(b))
+		}
+	}
+}

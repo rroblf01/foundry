@@ -897,7 +897,7 @@ func (e *selectEngine) evalGroup(expr query.Expr, group rowGroup) (any, error) {
 }
 
 func (e *selectEngine) joinRows(left []evalRow, join query.Join) ([]evalRow, error) {
-	right, columns, err := e.tableRows(join.Table)
+	right, columns, err := e.joinedTableRows(left, join)
 	if err != nil {
 		return nil, err
 	}

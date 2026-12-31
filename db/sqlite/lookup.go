@@ -301,3 +301,124 @@ func (e *selectEngine) hashJoinRows(right []evalRow, column query.Column) (map[a
 	}
 	return buckets, true
 }
+
+// maxJoinProbes is the most rows on the left for which the joined table is
+// read through an index instead of whole.
+const maxJoinProbes = 100
+
+// joinedTableRows returns the rows of the joined table that can match any of
+// the rows on the left.
+func (e *selectEngine) joinedTableRows(left []evalRow, join query.Join) ([]evalRow, []Column, error) {
+	probe, column, ok := hashJoinColumns(join.On, join.Table)
+	if !ok || len(left) == 0 || len(left) > maxJoinProbes {
+		return e.tableRows(join.Table)
+	}
+	values := make([]query.Expr, 0, len(left))
+	for _, row := range left {
+		value, err := e.eval(probe, row)
+		if err != nil {
+			return e.tableRows(join.Table)
+		}
+		if value != nil {
+			values = append(values, query.Value{V: value})
+		}
+	}
+	if len(values) == 0 {
+		return e.tableRows(join.Table)
+	}
+	stream, fetched, ok := e.lookupFetch(join.Table, query.In{Expr: column, Values: values}, true)
+	if !ok {
+		return e.tableRows(join.Table)
+	}
+	rows := make([]evalRow, 0, len(fetched))
+	for _, row := range fetched {
+		rows = append(rows, stream.fill(row.rowid, row.values).clone())
+	}
+	return rows, stream.columns, nil
+}
+
+// narrowedMatch evaluates the condition of an UPDATE or DELETE on the rows an
+// index narrows it down to. It returns how many match, with the rowid of the
+// last one, or -1 when the whole table has to be read.
+func (db *DB) narrowedMatch(table string, where sqlExpr, args []any, predicate func(int64, []any) (bool, error)) (int64, int) {
+	condition := indexedTerms(where, args)
+	if condition == nil {
+		return 0, -1
+	}
+	engine := &selectEngine{db: db}
+	stream, rows, ok := engine.lookupFetch(query.Table{Name: table}, condition, false)
+	if !ok {
+		return 0, -1
+	}
+	var rowid int64
+	matches := 0
+	for _, row := range rows {
+		if stream.ipk >= 0 && stream.ipk < len(row.values) && row.values[stream.ipk] == nil {
+			row.values[stream.ipk] = row.rowid
+		}
+		match, err := predicate(row.rowid, row.values)
+		if err != nil {
+			// The scan reports the error as it always has.
+			return 0, -1
+		}
+		if match {
+			rowid = row.rowid
+			matches++
+		}
+	}
+	return rowid, matches
+}
+
+// indexedTerms translates the equality terms that a parsed condition requires,
+// or returns nil when there are none.
+func indexedTerms(expr sqlExpr, args []any) query.Expr {
+	value := func(expr sqlExpr) (query.Expr, bool) {
+		switch typed := expr.(type) {
+		case literalExpr:
+			return query.Value{V: typed.value}, true
+		case paramExpr:
+			if typed.index >= 1 && typed.index <= len(args) {
+				return query.Value{V: args[typed.index-1]}, true
+			}
+		}
+		return nil, false
+	}
+	switch typed := expr.(type) {
+	case binaryExpr:
+		switch typed.op {
+		case "AND":
+			var terms []query.Expr
+			for _, side := range []sqlExpr{typed.left, typed.right} {
+				if term := indexedTerms(side, args); term != nil {
+					terms = append(terms, term)
+				}
+			}
+			if len(terms) > 0 {
+				return query.And{Exprs: terms}
+			}
+		case "=":
+			column, isColumn := typed.left.(columnExpr)
+			other := typed.right
+			if !isColumn {
+				column, isColumn = typed.right.(columnExpr)
+				other = typed.left
+			}
+			if operand, ok := value(other); ok && isColumn {
+				return query.Cmp{Op: "=", Left: query.Column{Table: column.table, Name: column.name}, Right: operand}
+			}
+		}
+	case inExpr:
+		column, ok := typed.expr.(columnExpr)
+		if !ok || typed.not {
+			break
+		}
+		operands := make([]query.Expr, len(typed.list))
+		for i, item := range typed.list {
+			if operands[i], ok = value(item); !ok {
+				return nil
+			}
+		}
+		return query.In{Expr: query.Column{Table: column.table, Name: column.name}, Values: operands}
+	}
+	return nil
+}
