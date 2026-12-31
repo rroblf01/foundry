@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `deploy/demo`, a public demo of the blog example that resets itself, and its `seeddemo` command.
+
 - Add `tools/bench_django`, a reproducible comparison with Django, and its results in the benchmark page.
 - **Behaviour change:** `loaddata` reports fields a model does not have, and accepts column and Django-style names (`pub_date`). It used to drop them silently, creating empty rows.
 

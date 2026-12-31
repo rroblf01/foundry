@@ -148,6 +148,7 @@ release and deprecation policy.
 - [x] Release `v3.18.0` with compiled templates, lazy CSRF, shared request state, cached ORM scan plans/batching, byte-bounded tiered cache, PgBouncer-safe pool/backpressure and read replicas, distributed presence/SSE replay/singleton leases/graceful drain, query observer/slow-query/N+1 metrics and allocation-regression benchmarks
 - [x] Release `v3.19.0` with template fragment caching, cursor pagination, request-scoped ORM loader, cgroup memory budgets, session version revocation and online migration helpers
 - [x] Release `v3.20.0` with Django parity across ORM, admin, forms, templates and routing, custom management commands, indexed SQLite reads and security hardening
+- [x] Autoreload, debug toolbar, passkeys, Docker files for new projects, reverse relations in templates and a guide for Django developers
 - [x] Django-style URL helpers: `RePath`, `ReverseLazy`, `I18nPatterns`, `SetLanguage`, per-route CSRF exemptions, resolving and custom converters
 - [x] Django-style templates and forms: localized dates and times, `{% debug %}`, relative includes, `NullBooleanField`, `SelectDateWidget`, `MultiValueField`, formset `Clean`, message levels and validators/signing from the root package
 - [x] Data integrity: ORM-enforced unique fields and `UniqueTogether`
