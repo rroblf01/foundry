@@ -204,7 +204,7 @@ func (m *ModelMeta) insertValue(ctx context.Context, value reflect.Value, alias 
 	if m.Parent != nil {
 		return m.mtiInsert(ctx, value, alias)
 	}
-	if err := m.prepareInsert(value); err != nil {
+	if err := m.prepareInsert(value, isRawSave(ctx)); err != nil {
 		return err
 	}
 	if err := callBeforeSave(ctx, value); err != nil {
@@ -265,7 +265,7 @@ func (m *ModelMeta) updateValue(ctx context.Context, value reflect.Value, alias 
 	if m.Parent != nil {
 		return m.mtiUpdate(ctx, value, alias)
 	}
-	if err := m.prepareUpdate(value); err != nil {
+	if err := m.prepareUpdate(value, isRawSave(ctx)); err != nil {
 		return err
 	}
 	if err := callBeforeSave(ctx, value); err != nil {
@@ -460,8 +460,9 @@ func (m *ModelMeta) fetchByPKValues(ctx context.Context, keys []any, destination
 	return nil
 }
 
-// prepareInsert fills timestamps and defaults, then validates the values.
-func (m *ModelMeta) prepareInsert(value reflect.Value) error {
+// prepareInsert fills timestamps and defaults, then validates the values. A raw
+// save only fills the timestamps that are missing.
+func (m *ModelMeta) prepareInsert(value reflect.Value, raw bool) error {
 	now := time.Now()
 	for _, field := range m.Fields {
 		if field.PrimaryKey {
@@ -469,11 +470,12 @@ func (m *ModelMeta) prepareInsert(value reflect.Value) error {
 		}
 		target := fieldAt(value, field.Index)
 		switch {
+		case raw && !target.IsZero():
 		case field.AutoNowAdd || field.AutoNow || field.DefaultNow:
 			if err := db.AssignOne(target.Addr().Interface(), now); err != nil {
 				return err
 			}
-		case field.HasDefault && target.IsZero():
+		case !raw && field.HasDefault && target.IsZero():
 			if err := db.AssignOne(target.Addr().Interface(), field.Default); err != nil {
 				return err
 			}
@@ -483,10 +485,10 @@ func (m *ModelMeta) prepareInsert(value reflect.Value) error {
 }
 
 // prepareUpdate refreshes auto_now fields and validates the values.
-func (m *ModelMeta) prepareUpdate(value reflect.Value) error {
+func (m *ModelMeta) prepareUpdate(value reflect.Value, raw bool) error {
 	now := time.Now()
 	for _, field := range m.Fields {
-		if field.AutoNow || field.DefaultNow {
+		if !raw && (field.AutoNow || field.DefaultNow) {
 			target := fieldAt(value, field.Index)
 			if err := db.AssignOne(target.Addr().Interface(), now); err != nil {
 				return err

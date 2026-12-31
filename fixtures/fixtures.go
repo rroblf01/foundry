@@ -422,6 +422,8 @@ func loadJSON(ctx context.Context, data []byte) error {
 		}
 	}
 	ordered := orderRecords(records)
+	// As in Django, rows are stored as the fixture has them.
+	ctx = orm.WithRawSave(ctx)
 	err := orm.Atomic(ctx, func(ctx context.Context) error {
 		type m2mWork struct {
 			owner reflect.Value
@@ -465,6 +467,12 @@ func loadJSON(ctx context.Context, data []byte) error {
 					model = found
 					value = reflect.ValueOf(model).Elem()
 					existing = true
+				}
+			}
+			if !existing {
+				// For the fields the fixture leaves out.
+				if err := orm.ApplyDefaults(model); err != nil {
+					return fmt.Errorf("fixtures: %s: %w", record.Model, err)
 				}
 			}
 			for _, field := range ops.Schema.Fields {

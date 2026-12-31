@@ -120,7 +120,7 @@ func (m *ModelMeta) mtiInsert(ctx context.Context, value reflect.Value, alias st
 	if len(keys) != 1 || keyIsZero(keys[0]) {
 		return errs.ImproperlyConfigured("foundry: %s multi-table parent did not assign a primary key", m.GoType.Name())
 	}
-	if err := m.prepareInsert(value); err != nil {
+	if err := m.prepareInsert(value, isRawSave(ctx)); err != nil {
 		return err
 	}
 	if err := callBeforeSave(ctx, value); err != nil {
@@ -170,7 +170,7 @@ func (m *ModelMeta) mtiInsert(ctx context.Context, value reflect.Value, alias st
 
 // mtiUpdate updates the embedded parent row and then the child row.
 func (m *ModelMeta) mtiUpdate(ctx context.Context, value reflect.Value, alias string) error {
-	if err := m.prepareUpdate(value); err != nil {
+	if err := m.prepareUpdate(value, isRawSave(ctx)); err != nil {
 		return err
 	}
 	if err := callBeforeSave(ctx, value); err != nil {

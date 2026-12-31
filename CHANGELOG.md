@@ -4,6 +4,8 @@
 
 - Add `foundry.RegisterCommand` (with `foundry.Command` and `foundry.CommandEnv`): projects can define their own management commands.
 
+- `loaddata` stores the values as the fixture has them (Django's raw save): `auto_now_add` and `auto_now` timestamps were replaced by the loading time, and `false` or `0` by the field's default. Add `orm.WithRawSave` and `orm.ApplyDefaults`.
+
 - Auth: `HasPerm` also accepts Django's `"app.codename"` form.
 - API: `DateField` and `TimeField` are serialized as `2006-01-02` and `15:04:05`, not as timestamps.
 

@@ -137,7 +137,7 @@ func (qs *QuerySet[T]) insertBatch(ctx context.Context, models []T, conflict *qu
 	for i := range models {
 		row := offset + i
 		value := reflect.ValueOf(&models[i]).Elem()
-		if err := qs.meta.prepareInsert(value); err != nil {
+		if err := qs.meta.prepareInsert(value, isRawSave(ctx)); err != nil {
 			return fmt.Errorf("foundry: bulk create row %d: %w", row, err)
 		}
 		// With a conflict clause duplicates are expected.
