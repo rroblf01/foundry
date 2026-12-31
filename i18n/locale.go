@@ -47,7 +47,11 @@ func Languages() []conf.Language {
 
 // DefaultBundle is used by the package-level translation helpers. Use
 // SetDefaultBundle or LoadConfiguredCatalogs to replace it.
-var DefaultBundle = NewBundle("en")
+var DefaultBundle = initialBundle
+
+// initialBundle is the empty bundle in place until catalogs are loaded.
+// Settings, built before that, may hold it.
+var initialBundle = NewBundle("en")
 
 // SetDefaultBundle replaces the process-wide translation bundle and disables
 // lazy loading from LocalePaths.
@@ -191,8 +195,14 @@ func (m LocaleMiddleware) available(locale string) string {
 		}
 		return ""
 	}
-	if m.Bundle != nil {
-		if m.Bundle.HasLocale(locale) {
+	if bundle := m.Bundle; bundle != nil {
+		// Settings naming i18n.DefaultBundle mean the loaded catalogs.
+		if bundle == initialBundle {
+			bundleMu.RLock()
+			bundle = DefaultBundle
+			bundleMu.RUnlock()
+		}
+		if bundle.HasLocale(locale) {
 			return locale
 		}
 		return ""

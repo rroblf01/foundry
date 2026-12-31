@@ -4,6 +4,7 @@
 
 - Add `foundry.RegisterCommand` (with `foundry.Command` and `foundry.CommandEnv`): projects can define their own management commands.
 
+- i18n: `LocaleMiddleware{Bundle: i18n.DefaultBundle}` in the settings now uses the catalogs loaded later, not the initial empty bundle.
 - Sessions: `Flush` sends the response; without `Accept: text/event-stream` the session middleware held streamed responses (SSE included) in memory until the handler returned.
 - MariaDB: fix removing a check constraint, which used MySQL's `DROP CHECK`.
 - MySQL 8: fix `UPDATE` and `DELETE` filtered by a `DateTimeField` (`Incorrect datetime value`).
