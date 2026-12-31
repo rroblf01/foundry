@@ -772,6 +772,16 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 		schemaFields[field.Name] = field
 	}
 
+	facets := admin.Options.ShowFacets
+	showFacets := facets == FacetsAlways || facets == FacetsAllow && query.Get(facetsParam) != ""
+	if showFacets {
+		filterSpecs, err = admin.facetChoices(ctx, filterSpecs, listQuery)
+		if err != nil {
+			web.ServerError(w, r, err)
+			return
+		}
+	}
+
 	var builder strings.Builder
 	if len(messages) > 0 {
 		builder.WriteString(`<ul class="errors">`)
@@ -782,9 +792,13 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 	}
 	builder.WriteString(renderDateHierarchy(r, hierarchy))
 	builder.WriteString(`<form method="get" id="changelist-filters" class="actions" data-auto-submit="1">`)
-	fmt.Fprintf(&builder, `<label class="filter-field filter-search"><span class="filter-label">%s</span><input type="text" name="q" value="%s" placeholder="%s" aria-label="%s"></label>`,
+	describedBy := ""
+	if admin.Options.SearchHelpText != "" {
+		describedBy = ` aria-describedby="search-help"`
+	}
+	fmt.Fprintf(&builder, `<label class="filter-field filter-search"><span class="filter-label">%s</span><input type="text" name="q" value="%s" placeholder="%s" aria-label="%s"%s></label>`,
 		html.EscapeString(siteText(ctx, "Search")), html.EscapeString(query.Get("q")),
-		html.EscapeString(siteText(ctx, "Search")), html.EscapeString(siteText(ctx, "Search")))
+		html.EscapeString(siteText(ctx, "Search")), html.EscapeString(siteText(ctx, "Search")), describedBy)
 	for _, spec := range filterSpecs {
 		builder.WriteString(admin.renderFilterSpec(ctx, spec, query.Get(spec.filter.Name)))
 	}
@@ -806,7 +820,22 @@ func renderChangelist(w http.ResponseWriter, r *web.Request, admin *ModelAdmin, 
 		builder.WriteString(html.EscapeString(clearQuery.Encode()))
 		builder.WriteString(`" aria-label="Clear filters">Clear filters</a>`)
 	}
+	if facets == FacetsAllow && len(filterSpecs) > 0 {
+		toggle := copyValues(query)
+		label := "Show counts"
+		if showFacets {
+			toggle.Del(facetsParam)
+			label = "Hide counts"
+			fmt.Fprintf(&builder, `<input type="hidden" name="%s" value="True">`, facetsParam)
+		} else {
+			toggle.Set(facetsParam, "True")
+		}
+		fmt.Fprintf(&builder, `<a href="?%s">%s</a>`, html.EscapeString(toggle.Encode()), html.EscapeString(siteText(ctx, label)))
+	}
 	builder.WriteString(`</form>`)
+	if admin.Options.SearchHelpText != "" {
+		fmt.Fprintf(&builder, `<p class="muted" id="search-help">%s</p>`, html.EscapeString(admin.Options.SearchHelpText))
+	}
 
 	if counted {
 		fmt.Fprintf(&builder, `<p class="muted">%d object(s)</p>`, total)

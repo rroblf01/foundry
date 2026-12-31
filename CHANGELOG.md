@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Admin: add `Options.SearchHelpText` and `Options.ShowFacets` (filter counts; changelists with filters now offer a "Show counts" link).
 - Sitemaps: add `sitemaps.Routes` (sitemap index and per-section files), `Section`/`NewSection` and pagination at 50,000 URLs; root-relative locations are now made absolute.
 - Jobs: reserving a job and recording its result are retried after a deadlock, which MySQL and MariaDB could report under concurrent workers.
 

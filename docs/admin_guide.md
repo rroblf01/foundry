@@ -140,6 +140,11 @@ admin.RegisterWith[Project](admin.DefaultSite, admin.Options{
   `aria-expanded`/`aria-activedescendant`, a live status region and
   remove buttons with accessible labels. The standard hidden inputs keep
   form submission and validation unchanged.
+- `SearchHelpText` is shown under the search box.
+- `ShowFacets` shows how many objects each filter choice would list, honouring
+  the search, date hierarchy and other filters. The default,
+  `admin.FacetsAllow`, offers a **Show counts** link; `admin.FacetsAlways` and
+  `admin.FacetsNever` force it on or off. Each choice costs one `COUNT` query.
 - `Ordering` sets the default order; column headers sort within the current
   query. `DisplayOrderFields` maps a virtual `DisplayFuncs` column to the model
   field used when that column is sorted (for example `{"Upper": "Name"}`).

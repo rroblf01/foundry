@@ -54,8 +54,14 @@ type Options struct {
 	// result falls back to CustomFilters.
 	GetCustomFilters func(ctx context.Context) []Filter
 	SearchFields     []string
-	Ordering         []string
-	ListPerPage      int
+	// SearchHelpText is shown under the changelist search box, typically to
+	// say which fields are searched.
+	SearchHelpText string
+	// ShowFacets controls the object counts next to filter choices. The zero
+	// value, FacetsAllow, offers a "Show counts" link.
+	ShowFacets  ShowFacets
+	Ordering    []string
+	ListPerPage int
 	// ListMaxShowAll is the largest result set that may be shown on one page
 	// with ?all=1. Zero selects 200.
 	ListMaxShowAll int
@@ -495,6 +501,7 @@ type ModelAdmin struct {
 	// computed names the TypedHooks.Columns.
 	computed map[string]bool
 
+	countRows      func(ctx context.Context, query listQuery) (int64, error)
 	listRows       func(ctx context.Context, query listQuery) ([]map[string]any, int64, error)
 	listRowsResult func(ctx context.Context, query listQuery) ([]map[string]any, listResult, error)
 	get            func(ctx context.Context, id int64) (any, error)
@@ -1357,6 +1364,13 @@ func RegisterWith[T any](site *AdminSite, options Options, hooks TypedHooks[T]) 
 			result.More = more
 		}
 		return rows, result, nil
+	}
+	admin.countRows = func(ctx context.Context, query listQuery) (int64, error) {
+		base, err := baseQuery(ctx, query)
+		if err != nil {
+			return 0, err
+		}
+		return base.Count(ctx)
 	}
 	admin.listRows = func(ctx context.Context, query listQuery) ([]map[string]any, int64, error) {
 		rows, result, err := admin.listRowsResult(ctx, query)
