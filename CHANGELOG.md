@@ -4,6 +4,9 @@
 
 - Add `foundry.RegisterCommand` (with `foundry.Command` and `foundry.CommandEnv`): projects can define their own management commands.
 
+- Auth: `HasPerm` also accepts Django's `"app.codename"` form.
+- API: `DateField` and `TimeField` are serialized as `2006-01-02` and `15:04:05`, not as timestamps.
+
 - Auth: `migrate` creates the permissions of `Meta.Permissions` and follows `Meta.DefaultPermissions`; both were ignored.
 
 - Admin: editable inlines now include their foreign keys (other than the parent one), such as the product of an order line; they were left out.

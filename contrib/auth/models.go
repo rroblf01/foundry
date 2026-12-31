@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/rroblf01/foundry/v3/orm"
@@ -98,8 +99,9 @@ func (u *User) UpdateLastLogin(ctx context.Context) error {
 	return saveUserRecord(ctx, u)
 }
 
-// HasPerm reports whether the user has the permission codename, either
-// directly, through a group, or because they are a superuser.
+// HasPerm reports whether the user has the permission, either directly,
+// through a group, or because they are a superuser. It is named by codename,
+// "publish_post", or as in Django by app and codename, "blog.publish_post".
 func (u *User) HasPerm(ctx context.Context, codename string) (bool, error) {
 	// As in Django, a deactivated account holds no permissions.
 	if !u.IsActive {
@@ -113,7 +115,7 @@ func (u *User) HasPerm(ctx context.Context, codename string) (bool, error) {
 		return false, err
 	}
 	for _, permission := range direct {
-		if permission.Codename == codename {
+		if permission.named(codename) {
 			return true, nil
 		}
 	}
@@ -127,12 +129,20 @@ func (u *User) HasPerm(ctx context.Context, codename string) (bool, error) {
 			return false, err
 		}
 		for _, permission := range permissions {
-			if permission.Codename == codename {
+			if permission.named(codename) {
 				return true, nil
 			}
 		}
 	}
 	return false, nil
+}
+
+// named reports whether name refers to the permission.
+func (p Permission) named(name string) bool {
+	if app, codename, ok := strings.Cut(name, "."); ok {
+		return p.AppLabel == app && p.Codename == codename
+	}
+	return p.Codename == name
 }
 
 // CreateUser creates an active user with a hashed password.

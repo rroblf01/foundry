@@ -17,3 +17,12 @@ func TestModelPermissions(t *testing.T) {
 		t.Fatalf("narrowed permissions = %+v", got)
 	}
 }
+
+func TestPermissionNames(t *testing.T) {
+	permission := Permission{AppLabel: "blog", Codename: "publish_post"}
+	for name, want := range map[string]bool{"publish_post": true, "blog.publish_post": true, "shop.publish_post": false, "blog.publish": false} {
+		if permission.named(name) != want {
+			t.Errorf("named(%q) = %v", name, !want)
+		}
+	}
+}

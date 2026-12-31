@@ -559,6 +559,14 @@ func serializeValue(value reflect.Value, field orm.SchemaField) any {
 			return id.Int()
 		}
 	}
+	// Dates and times of day are written without the part they lack.
+	if layout := map[string]string{"DateField": "2006-01-02", "TimeField": "15:04:05.999999"}[field.Type]; layout != "" {
+		if value := reflect.Indirect(fieldValue); value.IsValid() {
+			if moment, ok := value.Interface().(time.Time); ok {
+				return moment.Format(layout)
+			}
+		}
+	}
 	return serializeReflect(fieldValue)
 }
 
