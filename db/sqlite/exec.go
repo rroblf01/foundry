@@ -98,7 +98,11 @@ func (db *DB) execute(query string, args []any) (foundrydb.Result, error) {
 			if !ok {
 				return foundrydb.Result{}, fmt.Errorf("%w: %s", ErrNoSuchTable, item.column)
 			}
-			sets = append(sets, assignment{column: position, expr: item.value})
+			value, err := db.bindSubqueries(statement.table, item.value, args)
+			if err != nil {
+				return foundrydb.Result{}, err
+			}
+			sets = append(sets, assignment{column: position, expr: value})
 		}
 		if rowid, ok, err := simpleRowidWhere(columns, statement.table, statement.where, args); err != nil {
 			return foundrydb.Result{}, err
@@ -194,6 +198,10 @@ func (db *DB) predicate(table string, where sqlExpr, args []any) (func(int64, []
 	if where == nil {
 		return func(int64, []any) (bool, error) { return true, nil }, nil
 	}
+	where, err := db.bindSubqueries(table, where, args)
+	if err != nil {
+		return nil, err
+	}
 	columns, err := db.Columns(table)
 	if err != nil {
 		return nil, err
@@ -231,6 +239,8 @@ func evalSQLExpr(expr sqlExpr, row map[string]any, args []any) (any, error) {
 	switch typed := expr.(type) {
 	case nil:
 		return nil, nil
+	case boundSubquery:
+		return typed.eval(row)
 	case literalExpr:
 		return typed.value, nil
 	case paramExpr:

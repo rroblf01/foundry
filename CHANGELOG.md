@@ -27,8 +27,8 @@
 - Templates: add `{% debug %}` and relative `{% include %}`/`{% extends %}` paths.
 - Routing: add `RePath` (re_path), `Reverse`/`ReverseLazy`, `I18nPatterns` with `SetLanguage`, per-route `.CSRFExempt()`, `Settings.Languages`, `i18n.Languages()` and `{% get_available_languages %}`. `Router.Redirect` keeps the request language.
 - **Behaviour change:** `{{ value }}` of a `time.Time` follows the request language and time zone; `DateField` and `TimeField` values use `DATE_FORMAT`/`TIME_FORMAT` and are not converted to another zone (also by the `date` filter). `{% localize off %}`, `unlocalize` and the new `Settings.DisableL10N` print ISO text. `{% if %}` compares times with `<`, `>` and `==`. Adds `timezone.DateOnly`/`TimeOnly`.
+- SQLite: fix `Update` and `Delete` failing when the filter or the new value needs a subquery (`Exists`, `pk__in` subqueries).
 - CLI: add `createcachetable [--database] [--dry-run] [table ...]` for the database cache backend.
-
 - ORM: `Constraint.Accessor` turns a composite foreign key into a relation for filters, ordering, `Values` and `GroupBy`, with `LoadRelated` to load the object.
 - ORM: fix a filter through a reverse relation behind a foreign key (`author__books__title`) breaking later filters on the same chain.
 - ORM/migrations: expression indexes (`Index.Expressions`) and expression unique constraints (`Constraint.Expressions`) on PostgreSQL, MySQL 8 and the SQLite engine; MariaDB rejects them. The SQLite engine also reads and enforces `CREATE INDEX` on expressions.
@@ -37,8 +37,6 @@
 - ORM: fix `Agg.Where` producing invalid SQL (`FILTER`) on MySQL and MariaDB.
 - SQLite: fix ordering grouped queries by an aggregate and `IN` on an aggregate in `HAVING`.
 - Jobs: reserving a job and recording its result are retried after a deadlock, which MySQL and MariaDB could report under concurrent workers.
-
-
 - ORM: `OrderBy`, `Values`, `ValuesList` and `Pluck` follow relations (`author__name`) and accept `pk`.
 - ORM: `BulkCreate` accepts `BulkOptions` (`BatchSize`, `IgnoreConflicts`, `UpdateFields`/`UniqueFields` upsert) and batches large inputs; the native SQLite engine supports `INSERT ... ON CONFLICT`. Explicit primary keys are no longer overwritten.
 - ORM/migrations: declare multi-column foreign keys with `orm.Constraint{Fields, To, ToFields, OnDelete}` (`migrations.ForeignKeyConstraint`).
