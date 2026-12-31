@@ -235,3 +235,7 @@ var URLs = foundry.Patterns(
 ```
 
 El prefijo activa el idioma y `{% url %}` lo conserva. `/about/` redirige al prefijo negociado; `.WithoutDefaultPrefix()` sirve el idioma por defecto sin prefijo. En Go usa `router.ReverseContext(r.Context(), "about")`. `Settings.Languages` también limita `i18n.LocaleMiddleware`; `i18n.Languages()` y `{% get_available_languages as languages %}` lo listan. `SetLanguage` recibe un POST con `language` y `next` (incluye `{% csrf_token %}`).
+
+## Niveles de los mensajes
+
+`messages.Add` guarda mensajes de nivel `info` en adelante. Cámbialo con `Settings.MessageLevel` o, para una petición, `messages.SetLevel(r, messages.Debug)`.

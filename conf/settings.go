@@ -336,6 +336,10 @@ type Settings struct {
 	// Empty means only LanguageCode.
 	Languages []Language
 
+	// MessageLevel is the lowest level messages.Add records: "debug", "info"
+	// (the default), "success", "warning" or "error".
+	MessageLevel string
+
 	// LocalePaths lists directories containing <locale>/LC_MESSAGES/*.po and
 	// *.mo files. Commands fall back to "locale" when it is empty.
 	LocalePaths []string
@@ -504,6 +508,11 @@ func (s *Settings) Normalize() error {
 	case "", "debug", "info", "warn", "warning", "error":
 	default:
 		return errs.ImproperlyConfigured("LogLevel %q is not debug, info, warn or error", s.LogLevel)
+	}
+	switch strings.ToLower(s.MessageLevel) {
+	case "", "debug", "info", "success", "warning", "error":
+	default:
+		return errs.ImproperlyConfigured("MessageLevel %q is not debug, info, success, warning or error", s.MessageLevel)
 	}
 	switch strings.ToLower(s.LogFormat) {
 	case "", "text", "json":

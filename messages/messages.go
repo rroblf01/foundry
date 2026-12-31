@@ -7,18 +7,42 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/rroblf01/foundry/v3/conf"
 	"github.com/rroblf01/foundry/v3/sessions"
 	"github.com/rroblf01/foundry/v3/web"
 )
 
 // Message levels.
 const (
+	// Debug messages are dropped unless the level is lowered to Debug.
 	Debug   = "debug"
 	Info    = "info"
 	Success = "success"
 	Warning = "warning"
 	Error   = "error"
 )
+
+var levelRank = map[string]int{Debug: 10, Info: 20, Success: 25, Warning: 30, Error: 40}
+
+// SetLevel changes the minimum level Add records during this request, like
+// Django's set_level. An empty level restores Settings.MessageLevel.
+func SetLevel(r *http.Request, level string) {
+	if current := currentHolder(r); current != nil {
+		current.level = level
+	}
+}
+
+// GetLevel returns the minimum level Add records: the one of SetLevel, else
+// Settings.MessageLevel, else Info.
+func GetLevel(r *http.Request) string {
+	if current := currentHolder(r); current != nil && current.level != "" {
+		return current.level
+	}
+	if settings, ok := conf.Lookup(); ok && settings.MessageLevel != "" {
+		return strings.ToLower(settings.MessageLevel)
+	}
+	return Info
+}
 
 // Message is one user-facing notification.
 type Message struct {
@@ -54,6 +78,7 @@ type holder struct {
 	display []Message
 	outbox  []Message
 	loaded  bool
+	level   string
 }
 
 var holderPool = sync.Pool{New: func() any { return &holder{} }}
@@ -64,6 +89,7 @@ func acquireHolder(session *sessions.Session) *holder {
 	current.display = current.display[:0]
 	current.outbox = current.outbox[:0]
 	current.loaded = false
+	current.level = ""
 	return current
 }
 
@@ -112,10 +138,14 @@ func (h *holder) load() {
 	}
 }
 
-// Add queues a message for the next request. extraTags are optional.
+// Add queues a message for the next request. extraTags are optional. Messages
+// below GetLevel are ignored; levels other than the built-in ones are kept.
 func Add(r *http.Request, level, text string, extraTags ...string) {
 	current := currentHolder(r)
 	if current == nil {
+		return
+	}
+	if rank, known := levelRank[level]; known && rank < levelRank[GetLevel(r)] {
 		return
 	}
 	current.outbox = append(current.outbox, Message{Level: level, Text: text, ExtraTags: strings.Join(extraTags, " ")})

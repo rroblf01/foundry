@@ -14,6 +14,7 @@
 - Contrib: add ready-made admin registrations `sitesadmin`, `redirectsadmin` and `flatpagesadmin`. A redirect with an empty `NewPath` now answers 410 Gone (it was ignored).
 - Admin: add `Options.SearchHelpText` and `Options.ShowFacets` (filter counts; changelists with filters now offer a "Show counts" link).
 - Sitemaps: add `sitemaps.Routes` (sitemap index and per-section files), `Section`/`NewSection` and pagination at 50,000 URLs; root-relative locations are now made absolute.
+- **Behaviour change:** as in Django, `messages.Add` ignores debug messages unless `Settings.MessageLevel` is `"debug"` or the request calls `messages.SetLevel(r, messages.Debug)`.
 - Templates: add `{% debug %}` and relative `{% include %}`/`{% extends %}` paths.
 - Routing: add `RePath` (re_path), `Reverse`/`ReverseLazy`, `I18nPatterns` with `SetLanguage`, per-route `.CSRFExempt()`, `Settings.Languages`, `i18n.Languages()` and `{% get_available_languages %}`. `Router.Redirect` keeps the request language.
 - **Behaviour change:** `{{ value }}` of a `time.Time` follows the request language and time zone; `DateField` and `TimeField` values use `DATE_FORMAT`/`TIME_FORMAT` and are not converted to another zone (also by the `date` filter). `{% localize off %}`, `unlocalize` and the new `Settings.DisableL10N` print ISO text. `{% if %}` compares times with `<`, `>` and `==`. Adds `timezone.DateOnly`/`TimeOnly`.
