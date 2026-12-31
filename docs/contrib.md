@@ -71,6 +71,10 @@ for _, register := range []func(*admin.AdminSite) error{
 
 A redirect with an empty new path answers **410 Gone**.
 
+Instead of a catch-all route, `flatpages.FallbackMiddleware(nil)` serves a flat
+page only when the application answers 404 to a `GET` or `HEAD`, like Django's
+`FlatpageFallbackMiddleware`. Put it after the authentication middleware.
+
 ## 4. Humanize filters
 
 ```go

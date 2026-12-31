@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Flatpages: add `FallbackMiddleware`, the counterpart of `FlatpageFallbackMiddleware`.
 - Contrib: add ready-made admin registrations `sitesadmin`, `redirectsadmin` and `flatpagesadmin`. A redirect with an empty `NewPath` now answers 410 Gone (it was ignored).
 - Admin: add `Options.SearchHelpText` and `Options.ShowFacets` (filter counts; changelists with filters now offer a "Show counts" link).
 - Sitemaps: add `sitemaps.Routes` (sitemap index and per-section files), `Section`/`NewSection` and pagination at 50,000 URLs; root-relative locations are now made absolute.
