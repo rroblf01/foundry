@@ -40,7 +40,11 @@ func (db *DB) execute(query string, args []any) (foundrydb.Result, error) {
 		if statement.partial {
 			where = indexWhere(query)
 		}
-		if err := db.createPartialIndex(statement.table, statement.name, statement.columns, statement.unique, where); err != nil {
+		columns := statement.columns
+		if statement.expressions {
+			columns, _ = parseIndexSQL(query)
+		}
+		if err := db.createPartialIndex(statement.table, statement.name, columns, statement.unique, where); err != nil {
 			if statement.ifNotExists && errors.Is(err, ErrTableExists) {
 				return foundrydb.Result{}, nil
 			}

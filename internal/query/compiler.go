@@ -637,7 +637,7 @@ func (c *compiler) columnDef(b *strings.Builder, column ColumnDef) error {
 }
 
 func (c *compiler) createIndexStmt(b *strings.Builder, s *CreateIndex) error {
-	if len(s.Columns) == 0 {
+	if len(s.Columns) == 0 && len(s.Expressions) == 0 {
 		return fmt.Errorf("query: index without columns")
 	}
 	isMySQL := strings.EqualFold(c.dialect.Name(), "mysql")
@@ -686,6 +686,12 @@ func (c *compiler) createIndexStmt(b *strings.Builder, s *CreateIndex) error {
 			b.WriteString(" DESC")
 		}
 	}
+	for i, expression := range s.Expressions {
+		if i > 0 {
+			b.WriteString(", ")
+		}
+		c.indexExpression(b, expression)
+	}
 	b.WriteString(")")
 	// MySQL has no partial indexes; a plain index is only a performance hint.
 	if s.Where != "" && !isMySQL {
@@ -693,6 +699,64 @@ func (c *compiler) createIndexStmt(b *strings.Builder, s *CreateIndex) error {
 		b.WriteString(s.Where)
 	}
 	return nil
+}
+
+// indexExpression writes one expression key part. MySQL rejects a functional
+// key part that is a bare column, so those stay plain columns.
+func (c *compiler) indexExpression(b *strings.Builder, expression string) {
+	text, direction := strings.TrimSpace(expression), ""
+	for _, keyword := range []string{" ASC", " DESC"} {
+		if len(text) > len(keyword) && strings.EqualFold(text[len(text)-len(keyword):], keyword) {
+			text, direction = strings.TrimSpace(text[:len(text)-len(keyword)]), keyword
+			break
+		}
+	}
+	if validIndexIdentifier(text) {
+		b.WriteString(c.quote(text))
+	} else {
+		b.WriteString("(" + text + ")")
+	}
+	b.WriteString(direction)
+}
+
+// RenameIdentifier renames a column inside a trusted SQL expression, leaving
+// string literals and function names alone.
+func RenameIdentifier(expression, from, to string) string {
+	isWord := func(c byte) bool {
+		return c == '_' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
+	}
+	var out strings.Builder
+	for i := 0; i < len(expression); {
+		switch c := expression[i]; {
+		case c == '\'' || c == '"' || c == '`':
+			end := strings.IndexByte(expression[i+1:], c)
+			if end < 0 {
+				out.WriteString(expression[i:])
+				return out.String()
+			}
+			text := expression[i : i+end+2]
+			if c != '\'' && strings.EqualFold(text[1:len(text)-1], from) {
+				text = string(c) + to + string(c)
+			}
+			out.WriteString(text)
+			i += end + 2
+		case isWord(c):
+			end := i
+			for end < len(expression) && isWord(expression[end]) {
+				end++
+			}
+			word := expression[i:end]
+			if strings.EqualFold(word, from) && !strings.HasPrefix(strings.TrimLeft(expression[end:], " "), "(") {
+				word = to
+			}
+			out.WriteString(word)
+			i = end
+		default:
+			out.WriteByte(c)
+			i++
+		}
+	}
+	return out.String()
 }
 
 func validIndexMethod(method string) bool {

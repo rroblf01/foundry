@@ -133,7 +133,13 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 	}
 	for _, model := range altered {
 		old := stateByName[model.Name]
-		operations = append(operations, fieldDiff(old, model)...)
+		// Expression indexes that go away must do so before their columns:
+		// MySQL refuses to drop a column they use.
+		fields := fieldDiff(old, model)
+		if slices.ContainsFunc(fields, func(op Operation) bool { _, removal := op.(RemoveField); return removal }) {
+			operations = append(operations, dropExpressionIndexes(old, model)...)
+		}
+		operations = append(operations, fields...)
 		if !reflect.DeepEqual(primaryColumnsFromState(old), primaryColumnsFromSchema(model)) {
 			operations = append(operations, AlterPrimaryKey{
 				Model:      model.Name,
@@ -230,6 +236,36 @@ func Detect(current []orm.SchemaModel, state *State) []Operation {
 	return operations
 }
 
+// dropExpressionIndexes removes from the database, ahead of the other changes,
+// the expression indexes and constraints the model no longer declares as they
+// were. It updates old, so that they are not removed a second time.
+func dropExpressionIndexes(old *ModelState, current orm.SchemaModel) []Operation {
+	var operations []Operation
+	indexes := make([]IndexDef, 0, len(old.Indexes))
+	for _, index := range old.Indexes {
+		if len(index.Expressions) > 0 && !slices.ContainsFunc(current.Indexes, func(next orm.SchemaIndex) bool {
+			return next.Name == index.Name && sameIndex(index, next)
+		}) {
+			operations = append(operations, DeleteIndex{Table: old.Table, Name: index.Name})
+			continue
+		}
+		indexes = append(indexes, index)
+	}
+	old.Indexes = indexes
+	constraints := make([]ConstraintDef, 0, len(old.Constraints))
+	for _, constraint := range old.Constraints {
+		if len(constraint.Expressions) > 0 && !slices.ContainsFunc(current.Constraints, func(next orm.Constraint) bool {
+			return next.Name == constraint.Name && sameConstraint(constraint, constraintFromSchema(next))
+		}) {
+			operations = append(operations, RemoveConstraint{Model: current.Name, Name: constraint.Name})
+			continue
+		}
+		constraints = append(constraints, constraint)
+	}
+	old.Constraints = constraints
+	return operations
+}
+
 // partOfKey reports whether the table definition itself needs the column.
 func partOfKey(model orm.SchemaModel, column string) bool {
 	for _, group := range model.UniqueTogether {
@@ -238,7 +274,8 @@ func partOfKey(model orm.SchemaModel, column string) bool {
 		}
 	}
 	for _, index := range model.Indexes {
-		if slices.Contains(index.Fields, column) {
+		// An expression may use any column.
+		if slices.Contains(index.Fields, column) || len(index.Expressions) > 0 {
 			return true
 		}
 	}
@@ -559,6 +596,8 @@ func indexDefs(indexes []orm.SchemaIndex) []IndexDef {
 			Unique:     index.Unique,
 			Condition:  index.Condition,
 			Descending: append([]string(nil), index.Descending...),
+
+			Expressions: append([]string(nil), index.Expressions...),
 		})
 	}
 	return out
@@ -611,12 +650,15 @@ func createIndexOp(table string, index orm.SchemaIndex) CreateIndex {
 		Fields:     append([]string(nil), index.Fields...),
 		Condition:  index.Condition,
 		Descending: append([]string(nil), index.Descending...),
+
+		Expressions: append([]string(nil), index.Expressions...),
 	}
 }
 
 func sameIndex(a IndexDef, b orm.SchemaIndex) bool {
 	if a.Unique != b.Unique || len(a.Fields) != len(b.Fields) ||
-		a.Condition != b.Condition || !slices.Equal(a.Descending, b.Descending) {
+		a.Condition != b.Condition || !slices.Equal(a.Descending, b.Descending) ||
+		!slices.Equal(a.Expressions, b.Expressions) {
 		return false
 	}
 	for i := range a.Fields {
@@ -637,7 +679,10 @@ func constraintFromSchema(constraint orm.Constraint) Constraint {
 	if constraint.Check != "" {
 		return CheckConstraint{Name: constraint.Name, Check: constraint.Check}
 	}
-	return UniqueConstraint{Name: constraint.Name, Fields: append([]string(nil), constraint.Fields...), Condition: constraint.Condition}
+	return UniqueConstraint{
+		Name: constraint.Name, Fields: append([]string(nil), constraint.Fields...), Condition: constraint.Condition,
+		Expressions: append([]string(nil), constraint.Expressions...),
+	}
 }
 
 func constraintDiff(old *ModelState, current orm.SchemaModel) []Operation {
@@ -672,7 +717,8 @@ func sameConstraint(existing ConstraintDef, constraint Constraint) bool {
 	case CheckConstraint:
 		return existing.Type == "check" && existing.Check == typed.Check
 	case UniqueConstraint:
-		return existing.Type == "unique" && reflect.DeepEqual(existing.Fields, typed.Fields) && existing.Condition == typed.Condition
+		return existing.Type == "unique" && slices.Equal(existing.Fields, typed.Fields) &&
+			existing.Condition == typed.Condition && slices.Equal(existing.Expressions, typed.Expressions)
 	case ForeignKeyConstraint:
 		return existing.Type == "foreignkey" && reflect.DeepEqual(existing.Fields, typed.Fields) &&
 			existing.ToTable == typed.ToTable && reflect.DeepEqual(existing.ToColumns, typed.ToColumns) &&

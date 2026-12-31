@@ -324,9 +324,11 @@ type deleteStmt struct {
 }
 
 type createIndexStmt struct {
-	name        string
-	table       string
-	columns     []string
+	name    string
+	table   string
+	columns []string
+	// expressions marks a column list to be read from the statement text.
+	expressions bool
 	unique      bool
 	ifNotExists bool
 	partial     bool

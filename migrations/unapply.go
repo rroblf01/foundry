@@ -200,7 +200,7 @@ func inverseOperations(operation Operation, before, after *State) ([]Operation, 
 		}
 		for _, index := range model.Indexes {
 			if index.Name == op.Name {
-				return []Operation{CreateIndex{Table: op.Table, Name: index.Name, Fields: index.Fields, Unique: index.Unique, Using: index.Using, OpClasses: index.OpClasses, Concurrently: index.Concurrently, Condition: index.Condition, Descending: index.Descending}}, nil
+				return []Operation{CreateIndex{Table: op.Table, Name: index.Name, Fields: index.Fields, Unique: index.Unique, Using: index.Using, OpClasses: index.OpClasses, Concurrently: index.Concurrently, Condition: index.Condition, Descending: index.Descending, Expressions: index.Expressions}}, nil
 			}
 		}
 		return nil, fmt.Errorf("migrations: index %s does not exist", op.Name)
@@ -262,7 +262,7 @@ func inverseOperations(operation Operation, before, after *State) ([]Operation, 
 					ToColumns: constraint.ToColumns, OnDelete: constraint.OnDelete,
 				}}}, nil
 			}
-			return []Operation{AddConstraint{Model: op.Model, Constraint: UniqueConstraint{Name: constraint.Name, Fields: constraint.Fields, Condition: constraint.Condition}}}, nil
+			return []Operation{AddConstraint{Model: op.Model, Constraint: UniqueConstraint{Name: constraint.Name, Fields: constraint.Fields, Condition: constraint.Condition, Expressions: constraint.Expressions}}}, nil
 		}
 		return nil, fmt.Errorf("migrations: constraint %s.%s does not exist", op.Model, op.Name)
 	case SeparateDatabaseAndState:

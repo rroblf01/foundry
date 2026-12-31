@@ -187,9 +187,11 @@ type DropTable struct {
 
 // CreateIndex creates an index.
 type CreateIndex struct {
-	Name         string
-	Table        string
-	Columns      []string
+	Name    string
+	Table   string
+	Columns []string
+	// Expressions are trusted SQL expressions indexed instead of Columns.
+	Expressions  []string
 	Unique       bool
 	IfNotExists  bool
 	Concurrently bool

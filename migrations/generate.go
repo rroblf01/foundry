@@ -323,7 +323,8 @@ func operationLiteral(operation Operation) (string, error) {
 	case CreateIndex:
 		return fmt.Sprintf("migrations.CreateIndex{Table: %q, Name: %q, Fields: %s, Unique: %t",
 			op.Table, op.Name, stringList(op.Fields), op.Unique) +
-			indexOptions(op.Using, op.OpClasses, op.Concurrently, op.Condition, op.Descending) + "}", nil
+			indexOptions(op.Using, op.OpClasses, op.Concurrently, op.Condition, op.Descending) +
+			expressionsOption(op.Expressions) + "}", nil
 	case DeleteIndex:
 		return fmt.Sprintf("migrations.DeleteIndex{Table: %q, Name: %q}", op.Table, op.Name), nil
 	case RunSQL:
@@ -350,7 +351,15 @@ func operationListLiteral(operations []Operation) (string, error) {
 func indexDefLiteral(index IndexDef) string {
 	return fmt.Sprintf("migrations.IndexDef{Name: %q, Fields: %s, Unique: %t",
 		index.Name, stringList(index.Fields), index.Unique) +
-		indexOptions(index.Using, index.OpClasses, index.Concurrently, index.Condition, index.Descending) + "}"
+		indexOptions(index.Using, index.OpClasses, index.Concurrently, index.Condition, index.Descending) +
+		expressionsOption(index.Expressions) + "}"
+}
+
+func expressionsOption(expressions []string) string {
+	if len(expressions) == 0 {
+		return ""
+	}
+	return ", Expressions: " + stringList(expressions)
 }
 
 // indexOptions renders the optional fields shared by index literals.
@@ -387,7 +396,8 @@ func constraintLiteral(constraint Constraint) (string, error) {
 		return fmt.Sprintf("migrations.CheckConstraint{Name: %q, Check: %q}", value.Name, value.Check), nil
 	case UniqueConstraint:
 		return fmt.Sprintf("migrations.UniqueConstraint{Name: %q, Fields: %s", value.Name, stringList(value.Fields)) +
-			indexOptions("", nil, false, value.Condition, nil) + "}", nil
+			indexOptions("", nil, false, value.Condition, nil) +
+			expressionsOption(value.Expressions) + "}", nil
 	}
 	return "", fmt.Errorf("migrations: cannot generate constraint %T", constraint)
 }

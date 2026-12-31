@@ -336,8 +336,35 @@ func (Subscription) Meta() orm.Meta {
 
 `Condition` is raw SQL using column names (Django's `condition=Q(...)`). It works
 on PostgreSQL and SQLite. MySQL has no partial indexes: a plain conditional index
-covers every row, and a conditional unique constraint is rejected. Expression
-indexes are not supported.
+covers every row, and a conditional unique constraint is rejected.
+
+### Expression indexes
+
+```go
+orm.Meta{
+    Indexes: []orm.Index{
+        // Django's Index(Lower("email"), "-created", name="user_email").
+        {Name: "user_email", Expressions: []string{"LOWER(email)", "created DESC"}},
+    },
+    Constraints: []orm.Constraint{
+        // UniqueConstraint(Lower("username"), name="user_name_ci").
+        {Name: "user_name_ci", Expressions: []string{"LOWER(username)"}},
+    },
+}
+```
+
+`Expressions` replaces `Fields`, needs a name and is SQL over column names,
+written by the developer. It works with `Condition` and `Unique`.
+
+- PostgreSQL takes any immutable expression.
+- MySQL 8.0.13+ takes any expression it accepts as a functional key part.
+  MariaDB has no expression indexes: `migrate` refuses them; index a
+  `generated` column instead.
+- The built-in SQLite engine supports `LOWER`, `UPPER`, `LENGTH`, `ABS`,
+  `COALESCE`, `NULLIF`, `SUBSTR`, `TRIM`, `LTRIM`, `RTRIM`, `REPLACE` and
+  arithmetic. As in SQLite, `LOWER` and `UPPER` fold ASCII only, so accented
+  capitals are distinct values; queries do not use these indexes, which serve
+  uniqueness and other SQLite readers of the file.
 
 ## 7.1 SQLite FTS5 tables
 

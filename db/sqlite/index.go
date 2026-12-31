@@ -16,7 +16,10 @@ type indexInfo struct {
 	Table   string
 	Root    uint32
 	Columns []string
-	Unique  bool
+	// exprs holds, at the positions of Columns that are expressions, their
+	// parsed form.
+	exprs  []sqlExpr
+	Unique bool
 	// Where is the condition of a partial index and filter its parsed form.
 	Where  string
 	filter sqlExpr
@@ -91,11 +94,27 @@ func (db *DB) createPartialIndex(table, name string, columns []string, unique bo
 	if err != nil {
 		return err
 	}
-	for _, column := range columns {
-		if findColumn(tableColumns, column) < 0 {
+	parts := make([]string, len(columns))
+	rendered := make([]string, len(columns))
+	for i, column := range columns {
+		if findColumn(tableColumns, column) >= 0 {
+			parts[i], rendered[i] = column, quoteIdent(column)
+			continue
+		}
+		parts[i] = splitDirection(column)
+		if findColumn(tableColumns, parts[i]) >= 0 {
+			rendered[i] = quoteIdent(parts[i])
+			continue
+		}
+		if plainIdentifier.MatchString(parts[i]) {
 			return fmt.Errorf("%w: %s has no column %s", ErrNoSuchTable, table, column)
 		}
+		if _, err := parseIndexExpression(parts[i], tableColumns); err != nil {
+			return err
+		}
+		rendered[i] = parts[i]
 	}
+	columns = parts
 	schema, err := db.schemaRows()
 	if err != nil {
 		return err
@@ -123,7 +142,7 @@ func (db *DB) createPartialIndex(table, name string, columns []string, unique bo
 	if err != nil {
 		return err
 	}
-	sql := indexSQL(name, table, columns, unique)
+	sql := indexSQL(name, table, rendered, unique)
 	if where != "" {
 		sql += " WHERE " + where
 	}
@@ -131,7 +150,6 @@ func (db *DB) createPartialIndex(table, name string, columns []string, unique bo
 	if err != nil {
 		return err
 	}
-	info.Columns = columns
 	if err := db.buildIndex(info, rows, nil); err != nil {
 		return err
 	}
@@ -170,16 +188,14 @@ func equalColumnNames(a, b []string) bool {
 	return true
 }
 
-func indexSQL(name, table string, columns []string, unique bool) string {
-	quoted := make([]string, len(columns))
-	for i, column := range columns {
-		quoted[i] = quoteIdent(column)
-	}
+// indexSQL builds a CREATE INDEX statement from already quoted columns and
+// expressions.
+func indexSQL(name, table string, parts []string, unique bool) string {
 	prefix := "CREATE INDEX "
 	if unique {
 		prefix = "CREATE UNIQUE INDEX "
 	}
-	return prefix + quoteIdent(name) + " ON " + quoteIdent(table) + " (" + strings.Join(quoted, ", ") + ")"
+	return prefix + quoteIdent(name) + " ON " + quoteIdent(table) + " (" + strings.Join(parts, ", ") + ")"
 }
 
 // rewriteIndexSQL renames an index or its table, keeping the column list and
@@ -279,11 +295,18 @@ func parseIndexSQL(sql string) ([]string, bool) {
 	unique := strings.Contains(strings.ToUpper(sql[:max(open, 0)]), "UNIQUE")
 	closeIndex := -1
 	depth := 0
+	var quote byte
 	for i := max(open, 0); i < len(sql) && closeIndex < 0; i++ {
-		switch sql[i] {
-		case '(':
+		switch c := sql[i]; {
+		case quote != 0:
+			if c == quote {
+				quote = 0
+			}
+		case c == '\'' || c == '"' || c == '`':
+			quote = c
+		case c == '(':
 			depth++
-		case ')':
+		case c == ')':
 			depth--
 			if depth == 0 {
 				closeIndex = i
@@ -294,14 +317,15 @@ func parseIndexSQL(sql string) ([]string, bool) {
 		return nil, unique
 	}
 	var columns []string
-	for _, part := range strings.Split(sql[open+1:closeIndex], ",") {
+	for _, part := range splitTopLevel(sql[open+1 : closeIndex]) {
 		part = strings.TrimSpace(part)
-		for _, keyword := range []string{" ASC", " DESC", " COLLATE"} {
-			if index := strings.Index(strings.ToUpper(part), keyword); index > 0 {
-				part = strings.TrimSpace(part[:index])
-			}
+		if index := strings.Index(strings.ToUpper(part), " COLLATE "); index > 0 {
+			part = part[:index]
 		}
-		part = strings.Trim(part, " \"`[]")
+		part = splitDirection(part)
+		if plainIdentifier.MatchString(part) {
+			part = strings.Trim(part, "\"`[]")
+		}
 		if part != "" {
 			columns = append(columns, part)
 		}
@@ -326,13 +350,6 @@ func (db *DB) buildIndex(info indexInfo, rows []tableRow, oldPages map[uint32]bo
 		return err
 	}
 	ipk := findIntPrimaryKey(columns)
-	positions := make([]int, len(info.Columns))
-	for i, name := range info.Columns {
-		positions[i] = findColumn(columns, name)
-		if positions[i] < 0 {
-			return fmt.Errorf("%w: %s has no column %s", ErrNoSuchTable, info.Table, name)
-		}
-	}
 	withoutRowID := db.withoutRowID(info.Table)
 	var keyPositions []int
 	if withoutRowID {
@@ -354,18 +371,16 @@ func (db *DB) buildIndex(info indexInfo, rows []tableRow, oldPages map[uint32]bo
 		} else if !covered {
 			continue
 		}
-		key := make([]any, 0, len(positions)+1)
-		uniqueKey := make([]string, 0, len(positions))
+		key, err := info.keyValues(columns, values)
+		if err != nil {
+			return err
+		}
+		uniqueKey := make([]string, 0, len(key))
 		hasNull := false
-		for _, position := range positions {
-			var value any
-			if position < len(values) {
-				value = values[position]
-			}
+		for _, value := range key {
 			if value == nil {
 				hasNull = true
 			}
-			key = append(key, value)
 			normalized := value
 			if number, ok := normalizeNumber(value); ok {
 				normalized = number
@@ -374,8 +389,6 @@ func (db *DB) buildIndex(info indexInfo, rows []tableRow, oldPages map[uint32]bo
 		}
 		if info.Unique && !hasNull {
 			signature := strings.Join(uniqueKey, "|")
-			if strings.Contains(info.Name, "__order") {
-			}
 			if _, duplicate := seen[signature]; duplicate {
 				return fmt.Errorf("%w: duplicate key for unique index %s", ErrConstraint, info.Name)
 			}

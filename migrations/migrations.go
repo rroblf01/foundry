@@ -80,6 +80,8 @@ type IndexDef struct {
 	Concurrently bool
 	Condition    string
 	Descending   []string
+	// Expressions are indexed SQL expressions, used instead of Fields.
+	Expressions []string
 }
 
 // State is the schema reconstructed from a set of migrations.
@@ -265,6 +267,7 @@ type CreateIndex struct {
 	Concurrently bool
 	Condition    string
 	Descending   []string
+	Expressions  []string
 }
 
 func (op CreateIndex) Describe() string { return "CreateIndex " + op.Name }
@@ -288,6 +291,7 @@ func (op CreateIndex) apply(state *State) error {
 		Concurrently: op.Concurrently,
 		Condition:    op.Condition,
 		Descending:   append([]string(nil), op.Descending...),
+		Expressions:  append([]string(nil), op.Expressions...),
 	})
 	return nil
 }
@@ -432,7 +436,7 @@ func (op AddIndex) apply(state *State) error {
 	if err != nil {
 		return err
 	}
-	if op.Index.Name == "" || len(op.Index.Fields) == 0 {
+	if op.Index.Name == "" || len(op.Index.Fields) == 0 && len(op.Index.Expressions) == 0 {
 		return fmt.Errorf("migrations: AddIndex %s needs a name and fields", op.Model)
 	}
 	for _, column := range op.Index.Fields {
@@ -462,6 +466,7 @@ func (op AddIndex) apply(state *State) error {
 		Concurrently: op.Index.Concurrently,
 		Condition:    op.Index.Condition,
 		Descending:   append([]string(nil), op.Index.Descending...),
+		Expressions:  append([]string(nil), op.Index.Expressions...),
 	})
 	return nil
 }
@@ -631,6 +636,8 @@ type UniqueConstraint struct {
 	// Condition makes the constraint apply only to matching rows, as a
 	// partial unique index (PostgreSQL and SQLite).
 	Condition string
+	// Expressions are indexed SQL expressions, used instead of Fields.
+	Expressions []string
 }
 
 // ConstraintName implements Constraint.
@@ -660,6 +667,8 @@ type ConstraintDef struct {
 	ToTable   string
 	ToColumns []string
 	OnDelete  string
+	// Expressions are indexed SQL expressions, used instead of Fields.
+	Expressions []string
 }
 
 // AddConstraint adds a check, unique or foreign key constraint.
@@ -691,10 +700,13 @@ func (op AddConstraint) apply(state *State) error {
 		}
 		definition = ConstraintDef{Name: constraint.Name, Type: "check", Check: constraint.Check}
 	case UniqueConstraint:
-		if len(constraint.Fields) == 0 {
+		if len(constraint.Fields) == 0 && len(constraint.Expressions) == 0 {
 			return fmt.Errorf("migrations: unique constraint %s has no fields", constraint.Name)
 		}
-		definition = ConstraintDef{Name: constraint.Name, Type: "unique", Fields: append([]string(nil), constraint.Fields...), Condition: constraint.Condition}
+		definition = ConstraintDef{
+			Name: constraint.Name, Type: "unique", Fields: append([]string(nil), constraint.Fields...),
+			Condition: constraint.Condition, Expressions: append([]string(nil), constraint.Expressions...),
+		}
 	case ForeignKeyConstraint:
 		if len(constraint.Fields) == 0 || constraint.ToTable == "" || len(constraint.Fields) != len(constraint.ToColumns) {
 			return fmt.Errorf("migrations: foreign key constraint %s is incomplete", constraint.Name)
@@ -950,10 +962,23 @@ func renameColumnReferences(model *ModelState, from, to string) {
 	for i := range model.Indexes {
 		model.Indexes[i].Fields = renamed(model.Indexes[i].Fields)
 		model.Indexes[i].Descending = renamed(model.Indexes[i].Descending)
+		model.Indexes[i].Expressions = renameInExpressions(model.Indexes[i].Expressions, from, to)
 	}
 	for i := range model.Constraints {
 		model.Constraints[i].Fields = renamed(model.Constraints[i].Fields)
+		model.Constraints[i].Expressions = renameInExpressions(model.Constraints[i].Expressions, from, to)
 	}
+}
+
+func renameInExpressions(expressions []string, from, to string) []string {
+	if expressions == nil {
+		return nil
+	}
+	out := make([]string, len(expressions))
+	for i, expression := range expressions {
+		out[i] = query.RenameIdentifier(expression, from, to)
+	}
+	return out
 }
 
 // RunPython runs a Go function inside the migration transaction. Backward

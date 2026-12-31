@@ -74,11 +74,15 @@ func (p *sqlParser) createIndex(unique bool) (any, error) {
 		return nil, err
 	}
 	for {
-		column, err := p.identifier()
+		value, err := p.expression()
 		if err != nil {
 			return nil, err
 		}
-		statement.columns = append(statement.columns, column)
+		if column, ok := value.(columnExpr); ok && column.table == "" {
+			statement.columns = append(statement.columns, column.name)
+		} else {
+			statement.expressions = true
+		}
 		// SQLite accepts ASC/DESC per column; the engine stores plain columns.
 		p.acceptKeyword("ASC")
 		p.acceptKeyword("DESC")

@@ -1108,20 +1108,9 @@ func (db *DB) deleteIndexRec(pageNum uint32, isRoot bool, key []any) error {
 // ---- Fast-path preflight and row/index entry helpers ----
 
 func (db *DB) indexRowEntry(info indexInfo, columns []Column, rowid int64, values []any) ([]any, []byte, []byte, error) {
-	positions := make([]int, len(info.Columns))
-	for i, name := range info.Columns {
-		positions[i] = findColumn(columns, name)
-		if positions[i] < 0 {
-			return nil, nil, nil, fmt.Errorf("%w: %s has no column %s", ErrNoSuchTable, info.Table, name)
-		}
-	}
-	key := make([]any, 0, len(positions)+1)
-	for _, position := range positions {
-		var value any
-		if position < len(values) {
-			value = values[position]
-		}
-		key = append(key, value)
+	key, err := info.keyValues(columns, values)
+	if err != nil {
+		return nil, nil, nil, err
 	}
 	key = append(key, rowid)
 	payload, err := db.encodeRecord(key)

@@ -488,6 +488,12 @@ func execJoinTable(ctx context.Context, tx db.Tx, isSQLite bool, def JoinTableDe
 func createModelTable(ctx context.Context, tx db.Tx, op CreateModel) error {
 	dialectName := tx.Dialect().Name()
 	isSQLite := strings.EqualFold(dialectName, "sqlite")
+	// Checked before the table exists: MySQL DDL cannot be rolled back.
+	for _, index := range op.Indexes {
+		if err := checkExpressionSupport(ctx, tx, index); err != nil {
+			return err
+		}
+	}
 	columns := make([]query.ColumnDef, 0, len(op.Fields))
 	for _, field := range op.Fields {
 		def := query.ColumnDef{
@@ -712,9 +718,10 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 		}
 		switch constraint := op.Constraint.(type) {
 		case UniqueConstraint:
-			if constraint.Condition != "" {
+			if constraint.Condition != "" || len(constraint.Expressions) > 0 {
 				return applyCreateIndex(ctx, tx, isSQLite, model.Table, IndexDef{
 					Name: constraint.Name, Fields: constraint.Fields, Unique: true, Condition: constraint.Condition,
+					Expressions: constraint.Expressions,
 				})
 			}
 			if alterer != nil {
@@ -749,7 +756,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 			return err
 		}
 		if slices.ContainsFunc(model.Constraints, func(c ConstraintDef) bool {
-			return c.Name == op.Name && c.Condition != ""
+			return c.Name == op.Name && (c.Condition != "" || len(c.Expressions) > 0)
 		}) {
 			return applyDropIndex(ctx, tx, isSQLite, model.Table, op.Name)
 		}
@@ -806,7 +813,7 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 	case CreateIndex:
 		return applyCreateIndex(ctx, tx, isSQLite, op.Table, IndexDef{
 			Name: op.Name, Fields: op.Fields, Unique: op.Unique, Using: op.Using, OpClasses: op.OpClasses,
-			Concurrently: op.Concurrently, Condition: op.Condition, Descending: op.Descending,
+			Concurrently: op.Concurrently, Condition: op.Condition, Descending: op.Descending, Expressions: op.Expressions,
 		})
 
 	case DeleteIndex:
@@ -980,6 +987,9 @@ func applyOperation(ctx context.Context, tx db.Tx, operation Operation, state *S
 		}
 		if alterer != nil {
 			return alterer.RenameColumn(ctx, model.Table, field.Column, newColumn)
+		}
+		if isMySQL && field.Column != newColumn {
+			return renameMySQLColumn(ctx, tx, model, field.Column, newColumn)
 		}
 		return execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s RENAME COLUMN %s TO %s",
 			tx.Dialect().QuoteIdent(model.Table),
@@ -1716,7 +1726,7 @@ func Preview(connection db.DB, migration *Migration) ([]string, error) {
 			} else {
 				indexSQL, _, err := query.Compile(connection.Dialect(), createIndexStatement(op.Table, IndexDef{
 					Name: op.Name, Fields: op.Fields, Unique: op.Unique, Using: op.Using, OpClasses: op.OpClasses,
-					Concurrently: op.Concurrently, Condition: op.Condition, Descending: op.Descending,
+					Concurrently: op.Concurrently, Condition: op.Condition, Descending: op.Descending, Expressions: op.Expressions,
 				}))
 				if err != nil {
 					return nil, err
@@ -1946,22 +1956,91 @@ func applyCreateIndex(ctx context.Context, tx db.Tx, isSQLite bool, table string
 	if index.Concurrently && !strings.EqualFold(tx.Dialect().Name(), "postgres") {
 		return fmt.Errorf("migrations: CONCURRENTLY indexes are only supported on PostgreSQL")
 	}
+	if err := checkExpressionSupport(ctx, tx, index); err != nil {
+		return err
+	}
 	if isSQLite {
+		columns := index.Fields
+		if len(index.Expressions) > 0 {
+			columns = index.Expressions
+		}
 		if index.Using != "" || len(index.OpClasses) > 0 {
 			return fmt.Errorf("migrations: SQLite does not support index method %q or operator classes", index.Using)
 		}
 		if index.Condition != "" {
 			if indexer, ok := tx.(sqlitePartialIndexer); ok {
-				return indexer.CreatePartialIndex(ctx, table, index.Name, index.Fields, index.Unique, index.Condition)
+				return indexer.CreatePartialIndex(ctx, table, index.Name, columns, index.Unique, index.Condition)
 			}
 			return fmt.Errorf("migrations: SQLite partial index support is unavailable")
 		}
 		if indexer, ok := tx.(sqliteIndexer); ok {
-			return indexer.CreateIndex(ctx, table, index.Name, index.Fields, index.Unique)
+			return indexer.CreateIndex(ctx, table, index.Name, columns, index.Unique)
 		}
 		return fmt.Errorf("migrations: SQLite index support is unavailable")
 	}
 	return execStatement(ctx, tx, createIndexStatement(table, index))
+}
+
+// renameMySQLColumn renames a column, recreating the expression indexes that
+// use it, as MySQL refuses to rename it under them.
+func renameMySQLColumn(ctx context.Context, tx db.Tx, model *ModelState, from, to string) error {
+	var affected []IndexDef
+	uses := func(expressions []string) bool {
+		return !slices.Equal(expressions, renameInExpressions(expressions, from, to))
+	}
+	for _, index := range model.Indexes {
+		if uses(index.Expressions) {
+			affected = append(affected, index)
+		}
+	}
+	for _, constraint := range model.Constraints {
+		if uses(constraint.Expressions) {
+			affected = append(affected, IndexDef{Name: constraint.Name, Unique: true, Expressions: constraint.Expressions})
+		}
+	}
+	for _, index := range affected {
+		if err := applyDropIndex(ctx, tx, false, model.Table, index.Name); err != nil {
+			return err
+		}
+	}
+	quote := tx.Dialect().QuoteIdent
+	if err := execSQL(ctx, tx, fmt.Sprintf("ALTER TABLE %s RENAME COLUMN %s TO %s",
+		quote(model.Table), quote(from), quote(to))); err != nil {
+		return err
+	}
+	for _, index := range affected {
+		index.Expressions = renameInExpressions(index.Expressions, from, to)
+		if err := applyCreateIndex(ctx, tx, false, model.Table, index); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkExpressionSupport rejects expression indexes on MariaDB, which only
+// indexes columns. MySQL has had them since 8.0.13.
+func checkExpressionSupport(ctx context.Context, tx db.Tx, index IndexDef) error {
+	if len(index.Expressions) == 0 || !strings.EqualFold(tx.Dialect().Name(), "mysql") {
+		return nil
+	}
+	rows, err := tx.Query(ctx, "SELECT VERSION()")
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	var version string
+	if rows.Next() {
+		if err := rows.Scan(&version); err != nil {
+			return err
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if strings.Contains(strings.ToLower(version), "mariadb") {
+		return fmt.Errorf("migrations: MariaDB does not support expression index %s; index a generated column instead", index.Name)
+	}
+	return nil
 }
 
 type sqlitePartialIndexer interface {
@@ -1979,6 +2058,7 @@ func createIndexStatement(table string, index IndexDef) *query.CreateIndex {
 		Concurrently: index.Concurrently,
 		Where:        index.Condition,
 		Descending:   index.Descending,
+		Expressions:  index.Expressions,
 	}
 }
 

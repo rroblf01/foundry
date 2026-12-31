@@ -94,6 +94,10 @@ type Constraint struct {
 	// expression, like Django's UniqueConstraint(condition=Q(...)). It is
 	// written by the developer and must not contain user input.
 	Condition string
+	// Expressions makes a unique constraint over SQL expressions, like
+	// Django's UniqueConstraint(Lower("name"), ...), instead of Fields. They
+	// use column names and must not contain user input.
+	Expressions []string
 
 	// To makes Fields a (composite) foreign key referencing another model,
 	// given by name ("Order"), or a table name that no model declares.
@@ -122,6 +126,11 @@ type Index struct {
 
 	// Fields are Go field names; a "-" prefix indexes it in descending order.
 	Fields []string
+
+	// Expressions indexes SQL expressions instead of Fields, like Django's
+	// Index(Lower("name"), name=...). They use column names, may end in DESC
+	// and must not contain user input. A named index is required.
+	Expressions []string
 
 	// Unique makes the index unique.
 	Unique bool
@@ -885,6 +894,19 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 		}
 	}
 	for _, index := range options.Indexes {
+		if len(index.Expressions) > 0 {
+			if index.Name == "" || len(index.Fields) > 0 {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: %s: an index with Expressions needs a Name and no Fields", t.Name())
+			}
+			meta.Indexes = append(meta.Indexes, Index{
+				Name:        index.Name,
+				Expressions: append([]string(nil), index.Expressions...),
+				Unique:      index.Unique,
+				Condition:   index.Condition,
+			})
+			continue
+		}
 		if len(index.Fields) == 0 {
 			return nil, errs.ImproperlyConfigured(
 				"foundry: %s declares an index without fields", t.Name())
@@ -953,7 +975,15 @@ func buildMeta(t reflect.Type) (*ModelMeta, error) {
 		}
 		converted := Constraint{
 			Name: constraint.Name, Check: constraint.Check, Condition: constraint.Condition,
-			To: constraint.To, ToFields: append([]string(nil), constraint.ToFields...), OnDelete: constraint.OnDelete,
+			Expressions: append([]string(nil), constraint.Expressions...), To: constraint.To, ToFields: append([]string(nil), constraint.ToFields...), OnDelete: constraint.OnDelete,
+		}
+		if len(constraint.Expressions) > 0 {
+			if len(constraint.Fields) > 0 || constraint.Check != "" || constraint.To != "" || constraint.OnDelete != "" {
+				return nil, errs.ImproperlyConfigured(
+					"foundry: constraint %s on %s cannot combine Expressions with Fields, Check or To", constraint.Name, t.Name())
+			}
+			meta.Constraints = append(meta.Constraints, converted)
+			continue
 		}
 		if constraint.To != "" {
 			if constraint.Check != "" || constraint.Condition != "" || len(constraint.Fields) == 0 {

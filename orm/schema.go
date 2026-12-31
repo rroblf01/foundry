@@ -86,11 +86,12 @@ type SchemaM2M struct {
 
 // SchemaIndex is a serialisable index declaration (columns, not Go names).
 type SchemaIndex struct {
-	Name       string
-	Fields     []string
-	Unique     bool
-	Condition  string
-	Descending []string
+	Name        string
+	Fields      []string
+	Expressions []string
+	Unique      bool
+	Condition   string
+	Descending  []string
 }
 
 // Schema returns a snapshot of every registered model. Migration autodetection
@@ -329,6 +330,8 @@ func schemaIndexes(indexes []Index) []SchemaIndex {
 			Name:   index.Name,
 			Fields: append([]string(nil), index.Fields...),
 			Unique: index.Unique,
+
+			Expressions: append([]string(nil), index.Expressions...),
 
 			Condition:  index.Condition,
 			Descending: append([]string(nil), index.Descending...),

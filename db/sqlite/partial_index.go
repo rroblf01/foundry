@@ -60,15 +60,7 @@ func (info indexInfo) covers(columns []Column, values []any) (bool, error) {
 	if info.filter == nil {
 		return true, nil
 	}
-	row := make(map[string]any, len(columns))
-	for i, column := range columns {
-		var value any
-		if i < len(values) {
-			value = values[i]
-		}
-		row[strings.ToLower(column.Name)] = value
-	}
-	result, err := evalSQLExpr(info.filter, row, nil)
+	result, err := evalSQLExpr(info.filter, rowMap(columns, values), nil)
 	if err != nil {
 		return false, fmt.Errorf("sqlite: condition of index %s: %w", info.Name, err)
 	}
@@ -80,6 +72,21 @@ func newIndexInfo(name, table string, root uint32, sql string) (indexInfo, error
 	info := indexInfo{Name: name, Table: table, Root: root, Columns: columns, Unique: unique, Where: indexWhere(sql)}
 	upper := strings.ToUpper(sql)
 	info.ascendingBinary = !strings.Contains(upper, " DESC") && !strings.Contains(upper, " COLLATE")
+	for i, column := range columns {
+		// The column list was validated when the index was created; a part
+		// that is not a plain name is an expression.
+		if plainIdentifier.MatchString(column) || !strings.ContainsAny(column, "()+-*/%'") {
+			continue
+		}
+		expr, err := parseExpressionSQL(column)
+		if err != nil {
+			return info, fmt.Errorf("sqlite: expression of index %s: %w", name, err)
+		}
+		if info.exprs == nil {
+			info.exprs = make([]sqlExpr, len(columns))
+		}
+		info.exprs[i] = expr
+	}
 	if info.Where != "" {
 		filter, err := parseExpressionSQL(info.Where)
 		if err != nil {
@@ -117,7 +124,9 @@ func replaceIdentifier(expression, from, to string) string {
 				end++
 			}
 			word := string(runes[i:end])
-			if strings.EqualFold(word, from) {
+			// A word followed by a parenthesis names a function.
+			call := end < len(runes) && runes[end] == '('
+			if !call && strings.EqualFold(word, from) {
 				word = quoteIdent(to)
 			}
 			out.WriteString(word)

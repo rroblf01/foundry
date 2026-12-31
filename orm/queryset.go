@@ -35,17 +35,17 @@ type QuerySet[T any] struct {
 	alias      string
 	err        error
 
-	selectRelated   []string
-	prefetchNames   []string
-	prefetches      []PrefetchSpec
-	annotations     []annotation
-	groupBy         []groupColumn
-	groupingSets    [][]groupColumn
+	selectRelated []string
+	prefetchNames []string
+	prefetches    []PrefetchSpec
+	annotations   []annotation
+	groupBy       []groupColumn
+	groupingSets  [][]groupColumn
 	// groupJoins serve related fields of GroupBy, groupOrder and having are
 	// resolved by Annotate.
-	groupJoins pathJoins
-	groupOrder []groupTerm
-	having     []havingTerm
+	groupJoins      pathJoins
+	groupOrder      []groupTerm
+	having          []havingTerm
 	forUpdate       bool
 	forUpdateNoWait bool
 	forUpdateSkip   bool

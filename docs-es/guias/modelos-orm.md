@@ -135,6 +135,30 @@ filas, err := foundry.Objects[Libro]().
 - `Agg.Where` genera `FILTER (WHERE ...)`, o un `CASE` en MySQL y MariaDB, que
   no tienen `GroupByRollup`, `GroupByCube` ni *grouping sets*.
 
+### Índices y restricciones sobre expresiones
+
+```go
+orm.Meta{
+    Indexes: []orm.Index{
+        {Name: "usuario_email", Expressions: []string{"LOWER(email)", "creado DESC"}},
+    },
+    Constraints: []orm.Constraint{
+        {Name: "usuario_nombre_ci", Expressions: []string{"LOWER(nombre)"}},
+    },
+}
+```
+
+`Expressions` sustituye a `Fields`, exige un nombre y es SQL sobre nombres de
+columna escrito por el desarrollador. Admite `Condition` y `Unique`.
+
+- PostgreSQL acepta cualquier expresión inmutable.
+- MySQL 8.0.13+ acepta las que permite en índices funcionales. MariaDB no tiene
+  índices sobre expresiones: `migrate` los rechaza; indexa una columna generada.
+- El motor SQLite propio admite `LOWER`, `UPPER`, `LENGTH`, `ABS`, `COALESCE`,
+  `NULLIF`, `SUBSTR`, `TRIM`, `LTRIM`, `RTRIM`, `REPLACE` y aritmética. Como en
+  SQLite, `LOWER` y `UPPER` solo pliegan ASCII; las consultas no usan estos
+  índices, que sirven para la unicidad.
+
 ## 3.1. Herencia multi-tabla
 
 Un modelo puede heredar de otro modelo concreto incrustándolo como campo anónimo. La tabla hija guarda la columna de enlace `<parent>_ptr_id` como clave primaria y `REFERENCES parent(id) ON DELETE CASCADE`, más sus propios campos; las consultas hacen JOIN automático con la tabla padre, guardar/borrar actualiza ambas filas y las migraciones crean primero la tabla padre y después la hija. El padre debe tener una clave primaria de una sola columna; las relaciones M2M heredadas se consultan desde el modelo padre.
