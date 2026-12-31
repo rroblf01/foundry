@@ -36,6 +36,15 @@ func ActiveLocale(ctx context.Context) (string, bool) {
 	return locale, ok && locale != ""
 }
 
+// Languages returns the languages the site offers, like Django's
+// get_available_languages.
+func Languages() []conf.Language {
+	if settings, ok := conf.Lookup(); ok {
+		return settings.AvailableLanguages()
+	}
+	return []conf.Language{{Code: "en-us", Name: "en-us"}}
+}
+
 // DefaultBundle is used by the package-level translation helpers. Use
 // SetDefaultBundle or LoadConfiguredCatalogs to replace it.
 var DefaultBundle = NewBundle("en")
@@ -93,7 +102,8 @@ type LocaleMiddleware struct {
 	CookieName    string
 	QueryParam    string
 
-	// Available limits negotiable locales. When empty every catalog in the
+	// Available limits negotiable locales. When empty the codes of
+	// Settings.Languages are used and, without them, every catalog in the
 	// bundle is accepted.
 	Available []string
 }
@@ -101,6 +111,13 @@ type LocaleMiddleware struct {
 // Process implements conf.Middleware.
 func (m LocaleMiddleware) Process(next http.Handler) http.Handler {
 	EnsureLoaded()
+	if len(m.Available) == 0 {
+		if settings, ok := conf.Lookup(); ok {
+			for _, language := range settings.Languages {
+				m.Available = append(m.Available, language.Code)
+			}
+		}
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		locale := m.negotiate(r)
 		if locale == "" {

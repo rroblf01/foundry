@@ -354,6 +354,35 @@ func Include(prefix string, patterns ...web.Pattern) *Router {
 	return web.Include(prefix, patterns...)
 }
 
+// Language is one entry of Settings.Languages.
+type Language = conf.Language
+
+// LazyURL is an address resolved when it is used.
+type LazyURL = web.LazyURL
+
+// RePath declares a route from a regular expression, like Django's re_path.
+func RePath(expression string, handler Handler, name ...string) *Route {
+	return web.RePath(expression, handler, name...)
+}
+
+// I18nPatterns serves patterns under a language prefix, like i18n_patterns.
+func I18nPatterns(patterns ...web.Pattern) *Router {
+	return web.I18nPatterns(patterns...)
+}
+
+// Reverse builds a URL from a route name with the default router.
+func Reverse(name string, args ...any) (string, error) { return web.Reverse(name, args...) }
+
+// ReverseLazy is Reverse deferred until the URL is used.
+func ReverseLazy(name string, args ...any) LazyURL { return web.ReverseLazy(name, args...) }
+
+// SetDefaultRouter names the router of Reverse when Settings.RootHandler is
+// not a *Router.
+func SetDefaultRouter(router *Router) { web.SetDefaultRouter(router) }
+
+// SetLanguage is Django's set_language view.
+func SetLanguage(w http.ResponseWriter, r *Request) { web.SetLanguage(w, r) }
+
 // Kwargs passes arguments to Reverse by name.
 type Kwargs = web.Kwargs
 

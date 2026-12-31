@@ -331,6 +331,11 @@ type Settings struct {
 	// |unlocalize do the same for part of a template.
 	DisableL10N bool
 
+	// Languages lists the languages the site offers, Django's LANGUAGES. It
+	// limits LocaleMiddleware and names the prefixes of web.I18nPatterns.
+	// Empty means only LanguageCode.
+	Languages []Language
+
 	// LocalePaths lists directories containing <locale>/LC_MESSAGES/*.po and
 	// *.mo files. Commands fall back to "locale" when it is empty.
 	LocalePaths []string
@@ -536,6 +541,12 @@ func (s *Settings) Normalize() error {
 
 	if err := s.normalizeApps(); err != nil {
 		return err
+	}
+
+	for i, language := range s.Languages {
+		if strings.TrimSpace(language.Code) == "" || strings.ContainsAny(language.Code, "/<> ") {
+			return errs.ImproperlyConfigured("Languages[%d] has an invalid code %q", i, language.Code)
+		}
 	}
 
 	for i, m := range s.Middleware {

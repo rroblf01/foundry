@@ -208,3 +208,30 @@ En plantillas: `{% url "blog:post" year=2024 pk=post.ID %}`.
 
 `router.Resolve(ruta)` devuelve la ruta que coincide y sus parámetros, y un
 handler lee el nombre en `request.URLName`.
+
+## Rutas con expresiones regulares, reverse perezoso y exenciones CSRF
+
+```go
+var home = foundry.ReverseLazy("home") // se resuelve al usarlo; puede nombrar rutas posteriores
+
+var URLs = foundry.Patterns(
+	foundry.Path("", index, "home"),
+	foundry.RePath(`^archive/(?P<year>[0-9]{4})/$`, archive, "archive"), // Reverse("archive", 2024)
+	foundry.Path("hooks/payments/", payments, "payments").CSRFExempt(),
+)
+```
+
+Un `RePath` sin `$` acepta un prefijo. `CSRFExempt` funciona si el router es `Settings.RootHandler` (o se pasó a `foundry.SetDefaultRouter`); en otro caso la ruta sigue protegida. Una vista exenta no debe autenticar con cookies.
+
+## Prefijos de idioma
+
+```go
+foundry.Settings{LanguageCode: "en", Languages: []foundry.Language{{Code: "en", Name: "English"}, {Code: "es", Name: "Español"}}}
+
+var URLs = foundry.Patterns(
+	foundry.I18nPatterns(foundry.Path("about/", about, "about")), // /en/about/ y /es/about/
+	foundry.Path("i18n/setlang/", foundry.SetLanguage, "set_language"),
+)
+```
+
+El prefijo activa el idioma y `{% url %}` lo conserva. `/about/` redirige al prefijo negociado; `.WithoutDefaultPrefix()` sirve el idioma por defecto sin prefijo. En Go usa `router.ReverseContext(r.Context(), "about")`. `Settings.Languages` también limita `i18n.LocaleMiddleware`; `i18n.Languages()` y `{% get_available_languages as languages %}` lo listan. `SetLanguage` recibe un POST con `language` y `next` (incluye `{% csrf_token %}`).

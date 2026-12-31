@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/rroblf01/foundry/v3/conf"
 	"github.com/rroblf01/foundry/v3/formats"
 )
 
@@ -211,7 +212,12 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 			}
 			args = []any{kwargs}
 		}
-		url, err := state.engine.URLResolver(name, args...)
+		var url string
+		if state.engine.LocalizedURLResolver != nil {
+			url, err = state.engine.LocalizedURLResolver(state.locale(), name, args...)
+		} else {
+			url, err = state.engine.URLResolver(name, args...)
+		}
 		if err != nil {
 			if typed.silent {
 				return nil
@@ -428,6 +434,14 @@ func renderNode(item node, state *renderState, ctx *context, w io.Writer) error 
 		}
 		groups := regroupSequence(sequence, typed.attribute)
 		ctx.set(typed.name, groups)
+		return nil
+
+	case languagesNode:
+		settings, ok := conf.Lookup()
+		if !ok {
+			settings = &conf.Settings{}
+		}
+		ctx.set(typed.name, settings.AvailableLanguages())
 		return nil
 
 	case transNode:

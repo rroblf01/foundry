@@ -1,15 +1,18 @@
 package web
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
 
+	"github.com/rroblf01/foundry/v3/i18n"
 	"github.com/rroblf01/foundry/v3/templates"
 )
 
@@ -67,6 +70,14 @@ type Route struct {
 
 	segments []pathSegment
 	regex    *regexp.Regexp
+
+	// expression is the regular expression of a RePath route, matched after
+	// prefix, which holds what Include added.
+	expression string
+	prefix     string
+
+	csrfExempt bool
+	i18n       *i18nOptions
 }
 
 // Pattern is implemented by routes and routers, so routers can be included.
@@ -86,6 +97,14 @@ func Path(pattern string, handler Handler, name ...string) *Route {
 
 func (r *Route) patterns() []*Route { return []*Route{r} }
 
+// CSRFExempt turns CSRF verification off for the route, like Django's
+// csrf_exempt. The middleware finds the route through Settings.RootHandler or
+// SetDefaultRouter; the view must authenticate without cookies.
+func (r *Route) CSRFExempt() *Route {
+	r.csrfExempt = true
+	return r
+}
+
 // Include mounts a set of patterns under a prefix. Like Patterns, it panics on
 // an invalid pattern.
 func Include(prefix string, patterns ...Pattern) *Router {
@@ -93,7 +112,12 @@ func Include(prefix string, patterns ...Pattern) *Router {
 	for _, pattern := range patterns {
 		for _, route := range pattern.patterns() {
 			clone := *route
-			clone.Pattern = joinPatterns(prefix, route.Pattern)
+			if route.expression != "" {
+				clone.prefix = strings.TrimSuffix(joinPatterns(prefix, route.prefix), "/") + "/"
+				clone.Pattern = clone.prefix + strings.TrimPrefix(route.expression, "^")
+			} else {
+				clone.Pattern = joinPatterns(prefix, route.Pattern)
+			}
 			if err := router.addRoute(&clone); err != nil {
 				panic(err)
 			}
@@ -135,15 +159,32 @@ func (r *Router) Namespace(name string) *Router {
 // Resolve returns the route that serves path and its captured parameters, like
 // django.urls.resolve.
 func (r *Router) Resolve(path string) (*Route, map[string]string, bool) {
+	route, params, _, ok := r.match(path)
+	return route, params, ok
+}
+
+// match also reports the language a prefix of I18nPatterns selected.
+func (r *Router) match(path string) (*Route, map[string]string, string, bool) {
+	var languages languagePaths
 	for _, route := range r.routes {
-		if matches := route.regex.FindStringSubmatch(path); matches != nil {
-			return route, route.params(matches), true
+		target, language := path, ""
+		if route.i18n != nil {
+			var ok bool
+			if target, language, ok = languages.strip(path, route.i18n); !ok {
+				continue
+			}
+		}
+		if matches := route.regex.FindStringSubmatch(target); matches != nil {
+			return route, route.params(matches), language, true
 		}
 	}
-	return nil, nil, false
+	return nil, nil, "", false
 }
 
 func (route *Route) params(matches []string) map[string]string {
+	if route.expression != "" {
+		return regexParams(route.regex, matches)
+	}
 	params := make(map[string]string, len(route.segments))
 	for _, segment := range route.segments {
 		if segment.name != "" {
@@ -195,7 +236,11 @@ func NewRouter(patterns ...Pattern) (*Router, error) {
 }
 
 func (r *Router) addRoute(route *Route) error {
-	segments, regex, err := compilePattern(route.Pattern)
+	compile := func() ([]pathSegment, *regexp.Regexp, error) { return compilePattern(route.Pattern) }
+	if route.expression != "" {
+		compile = func() ([]pathSegment, *regexp.Regexp, error) { return compileRegex(route.prefix, route.expression) }
+	}
+	segments, regex, err := compile()
 	if err != nil {
 		return err
 	}
@@ -277,20 +322,24 @@ func (r *Router) ServeHTTP(w http.ResponseWriter, request *http.Request) {
 	}
 	recorder := acquireResponseRecorder(w)
 	defer releaseResponseRecorder(recorder)
-	for _, route := range r.routes {
-		matches := route.regex.FindStringSubmatch(request.URL.Path)
-		if matches == nil {
-			continue
-		}
-		params := route.params(matches)
-		found := &Request{Request: request, Params: params, URLName: route.Name}
-		if r.applyViewHooks(recorder, request, route, params) {
+	route, params, language, ok := r.match(request.URL.Path)
+	if !ok {
+		if target, found := r.languageRedirect(request); found {
+			http.Redirect(recorder, request, target, http.StatusFound)
 			return
 		}
-		r.call(WrapResponseWriterFor(recorder, w), recorder, found, route.Handler)
+		r.call(WrapResponseWriterFor(recorder, w), recorder, &Request{Request: request, Params: map[string]string{}}, r.notFound())
 		return
 	}
-	r.call(WrapResponseWriterFor(recorder, w), recorder, &Request{Request: request, Params: map[string]string{}}, r.notFound())
+	if language != "" {
+		recorder.Header().Set("Content-Language", language)
+		request = request.WithContext(i18n.WithLocale(request.Context(), language))
+	}
+	found := &Request{Request: request, Params: params, URLName: route.Name}
+	if r.applyViewHooks(recorder, request, route, params) {
+		return
+	}
+	r.call(WrapResponseWriterFor(recorder, w), recorder, found, route.Handler)
 }
 
 func (r *Router) applyViewHooks(w http.ResponseWriter, request *http.Request, route *Route, params map[string]string) bool {
@@ -339,11 +388,30 @@ func (r *Router) notFound() Handler {
 }
 
 // Reverse builds a URL from a route name and its converter arguments, given
-// either in order or as a single Kwargs.
+// either in order or as a single Kwargs. Routes of I18nPatterns get the prefix
+// of the default language; use ReverseContext for the active one.
 func (r *Router) Reverse(name string, args ...any) (string, error) {
+	return r.ReverseLanguage("", name, args...)
+}
+
+// ReverseContext is Reverse in the language of ctx.
+func (r *Router) ReverseContext(ctx context.Context, name string, args ...any) (string, error) {
+	language, _ := i18n.ActiveLocale(ctx)
+	return r.ReverseLanguage(language, name, args...)
+}
+
+// ReverseLanguage is Reverse with the prefix of the given language.
+func (r *Router) ReverseLanguage(language, name string, args ...any) (string, error) {
 	route, ok := r.byName[name]
 	if !ok {
 		return "", fmt.Errorf("web: no route named %q", name)
+	}
+	if route.expression != "" {
+		target, err := route.reverseRegex(args)
+		if err != nil {
+			return "", fmt.Errorf("web: route %q: %w", name, err)
+		}
+		return route.localizedPath(language, target), nil
 	}
 	if len(args) == 1 {
 		if kwargs, ok := args[0].(Kwargs); ok {
@@ -383,7 +451,7 @@ func (r *Router) Reverse(name string, args ...any) (string, error) {
 	if argIndex != len(args) {
 		return "", fmt.Errorf("web: route %q got %d arguments, uses %d", name, len(args), argIndex)
 	}
-	return builder.String(), nil
+	return route.localizedPath(language, builder.String()), nil
 }
 
 func formatConverter(kind string, value any) (string, error) {
@@ -473,6 +541,10 @@ func isSlug(text string) bool {
 func (r *Router) SetURLResolver(engine *templates.Engine) {
 	if engine != nil {
 		engine.URLResolver = r.Reverse
+		engine.LocalizedURLResolver = nil
+		if slices.ContainsFunc(r.routes, func(route *Route) bool { return route.i18n != nil }) {
+			engine.LocalizedURLResolver = r.ReverseLanguage
+		}
 	}
 }
 

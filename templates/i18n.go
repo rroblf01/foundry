@@ -226,6 +226,9 @@ type currentNode struct {
 	name     string
 }
 
+// languagesNode implements {% get_available_languages as x %}.
+type languagesNode struct{ name string }
+
 type transNode struct {
 	value   expr
 	context expr
@@ -300,6 +303,12 @@ func (p *templateParser) parseI18nTag(name, rest string, line int) ([]node, erro
 			return []node{timezoneNode{zone: value, body: body, line: line}}, nil
 		}
 		return []node{languageNode{language: value, body: body, line: line}}, nil
+	case "get_available_languages":
+		words := strings.Fields(rest)
+		if len(words) != 2 || words[0] != "as" {
+			return nil, fmt.Errorf("line %d: %s needs as name", line, name)
+		}
+		return []node{languagesNode{name: words[1]}}, nil
 	case "get_current_language", "get_current_timezone":
 		words := strings.Fields(rest)
 		if len(words) != 2 || words[0] != "as" {

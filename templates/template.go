@@ -33,6 +33,9 @@ type Engine struct {
 
 	// URLResolver resolves {% url "name" args %} tags.
 	URLResolver func(name string, args ...any) (string, error)
+	// LocalizedURLResolver, when set, resolves {% url %} in the language of
+	// the render. web.Router.SetURLResolver sets it for I18nPatterns.
+	LocalizedURLResolver func(language, name string, args ...any) (string, error)
 
 	// CSRFToken returns the token rendered by {% csrf_token %}.
 	CSRFToken func() string

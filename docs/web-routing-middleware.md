@@ -208,3 +208,30 @@ In templates: `{% url "blog:post" year=2024 pk=post.ID %}`.
 
 `router.Resolve(path)` returns the matching route and its parameters, and a
 handler reads the matched name from `request.URLName`.
+
+## Regular expression routes, lazy reversing and CSRF exemptions
+
+```go
+var home = foundry.ReverseLazy("home") // resolved when used, so it can name later routes
+
+var URLs = foundry.Patterns(
+	foundry.Path("", index, "home"),
+	foundry.RePath(`^archive/(?P<year>[0-9]{4})/$`, archive, "archive"), // Reverse("archive", 2024)
+	foundry.Path("hooks/payments/", payments, "payments").CSRFExempt(),
+)
+```
+
+A `RePath` without `$` matches a prefix. `CSRFExempt` works when the router is `Settings.RootHandler` (or was passed to `foundry.SetDefaultRouter`); otherwise the route stays protected. An exempt view must not rely on cookie authentication.
+
+## Language prefixes
+
+```go
+foundry.Settings{LanguageCode: "en", Languages: []foundry.Language{{Code: "en", Name: "English"}, {Code: "es", Name: "Español"}}}
+
+var URLs = foundry.Patterns(
+	foundry.I18nPatterns(foundry.Path("about/", about, "about")), // /en/about/ and /es/about/
+	foundry.Path("i18n/setlang/", foundry.SetLanguage, "set_language"),
+)
+```
+
+The prefix activates the language and `{% url %}` keeps it. `/about/` redirects to the negotiated prefix; `.WithoutDefaultPrefix()` serves the default language unprefixed. In Go use `router.ReverseContext(r.Context(), "about")`. `Settings.Languages` also limits `i18n.LocaleMiddleware`; `i18n.Languages()` and `{% get_available_languages as languages %}` list it. `SetLanguage` takes a POST with `language` and `next` (include `{% csrf_token %}`).

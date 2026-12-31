@@ -28,7 +28,7 @@ func FileResponse(w http.ResponseWriter, r *Request, name string, content io.Rea
 // Redirect sends the client to the route called name, like Django's
 // redirect(). An unknown route answers 500.
 func (r *Router) Redirect(w http.ResponseWriter, request *Request, name string, args ...any) {
-	target, err := r.Reverse(name, args...)
+	target, err := r.ReverseContext(request.Context(), name, args...)
 	if err != nil {
 		ServerError(w, request, err)
 		return

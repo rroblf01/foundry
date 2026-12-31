@@ -729,7 +729,7 @@ func (p *templateParser) parseTag(name, rest string, line int) ([]node, error) {
 	case "blocktranslate", "blocktrans":
 		return p.parseBlockTranslate(name, rest, line)
 	case "trans", "translate", "localize", "localtime", "timezone", "language",
-		"get_current_language", "get_current_timezone":
+		"get_current_language", "get_current_timezone", "get_available_languages":
 		return p.parseI18nTag(name, rest, line)
 	case "static":
 		value, err := parseValue(rest)

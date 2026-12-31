@@ -342,7 +342,7 @@ func ProtectWithExempt(next http.Handler, exempt func(*http.Request) bool) http.
 		provider := newTokenProvider(r)
 		state, request := web.EnsureState(r)
 		state.Set(providerKey, provider)
-		safe := isSafeMethod(request.Method) || (exempt != nil && exempt(request))
+		safe := isSafeMethod(request.Method) || (exempt != nil && exempt(request)) || web.CSRFExempted(next, request)
 		writer := &lazyCSRFWriter{ResponseWriter: w, provider: provider, secure: secureRequest(r)}
 		defer writer.commitCookie()
 		if safe {
