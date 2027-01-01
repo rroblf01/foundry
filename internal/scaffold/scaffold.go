@@ -55,7 +55,7 @@ func StartProject(options ProjectOptions) error {
 	}
 	version := options.FoundryVersion
 	if version == "" {
-		version = "v3.20.0"
+		version = "v3.21.0"
 	}
 	secret, err := randomSecret()
 	if err != nil {
@@ -565,7 +565,7 @@ http://localhost:8080/blog/ with PostgreSQL. ` + "`.env`" + ` holds its secrets.
 ## Add an app with CRUD
 
 ` + "```sh" + `
-go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.20.0 startapp items --crud
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.21.0 startapp items --crud
 go run . migrate
 ` + "```" + `
 

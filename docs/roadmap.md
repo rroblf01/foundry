@@ -2,13 +2,14 @@
 
 This document records Foundry's roadmap, completed milestones and release
 criteria. Earlier sections preserve the original `v1.0.0` plan; the status
-summary below tracks the current release line (`v3.20.0`).
+summary below tracks the current release line (`v3.21.0`).
 
-## Status (v3.20.0)
+## Status (v3.21.0)
 
 The documented core scope, the v1.0.0 release checklist and the v1.1.0
 closure criteria below are complete.
 
+- v3.21 adds a reloading `runserver`, a debug toolbar, passkeys, Docker files for new projects and reverse relations in templates, and fixes `loaddata` silently dropping unknown fields.
 - v3.20 closes the main Django parity gaps across the ORM, admin, forms, templates, routing and auth, adds custom management commands and `foundry.NewHandler`, speeds up SQLite reads and hardens security defaults.
 - v3.19 adds template fragment caching, keyset cursor pagination, request-scoped ORM DataLoader, automatic cgroup memory limits, per-user session version revocation and online migration helpers (`CONCURRENTLY` indexes, lock/statement timeouts, batched backfill).
 - v3.18 closes the F1–F10 performance backlog: compiled templates, lazy CSRF/cacheable pages, shared request state, cached scan plans/batching, tiered/byte-bounded cache, PgBouncer/pool backpressure/read replicas, distributed presence/SSE replay/singleton leases/graceful drain, query observer/slow-query/N+1 metrics and allocation-regression benchmarks.

@@ -25,7 +25,7 @@ You only need **Go 1.27 or newer**. Foundry adds no external dependencies to you
 
 ```bash
 # generates a complete project in ./mysite
-go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.20.0 startproject mysite
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.21.0 startproject mysite
 
 cd mysite
 go mod tidy
@@ -66,7 +66,7 @@ Open `http://127.0.0.1:8000/blog/`, go to `/admin/` and log in with the user you
 ### Add a CRUD
 
 ```sh
-go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.20.0 startapp items --crud
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.21.0 startapp items --crud
 go run . migrate
 go run . runserver
 ```
@@ -203,7 +203,7 @@ go run . check
 ```
 
 !!! note ""
-    **Tip:** to add a new app use `foundry startapp tareas` (or `go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.20.0 startapp tareas`); it will create the directory with `apps.go`, `models.go`, `views.go`, `urls.go`, `admin.go`, templates and migrations.
+    **Tip:** to add a new app use `foundry startapp tareas` (or `go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.21.0 startapp tareas`); it will create the directory with `apps.go`, `models.go`, `views.go`, `urls.go`, `admin.go`, templates and migrations.
 
 ## 7. More examples: configuration and a new page
 
@@ -238,7 +238,7 @@ var Settings = foundry.Settings{
 ```bash title="Terminal"
 foundry startapp articulos
 # or without installing the binary:
-go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.20.0 startapp articulos
+go run github.com/rroblf01/foundry/v3/cmd/foundry@v3.21.0 startapp articulos
 ```
 
 This creates `articulos/apps.go`, `articulos/models.go`, `articulos/views.go`, `articulos/urls.go`, `articulos/admin.go`, `articulos/templates/articulos/index.html` and `articulos/migrations/doc.go`. Then add its import to `main.go`, `"mysite/articulos"` to `InstalledApps` in `settings.go` and mount `foundry.Include("articulos/", articulos.URLs)` in `urls.go` (importing `"mysite/articulos"`).

@@ -1,6 +1,18 @@
 # Changelog
 
-## Unreleased
+## 3.21.0 - 2027-01-01
+
+Developer experience (reload, debug toolbar, deployable new projects),
+passkeys, and fixes for two problems in 3.20.0: relations inside template
+filters rendered empty, and `loaddata` dropped unknown fields silently.
+
+### Upgrading from 3.20
+
+- `loaddata` now fails on a field the model does not have.
+- With `Debug`, `runserver` rebuilds and restarts on source changes
+  (`--noreload` disables it).
+
+### Changes
 
 - Add `deploy/demo`, a public demo of the blog example that resets itself, and its `seeddemo` command.
 - Add `tools/bench_django`, a reproducible comparison with Django, and its results in the benchmark page.
@@ -1236,7 +1248,19 @@ Check these before upgrading; each is described in full below.
 - Document the release gate in `docs/release_checklist.md` and the security
   review in `docs/security_review.md`.
 
-## Unreleased
+## 3.21.0 - 2027-01-01
+
+Developer experience (reload, debug toolbar, deployable new projects),
+passkeys, and fixes for two problems in 3.20.0: relations inside template
+filters rendered empty, and `loaddata` dropped unknown fields silently.
+
+### Upgrading from 3.20
+
+- `loaddata` now fails on a field the model does not have.
+- With `Debug`, `runserver` rebuilds and restarts on source changes
+  (`--noreload` disables it).
+
+### Changes
 
 - CLI: add `createcachetable [--database] [--dry-run] [table ...]` for the database cache backend.
 
